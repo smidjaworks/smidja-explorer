@@ -23,7 +23,7 @@ const (
 
 // Why the copy chosen for a restore was not used (LibraryCheck.ProblemCode).
 const (
-	RestoreCheckFailed = "check" // it failed its check
+	RestoreCheckFailed = "check"      // it failed its check
 	RestoreNotPlaced   = "not_placed" // it passed, and could not be put in the library's place
 )
 

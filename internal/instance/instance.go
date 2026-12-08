@@ -56,4 +56,3 @@ func PipeName(dataDir string) string { return ID(dataDir) }
 // BootstrapName is the file in the default data folder that names the one
 // in use, when the owner chose another (ADR 0017).
 const BootstrapName = "data-folder.json"
-
