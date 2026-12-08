@@ -26,6 +26,7 @@ func (j *heldJob) Kick()        {}
 // its kind, and for heavy work the governor's, whichever was made first
 // or after the job registered; with no backlog, the hold it had.
 func TestTheRunnerGivesTheHoldAndTheLine(t *testing.T) {
+	t.Parallel()
 	var backlog *thumbwork.Backlog
 	gov := &fakeGovernor{}
 	var governor c.Governor

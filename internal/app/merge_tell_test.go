@@ -11,6 +11,7 @@ import (
 // every m.every, and at its end: each time makes the UI read the tags of
 // those files again. Every file it changed is named.
 func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	r.merge.every = time.Hour
 	var told int

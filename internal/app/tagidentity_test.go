@@ -78,6 +78,7 @@ func (r *identityRig) count(t *testing.T) int {
 // A3: "Create the tag" with an existing tag's name made the key its alias
 // silently. It is refused now, naming the tag, and nothing is made.
 func TestCreateTagsNeverTakesAnExistingTag(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	before := r.count(t)
@@ -104,6 +105,7 @@ func TestCreateTagsNeverTakesAnExistingTag(t *testing.T) {
 // A new tag keeps its key as an other name only when asked, and a new
 // character takes its series.
 func TestCreateTagsKeepsTheKeyWhenTickedAndTheSeries(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	fate, fgo := r.tag(t, c.TagSeries, "Fate/stay night"), r.tag(t, c.TagSeries, "Fate/Grand Order")
 	general := r.tag(t, c.TagGeneral, "sword")
@@ -139,6 +141,7 @@ func TestCreateTagsKeepsTheKeyWhenTickedAndTheSeries(t *testing.T) {
 // A4 and A2: a name a source stated as an artist is not kept as the other
 // name of a character, nor mapped onto one.
 func TestAStatedNameStaysInItsKind(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 2)
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	r.sidecar(t, r.files[0], "artist:xyz", "申鶴")
@@ -185,6 +188,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 
 // A new name's group says the translated name it came with.
 func TestANewNameCarriesItsPair(t *testing.T) {
+	t.Parallel()
 	var g api.ReviewGroup
 	fillOrigin(&g, merge.Candidate{
 		KindSource: c.KindGuessed, KindReason: c.RuleTagger,
@@ -199,6 +203,7 @@ func TestANewNameCarriesItsPair(t *testing.T) {
 // A1: "Add a name" refuses another kind's name and a text the sources
 // state as another kind, the second unless anyway.
 func TestAddAliasRefusesAnotherThing(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
@@ -230,6 +235,7 @@ func TestAddAliasRefusesAnotherThing(t *testing.T) {
 // A5: a merge of two kinds is refused; "Change the kind and merge" is one
 // step; two characters keep the series of both.
 func TestMergeStaysInOneKind(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	shenhe, def := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagArtist, "def")
 	err := r.tags.Merge(int64(def), int64(shenhe))
@@ -266,6 +272,7 @@ func seeded(t *testing.T, r *identityRig) int {
 
 // Several series round trip and undo as one step.
 func TestSeveralSeriesUndo(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	saber := r.tag(t, c.TagCharacter, "Saber")
 	fate, fgo := r.tag(t, c.TagSeries, "Fate"), r.tag(t, c.TagSeries, "FGO")
@@ -284,6 +291,7 @@ func TestSeveralSeriesUndo(t *testing.T) {
 // split off as an artist in one undo step, and the confirmed files that
 // lose their support are asked again.
 func TestSplitAliasIsOneUndoStep(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 3)
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
@@ -350,6 +358,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 // Check again answered: kept leaves the tag confirmed, Take off takes it
 // off; the items go either way.
 func TestRecheckKeepsOrTakesOff(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 2)
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
@@ -384,6 +393,7 @@ func TestRecheckKeepsOrTakesOff(t *testing.T) {
 // "It is the same" takes a row out of Other names to check until its count
 // doubles, in one undo step.
 func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
@@ -423,6 +433,7 @@ func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 // Shenhe drawn by five artists (ADR 0049 §12): her other names stay empty
 // and "Drawn by" lists the artists, the most files first.
 func TestRelatedListsWhoDrewACharacter(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 6)
 	ctx := tctx
 	shenhe, ganyu := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagCharacter, "Ganyu")
@@ -475,6 +486,7 @@ func TestRelatedListsWhoDrewACharacter(t *testing.T) {
 // A6: a cross-kind alias is no possible duplicate, and a pair of two kinds
 // says so.
 func TestDuplicatesAcrossKinds(t *testing.T) {
+	t.Parallel()
 	r := newIdentityRig(t, 1)
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	gen := r.tag(t, c.TagGeneral, "shenhe")

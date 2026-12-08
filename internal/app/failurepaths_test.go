@@ -30,6 +30,7 @@ func (p *failingProbes) PutEvidence(ctx context.Context, e []c.Evidence) error {
 }
 
 func TestAFileWhoseMetadataWasNotKeptIsReadAgain(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	probes := &failingProbes{ProbeStore: bt.lib, fail: true}
@@ -56,6 +57,7 @@ func TestAFileWhoseMetadataWasNotKeptIsReadAgain(t *testing.T) {
 // cannot be reached, counting no attempt; one that is gone from a folder
 // that is there fails for good.
 func TestAModelsJobOfAnUnpluggedDriveWaits(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	ctx := tctx
 	must(t, r.lib.Ensure(ctx, []c.Job{
@@ -88,6 +90,7 @@ func TestAModelsJobOfAnUnpluggedDriveWaits(t *testing.T) {
 }
 
 func TestTheReasonOfAModelsJobSaysTheWorkerStopped(t *testing.T) {
+	t.Parallel()
 	for err, want := range map[error]string{
 		worker.ErrStopped:                      c.JobErrCrashed,
 		worker.ErrHung:                         c.JobErrTimeout,

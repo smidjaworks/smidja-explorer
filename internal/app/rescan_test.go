@@ -283,6 +283,7 @@ func (r *opsRig) on(t *testing.T, rels ...string) {
 }
 
 func TestEachFileOperationLeavesNothingForARescan(t *testing.T) {
+	t.Parallel()
 	r := newOpsRig(t)
 	steps := []struct {
 		name string
@@ -378,6 +379,7 @@ func TestEachFileOperationLeavesNothingForARescan(t *testing.T) {
 // it after its folder has moved, and reading the list must not bring the
 // folder back as a row.
 func TestTheListOfTransfersDoesNotBringBackAFolder(t *testing.T) {
+	t.Parallel()
 	r := newOpsRig(t)
 	r.transfer(t, true, []int64{r.file(t, "A/a.png")}, nil, r.dir(t, "A/sub"), "")
 	r.transfer(t, true, nil, []int64{r.dir(t, "A/sub")}, r.dir(t, "B"), "")

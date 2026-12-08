@@ -13,6 +13,7 @@ import (
 )
 
 func TestSetLinksKeepsTheOrderAndRefusesAnAddressNotOfTheWeb(t *testing.T) {
+	t.Parallel()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	tags := NewTagService(k)
 	tag, err := tags.Create(string(c.TagGeneral), "rim light")
@@ -33,6 +34,7 @@ func TestSetLinksKeepsTheOrderAndRefusesAnAddressNotOfTheWeb(t *testing.T) {
 }
 
 func TestHowSuggestedNamesTheWordsOfADescribingTagOnly(t *testing.T) {
+	t.Parallel()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	tags := NewTagService(k)
 	rim, err := tags.Create(string(c.TagGeneral), "rim light")

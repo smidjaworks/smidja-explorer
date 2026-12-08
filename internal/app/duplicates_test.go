@@ -100,6 +100,7 @@ func groupIDs(g api.DuplicateGroup) []int64 {
 }
 
 func TestDuplicateGroupsArePagedWithTheCopyToKeep(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "the one with notes"))
 
@@ -135,6 +136,7 @@ func sorted(ids []int64) []int64 {
 }
 
 func TestKeepAllAndNotADuplicateAreRemembered(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	must(t, d.lib.KeepAllDuplicates(d.ids("keep.png", "copy.png", "refused.png", "changed.png")))
 	must(t, d.lib.NotADuplicate(int64(d.id["near-b.jpg"])))
@@ -150,6 +152,7 @@ func TestKeepAllAndNotADuplicateAreRemembered(t *testing.T) {
 }
 
 func TestRemovingDuplicatesNeedsTheSwitch(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	res, err := d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("copy.png"))
 	if reason(err) != api.ReasonDeleteOff || len(res.Files) != 0 || len(d.plat.Trashed) != 0 {
@@ -161,6 +164,7 @@ func TestRemovingDuplicatesNeedsTheSwitch(t *testing.T) {
 // only once it is there. A refusal, a changed file, a file that is no copy
 // and an unknown one are each reported and left as they were.
 func TestRemovingDuplicatesRecyclesAndFolds(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
@@ -215,6 +219,7 @@ func checkFoldedCopy(t *testing.T, d *dupLib, tag c.TagID) {
 // The switch is read again for each copy: turned off half way, the rest
 // stay.
 func TestRemovingDuplicatesStopsWhenTheSwitchGoesOff(t *testing.T) {
+	t.Parallel()
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
 	d.core.Lib = switchOffAfterTrash{Library: d.core.Lib}
@@ -244,6 +249,7 @@ func (s switchOffAfterTrash) MarkDeleted(ctx context.Context, ids []c.FileID, wh
 // The purge takes the rows deleted more than 30 days ago, never a missing
 // row, and only rows: nothing reaches the bin.
 func TestThePurgeTakesRowsDeletedAMonthAgo(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	d := newDupLib(t)
 	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)

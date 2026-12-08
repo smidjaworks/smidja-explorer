@@ -86,6 +86,7 @@ func (r *metaRig) read(t *testing.T, rel string) []byte {
 // writing sends its files to the recycle bin, only while deleting is
 // allowed.
 func TestMetadataFilesDoneWhen(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	scope := api.MetadataScope{Dir: int64(r.sub0)}
 	plan := r.plan(t, scope)
@@ -190,6 +191,7 @@ func (r *metaRig) undoBack(t *testing.T, before []byte, theirs string) {
 // does not stop a write (review 2026-12-04, B8). Only a refused write is
 // read-only.
 func TestMetadataFilesWriteInAFolderMarkedReadOnly(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	sub1 := filepath.Join(r.root, "sub1")
 	must(t, os.Chmod(sub1, 0o555))
@@ -213,6 +215,7 @@ func TestMetadataFilesWriteInAFolderMarkedReadOnly(t *testing.T) {
 
 // Nothing ticked, or no picture, is refused before anything runs.
 func TestMetadataFilesNeedSomethingToWrite(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	svc := metafiles.NewMetadataService(r.core.Metafiles)
 	wantReason(t, "nothing ticked", svc.Write(api.MetadataScope{Dir: int64(r.sub0)}, api.MetadataChoices{Tags: true}), api.ReasonMetadataNothing)
@@ -222,6 +225,7 @@ func TestMetadataFilesNeedSomethingToWrite(t *testing.T) {
 // A character's tag names its series; a picture picked alone in no
 // sequence has none.
 func TestMetadataSidecarNamesACharactersSeries(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	if res := r.write(t, api.MetadataScope{Files: []int64{int64(r.ids[r.rels[5]])}}, every); res.Written != 1 {
 		t.Fatalf("written: %+v", res)
@@ -240,6 +244,7 @@ func TestMetadataSidecarNamesACharactersSeries(t *testing.T) {
 // within the same second, is not the app's to undo: undo reads its MD5,
 // not its size and time (review 2026-12-04, B16).
 func TestUndoLeavesAFileChangedToTheSameSizeAndTime(t *testing.T) {
+	t.Parallel()
 	r := newMetaRig(t)
 	first := r.write(t, api.MetadataScope{Dir: int64(r.sub0)}, every)
 	if first.Written != 9 {

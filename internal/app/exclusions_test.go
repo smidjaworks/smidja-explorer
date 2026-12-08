@@ -12,6 +12,7 @@ import (
 )
 
 func TestExclusionsLeaveFoldersOutOfTheLibrary(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)
 	set := NewSettingsService(core)

@@ -113,6 +113,7 @@ func (r *faceMatchRig) faceRule(t *testing.T) (c.ClassifierRule, bool) {
 }
 
 func TestFiveExampleFacesFindThePersonInTheOtherPictures(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	r.confirm(t, r.photos[:4]...)
 	r.pass(t)
@@ -152,6 +153,7 @@ func TestFiveExampleFacesFindThePersonInTheOtherPictures(t *testing.T) {
 }
 
 func TestAPictureOfSeveralGivesTheFaceNearestTheExamples(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	both := r.photos[annaIn]
 	r.confirm(t, append(slices.Clone(r.photos[:4]), both)...)
@@ -169,6 +171,7 @@ func TestAPictureOfSeveralGivesTheFaceNearestTheExamples(t *testing.T) {
 }
 
 func TestSwitchingATagOffTakesItsRuleAndItsEvidence(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	r.confirm(t, r.photos[:5]...)
 	r.pass(t)
@@ -187,6 +190,7 @@ func TestSwitchingATagOffTakesItsRuleAndItsEvidence(t *testing.T) {
 }
 
 func TestNewFacesAreScoredAsTheyAreRead(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	r.confirm(t, r.photos[:5]...)
 	r.pass(t)
@@ -212,6 +216,7 @@ func TestNewFacesAreScoredAsTheyAreRead(t *testing.T) {
 // calibration of the recogniser's, is fitted again: no old rule is scored
 // by the new formula.
 func TestRulesOfAnotherFittingAreFittedAgain(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	r.confirm(t, r.photos[:5]...)
 	r.pass(t)
@@ -239,6 +244,7 @@ func TestRulesOfAnotherFittingAreFittedAgain(t *testing.T) {
 // A look-alike the owner rejects on five pictures is matched no more: the
 // rule is linear from then, and the person's own pictures stay.
 func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	twin := r.gen.At(r.centre, 0.75)
 	alike := r.photos[annaIn+10 : annaIn+18]
@@ -273,6 +279,7 @@ func TestRejectedLookAlikesAreMatchedNoMore(t *testing.T) {
 }
 
 func TestAFaceSaidNotToBeThePersonIsANegative(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	both := r.photos[annaIn]
 	r.confirm(t, append(slices.Clone(r.photos[:5]), both)...)
@@ -290,6 +297,7 @@ func TestAFaceSaidNotToBeThePersonIsANegative(t *testing.T) {
 // A rejected picture's face is a negative: when its faces are read after
 // the rejection, the tag is fitted again (ADR 0065 §7).
 func TestARejectedPictureReadLaterMarksItsTagDue(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	r.confirm(t, r.photos[:5]...)
 	rejected, plain := r.files[10], r.files[11]
@@ -324,6 +332,7 @@ func TestARejectedPictureReadLaterMarksItsTagDue(t *testing.T) {
 // A recogniser that left its role loses its rules and its evidence, in
 // steps, and the files are merged again (ADR 0065 §5).
 func TestARecogniserThatLeftLosesItsRulesAndItsEvidence(t *testing.T) {
+	t.Parallel()
 	r := newFaceMatchRig(t)
 	must(t, r.lib.PutModel(r.ctx, c.InstalledModel{ID: faceRecogniser, Role: c.RoleRecogniserFace, Manifest: []byte(`{}`), State: c.ModelReady}))
 	must(t, r.lib.SetActive(r.ctx, c.RoleRecogniserFace, faceRecogniser))

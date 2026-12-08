@@ -30,6 +30,7 @@ func heard(core *Core) func() []api.ScanStatus {
 }
 
 func TestAddLibraryDirWalksTheFolder(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	events := heard(core)
 	set, nav := NewSettingsService(core), browse.NewNavService(core.Browser)
@@ -70,6 +71,7 @@ func TestAddLibraryDirWalksTheFolder(t *testing.T) {
 }
 
 func TestAddLibraryDirRefusals(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	set := NewSettingsService(core)
 	sub := filepath.Join(root, "sub")
@@ -107,6 +109,7 @@ func TestAddLibraryDirRefusals(t *testing.T) {
 // A library folder never meets the models folder: the models folder
 // itself, one inside it and one above it are refused (board 160).
 func TestALibraryFolderMeetingTheModelsFolderIsRefused(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	set := NewSettingsService(core)
 	models := filepath.Join(root, "sub", "models")
@@ -125,6 +128,7 @@ func TestALibraryFolderMeetingTheModelsFolderIsRefused(t *testing.T) {
 }
 
 func TestLibraryFoldersInsideOneAnother(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	set := NewSettingsService(core)
 	sub := filepath.Join(root, "sub")
@@ -147,6 +151,7 @@ func TestLibraryFoldersInsideOneAnother(t *testing.T) {
 }
 
 func TestRemoveLibraryDirKeepsTheRows(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	set, nav, lib := NewSettingsService(core), browse.NewNavService(core.Browser), NewLibraryService(core)
@@ -173,6 +178,7 @@ func TestRemoveLibraryDirKeepsTheRows(t *testing.T) {
 }
 
 func TestALibraryFolderThatIsAwayKeepsItsFiles(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	set, lib := NewSettingsService(core), NewLibraryService(core)
 	if err := set.AddLibraryDir(root); err != nil {
@@ -195,6 +201,7 @@ func TestALibraryFolderThatIsAwayKeepsItsFiles(t *testing.T) {
 }
 
 func TestPickFolder(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	if _, err := set.PickFolder("t"); reason(err) != api.ReasonNotBuilt {

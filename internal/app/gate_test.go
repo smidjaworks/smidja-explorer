@@ -7,6 +7,7 @@ import (
 )
 
 func TestBootOpensTheGate(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	ev := &events{}
 	core.Gate = NewGate(ev.Add)

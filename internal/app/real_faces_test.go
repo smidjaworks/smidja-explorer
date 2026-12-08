@@ -148,6 +148,7 @@ func (r *modelRig) photos(t *testing.T, root string) {
 }
 
 func TestTheMatchByFaceWithTheRealModels(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("REFLIB_TEST_FACES")
 	if dir == "" {
 		t.Skip("REFLIB_TEST_FACES is not set")
@@ -261,6 +262,7 @@ const (
 var calKnown = []int{5, 8, 15}
 
 func TestTheFaceMatchsScoresWithTheRealModels(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("REFLIB_TEST_FACES")
 	if dir == "" {
 		t.Skip("REFLIB_TEST_FACES is not set")

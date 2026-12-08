@@ -27,6 +27,7 @@ func confirmedOn(t *testing.T, tags *TagService, files []int64, tag c.TagID) int
 }
 
 func TestOnlyTheLibrarysFilesAreFoundByTheirPaths(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	a, b, notes := o.rows[0].ID, o.rows[1].ID, o.rows[2].ID
@@ -48,6 +49,7 @@ func TestOnlyTheLibrarysFilesAreFoundByTheirPaths(t *testing.T) {
 }
 
 func TestExplorersFilesDroppedOnATagTagOnlyTheLibrarys(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -72,6 +74,7 @@ func TestExplorersFilesDroppedOnATagTagOnlyTheLibrarys(t *testing.T) {
 }
 
 func TestAMediumDroppedOnReplacesTheOneBefore(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -102,6 +105,7 @@ func TestAMediumDroppedOnReplacesTheOneBefore(t *testing.T) {
 }
 
 func TestOnlyAMediumIsMadeAFilesMedium(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)

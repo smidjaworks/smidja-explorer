@@ -63,6 +63,7 @@ func (r *modelRig) described() []c.FileID {
 }
 
 func TestWithTheSwitchOffNothingIsDescribedUnasked(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 4)
 	r.drainAsks(t)
 	if got := r.described(); len(got) != 0 {
@@ -76,6 +77,7 @@ func TestWithTheSwitchOffNothingIsDescribedUnasked(t *testing.T) {
 }
 
 func TestPickedGoFirstThenFoldersAndTagsInTheOrderAsked(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 6)
 	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir)}, "first", r.files[0:2])
 	must(t, err)
@@ -96,6 +98,7 @@ func TestPickedGoFirstThenFoldersAndTagsInTheOrderAsked(t *testing.T) {
 }
 
 func TestAlreadyDescribedAreLeftUnlessAskedAgain(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 3)
 	_, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeFiles}, "", r.files)
 	must(t, err)
@@ -113,6 +116,7 @@ func TestAlreadyDescribedAreLeftUnlessAskedAgain(t *testing.T) {
 }
 
 func TestCancelDropsWhatIsLeftAndKeepsWhatIsDone(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 4)
 	first, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeFiles}, "", r.files[0:2])
 	must(t, err)
@@ -136,6 +140,7 @@ func TestCancelDropsWhatIsLeftAndKeepsWhatIsDone(t *testing.T) {
 }
 
 func TestTheAsksAreKeptAcrossARestart(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 3)
 	asked, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Below: true}, "D:\\Refs", r.files)
 	must(t, err)
@@ -148,6 +153,7 @@ func TestTheAsksAreKeptAcrossARestart(t *testing.T) {
 }
 
 func TestAFollowedFolderTakesItsNewPictures(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 3)
 	asked, err := r.describe.AskOf(tctx, api.DescribeScope{Kind: api.ScopeDir, Dir: int64(r.dir), Follow: true}, "d", r.files[0:1])
 	must(t, err)
@@ -164,6 +170,7 @@ func TestAFollowedFolderTakesItsNewPictures(t *testing.T) {
 }
 
 func TestTheSwitchIsKeptAndOffAtFirst(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 1)
 	r.describe.loadDescribeAll(tctx)
 	if r.describe.describeAll.Load() {

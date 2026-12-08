@@ -16,6 +16,7 @@ import (
 // whichever folder holds the other, in both stores; nothing is refused or
 // changed for it (board 160).
 func TestOverlapsMadeBeforeAreListed(t *testing.T) {
+	t.Parallel()
 	for name, open := range map[string]func(t *testing.T) c.Library{
 		"memory": func(*testing.T) c.Library { return memlib.New() },
 		"sqlite": func(t *testing.T) c.Library {

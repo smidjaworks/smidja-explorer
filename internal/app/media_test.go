@@ -33,6 +33,7 @@ func mediumRig(t *testing.T) (*identityRig, map[string]c.TagID) {
 }
 
 func TestMediumGroupsAreSearched(t *testing.T) {
+	t.Parallel()
 	r, _ := mediumRig(t)
 	svc := NewLibraryService(r.core)
 	find := func(text string) ([]c.FileID, api.SearchState) {
@@ -64,6 +65,7 @@ func TestMediumGroupsAreSearched(t *testing.T) {
 }
 
 func TestMediaInViewCountEachGroupAndTag(t *testing.T) {
+	t.Parallel()
 	r, m := mediumRig(t)
 	want := []api.MediumInView{
 		{Key: "photo", Count: 1, Tags: []api.MediumTagInView{{Tag: int64(m["photo"]), Count: 1}}},

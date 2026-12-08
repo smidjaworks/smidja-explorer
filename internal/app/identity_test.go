@@ -50,6 +50,7 @@ func thumbAll(t *testing.T, k *Core) {
 // A file moved outside the app takes its row back once the thumbnail's
 // probe has read it, and its folder is named as changed.
 func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()
 	was := filepath.Join(root, "inbox", "a.png")

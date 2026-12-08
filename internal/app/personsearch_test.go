@@ -39,6 +39,7 @@ func personRig(t *testing.T) (*assistantRig, c.TagID) {
 // The window's search finds a person tagged or by face, and counts both
 // for the strip (board 159).
 func TestAPersonIsFoundByFaceInTheWindow(t *testing.T) {
+	t.Parallel()
 	r, mira := personRig(t)
 	r.k.FacesReady = func() bool { return true }
 	svc := NewLibraryService(r.k)
@@ -70,6 +71,7 @@ func TestAPersonIsFoundByFaceInTheWindow(t *testing.T) {
 // Without the face models, or with the switch off, the tag alone, and the
 // state says why; a name no person has is told apart (board 159, Q6).
 func TestAPersonIsFoundByTheTagAloneWithoutFaces(t *testing.T) {
+	t.Parallel()
 	r, mira := personRig(t)
 	svc := NewLibraryService(r.k)
 	res, err := svc.Query(tctx, api.Filter{Text: `person:"mira hoshi"`, Scope: api.ScopeLibrary})
@@ -97,6 +99,7 @@ func TestAPersonIsFoundByTheTagAloneWithoutFaces(t *testing.T) {
 // The assistants and rl read person: as the tag alone: no face match
 // leaves the window (ADR 0065 §1, board 159 Q8).
 func TestAnAssistantFindsAPersonByTheTagAlone(t *testing.T) {
+	t.Parallel()
 	r, _ := personRig(t)
 	r.k.FacesReady = func() bool { return true }
 	out, code := r.call(t, "search", map[string]any{"query": `person:"mira hoshi"`})
@@ -116,6 +119,7 @@ func TestAnAssistantFindsAPersonByTheTagAlone(t *testing.T) {
 // A row's match: tagged, by face with the face's score and box, or both
 // when the face scores as high as a face alone suggests.
 func TestARowSaysHowThePersonWasFound(t *testing.T) {
+	t.Parallel()
 	const mira = c.TagID(7)
 	ev := func(file c.FileID, score int) c.Evidence {
 		return c.Evidence{

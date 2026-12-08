@@ -60,6 +60,7 @@ func fetch(h http.Handler, url string) *httptest.ResponseRecorder {
 }
 
 func TestAThumbnailIsMadeOnceAndThenComesFromTheStore(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	png := rows[0]
 	if png.ThumbV == "" {
@@ -83,6 +84,7 @@ func TestAThumbnailIsMadeOnceAndThenComesFromTheStore(t *testing.T) {
 }
 
 func TestAnOldVersionIsAnsweredButNotKept(t *testing.T) {
+	t.Parallel()
 	h, _, rows := thumbCore(t)
 	got := fetch(h, thumbURL(rows[0], "stale"))
 	if got.Code != 200 || got.Header().Get("Cache-Control") != "no-cache" {
@@ -91,6 +93,7 @@ func TestAnOldVersionIsAnsweredButNotKept(t *testing.T) {
 }
 
 func TestTheLargeSizeIsTwiceTheNormal(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	if got := fetch(h, thumbURL(rows[0], rows[0].ThumbV)+"&s=l"); got.Code != 200 {
 		t.Fatalf("got %d", got.Code)
@@ -101,6 +104,7 @@ func TestTheLargeSizeIsTwiceTheNormal(t *testing.T) {
 }
 
 func TestAFileTheWorkerCannotDrawIsRefusedAndNotTriedAgain(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	tif := rows[1]
 	for range 2 {
@@ -114,6 +118,7 @@ func TestAFileTheWorkerCannotDrawIsRefusedAndNotTriedAgain(t *testing.T) {
 }
 
 func TestAFileThatIsNoImageHasNoThumbnail(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	text := rows[2]
 	if text.ThumbV != "" {
@@ -131,6 +136,7 @@ func TestAFileThatIsNoImageHasNoThumbnail(t *testing.T) {
 }
 
 func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	maker.Hold = make(chan struct{})
 	var wg sync.WaitGroup
@@ -160,6 +166,7 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 }
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	loc, _ := browse.NewNavService(core.Browser).Open(tctx, root)
 	res, _ := NewLibraryService(core).Query(tctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
@@ -170,6 +177,7 @@ func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 }
 
 func TestAPreviewIsALargeJPEGMadeOnceAndThenComesFromTheCache(t *testing.T) {
+	t.Parallel()
 	h, maker, rows := thumbCore(t)
 	url := api.RoutePreview + strconv.FormatInt(rows[0].ID, 10) + "?v=" + rows[0].ThumbV
 	for range 2 {
@@ -191,6 +199,7 @@ func TestAPreviewIsALargeJPEGMadeOnceAndThenComesFromTheCache(t *testing.T) {
 }
 
 func TestChangedThumbnailSettingsKeepThePreview(t *testing.T) {
+	t.Parallel()
 	core, maker, rows := thumbCoreOf(t)
 	h := core.Routes(http.NotFoundHandler())
 	url := api.RoutePreview + strconv.FormatInt(rows[0].ID, 10)
@@ -202,6 +211,7 @@ func TestChangedThumbnailSettingsKeepThePreview(t *testing.T) {
 }
 
 func TestNoPreviewOfAFileTheWorkerCannotDrawOrThatIsNoImage(t *testing.T) {
+	t.Parallel()
 	h, _, rows := thumbCore(t)
 	if got := fetch(h, api.RoutePreview+strconv.FormatInt(rows[1].ID, 10)); got.Code != 415 {
 		t.Errorf("a broken image: got %d, want 415", got.Code)
@@ -223,6 +233,7 @@ func (refusingProbes) PutEvidence(context.Context, []c.Evidence) error { return 
 // A thumbnail that was made and stored is shown even when the probe made
 // with it could not be kept: the probe is the backlog's to try again.
 func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
+	t.Parallel()
 	core, _, rows := thumbCoreOf(t)
 	core.Thumbs.Probes = refusingProbes{}
 	png := rows[0]

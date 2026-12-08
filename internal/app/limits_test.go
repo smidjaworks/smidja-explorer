@@ -12,6 +12,7 @@ import (
 // the governor following them without a restart.
 
 func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
+	t.Parallel()
 	want := api.BackgroundLimits{
 		QuietSeconds: 120, GPUHoldPct: 15, GPUHoldEncPct: 10, GPUQuietPct: 5,
 		GPUWindowSeconds: 10, RunNowMinutes: 120, ModelHeadroomMB: 1024,
@@ -28,6 +29,7 @@ func TestTheLimitsDefaultToTheValuesTheGovernorWasBuiltWith(t *testing.T) {
 }
 
 func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	for _, v := range []int{limitsMin.QuietSeconds - 1, limitsMax.QuietSeconds + 1} {
@@ -44,6 +46,7 @@ func TestALimitOutOfItsBoundsIsRefusedAndNothingStored(t *testing.T) {
 }
 
 func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platformtest.NewFake(), nil, nil)
 	s := NewSettingsService(core)
@@ -68,6 +71,7 @@ func TestTheLimitsAreStoredLoadedAndReset(t *testing.T) {
 }
 
 func TestTheGovernorFollowsTheLimitsAtOnce(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	l := DefaultLimits
 	l.QuietSeconds, l.GPUHoldPct, l.ModelHeadroomMB = 20, 50, 2000
@@ -92,6 +96,7 @@ func TestTheGovernorFollowsTheLimitsAtOnce(t *testing.T) {
 }
 
 func TestRunNowIsHeldToTheLimitAndALowerLimitShortensIt(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	l := DefaultLimits

@@ -46,6 +46,7 @@ func (l *brokenLib) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 // A store that fails reaches the UI as an internal error, never as the
 // store's own text, whichever call met it.
 func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := &brokenLib{Library: memlib.New(), broken: map[string]bool{}}
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())

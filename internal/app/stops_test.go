@@ -31,6 +31,7 @@ func (s *fullStore) Put(ctx context.Context, id c.FileID, size c.ThumbSize, vers
 }
 
 func TestAFullDriveStopsTheBacklogUntilTryAgain(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	store := &fullStore{ThumbStore: bt.core.Thumbs.Store}
 	store.full.Store(true)
@@ -73,6 +74,7 @@ func TestAFullDriveStopsTheBacklogUntilTryAgain(t *testing.T) {
 }
 
 func TestAnErrorThatMayPassDoesNotStopTheBacklog(t *testing.T) {
+	t.Parallel()
 	if got := thumbwork.WriteFault(errors.New("busy")); got != "" {
 		t.Errorf("WriteFault = %q, want none", got)
 	}

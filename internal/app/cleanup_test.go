@@ -16,6 +16,7 @@ import (
 )
 
 func TestRemovingMissingFilesDropsTheirThumbnails(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := thumbCoreOf(t)
 	lib, ids := sweepLib(t)
@@ -34,6 +35,7 @@ func TestRemovingMissingFilesDropsTheirThumbnails(t *testing.T) {
 }
 
 func TestTheCleanupIntervalIsASettingCheckedInGo(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	svc := NewSettingsService(core)
 	got, err := svc.get()
@@ -64,6 +66,7 @@ func TestTheCleanupIntervalIsASettingCheckedInGo(t *testing.T) {
 }
 
 func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
+	t.Parallel()
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
 	putThumbs(t, store, 1000, ids...)
@@ -97,6 +100,7 @@ func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
 }
 
 func TestDroppedFilesLoseTheirVectors(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib, ids := sweepLib(t)
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())

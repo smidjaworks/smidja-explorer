@@ -50,6 +50,7 @@ func memberIDs(members []api.LookalikeMember) []c.FileID {
 }
 
 func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := lookalikes.NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))
@@ -68,6 +69,7 @@ func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 }
 
 func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	r := newModelRig(t, 6)
 	r.core.Held = vectors.NewLoader(r.vecs)
@@ -124,6 +126,7 @@ func useCatalogueName(t *testing.T, l *lookalikeLib, name string) {
 }
 
 func TestAGroupSaysItsModelAndTau(t *testing.T) {
+	t.Parallel()
 	l := newLookalikeLib(t)
 	svc := lookalikes.NewLookalikeService(l.core.Lookalikes)
 	must(t, l.core.Lookalikes.Refresh(tctx))

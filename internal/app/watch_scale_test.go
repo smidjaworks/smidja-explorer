@@ -22,6 +22,7 @@ import (
 // the watch's buffer, and at the end a store that matches the disk exactly.
 // It runs with the system's own watcher, so only where there is one.
 func TestWatchALargeLibrary(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}

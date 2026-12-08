@@ -26,6 +26,7 @@ func woken(wake chan struct{}) bool {
 // were set up in: the backlog's hook, once assigned over the others, is
 // added among them.
 func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
+	t.Parallel()
 	orders := map[string][]string{
 		"backlog first": {"backlog", "hasher", "search", "sources", "merge"},
 		"backlog last":  {"merge", "sources", "search", "hasher", "backlog"},

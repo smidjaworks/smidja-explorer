@@ -31,6 +31,7 @@ func state(t *testing.T, s *JobService) api.BackgroundState {
 }
 
 func TestRunNowAndPauseForThroughTheService(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	told := 0
@@ -60,6 +61,7 @@ func TestRunNowAndPauseForThroughTheService(t *testing.T) {
 }
 
 func TestRunNowRunsOutAndEndsWithTheQueue(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	gt.g.SetRules(BackgroundRules{Mode: ModeManual, Hours: [2]int{1, 7}})
@@ -82,6 +84,7 @@ func TestRunNowRunsOutAndEndsWithTheQueue(t *testing.T) {
 }
 
 func TestTheCardsReadingAndItsSwitch(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	if r, _ := s.GPU(); r.Readable || r.OthersPct != -1 {
@@ -101,6 +104,7 @@ func TestTheCardsReadingAndItsSwitch(t *testing.T) {
 }
 
 func TestRunningProgramsAreEachOnceSorted(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	gt.plat.Programs = []string{"steam.exe", "Blender.exe", " ", "[System Process]", "Registry", "blender.exe", "audiodg.exe"}
@@ -112,6 +116,7 @@ func TestRunningProgramsAreEachOnceSorted(t *testing.T) {
 }
 
 func TestOverridesWithoutAGovernor(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewJobService(core)
 	var apiErr *api.APIError
@@ -130,6 +135,7 @@ func TestOverridesWithoutAGovernor(t *testing.T) {
 }
 
 func TestTheBacklogsStateCarriesTheHeavyHold(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	b := thumbwork.NewBacklog(memlib.New(), nil, func() bool { return true }, aRun())
 	b.Heavy = gt.g.Fill
@@ -147,6 +153,7 @@ func TestTheBacklogsStateCarriesTheHeavyHold(t *testing.T) {
 }
 
 func TestTheOverrideSaysTheHoldItRunsPast(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	told := 0

@@ -36,6 +36,7 @@ func fileNames(t *testing.T, dir string) string {
 }
 
 func TestCopyUpSkipsTheSameFilesAndCountsTheTakenNames(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	folder := filepath.Join(t.TempDir(), "Shenhe")
 	putFiles(t, folder, map[string]string{
@@ -70,6 +71,7 @@ func TestCopyUpSkipsTheSameFilesAndCountsTheTakenNames(t *testing.T) {
 }
 
 func TestCopyUpRefusesAnAnswerItDoesNotKnow(t *testing.T) {
+	t.Parallel()
 	r, _ := newTransferRig(t)
 	folder := filepath.Join(t.TempDir(), "f")
 	putFiles(t, folder, map[string]string{"a/1.png": "1"})

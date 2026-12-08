@@ -31,6 +31,7 @@ func suggestedIn(t *testing.T, r *mergeRig) int {
 // A pass counts the suggestions it adds, for Recent activity; a pass
 // again over the same evidence adds none.
 func TestAMergePassCountsItsNewSuggestions(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	r.core.Jobs.Join = 0 // each pass a row of its own
 	r.run(t)
@@ -53,6 +54,7 @@ func TestAMergePassCountsItsNewSuggestions(t *testing.T) {
 // A chunk says the folder whose suggestions it updates, and the model when
 // a tagger's evidence is its newest.
 func TestTheMergeSaysWhatItUpdates(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	files := r.files[0][:3]
 	dir, err := r.lib.EnsureDir(tctx, filepath.Dir(mustPath(t, r, files[0])))
@@ -89,6 +91,7 @@ func mustPath(t *testing.T, r *mergeRig, id c.FileID) string {
 }
 
 func TestAddedTagsCountsOnlyNewOnes(t *testing.T) {
+	t.Parallel()
 	before := map[c.FileID][]c.TagID{1: {1, 2}, 2: {3}}
 	after := map[c.FileID][]c.TagID{1: {2, 4}, 2: {3}, 3: {1, 3}}
 	if n := addedTags(before, after); n != 3 {

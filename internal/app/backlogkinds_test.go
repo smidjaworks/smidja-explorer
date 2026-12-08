@@ -11,6 +11,7 @@ import (
 // The owner's pause of one kind, and "Resume now" (ADR 0021).
 
 func TestPausingOneKindHoldsItAlone(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	jobs := NewJobService(bt.core)
@@ -56,6 +57,7 @@ func (bt *backlogTest) line(t *testing.T, kind string) api.JobStatus {
 }
 
 func TestAKindWithoutAPauseOfItsOwnIsRefused(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	jobs := NewJobService(bt.core)
 	for _, kind := range []string{api.JobScan, api.JobExport, "nonsense"} {
@@ -65,6 +67,7 @@ func TestAKindWithoutAPauseOfItsOwnIsRefused(t *testing.T) {
 }
 
 func TestResumingOneKindWhileAllArePausedLeavesTheOthersPaused(t *testing.T) {
+	t.Parallel()
 	bt := newBacklogTest(t)
 	jobs := NewJobService(bt.core)
 	must(t, jobs.Pause(api.JobMerge))
@@ -89,6 +92,7 @@ func TestResumingOneKindWhileAllArePausedLeavesTheOthersPaused(t *testing.T) {
 }
 
 func TestResumeNowEndsThePausesAndNothingMore(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	must(t, s.PauseFor(60))
@@ -103,6 +107,7 @@ func TestResumeNowEndsThePausesAndNothingMore(t *testing.T) {
 }
 
 func TestResumeNowPastTheHoldsEndsAtTheRunNowLimit(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	l := DefaultLimits
@@ -133,6 +138,7 @@ func TestResumeNowPastTheHoldsEndsAtTheRunNowLimit(t *testing.T) {
 }
 
 func TestResumeNowOfOneKindLeavesTheModelsToTheirOwnHolds(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	gt.use(gamePID, 50, 0)
@@ -154,6 +160,7 @@ func TestResumeNowOfOneKindLeavesTheModelsToTheirOwnHolds(t *testing.T) {
 }
 
 func TestRunNowPastTheHoldsOutlivesTheModelsWork(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	gt.plat.Now.OnBattery = true

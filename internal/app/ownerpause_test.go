@@ -32,6 +32,7 @@ func startedOn(t *testing.T, lib c.Library) *Core {
 }
 
 func TestThePauseOfAllWorkIsKeptAcrossARestart(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	first := startedOn(t, lib)
 	must(t, NewJobService(first).Pause(""))
@@ -49,6 +50,7 @@ func TestThePauseOfAllWorkIsKeptAcrossARestart(t *testing.T) {
 }
 
 func TestAKindsPauseIsKeptAcrossARestart(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	first := startedOn(t, lib)
 	must(t, NewJobService(first).Pause(api.JobHash))
@@ -65,6 +67,7 @@ func TestAKindsPauseIsKeptAcrossARestart(t *testing.T) {
 // Queue's Pause the models stores it, the background state shows the
 // models paused, and Resume puts back the mode before.
 func TestPausingTheModelsIsOnlyWhenISay(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	core := startedOn(t, lib)
 	must(t, core.PutBackgroundRules(tctx, BackgroundRules{Mode: ModeScheduled, Hours: [2]int{1, 7}}))
@@ -91,6 +94,7 @@ func TestPausingTheModelsIsOnlyWhenISay(t *testing.T) {
 }
 
 func TestOnlyWhenISayInSettingsIsTheModelsPause(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	core := startedOn(t, lib)
 	must(t, core.PutBackgroundRules(tctx, BackgroundRules{Mode: ModeManual}))
@@ -104,6 +108,7 @@ func TestOnlyWhenISayInSettingsIsTheModelsPause(t *testing.T) {
 }
 
 func TestAModelsPauseKeptByAnEarlierVersionBecomesTheMode(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	must(t, writeSetting(tctx, lib, "background.ownerPause", thumbwork.OwnerPause{Kinds: []string{api.JobDescribe, api.JobHash}}))
 	core := startedOn(t, lib)
@@ -120,6 +125,7 @@ func TestAModelsPauseKeptByAnEarlierVersionBecomesTheMode(t *testing.T) {
 }
 
 func TestTheTraysPauseIsKept(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	first := startedOn(t, lib)
 	first.Backlog.Pause(true) // the tray's Pause calls the backlog itself
@@ -129,6 +135,7 @@ func TestTheTraysPauseIsKept(t *testing.T) {
 }
 
 func TestAPauseOfAnUnknownKindIsNotRestored(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	must(t, writeSetting(tctx, lib, "background.ownerPause", thumbwork.OwnerPause{Kinds: []string{"gone", api.JobHash}}))
 	if got := startedOn(t, lib).Backlog.PausedKinds(); !slices.Equal(got, []string{api.JobHash}) {

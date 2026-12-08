@@ -12,6 +12,7 @@ import (
 )
 
 func TestCheckName(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ops := browse.NewFileOpsService(core.Browser)
@@ -37,6 +38,7 @@ func TestCheckName(t *testing.T) {
 }
 
 func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 	a := o.rows[0] // a.png
@@ -64,6 +66,7 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 }
 
 func TestRenameNeverReplaces(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 	ops := browse.NewFileOpsService(core.Browser)
@@ -88,6 +91,7 @@ func TestRenameNeverReplaces(t *testing.T) {
 }
 
 func TestNewFolderTakesAFreeName(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ops := browse.NewFileOpsService(core.Browser)
@@ -108,6 +112,7 @@ func TestNewFolderTakesAFreeName(t *testing.T) {
 }
 
 func TestRenameDirMovesWhatIsBelow(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ops := browse.NewFileOpsService(core.Browser)
@@ -137,6 +142,7 @@ func TestRenameDirMovesWhatIsBelow(t *testing.T) {
 }
 
 func TestRenameDirStartsTheLibraryAgain(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)

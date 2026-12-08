@@ -40,6 +40,7 @@ func openRoot(t *testing.T, core *Core, root string) opened {
 }
 
 func TestOpenExternal(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 
@@ -69,6 +70,7 @@ func TestOpenExternal(t *testing.T) {
 }
 
 func TestRevealFolder(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 
@@ -88,6 +90,7 @@ func TestRevealFolder(t *testing.T) {
 }
 
 func TestCopyPaths(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	var clip []string
@@ -115,6 +118,7 @@ func TestCopyPaths(t *testing.T) {
 }
 
 func TestCopyPathsWithoutAClipboard(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 

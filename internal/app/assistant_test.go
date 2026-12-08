@@ -148,6 +148,7 @@ func (r *assistantRig) call(t *testing.T, tool string, args map[string]any) (map
 }
 
 func TestAnAssistantSeesOnlyWhatTheRulesLetOut(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	out, code := r.call(t, "search", map[string]any{})
 	files, _ := out["files"].([]any)
@@ -169,6 +170,7 @@ func TestAnAssistantSeesOnlyWhatTheRulesLetOut(t *testing.T) {
 }
 
 func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	out, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"dogs"}})
 	if code != mcp.CodeUnknownTag || fmt.Sprint(out["closest"]) != "[dog]" {
@@ -191,6 +193,7 @@ func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
 }
 
 func TestAccessIsReadAtEveryCall(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	svc := NewAssistantService(r.k)
 	must(t, svc.SetAccess(mcp.AccessRead))
@@ -208,6 +211,7 @@ func TestAccessIsReadAtEveryCall(t *testing.T) {
 }
 
 func TestGetTagGivesTheOwnersLinks(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	cat := r.tag(t, "cat")
 	must(t, NewTagService(r.k).SetLinks(int64(cat), []api.TagLink{{URL: "https://example.com/cats", Title: "Cats"}}))
@@ -225,6 +229,7 @@ func TestGetTagGivesTheOwnersLinks(t *testing.T) {
 }
 
 func TestNoFaceLeavesThroughAnAssistant(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	file := r.ids["a.png"]
 	vecs := vectors.NewMemory()

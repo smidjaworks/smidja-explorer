@@ -34,6 +34,7 @@ func (v faceView) hiddenStored(t *testing.T) []c.FaceSpot {
 }
 
 func TestHidingAGroupTakesItOutOfTheList(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	rep := v.hideFirst(t)
 	got := v.overview(t)
@@ -64,6 +65,7 @@ func TestHidingAGroupTakesItOutOfTheList(t *testing.T) {
 }
 
 func TestAHiddenGroupComesBackByShowAgainOrUndo(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	v.hideFirst(t)
 	if _, err := newUndo(v.r.core).Undo(); err != nil {
@@ -85,6 +87,7 @@ func TestAHiddenGroupComesBackByShowAgainOrUndo(t *testing.T) {
 }
 
 func TestANewFaceLikeAHiddenGroupIsHidden(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	rep := v.hideFirst(t)
 	members := pageOf(t, v.svc, api.FaceSet{Kind: api.FaceSetHidden, Group: rep})
@@ -105,6 +108,7 @@ func TestANewFaceLikeAHiddenGroupIsHidden(t *testing.T) {
 }
 
 func TestAHiddenFaceNamedLeavesTheHiddenFaces(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	rep := v.hideFirst(t)
 	members := pageOf(t, v.svc, api.FaceSet{Kind: api.FaceSetHidden, Group: rep})

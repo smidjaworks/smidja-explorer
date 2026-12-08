@@ -25,6 +25,7 @@ func (r *modelRig) alike(t *testing.T, files ...c.FileID) {
 }
 
 func TestAFilesFacesComeWithTheAnswersAndTheSuggestion(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 40, 30)
 	r.core.Vectors = r.vecs
 	reads := embedderInfo(siglipID)
@@ -74,6 +75,7 @@ func TestAFilesFacesComeWithTheAnswersAndTheSuggestion(t *testing.T) {
 }
 
 func TestTheFacesATagIsRecognisedBy(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	one := r.oneFace(t, 5)
 	none := r.files[slices.IndexFunc(r.files, func(f c.FileID) bool { return len(r.facesIn(t, f)) == 0 })]
@@ -106,6 +108,7 @@ func TestTheFacesATagIsRecognisedBy(t *testing.T) {
 }
 
 func TestFindPicturesWithThisFace(t *testing.T) {
+	t.Parallel()
 	r, _ := matchRig(t, 40)
 	one := r.oneFace(t, 4)
 	r.person(t, "anna", one[0])
@@ -141,6 +144,7 @@ func TestFindPicturesWithThisFace(t *testing.T) {
 // A picture a face model failed on for good says so, and is not said to
 // wait (board 147).
 func TestAPictureAFaceModelFailedOnSaysSo(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 40, 40)
 	r.core.Vectors = r.vecs
 	tags := NewTagService(r.core)

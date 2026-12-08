@@ -45,6 +45,7 @@ func filesUnder(t *testing.T, core *Core, root string) int {
 }
 
 func TestAChangeIsListedAndTheUIIsTold(t *testing.T) {
+	t.Parallel()
 	core, plat, root, ev := watched(t)
 	sub := filepath.Join(root, "sub")
 	if err := os.WriteFile(filepath.Join(sub, "new.png"), []byte("n"), 0o644); err != nil {
@@ -60,6 +61,7 @@ func TestAChangeIsListedAndTheUIIsTold(t *testing.T) {
 }
 
 func TestLostChangesWalkTheFolderAgain(t *testing.T) {
+	t.Parallel()
 	core, plat, root, ev := watched(t)
 	before := ev.Count(api.EvFilesChanged)
 	deep := filepath.Join(root, "sub", "deep")
@@ -78,6 +80,7 @@ func TestLostChangesWalkTheFolderAgain(t *testing.T) {
 }
 
 func TestAWatchThatEndsLeadsToAWalk(t *testing.T) {
+	t.Parallel()
 	core, plat, root, _ := watched(t)
 	if err := os.Rename(root, root+"-away"); err != nil {
 		t.Fatal(err)
@@ -94,6 +97,7 @@ func TestAWatchThatEndsLeadsToAWalk(t *testing.T) {
 }
 
 func TestRemovingAFolderStopsItsWatch(t *testing.T) {
+	t.Parallel()
 	core, plat, root, _ := watched(t)
 	if err := NewSettingsService(core).RemoveLibraryDir(root); err != nil {
 		t.Fatal(err)
@@ -104,6 +108,7 @@ func TestRemovingAFolderStopsItsWatch(t *testing.T) {
 }
 
 func TestStopEndsEveryWatch(t *testing.T) {
+	t.Parallel()
 	core, plat, root, _ := watched(t)
 	core.Scans.Stop()
 	if on, _ := plat.Watching(root); on {
@@ -112,6 +117,7 @@ func TestStopEndsEveryWatch(t *testing.T) {
 }
 
 func TestWithoutWatchingAFolderStaysReady(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	plat.WatchErr = c.ErrWatchNotSupported
 	set := NewSettingsService(core)
@@ -125,6 +131,7 @@ func TestWithoutWatchingAFolderStaysReady(t *testing.T) {
 }
 
 func TestTheScansLineCountsWhatTheWatchAdds(t *testing.T) {
+	t.Parallel()
 	core, plat, root, ev := watched(t)
 	line := core.Jobs.Line(api.JobScan, "")
 	if st := line.Snapshot(); st.Done != 4 || st.Reason != api.JobWaitWatching {

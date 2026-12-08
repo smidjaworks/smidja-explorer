@@ -27,6 +27,7 @@ func allowDelete(t *testing.T, core *Core, on bool) {
 }
 
 func TestDeleteIsOffUntilSwitchedOn(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 
@@ -51,6 +52,7 @@ func TestDeleteIsOffUntilSwitchedOn(t *testing.T) {
 }
 
 func TestDeleteMovesFilesToTheBinAndHidesThem(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -95,6 +97,7 @@ func TestDeleteMovesFilesToTheBinAndHidesThem(t *testing.T) {
 }
 
 func TestDeleteSkipsWhatIsNotAsListed(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 	allowDelete(t, core, true)
@@ -124,6 +127,7 @@ func TestDeleteSkipsWhatIsNotAsListed(t *testing.T) {
 }
 
 func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -148,6 +152,7 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 }
 
 func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.Tabs != "" {
@@ -165,6 +170,7 @@ func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 }
 
 func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
@@ -182,6 +188,7 @@ func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 }
 
 func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)
@@ -204,6 +211,7 @@ func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 }
 
 func TestAFolderKeepsTheKindFilterPickedInIt(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	loc, err := nav.Open(tctx, root)

@@ -56,6 +56,7 @@ func faceStateOf(t *testing.T, r *modelRig, tag c.TagID) (api.FaceScoring, api.T
 }
 
 func TestThePanelReadsHowATagStandsByFace(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	examples := r.oneFace(t, 6)
 	anna := r.person(t, "anna", examples[:4]...)
@@ -84,6 +85,7 @@ func TestThePanelReadsHowATagStandsByFace(t *testing.T) {
 }
 
 func TestExamplesReadAfterTheAnswerFitTheRule(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	anna := r.person(t, "anna", r.oneFace(t, 5)...)
 	must(t, cl.pass(tctx)) // the answers' ticket, before a face is found: no rule
@@ -101,6 +103,7 @@ func TestExamplesReadAfterTheAnswerFitTheRule(t *testing.T) {
 }
 
 func TestWithoutARecogniserTheTagWaitsForTheModels(t *testing.T) {
+	t.Parallel()
 	r, _ := matchRig(t, 8)
 	anna := r.person(t, "anna", r.files[0])
 	must(t, r.lib.SetActive(tctx, c.RoleRecogniserFace, ""))
@@ -112,6 +115,7 @@ func TestWithoutARecogniserTheTagWaitsForTheModels(t *testing.T) {
 }
 
 func TestWhyNamesTheFaceThatMatched(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	examples := r.oneFace(t, 5)
 	anna := r.person(t, "anna", examples...)
@@ -188,6 +192,7 @@ func (v gatheringVecs) EachVector(ctx context.Context, model string, fn func(c.F
 // The panel's read gathers no tag's pictures: a fitted tag's numbers are
 // those its fit recorded, a tag not fitted yet has one count.
 func TestThePanelsReadGathersNoTagsPictures(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	examples := r.oneFace(t, 8)
 	anna := r.person(t, "anna", examples[:5]...)
@@ -216,6 +221,7 @@ func TestThePanelsReadGathersNoTagsPictures(t *testing.T) {
 // How many pictures the detector has still to look at, and the recogniser
 // to read, are counted in the library, less those that failed for good.
 func TestThePanelCountsThePicturesStillToLookAtAndToRead(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 12, 8)
 	r.core.Vectors = r.vecs
 	left := func() api.FaceScoring {

@@ -76,6 +76,7 @@ func openWithin(t *testing.T, nav *browse.NavService, path string) int64 {
 }
 
 func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	mem, ok := core.Lib.(*memlib.Library)
@@ -107,6 +108,7 @@ func TestALibraryFolderOpensByPathFromItsRows(t *testing.T) {
 }
 
 func TestAFolderNotStoredIsListedOnOpeningByPath(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	nav := browse.NewNavService(core.Browser)
 	files, lib := busied(core)

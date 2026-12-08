@@ -91,6 +91,7 @@ func sameIDs(t *testing.T, what string, got, want []c.FileID) {
 }
 
 func TestSearchTextBecomesTheQuery(t *testing.T) {
+	t.Parallel()
 	r := newSearchRig(t, memlib.New())
 	top := r.put(t, "lib", "a.png", "b.png")
 	deep := r.put(t, "lib/deep", "c.png")
@@ -144,6 +145,7 @@ func TestSearchTextBecomesTheQuery(t *testing.T) {
 }
 
 func TestBestMatchIsOfferedWhileWordsAreSearched(t *testing.T) {
+	t.Parallel()
 	r := newSearchRig(t, memlib.New())
 	ids := r.put(t, "lib", "a.png", "b.png", "c-armory.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
@@ -162,6 +164,7 @@ func TestBestMatchIsOfferedWhileWordsAreSearched(t *testing.T) {
 }
 
 func TestMatchesMarkTheWordsWithTheSameFolding(t *testing.T) {
+	t.Parallel()
 	r := newSearchRig(t, memlib.New())
 	ids := r.put(t, "lib", "a.png")
 	outside := r.put(t, "elsewhere", "armor-ref.png")
@@ -187,6 +190,7 @@ func TestMatchesMarkTheWordsWithTheSameFolding(t *testing.T) {
 }
 
 func TestASentenceMatchesTheDescriptionsSentenceThatFitsIt(t *testing.T) {
+	t.Parallel()
 	r := newSearchRig(t, memlib.New())
 	ids := r.put(t, "lib", "a.png", "b.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
@@ -204,6 +208,7 @@ func TestASentenceMatchesTheDescriptionsSentenceThatFitsIt(t *testing.T) {
 }
 
 func TestTheIndexerRunsAndStops(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	r := newSearchRig(t, lib)
 	ids := r.put(t, "lib", "a.png")
@@ -339,6 +344,7 @@ func (s synthetic) within(want []c.FileID, rel, scope string) []c.FileID {
 // below it and across the library, through the background indexer and
 // the SQLite store.
 func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
+	t.Parallel()
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })

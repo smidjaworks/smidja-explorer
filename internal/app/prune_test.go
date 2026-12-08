@@ -16,6 +16,7 @@ import (
 )
 
 func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	t0 := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	now := t0
@@ -70,6 +71,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 }
 
 func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
+	t.Parallel()
 	core := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	p := browse.NewPruner(core.Browser)
 	p.First, p.Every = time.Millisecond, time.Hour
@@ -83,6 +85,7 @@ func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 }
 
 func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	lib, ok := core.Lib.(*memlib.Library)
@@ -117,6 +120,7 @@ func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
 }
 
 func TestAFolderTakenOutOfTheLibraryGetsTheWholeWait(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	lib, ok := core.Lib.(*memlib.Library)

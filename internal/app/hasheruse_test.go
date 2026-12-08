@@ -23,6 +23,7 @@ import (
 // wires it (UseHasher): kicked by what the scans find, each file it hashed
 // matched by the origins against the missing ones.
 func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, hash, held, root := hashedCore(t)
 	video := writeRandom(t, filepath.Join(root, "inbox", "clip.mp4"), 3*(4<<20)+17)

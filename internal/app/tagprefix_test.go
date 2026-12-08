@@ -10,6 +10,7 @@ import (
 )
 
 func TestAddNewReadsEveryKindPrefix(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -36,6 +37,7 @@ func TestAddNewReadsEveryKindPrefix(t *testing.T) {
 }
 
 func TestAddNewNeverCrossesAStatedKind(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -64,6 +66,7 @@ func TestAddNewNeverCrossesAStatedKind(t *testing.T) {
 }
 
 func TestAddNewTakesAnUnknownPrefixAndAColonAsText(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -87,6 +90,7 @@ func TestAddNewTakesAnUnknownPrefixAndAColonAsText(t *testing.T) {
 }
 
 func TestCompleteAnswersTheKindAndTheTagsFound(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -123,6 +127,7 @@ func TestCompleteAnswersTheKindAndTheTagsFound(t *testing.T) {
 }
 
 func TestAddNewFindsAnOtherNameWithoutAPrefix(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -146,6 +151,7 @@ func TestAddNewFindsAnOtherNameWithoutAPrefix(t *testing.T) {
 }
 
 func TestAnOtherNameOfSeveralKindsIsAChoice(t *testing.T) {
+	t.Parallel()
 	l := tagLookup{
 		tags:    []c.Tag{{ID: 1, Type: c.TagCharacter, Name: "Shenhe"}, {ID: 2, Type: c.TagArtist, Name: "xyz"}},
 		aliases: map[c.TagID][]string{1: {"shen"}, 2: {"shen"}},

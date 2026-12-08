@@ -14,6 +14,7 @@ import (
 )
 
 func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -79,6 +80,7 @@ func panelOf(p api.Panel) api.Panel {
 }
 
 func TestThePanelIsRemembered(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
@@ -105,6 +107,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 // A record kept before board 102 has Source and Colours folded once, the
 // rest of the owner's folds as they were; after that a fold is the owner's.
 func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"view":true,"tagsFolded":true}`); err != nil {
@@ -128,6 +131,7 @@ func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
 }
 
 func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
@@ -160,6 +164,7 @@ func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
 // The setting keeps its stored keys: a part open at first as folded, the
 // navigator as hidden; a value stored before a part was kept reads as open.
 func TestThePanelKeepsItsStoredKeys(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true, Sequence: true, Location: true, Faces: true}); err != nil {
@@ -185,6 +190,7 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 // A file whose metadata gives a place says whether it is a photo, by the
 // photo tagger's own test; a file without a place is not asked.
 func TestAPlaceSaysWhetherTheFileIsAPhoto(t *testing.T) {
+	t.Parallel()
 	r, _, photo := photoRig(t)
 	lib := &LibraryService{core: r.core}
 	eiffel := map[string]string{
@@ -227,6 +233,7 @@ func TestAPlaceSaysWhetherTheFileIsAPhoto(t *testing.T) {
 // The part Faces is open at first and its boxes are off (board 147); a
 // fold and Show on the picture are kept as the owner left them.
 func TestThePanelKeepsTheFacesPart(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	first, err := s.get()
