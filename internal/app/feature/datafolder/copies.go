@@ -195,21 +195,33 @@ func (u *Copies) run(ctx context.Context) {
 // follow reads the bytes of the copy written so far until the returned
 // function is called.
 func (u *Copies) follow() func() {
-	done := make(chan struct{})
+	return every(copyPoll, func() {
+		n := sqlitedb.WrittenSoFar(u.path)
+		u.set(func() { u.done = min(n, u.total) })
+	})
+}
+
+// every calls f at each tick of d until the returned function is called;
+// f is not called after it returns.
+func every(d time.Duration, f func()) func() {
+	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {
-		tick := time.NewTicker(copyPoll)
+		defer close(ended)
+		tick := time.NewTicker(d)
 		defer tick.Stop()
 		for {
 			select {
 			case <-done:
 				return
 			case <-tick.C:
-				n := sqlitedb.WrittenSoFar(u.path)
-				u.set(func() { u.done = min(n, u.total) })
+				f()
 			}
 		}
 	}()
-	return func() { close(done) }
+	return func() {
+		close(done)
+		<-ended
+	}
 }
 
 // copyOnce checks the file, copies it and records the copy or why none

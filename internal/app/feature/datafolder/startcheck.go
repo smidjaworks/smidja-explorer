@@ -148,22 +148,11 @@ func (c *checking) follow() func() {
 	if err != nil {
 		return func() {}
 	}
-	done := make(chan struct{})
-	go func() {
-		tick := time.NewTicker(checkPoll)
-		defer tick.Stop()
-		for {
-			select {
-			case <-done:
-				return
-			case <-tick.C:
-				if now, err := read(); err == nil {
-					c.now.Update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
-				}
-			}
+	return every(checkPoll, func() {
+		if now, err := read(); err == nil {
+			c.now.Update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
 		}
-	}()
-	return func() { close(done) }
+	})
 }
 
 // failed records a failed check: the first problem, the copy and the export
