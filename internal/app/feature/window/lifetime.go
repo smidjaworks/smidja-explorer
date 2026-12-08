@@ -159,7 +159,8 @@ func (k *Window) TakeRequests() []string {
 	return out
 }
 
-// AnswerClose takes the answer to the first close.
+// AnswerClose takes the answer to the first close. Quit instead ends the
+// app this once; only with "Don't ask again" does closing quit from then on.
 func (k *Window) AnswerClose(ctx context.Context, keep, dontAsk bool) error {
 	if dontAsk {
 		if err := k.Put(ctx, keyCloseAsked, true); err != nil {
@@ -170,8 +171,10 @@ func (k *Window) AnswerClose(ctx context.Context, keep, dontAsk bool) error {
 		k.Lifetime.hide()
 		return nil
 	}
-	if err := k.Put(ctx, keyCloseAction, api.CloseQuits); err != nil {
-		return err
+	if dontAsk {
+		if err := k.Put(ctx, keyCloseAction, api.CloseQuits); err != nil {
+			return err
+		}
 	}
 	k.RequestQuit()
 	return nil
