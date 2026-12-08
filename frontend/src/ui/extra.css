@@ -99,3 +99,12 @@ dialog.ap-dialog--wide {
 .ap-menubutton--fill > .ap-picker {
   flex: 1;
 }
+
+/* A RelationList row with nothing to open is words, not a press: no hover, no hand. */
+.ap-rel__row.is-static {
+  cursor: default;
+}
+
+.ap-rel__row.is-static:hover {
+  background: transparent;
+}

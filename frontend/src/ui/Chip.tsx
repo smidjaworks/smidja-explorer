@@ -144,7 +144,7 @@ function ChipBody({
 
 export interface ChipRemoveProps {
   label: string | undefined;
-  /** The chip is pressable: the cross is left out of Tab, Delete on the press removes. */
+  /** The chip is pressable: the cross is left out of Tab, Backspace on the press removes. */
   pressable: boolean;
   onRemove: () => void;
 }

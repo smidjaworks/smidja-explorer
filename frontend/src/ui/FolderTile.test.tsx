@@ -14,6 +14,11 @@ describe("FolderTile", () => {
     expect(screen.getByText("Poses")).toBeTruthy();
   });
 
+  it("is drawn selected while selected", () => {
+    const { container } = render(<FolderTile name="Poses" selected />);
+    expect(container.querySelector(".ap-folder")?.className).toBe("ap-folder is-selected");
+  });
+
   it("is drawn cut while on the clipboard", () => {
     const { container } = render(<FolderTile name="old poses" cut />);
     expect(container.querySelector(".ap-folder")?.className).toBe("ap-folder is-cut");

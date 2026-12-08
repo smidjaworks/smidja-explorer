@@ -39,9 +39,12 @@ function took(st: api.ServerStatus): void {
 /** How often the block is read while a server runs: its memory on the card changes without an event. */
 const POLL_MS = 5000;
 
-/** Follows the block while it is shown: each server.changed, and its memory while one runs. Returns the function that stops it. */
-export function follow(): () => void {
-  void load();
+/** How many screens follow the block now, and how the one following stops (null while none does). */
+let followers = 0;
+let stopFollowing: (() => void) | null = null;
+
+/** Hears server.changed and reads the memory while a server runs: once, however many screens follow. */
+function startFollowing(): () => void {
   const off = api.onServerChanged(took);
   const timer = setInterval(() => {
     if (anyUp()) void load();
@@ -49,6 +52,26 @@ export function follow(): () => void {
   return () => {
     off();
     clearInterval(timer);
+  };
+}
+
+/**
+ * Follows the block while it is shown: each server.changed, and its memory while one runs. The status bar, the
+ * Queue and Models may follow at once; they share one listener and one timer, each reading the block as it opens.
+ * Returns the function that stops it.
+ */
+export function follow(): () => void {
+  void load();
+  followers += 1;
+  stopFollowing ??= startFollowing();
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    followers -= 1;
+    if (followers > 0) return;
+    stopFollowing?.();
+    stopFollowing = null;
   };
 }
 

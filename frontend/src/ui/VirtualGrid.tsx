@@ -289,6 +289,18 @@ function gridKeys(
   };
 }
 
+/** Tells `onRange` the rows drawn whenever they change, or the lists under them do. */
+function useTellDrawn<T>(
+  drawn: readonly DrawnRange[],
+  sections: readonly GridSection<T>[],
+  listKey: VirtualGridProps<T>["listKey"],
+  onRange: VirtualGridProps<T>["onRange"],
+): void {
+  const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
+  // The lists are dependencies: a new one with the same range still has to be reported.
+  useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
+}
+
 /** A grid of sections that draws only the rows on screen. */
 export function VirtualGrid<T>({
   sections,
@@ -315,10 +327,7 @@ export function VirtualGrid<T>({
     layout,
     size.height,
   );
-  const drawn = drawnRanges(sections, layout, top, size.height, overscan);
-  const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
-  // The lists are dependencies: a new one with the same range still has to be reported.
-  useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
+  useTellDrawn(drawnRanges(sections, layout, top, size.height, overscan), sections, listKey, onRange);
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
   return (
     <div

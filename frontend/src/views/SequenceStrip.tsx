@@ -8,7 +8,7 @@
 // question: Confirm sequence, Not a sequence, Add a picture… and Not a
 // step of this for the step shown.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import type * as api from "../api";
 import { t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
@@ -95,12 +95,30 @@ function StepPicture({ step, current }: StepTileProps): JSX.Element {
   );
 }
 
+export interface StripThumbProps {
+  /** The file's name, which names the button; undefined while its row is on its way. */
+  name: string | undefined;
+  /** The file shown in the stage. */
+  current: boolean;
+  onClick: () => void;
+  children: ComponentChildren;
+}
+
+/** A tile of a strip under the stage (the folder's, a sequence's): one button, named by its file, that shows it. */
+export function StripThumb({ name, current, onClick, children }: StripThumbProps): JSX.Element {
+  return (
+    <button type="button" class="viewer__thumb" aria-label={name} aria-current={current} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
 /** One step of the strip. A click shows it in the stage. */
 function StepTile({ step, current }: StepTileProps): JSX.Element {
   return (
-    <button type="button" class="viewer__thumb" aria-current={current} onClick={() => v.showFileOf(step.row.id)}>
+    <StripThumb name={step.row.name} current={current} onClick={() => v.showFileOf(step.row.id)}>
       <StepPicture step={step} current={current} />
-    </button>
+    </StripThumb>
   );
 }
 

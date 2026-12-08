@@ -31,12 +31,12 @@ export interface LicenceBlockProps {
 }
 
 /** The plain buttons under the block: the text and the model card. */
-function Links({ readLabel, onRead, cardLabel, onCard }: LicenceBlockProps): JSX.Element | null {
+function Links({ readLabel, onRead, cardLabel, onCard, open = false }: LicenceBlockProps): JSX.Element | null {
   if (!has(readLabel) && !has(cardLabel)) return null;
   return (
     <div class="ap-licence__links">
       {has(readLabel) ? (
-        <Button size="xs" variant="plain" onClick={() => onRead?.()}>
+        <Button size="xs" variant="plain" expanded={open} onClick={() => onRead?.()}>
           {readLabel}
         </Button>
       ) : null}

@@ -23,6 +23,7 @@ import {
   type TableColumn,
 } from "../ui";
 import { kindName } from "./kindText";
+import { lastPart } from "../folderpath";
 
 /** Where a folder was, where it is here, its files at the right; nothing sorts, the export's order. */
 const rootColumns = (): TableColumn<"was" | "here" | "files">[] => [
@@ -74,7 +75,7 @@ function RootsDialog({ d }: RootsDialogProps): JSX.Element {
   const open = d.header.roots.filter((r) => !r.here);
   return (
     <Dialog
-      title={t("exchange.roots.title", { name: ex.baseName(d.header.path) })}
+      title={t("exchange.roots.title", { name: lastPart(d.header.path) })}
       confirm={t("exchange.roots.confirm")}
       cancel={t("exchange.roots.cancel")}
       onConfirm={() => void ex.confirmImport()}
@@ -115,7 +116,7 @@ export interface RootChooserProps {
 /** The picker of a folder not found at its path, and Leave it out. */
 function RootChooser({ path, choice }: RootChooserProps): JSX.Element | null {
   if (!choice) return null;
-  const name = ex.baseName(path.replace(/[\\/]+$/, "")) || path;
+  const name = lastPart(path);
   return (
     <div class="exchange__chooser">
       <Picker

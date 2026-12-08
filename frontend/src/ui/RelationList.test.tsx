@@ -59,7 +59,11 @@ describe("RelationList", () => {
   it("tells the row the pointer or the focus is on, and when they leave the rows", () => {
     const active = vi.fn<(index: number | null) => void>();
     const { container } = render(
-      <RelationList items={[{ name: "Mira Hoshi" }, { name: "Kei Arima?", action: "Confirm" }]} onActive={active} />,
+      <RelationList
+        items={[{ name: "Mira Hoshi" }, { name: "Kei Arima?", action: "Confirm" }]}
+        onOpen={vi.fn()}
+        onActive={active}
+      />,
     );
     const rows = [...container.querySelectorAll("li")];
     fireEvent.mouseEnter(rows[1] ?? document.body);
@@ -71,6 +75,12 @@ describe("RelationList", () => {
     fireEvent.mouseEnter(rows[0] ?? document.body);
     fireEvent.mouseLeave(container.querySelector("ul") ?? document.body);
     expect(active).toHaveBeenLastCalledWith(null);
+  });
+
+  it("draws its rows as words, not presses, when nothing opens", () => {
+    render(<RelationList items={[{ name: "cosplay", count: "12" }]} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("cosplay")).toBeTruthy();
   });
 
   it("says so in one line when it has no rows", () => {

@@ -56,7 +56,7 @@ export function DateHeader({ group, table }: DateHeaderProps): JSX.Element {
   if (!table) return header;
   return (
     <div class="group-row" role="row">
-      <span role="cell">{header}</span>
+      <span role="gridcell">{header}</span>
     </div>
   );
 }

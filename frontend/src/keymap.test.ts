@@ -206,9 +206,10 @@ describe("viewerCommandFor", () => {
   });
 
   it("takes none of the keys of the tabs, which work over the viewer", () => {
-    for (const key of ["t", "w", "Tab", ","]) {
+    const tabs = { t: "tab.new", w: "tab.close", Tab: "tab.next", ",": "tab.settings" } as const;
+    for (const [key, command] of Object.entries(tabs)) {
       expect(commandFor("viewer", press(key, ctrl))).toBeUndefined();
-      expect(commandFor("tabs", press(key, ctrl))).toBeDefined();
+      expect(commandFor("tabs", press(key, ctrl))).toBe(command);
     }
   });
 });

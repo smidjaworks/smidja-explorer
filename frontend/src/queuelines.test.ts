@@ -184,6 +184,6 @@ describe("a model server that ended twice", () => {
     expect(api.startServerAgain).toHaveBeenCalledTimes(1);
     api.startServerAgain.mockRejectedValueOnce(new Error("refused"));
     await expect(lines.startServerAgain()).resolves.toBe(false);
-    expect(problem.problem.value).not.toBeNull();
+    expect(problem.problem.value?.message).toBe("refused");
   });
 });

@@ -51,7 +51,7 @@ describe("an answer to a tag a description suggests", () => {
     const { api, dt, problem } = await suggestedFor101();
     api.confirmTag.mockRejectedValueOnce(new Error("refused"));
     await dt.answer(101, 7, true);
-    expect(problem.problem.value).not.toBeNull();
+    expect(problem.problem.value?.message).toBe("refused");
     expect(dt.suggested.value?.tags.tags.map((l) => l.tag)).toEqual([7, 8]);
     expect(api.suggestedTags).toHaveBeenCalledTimes(1);
   });

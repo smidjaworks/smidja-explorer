@@ -6,7 +6,7 @@
 // suggested face dashed with its score on the badge. Only the faces scroll;
 // the heading, and the keys at the foot, stay. Only layout is written here.
 
-import type { JSX } from "preact";
+import type { JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import type * as api from "../api";
 import * as answers from "../faceanswers";
@@ -73,18 +73,31 @@ function PersonHead({ tag }: PersonHeadProps): JSX.Element {
   );
 }
 
-/** The faces' scrolling box: the parts one under the other; the cursor kept in view. */
-function Scroller({ set }: SetProps): JSX.Element {
-  const box = useRef<HTMLDivElement>(null);
-  const list = fp.parts.value;
+export interface CursorInViewProps {
+  box: RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * Keeps the cell under the cursor in view. It alone reads the cursor, so an
+ * arrow key draws this and the two cells that change, never the whole box.
+ */
+function CursorInView({ box }: CursorInViewProps): JSX.Element | null {
   const at = fp.cursor.value;
   useEffect(() => {
     box.current?.querySelector(".faces__cell.is-cursor")?.scrollIntoView({ block: "nearest" });
   }, [at]);
+  return null;
+}
+
+/** The faces' scrolling box: the parts one under the other; the cursor kept in view. */
+function Scroller({ set }: SetProps): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const list = fp.parts.value;
   useColumns(box);
   if (list === null) return <div class="faces__scroll" ref={box} />;
   return (
     <div class="faces__scroll" ref={box}>
+      <CursorInView box={box} />
       {list.map((part) =>
         set.kind === "person" ? (
           <FacePart key={part.key} part={part} name={fv.nameOf(set.tag)} />

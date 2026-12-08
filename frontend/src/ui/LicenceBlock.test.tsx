@@ -50,8 +50,10 @@ describe("LicenceBlock", () => {
   it("shows the text only while open", () => {
     render(<Terms />);
     expect(screen.queryByText("NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT")).toBeNull();
+    expect(screen.getByRole("button", { name: "Read the licence" }).getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Read the licence" }));
     expect(screen.getByText("NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT").tagName).toBe("PRE");
+    expect(screen.getByRole("button", { name: "Hide the licence" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Hide the licence" }));
     expect(screen.queryByText("NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT")).toBeNull();
   });

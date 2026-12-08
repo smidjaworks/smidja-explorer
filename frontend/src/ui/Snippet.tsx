@@ -43,7 +43,7 @@ export function Snippet({
     <div class="ap-snippet">
       {label !== undefined ? <span class="ap-snippet__label">{label}</span> : null}
       <div class="ap-snippet__well">
-        <pre class="ap-snippet__text ap-ring-inset" tabIndex={0} aria-label={label ?? ariaLabel}>
+        <pre class="ap-snippet__text ap-ring-inset" role="group" tabIndex={0} aria-label={label ?? ariaLabel}>
           {children}
         </pre>
         <span class="ap-snippet__copy">

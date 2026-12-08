@@ -14,6 +14,7 @@ import { Button, Dialog, InlineError, Progress, PropertyList } from "../ui";
 import type { PropertyItem } from "../ui";
 import { CopyFailed } from "./StartupRestore";
 import { Updating } from "./StartupUpdate";
+import { lastPart } from "../folderpath";
 
 /** The check, then the update when one is due, or the choices for a damaged file. */
 export function Checking(): JSX.Element {
@@ -44,7 +45,7 @@ function reasonText(check: LibraryCheck): string {
 
 /** The file and how much of it is read; its size alone when the system cannot say. */
 function progressLabel(check: LibraryCheck): string {
-  const file = up.fileName(check.reason === "restore" ? check.restorePath : check.path);
+  const file = lastPart(check.reason === "restore" ? check.restorePath : check.path);
   if (check.done <= 0) return t("startup.check.size", { file, total: formatSize(check.total) });
   return t("startup.check.bytes", { file, done: formatSize(check.done), total: formatSize(check.total) });
 }
@@ -99,7 +100,7 @@ function freshLabel(choices: DamagedChoices, short: boolean): string {
 function Found({ check }: DamagedProps): JSX.Element {
   return (
     <>
-      <span>{t("startup.damaged.body", { file: up.fileName(check.path) })}</span>
+      <span>{t("startup.damaged.body", { file: lastPart(check.path) })}</span>
       <span class="startup__path">{check.path}</span>
       <span>{t("startup.damaged.first")}</span>
       <span class="startup__path">{check.problem}</span>

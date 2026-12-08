@@ -23,22 +23,24 @@ import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import {
   Button,
   Checkbox,
-  GridTile,
   Heading,
   KeyHints,
-  ListRow,
+  Table,
   VirtualGrid,
+  pointOf,
   type DrawnRange,
   type KeyHint,
+  type TableColumn,
+  type TableRow,
 } from "../ui";
 import { showMenu } from "../picturemenu";
-import { pointOf } from "../ui";
 import { ReviewName } from "./ReviewNames";
 import { tileAction } from "./TileFind";
 import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
 import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
+import { TickTile } from "./TickTile";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
@@ -195,24 +197,19 @@ function ConflictTicks(): JSX.Element {
 function Conflict({ group }: ReviewGroupProps): JSX.Element {
   const entry = review.fileReview.value?.entries.find((e) => e.key === group.key);
   const count = review.tickedFiles().length;
-  const head = [kindName(group.type), t("review.conflict.found"), t("review.conflict.sure")];
+  const candidate = (tag: number): TableRow => {
+    const c = entry?.candidates.find((x) => x.tag === tag);
+    return { key: tag, cells: [tagName(tag), foundFrom(c), c ? formatPercent(c.score) : ""] };
+  };
   return (
     <div class="review__conflict">
       <Heading title={conflictTitle(group)}>{t("review.conflict.body", { count: group.files })}</Heading>
-      <div role="table" aria-label={t("review.conflict.table")}>
-        <ListRow header columns={CONFLICT_COLUMNS} cells={head} />
-        {group.tags.map((tag) => {
-          const c = entry?.candidates.find((x) => x.tag === tag);
-          const sure = c ? formatPercent(c.score) : "";
-          return (
-            <ListRow
-              key={tag}
-              columns={CONFLICT_COLUMNS}
-              cells={[tagName(tag), foundFrom(c), { text: sure, mono: true }]}
-            />
-          );
-        })}
-      </div>
+      <Table
+        aria-label={t("review.conflict.table")}
+        columns={conflictColumns(group)}
+        rows={group.tags}
+        draw={candidate}
+      />
       <ConflictTicks />
       <div class="review__actions">
         {group.tags.map((tag) => (
@@ -231,8 +228,12 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
   );
 }
 
-/** The candidate, where it was found, how sure. */
-const CONFLICT_COLUMNS = "minmax(0, 1fr) minmax(0, 1.4fr) 72px";
+/** The columns of a conflict: the candidate (headed by its kind), where it was found, how sure; nothing sorts. */
+const conflictColumns = (group: Group): TableColumn<"tag" | "found" | "sure">[] => [
+  { key: "tag", label: kindName(group.type), width: "minmax(0, 1fr)" },
+  { key: "found", label: t("review.conflict.found"), width: "minmax(0, 1.4fr)" },
+  { key: "sure", label: t("review.conflict.sure"), width: "72px", mono: true },
+];
 
 export interface FilesProps {
   group: Group;
@@ -311,29 +312,27 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
     void review.moveTo(index);
     if (row) showMenu({ at: pointOf(e), screen: "review", rows: [row], open: () => lookInReview(file.file) });
   };
+  const tick = {
+    checked: review.ticked.value.has(file.file),
+    label: name,
+    onBoxClick: boxClick(index),
+    onChange: () => review.toggleTick(file.file),
+  };
   return (
-    <div class="review__tile" onClick={tileClick(index, file.file, ticks)} onContextMenu={onMenu}>
-      <GridTile
-        state={state}
-        height={height}
-        title={name}
-        badge={formatPercent(file.score)}
-        onDblClick={() => lookInReview(file.file)}
-        {...(row ? tileAction(row) : {})}
-        {...picture}
-      >
-        {ticks ? (
-          <span class="review__over" onClickCapture={boxClick(index)}>
-            <Checkbox
-              onPicture
-              checked={review.ticked.value.has(file.file)}
-              aria-label={name}
-              onChange={() => review.toggleTick(file.file)}
-            />
-          </span>
-        ) : null}
-      </GridTile>
-    </div>
+    <TickTile
+      tile={{
+        state,
+        height,
+        title: name,
+        badge: formatPercent(file.score),
+        onDblClick: () => lookInReview(file.file),
+        ...(row ? tileAction(row) : {}),
+        ...picture,
+      }}
+      tick={ticks ? tick : null}
+      onClick={tileClick(index, file.file, ticks)}
+      onContextMenu={onMenu}
+    />
   );
 }
 

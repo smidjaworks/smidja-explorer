@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  compareIn,
   bindingParts,
   cached,
   keyPartsIn,
@@ -201,5 +202,12 @@ describe("the keys of a binding", () => {
     expect(keyPartsIn("F11", name)).toEqual(["F11"]);
     expect(keyPartsIn("ctrl+,", name)).toEqual(["Ctrl", ","]);
     expect(keyPartsIn("−", name)).toEqual(["−"]);
+  });
+});
+
+describe("compareIn", () => {
+  it("sorts names as the language does", () => {
+    expect(["Dora", "Čenek", "Cyril"].sort((a, b) => compareIn("cs", a, b))).toEqual(["Cyril", "Čenek", "Dora"]);
+    expect(["b", "A", "a"].sort((a, b) => compareIn("en", a, b))).toEqual(["a", "A", "b"]);
   });
 });

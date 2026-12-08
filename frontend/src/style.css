@@ -1939,11 +1939,6 @@ textarea {
   gap: var(--space-3);
 }
 
-/* A row chosen with a click or Enter, as in a table. */
-.tool__row {
-  cursor: default;
-}
-
 /* The panel a TabState stands in, where the content would be (board 75). */
 .tool__state {
   flex: 1;

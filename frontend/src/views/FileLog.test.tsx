@@ -80,7 +80,7 @@ describe("the table", () => {
     expect(rows).toHaveLength(5);
     const texts = rows.map((r) =>
       within(r)
-        .getAllByRole("cell")
+        .getAllByRole("gridcell")
         .map((c) => c.textContent),
     );
     expect(texts[0]?.slice(1)).toEqual([
@@ -98,7 +98,7 @@ describe("the table", () => {
     const heads = within(table).getAllByRole("columnheader");
     expect(heads.map((h) => h.textContent)).toEqual(["Time", "What was done", "File", "By", "Result", "Took"]);
     expect(heads[5]?.className).toContain("is-end");
-    expect(within(rows[0] ?? table).getAllByRole("cell")[5]?.className).toContain("is-end");
+    expect(within(rows[0] ?? table).getAllByRole("gridcell")[5]?.className).toContain("is-end");
     expect(screen.getByText("5 entries, all there are.")).toBeDefined();
   });
 
@@ -133,7 +133,7 @@ describe("the chosen entry", () => {
   it("says every field, the code in brackets, and leads to its step, its file and its action's entries", async () => {
     const { api, tabs, table } = await opened();
     if (!table) throw new Error("no table");
-    fireEvent.click(within(rowsOf(table)[2] as HTMLElement).getAllByRole("cell")[0] as HTMLElement);
+    fireEvent.click(within(rowsOf(table)[2] as HTMLElement).getAllByRole("gridcell")[0] as HTMLElement);
     const panel = within(screen.getByRole("complementary", { name: "The chosen entry" }));
     expect(panel.getByText("It failed: open in another program.")).toBeDefined();
     expect(panel.getByText("Failed: open in another program (in_use)")).toBeDefined();
@@ -303,7 +303,7 @@ describe("the changes made outside the app (board 155)", () => {
     await vi.waitFor(() => expect(rowsOf(table)).toHaveLength(3));
     const cells = (i: number): string[] =>
       within(rowsOf(table)[i] as HTMLElement)
-        .getAllByRole("cell")
+        .getAllByRole("gridcell")
         .map((c) => c.textContent ?? "");
     expect(cells(0).slice(1, 6)).toEqual([
       "Moved outside the app",
@@ -331,7 +331,7 @@ describe("the changes made outside the app (board 155)", () => {
     expect(panel.getByText("4 tags, a note, 1 source")).toBeDefined();
     fireEvent.click(panel.getByRole("button", { name: "Show in the browser" }));
     await vi.waitFor(() => expect(api.fileLogEntryFile).toHaveBeenCalledWith(90));
-    fireEvent.click(within(rowsOf(table)[1] as HTMLElement).getAllByRole("cell")[0] as HTMLElement);
+    fireEvent.click(within(rowsOf(table)[1] as HTMLElement).getAllByRole("gridcell")[0] as HTMLElement);
     expect(panel.getByRole("button", { name: "Show in Missing files" })).toBeDefined();
     fireEvent.click(panel.getByRole("button", { name: "Show the folder in Explorer" }));
     expect(api.revealFileLogEntry).toHaveBeenCalledWith(80);

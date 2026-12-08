@@ -4,6 +4,7 @@
 
 import type { CSSProperties, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useLatest } from "./latest";
 import {
   rowRange,
   scrollToShow,
@@ -93,9 +94,11 @@ function useFocusLater(box: RefObject<HTMLDivElement | null>): RefObject<number>
 
 /** The rows drawn are told to the screen when they change. */
 function useTellRange(on: boolean, range: RowRange, onRange: WindowInput["onRange"]): void {
+  // The screen's handler is often new on every draw; only a new range is told.
+  const tell = useLatest(onRange);
   useEffect(() => {
-    if (on) onRange?.(range.first, range.last);
-  }, [on, range.first, range.last, onRange]);
+    if (on) tell.current?.(range.first, range.last);
+  }, [on, range.first, range.last]);
 }
 
 /** The height of the header over the box's top. */

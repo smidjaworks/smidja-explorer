@@ -9,6 +9,7 @@ import type { AboutApp, AboutData, AboutLibrary, AboutWorker, Diagnostics, Probl
 import { failure } from "./apiError";
 import { formatDate, formatDateTime, formatDuration, formatList, formatNumber, formatSize, t, textFor } from "./i18n";
 import type { Tone } from "./ui";
+import { lastPart } from "./folderpath";
 
 /** What Go reported; null until it is read. */
 export const info = signal<Diagnostics | null>(null);
@@ -150,13 +151,10 @@ function foldersText(l: AboutLibrary): string {
   return t("about.library.someConnected", { count: l.folders, connected: l.connected });
 }
 
-/** The last part of a path: the file's or the folder's name. */
-const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
-
 /** A recent problem in words: thumbnails by the file's name, scans by the folder's path. */
 export function problemLine(p: Problem): ProblemLine {
   const kind = textFor(`about.kind.${p.kind}`) ?? p.kind;
-  const name = p.kind === "thumbnail" ? nameOf(p.subject) : p.subject;
+  const name = p.kind === "thumbnail" ? lastPart(p.subject) : p.subject;
   const text =
     textFor(`about.problem.${p.kind}.${p.code}`, { name }) ?? t("about.problem.other", { name, code: p.code });
   return [formatDateTime(p.atMs), kind, text];

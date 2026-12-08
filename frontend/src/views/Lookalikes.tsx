@@ -206,7 +206,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
         value={lk.order.value}
         onChange={(o) => void lk.setOrder(o)}
       />
-      <div class="lookalikes__groups" role="list" aria-label={t("lookalikes.list")}>
+      <div class="lookalikes__groups" role="listbox" aria-label={t("lookalikes.list")}>
         {groups.map((g) => (
           <GroupRow key={g.id} group={g} selected={g.id === chosen} />
         ))}
@@ -239,9 +239,9 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
   return (
     <div
       class={selected ? "lookalikes__row ap-ring is-selected" : "lookalikes__row ap-ring"}
-      role="listitem"
+      role="option"
       tabIndex={0}
-      aria-current={selected}
+      aria-selected={selected}
       aria-label={t("lookalikes.choose", { name })}
       onClick={show}
       onKeyDown={onKeyDown}

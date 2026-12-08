@@ -72,10 +72,10 @@ describe("the tab", () => {
   it("lists the groups largest first, or most alike first, and shows the one chosen", async () => {
     await started([group(10, 3, 0.95), group(20, 5, 0.86)]);
     await open();
-    const list = screen.getByRole("list", { name: "The groups" });
+    const list = screen.getByRole("listbox", { name: "The groups" });
     expect(
       within(list)
-        .getAllByRole("listitem")
+        .getAllByRole("option")
         .map((r) => r.getAttribute("aria-label")),
     ).toEqual(["Show the group of look20.png", "Show the group of look10.png"]);
     await screen.findByRole("heading", { name: "5 files alike" });
@@ -84,7 +84,7 @@ describe("the tab", () => {
     await screen.findByRole("heading", { name: "3 files alike" });
     expect(screen.getByText("named by look10.png")).toBeTruthy();
     expect(screen.getByText("95% to the named file, on average")).toBeTruthy();
-    fireEvent.click(screen.getByRole("listitem", { name: "Show the group of look20.png" }));
+    fireEvent.click(screen.getByRole("option", { name: "Show the group of look20.png" }));
     await screen.findByRole("heading", { name: "5 files alike" });
   });
 });

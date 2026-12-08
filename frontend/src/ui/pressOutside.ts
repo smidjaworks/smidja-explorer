@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useLayoutEffect } from "preact/hooks";
+import { useLatest } from "./latest";
 
 /**
  * With `on`, calls onClose on a press or a right click anywhere outside the
@@ -8,8 +9,7 @@ import { useLayoutEffect, useRef } from "preact/hooks";
  * Floating (outside it and what holds it) and a Popover drawn in place.
  */
 export function usePressOutside(inside: () => Node | null | undefined, on: boolean, onClose: () => void): void {
-  const latest = useRef({ inside, onClose });
-  latest.current = { inside, onClose };
+  const latest = useLatest({ inside, onClose });
   useLayoutEffect(() => {
     if (!on) return undefined;
     const press = (event: MouseEvent): void => {
