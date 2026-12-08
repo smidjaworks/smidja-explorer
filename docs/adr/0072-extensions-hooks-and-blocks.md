@@ -17,6 +17,18 @@ Go cannot load code at run time on Windows (the `plugin` package is not built fo
 - **The tool is trusted as `rl` is**: it is the owner's program, with no sandbox. The app controls what it gives the tool and what it takes back ([permissions](#permissions-what-the-app-gives-and-what-it-takes-from-the-tool)). What the tool does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `rl --json` for more than a call gives it.
 - **A handshake**: `GET /extension` returns the tool's manifest: its ID, version, protocol version, the hook points it serves, the places it fills, its commands and their labels in English and Czech. Read when registered and at each start.
 
+### An extension is trusted, as a plugin of an IDE is
+
+An extension's tool runs as the owner, with the owner's rights, like a plugin of IntelliJ IDEA or an extension of VS Code: no sandbox. Its safety comes from where it came from, the owner's consent and a quick way to switch it off, not from a wall:
+
+- **The first add** shows a notice: an extension is a program that runs as you; add only ones you trust. The command it would start, the hosts it says it contacts and its permissions are shown with it.
+- **Changes**: the SHA-256 of the manifest and of the program `run` starts are kept; a change turns the extension off until the owner agrees again.
+- **Limits**: a started tool runs in a Windows job object (behind `contracts.Platform`): a cap on its memory and processes, every process it started ended with it.
+- **One switch for all**: Settings › Extensions › Extensions on; `rl extensions off` too. Off, no tool is started or called and no place is shown.
+- **Start without extensions**: when the app ended during a call of an extension, the next start offers to start with extensions switched off, naming the one that was being called. Errors and crashes are logged by extension.
+
+A sandbox (AppContainer, over standard input and output, a single `.exe`, the network only when granted) is kept as a later trust level for extensions from others ([Alternatives](#alternatives-considered)); the protocol leaves room for it.
+
 ### An extension is defined by one manifest file
 
 - **`extension.json`**, checked by the [schema](../design/extensions/schema.json): the name and about in English and Czech, an icon of the design system by name, the **permissions** it asks for, the hosts it says it contacts (shown, never enforced), the hook points, commands, places and canvas components, and how to start the tool (`run`) or where it already listens (`address`). The manifest the tool serves must match it: the same ID, no permission the file does not ask for.
@@ -32,7 +44,7 @@ The manifest asks, the owner grants all, some or none when adding it, and Go che
 - **Taken**: `sources.claim`, `tags.add` and `tags.remove` (tags the library has, one step of undo), later `tags.suggest` (evidence for the merge) and `files.create` (a new file beside the original through `Files.CreateNew` and the file log, never over one).
 - **Shown and told**: `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings`, `events.files`, `events.tags`.
 - **Scope**: every library folder or those the owner picks; the never-send rules of Settings › Privacy applied unless the owner turns them off for that extension.
-- **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` itself; that would take the sandboxed runtime set aside below.
+- **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` itself ([trusted](#an-extension-is-trusted-as-a-plugin-of-an-ide-is)).
 
 ### Hook points: the app calls the tool at fixed moments
 
@@ -76,6 +88,7 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 ## Alternatives considered
 
 - **A plugin runtime in WebAssembly (wazero) or QuickJS on WebAssembly**, the Figma model: sandboxed, the network through the app; about 12,000 lines, a public API for good, a second language or toolchain. Kept in the design as the way on if others' plugins are ever wanted.
+- **A sandboxed tool in an AppContainer**: files, network and registry closed unless granted; about 1,000 to 1,500 lines in `internal/platform/windows`. Loopback into a container is blocked without an administrator's exemption, so it would speak the same JSON over standard input and output; interpreters need their folders opened to it, so a single `.exe` suits it; `file.path` means nothing there and the permissions become a wall. Set aside for now: the owner's own tools need no wall, and IDEs, Obsidian and Lightroom do without one. Kept as a later trust level if extensions from others are shared.
 - **goja or Yaegi in the app**: no memory limit, or no sandbox at all.
 - **A process per plugin, or an SDK over the pipe**: every right the owner has, and the app cannot call into it during its own work.
 - **The app opening a local port for tools to call**: any process and any browser page on the machine could reach it ([0028](0028-command-line-and-mcp-server.md#alternatives-considered)).

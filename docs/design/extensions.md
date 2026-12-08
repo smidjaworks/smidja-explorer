@@ -149,7 +149,7 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 
 **Hosts**: `declaresHosts` lists the services the tool says it contacts, shown when it is added and on its page, marked "as the extension says": the app cannot see what a tool does.
 
-**What permissions are**: the owner's consent; an exact record of what the app gave (Privacy › Sent names the permission); a limit on a tool's mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl`; that would need the sandboxed runtime of [§22](#22-alternatives-considered-and-prior-art).
+**What permissions are**: the owner's consent; an exact record of what the app gave (Privacy › Sent names the permission); a limit on a tool's mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` ([§12.1](#121-trusted-as-a-plugin-of-an-ide-is)).
 
 ### 4.3 Starting a tool
 
@@ -159,6 +159,7 @@ When the manifest has `run`, the app starts the tool the first time it is needed
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
 - ready when `GET /extension` answers, within 15 seconds;
 - stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
+- in a Windows job object (through `contracts.Platform`): its memory capped (1 GiB unless the owner raises it), at most 16 processes, all of them ended with it;
 - three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
 
 The command and its arguments are shown when the extension is added, and nothing starts before the owner agrees. Without `run`, the manifest's `address` (or the one typed) is used, and the owner runs the tool.
@@ -491,6 +492,22 @@ A component never calls the internet itself: its requests would leave no record,
 - **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `rl` offers through `rl`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
+### 12.1 Trusted, as a plugin of an IDE is
+
+A tool runs as the owner, with no sandbox, as a plugin of IntelliJ IDEA (a JAR in the IDE's own JVM), an extension of VS Code (a Node process) or a plugin of Obsidian or Lightroom does. Those keep their users safe by where a plugin came from (review, signing, a notice for a third party's), consent and switching off; the app does the same for the owner's tools:
+
+| Guard | What the app does | Borrowed from |
+|---|---|---|
+| A notice on the first add | "An extension is a program that runs as you. Add only ones you trust.", with the command it starts, its declared hosts and its permissions | IntelliJ's note on third-party plugins |
+| Consent to the command | Nothing starts before the owner agrees to the exact command | — |
+| Hashes | The manifest's and the program's SHA-256; a change turns it off until the owner agrees again | Signing, without a catalogue |
+| Limits | A job object: memory, processes, all ended with the tool | — |
+| One switch for all | Settings › Extensions › Extensions on, and `rl extensions off` (a new `rl` capability) | Obsidian's Restricted mode |
+| Start without extensions | After the app ended during a call, the next start offers to switch extensions off and names the one being called | IntelliJ's start without a failing plugin |
+| Blame | Every error, timeout and crash logged and shown by extension | IntelliJ's error reports by plugin |
+
+**Later, a sandboxed level**: for extensions from others, a tool could run in an AppContainer (files, registry and network closed unless granted), speaking the same JSON over standard input and output, as loopback into a container needs an administrator's exemption; a single `.exe`; `file.path` not offered; the network only by a permission `network`; the permissions then a wall. About 1,000 to 1,500 lines in `internal/platform/windows`, with Linux's own beside it later (bubblewrap or Landlock). Not planned; the protocol leaves room for it ([§22](#22-alternatives-considered-and-prior-art)).
+
 ## 13. Failures
 
 | Case | The app |
@@ -699,6 +716,7 @@ About 7,000 to 9,000 lines in all with the kits.
 | [Extism](https://github.com/extism/go-sdk) on wazero | Many languages; its HTTP and variables replaced by ours, little left; the [Go kit](https://github.com/extism/go-pdk) quiet since March 2025 |
 | [knqyf263/go-plugin](https://github.com/knqyf263/go-plugin) | Protobuf beside the public JSON shape; one author |
 | TypeScript plugins in QuickJS on WebAssembly with an iframe for their UI | The Figma model; the same size as wazero, one language |
+| A tool in an AppContainer, over standard input and output | A real sandbox on Windows; loopback blocked into it, interpreters awkward, a single `.exe` best; kept as a later trust level ([§12.1](#121-trusted-as-a-plugin-of-an-ide-is)) |
 | goja, Yaegi | No memory limit; no sandbox |
 | A process per plugin, or an SDK over the pipe | Every right the owner has; no call into the app's own work |
 
@@ -710,8 +728,9 @@ About 7,000 to 9,000 lines in all with the kits.
 | Eagle | JavaScript plugins with Node: windows, background services, inspectors, format extensions | The kinds of extension an image library needs |
 | Hydrus Network | A local Client API with keys and permissions; tools outside | Tools outside, the app's facts by a versioned API (`rl`) |
 | Figma | Sandboxed main code, UI in an iframe, network domains declared | The canvas's sandbox and bridge |
-| VS Code | A curated, versioned API; contributions declared in a manifest; webviews in iframes | Commands and places declared in the manifest |
-| Obsidian | Plugins in the renderer, trust by review | — |
+| VS Code | A curated, versioned API; contributions declared in a manifest; webviews in iframes; extensions with full rights in a Node process | Commands and places declared in the manifest |
+| Obsidian | Plugins in the renderer, trust by review; Restricted mode turns them all off | One switch for all extensions |
+| IntelliJ IDEA | Plugins as JARs in the IDE's own JVM, fully trusted; the Marketplace reviews and signs them; a note on the first third-party plugin; a failing plugin switched off at the next start | Trusted tools; the notice on the first add; start without extensions |
 | Lightroom Classic | Lua plugins: metadata providers, export services | Hook points that feed the library's facts |
 | Radarr and Sonarr (Connect), Paperless-ngx (consume scripts), Git hooks | The app calls the owner's script or address on an event | Hook points as the whole model |
 | Home Assistant (config flows), Slack (Block Kit), Microsoft (Adaptive Cards) | A schema of a form or blocks, drawn by the host | Views and blocks drawn by the app |
