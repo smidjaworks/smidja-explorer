@@ -114,6 +114,7 @@
     return h('button', {
       type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'], title: p.title,
       'aria-pressed': p.pressed === undefined ? undefined : !!p.pressed,
+      'aria-expanded': p.expanded === undefined ? undefined : !!p.expanded,
       className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
         p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
     }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children);
@@ -438,6 +439,8 @@
       if (p.sub) e.stopPropagation();
       if (e.key === 'ArrowLeft' && p.onBack) { e.preventDefault(); p.onBack(); }
       else if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
+      // Tab leaves a menu as Escape does: closed, never left open behind the focus.
+      else if (e.key === 'Tab' && p.onClose && !p.onBack) p.onClose();
     }
     return h('div', { ref: ref, className: cx('ap-menu', p.sub && 'ap-menu--sub', flipped[0] && 'is-flipped', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: onKey },
       items.map(function (it, i) {
@@ -653,7 +656,7 @@
         onDoubleClick: function (e) { e.stopPropagation(); },
         onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }
       }, o.text) : o.text;
-      return h('span', { key: i, role: 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, text);
+      return h('span', { key: i, role: p.grid ? 'gridcell' : 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, text);
     }));
   }
 
@@ -735,7 +738,7 @@
     }
     var drawn = rows.slice(win.first, win.last).map(function (r, j) {
       var i = win.first + j, key = keys[i], chosen = i === at;
-      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, drop: r.drop, wrap: p.wrap && !win.on,
+      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, drop: r.drop, wrap: p.wrap && !win.on, grid: grid,
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
         key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
@@ -937,11 +940,12 @@
     var press = !fold && !!p.onClick;
     var label = fold ? h('button', { type: 'button', className: 'ap-heading__fold', 'aria-expanded': open, title: p.toggleLabel, onClick: function () { st[1](!open); } },
       h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: small ? 12 : 16 }), h('span', null, p.title)) : p.title;
-    var end = (has(p.note) || (fold && !open && has(p.summary)) || p.action || p.end) ? h('span', { key: 'e', className: 'ap-heading__end' },
+    // A pressed heading draws no action or end: a control inside its button.
+    var end = (has(p.note) || (fold && !open && has(p.summary)) || (!press && (p.action || p.end))) ? h('span', { key: 'e', className: 'ap-heading__end' },
       has(p.note) ? h('span', { className: 'ap-heading__note' }, p.note) : null,
       fold && !open && has(p.summary) ? h('span', { className: 'ap-heading__summary' }, p.summary) : null,
-      p.end || null,
-      p.action ? h(Button, { size: small ? 'xs' : 'sm', variant: small ? 'plain' : 'quiet', onClick: p.onAction }, p.action) : null) : null;
+      press ? null : p.end || null,
+      !press && p.action ? h(Button, { size: small ? 'xs' : 'sm', variant: small ? 'plain' : 'quiet', onClick: p.onAction }, p.action) : null) : null;
     var line = h('div', { className: 'ap-heading__line' },
       h(press ? 'span' : 'h' + level, { className: 'ap-heading__title' }, label),
       has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
@@ -981,15 +985,21 @@
   function relPicture(pic) {
     return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone });
   }
+  // A row's words and count: a button that opens the files with both, or plain words (is-static) where nothing opens, as Review's Shows.
+  function relPress(p, it, i, words) {
+    var cls = cx('ap-rel__row', it.picture && 'ap-rel__row--picture', !p.onOpen && 'is-static');
+    var inner = [it.picture ? h(React.Fragment, { key: 'p' }, relPicture(it.picture)) : null,
+      it.picture ? h('span', { key: 't', className: 'ap-rel__text' }, words) : h(React.Fragment, { key: 't' }, words),
+      has(it.count) ? h('span', { key: 'c', className: 'ap-rel__count' }, it.count) : null];
+    if (!p.onOpen) return h('span', { className: cls }, inner);
+    return h('button', { type: 'button', className: cls, onClick: function () { p.onOpen(i); } }, inner);
+  }
   function relRow(p, it, i) {
     var words = [h('span', { key: 'n', className: 'ap-rel__name' }, it.name),
       has(it.detail) ? h('span', { key: 'd', className: 'ap-rel__detail' }, it.detail) : null];
     var active = p.onActive ? function () { p.onActive(i); } : undefined;
     return h('li', { key: i, className: cx('ap-rel__item', has(it.action) && 'ap-rel__item--action', p.active === i && 'is-active'), onMouseEnter: active, onFocus: active },
-      h('button', { type: 'button', className: cx('ap-rel__row', it.picture && 'ap-rel__row--picture'), onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
-        it.picture ? relPicture(it.picture) : null,
-        it.picture ? h('span', { className: 'ap-rel__text' }, words) : words,
-        has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null),
+      relPress(p, it, i, words),
       has(it.action) ? h(Button, { size: 'sm', onClick: p.onAction ? function () { p.onAction(i); } : undefined }, it.action) : null);
   }
   function RelationList(p) {
@@ -1104,7 +1114,7 @@
       has(p.summary) ? h('p', { className: 'ap-licence__summary' }, p.summary) : null,
       has(p.source) ? h('span', { className: 'ap-licence__source' }, p.source) : null,
       links ? h('div', { className: 'ap-licence__links' },
-        p.readLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onRead }, p.readLabel) : null,
+        p.readLabel ? h(Button, { size: 'xs', variant: 'plain', expanded: !!p.open, onClick: p.onRead }, p.readLabel) : null,
         p.cardLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onCard }, p.cardLabel) : null) : null,
       p.open && has(p.children) ? h('pre', { className: 'ap-licence__text', tabIndex: 0 }, p.children) : null);
   }

@@ -11,20 +11,21 @@ The control that starts an action.
 
 ## Props
 
-| Prop         | Type                                          | Notes                                                                                                                             |
-|--------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `variant`    | `'primary' \| 'quiet' \| 'plain' \| 'danger'` | Default `quiet`.                                                                                                                  |
-| `size`       | `'md' \| 'sm' \| 'xs'`                        | 32, 28 or 24px tall. Default `md`.                                                                                                |
-| `shape`      | `'round'`                                     | 44px round button, for previous and next in the viewer.                                                                           |
-| `icon`       | `IconName`                                    | Icon before the label.                                                                                                            |
-| `iconOnly`   | `boolean`                                     | Square button; give it an `aria-label`.                                                                                           |
-| `pressed`    | `boolean`                                     | Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle. |
-| `disabled`   | `boolean`                                     |                                                                                                                                   |
-| `muted`      | `boolean`                                     | Words in `mute`, for an action that leads nowhere now but is not disabled.                                                        |
-| `type`       | `'button' \| 'submit'`                        | Default `button`; `submit` inside a form.                                                                                         |
-| `title`      | `string`                                      | Tooltip.                                                                                                                          |
-| `aria-label` | `string`                                      | Names an icon-only button.                                                                                                        |
-| `onClick`    | `() => void`                                  |                                                                                                                                   |
-| `children`   | `ReactNode`                                   | The label: say what happens.                                                                                                      |
+| Prop         | Type                                          | Notes                                                                                                                                                                                    |
+|--------------|-----------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `variant`    | `'primary' \| 'quiet' \| 'plain' \| 'danger'` | Default `quiet`.                                                                                                                                                                         |
+| `size`       | `'md' \| 'sm' \| 'xs'`                        | 32, 28 or 24px tall. Default `md`.                                                                                                                                                       |
+| `shape`      | `'round'`                                     | 44px round button, for previous and next in the viewer.                                                                                                                                  |
+| `icon`       | `IconName`                                    | Icon before the label.                                                                                                                                                                   |
+| `iconOnly`   | `boolean`                                     | Square button; give it an `aria-label`.                                                                                                                                                  |
+| `pressed`    | `boolean`                                     | Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle.                                                        |
+| `expanded`   | `boolean`                                     | A button that shows and hides something, such as LicenceBlock's `Read the licence`: says `aria-expanded`, `true` while it is shown. No change to the look. Leave out for a plain button. |
+| `disabled`   | `boolean`                                     |                                                                                                                                                                                          |
+| `muted`      | `boolean`                                     | Words in `mute`, for an action that leads nowhere now but is not disabled.                                                                                                               |
+| `type`       | `'button' \| 'submit'`                        | Default `button`; `submit` inside a form.                                                                                                                                                |
+| `title`      | `string`                                      | Tooltip.                                                                                                                                                                                 |
+| `aria-label` | `string`                                      | Names an icon-only button.                                                                                                                                                               |
+| `onClick`    | `() => void`                                  |                                                                                                                                                                                          |
+| `children`   | `ReactNode`                                   | The label: say what happens.                                                                                                                                                             |
 
 Mount it as `AtelierPaper.Button`.

@@ -130,7 +130,7 @@ const noModelActs = [{ label: 'Show them' }, { label: 'Models' }];
 const failActs = [{ label: 'Show them' }, { label: 'Show failures' }];
 const pills = [
   { tone: 'ok', action: 'Pause', detail: '', text: 'Checking tags 36 of 312', note: 'Working: Done of Total, pictures. Replaces board 27\'s "Suggesting tags 36 of 420": step 1 is over before the pill could show.' },
-  { tone: 'ok', action: '', detail: 'loading the model', text: 'Checking tags 0 of 312', note: 'Waiting for the model server to start.' },
+  { tone: 'idle', action: '', detail: 'loading the model', text: 'Checking tags 0 of 312', note: 'Waiting for the model server to start: idle (grey), as the card on the Queue says waiting; green only once it works.' },
   { tone: 'warn', action: 'Run now', detail: 'since 20:14', text: 'Checking tags held: a full-screen program is in front', note: 'Held, the description model\'s words; Run now asks first, as the models\' Run now (board 61).' },
   { tone: 'warn', action: 'Resume', detail: 'since 09:40', text: 'Checking tags paused by you', note: 'The models\' one pause; Resume resumes the models.' },
   { tone: 'ok', action: '', detail: '', text: 'Up to date', note: 'Idle again: the pill goes back to the window\'s summary, and 5\'s toast says how it went.' },

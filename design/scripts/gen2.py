@@ -116,6 +116,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-rel__list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
 .ap-rel__row{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-rel__row:hover{background:$raised}
+.ap-rel__row.is-static{cursor:default}
+.ap-rel__row.is-static:hover{background:transparent}
 .ap-rel__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-rel__detail{color:$mute;white-space:nowrap}
 .ap-rel__count{font-family:$mono;font-size:12px;color:$mute}
@@ -729,6 +731,7 @@ add("Button", "Actions", 170, [
     ("icon", "IconName", "Icon before the label."),
     ("iconOnly", "boolean", "Square button; give it an `aria-label`."),
     ("pressed", "boolean", "Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle."),
+    ("expanded", "boolean", "A button that shows and hides something, such as LicenceBlock's `Read the licence`: says `aria-expanded`, `true` while it is shown. No change to the look. Leave out for a plain button."),
     ("disabled", "boolean", ""),
     ("muted", "boolean", "Words in `mute`, for an action that leads nowhere now but is not disabled."),
     ("type", "'button' | 'submit'", "Default `button`; `submit` inside a form."),
@@ -822,20 +825,21 @@ add("Chip", "Inputs", 150, [
     ("children", "ReactNode", "The tag name."),
 ], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')),h('div',{style:{width:120}},h(A.Chip,{truncate:true,title:'Jean (Genshin Impact)'},'Jean (Genshin Impact)')))""",
     None, None)
-add("RelationList", "Content", 250, [
+add("RelationList", "Content", 320, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
     ("items", "{name, count?, detail?, picture?, action?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, place?, tone?}`) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `place` is where the picture goes in the frame so the face fills it; `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`."),
-    ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags; a face's row opens its menu."),
+    ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags; a face's row opens its menu. Leave out where nothing opens (Review's `Shows`): the rows are words, not presses, with no hover ground and no hand cursor (`is-static`)."),
     ("onAction", "(index: number) => void", "A press on a row's `action` button."),
     ("active", "number", "The row drawn as under the pointer, `raised`: the face whose box on the picture the pointer or the focus is on."),
     ("onActive", "(index: number | null) => void", "The pointer or the focus came onto a row, or left the rows (`null`): the screen draws that face's FaceBox `active`."),
     ("moreLabel", "string", "The last line when there are more than the rows shown, such as `and 14 more`."),
     ("onMore", "() => void", "Shows the rest."),
     ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
-], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})),h('div',{style:{width:320}},h(A.RelationList,{title:'Faces',active:0,items:[{name:'Mira Hoshi',detail:'You said so',picture:{tone:'var(--thumb-warm)'},action:'Change'},{name:'Kei Arima?',detail:'Suggested by face, 84%',picture:{tone:'var(--thumb-cool)'},action:'Confirm'},{name:'No one you named',picture:{tone:'var(--thumb-warm)'},action:'This is\u2026'}]})))""",
+], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',onOpen:function(){},items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',onOpen:function(){},items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Shows (nothing opens: words)',items:[{name:'Mira Hoshi',count:'41',detail:'character'},{name:'sketch',count:'17',detail:'general'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})),h('div',{style:{width:320}},h(A.RelationList,{title:'Faces',active:0,onOpen:function(){},items:[{name:'Mira Hoshi',detail:'You said so',picture:{tone:'var(--thumb-warm)'},action:'Change'},{name:'Kei Arima?',detail:'Suggested by face, 84%',picture:{tone:'var(--thumb-cool)'},action:'Confirm'},{name:'No one you named',picture:{tone:'var(--thumb-warm)'},action:'This is\u2026'}]})))""",
     "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
     ["The label in the `label` type and `mute`, like a level 3 Heading without a fold.",
      "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
+     "A list with nothing to open (no `onOpen`, as Review's `Shows` of a new name) draws its rows as words, not presses: the same 28px row, no hover ground, no hand cursor, out of the tab order (`is-static`). Never a press that does nothing.",
      "The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.",
      "Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.",
      "With no rows, one line in `mute` says so.",
@@ -876,7 +880,7 @@ add("SidebarRow", "Navigation", 170, [
 add("Menu", "Navigation", 250, [
     ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. `active` highlights the command Enter would run (Open). `checked` makes the item one choice among values, `menuitemradio` with `aria-checked`, the current one (`true`) highlighted; with `toggle` it is an on/off setting, `menuitemcheckbox`. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. `title` is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111)."),
     ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
-    ("onClose", "() => void", "Called on Escape."),
+    ("onClose", "() => void", "Called on Escape, and on Tab, which leaves the menu as Escape does (not in a submenu)."),
     ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),
     ("aria-label", "string", "What the menu is for."),
 ], """h('div',{style:{display:'flex',alignItems:'flex-start',gap:264}},h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}),h(A.Menu,{'aria-label':'Colours for the search',items:[{label:'#b3402a',swatch:'#b3402a',hint:'Recent'},{label:'#b34a3c',swatch:'#b34a3c',hint:'Recent'},'-',{label:'Pick a colour…',active:true}]}))""")
@@ -922,6 +926,7 @@ add("ListRow", "Content", 170, [
     ("muted", "boolean", "For files the library does not manage."),
     ("tone", "'warn' | 'danger'", "A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why."),
     ("wrap", "boolean", "Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis."),
+    ("grid", "boolean", "The row is in a grid: in a Table that chooses or opens rows (`role=\"grid\"`) and in the browser's Details view, its cells are `gridcell`s, else `cell`s. Table sets it on its own rows. No change to the look."),
     ("drop", "{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}", "Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The tag manager's rows take files dropped on a tag this way (board 104)."),
 ], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name',sort:'ascending',onClick:function(){}},{text:'Size',align:'end',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true,align:'end'},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}),h(A.ListRow,{cells:['hatsune miku',{text:'38',mono:true,align:'end',onClick:function(){},pressLabel:'Review 38 suggestions of hatsune miku'},'Character']}),h(A.ListRow,{wrap:true,columns:'120px minmax(0,1fr) minmax(0,1fr)',cells:['Colours','Both mostly teal and grey, the same three hues in the same order','One warm accent the other lacks']}))""")
 
@@ -963,7 +968,7 @@ add("Table", "Content", 520, [
     ["Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.",
      "A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.",
      "Numbers (counts, sizes, tries) sit at the right of their column in `count` type, their header too, so the digits line up.",
-     "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the focused row (the chosen one, until Ctrl moves the focus away). With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.",
+     "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the focused row (the chosen one, until Ctrl moves the focus away). With `chosen` or `onOpen` the table is a `grid`, its rows carry `aria-selected` and their cells are `gridcell`s (ListRow's `grid`); without, a plain `table` of `cell`s.",
      "Keys, as in Windows Explorer (board 76). Up and Down move the choice and the focus one row; Page Up and Page Down a box of rows (as many as show, less one); Home and End to the first and the last. With Ctrl held the same keys move only the focus: the ring goes to a row, nothing is chosen. Space chooses the focused row alone; Ctrl+Space picks it beside the rows already picked, or unpicks it. Ctrl and a click does the same with the pointer. Enter or a double click opens; the menu key or Shift+F10 opens the focused row's menu, as a right click does.",
      "A table that picks several (`onPick`: Review's new names; the Queue's failed and processed files, board 108) picks as the browse grid does (selection.ts): Shift and a click, or Shift with a movement key, picks the run from the row chosen to that row and nothing else; Ctrl+A picks every row; Esc unpicks them all, leaving the choice. The screen shows a SelectionBar under the table while rows are picked, and the menu of a picked row acts on all of them.",
      "Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.",
@@ -1154,7 +1159,7 @@ add("LicenceBlock", "Content", 300, [
     ("onRead", "() => void", ""),
     ("cardLabel", "string", "Label of the plain button that opens the model card."),
     ("onCard", "() => void", ""),
-    ("open", "boolean", "Show the text under the block."),
+    ("open", "boolean", "Show the text under the block; the read button says `aria-expanded` with it (Button's `expanded`)."),
     ("plain", "boolean", "No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab."),
     ("children", "ReactNode", "The licence text, shown as written in a scrolling well while open."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.LicenceBlock,{name:'PixAI tagger v0.9',licence:'Apache-2.0',summary:'Use, change and share it for anything, keeping its notices.',source:'deepghs/pixai-tagger-v0.9-onnx @ d8cf666',readLabel:'Read the licence',cardLabel:'Model card'}),h(A.LicenceBlock,{name:'cuDNN 9',licence:'NVIDIA cuDNN SLA',summary:'Proprietary. Used on this computer with an NVIDIA GPU; not shared further.',readLabel:'Hide the licence',open:true},'NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT\\n\\nThis license agreement, including exhibits attached ("Agreement") is a legal agreement between you and NVIDIA Corporation ...'),h(A.LicenceBlock,{name:'my-tagger',licence:'CC-BY-NC-4.0',note:'Non-commercial licence',summary:'Added by hand. Not for any use that earns money.',readLabel:'Read the licence'}))""",
@@ -1162,7 +1167,7 @@ add("LicenceBlock", "Content", 300, [
     ["A `raised` block, `radius-md`. The name in the strong body weight, the licence's ID in a `chip` in mono beside it.",
      "Under it the plain line in `mute`, then the source in mono: repository and commit.",
      "A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.",
-     "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.",
+     "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys. The button that shows the text is a Button with `expanded` (`aria-expanded`), `true` while the text is open.",
      "Plain: no ground and no padding, inside a raised row such as a model's DownloadRow.",
      "The words are the screen's: the block writes no text of its own."])
 
@@ -1184,7 +1189,7 @@ add("Heading", "Content", 420, [
     ("end", "ReactNode", "One control at the right in place of `action`, such as a MenuButton."),
     ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
     ("flush", "boolean", "Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons."),
-    ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold."),
+    ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. A pressed heading draws no `action` or `end`, which would be a control inside its button."),
     ("tooltip", "string", "Tooltip of the heading."),
     ("oneLine", "boolean", "The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models)."),
     ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do. Levels 1 and 2."),
@@ -1195,7 +1200,7 @@ add("Heading", "Content", 420, [
      "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone. It stays on one line: a title longer than the sidebar is cut with an ellipsis, so its count and its control at the right stay beside it.",
      "Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.",
      "A level 3 heading after something in a page or a panel stands `space-heading` (16px) below it; in a sidebar section (Disclosure level 3) `space-2`; at the top of a Card none. A screen never adds its own margin or padding to a heading (board 101).",
-     "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.",
+     "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button. A level 4 heading that is a button as a whole draws no `action` and no `end`: a control inside a button is never drawn.",
      "Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.",
      "At the right, at most: a note, the summary while folded, and one small button or control.",
      "Levels are the heading tags `h1` to `h4`. Never a raw `h2` or a styled span in a view.",
@@ -1283,7 +1288,7 @@ add("Toast", "Feedback", 150, [
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
     ["`accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.",
      "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",
-     "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.",
+     "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it, and so does the focus in it (an action reached by Tab stays until the focus leaves), with no change to the look. The close button takes it away at once.",
      "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
      "Round A: one host for every toast (the app had two, Notice and the export's toast).",
      "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])

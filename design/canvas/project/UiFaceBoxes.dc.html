@@ -31,7 +31,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Faces" count="4" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{faces}}" active="{{pointed}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" on-open="{{noop}}" items="{{faces}}" active="{{pointed}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Show on the picture"></x-import>
 <span style="font-size: 12px; color: var(--mute)">The row under the pointer is the box drawn strong; the others are thin. A click on a row or a box opens section 2.</span>
 </div>
@@ -120,7 +120,7 @@ const needs = [
   { n: '5', text: 'ADR 0065 §7 and §8 edited: your answer for a face comes first among the examples; the boxes in the viewer on request.' },
   { n: '6', text: 'API: for each face the tag of the picture that takes it as an example without an answer, from the same pick the tag\'s rule is fitted from; no new table and no new look of FaceBox.' },
 ];
-return { yes: true, pointed: 0, boxes, faces, keys, menus, used, decide, needs };
+return { noop: () => {}, yes: true, pointed: 0, boxes, faces, keys, menus, used, decide, needs };
 }
 }
 </script>

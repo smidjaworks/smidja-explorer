@@ -3,7 +3,7 @@ The terms of a download, shown before it starts and in About › Licences: the l
 - A `raised` block, `radius-md`. The name in the strong body weight, the licence's ID in a `chip` in mono beside it.
 - Under it the plain line in `mute`, then the source in mono: repository and commit.
 - A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.
-- Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.
+- Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys. The button that shows the text is a Button with `expanded` (`aria-expanded`), `true` while the text is open.
 - Plain: no ground and no padding, inside a raised row such as a model's DownloadRow.
 - The words are the screen's: the block writes no text of its own.
 
@@ -21,7 +21,7 @@ The terms of a download, shown before it starts and in About › Licences: the l
 | `onRead`    | `() => void` |                                                                                                                                                                |
 | `cardLabel` | `string`     | Label of the plain button that opens the model card.                                                                                                           |
 | `onCard`    | `() => void` |                                                                                                                                                                |
-| `open`      | `boolean`    | Show the text under the block.                                                                                                                                 |
+| `open`      | `boolean`    | Show the text under the block; the read button says `aria-expanded` with it (Button's `expanded`).                                                             |
 | `plain`     | `boolean`    | No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab.                                                   |
 | `children`  | `ReactNode`  | The licence text, shown as written in a scrolling well while open.                                                                                             |
 
