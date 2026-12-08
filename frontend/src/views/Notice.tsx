@@ -11,6 +11,7 @@
 
 import type { JSX } from "preact";
 import * as about from "../about";
+import { hintPartsOf, titleWith } from "../commandtext";
 import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i18n";
@@ -109,9 +110,16 @@ export function run(act: Act): void {
 /** What the toast says. */
 export const sentence = (told: Told): string => written(sentenceOf(told));
 
+/** A button of a toast with its label written and what it does; Undo also shows its key, Ctrl+Z, in the button and its tooltip (board 184). */
+function actionOf(label: string, act: Act): UiAction {
+  const action: UiAction = { label, onClick: () => run(act) };
+  if (act.id !== "undo") return action;
+  return { ...action, keys: hintPartsOf("tabs", "edit.undo"), title: titleWith(label, "tabs", "edit.undo") };
+}
+
 /** The buttons a toast has, each with its label written and what it does. */
 export const actionsOf = (told: Told): readonly UiAction[] =>
-  offersOf(told).map(({ label, act }) => ({ label: written(label), onClick: () => run(act) }));
+  offersOf(told).map(({ label, act }) => actionOf(written(label), act));
 
 /** The toast for the last thing done, or nothing. It goes in the one ToastHost. */
 export function Notice(): JSX.Element | null {
