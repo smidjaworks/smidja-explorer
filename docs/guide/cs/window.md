@@ -6,12 +6,14 @@ lead: Části okna, od řady karet nahoře po stavový řádek dole, kde najdete
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 33, 110, 138, 180]
-translatedFrom: b3d41fb46956977dfac0b981f1eac8446bb3d4ad06b121a927fb7f9d32d62d25
+translatedFrom: 6d6b2efaa542f842ed7fd28db2f7de030bbe377192be4d627252ba0563003c45
 ---
 
 # Orientace v aplikaci
 
 Okno má čtyři části: řadu karet nahoře, panel nástrojů, postranní panel vlevo a stavový řádek dole. Zbytek vyplňuje procházená složka nebo nástroj, se kterým pracujete.
+
+![Okno s otevřenou složkou Armor: nahoře řada karet, pod ní panel nástrojů, vlevo postranní panel a dole stavový řádek.](../img/cs/window.png)
 
 ## Karty a panel nástrojů
 

@@ -113,8 +113,7 @@ func ours(hwnd windows.HWND) bool {
 // handBack gives the foreground back to window. The system allows it while
 // the window that took it is the app's own: the app is then the foreground
 // process. One the web view took is the web view's process's to give, and
-// the system refuses it here; the page keeps it from taking one (the page
-// moves no focus out of sight, frontend/src/ui/focus.ts).
+// the system refuses it here (docs/build.md).
 func handBack(window windows.HWND) {
 	_, _, _ = procSetForegroundWindow.Call(uintptr(window))
 }

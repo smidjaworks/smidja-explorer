@@ -12,6 +12,8 @@ screens: [boards 1, 33, 110, 138, 180]
 
 The window has four parts: the row of tabs at the top, the toolbar, the sidebar at the left and the status bar at the bottom. The folder you browse, or the tool you use, fills the rest.
 
+![The window with the Armor folder open: the row of tabs at the top, the toolbar under it, the sidebar at the left and the status bar at the bottom.](../img/en/window.png)
+
 ## The tabs and the toolbar
 
 The top row of the window holds the tabs. It starts with the app's mark; hold the pointer over it to see the app's name. Each tab holds a folder, or a tool such as **Review** or **Settings**. The button after the last tab opens a **New tab**; so does <kbd>Ctrl</kbd>+<kbd>T</kbd>. <kbd>Ctrl</kbd>+<kbd>W</kbd> closes the tab you are on. Right-click a tab for more, such as **Pin tab**. With many tabs open they grow narrower, then scroll.
