@@ -99,8 +99,15 @@ func (s *CollectionService) Reorder(id int64, files []int64, to int) error {
 	})
 }
 
+// Files are a collection's files in its order; a collection that is not
+// there is refused as unknown, never an empty list, so the UI can tell
+// one emptied from one deleted.
 func (s *CollectionService) Files(id int64) ([]int64, error) {
-	files, err := s.core.Lib.CollectionFiles(context.Background(), c.CollectionID(id))
+	ctx := context.Background()
+	if _, err := s.core.collection(ctx, c.CollectionID(id)); err != nil {
+		return nil, err
+	}
+	files, err := s.core.Lib.CollectionFiles(ctx, c.CollectionID(id))
 	return conv.Plain(files), collectionError(err)
 }
 

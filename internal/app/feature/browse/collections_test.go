@@ -124,4 +124,10 @@ func TestADeletedCollectionIsUnknown(t *testing.T) {
 	if err := s.Rename(made.ID, "Back"); reason(err) != api.ReasonCollectionUnknown {
 		t.Errorf("rename of a deleted collection: %v", err)
 	}
+	if files, err := s.Files(made.ID); reason(err) != api.ReasonCollectionUnknown {
+		t.Errorf("the files of a deleted collection: %v, %v", files, err)
+	}
+	if files, err := s.Files(9999); reason(err) != api.ReasonCollectionUnknown {
+		t.Errorf("the files of a collection never made: %v, %v", files, err)
+	}
 }
