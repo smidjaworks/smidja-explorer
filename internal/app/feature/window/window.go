@@ -12,8 +12,8 @@ type Window struct {
 	// no tray.
 	Tray *Tray
 	// Lifetime hides, shows and ends the app for the decisions of closing
-	// and quitting. main.go sets its functions.
+	// and quitting. The shell sets its functions.
 	Lifetime Lifetime
-	// Autostart starts the app with Windows, in the tray. main.go sets it.
+	// Autostart starts the app with Windows, in the tray. The shell sets it.
 	Autostart Autostart
 }

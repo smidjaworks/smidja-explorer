@@ -129,7 +129,7 @@ func lineText(text api.TrayText, code string, count int) string {
 // Safe for concurrent use.
 type Tray struct {
 	// Changed is called after anything the tray shows may have changed,
-	// outside the lock. main.go sets it before the events flow.
+	// outside the lock. The shell sets it before the events flow.
 	Changed func()
 
 	mu    sync.Mutex

@@ -19,7 +19,7 @@ import (
 // the UI or a watch, and stopped as one after the readers they wake); the
 // copies and moves (the owner's, of internal/transfer); the thumbnails
 // being made for the screen. The shell stops each in its place between
-// the stages below (quit.go).
+// the stages below (internal/shell/quit.go).
 
 // jobStart is one job's place at the start.
 type jobStart struct {
@@ -72,7 +72,7 @@ var jobStarts = []jobStart{
 
 // StopStage is a stage of the app's end: the shell stops the jobs of one
 // stage, in the stage's order, between the parts that are not jobs
-// (quit.go).
+// (internal/shell/quit.go).
 type StopStage int
 
 // The stages, in the order they stop: each job before what it uses.

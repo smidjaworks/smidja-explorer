@@ -1,22 +1,16 @@
-package main
+package shell
 
 import (
-	"embed"
 	"log"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"reflib/build/tray"
 	"reflib/internal/app"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
-
-// The tray's icons, one file per state and taskbar, each holding 16 to 32
-// px; made by design/scripts/tray_ico.py from design/icons/tray/.
-//
-//go:embed build/tray/*.ico
-var trayFiles embed.FS
 
 // trayEvery is how often the tray follows the background work at most:
 // the tooltip and the menu's state line.
@@ -132,7 +126,7 @@ func (sh *shell) pauseFromTray() {
 
 // trayImage is the icon of a state on a light or dark taskbar.
 func trayImage(state, theme string) []byte {
-	data, err := trayFiles.ReadFile("build/tray/tray-" + state + "-" + theme + ".ico")
+	data, err := tray.Icons.ReadFile("tray-" + state + "-" + theme + ".ico")
 	if err != nil {
 		log.Print("tray: ", err) // the files are embedded; a missing one is a build error
 	}
