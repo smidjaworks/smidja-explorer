@@ -15,6 +15,7 @@ import { formatDate, formatList, formatNumber, formatSize, t } from "../i18n";
 import * as missing from "../missing";
 import { IdentityChoices } from "./IdentityChoice";
 import { Banner, Button, Dialog, SelectionBar, Status, Table, type TableColumn, type TableRow } from "../ui";
+import { takeFocus } from "../ui/focus";
 
 type Column = "tick" | "name" | "where" | "seen" | "size";
 
@@ -172,7 +173,7 @@ export function MissingFiles(): JSX.Element {
   const gone = files.filter((f) => !missing.isAway(f)).length;
   return (
     <div class="missing" ref={box} tabIndex={-1}>
-      <IdentityChoices onClosed={() => box.current?.focus()} />
+      <IdentityChoices onClosed={() => takeFocus(box.current)} />
       <AwayBanners files={files} />
       <Banner tone="warn" title={t("missing.title", { count: gone })}>
         {t("missing.body")}

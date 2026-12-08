@@ -21,6 +21,7 @@ import {
   type SectionMeasure,
 } from "./gridLayout";
 import { onDevicePixels, screenRatio } from "./screenRatio";
+import { takeFocus } from "./focus";
 
 export interface GridSection<T> {
   /** Names the section among the others. It stays the same while the section does. */
@@ -339,7 +340,7 @@ function gridKeys(
     onMouseDown: (event) => {
       if (!onMove || event.target === event.currentTarget) return;
       event.preventDefault();
-      box.current?.focus({ preventScroll: true });
+      takeFocus(box.current, { preventScroll: true });
     },
   };
 }

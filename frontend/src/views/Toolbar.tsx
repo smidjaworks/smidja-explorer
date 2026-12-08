@@ -36,6 +36,7 @@ import { KindFilterMenu, MoreMenu, ScopeMenu, ViewOptionsMenu } from "./ToolbarM
 import { segments } from "./segments";
 import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
+import { takeFocusSelected } from "../ui/focus";
 
 const viewModes: readonly viewmode.ViewMode[] = ["grid", "cards", "list", "details"];
 
@@ -120,8 +121,7 @@ export function useFocusWhenAsked<T extends HTMLElement>(asked: number): RefObje
   useEffect(() => {
     if (asked === 0) return;
     const input = box.current!.querySelector("input");
-    input?.focus();
-    input?.select();
+    takeFocusSelected(input);
   }, [asked]);
   return box;
 }

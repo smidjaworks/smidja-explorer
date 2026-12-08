@@ -8,6 +8,7 @@ import type { Batch } from "../api";
 import { t } from "../i18n";
 import * as src from "../sources";
 import { Button, Field, Heading } from "../ui";
+import { takeFocusSelected } from "../ui/focus";
 
 export interface LabelFormProps {
   batch: Batch;
@@ -20,8 +21,7 @@ function LabelForm({ batch }: LabelFormProps): JSX.Element {
   useEffect(() => {
     if (!src.takeLabelFocus()) return;
     const input = box.current?.querySelector("input");
-    input?.focus();
-    input?.select();
+    takeFocusSelected(input);
   }, [asked]);
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== "Enter") return;

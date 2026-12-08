@@ -26,6 +26,7 @@ import { useFoot } from "./fieldFoot";
 import { useLatestRead } from "./useLatestRead";
 import { kindName, kindWord } from "./kindText";
 import { tipOf } from "../tagcontext";
+import { takeFocus } from "../ui/focus";
 
 export interface TagFieldProps {
   /** The tags already on, which the list leaves out. */
@@ -148,7 +149,7 @@ function useTyping(
     const name = choosing.allowNew ? typed : typedName(typed);
     const tag = pick === "new" ? name : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
     setText("");
-    input()?.focus();
+    takeFocus(input());
     if (tag !== undefined && tag !== "") onAdd(tag);
   };
   return { text, setText, offer, row, choose };
@@ -196,7 +197,7 @@ export function TagField({
     if (!(event.target instanceof HTMLInputElement)) return;
     const enter = (): void => void enterIn(typing, allowNew, on);
     keyInField(event, { text, enter, clear: () => setText(""), onEmptyBackspace });
-    if (event.key === "ArrowDown") box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
+    if (event.key === "ArrowDown") takeFocus(box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]'));
   };
   return (
     <div class="tag-field" ref={box} onKeyDown={onKey}>
@@ -211,7 +212,7 @@ export function TagField({
       >
         {children}
       </Field>
-      <OfferMenu box={box} label={name} typing={typing} onClose={() => input()?.focus()} />
+      <OfferMenu box={box} label={name} typing={typing} onClose={() => takeFocus(input())} />
     </div>
   );
 }
@@ -244,12 +245,12 @@ function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean, tak
   const wanted = tagging.fieldWanted.value;
   const seen = useRef(wanted);
   useEffect(() => {
-    if (autoFocus) input()?.focus();
+    if (autoFocus) takeFocus(input());
   }, []);
   useEffect(() => {
     if (!takesT || wanted === seen.current) return;
     seen.current = wanted;
-    input()?.focus();
+    takeFocus(input());
   }, [wanted]);
 }
 

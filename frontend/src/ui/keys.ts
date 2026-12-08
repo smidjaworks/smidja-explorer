@@ -1,3 +1,4 @@
+import { takeFocus } from "./focus";
 // Keys shared by the components: the arrow keys, Home and End moving the
 // focus among the stops of a list (tabs, a menu, the icon picker), the one
 // step held at the ends (Table, the icon picker, the grid of files), and the
@@ -42,7 +43,7 @@ export function moveFocus(event: KeyboardEvent, selector: string, step: Step): v
   const to = step(event.key, at, stops.length);
   if (to === undefined) return;
   event.preventDefault();
-  stops[to]?.focus();
+  takeFocus(stops[to]);
 }
 
 /**

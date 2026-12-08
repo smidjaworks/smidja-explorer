@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
+import { takeFocus } from "./focus";
 
 export interface SegmentOption<V extends string> {
   value: V;
@@ -70,7 +71,7 @@ export function SegmentedControl<V extends string>({
     if (next < 0 || option === undefined) return;
     event.preventDefault();
     press(option.value);
-    group.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+    takeFocus(group.current?.querySelectorAll<HTMLButtonElement>("button")[next]);
   };
   return (
     <div

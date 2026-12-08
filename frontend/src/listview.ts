@@ -13,6 +13,7 @@ import * as api from "./api";
 import * as boot from "./boot";
 import type { ListCell } from "./ui";
 import { nextSort, stepTo, type SortDir, type TableSort } from "./ui/tableSort";
+import { takeFocus } from "./ui/focus";
 
 /** A name as the find and the sort compare it: NFKC, lower case, one space between words. */
 export const fold = (text: string): string => text.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
@@ -80,7 +81,7 @@ export function onListKey<T>(
 
 /** Puts the focus on the row chosen in a list, once it is drawn: Tab and the arrow keys stay on it. */
 export function focusChosen(list: HTMLElement | null): void {
-  queueMicrotask(() => list?.querySelector<HTMLElement>("[data-chosen='true']")?.focus());
+  queueMicrotask(() => takeFocus(list?.querySelector<HTMLElement>("[data-chosen='true']")));
 }
 
 // ---- the state of one list ----

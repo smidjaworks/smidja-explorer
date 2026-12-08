@@ -19,6 +19,13 @@ type Desktop interface {
 	// drop target up. Where the web view takes them itself it does nothing.
 	// It is called on the thread that owns the window.
 	TakeFileDrops(window uintptr, drag FileDrag) (stop func(), err error)
+	// KeepBehind keeps the app out of the owner's way while it runs out of
+	// sight for a check (REFLIB_BACKGROUND): the foreground a window of the
+	// app's process or of a process it started (the web view's) takes is
+	// handed back at once to the window that had it before, where the
+	// system allows it (always for the app's own windows). stop ends it. A
+	// system without one does nothing.
+	KeepBehind() (stop func(), err error)
 }
 
 // FileDrag is told of files dragged from the file manager over the app's

@@ -7,6 +7,7 @@ import { FaceCutout } from "./FaceCutout";
 import { Icon, type IconName } from "./Icon";
 import type { RelationPicture } from "./RelationList";
 import { SidebarRow } from "./SidebarRow";
+import { takeFocus } from "./focus";
 
 /** One row of a ReorderList. */
 export interface ReorderItem<K extends string | number> {
@@ -155,7 +156,7 @@ function useFollow<K extends string | number>(
     if (want === null || want.list === items) return;
     follow.current = null;
     const at = items.findIndex((item) => item.key === want.key);
-    box.current?.querySelectorAll<HTMLElement>(".ap-reorder__press")[at]?.focus();
+    takeFocus(box.current?.querySelectorAll<HTMLElement>(".ap-reorder__press")[at]);
   });
   return (key) => {
     follow.current = { key, list: items };

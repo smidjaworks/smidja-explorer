@@ -13,6 +13,7 @@ import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
 import { useFoot } from "./fieldFoot";
+import { takeFocusSelected } from "../ui/focus";
 
 /** The steps the list offers, in percent. */
 const LISTED = [10, 25, 50, 200, 400, 800, 1600] as const;
@@ -99,7 +100,7 @@ export function ZoomField(): JSX.Element {
     blur(event.target);
   };
   const onFocusIn = (event: FocusEvent): void => {
-    if (event.target instanceof HTMLInputElement) event.target.select();
+    if (event.target instanceof HTMLInputElement) takeFocusSelected(event.target);
     setOpen(true);
   };
   const onChange = (text: string): void => {

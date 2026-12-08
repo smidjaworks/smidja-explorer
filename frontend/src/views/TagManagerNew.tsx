@@ -17,6 +17,7 @@ import * as tm from "../tagmanager";
 import { Dialog, Field, type MenuEntry, MenuButton } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { useLatestRead } from "./useLatestRead";
+import { takeFocus } from "../ui/focus";
 
 /** The dialog while "New tag" is open, or nothing. */
 export function NewTagDialog(): JSX.Element | null {
@@ -95,7 +96,7 @@ function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
 function useNameCursor(): RefObject<HTMLFormElement | null> {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    form.current?.querySelector("input")?.focus();
+    takeFocus(form.current?.querySelector("input"));
   }, []);
   return form;
 }

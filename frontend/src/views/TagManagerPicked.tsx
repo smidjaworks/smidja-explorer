@@ -27,6 +27,7 @@ import {
 import { commandItem } from "./commandLines";
 import { kindName } from "./kindText";
 import { MenuAt } from "./MenuAt";
+import { takeFocus } from "../ui/focus";
 
 /** The panel's button, which "Merge the N picked…" of the menu moves the focus to. */
 const BUTTON = "tagman__merge-picked";
@@ -109,7 +110,7 @@ function KeepName({ list, into }: KeptProps): JSX.Element {
   const choose = (id: number): void => {
     if (id !== OTHER) return picks.keep(id);
     picks.typeName("");
-    queueMicrotask(() => document.querySelector<HTMLInputElement>(".tagman__other-name input")?.focus());
+    queueMicrotask(() => takeFocus(document.querySelector<HTMLInputElement>(".tagman__other-name input")));
   };
   return (
     <div class="tagman__choice">
@@ -222,7 +223,7 @@ function MergeButton({ list, oneKind }: MergeButtonProps): JSX.Element {
 
 /** Moves the focus to the panel's button. */
 const focusButton = (): void => {
-  queueMicrotask(() => document.querySelector<HTMLButtonElement>(`.${BUTTON} button`)?.focus());
+  queueMicrotask(() => takeFocus(document.querySelector<HTMLButtonElement>(`.${BUTTON} button`)));
 };
 
 /** Opens the menu of a picked row at the pointer, or at the row for the menu key; another row's does nothing. */

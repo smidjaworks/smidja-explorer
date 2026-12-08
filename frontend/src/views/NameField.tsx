@@ -10,6 +10,7 @@ import type { NameCheck } from "../api";
 import { formatChoices, t } from "../i18n";
 import * as rn from "../renaming";
 import { Field } from "../ui";
+import { takeFocus } from "../ui/focus";
 
 export interface NameFieldProps {
   /** On a raised surface, such as a selected row, so the well stays visible. */
@@ -63,14 +64,14 @@ function useSelectStem(box: { current: HTMLDivElement | null }, stem: number): v
   useLayoutEffect(() => {
     const input = box.current?.querySelector("input");
     const holder = box.current?.parentElement?.closest<HTMLElement>("[tabindex]");
-    input?.focus({ preventScroll: true });
+    takeFocus(input, { preventScroll: true });
     input?.setSelectionRange(0, stem);
     // The input is still on the page while this runs; whether the focus was
     // lost with it is known only once it is gone.
     return () =>
       setTimeout(() => {
         const lost = document.activeElement === null || document.activeElement === document.body;
-        if (lost && holder?.isConnected) holder.focus({ preventScroll: true });
+        if (lost && holder?.isConnected) takeFocus(holder, { preventScroll: true });
       });
   }, []);
 }

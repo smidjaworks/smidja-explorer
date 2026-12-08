@@ -50,6 +50,7 @@ import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { TagManagerTaggers } from "./TagManagerTaggers";
 import { toolKeys } from "./takesKeys";
+import { takeFocus } from "../ui/focus";
 
 /** Ctrl+N: "New tag" (board 49, Q1); Ctrl+K: the find. */
 handle("tagManager", { newTag: tm.askNew, find: wantFind });
@@ -337,7 +338,7 @@ function chooseTag(tag: Tag, extend: boolean): void {
 
 /** Puts the focus in the panel's first field: Enter on a row, as board 50 says. */
 function focusPanel(): void {
-  queueMicrotask(() => document.querySelector<HTMLInputElement>(".tagman__panel input")?.focus());
+  queueMicrotask(() => takeFocus(document.querySelector<HTMLInputElement>(".tagman__panel input")));
 }
 
 /** Keeps the chosen tag's row in sight: a tag just made, or one chosen with the arrows. */
@@ -448,5 +449,5 @@ function backToList(e: KeyboardEvent): void {
   const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   if (e.key !== "Escape" || e.defaultPrevented || !field) return;
   e.preventDefault();
-  document.querySelector<HTMLElement>(".tagman__list .ap-table__body [tabindex='0']")?.focus();
+  takeFocus(document.querySelector<HTMLElement>(".tagman__list .ap-table__body [tabindex='0']"));
 }

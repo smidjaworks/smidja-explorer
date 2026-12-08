@@ -20,6 +20,7 @@ import * as tiles from "../tilesize";
 import { Button, GridTile, Heading, KeyHints, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
 import { roleText } from "./ViewerSequence";
+import { takeFocus } from "../ui/focus";
 
 export interface ChosenPanelProps {
   suggestion: api.SuggestedSequence;
@@ -78,7 +79,7 @@ function useFollowedFocus(under: boolean) {
   useEffect(() => {
     const el = box.current;
     const list = el?.parentElement;
-    if (under && el && list?.contains(document.activeElement) === true && document.activeElement !== el) el.focus();
+    if (under && el && list?.contains(document.activeElement) === true && document.activeElement !== el) takeFocus(el);
   }, [under]);
   return box;
 }
