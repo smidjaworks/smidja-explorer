@@ -3,6 +3,7 @@ package sqlitelib
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -99,5 +100,87 @@ func TestReviewByModelReadsTheEvidenceByFile(t *testing.T) {
 				t.Errorf("the evidence is read whole:\n%s", plan)
 			}
 		}
+	}
+}
+
+// wantNoPlan fails if the plan holds any of the parts.
+func wantNoPlan(t *testing.T, plan string, parts ...string) {
+	t.Helper()
+	for _, p := range parts {
+		if strings.Contains(plan, p) {
+			t.Errorf("the plan holds %q:\n%s", p, plan)
+		}
+	}
+}
+
+// Every walk of the library folders starts from the folders marked as a
+// library, found through their partial index, and steps down through
+// dirs_parent alone, never reading every folder or a folder's row.
+func TestTheLibraryFoldersAreWalkedThroughTheirIndexes(t *testing.T) {
+	l := open(t)
+	plan := planText(l, "SELECT id FROM dirs WHERE id IN "+inLibraries)
+	wantPlan(t, plan, "SEARCH dirs USING COVERING INDEX dirs_library (own_library=?)",
+		"SEARCH d USING COVERING INDEX dirs_parent (parent_id=?)")
+	wantNoPlan(t, plan, "SCAN dirs")
+}
+
+// Deleting a tag finds what points at it through an index: its aliases
+// and the tags below it were read whole for each tag deleted.
+func TestDeletingATagReadsWhatPointsAtItByIndex(t *testing.T) {
+	l := open(t)
+	plan := planText(l, "DELETE FROM tags WHERE id = 1")
+	wantPlan(t, plan, "aliases USING COVERING INDEX aliases_tag (tag_id=?)", "tags USING COVERING INDEX tags_parent (parent_id=?)")
+	wantNoPlan(t, plan, "SCAN aliases", "SCAN tags")
+}
+
+// The list of descriptions reads each file's own evidence through its key,
+// never every description of the library for each file (board 96).
+func TestDescriptionsReadEachFilesEvidenceByItsKey(t *testing.T) {
+	l := open(t)
+	since := time.Unix(1, 0)
+	for _, s := range []c.DescriptionScan{
+		{State: c.DescribedNow, Model: "m", Since: since},
+		{State: c.DescribedEarlier, Model: "m", Since: since},
+		{State: c.DescribedEarlier, Model: "m", By: "old"},
+	} {
+		plan := planOf(t, l, describedOrder(l.describedQuery(s), s).Column("f.id").Limit(100))
+		wantNoPlan(t, plan, "SEARCH m USING INDEX evidence_described", "EXISTS USING INDEX evidence_described",
+			"SEARCH o USING INDEX evidence_described", "SEARCH n USING INDEX evidence_described")
+	}
+}
+
+// A page of the files due for a model reads the files from its cursor on
+// in the order of their key and stops at the page's end: no sort of every
+// library file at each page, and a file's review items by the file.
+func TestAPageOfDueFilesReadsFromTheCursorOn(t *testing.T) {
+	l := open(t)
+	s := c.DescribeScan{
+		Producer: "tagger", Model: "m", Kinds: []c.MediaKind{c.KindImage},
+		Exts: []string{"png"}, After: 5, Limit: 10, NewNames: true,
+	}
+	plan := planOf(t, l, l.describeDue(s))
+	wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY (rowid>?)", "review_items_file (file_id=?)")
+	wantNoPlan(t, plan, "TEMP B-TREE", "review_items_keyed")
+	plan = planOf(t, l, unpalettedPage(l.db.NewSelect().Model((*fileRow)(nil)), 1, []string{"png"}, 9, 10))
+	wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY (rowid<?)")
+	wantNoPlan(t, plan, "TEMP B-TREE")
+}
+
+// A count of one kind's jobs reads that kind's jobs alone.
+func TestAJobCountReadsItsKindAlone(t *testing.T) {
+	l := open(t)
+	wantPlan(t, planOf(t, l, l.jobCounts(c.JobThumbnail)), "SEARCH j USING COVERING INDEX jobs_order (state=? AND kind=?)")
+}
+
+// A collection is listed from its own rows, never by reading every file,
+// in the library and outside it.
+func TestACollectionIsListedFromItsRows(t *testing.T) {
+	l := open(t)
+	for _, q := range []c.Query{{Collection: 2}, {Collection: 2, WholeLibrary: true}} {
+		sel, err := l.matching(q)
+		must(t, err)
+		plan := planOf(t, l, sel)
+		wantPlan(t, plan, "SEARCH f USING INTEGER PRIMARY KEY (rowid=?)", "SEARCH cf USING COVERING INDEX collection_files_order (collection_id=?)")
+		wantNoPlan(t, plan, "SCAN f")
 	}
 }

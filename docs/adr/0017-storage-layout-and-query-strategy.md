@@ -28,6 +28,7 @@ Disk use should stay low and selects fast. At 150k files no special engine is ne
 - **IDs first, rows later.** The app fetches the ordered file IDs for the filter and sort (about 1 MB for 150k) and full rows only for what is on screen.
 - **Indexes that match the sort**: newest-first reads an index on created time. A folder's order is up to three keys ([0035](0035-sorting-by-several-keys.md)); only the first can use an index.
 - A two-way tag index; a narrow main table; embeddings in memory as one array; batched writes.
+- **Plans from the schema alone.** No file keeps statistics (`ANALYZE`), so SQLite plans from the indexes and the shape of a statement, the same on every library. Where it would pick wrongly the statement says so: a read of one file's rows keeps other columns off an index with a unary `+` (`+kind`), a paged scan by file ID keeps the folders' test off theirs, and a set is named as `id IN (subquery)` where `EXISTS` would test every file. Every column that points at another table's key has an index, for its `ON DELETE`. The plans of the hot statements are held by tests (`sqlitelib/plan_test.go`).
 
 **Where it lives:**
 

@@ -3,9 +3,11 @@ package sqlitethumbs
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"math/rand"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -30,7 +32,7 @@ func TestConformance(t *testing.T) {
 }
 
 func TestSchema(t *testing.T) {
-	dbtest.Run(t, Schema, "thumbs")
+	dbtest.Run(t, Schema, "thumbs", "previews", "preview_pictures", "animations", "animation_pictures")
 }
 
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
@@ -138,4 +140,62 @@ func TestManyThumbnails(t *testing.T) {
 	must(t, err)
 	t.Logf("file: %.1f MB for %d thumbnails of %d KB written, half deleted (the pages stay in the file)",
 		float64(info.Size())/(1<<20), n, size/1000)
+}
+
+// A cache's picture lies in a table of its own and goes with its small
+// row, whichever way the row goes: a delete of the file, the trim, or a new
+// picture in its place. No picture is left without its row.
+func TestACachedPictureGoesWithItsRow(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	for _, k := range caches {
+		for id := c.FileID(1); id <= 3; id++ {
+			must(t, s.putCached(ctx, k, id, "v1", bytes.Repeat([]byte{1}, 100)))
+		}
+		must(t, s.putCached(ctx, k, 3, "v2", []byte("new")))
+		must(t, s.Delete(ctx, []c.FileID{1}))
+		must(t, s.trimCache(ctx, k, 0)) // keeps the last one used, file 3
+		rows, err := s.DB.NewSelect().TableExpr("?", k.table).Count(ctx)
+		must(t, err)
+		pictures, err := s.DB.NewSelect().TableExpr("?", k.pictures).Count(ctx)
+		must(t, err)
+		if rows != 1 || pictures != 1 {
+			t.Errorf("%s: %d rows and %d pictures, want 1 of each", k.table, rows, pictures)
+		}
+		got, ok, err := s.getCached(ctx, k, 3, "v2")
+		must(t, err)
+		if !ok || string(got) != "new" {
+			t.Errorf("%s: file 3 reads %q, %v", k.table, got, ok)
+		}
+	}
+}
+
+// The use, the sum and the trim of a cache read and write its small rows
+// alone, never a picture.
+func TestACacheIsKeptWithoutReadingItsPictures(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	for _, k := range caches {
+		for _, q := range []string{
+			"SELECT file_id, bytes FROM " + string(k.table) + " ORDER BY used DESC",
+			"SELECT COALESCE(SUM(bytes), 0) FROM " + string(k.table),
+		} {
+			var plan []string
+			rows, err := s.DB.QueryContext(ctx, "EXPLAIN QUERY PLAN "+q)
+			must(t, err)
+			for rows.Next() {
+				var id, parent, unused int
+				var detail string
+				must(t, rows.Scan(&id, &parent, &unused, &detail))
+				plan = append(plan, detail)
+			}
+			must(t, rows.Close())
+			if p := fmt.Sprint(plan); strings.Contains(p, string(k.pictures)) {
+				t.Errorf("%s reads the pictures: %s", q, p)
+			}
+		}
+		var cols []string
+		must(t, s.DB.NewRaw("SELECT name FROM pragma_table_info(?)", string(k.table)).Scan(ctx, &cols))
+		if fmt.Sprint(cols) != "[file_id version bytes used]" {
+			t.Errorf("%s has the columns %v, want no picture among them", k.table, cols)
+		}
+	}
 }
