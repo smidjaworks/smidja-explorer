@@ -19,6 +19,22 @@ export interface KeyPress {
   shiftKey: boolean;
   /** The Windows key; the maps leave it out, a tab's keys may not take it. */
   metaKey?: boolean;
+  /** The physical key (Digit1): a digit is read by it, whatever the layout types there. */
+  code?: string;
+}
+
+/**
+ * The press with a key of the number row read as its digit. On a Czech
+ * keyboard the row types + ě š č ř ž ý á í é and the digits with Shift, so
+ * a digit is the key's place: alone it is the digit, and Shift that typed
+ * the digit is not held. Shift typing anything else (! on a US keyboard)
+ * stays as it was.
+ */
+function physical(press: KeyPress): KeyPress {
+  const digit = press.code?.match(/^Digit([0-9])$/)?.[1];
+  if (digit === undefined) return press;
+  if (press.key === digit) return { ...press, shiftKey: false };
+  return press.shiftKey ? press : { ...press, key: digit };
 }
 
 type Held = "" | "ctrl" | "alt" | "alt+shift" | "ctrl+shift" | "shift";
@@ -89,8 +105,9 @@ function refusesWindows(scope: Scope, id: string): boolean {
 }
 
 /** The command a key press asks for in a scope, or undefined when the scope has no binding for it. */
-export function commandFor<S extends Scope>(scope: S, press: KeyPress): CommandId<S> | undefined {
+export function commandFor<S extends Scope>(scope: S, typed: KeyPress): CommandId<S> | undefined {
   const bindings = bindingsOf(scope);
+  const press = physical(typed);
   const id = namesIn(scope, press)
     .map((name) => bindings.get(name))
     .find((found) => found !== undefined);
@@ -110,7 +127,7 @@ export function commandAt<S extends Scope>(
 
 /** Alt+1 to Alt+9 (board 34): the number of the pin to open, or undefined for any other press. */
 export function pinNumberFor(press: KeyPress): number | undefined {
-  const name = nameOf(press);
+  const name = nameOf(physical(press));
   const digit = name?.match(/^alt\+([1-9])$/)?.[1];
   return digit === undefined ? undefined : Number(digit);
 }

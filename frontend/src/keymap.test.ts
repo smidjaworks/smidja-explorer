@@ -406,3 +406,39 @@ describe("queueCommandFor", () => {
     expect(commandFor("queue", press("ArrowDown"))).toBeUndefined();
   });
 });
+
+describe("the digits on a Czech keyboard, read by the key's place", () => {
+  /** A press of the number row's key for a digit, typing what the Czech layout types there. */
+  const czech = (digit: number, held: Partial<Omit<KeyPress, "key" | "code">> = {}): KeyPress => {
+    const typed = ["é", "+", "ě", "š", "č", "ř", "ž", "ý", "á", "í"][digit] ?? "";
+    return press(held.shiftKey === true ? String(digit) : typed, { ...held, code: `Digit${digit}` });
+  };
+
+  it("fits and shows actual size in the viewer with 0 and 1", () => {
+    expect(commandFor("viewer", czech(1))).toBe("full");
+    expect(commandFor("viewer", czech(0))).toBe("fit");
+    expect(commandFor("viewer", czech(1, { shiftKey: true }))).toBe("full");
+    expect(commandFor("viewer", press("+", { code: "NumpadAdd" }))).toBe("zoomIn");
+  });
+
+  it("switches the view with Ctrl and a digit, not the tiles' size", () => {
+    expect(commandFor("browser", czech(1, ctrl))).toBe("view.grid");
+    expect(commandFor("browser", czech(4, ctrl))).toBe("view.cards");
+    expect(commandFor("browser", czech(2, { ctrlKey: true, shiftKey: true }))).toBe("view.list");
+  });
+
+  it("opens a pin with Alt and a digit", () => {
+    expect(pinNumberFor(czech(3, alt))).toBe(3);
+    expect(pinNumberFor(czech(0, alt))).toBeUndefined();
+  });
+
+  it("answers a conflict with 1 and 2 in Review", () => {
+    expect(commandFor("review", czech(1))).toBe("pickFirst");
+    expect(commandFor("review", czech(2))).toBe("pickSecond");
+  });
+
+  it("keeps Shift and a digit's key as typed where Shift types something else", () => {
+    expect(commandFor("viewer", press("!", { shiftKey: true, code: "Digit1" }))).toBeUndefined();
+    expect(commandFor("viewer", press("1", { code: "Digit1" }))).toBe("full");
+  });
+});
