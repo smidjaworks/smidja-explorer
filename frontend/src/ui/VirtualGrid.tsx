@@ -382,6 +382,9 @@ function gridAria(
   };
 }
 
+/** How many items the sections hold together. */
+const countOf = <T,>(sections: readonly GridSection<T>[]): number => sections.reduce((n, s) => n + s.items.length, 0);
+
 /** A grid of sections that draws only the rows on screen. */
 export function VirtualGrid<T>({
   sections,
@@ -412,11 +415,7 @@ export function VirtualGrid<T>({
   useTellDrawn(drawnRanges(sections, layout, top, size.height, overscan), sections, listKey, onRange);
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
   const { gridId, active } = useActiveCell(layout, cursor, top, size.height, overscan);
-  const aria = cellAria(
-    role,
-    option,
-    sections.reduce((n, section) => n + section.items.length, 0),
-  );
+  const aria = cellAria(role, option, countOf(sections));
   return (
     <div
       class={ring ? "ap-vgrid ap-vgrid--ring" : "ap-vgrid"}
