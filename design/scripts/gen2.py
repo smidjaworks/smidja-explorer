@@ -804,6 +804,7 @@ add("Field", "Inputs", 250, [
     ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
     ("secret", "boolean", "A key or another secret: its characters hidden as typed."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
+    ("readOnly", "boolean", "Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own."),
     ("onChange", "(value: string) => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
 
