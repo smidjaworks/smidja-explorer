@@ -179,9 +179,21 @@ const isUpdate = kindIn(UPDATES);
 /** Every other toast. */
 type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
 
+/** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
+export const BULK_STEP_FILES = 100;
+
+/** Whether a toast is the undo of a step of many files. */
+export const isBulkStep = (told: Told): boolean => told.kind === "step" && told.step.files > BULK_STEP_FILES;
+
+/** What the toast of a step made says; a step of many files adds that Ctrl+Z undoes it all. */
+function stepSaid(step: Step): Said {
+  if (step.files <= BULK_STEP_FILES) return { text: "step", step };
+  return say("toast.stepBulk", { step: within({ text: "step", step }) });
+}
+
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): Said {
-  if (told.kind === "step") return { text: "step", step: told.step };
+  if (told.kind === "step") return stepSaid(told.step);
   if (told.kind === "undone") return say("toast.undone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "redone") return say("toast.redone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "partly") return { text: "partly", step: told.step, done: told.done, left: told.left };

@@ -704,11 +704,38 @@ export const cs = defineLanguage({
   "tabstate.noCard": "Funkce modelů jsou na tomto počítači vypnuté. Důvod najdete v sekci Modely.",
   "tabstate.noNvidia": "Funkce modelů jsou na tomto počítači vypnuté: nemá grafickou kartu NVIDIA.",
   "dupes.title": "Duplikáty",
-  "dupes.summary": {
-    one: "{count} skupina ve složkách knihovny, nejprve stejné soubory",
-    few: "{count} skupiny ve složkách knihovny, nejprve stejné soubory",
-    many: "{count} skupiny ve složkách knihovny, nejprve stejné soubory",
-    other: "{count} skupin ve složkách knihovny, nejprve stejné soubory",
+  "dupes.count": { one: "{count} skupina", few: "{count} skupiny", many: "{count} skupiny", other: "{count} skupin" },
+  "dupes.lead": "Ve složkách knihovny, nejprve stejné soubory.",
+  "dupes.bulk.button": {
+    one: "Ponechat navrženou kopii v {count} skupině stejných souborů…",
+    few: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+    many: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+    other: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+  },
+  "dupes.bulk.title": {
+    one: "Ponechat navrženou kopii v {count} skupině stejných souborů?",
+    few: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+    many: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+    other: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+  },
+  "dupes.bulk.confirm": {
+    one: "Přesunout {count} kopii do koše",
+    few: "Přesunout {count} kopie do koše",
+    many: "Přesunout {count} kopie do koše",
+    other: "Přesunout {count} kopií do koše",
+  },
+  "dupes.bulk.body": {
+    one: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) ji vrátí i se štítky.",
+    few: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjdou do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+    many: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+    other:
+      "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} dalších kopií půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+  },
+  "dupes.bulk.left": {
+    one: "{count} kopie označená Neodstraňovat zůstane.",
+    few: "{count} kopie označené Neodstraňovat zůstanou.",
+    many: "{count} kopie označené Neodstraňovat zůstane.",
+    other: "{count} kopií označených Neodstraňovat zůstane.",
   },
   "dupes.lookAgain": "Hledat znovu",
   "dupes.groups": "Skupiny kopií",
@@ -1131,6 +1158,14 @@ export const cs = defineLanguage({
     other: "{count} nezaškrtnutých zůstane nejistých",
   },
   "review.manageTag": "Spravovat tento štítek",
+  "review.faceQueue": {
+    one: "Tento {count} návrh je tentýž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    few: "Tyto {count} návrhy jsou tytéž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    many: "Těchto {count} návrhu je týchž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+    other:
+      "Těchto {count} návrhů je týchž jako Navržené obličeje osoby {name} v Obličejích; odpověď na jednom místě platí na obou.",
+  },
+  "review.faceQueue.action": "Odpovědět podle obličeje",
   "review.grid": "Soubory štítku {name}",
   "review.conflict.title": "{kind}: {names}?",
   "review.conflict.body": {
@@ -4370,6 +4405,7 @@ export const cs = defineLanguage({
   "toast.showThem": "Zobrazit je",
   "toast.showHistory": "Zobrazit historii",
   "toast.undone": "Vráceno zpět: {step}",
+  "toast.stepBulk": "{step}. Ctrl+Z vše vrátí zpět.",
   "toast.redone": "Provedeno znovu: {step}",
   "toast.added": {
     one: "Do kolekce {name} přidán {count} soubor",
@@ -4949,6 +4985,12 @@ export const cs = defineLanguage({
   },
   "undo.step.library.remove": "„{name}“ odebráno z knihovny. Soubory zůstávají na disku.",
   "undo.step.library.exclude": "„{name}“ vyloučeno z knihovny.",
+  "undo.step.duplicates.keep_suggested": {
+    one: "{count} kopie přesunuta do koše ze skupin stejných souborů: {groups}",
+    few: "{count} kopie přesunuty do koše ze skupin stejných souborů: {groups}",
+    many: "{count} kopie přesunuto do koše ze skupin stejných souborů: {groups}",
+    other: "{count} kopií přesunuto do koše ze skupin stejných souborů: {groups}",
+  },
   "undo.step.duplicates.remove": {
     one: "{count} kopie přesunuta do koše; její štítky přešly na soubor {name}",
     few: "{count} kopie přesunuty do koše; jejich štítky přešly na soubor {name}",
@@ -8189,6 +8231,12 @@ export const cs = defineLanguage({
   "tagman.faces.view.unclear": "Obrázky, kde není jasné, který obličej patří štítku {name}",
   "tagman.faces.view.unclear.body": "Otevřete některý a v prohlížeči řekněte, který obličej to je.",
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
+  "tags.face.answer": {
+    one: "Odpovědět na {count} navržený obličej",
+    few: "Odpovědět na {count} navržené obličeje",
+    many: "Odpovědět na {count} navrženého obličeje",
+    other: "Odpovědět na {count} navržených obličejů",
+  },
   "tags.face.waiting": {
     one: "{count} obrázek čeká v kontrole, nalezen podle obličeje",
     few: "{count} obrázky čekají v kontrole, nalezeny podle obličeje",
@@ -8319,7 +8367,14 @@ export const cs = defineLanguage({
   "faceview.lookingFor.body": "Zatím {done} z {all} fotografií. Obličeje se tu ukážou, jak se najdou.",
   "faceview.off": "Zatím se nehledá žádný obličej",
   "faceview.offBody":
-    "Obličeje se ve vašich fotografiích hledají, jakmile má štítek osoby zapnuté Rozpoznávat podle obličeje. Zapněte ho u někoho, koho jste označili; obličeje všech ostatních na těch fotografiích se tu ukážou ve skupinách.",
+    "Obličeje se hledají, jakmile pojmenujete osobu. Pojmenujte někoho z jeho fotografie, nebo zapněte Rozpoznávat podle obličeje u osoby, kterou jste označili.",
+  "faceview.namePerson": "Pojmenovat osobu…",
+  "faceview.namePerson.title": "Pojmenovat osobu",
+  "faceview.namePerson.name": "Jméno",
+  "faceview.namePerson.then": "Pak v prohlížeči vyberte její fotografii a řekněte, který obličej to je (P).",
+  "faceview.namePerson.make": "Pojmenovat",
+  "faceview.namePerson.cancel": "Zrušit",
+  "faceview.openPeople": "Otevřít osoby ve Štítcích",
   "faceview.list": "Osoby a skupiny obličejů",
   "faceview.kinds": "Které obličeje",
   "faceview.kind.people": {

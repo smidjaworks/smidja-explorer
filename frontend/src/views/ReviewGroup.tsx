@@ -9,7 +9,7 @@
 // picture only: the ticks answer a tag.
 
 import type { JSX } from "preact";
-import type { ReviewFile, ReviewGroup as Group } from "../api";
+import { NO_FACE, type ReviewFile, type ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
 import type { CommandId } from "../commands";
 import { hintPartsOf } from "../commandtext";
@@ -18,9 +18,11 @@ import * as review from "../review";
 import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
-import { openTags } from "../tabs";
+import { openFaces, openTags } from "../tabs";
+import { tagById } from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import {
+  Banner,
   Button,
   Checkbox,
   GridTile,
@@ -79,6 +81,26 @@ function GroupSources({ files }: GroupSourcesProps): JSX.Element | null {
   );
 }
 
+export interface FaceQueueProps {
+  group: Group;
+  files: readonly ReviewFile[];
+}
+
+/** A person found by face: one line that this is the same queue as the person's Suggested faces, with Answer by face (board 172, G2). */
+function FaceQueue({ group, files }: FaceQueueProps): JSX.Element | null {
+  const tag = tagById(group.tags[0] ?? 0);
+  const count = files.filter((f) => f.producers.includes("face_match")).length;
+  if (!tag?.byFace || count === 0) return null;
+  return (
+    <Banner
+      action={t("review.faceQueue.action")}
+      onAction={() => openFaces({ kind: "person", tag: tag.id, group: NO_FACE })}
+    >
+      {t("review.faceQueue", { count, name: review.groupName(group) })}
+    </Banner>
+  );
+}
+
 /** The tag, how sure, Confirm and Reject of the ticked files, and the box that ticks them all. */
 function TagHead({ group }: ReviewGroupProps): JSX.Element {
   const list = review.files.value ?? [];
@@ -109,6 +131,7 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
       >
         {groupBody(group, list)}
       </Heading>
+      <FaceQueue group={group} files={list} />
       <GroupSources files={list} />
       <div class="review__ticks">
         <Checkbox

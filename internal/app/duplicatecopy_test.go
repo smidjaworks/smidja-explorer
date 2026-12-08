@@ -207,3 +207,40 @@ func TestKeepOnlyThesePicked(t *testing.T) {
 		t.Errorf("the picked are open again: %+v", cp)
 	}
 }
+
+// Keep the suggested copy in all exact groups (board 173): the totals
+// first, refused while deleting is off, the copies marked Keep and the near
+// groups left, a find narrowing it, and one undo bringing every copy back.
+func TestKeepSuggestedInAllExactGroups(t *testing.T) {
+	t.Parallel()
+	d := newDupLib(t)
+	d.plat.BinDir = t.TempDir()
+	must(t, d.lib.SetNote(int64(d.id["keep.png"]), "the one"))
+	must(t, d.lib.KeepCopy(int64(d.id["refused.png"])))
+	plan, err := d.lib.ExactBulk(tctx, api.DuplicateQuery{Kind: api.DuplicatesNear})
+	if err != nil || plan != (api.DuplicateBulk{Groups: 1, Copies: 2, Bytes: 8, Left: 1}) {
+		t.Fatalf("plan: %+v, %v", plan, err)
+	}
+	if none, _ := d.lib.ExactBulk(tctx, api.DuplicateQuery{Find: "near"}); none.Groups != 0 {
+		t.Errorf("a find that keeps no exact group: %+v", none)
+	}
+	if _, err := d.lib.KeepSuggestedInExact(api.DuplicateQuery{}); reason(err) != api.ReasonDeleteOff {
+		t.Fatalf("deleting off: %v", err)
+	}
+	allowDelete(t, d.core, true)
+	res, err := d.lib.KeepSuggestedInExact(api.DuplicateQuery{})
+	if err != nil || res != (api.DuplicateBulkResult{Groups: 1, Recycled: 2, Bytes: 8}) {
+		t.Fatalf("done: %+v, %v", res, err)
+	}
+	for name, gone := range map[string]bool{
+		"copy.png": true, "changed.png": true, "keep.png": false, "refused.png": false, "near-a.jpg": false, "near-b.jpg": false,
+	} {
+		if free(filepath.Join(d.root, name)) != gone {
+			t.Errorf("%s gone: %v", name, !gone)
+		}
+	}
+	mustTurn(t, newUndo(d.core).Undo, api.StepUndone)
+	if free(filepath.Join(d.root, "copy.png")) || free(filepath.Join(d.root, "changed.png")) {
+		t.Error("the copies are not back after one undo")
+	}
+}

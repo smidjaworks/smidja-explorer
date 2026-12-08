@@ -410,7 +410,7 @@ export interface EmptyActionsProps {
 function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
   return (
     <div class="tagman__actions">
-      <Button size="sm" disabled={count === 0} onClick={() => void tm.remove("empty")}>
+      <Button size="sm" variant="danger" icon="trash" disabled={count === 0} onClick={() => void tm.remove("empty")}>
         {t("tagman.deleteEmpty")}
       </Button>
     </div>

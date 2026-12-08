@@ -177,7 +177,7 @@ const renameRow =
   (name: string): NewRow | null =>
     tm.kindHas(tm.tags.value, tag.type, name) ? null : { label: t("tagman.mergeRename", { name, old: tag.name }) };
 
-/** Merge, show the files, delete; the merge first asks which tag to merge into, or the name to rename to. The help on merge or other name follows. */
+/** Merge, show the files, then delete apart under a hairline, in the danger tone with its count (board 172); the merge first asks which tag to merge into, or the name to rename to. The help on merge or other name follows. */
 function Actions({ tag }: TagPanelProps): JSX.Element {
   const into = (target: Tag | string): void =>
     void (typeof target === "string" ? tm.renameKeeping(target) : tm.merge(target));
@@ -190,7 +190,9 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         <Button size="sm" variant="quiet" onClick={() => void showTagged(tag.id)}>
           {t("tagman.showFiles")}
         </Button>
-        <Button size="sm" variant="quiet" onClick={() => void tm.remove(tag)}>
+      </div>
+      <div class="tagman__danger">
+        <Button size="sm" variant="danger" icon="trash" onClick={() => void tm.remove(tag)}>
           {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
         </Button>
       </div>

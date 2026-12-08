@@ -31,7 +31,7 @@ func (k *Core) useUndo() {
 	k.RenameAt = k.RenameRowAt
 	k.Turns = undo.Turns{
 		Steps: map[string]undo.StepTurn{
-			duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval,
+			duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval, duplicates.StepKeepSuggested: k.turnRemoval,
 			browse.StepRemoveLibrary: k.turnLibraryRemove, browse.StepLeaveOut: k.turnLeaveOut,
 		},
 		Files: map[string]undo.FileTurn{metafiles.StepMetadata: k.Metafiles.TurnMetadata},

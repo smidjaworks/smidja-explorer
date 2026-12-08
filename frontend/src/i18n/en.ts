@@ -644,9 +644,29 @@ export const en = defineMessages({
   "tabstate.noNvidia": "Model features are off on this computer: it has no NVIDIA graphics card.",
   // Duplicates (board 12, ADR 0043): a tab of its own
   "dupes.title": "Duplicates",
-  "dupes.summary": {
-    one: "{count} group in the library folders, the same file first",
-    other: "{count} groups in the library folders, the same file first",
+  "dupes.count": { one: "{count} group", other: "{count} groups" },
+  "dupes.lead": "In the library folders, the same file first.",
+  // Keep the suggested copy in every exact group shown, at once (board 173)
+  "dupes.bulk.button": {
+    one: "Keep the suggested copy in the {count} exact group…",
+    other: "Keep the suggested copy in all {count} exact groups…",
+  },
+  "dupes.bulk.title": {
+    one: "Keep the suggested copy in {count} exact group?",
+    other: "Keep the suggested copy in {count} exact groups?",
+  },
+  "dupes.bulk.confirm": {
+    one: "Move {count} copy to the recycle bin",
+    other: "Move {count} copies to the recycle bin",
+  },
+  "dupes.bulk.body": {
+    one: "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copy goes to the recycle bin and frees {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings it back with its tags.",
+    other:
+      "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copies go to the recycle bin and free {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings them all back with their tags.",
+  },
+  "dupes.bulk.left": {
+    one: "{count} copy marked Don't remove stays.",
+    other: "{count} copies marked Don't remove stay.",
   },
   "dupes.lookAgain": "Look again",
   "dupes.groups": "Groups of copies",
@@ -921,6 +941,13 @@ export const en = defineMessages({
   },
   "review.unticked.unsure": { one: "{count} unticked stays not sure", other: "{count} unticked stay not sure" },
   "review.manageTag": "Manage this tag",
+  // A group of a person found by face is the same queue as the person's Suggested faces (board 172, G2)
+  "review.faceQueue": {
+    one: "This {count} is the same suggestion as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+    other:
+      "These {count} are the same suggestions as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+  },
+  "review.faceQueue.action": "Answer by face",
   "review.grid": "Files of {name}",
   "review.conflict.title": "{kind}: {names}?",
   "review.conflict.body": {
@@ -3597,6 +3624,7 @@ export const en = defineMessages({
   "toast.showThem": "Show them",
   "toast.showHistory": "Show the history",
   "toast.undone": "Undid: {step}",
+  "toast.stepBulk": "{step}. Ctrl+Z undoes it all.",
   "toast.redone": "Redid: {step}",
   "toast.added": { one: "Added {count} file to {name}", other: "Added {count} files to {name}" },
   "toast.addedAlready": {
@@ -4022,6 +4050,10 @@ export const en = defineMessages({
   },
   "undo.step.library.remove": "“{name}” removed from the library. Its files stay on disk.",
   "undo.step.library.exclude": "“{name}” excluded from the library.",
+  "undo.step.duplicates.keep_suggested": {
+    one: "Moved {count} copy to the recycle bin from {groups} exact groups",
+    other: "Moved {count} copies to the recycle bin from {groups} exact groups",
+  },
   "undo.step.duplicates.remove": {
     one: "Moved {count} copy to the recycle bin; its tags went to {name}",
     other: "Moved {count} copies to the recycle bin; their tags went to {name}",
@@ -6576,6 +6608,7 @@ export const en = defineMessages({
   "tagman.faces.view.unclear": "Pictures where it is not clear which face is {name}",
   "tagman.faces.view.unclear.body": "Open one and say in the viewer which face it is.",
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
+  "tags.face.answer": { one: "Answer {count} suggested face", other: "Answer {count} suggested faces" },
   "tags.face.waiting": {
     one: "{count} picture waits in Review, found by face",
     other: "{count} pictures wait in Review, found by face",
@@ -6677,7 +6710,15 @@ export const en = defineMessages({
   "faceview.lookingFor.body": "{done} of {all} photos so far. Faces show here as they are found.",
   "faceview.off": "No face is looked for yet",
   "faceview.offBody":
-    "Faces are looked for in your photos once a person tag has Recognise by face on. Switch it on for someone you tagged; the faces of everyone else in those photos show here in groups.",
+    "Faces are looked for once a person is named. Name someone from a picture of them, or switch Recognise by face on for a person you tagged.",
+  // The way on from the empty Faces tab (board 172, G1)
+  "faceview.namePerson": "Name a person…",
+  "faceview.namePerson.title": "Name a person",
+  "faceview.namePerson.name": "Name",
+  "faceview.namePerson.then": "Then pick a picture of them in the viewer and say which face (P).",
+  "faceview.namePerson.make": "Name",
+  "faceview.namePerson.cancel": "Cancel",
+  "faceview.openPeople": "Open the people in Tags",
   "faceview.list": "People and groups of faces",
   "faceview.kinds": "Which faces",
   "faceview.kind.people": { one: "People {count}", other: "People {count}" },

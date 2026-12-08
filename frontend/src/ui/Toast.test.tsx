@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Toast, TOAST_ACTION_MS, TOAST_MS } from "./Toast";
+import { Toast, TOAST_ACTION_MS, TOAST_LONG_MS, TOAST_MS } from "./Toast";
 import { ToastHost } from "./ToastHost";
 
 describe("Toast", () => {
@@ -93,6 +93,24 @@ describe("ToastHost", () => {
   describe("the time a toast stays", () => {
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it("stays 30 seconds when long", () => {
+      vi.useFakeTimers();
+      const left = vi.fn<() => void>();
+      render(
+        <Toast long actions={[{ label: "Undo", onClick: () => undefined }]} onTimeout={left}>
+          Moved 400 files
+        </Toast>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(TOAST_LONG_MS - 1);
+      });
+      expect(left).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(left).toHaveBeenCalledOnce();
     });
 
     it("leaves after 6 seconds, or 10 with an action", () => {
