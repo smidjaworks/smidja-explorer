@@ -2,14 +2,14 @@
 // with the filters on as chips in it, and Site and When as pickers. And
 // what the tab shows when nothing is listed.
 
-import type { JSX, RefObject } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import type { JSX } from "preact";
 import type { BatchSiteCount, BatchSummary, BatchWhen } from "../api";
 import * as bl from "../batchlist";
 import { formatList, formatNumber, t } from "../i18n";
 import { hintOf } from "../commandtext";
 import * as src from "../sources";
 import { Chip, EmptyState, Field, Heading, type MenuEntry, MenuButton } from "../ui";
+import { useFocusOn } from "./focusOn";
 
 /** The name of a When choice. */
 const whenName = (when: BatchWhen): string => t(`batches.when.${when}`);
@@ -26,15 +26,6 @@ function lead(sum: BatchSummary | null): string {
   if (!sum) return "";
   if (sum.total === sum.all) return t("batches.lead.all", { count: sum.all });
   return t("batches.lead.some", { shown: sum.total, count: sum.all });
-}
-
-/** Focuses the input inside the element the ref is on whenever `focus` goes up. */
-function useFocusOn(focus: number): RefObject<HTMLDivElement | null> {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focus > 0) box.current?.querySelector("input")?.focus();
-  }, [focus]);
-  return box;
 }
 
 /** The title, the find and the filters. */
