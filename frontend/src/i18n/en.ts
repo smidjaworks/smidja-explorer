@@ -2245,6 +2245,7 @@ export const en = defineMessages({
   // Settings
   "settings.title": "Settings",
   "settings.sections": "Sections of the settings",
+  "settings.savedAtOnce": "Each choice is saved at once; there is no Save button.",
   "settings.where": "Where in the settings",
   // The search over the sections (board 176)
   "settings.search": "Search settings",
@@ -2276,8 +2277,12 @@ export const en = defineMessages({
   "settings.tags.sidebarOf": "{kind} among the most used in the sidebar",
   "settings.tags.tilesOf": "{kind} on the tiles",
   "settings.tags.viewerOf": "{kind} in the viewer",
-  "settings.tags.hint":
-    'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
+  "settings.tags.hint.sidebar":
+    'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view". A tag you chose shows first whatever its kind; the medium has its own section.',
+  "settings.tags.hint.tiles":
+    "Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture.",
+  "settings.tags.hint.viewer":
+    'Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
   "settings.tags.pinned.count": { one: "{count} tag", other: "{count} tags" },
   "settings.tags.pinned.lead":
     'These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.',
@@ -2339,7 +2344,7 @@ export const en = defineMessages({
   "settings.fold.foldedAtFirst": "Folded at first",
   "settings.fold.label": "How {name} opens",
   "settings.defaults": "Back to the defaults",
-  "settings.viewer.lead": "How the viewer's panel shows a file. Each choice is saved at once.",
+  "settings.viewer.lead": "How the viewer's panel shows a file.",
   "settings.viewer.parts": "The panel's parts",
   "settings.viewer.parts.lead":
     "In the order they show, each open or folded. A fold you make in the viewer changes it here too.",
@@ -2362,7 +2367,7 @@ export const en = defineMessages({
   "settings.viewer.note.note": "Open on a file with a note",
   "settings.viewer.note.sequence": "Pictures in a sequence",
   "settings.viewer.note.location": "Photos with a location in the file",
-  "settings.sidebar.lead": "The sections of the sidebar, in the order they show. Each choice is saved at once.",
+  "settings.sidebar.lead": "The sections of the sidebar, in the order they show.",
   "settings.sidebar.sections": "The sidebar's sections",
   "settings.sidebar.note.library": "While a library folder is open",
   "settings.sidebar.note.work": "While something waits",
@@ -2526,6 +2531,9 @@ export const en = defineMessages({
   "startup.updateFailed.title": "The database could not be updated",
   "startup.updateFailed.body":
     "{file} could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyNotBack":
+    "{file} could not be updated, and the copy saved before the update could not be put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyNoCopy": "{file} could not be updated. The app does not start. What went wrong:",
   "startup.updateFailed.log": "The log is in this folder:",
   "startup.unreachable.title": "The data folder cannot be reached",
   "startup.unreachable.body":
@@ -2545,6 +2553,8 @@ export const en = defineMessages({
   "startup.restore.body": "You chose the copy of {date}. It is checked before it is used. Nothing is deleted.",
   "startup.restore.failed.title": "The copy could not be used",
   "startup.restore.failed.body": "The copy of {date} failed its check, so the library was not changed.",
+  "startup.restore.failed.notPlaced":
+    "The copy of {date} passed its check but could not be put in the library's place, so the library was not changed. What went wrong:",
   "startup.restore.failed.keep": "Open the library as it was",
   "startup.restore.failed.another": "Choose another copy",
   "startup.restore.failed.use": "Restore this copy",
@@ -2562,8 +2572,8 @@ export const en = defineMessages({
   "startup.damaged.first": "First problem found:",
   "startup.damaged.useCopy": "Use the copy from {date}",
   "startup.damaged.fresh": "Start a new library",
-  "startup.damaged.freshImport": "Start a new library and import an export",
-  "startup.damaged.freshImportShort": "Start a new library and import",
+  "startup.damaged.freshImport": "Start a new library and add from an export",
+  "startup.damaged.freshImportShort": "Start a new library from an export",
   "startup.damaged.openAnyway": "Open it anyway",
   "startup.damaged.showLog": "Open the log folder",
   "startup.damaged.choice.copy": "Use the copy",
@@ -2661,7 +2671,7 @@ export const en = defineMessages({
   "settings.notInLibrary.col.folder": "Folder",
   "settings.notInLibrary.show": "Show again",
   "settings.background.hint":
-    "Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.",
+    "The library's work is done in the background: thumbnails, tags, descriptions, colours and the rest. It waits while you are busy with something else; what is on screen is always made at once.",
   "settings.background.fullScreen": "Pause while a full-screen program is in front",
   "settings.background.battery": "Pause on battery",
   "settings.background.resume":
@@ -2746,7 +2756,7 @@ export const en = defineMessages({
   "transfer.pill.copy": "Copying {done} of {count}",
   "transfer.pill.move": "Moving {done} of {count}",
   "transfer.show": "Show",
-  "transfer.cancel": "Cancel",
+  "transfer.cancel": "Stop",
   "transfer.hide": "Hide",
   "transfer.clash.title": "{name} is already in {dest}",
   "transfer.clash.body":
@@ -2758,6 +2768,8 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
+  "transfer.clash.stop.copy": "Stop copying",
+  "transfer.clash.stop.move": "Stop moving",
   "transfer.clash.replaceNote":
     "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
   "transfer.failed.copy": {
@@ -2789,7 +2801,8 @@ export const en = defineMessages({
   "copyUp.looking.title": "Looking through {name}'s subfolders",
   "copyUp.looking.count": { one: "{done} of {count} file", other: "{done} of {count} files" },
   "copyUp.looking.counting": "Counting the files",
-  "copyUp.looking.text": "Files with the size of one already in {name} are read for their MD5. Nothing is copied yet.",
+  "copyUp.looking.text":
+    "Files the size of one already in {name} are read to compare their content. Nothing is copied yet.",
   "copyUp.stop": "Stop",
   "copyUp.cancel": "Cancel",
   "copyUp.close": "Close",
@@ -2803,7 +2816,7 @@ export const en = defineMessages({
   "copyUp.copied": "Copied",
   "copyUp.copied.value": { one: "{count} file, {size}", other: "{count} files, {size}" },
   "copyUp.skipped": "Skipped",
-  "copyUp.skipped.value": "{count} already in {name}: the same size and MD5",
+  "copyUp.skipped.value": "{count} already in {name}: the same content",
   "copyUp.taken": "Names taken",
   "copyUp.taken.value": "{count} by other files",
   "copyUp.leftOut": "Left out",
@@ -2837,7 +2850,7 @@ export const en = defineMessages({
     "The files are copied; the folder you import from stays as it is. Its subfolders come along: the files go to {path}\\…",
   "folderImport.same": "Files already in {path}",
   "folderImport.same.hint":
-    "The same size and MD5. Skipped, they are listed when the import ends; Ask me shows the list once, before anything is copied.",
+    "The same content as a file already there. Skipped, they are listed when the import ends; Ask me shows the list once, before anything is copied.",
   "folderImport.places": "From and into",
   "folderImport.same.skip": "Skip them",
   "folderImport.same.ask": "Ask me",
@@ -2853,18 +2866,19 @@ export const en = defineMessages({
     "A level left as Not a tag gives no tags. Each name is shown with what it becomes before anything is copied.",
   "folderImport.looking": "Looking through {name}",
   "folderImport.reading": { one: "Reading {done} of {count} file", other: "Reading {done} of {count} files" },
-  "folderImport.looking.text": "Each file's MD5 is read to find the ones {path} already has. Nothing is copied yet.",
+  "folderImport.looking.text": "Each file is read to find the ones {path} already has. Nothing is copied yet.",
   "folderImport.waiting": {
     one: "Waiting for {path}: {done} of {count} file read",
     other: "Waiting for {path}: {done} of {count} files read",
   },
   "folderImport.waiting.text":
-    "A file of {path} without its MD5 could not be matched, so the look waits until they are read. Stop leaves nothing behind.",
+    "A file of {path} not read yet could not be compared, so the look waits until they are read. Stop leaves nothing behind.",
   "folderImport.sameAsk.title": {
     one: "{count} of these files is already in {path}",
     other: "{count} of these files are already in {path}",
   },
-  "folderImport.sameAsk.text": "The same size and MD5. Imported too, each is a second copy and shows in Duplicates.",
+  "folderImport.sameAsk.text":
+    "The same content as a file already there. Imported too, each is a second copy and shows in Duplicates.",
   "folderImport.sameAsk.skip": "Skip them",
   "folderImport.sameAsk.import": "Import them too",
   "folderImport.sameAsk.more": "And {count} more.",
@@ -3001,7 +3015,7 @@ export const en = defineMessages({
     other: "Already in the library: {count} files",
   },
   "folderImport.skipped.text":
-    "Not copied: {path} has a file with the same size and MD5. Your tags for the import were not added to them.",
+    "Not copied: {path} has a file with the same content. Your tags for the import were not added to them.",
   "folderImport.skipped.tag": "Add the tags to these too",
   "folderImport.skipped.tagged": "The tags were added",
   "folderImport.skipped.save": "Save the list as a text file",
@@ -3235,6 +3249,13 @@ export const en = defineMessages({
   "quitting.copy.body":
     "The copy stops after the file it is on. The files already copied stay; the rest are not copied.",
   "quitting.move.body": "The move stops after the file it is on. The files already moved stay; the rest are not moved.",
+  "quitting.export.title": "Quit while the library is being exported ({percent} done)?",
+  "quitting.export.body": "The export stops and leaves no file. You can export again after the next start.",
+  "quitting.import.title": "Quit while tags are being added from an export ({percent} done)?",
+  "quitting.import.body":
+    "Adding stops. What was added so far stays, as one step you can undo; add from the export again for the rest.",
+  "quitting.metadata.title": "Quit while metadata files are being written ({percent} done)?",
+  "quitting.metadata.body": "The writing stops. The files already written stay; the rest are not written.",
   "quitting.keep": "Keep running",
   "quitting.quit": "Quit",
 
@@ -3683,6 +3704,7 @@ export const en = defineMessages({
   "toast.showThem": "Show them",
   "toast.showHistory": "Show the history",
   "toast.undone": "Undid: {step}",
+  "toast.undoneSteps": { one: "Undid {count} step", other: "Undid {count} steps" },
   "toast.stepBulk": "{step}. Ctrl+Z undoes it all.",
   "toast.redone": "Redid: {step}",
   "toast.added": { one: "Added {count} file to {name}", other: "Added {count} files to {name}" },
@@ -3709,6 +3731,12 @@ export const en = defineMessages({
   "history.lead":
     "What you changed, newest first. Ctrl+Z undoes the top step that is done; Ctrl+Y does it again. Kept for 30 days, the last 50 steps, also after the app restarts.",
   "history.undoTo": "Undo to here",
+  "history.undoTo.title": { one: "Undo {count} step?", other: "Undo {count} steps?" },
+  "history.undoTo.body":
+    "Every step from the newest down to the one chosen is undone, newest first. Redo does them again one at a time.",
+  "history.undoTo.files": "Some of them changed files on disk; those files are put back as they were.",
+  "history.undoTo.confirm": { one: "Undo {count} step", other: "Undo {count} steps" },
+  "history.undoTo.cancel": "Cancel",
   "history.redo": "Redo",
   "history.label": "Steps",
   "history.when": "When",
@@ -3944,7 +3972,7 @@ export const en = defineMessages({
   "filelog.entry.seenBy.listed": "When the folder was opened",
   "filelog.entry.seenBy.content": "Known as the same file",
   "filelog.entry.how": "How",
-  "filelog.entry.byContent": "Its MD5 matched the file gone from {folder}",
+  "filelog.entry.byContent": "Its content matched the file gone from {folder}",
   "filelog.entry.kept": "Kept",
   "filelog.kept.tags": { one: "{count} tag", other: "{count} tags" },
   "filelog.kept.note": "a note",
@@ -4171,6 +4199,10 @@ export const en = defineMessages({
     other: "Removed {count} missing files from the library",
   },
   "undo.step.other": { one: "A change to {count} file", other: "A change to {count} files" },
+  "undo.step.import": {
+    one: "Added tags and notes to {count} file from {name}",
+    other: "Added tags and notes to {count} files from {name}",
+  },
 
   // The export and the import (board 43, ADR 0046 §4, §5)
   "exchange.settings.export.title": "Export the library",
@@ -4180,7 +4212,7 @@ export const en = defineMessages({
   "exchange.settings.export": "Export…",
   "exchange.settings.import.title": "Add from an export",
   "exchange.settings.import.text": "Adds what the file holds to this library. Nothing here is removed or overwritten.",
-  "exchange.settings.import": "Import…",
+  "exchange.settings.import": "Add tags from an export…",
   "exchange.settings.banner.title": "The export is the only copy of your work outside the data folder.",
   "exchange.settings.banner.age": {
     one: "The last one is {count} day old. The copies of the library below stay in the data folder.",
@@ -4215,7 +4247,7 @@ export const en = defineMessages({
   "exchange.stop": "Stop",
   "exchange.hide": "Hide",
   "exchange.pill.export": "Exporting · {percent}",
-  "exchange.pill.import": "Importing · {percent}",
+  "exchange.pill.import": "Adding from an export · {percent}",
   "exchange.pill.metadata": "Writing metadata files · {percent}",
   "exchange.pill.pause": "Pause",
   "exchange.pill.resume": "Resume",
@@ -4223,7 +4255,7 @@ export const en = defineMessages({
   "exchange.showInExplorer": "Show in Explorer",
   "exchange.pickExport": "Add from an export",
   "exchange.filter": "Exports of the library",
-  "exchange.roots.title": "Import {name}",
+  "exchange.roots.title": "Add from {name}",
   "exchange.roots.made": "Made",
   "exchange.roots.madeValue": "{date}, by version {version}",
   "exchange.roots.holds": "Holds",
@@ -4243,17 +4275,17 @@ export const en = defineMessages({
   "exchange.roots.pick": "Where is {path} now?",
   "exchange.roots.leaveOut": "Leave it out",
   "exchange.roots.hint":
-    "Files are matched by size and MD5, so a folder may have another drive or path. A folder not yet in the library is added to it when you import.",
-  "exchange.roots.confirm": "Import",
+    "Files are matched by their content, so a folder may have another drive or path. A folder not yet in the library is added to it.",
+  "exchange.roots.confirm": "Add",
   "exchange.roots.cancel": "Cancel",
-  "exchange.importing.title": "Importing",
+  "exchange.importing.title": "Adding from an export",
   "exchange.importing.reading": "Reading the files first: {done} of {total}",
   "exchange.importing.matchWait": "Matching: waits for the files to be read",
   "exchange.importing.matching": { one: "Matching {done} of {count} file", other: "Matching {done} of {count} files" },
   "exchange.importing.saving": { one: "Saving {done} of {count} file", other: "Saving {done} of {count} files" },
   "exchange.importing.held": "{why} · reading the files first: {done} of {total}",
   "exchange.importing.hint":
-    "Each file's MD5 is read once before it can be matched. Stop keeps what was imported, as one step you can undo.",
+    "Each file is read once before it can be matched. Stop keeps what was added, as one step you can undo.",
   "exchange.result.title": { one: "{count} file matched", other: "{count} files matched" },
   "exchange.result.matched": "Matched",
   "exchange.result.aliasesSkipped": "Other names skipped",
@@ -4268,7 +4300,7 @@ export const en = defineMessages({
   "exchange.skipped.head.tag": "Of the tag in the export",
   "exchange.skipped.head.why": "Why skipped",
   "exchange.skipped.tag": "{name} · {kind}",
-  "exchange.result.matchedValue": { one: "{count} file, by size and MD5", other: "{count} files, by size and MD5" },
+  "exchange.result.matchedValue": { one: "{count} file, by its content", other: "{count} files, by their content" },
   "exchange.result.notFound": "Not found",
   "exchange.result.files": { one: "{count} file", other: "{count} files" },
   "exchange.result.changed": "Changed",
@@ -4293,15 +4325,11 @@ export const en = defineMessages({
   },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",
-  "exchange.imported": {
-    one: "Imported tags and notes for {count} file",
-    other: "Imported tags and notes for {count} files",
-  },
+  "exchange.imported": { one: "Added tags and notes to {count} file", other: "Added tags and notes to {count} files" },
   "exchange.undo": "Undo",
-  "exchange.importUndone": "The import was undone.",
   "exchange.notFound.title": "Not found",
   "exchange.notFound.text":
-    "In the export, but no file here has their size and MD5. Kept, so Look again can match them when the files arrive.",
+    "In the export, but no file here has the same content. Kept, so Look again can match them when the files arrive.",
   "exchange.notFound.lookAgain": "Look again",
   "exchange.notFound.save": "Save the list as a text file",
   "exchange.notFound.saveTitle": "Save the list of the files not found",
@@ -4319,12 +4347,12 @@ export const en = defineMessages({
   "exchange.favourites": "Favourites",
   "exchange.refused.newer.title": "This export was made by a newer version",
   "exchange.refused.newer.text":
-    "It is format {version}; this version reads up to format {supported}. Nothing was imported.",
+    "It is format {version}; this version reads up to format {supported}. Nothing was added.",
   "exchange.refused.notExport.title": "This is not an export of the library",
-  "exchange.refused.notExport.text": "Its first line is not the header an export starts with. Nothing was imported.",
+  "exchange.refused.notExport.text": "Its first line is not the header an export starts with. Nothing was added.",
   "exchange.close": "Close",
   "exchange.failed.export": "The export failed",
-  "exchange.failed.import": "The import failed",
+  "exchange.failed.import": "Adding from the export failed",
   "exchange.failed.metadata": "Writing the metadata files failed",
   "error.export_in_library": "Choose a folder outside the library; the export is not written next to your pictures.",
   "error.export_unread": "Could not read {path}: {detail}",
@@ -5568,7 +5596,7 @@ export const en = defineMessages({
   "lines.name.check": "Library check",
   "lines.name.prune": "Clearing out deleted files' records",
   "lines.name.export": "Export",
-  "lines.name.import": "Import",
+  "lines.name.import": "Adding from an export",
   "lines.name.metadata": "Metadata files",
   "lines.name.download": "Download of {model}",
   "lines.name.transfer": "Copy and move",

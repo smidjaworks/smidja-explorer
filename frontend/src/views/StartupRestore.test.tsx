@@ -15,6 +15,7 @@ const restoring: LibraryCheck = {
   done: 0,
   total: 410 * 1024 * 1024,
   problem: "",
+  problemCode: "",
   copyPath: "",
   copyMs: 0,
   copyKind: "",
@@ -81,6 +82,12 @@ describe("the restore in the start-up window", () => {
     await screen.findByText("The copy could not be used");
     fireEvent.click(screen.getByRole("button", { name: "Open the library as it was" }));
     await vi.waitFor(() => expect(calls.keep).toHaveBeenCalled());
+  });
+
+  it("says by its code that a sound copy could not be put in place", async () => {
+    await opened({ ...restoring, state: "copy_failed", problemCode: "not_placed", problem: "Access is denied." });
+    await screen.findByText(/passed its check but could not be put in the library's place/);
+    expect(screen.getByText("Access is denied.")).toBeTruthy();
   });
 
   it("offers the other copies and restores the one chosen", async () => {

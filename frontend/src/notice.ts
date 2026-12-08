@@ -3,6 +3,7 @@
 import { signal } from "@preact/signals";
 import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
+import { isUndoToast, offersOf } from "./noticetext";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
 export interface Counted {
@@ -76,11 +77,6 @@ export interface MetadataWritten {
   result: MetadataResult;
 }
 
-/** The import of an export undone from its toast. */
-export interface ExportImportUndone {
-  kind: "importUndone";
-}
-
 /** The data folder was moved, on the first start after it. */
 export interface DataMoved {
   kind: "dataMoved";
@@ -147,6 +143,12 @@ export interface Added {
 export interface StepUndone {
   kind: "undone";
   step: Step;
+}
+
+/** Several steps undone at once by "Undo to here" (UX review M2): how many. */
+export interface StepsUndone {
+  kind: "undoneSteps";
+  count: number;
 }
 
 /** A step done again, which Undo undoes. */
@@ -363,7 +365,6 @@ export type Notice =
   | Exported
   | ExportImported
   | MetadataWritten
-  | ExportImportUndone
   | DataMoved
   | DataNotMoved
   | Reviewed
@@ -375,6 +376,7 @@ export type Notice =
   | StepMade
   | Added
   | StepUndone
+  | StepsUndone
   | StepRedone
   | Partly
   | Refused
@@ -393,13 +395,31 @@ let said = 0;
 /** Which toast this is, counted up: a new one, even with the same words, is a new Toast with its own time. */
 export const noticeKey = (): number => said;
 
-/** Takes the toast away: its close button, or its time is up (the Toast keeps the time). */
-export function dismiss(): void {
-  notice.value = null;
-}
+/** The toasts that wait for a toast with Undo to go, oldest first (UX review M1); at most WAITING. */
+const waiting: Notice[] = [];
+const WAITING = 3;
 
-/** Shows a toast, in place of the one that is there. */
-export function say(next: Notice): void {
+/** Whether a toast offers Undo: a toast without it waits behind it rather than take its Undo away. */
+const holdsUndo = (n: Notice): boolean => offersOf(n).some((o) => o.act.id === "undo" || o.act.id === "undoImport");
+
+/** Puts the toast up, as a new one with its own time. */
+function show(next: Notice | null): void {
   said += 1;
   notice.value = next;
+}
+
+/** Takes the toast away: its close button, or its time is up (the Toast keeps the time); a toast that waited behind it comes up. */
+export function dismiss(): void {
+  show(waiting.shift() ?? null);
+}
+
+/** Shows a toast, in place of the one that is there; one without Undo waits while a toast with Undo is up, unless it is undo's own (Undid: …). */
+export function say(next: Notice): void {
+  const now = notice.value;
+  if (now && holdsUndo(now) && !holdsUndo(next) && !isUndoToast(next)) {
+    waiting.push(next);
+    if (waiting.length > WAITING) waiting.shift();
+    return;
+  }
+  show(next);
 }

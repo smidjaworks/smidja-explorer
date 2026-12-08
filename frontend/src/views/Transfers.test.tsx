@@ -117,7 +117,7 @@ describe("a transfer under way", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(button("Show"));
     await screen.findByRole("dialog", { name: "Copying 2 of 10 files to Art" });
-    fireEvent.click(button("Cancel"));
+    fireEvent.click(button("Stop"));
     await vi.waitFor(() => expect(api.cancelTransfer).toHaveBeenCalledWith(1));
   });
 });
@@ -215,6 +215,18 @@ describe("a name that is taken", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
     fireEvent.click(button("Replace"));
     await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "replace", false));
+  });
+
+  it("skips this file alone on Esc, though Do the same is ticked, and stops the copy from the question", async () => {
+    const { fake, api } = await started();
+    fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 4 }));
+    const dialog = await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "skip", false));
+    fake.transfer(transferOf({ id: 1, rev: 2, phase: "asking", clash: { ...clash, seq: 4, name: "b.png" } }));
+    await screen.findByRole("dialog", { name: "b.png is already in Art" });
+    fireEvent.click(button("Stop copying"));
+    await vi.waitFor(() => expect(api.cancelTransfer).toHaveBeenCalledWith(1));
   });
 });
 

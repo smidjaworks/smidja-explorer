@@ -68,13 +68,13 @@ func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T)
 	}
 }
 
-func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
+func TestQuitInsteadEndsTheAppAndStoresQuitOnlyWithDontAskAgain(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
-	requestsTo(core)
+	asked := requestsTo(core)
 	if err := NewAppService("", nil, core).AnswerClose(false, false); err != nil {
 		t.Fatal(err)
 	}
@@ -82,8 +82,20 @@ func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
 		t.Fatalf("quit instead: %v", got)
 	}
 	got, err := NewSettingsService(core).get()
+	if err != nil || got.CloseAction == api.CloseQuits {
+		t.Fatalf("the setting after quit instead, this once: %q, %v", got.CloseAction, err)
+	}
+	core.WindowClosing(ctx)
+	if len(*asked) != 1 {
+		t.Fatalf("a close after quit instead, this once, asks again: %v", *asked)
+	}
+	if err := NewAppService("", nil, core).AnswerClose(false, true); err != nil {
+		t.Fatal(err)
+	}
+	life.take()
+	got, err = NewSettingsService(core).get()
 	if err != nil || got.CloseAction != api.CloseQuits {
-		t.Fatalf("the setting after quit instead: %q, %v", got.CloseAction, err)
+		t.Fatalf("the setting after quit instead with don't ask again: %q, %v", got.CloseAction, err)
 	}
 	core.WindowClosing(ctx)
 	if got := life.take(); !slices.Equal(got, []string{"end"}) {
@@ -139,6 +151,26 @@ func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
 	}
 	if got := life.take(); !slices.Equal(got, []string{"end"}) {
 		t.Fatalf("quit now: %v", got)
+	}
+}
+
+func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	var life lifeLog
+	life.use(core)
+	if core.Exchanging == nil || core.Exchanging() {
+		t.Fatal("the window is not handed the exchanges' run, or one runs at the start")
+	}
+	core.Exchanging = func() bool { return true }
+	if err := NewAppService("", nil, core).Quit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := life.take(); !slices.Equal(got, []string{"show"}) {
+		t.Fatalf("while an export runs: %v", got)
+	}
+	if got := core.TakeRequests(); !slices.Equal(got, []string{api.AskQuit}) {
+		t.Fatalf("the question kept for Boot: %v", got)
 	}
 }
 

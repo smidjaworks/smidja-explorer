@@ -327,7 +327,7 @@ describe("the changes made outside the app (board 155)", () => {
     const panel = within(screen.getByRole("complementary", { name: "The chosen entry" }));
     expect(panel.getByText(/Another program moved this file/)).toBeDefined();
     expect(panel.getByText("Outside the app: another program")).toBeDefined();
-    expect(panel.getByText("Its MD5 matched the file gone from Downloads")).toBeDefined();
+    expect(panel.getByText("Its content matched the file gone from Downloads")).toBeDefined();
     expect(panel.getByText("4 tags, a note, 1 source")).toBeDefined();
     fireEvent.click(panel.getByRole("button", { name: "Show in the browser" }));
     await vi.waitFor(() => expect(api.fileLogEntryFile).toHaveBeenCalledWith(90));

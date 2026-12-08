@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import type { UpdateProgress } from "../api";
+import type { UpdateFailure, UpdateProgress } from "../api";
 import { t } from "../i18n";
 import * as up from "../startup";
 import { Dialog, Progress } from "../ui";
@@ -31,6 +31,17 @@ export function Updating(): JSX.Element {
   );
 }
 
+/** The sentence of a failed update, by what became of the file. */
+function failedKey(
+  now: UpdateProgress,
+): "startup.updateFailed.body" | "startup.updateFailed.bodyNotBack" | "startup.updateFailed.bodyNoCopy" {
+  const notBack: UpdateFailure = "copy_not_back";
+  const noCopy: UpdateFailure = "no_copy";
+  if (now.reason === notBack) return "startup.updateFailed.bodyNotBack";
+  if (now.reason === noCopy) return "startup.updateFailed.bodyNoCopy";
+  return "startup.updateFailed.body";
+}
+
 export interface UpdateFailedProps {
   now: UpdateProgress;
 }
@@ -45,7 +56,7 @@ function UpdateFailed({ now }: UpdateFailedProps): JSX.Element {
       onClose={() => undefined}
     >
       <span class="startup__body">
-        <span>{t("startup.updateFailed.body", { file: now.file })}</span>
+        <span>{t(failedKey(now), { file: now.file })}</span>
         <span class="startup__path">{now.detail}</span>
         <span>{t("startup.updateFailed.log")}</span>
         <span class="startup__path">{now.logFolder}</span>

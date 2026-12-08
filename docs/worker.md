@@ -88,7 +88,7 @@ Other systems would go through the C library in the same file; that branch is no
 
 ### 7. libvips shim (`vips_shim.c`)
 
-Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread of its own per image and its operation cache off. A thumbnail shrinks on load, applies the orientation tag, converts to sRGB and encodes WebP or JPEG. The error buffer is one per process, so concurrent failures may mix lines. File names never reach libvips.
+Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread of its own per image and its operation cache off. A thumbnail shrinks on load, applies the orientation tag, converts to sRGB and encodes WebP or JPEG. libvips' error buffer is one per process: each call takes it under one lock where it returns and keeps a failure's text for its own thread, so a message belongs to its own call. File names never reach libvips.
 
 GLib's own log writer puts info and debug lines on stdout (with `G_MESSAGES_DEBUG` or `VIPS_INFO` set), which would break the protocol; the shim installs a writer that hands every line of libvips and GLib to the worker's log on stderr, with its level, and keeps GLib's rule of what is dropped.
 

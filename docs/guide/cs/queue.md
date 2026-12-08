@@ -38,7 +38,7 @@ Každá karta ukazuje svůj stav, například **Pracuje**, **Čeká** nebo **Akt
 - Chcete-li pozastavit jeden druh práce, stiskněte na jeho kartě **Pozastavit**. Modely mají jedno pozastavení pro všechny: **Pozastavit modely** u jejich skupiny.
 - Chcete-li pokračovat, stiskněte **Pokračovat** na kartě, **Pokračovat ve všem** v souhrnu nebo tlačítko na ukazateli práce.
 
-Vaše pozastavení platí, dokud nebudete pokračovat; **Na hodinu** skončí samo. Štítek říká, co je pozastavené, například **1 druh pozastaven vámi**.
+Vaše pozastavení platí, dokud nebudete pokračovat; **Na hodinu** skončí samo. Ukazatel práce říká, co je pozastavené, například **1 druh pozastaven vámi**.
 
 ## Proč práce čeká
 

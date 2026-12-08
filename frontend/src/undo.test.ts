@@ -114,6 +114,24 @@ describe("undo and redo", () => {
     await vi.waitFor(() => expect(u.history.value?.steps.map((s) => s.state)).toEqual(["undone", "undone", "done"]));
   });
 
+  it("asks before undoing to a step that takes more than one, saying whether files change; the toast counts them", async () => {
+    const { u, fake, api, notice } = await started();
+    fake.made({ action: "view.save", args: { name: "A" } });
+    fake.made({ action: "file.rename", args: { name: "a.jpg", newName: "b.jpg" }, files: 1 });
+    fake.made({ action: "view.save", args: { name: "C" } });
+    await vi.waitFor(() => expect(u.history.value?.steps.length).toBe(3));
+    await u.askUndoTo(u.history.value?.steps[0]?.id ?? 0);
+    expect(u.askingTo.value).toBeNull();
+    await vi.waitFor(() => expect(u.history.value?.steps[0]?.state).toBe("undone"));
+    const first = u.history.value?.steps[2]?.id ?? 0;
+    await u.askUndoTo(first);
+    expect(u.askingTo.value).toMatchObject({ count: 2, files: true });
+    api.undoTo.mockClear();
+    await u.confirmUndoTo();
+    expect(api.undoTo).toHaveBeenCalledWith(first);
+    expect(notice.notice.value).toEqual({ kind: "undoneSteps", count: 2 });
+  });
+
   it("tells those listening after each undo, redo and undo to here, not when a step is made", async () => {
     const { u, fake } = await started();
     const heard = vi.fn<() => void>();
@@ -140,6 +158,19 @@ describe("undo and redo", () => {
     expect(api.undoStep).toHaveBeenCalledTimes(2);
     expect(heard).toHaveBeenCalledTimes(2);
     stop();
+  });
+
+  it("says a step undone from a toast elsewhere as Ctrl+Z does, with Redo; nothing when it was not undone", async () => {
+    const { u, fake, notice } = await started();
+    fake.made({ action: "import", files: 3, args: { name: "library.reflib" } });
+    await vi.waitFor(() => expect(u.history.value?.steps.length).toBe(1));
+    const id = u.history.value?.steps[0]?.id ?? 0;
+    notice.dismiss();
+    await u.undoOne(4);
+    expect(notice.notice.value).toBeNull();
+    fake.exchange.undoable = id;
+    await u.undoOne(id);
+    expect(notice.notice.value).toMatchObject({ kind: "undone", step: { id, action: "import" } });
   });
 });
 

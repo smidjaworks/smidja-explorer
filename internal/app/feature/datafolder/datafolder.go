@@ -3,8 +3,6 @@ package datafolder
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,15 +26,6 @@ import (
 // BootstrapName is the file in the default data folder that names the one in use.
 const BootstrapName = instance.BootstrapName
 
-// bootstrap is what the bootstrap file holds.
-type bootstrap struct {
-	Path       string `json:"path"`
-	MoveTo     string `json:"moveTo,omitempty"`
-	KeptCopy   string `json:"keptCopy,omitempty"`
-	Moved      bool   `json:"moved,omitempty"`
-	MoveFailed string `json:"moveFailed,omitempty"`
-}
-
 // Info is where the data folder is, and how it was found.
 type DataFolder struct {
 	Path string
@@ -57,38 +46,40 @@ type DataFolder struct {
 // ErrDataUnreachable means the chosen data folder, or its library, is not there.
 var ErrDataUnreachable = errors.New("the data folder cannot be reached")
 
-// FindDataFolder reads the bootstrap file in the default folder. Without one,
-// the default folder is the data folder.
+// FindDataFolder is the data folder the bootstrap file in the default
+// folder names, found as instance.FoldersFrom finds it; without one, the
+// default folder is the data folder.
 func FindDataFolder(defaultDir string) (DataFolder, error) {
-	text, err := os.ReadFile(filepath.Join(defaultDir, BootstrapName))
-	if errors.Is(err, fs.ErrNotExist) {
-		return DataFolder{Path: defaultDir, Default: defaultDir}, nil
-	}
+	f, err := instance.FoldersFrom(defaultDir, os.ReadFile)
 	if err != nil {
-		return DataFolder{}, fmt.Errorf("read %s: %w", BootstrapName, err)
+		return DataFolder{}, err
 	}
-	var b bootstrap
-	if err := json.Unmarshal(text, &b); err != nil || !filepath.IsAbs(b.Path) {
-		return DataFolder{}, fmt.Errorf("%s does not name a full path", BootstrapName)
-	}
-	path := c.CleanDirPath(b.Path)
-	return DataFolder{
-		Path:       path,
-		Default:    defaultDir,
-		Chosen:     c.PathKey(path) != c.PathKey(c.CleanDirPath(defaultDir)),
-		MoveTo:     fullPath(b.MoveTo),
-		KeptCopy:   fullPath(b.KeptCopy),
-		Moved:      b.Moved,
-		MoveFailed: b.MoveFailed,
-	}, nil
+	return Found(f), nil
 }
 
-// fullPath is a cleaned full path, or empty for anything else.
-func fullPath(path string) string {
-	if !filepath.IsAbs(path) {
-		return ""
+// Find is the data folder as the app finds it at its start, by
+// instance.FindFolders: REFLIB_DATA or the system's default (system), then
+// the folder its bootstrap file names.
+func Find(system func() (string, error)) (DataFolder, error) {
+	f, err := instance.FindFolders(system, os.ReadFile)
+	if err != nil {
+		return DataFolder{}, err
 	}
-	return c.CleanDirPath(path)
+	return Found(f), nil
+}
+
+// Found is the data folder of the folders instance.FindFolders found.
+func Found(f instance.Folders) DataFolder {
+	b := f.Bootstrap
+	return DataFolder{
+		Path:       f.Data,
+		Default:    f.Default,
+		Chosen:     c.PathKey(f.Data) != c.PathKey(c.CleanDirPath(f.Default)),
+		MoveTo:     b.MoveTo,
+		KeptCopy:   b.KeptCopy,
+		Moved:      b.Moved,
+		MoveFailed: b.MoveFailed,
+	}
 }
 
 // Settle forgets how the last move went, once this start has read it: the
@@ -138,7 +129,7 @@ func (d DataFolder) save() error {
 	if err := os.MkdirAll(d.Default, 0o755); err != nil {
 		return err
 	}
-	b := bootstrap{Path: d.Path, MoveTo: d.MoveTo, KeptCopy: d.KeptCopy, Moved: d.Moved, MoveFailed: d.MoveFailed}
+	b := instance.Bootstrap{Path: d.Path, MoveTo: d.MoveTo, KeptCopy: d.KeptCopy, Moved: d.Moved, MoveFailed: d.MoveFailed}
 	text, err := json.MarshalIndent(b, "", "  ")
 	if err != nil {
 		return err

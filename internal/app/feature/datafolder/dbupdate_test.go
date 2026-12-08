@@ -67,7 +67,7 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	s := NewUpdatingService(dir, []DatabaseUpdate{{Path: lib, Run: broken, HasCopy: true}}, func() { restarted = true }, func() {})
 	s.BeginUpdate()
 	p := waitFor(t, s, func(p api.UpdateProgress) bool { return p.Failed })
-	if p.Detail != "no such column" || p.LogFolder != LogDir(dir) || restarted {
+	if p.Detail != "no such column" || p.Reason != api.UpdateCopyBack || p.LogFolder != LogDir(dir) || restarted {
 		t.Errorf("progress %+v, restarted %v", p, restarted)
 	}
 	if b, _ := os.ReadFile(lib); string(b) != "before" {
@@ -79,6 +79,20 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(failed[0]); string(b) != "half" {
 		t.Errorf("the failed file holds %q", b)
+	}
+}
+
+// A failed update says, by its code, what became of the file: with no
+// copy saved first, it is as the update left it.
+func TestAFailedUpdateWithoutACopySaysSo(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	broken := func(context.Context) error { return errors.New("disk I/O error") }
+	s := NewUpdatingService(dir, []DatabaseUpdate{{Path: filepath.Join(dir, "thumbs.db"), Run: broken}}, func() {}, func() {})
+	s.BeginUpdate()
+	p := waitFor(t, s, func(p api.UpdateProgress) bool { return p.Failed })
+	if p.Reason != api.UpdateNoCopy || p.Detail != "disk I/O error" {
+		t.Errorf("progress %+v", p)
 	}
 }
 

@@ -101,10 +101,11 @@ func (k *Window) WindowClosing(ctx context.Context) {
 }
 
 // RequestQuit ends the app, as Quit in the tray's menu or Ctrl+Q: at once,
-// or, while a copy or move runs, after the UI has asked. Background work
+// or, while a copy or move, an export, an addition from one or a writing of
+// metadata files runs, after the UI has asked. The other background work
 // needs no question: it goes on where it stopped next time.
 func (k *Window) RequestQuit() {
-	if k.transferRuns() {
+	if k.transferRuns() || (k.Exchanging != nil && k.Exchanging()) {
 		k.Lifetime.ShowWindow()
 		k.Request(api.AskQuit)
 		return
@@ -159,7 +160,8 @@ func (k *Window) TakeRequests() []string {
 	return out
 }
 
-// AnswerClose takes the answer to the first close.
+// AnswerClose takes the answer to the first close. Quit instead ends the
+// app this once; only with "Don't ask again" does closing quit from then on.
 func (k *Window) AnswerClose(ctx context.Context, keep, dontAsk bool) error {
 	if dontAsk {
 		if err := k.Put(ctx, keyCloseAsked, true); err != nil {
@@ -170,8 +172,10 @@ func (k *Window) AnswerClose(ctx context.Context, keep, dontAsk bool) error {
 		k.Lifetime.hide()
 		return nil
 	}
-	if err := k.Put(ctx, keyCloseAction, api.CloseQuits); err != nil {
-		return err
+	if dontAsk {
+		if err := k.Put(ctx, keyCloseAction, api.CloseQuits); err != nil {
+			return err
+		}
 	}
 	k.RequestQuit()
 	return nil

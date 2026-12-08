@@ -99,6 +99,12 @@ function clashBody(now: Transfer): string {
   });
 }
 
+/** The clash question's way out: stops the whole copy, move or import. */
+function stopLabel(now: Transfer): string {
+  if (now.kind === "import") return t("folderImport.stop");
+  return t(now.op === "move" ? "transfer.clash.stop.move" : "transfer.clash.stop.copy");
+}
+
 /** Asked when a file arrives where one of the same name is: skip, keep both, or replace when deleting is on. */
 export function ClashDialog(): JSX.Element | null {
   const now = tr.asking.value;
@@ -110,7 +116,7 @@ export interface ClashQuestionProps {
   now: Transfer;
 }
 
-/** One question; "do the same" starts ticked for each. */
+/** One question; "do the same" starts ticked for each. Esc skips this file only; the quiet button stops the rest. */
 export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
   const [same, setSame] = useState(true);
   const forAll = same && now.clashesLeft > 0;
@@ -121,6 +127,7 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
       confirm={t("transfer.clash.keepBoth")}
       onCancel={() => tr.answer("skip", forAll)}
       onConfirm={() => tr.answer("keep_both", forAll)}
+      onClose={() => tr.answer("skip", false)}
     >
       <p>{clashBody(now)}</p>
       {now.mayReplace ? <p>{t("transfer.clash.replaceNote")}</p> : null}
@@ -133,6 +140,9 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
             {t("transfer.clash.replace")}
           </Button>
         ) : null}
+        <Button size="sm" variant="quiet" onClick={tr.cancel}>
+          {stopLabel(now)}
+        </Button>
       </div>
     </Dialog>
   );

@@ -79,7 +79,7 @@ export async function keepRunning(dontAsk: boolean): Promise<void> {
   await api.answerClose(true, dontAsk).catch(() => undefined);
 }
 
-/** Quits instead, and makes quitting what closing does. */
+/** Quits instead: this once, or, with Don't ask again, every close from then on. */
 export async function quitInstead(dontAsk: boolean): Promise<void> {
   asking.value = null;
   await api.answerClose(false, dontAsk).catch(() => undefined);

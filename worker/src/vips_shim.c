@@ -60,8 +60,41 @@ int rl_vips_init(int threads, rl_log_fn log) {
 
 void rl_vips_free(void *p) { g_free(p); }
 
-char *rl_vips_error(void) {
+/* libvips keeps one error buffer for the process, which every thread
+   appends to. A call takes what is in it under one lock where it returns,
+   and keeps a failure's text for its own thread, so another thread's
+   message is never read as this call's and a call starting never wipes
+   one a call still running is about to take. */
+static GMutex error_lock;
+static GPrivate held_error = G_PRIVATE_INIT(g_free);
+
+static char *take_buffer(void) {
+    g_mutex_lock(&error_lock);
     char *text = vips_error_buffer_copy();
+    vips_error_clear();
+    g_mutex_unlock(&error_lock);
+    return text;
+}
+
+/* A call starts: nothing is held from this thread's call before. */
+static void begin_call(void) { g_private_replace(&held_error, NULL); }
+
+/* A call ends with rc: a failure's text is kept for this thread; text a
+   loader left behind on a file it still read is dropped. libvips' state
+   for this thread, which is not one of its own, is given back. */
+static int end_call(int rc) {
+    if (rc == RL_OK)
+        g_free(take_buffer());
+    else
+        g_private_replace(&held_error, take_buffer());
+    vips_thread_shutdown();
+    return rc;
+}
+
+char *rl_vips_error(void) {
+    char *text = g_private_get(&held_error);
+    g_private_set(&held_error, NULL);
+    if (!text) text = g_strdup("");
     size_t n = strlen(text);
     while (n > 0 && (text[n - 1] == '\n' || text[n - 1] == '\r')) text[--n] = 0;
     return text;
@@ -226,10 +259,9 @@ static int probe_header(const void *file, size_t len, int *w, int *h, char name[
 
 int rl_header(const void *file, size_t file_len, int *width, int *height,
               char source_format[RL_FORMAT_NAME], rl_played *played) {
-    vips_error_clear();
+    begin_call();
     int rc = probe_header(file, file_len, width, height, source_format, NULL, played);
-    vips_thread_shutdown();
-    return rc;
+    return end_call(rc);
 }
 
 /* The thumbnail, its colours in sRGB because the saved image keeps no
@@ -317,8 +349,7 @@ int rl_thumbnail(const void *file, size_t file_len,
     int w = 0, h = 0;
     char name[RL_FORMAT_NAME];
     GString *pairs = meta ? g_string_new(NULL) : NULL;
-    /* A loader can leave text behind on a file it still managed to read. */
-    vips_error_clear();
+    begin_call();
     int rc = probe_header(file, file_len, &w, &h, name, pairs, played);
     if (rc == RL_OK) rc = make(file, file_len, size, quality, format, out, out_len, grey);
     if (rc == RL_OK) {
@@ -332,9 +363,7 @@ int rl_thumbnail(const void *file, size_t file_len,
     } else if (pairs) {
         g_string_free(pairs, TRUE);
     }
-    /* Pool threads are not libvips' own: give back what it kept for this one. */
-    vips_thread_shutdown();
-    return rc;
+    return end_call(rc);
 }
 
 /* What the header says of an animation: its frames, one frame's pixels,
@@ -425,7 +454,7 @@ int rl_animation(const void *file, size_t file_len, int size, int quality,
                  void **out, size_t *out_len, int *orig_w, int *orig_h) {
     anim_head head;
     int w = 0, h = 0;
-    vips_error_clear();
+    begin_call();
     int rc = anim_header(file, file_len, limits, &head, &w, &h);
     if (rc == RL_OK && (head.frames < 2 || head.turned)) rc = RL_NO_ANIMATION;
     if (rc == RL_OK && head.kept < 2) rc = RL_TOO_LARGE;
@@ -438,8 +467,7 @@ int rl_animation(const void *file, size_t file_len, int size, int quality,
         *orig_w = w;
         *orig_h = h;
     }
-    vips_thread_shutdown();
-    return rc;
+    return end_call(rc);
 }
 
 /* Collects the names of the buffer loaders: "jpeg", "png" and so on. */
@@ -474,7 +502,7 @@ static VipsImage *decode_srgb(const void *file, size_t len) {
        to the plain conversion. */
     if (!vips_image_get_typeof(t[1], VIPS_META_ICC_NAME) ||
         vips_icc_transform(t[1], &t[2], "srgb", "embedded", TRUE, NULL)) {
-        vips_error_clear();
+        g_free(take_buffer());
         if (vips_colourspace(t[1], &t[2], VIPS_INTERPRETATION_sRGB, NULL)) goto done;
     }
     if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
@@ -562,7 +590,7 @@ done:
 
 int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs,
                int *width, int *height) {
-    vips_error_clear();
+    begin_call();
     int rc = RL_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
@@ -574,8 +602,7 @@ int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, u
         }
         if (rgb) g_object_unref(rgb);
     }
-    vips_thread_shutdown();
-    return rc;
+    return end_call(rc);
 }
 
 /* The picture moved by the affine map m (a, b, c, d, tx, ty) into the
@@ -603,7 +630,7 @@ static int warp_input(VipsImage *rgb, const rl_prep *p, const double m[6], unsig
 
 int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out,
                     int *width, int *height) {
-    vips_error_clear();
+    begin_call();
     int rc = RL_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
@@ -614,6 +641,5 @@ int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, cons
         }
         if (rgb) g_object_unref(rgb);
     }
-    vips_thread_shutdown();
-    return rc;
+    return end_call(rc);
 }

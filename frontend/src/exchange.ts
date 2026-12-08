@@ -80,6 +80,9 @@ export const shown = signal(false);
 /** The last export of the library, for the settings. */
 export const last = signal<api.LastExport | null>(null);
 
+/** Whether the last import left files not found, kept so their list can be opened again from Settings › Data. */
+export const notFoundKept = signal(false);
+
 /** How many files the list of those not found shows; Save the list writes them all. */
 export const NOT_FOUND_SHOWN = 500;
 
@@ -161,6 +164,7 @@ function ended(x: api.Exchange): void {
     return;
   }
   if (x.import && x.import.step !== 0) say({ kind: "exportImported", files: x.import.matched, step: x.import.step });
+  void loadNotFound();
   // The result is shown even when the progress was hidden: it leads to the files not found.
   shown.value = x.state === "done";
 }
@@ -281,6 +285,15 @@ export const show = (): void => void (shown.value = true);
 /** Stops the job between two chunks. */
 export const stop = (): void => void api.stopExchange().catch(problem.complain);
 
+/** Reads whether the last import left files not found. */
+export async function loadNotFound(): Promise<void> {
+  try {
+    notFoundKept.value = (await api.unmatched(1)).length > 0;
+  } catch (err) {
+    problem.complain(err);
+  }
+}
+
 /** Lists the files the last import did not match. */
 export async function showNotFound(): Promise<void> {
   try {
@@ -319,7 +332,7 @@ export function showMetaFailures(result: api.MetadataResult): void {
 export async function undoImport(step: number): Promise<void> {
   dismiss();
   try {
-    if (await undo.undoStep(step)) say({ kind: "importUndone" });
+    await undo.undoOne(step);
   } catch (err) {
     problem.complain(err);
   }
