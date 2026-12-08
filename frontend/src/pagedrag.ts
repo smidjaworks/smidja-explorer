@@ -1,7 +1,7 @@
 // Drags inside the page, by the pointer (ADR 0022). The web view is hosted
 // by composition: a drag the browser starts becomes the system's drag (OLE),
 // which nothing hands back to the page, so the page would see the start and
-// the end and nothing between (docs/structure-analysis/drag.md). So no
+// the end and nothing between (ADR 0022). So no
 // element starts one (style.css turns -webkit-user-drag off) and the page
 // drags by itself: a press on a drag source (draggable="true") that moves a
 // few pixels asks the source what it carries by a dragstart with a fresh

@@ -10,7 +10,7 @@ import (
 // Generated PSD and PSB files for the tests and the fuzzers' seeds: the
 // header, the colour mode data, the resources the adapter reads, a layer
 // count, and the merged image raw or PackBits. No third-party sample is in
-// the repository (phase4e-spike.md §8).
+// the repository (ADR 0056).
 
 // psdSpec is a file to write.
 type psdSpec struct {

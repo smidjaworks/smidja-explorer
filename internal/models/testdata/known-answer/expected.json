@@ -1,5 +1,5 @@
 {
- "about": "Known answers for phase 4: generated images, run through the fp32 ONNX files on ONNX Runtime 1.32.0's CPU provider (Python package), pre-processed with Pillow as each model's config says. See docs/phase4-spike.md.",
+ "about": "Known answers for phase 4: generated images, run through the fp32 ONNX files on ONNX Runtime 1.32.0's CPU provider (Python package), pre-processed with Pillow as each model's config says. See docs/adr/0047-phase-4-fast-models.md and this folder's README.md.",
  "models": {
   "siglip2_so400m_patch16_384": {
    "repo": "onnx-community/siglip2-so400m-patch16-384-ONNX",
