@@ -6,7 +6,7 @@ lead: Najděte obrázky dost velké pro to, co potřebujete, nebo jen ty na vý�
 version: 0.1.0
 minutes: 3
 screens: [board 114]
-translatedFrom: 5cc87947afead6ce8f1c599b07f1a98c9c6f7bf7f981be0dfc839206d8b7eef5
+translatedFrom: 22be379c4bcb82d7c39cddff88225502dc8c06d3328f53bb972b823de5d09ebb
 ---
 
 # Hledání podle velikosti
@@ -30,6 +30,8 @@ Hledání běží, jak píšete, a každá hodnota je v poli hledání čip, nap
 
 1. Ve stejném okně zvolte v části **Orientace** možnost **Na výšku**, **Na šířku** nebo **Čtverec**. **Libovolná** ji zruší.
 2. Přesnější tvar zvolíte v části **Poměr stran**, například `16:9`, nebo **Jiný poměr…**, kam napíšete vlastní.
+
+![Hledání podle velikosti obrázku se zvolenou orientací Na výšku; pod každou dlaždicí je její velikost.](../img/cs/size-popover.png)
 
 Čtverec je obrázek, jehož strany se liší nejvýše o 1 %.
 

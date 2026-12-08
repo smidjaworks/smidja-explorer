@@ -17,6 +17,8 @@ The app's own words, its menus, buttons and messages, come in English and Czech.
 1. Open **Settings** and choose **Language**.
 2. Under **Language of the app**, choose **Same as Windows**, **English** or **Čeština**.
 
+![Settings › Language, with the language of the app chosen.](../img/en/language.png)
+
 The change shows at once, in the window and in the tray icon's menu. The start-up window follows from the next start.
 
 **Same as Windows** is the choice at first. Beside it, a line says why the app is in the language it is, such as **You chose Czech.** When Windows is in a language the app has no translation for, the app is in English.

@@ -18,6 +18,8 @@ The viewer shows one picture as large as the window allows, with a strip of the 
 2. Press <kbd>Left</kbd> and <kbd>Right</kbd> for the picture before or after, or click one in the strip.
 3. Press <kbd>Esc</kbd> to go back to the folder, to the picture you were on.
 
+![The viewer: the picture, the tools above it and the panel at the side.](../img/en/viewer.png)
+
 <kbd>Home</kbd> and <kbd>End</kbd> go to the first and last file. The viewer steps through the files as the folder shows them: in its order, and only those its search or filter lets through.
 
 ## Zoom, turn and flip
@@ -50,6 +52,8 @@ When a picture cannot be shown at full size, the stage says why: the file is no 
 ## Read the panel
 
 The panel beside the picture is in parts, each of which you can fold:
+
+![The panel's parts, folded, with Tags open.](../img/en/viewer-panel.png)
 
 - **File**: the name, folder, kind, size, dimensions and dates, with **Open with the default program**.
 - **View**: the turn and flips you made.

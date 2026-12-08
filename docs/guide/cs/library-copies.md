@@ -6,7 +6,7 @@ lead: Vaše štítky, odpovědi, kolekce a poznámky jsou v jednom souboru a apl
 version: 0.1.0
 minutes: 4
 screens: [board 122]
-translatedFrom: 80145f7dea8bf05b685c4143e8959dd0e44688076bf984e4d975caddd13d2989
+translatedFrom: 80acd4cc5fb0f4f92eea831382f526127141b1a9d10182d9862cf59a6655211b
 ---
 
 # Kopie knihovny
@@ -28,6 +28,8 @@ Bez ohledu na toto nastavení si aplikace ponechává i poslední 3 kopie vytvo�
 1. Stiskněte **Obnovit z kopie…**.
 2. Vyberte kopii, ke které se chcete vrátit. U každé je, kdy vznikla, její druh a velikost.
 3. Stiskněte **Restartovat a obnovit**, nebo **Raději obnovit při příštím spuštění**.
+
+![Obnovení knihovny z kopie: kopie od nejnovější a co ve zvolené není.](../img/cs/library-copies.png)
 
 Při příštím spuštění se kopie zkontroluje a pak se použije místo knihovny v současném stavu. Knihovna v původním stavu zůstane vedle ní jako **Knihovna před obnovením**, takže i obnovení lze vrátit stejným způsobem.
 

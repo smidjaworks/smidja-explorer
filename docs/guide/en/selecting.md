@@ -36,6 +36,8 @@ Esc: Select none
 
 As soon as one file is selected, a bar shows at the bottom of the grid, saying how many of how many, such as **3 of 120 selected**. Its buttons act on every file selected:
 
+![The bar at the bottom, with one file of 18 selected.](../img/en/selection-bar.png)
+
 - **Show in Explorer**, while one is selected.
 - **Find similar**, or **Find images like these** on several.
 - **Tags**, **Add to favourites** and **Add to a collection**.

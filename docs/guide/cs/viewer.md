@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku, přibližujte, o
 version: 0.1.0
 minutes: 5
 screens: [boards 3, 31, 35, 57, 79, 88, 102, 149]
-translatedFrom: 17f04ed900817a6f749ed28a9c8c8e5a9e27dc54039768e071f9442701ed7095
+translatedFrom: 38a391a6a1503fff83ab931cb89abd741b43a43f94fe18774bdc3e6da6be192e
 ---
 
 # Prohlížeč
@@ -18,6 +18,8 @@ Prohlížeč ukáže jeden obrázek tak velký, jak to okno dovolí, pod ním pr
 1. Na obrázek dvakrát klikněte, nebo ho vyberte a stiskněte <kbd>Enter</kbd>.
 2. Klávesami <kbd>Šipka vlevo</kbd> a <kbd>Šipka vpravo</kbd> přejdete na předchozí nebo další obrázek; můžete také kliknout na obrázek v pruhu.
 3. Klávesou <kbd>Esc</kbd> se vrátíte do složky, na obrázek, u kterého jste byli.
+
+![Prohlížeč: obrázek, nástroje nad ním a panel po straně.](../img/cs/viewer.png)
 
 <kbd>Home</kbd> a <kbd>End</kbd> skočí na první a poslední soubor. Prohlížeč prochází soubory tak, jak je složka ukazuje: v jejím pořadí a jen ty, které propustí její hledání nebo filtr.
 
@@ -51,6 +53,8 @@ Když obrázek nejde zobrazit v plné velikosti, plocha řekne proč: soubor už
 ## Čtěte panel
 
 Panel vedle obrázku má části a každou můžete sbalit:
+
+![Části panelu, sbalené, s otevřenými Štítky.](../img/cs/viewer-panel.png)
 
 - **Soubor**: název, složka, druh, velikost, rozměry a data, s tlačítkem **Otevřít ve výchozím programu**.
 - **Zobrazení**: otočení a převrácení, která jste udělali.

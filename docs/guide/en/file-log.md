@@ -19,6 +19,8 @@ Each copy, move, rename, new folder and trip to the recycle bin is written in th
 
 The newest entries are at the top, with **Time**, **What was done**, **File**, **By**, **Result** and **Took**. At the right is everything the log says of the entry chosen, with **Show the file in Explorer** and **Show its step in History**. From the other side, a step's menu in **History** has **Show in the file log**, which lists only that step's entries.
 
+![The file log: the day's entries, and at the right all the log says of the one chosen, a file moved outside the app.](../img/en/file-log.png)
+
 Above the list, a summary counts the day's entries by what was done and by how they ended. Press one of the results, such as **3 failed**, to show only those.
 
 ## Find a change by day

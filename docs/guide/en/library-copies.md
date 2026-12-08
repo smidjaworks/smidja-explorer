@@ -28,6 +28,8 @@ The app also keeps the last 3 copies made before a database update, whatever you
 2. Choose the copy to go back to. Each says when it was made, its kind and its size.
 3. Press **Restart and restore**, or **Restore at the next start instead**.
 
+![Restoring the library from a copy: the copies, the newest first, and what is not in the one chosen.](../img/en/library-copies.png)
+
 At the next start the copy is checked, then used in place of the library as it is now. The library as it was is kept beside it, as **The library before a restore**, so a restore can be undone the same way.
 
 > **Caution: what you did since is not in the copy**
