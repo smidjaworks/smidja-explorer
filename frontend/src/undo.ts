@@ -43,6 +43,7 @@ const saidByCaller: ReadonlySet<string> = new Set([
   "file.copyup",
   "file.import",
   "file.web",
+  "duplicates.keep_suggested", // its toast also says the copies that stayed (board 173)
   "review.confirm",
   "review.reject",
   "review.stopIgnoring",

@@ -3813,6 +3813,30 @@ export const cs = defineLanguage({
     many: "Do koše přesunuto {count} kopie",
     other: "Do koše přesunuto {count} kopií",
   },
+  "toast.bulkKept": {
+    one: "{count} kopie přesunuta do koše, ze skupin: {groups}",
+    few: "{count} kopie přesunuty do koše, ze skupin: {groups}",
+    many: "{count} kopie přesunuto do koše, ze skupin: {groups}",
+    other: "{count} kopií přesunuto do koše, ze skupin: {groups}",
+  },
+  "toast.exactGroups": {
+    one: "{count} skupina stejných souborů",
+    few: "{count} skupiny stejných souborů",
+    many: "{count} skupiny stejných souborů",
+    other: "{count} skupin stejných souborů",
+  },
+  "toast.bulkKept.left": {
+    one: "{moved}; {count} kopie zůstala na místě: koš ji odmítl, nebo se na disku změnila",
+    few: "{moved}; {count} kopie zůstaly na místě: koš je odmítl, nebo se na disku změnily",
+    many: "{moved}; {count} kopie zůstalo na místě: koš je odmítl, nebo se na disku změnily",
+    other: "{moved}; {count} kopií zůstalo na místě: koš je odmítl, nebo se na disku změnily",
+  },
+  "toast.bulkKept.none": {
+    one: "Nic nebylo přesunuto: {count} kopie zůstala na místě, protože ji koš odmítl nebo se na disku změnila",
+    few: "Nic nebylo přesunuto: {count} kopie zůstaly na místě, protože je koš odmítl nebo se na disku změnily",
+    many: "Nic nebylo přesunuto: {count} kopie zůstalo na místě, protože je koš odmítl nebo se na disku změnily",
+    other: "Nic nebylo přesunuto: {count} kopií zůstalo na místě, protože je koš odmítl nebo se na disku změnily",
+  },
   "toast.confirmedTag": {
     one: "Štítek {name} potvrzen u {count} souboru",
     few: "Štítek {name} potvrzen u {count} souborů",

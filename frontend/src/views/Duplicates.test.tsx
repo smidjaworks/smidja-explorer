@@ -233,6 +233,27 @@ describe("every exact group at once (board 173)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Move 1 copy to the recycle bin" }));
     await vi.waitFor(() => expect(api.keepSuggestedInExact).toHaveBeenCalledTimes(1));
     expect(api.keepSuggestedInExact.mock.calls[0]?.[0].kind).toBe("exact");
+    expect(await screen.findByText("1 copy moved to the recycle bin from 1 exact group")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  it("says in its toast the copies that stayed where they were", async () => {
+    const { api } = await started([exact(), chain()]);
+    api.keepSuggestedInExact.mockResolvedValueOnce({ groups: 3, recycled: 4, bytes: 10, left: 2 });
+    await open();
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", {
+        name: "The same file",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Keep the suggested copy in the 1 exact group…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Keep the suggested copy in 1 exact group?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move 1 copy to the recycle bin" }));
+    expect(
+      await screen.findByText(
+        "4 copies moved to the recycle bin from 3 exact groups; 2 stayed where they were: the recycle bin refused them, or they changed on disk",
+      ),
+    ).toBeTruthy();
   });
 
   it("greys the button with its reason while deleting is off", async () => {

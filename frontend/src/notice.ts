@@ -256,6 +256,14 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
+/** The suggested copy kept in every exact group shown (board 173): the copies moved to the recycle bin and from how many groups, and those that stayed, refused by the bin or changed on disk. Undo while some moved. */
+export interface BulkKept {
+  kind: "bulkKept";
+  recycled: number;
+  groups: number;
+  left: number;
+}
+
 /** Settings put back to their defaults (UX I5): the Limits of background work, or where tags show; Put back restores what was there. */
 export interface DefaultsBack {
   kind: "defaultsBack";
@@ -344,6 +352,7 @@ export type Notice =
   | SimilarOff
   | DeletingOff
   | DefaultsBack
+  | BulkKept
   | Hinted
   | Counted
   | MissingKept

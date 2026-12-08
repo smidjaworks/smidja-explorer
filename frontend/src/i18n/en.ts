@@ -3110,6 +3110,19 @@ export const en = defineMessages({
     one: "Moved {count} copy to the recycle bin",
     other: "Moved {count} copies to the recycle bin",
   },
+  "toast.bulkKept": {
+    one: "{count} copy moved to the recycle bin from {groups}",
+    other: "{count} copies moved to the recycle bin from {groups}",
+  },
+  "toast.exactGroups": { one: "{count} exact group", other: "{count} exact groups" },
+  "toast.bulkKept.left": {
+    one: "{moved}; {count} stayed where it was: the recycle bin refused it, or it changed on disk",
+    other: "{moved}; {count} stayed where they were: the recycle bin refused them, or they changed on disk",
+  },
+  "toast.bulkKept.none": {
+    one: "Nothing was moved: {count} copy stayed where it was, as the recycle bin refused it or it changed on disk",
+    other: "Nothing was moved: {count} copies stayed where they were, as the recycle bin refused them or they changed on disk",
+  },
   "toast.confirmedTag": { one: "{name} confirmed on {count} file", other: "{name} confirmed on {count} files" },
   "toast.unignored": '"{name}" is no longer ignored. The library is merged again in the background.',
   "toast.rejectedTag": { one: "{name} rejected on {count} file", other: "{name} rejected on {count} files" },

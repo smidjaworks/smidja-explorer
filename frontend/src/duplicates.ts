@@ -23,6 +23,7 @@ import * as problem from "./problem";
 import * as undo from "./undo";
 import { duplicatesShown, screen } from "./tabs";
 import { live } from "./live";
+import { say } from "./notice";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
 export const PAGE = 20;
@@ -636,14 +637,16 @@ export function cancelBulk(): void {
   bulk.value = null;
 }
 
-/** The answer was yes: the suggested copy stays in every exact group shown, the others go; one step of undo, whose toast says it. */
+/** The answer was yes: the suggested copy stays in every exact group shown, the others go; one step of undo. The toast says how many moved, and how many stayed (refused by the recycle bin, changed on disk). */
 export async function confirmBulk(): Promise<void> {
   if (bulk.value === null) return;
   bulk.value = null;
   results.value = null;
   picks.value = sel.none;
   try {
-    await api.keepSuggestedInExact(query());
+    const done = await api.keepSuggestedInExact(query());
+    if (done.recycled + done.left > 0)
+      say({ kind: "bulkKept", recycled: done.recycled, groups: done.groups, left: done.left });
   } catch (err) {
     problem.complain(err);
   }

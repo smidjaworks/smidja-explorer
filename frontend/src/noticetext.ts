@@ -8,7 +8,7 @@ import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
-import type { CopiedUp, Counted, Hinted, Notice, Reviewed, WebRefused } from "./notice";
+import type { BulkKept, CopiedUp, Counted, DefaultsBack, Hinted, Notice, Reviewed, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -180,7 +180,7 @@ const isUpdate = kindIn(UPDATES);
 /** Every other toast. */
 type OtherTold = Exclude<
   Told,
-  UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold | { kind: "defaultsBack" }
+  UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold | DefaultsBack | BulkKept
 >;
 
 /** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
@@ -392,9 +392,19 @@ function otherSentence(told: OtherTold): Said {
   return say(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
 }
 
+/** What the toast says after Keep the suggested copy in every exact group (board 173): the copies moved, and those that stayed. */
+function bulkKeptSentence(told: BulkKept): Sentence {
+  const groups = within(say("toast.exactGroups", { count: told.groups }));
+  const moved = say("toast.bulkKept", { count: told.recycled, groups });
+  if (told.left === 0) return moved;
+  if (told.recycled === 0) return say("toast.bulkKept.none", { count: told.left });
+  return say("toast.bulkKept.left", { moved: within(moved), count: told.left });
+}
+
 /** What the toast says. */
 export function sentenceOf(told: Told): Said {
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
+  if (told.kind === "bulkKept") return bulkKeptSentence(told);
   if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
@@ -427,6 +437,7 @@ const undoOffer = (): Offered => ({ label: say("toast.undo"), act: { id: "undo" 
 function groupOffers(told: Told): Offered[] | null {
   if (told.kind === "defaultsBack")
     return [{ label: say("toast.putBack"), act: { id: "putBackDefaults", what: told.what } }];
+  if (told.kind === "bulkKept") return told.recycled > 0 ? [undoOffer()] : [];
   if (isSuggest(told)) return suggestOffers(told);
   if (isUpdate(told)) return updateOffers(told);
   return null;
