@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
@@ -100,9 +101,12 @@ func TestAHeldTransferWaitsAndSaysWhy(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.lib.holdFor = 2
+	r.e.holdAgain = time.Millisecond // asked again at once: the test waits on no clock
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest, Kind: KindImport})
-	held := r.wait(id, func(s State) bool { return s.Held != "" })
+	// The hold is told the moment it starts, so it is read from what the
+	// engine told, never from a poll that may come after it ended.
+	held := r.told(id, func(s State) bool { return s.Held != "" })
 	if held.Held != "game" || held.Done != 0 {
 		t.Errorf("held: %+v", held)
 	}

@@ -122,6 +122,9 @@ type rig struct {
 	disk *platformtest.Fake
 	lib  *fakeLib
 	e    *Engine
+
+	mu   sync.Mutex
+	sent []State // every state the engine told, in order
 }
 
 func newRig(t *testing.T) *rig {
@@ -133,7 +136,11 @@ func newRig(t *testing.T) *rig {
 	for _, d := range []string{r.src, r.dest, r.lib.bin} {
 		must(t, os.MkdirAll(d, 0o755))
 	}
-	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(State) {})
+	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(s State) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.sent = append(r.sent, s)
+	})
 	t.Cleanup(r.e.Close)
 	return r
 }
@@ -162,6 +169,26 @@ func (r *rig) read(path string) string {
 }
 
 // wait waits until the transfer's state passes the test.
+// told waits until the engine has told a state of the transfer that ok
+// takes, however briefly it lasted: a state a poll of States could miss.
+func (r *rig) told(id int64, ok func(State) bool) State {
+	r.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		r.mu.Lock()
+		for _, s := range r.sent {
+			if s.ID == id && ok(s) {
+				r.mu.Unlock()
+				return s
+			}
+		}
+		r.mu.Unlock()
+		time.Sleep(5 * time.Millisecond)
+	}
+	r.t.Fatalf("transfer %d was never told so: %+v", id, r.e.States())
+	return State{}
+}
+
 func (r *rig) wait(id int64, ok func(State) bool) State {
 	r.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

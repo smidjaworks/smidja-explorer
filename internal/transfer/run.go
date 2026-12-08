@@ -224,7 +224,7 @@ func (e *Engine) hold(ctx context.Context, j *job) bool {
 			return false
 		case <-ctx.Done():
 			return false
-		case <-time.After(holdEvery):
+		case <-time.After(e.holdAgain):
 		}
 	}
 }
