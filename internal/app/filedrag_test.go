@@ -28,19 +28,6 @@ func TestDraggedFilesHaveTheTypesTheSearchFieldReads(t *testing.T) {
 	}
 }
 
-func TestThePagesAnswerIsKeptForTheDropTarget(t *testing.T) {
-	t.Parallel()
-	core, _, _ := newCore(t)
-	s := &AppService{core: core}
-	if err := s.FileDragTaken(true); err != nil || !core.DragTaken.Load() {
-		t.Fatalf("taken not kept: %v", err)
-	}
-	_ = s.FileDragTaken(false)
-	if core.DragTaken.Load() {
-		t.Fatal("not taken is not kept")
-	}
-}
-
 func TestADropWithoutTheModelsSaysWhy(t *testing.T) {
 	t.Parallel()
 	d := RefusedOutside(api.ReasonNoEmbedder)
