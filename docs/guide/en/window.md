@@ -50,6 +50,8 @@ The pill in the title bar says the same in one line while there is work, such as
 
 Closing the window does not end the app: it keeps running in the tray, by the clock, and the background work goes on. The first time you close the window, the app asks: **Keep running** hides the window, **Quit instead** ends the app this once. Tick **Don't ask again** to keep the answer for every close.
 
+![The question the first time the window is closed: keep running in the tray, or quit.](../img/en/tray-question.png)
+
 Right-click the app's icon in the tray for its menu:
 
 - **Open smidja explorer** brings the window back; so does a click on the icon, or starting the app again.

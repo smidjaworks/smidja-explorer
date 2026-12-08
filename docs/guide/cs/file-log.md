@@ -6,7 +6,7 @@ lead: Každou změnu, kterou aplikace provede ve vašich souborech, zapíše př
 version: 0.1.0
 minutes: 4
 screens: [boards 56, 62]
-translatedFrom: a0288083bd03ee408389e49bd0e5c1053f2fb303b4841fdd48cb400169379509
+translatedFrom: 82fbd109d7ca45aacc46e72bad087d0e2931ef2cc7dd0b23e5d9c48d967445cc
 ---
 
 # Protokol souborů
@@ -19,6 +19,8 @@ Každé kopírování, přesunutí, přejmenování, nová složka i přesunutí
 2. V seznamu vyberte záznam. Klávesami <kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd> se jím pohybujete.
 
 Nejnovější záznamy jsou nahoře, se sloupci **Čas**, **Akce**, **Soubor**, **Kdo**, **Výsledek** a **Trvání**. Vpravo je vše, co protokol o vybraném záznamu ví, s tlačítky **Zobrazit soubor v Průzkumníkovi** a **Zobrazit jeho krok v historii**. Z druhé strany má nabídka kroku na kartě **Historie** položku **Zobrazit v protokolu souborů**, která ukáže jen záznamy toho kroku.
+
+![Protokol souborů: záznamy dne a vpravo vše, co protokol říká o zvoleném, souboru přesunutém mimo aplikaci.](../img/cs/file-log.png)
 
 Nad seznamem je souhrn: záznamy dne podle akce a podle toho, jak skončily. Stisknutím některého výsledku, třeba **Selhalo: 3**, zobrazíte jen ty.
 

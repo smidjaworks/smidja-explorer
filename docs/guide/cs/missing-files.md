@@ -6,7 +6,7 @@ lead: Když soubor ve složce knihovny přesunete, přejmenujete nebo odstranít
 version: 0.1.0
 minutes: 3
 screens: [boards 18, 36]
-translatedFrom: 24465b8a675de1fb43b3a60c16db29b36a28069914b1c10ea02d5b2ebf4bb542
+translatedFrom: 710e1d05669e5270549e7f968512b5fc5794abe16c0fec89dda965b4caf96f2a
 ---
 
 # Chybějící soubory
@@ -19,6 +19,8 @@ Aplikace zná každý soubor ve složkách knihovny i s jeho štítky, poznámko
 2. Projděte seznam: u každého souboru je název, **Původní umístění**, **Naposledy viděn** a velikost.
 
 Seznam se otevře přes složku, ve které jste byli. Řádek nad ním říká, kolik souborů už není tam, kde bylo. Zpět ke složce se dostanete křížkem u **Chybějící soubory** na panelu nástrojů, **Znovu zobrazit složku**. Seznam otevřete i z nabídky **Nástroje**.
+
+![Chybějící soubory: dva soubory, které už nejsou tam, kde byly, pod složkami, ve kterých byly.](../img/cs/missing-files.png)
 
 Soubor chybí, když byl mimo aplikaci přesunut, přejmenován nebo odstraněn. Složka knihovny na odpojeném disku je jiný případ: její soubory se jako chybějící neoznačí a po připojení disku jsou zase na místě.
 

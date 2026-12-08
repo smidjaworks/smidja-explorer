@@ -6,7 +6,7 @@ lead: Správce štítků vypisuje všechny vaše štítky. Štítky v něm přej
 version: 0.1.0
 minutes: 5
 screens: [boards 38, 49, 74, 111]
-translatedFrom: df5ce264d6e627c3e669708120893afe8d4ef8ae30428ed6ab269f64a1472152
+translatedFrom: 8057c4a53c635c3a6c28ed00da33fbe92560bff3a4e109cd79c95d3a3d029167
 ---
 
 # Pořádek ve štítcích
@@ -22,6 +22,8 @@ Otevřete **Nástroje** a zvolte **Správce štítků**, nebo stiskněte <kbd>Ct
 3. Změňte jeho **Název** a stiskněte <kbd>Enter</kbd>.
 
 Tabulka u každého štítku uvádí **Druh**, pro jaké soubory platí (**Platí pro**), jeho **Jiné názvy**, na kolika souborech je (**Soubory**) a na kolika je jen **Navrženo**. Kliknutím na záhlaví sloupce podle něj seřadíte. Druh změníte v panelu v poli **Druh**.
+
+![Správce štítků: druhy vlevo, štítky v tabulce a panel zvoleného štítku knight.](../img/cs/tag-manager.png)
 
 Pokud už nový název má jiný štítek stejného druhu, panel to oznámí a nabídne **Sloučit do něj**.
 

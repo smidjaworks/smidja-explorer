@@ -18,6 +18,8 @@ Everything the app learns about your pictures is worked out in the background: t
 2. Read the summary at the top: a sentence about the work, with the one thing to do about it, and four facts: **Light work**, **Models**, **Paused by you** and **Your override**.
 3. Read **Background work** below it: one card per kind of work, in groups.
 
+![The Queue: the summary at the top, and a card for each kind of work.](../img/en/queue.png)
+
 ```props
 New and changed files: Folder scans, thumbnails, sources, colour palettes: in this order for each file
 Models: On the graphics card, one batch of 16 at a time

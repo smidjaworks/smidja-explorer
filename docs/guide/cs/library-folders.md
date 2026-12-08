@@ -6,7 +6,7 @@ lead: Aplikace prochází jakoukoli složku, ale štítky a hledání mají jen 
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 2, 19, 160]
-translatedFrom: db923d1d84fa757b7449cd6e45bad27a3301086c020bf68e6c5bcbec19037348
+translatedFrom: 60e5d5955f0cd58d1f5ee374b0dd49070a27a70768af3d99cab9ecf33d757633
 ---
 
 # Složky knihovny a ostatní složky
@@ -29,6 +29,8 @@ Ve složce knihovny navíc aplikace:
 2. Vyberte složku.
 
 Nebo složku otevřete a nahoře stiskněte **Přidat do knihovny**. Přidat ji můžete i v **Nastavení** › **Složky** tlačítkem **Přidat složku**; tamní tabulka říká, kolik souborů každá složka má a v jakém je stavu, například **Sledováno**.
+
+![Nastavení › Složky: složky knihovny s počtem souborů v každé a vyloučené složky.](../img/cs/library-folders.png)
 
 Složka v datové složce aplikace nebo ve složce modelů, ani žádná pod nimi, nemůže být složkou knihovny. Aplikace to řekne a nic nepřidá.
 

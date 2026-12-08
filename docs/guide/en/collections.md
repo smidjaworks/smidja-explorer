@@ -19,6 +19,8 @@ A picture lives in one folder, but it can belong to many sets. Favourites, colle
 
 **Favourites** is the first row under **Collections** in the sidebar. The heart fills on every picture in it. To take a picture out, press <kbd>S</kbd> or the heart again; on several, the bar at the bottom offers **Take out of favourites** when every one is in.
 
+![Favourites, opened from the sidebar, in your order.](../img/en/collection-open.png)
+
 ## Make a collection and add to it
 
 1. Select the pictures for it.

@@ -6,12 +6,14 @@ lead: Co obsahuje každá část nastavení, v pořadí, v jakém je ukazuje sez
 version: 0.1.0
 minutes: 6
 screens: [boards 7, 70, 98, 162]
-translatedFrom: f6c16185c5dc32c57c4d142135e1b30531cbfd24a2b788494c98a7120f596d6b
+translatedFrom: db97bab77ef0760ecc1d12c4148130864bd550a132dd87780d4aead38c4136af
 ---
 
 # Prohlídka nastavení
 
 Nastavení se otevírá na vlastní kartě. Otevřete **Nástroje** a zvolte **Nastavení**, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>,</kbd>. Části jsou vlevo ve čtyřech skupinách: **Knihovna**, **Modely a práce**, **Data** a **Aplikace**. Tlačítko Uložit tu není: každá volba platí hned. <kbd>Esc</kbd> kartu zavře.
+
+![Nastavení s oddíly vlevo, otevřené na Složkách.](../img/cs/settings.png)
 
 ## Složky
 

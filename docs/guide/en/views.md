@@ -21,6 +21,8 @@ Under **View**, choose one of four:
 - **List**: one line per file.
 - **Details**: a table with a column per fact; click a column's heading to sort by it.
 
+![The Cards view: each tile with the file's name, size and date.](../img/en/cards-view.png)
+
 ```keys
 Ctrl 1: Grid
 Ctrl 2: List
@@ -35,6 +37,8 @@ Ctrl 4: Cards
 3. Press **Add a key** for a second or a third key, or **Take this key out** to drop one.
 
 **More** also offers **Kind**, **File type** and **Pixels**. In **Details**, <kbd>Shift</kbd> and a click on a column's heading adds it as the next key. **Back to one key** keeps only the first.
+
+![Sort by, opened with More: first Added, then Changed, each newest first.](../img/en/sort-more.png)
 
 ## Keep a folder's own order
 

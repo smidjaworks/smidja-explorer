@@ -22,6 +22,8 @@ Open **Tools** and choose **Tag manager**, or press <kbd>Ctrl</kbd>+<kbd>Shift</
 
 The table says each tag's **Kind**, which files it **Applies to**, its **Other names**, on how many **Files** it is and on how many it is **Suggested**. A click on a column's head sorts by it. To change the kind, choose it in the panel's **Kind**.
 
+![The tag manager: the kinds at the left, the tags in the table, and the panel of the one chosen, knight.](../img/en/tag-manager.png)
+
 If another tag of the same kind has the new name already, the panel says so and offers **Merge into it**.
 
 ## Merge tags that are the same thing

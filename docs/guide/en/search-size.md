@@ -30,6 +30,8 @@ The **Longer side** is the width or the height, whichever is larger: `long:>=200
 1. In the same popover, choose **Portrait**, **Landscape** or **Square** under **Orientation**. **Any** takes it out.
 2. To ask for a shape more exactly, choose one under **Ratio**, such as `16:9`, or **Another ratio…** to type your own.
 
+![Search by picture size with Portrait chosen; under each tile is its size.](../img/en/size-popover.png)
+
 A square is a picture whose sides are within 1% of each other.
 
 ## Type it in the search field

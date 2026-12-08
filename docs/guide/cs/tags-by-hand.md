@@ -6,7 +6,7 @@ lead: Označte vlastními štítky jeden obrázek nebo mnoho najednou, určete, 
 version: 0.1.0
 minutes: 4
 screens: [boards 24, 53, 89]
-translatedFrom: 576de5c8a9c2983e9481bb8dc7ee9b32c57d9adb83dc280f418d34d9e3fe7ebe
+translatedFrom: 8d151c9f64993ef67cc2ca32e1189433907ebb6a61dcc2c3055aa348d0b3ed67
 ---
 
 # Ruční přidávání štítků
@@ -31,8 +31,12 @@ Pole zůstane otevřené pro další štítek. Když nic neodpovídá, poslední
 
 Okno ukazuje **Na všech 5**, tedy štítky, které mají všechny obrázky, a **Na některých**, které mají jen některé, u každého s počtem. Kliknutím na štítek pod **Na některých** ho dáte všem obrázkům. Změny se ukládají hned, jak je děláte.
 
+![Okno štítků pro jeden soubor: pole pro přidání štítku a štítky, které soubor má.](../img/cs/tag-editor.png)
+
 > **Tip**
 > Rychle označíte obrázky i tak, že je přetáhnete na štítek v části **Štítky v tomto zobrazení** v postranním panelu. Každý puštěný obrázek štítek dostane.
+
+![Štítky v tomto zobrazení v postranním panelu se zvoleným štítkem drawing: složka ukazuje jen kresby.](../img/cs/tags-in-view.png)
 
 ## Určete druh štítku
 

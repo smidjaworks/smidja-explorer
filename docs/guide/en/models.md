@@ -16,6 +16,8 @@ Browsing, search, your own tags and duplicates need no model. The rest of what t
 
 Open **Tools** and choose **Models**, or open **Settings** and choose **Models**. At the top are the graphics card, the GPU pack, the model server and the models folder. Under them, each purpose is a card that says what it gives, what waits without it, and its state.
 
+![Models: the GPU pack's banner, the graphics card, the GPU pack, the model server and the models folder, then each purpose, none with a model yet.](../img/en/models-page.png)
+
 - **Finding pictures**: **Image similarity** reads what each picture shows. Find similar, look-alike groups, tags from examples and search by a sentence need it.
 - **Tagging**: the **Art tagger** suggests tags, characters and series, and the **Photo tagger** runs on photos only. You answer them in **Review**.
 - **Describing pictures**: the **Description model** writes a few sentences about each picture.

@@ -6,7 +6,7 @@ lead: Druh po druhu zvolte, které štítky se ukazují na dlaždicích, v prohl
 version: 0.1.0
 minutes: 3
 screens: [board 59]
-translatedFrom: 6c3e5270910afb9e4421d1bb827a38c72dca66c720e4bce5f3a5ac2acd1b9a4c
+translatedFrom: 0151ac7e51c0f65dadeb7bb32d6cfc8d710448c2df201f8ad9d4c092bc776679
 ---
 
 # Které štítky se kde zobrazují
@@ -14,6 +14,8 @@ translatedFrom: 6c3e5270910afb9e4421d1bb827a38c72dca66c720e4bce5f3a5ac2acd1b9a4c
 Obrázek může mít mnoho štítků a ne každý druh stojí za to vidět všude. Autora třeba chcete na každé dlaždici, ale obecné štítky jen v prohlížeči. Co tady zvolíte, mění jen to, co se zobrazuje: štítky se uchovávají a dají se hledat, ať zvolíte cokoli.
 
 Otevřete **Nástroje**, zvolte **Nastavení** a pak **Štítky**. Z postranního panelu se sem dostanete volbou **Štítky v Nastavení** v nabídce vedle **Štítky v tomto zobrazení**. Tabulka **Které štítky se zobrazují, druh po druhu** má pro každý druh jeden řádek. Každá volba se hned uloží.
+
+![Nastavení › Štítky: pro každý druh postranní panel, dlaždice a prohlížeč.](../img/cs/settings-tags.png)
 
 ## Zvolte štítky na dlaždicích
 

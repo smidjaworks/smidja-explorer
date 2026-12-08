@@ -6,7 +6,7 @@ lead: Zobrazte složku jako mřížku, karty, seznam nebo podrobnosti, seřaďte
 version: 0.1.0
 minutes: 4
 screens: [boards 22, 26, 30, 58, 66, 115]
-translatedFrom: eb0b3324fdf0da846abce26da18af96d13def57ec950bc225a3b580c314c6b98
+translatedFrom: 51aaf555f68b103ceef1fcf864c53ce43b128631af3533db2259f02b50eef4e7
 ---
 
 # Zobrazení, řazení a velikost dlaždic
@@ -22,6 +22,8 @@ V části **Zobrazení** vyberte jedno ze čtyř:
 - **Seznam**: jeden řádek na soubor.
 - **Podrobnosti**: tabulka se sloupcem pro každý údaj; kliknutím na záhlaví sloupce podle něj seřadíte.
 
+![Zobrazení Karty: u každé dlaždice název souboru, velikost a datum.](../img/cs/cards-view.png)
+
 ```keys
 Ctrl 1: Mřížka
 Ctrl 2: Seznam
@@ -36,6 +38,8 @@ Ctrl 4: Karty
 3. Druhý nebo třetí klíč přidáte tlačítkem **Přidat klíč**, klíč odeberete tlačítkem **Odebrat tento klíč**.
 
 V nabídce **Další** jsou i **Druh**, **Typ souboru** a **Pixely**. V zobrazení **Podrobnosti** přidá <kbd>Shift</kbd> a kliknutí na záhlaví sloupce tento sloupec jako další klíč. **Zpět na jeden klíč** ponechá jen první.
+
+![Řadit podle, otevřené tlačítkem Další: nejprve Přidáno, potom Změněno, obojí od nejnovějšího.](../img/cs/sort-more.png)
 
 ## Zachovejte složce vlastní řazení
 

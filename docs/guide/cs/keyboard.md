@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici nad libovolnou obrazovkou, najděte kl
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 4d32b29313edb658f1ff974d0699a0847689d673f6a0c8559357a16695d1e77a
+translatedFrom: 20e6426a5d8f68b1588648664c714e201ca48057c631bd80b08125fcc42a40ea
 ---
 
 # Klávesové zkratky
@@ -16,6 +16,8 @@ Skoro všechno v aplikaci má svou klávesu. Většina kláves pro soubory je st
 ## Otevřete nápovědu ke klávesnici
 
 Na libovolné obrazovce stiskněte <kbd>?</kbd> nebo <kbd>F1</kbd>. Okno **Klávesnice** ukáže všechny klávesy, na které aplikace reaguje, po skupinách: **Pohyb**, **Karty**, **Soubory**, **Prohlížeč** a pak klávesy jednotlivých nástrojů. <kbd>Esc</kbd> ho zavře.
+
+![Okno Klávesnice se všemi klávesami podle skupin.](../img/cs/keyboard.png)
 
 Stejný seznam je v **Nastavení** › **Klávesnice** a okno otevře i **Klávesové zkratky** na konci nabídky **Nástroje**. Klávesu tlačítka řekne i jeho popisek.
 

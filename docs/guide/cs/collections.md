@@ -6,7 +6,7 @@ lead: Shromážděte obrázky z libovolných složek, aniž byste je přesouvali
 version: 0.1.0
 minutes: 4
 screens: [boards 40, 41]
-translatedFrom: fda781c0275c04a0d0993aaeebf0da1593986faab4bcbd217a53582bd61eb7e7
+translatedFrom: 0c91cd7fcb9ddeda1ff846e667330706b1394773deae600108c06b30640c4900
 ---
 
 # Připnuté, oblíbené a kolekce
@@ -19,6 +19,8 @@ Obrázek leží v jedné složce, ale může patřit do mnoha skupin. Oblíbené
 2. Stiskněte <kbd>S</kbd>, nebo srdíčko na dlaždici či v prohlížeči.
 
 **Oblíbené** jsou první řádek pod **Kolekce** v postranním panelu. U každého obrázku v nich je srdíčko vyplněné. Obrázek odeberete dalším stisknutím <kbd>S</kbd> nebo srdíčka; u více obrázků nabídne lišta dole **Odebrat z oblíbených**, když jsou v oblíbených všechny.
+
+![Oblíbené otevřené z postranního panelu ve vašem pořadí.](../img/cs/collection-open.png)
 
 ## Vytvořte kolekci a přidávejte do ní
 

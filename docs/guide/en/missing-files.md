@@ -19,6 +19,8 @@ The app knows every file in your library folders, with its tags, note and source
 
 The list opens over the folder you were in. A line above it says how many files are no longer where they were. To go back to the folder, press the × on **Missing files** in the toolbar, **Show the folder again**. You can also open the list from **Tools**.
 
+![Missing files: two files no longer where they were, under the folders they were in.](../img/en/missing-files.png)
+
 A file is missing when it was moved, renamed or deleted outside the app. A library folder on a drive that is unplugged is another matter: its files are not marked missing, and they are there again when the drive is back.
 
 > **Tip**

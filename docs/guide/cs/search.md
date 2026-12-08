@@ -6,7 +6,7 @@ lead: Najděte soubory podle názvů, štítků a textu, který nesou, v otevře
 version: 0.1.0
 minutes: 4
 screens: [board 37]
-translatedFrom: 862e8ae870be607cf9f597a9c5df1807b0dfa2540862ff26ea10b4cb18a8dab5
+translatedFrom: 6c057c5cc13f066fbb1857a7b13261eb13af5fd5a4efc6006a6f4577b4b45ad1
 ---
 
 # Hledání podle slov a štítků
@@ -20,6 +20,8 @@ Pole hledání je na pravé straně panelu nástrojů. Ve složce knihovny hled�
 3. Napište slovo nebo dvě. Soubory se mění, jak píšete; <kbd>Enter</kbd> hledá hned.
 
 Pruh pod panelem nástrojů říká, kolik souborů odpovídá a kde. Vyberte **Tato složka**, **S podsložkami** nebo **Celá knihovna** v nabídce na konci pole hledání; hledání začíná s podsložkami. Když je v celé knihovně víc výsledků, tlačítko jako **Hledat v celé knihovně: 12** vás tam přenese jedním stisknutím. Během hledání ukazuje postranní panel **Štítky ve výsledcích**.
+
+![Hledání ve složce knihovny a jejích podsložkách: pruh pod panelem nástrojů říká, kolik souborů odpovídá.](../img/cs/search-strip.png)
 
 > **Note**
 > Text uvnitř nových souborů se čte na pozadí. Dokud není přečtený celý, banner říká, kolik už je hotovo; názvy a štítky se mezitím hledají ve všech souborech.

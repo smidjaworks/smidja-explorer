@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a 
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108]
-translatedFrom: ecbbcaf8422952e7edfaa563d3501332ea39ebec76e1414b55df4d18e3b2cfbe
+translatedFrom: 1efe401ec9fc367cec7e47df11c7379a41b0519dc9a7a1eb54861bf63ce9917c
 ---
 
 # Práce na pozadí a fronta
@@ -18,6 +18,8 @@ Vše, co se aplikace o vašich obrázcích dozví, se zjišťuje na pozadí: ná
 1. Stiskněte ukazatel práce vpravo od karet, který říká, co práce právě dělá, například **Náhledy: 380 z 900**. Frontu otevře i <kbd>Ctrl</kbd>+<kbd>J</kbd> nebo **Fronta** v nabídce **Nástroje**.
 2. Nahoře si přečtěte souhrn: větu o stavu práce s jedinou věcí, kterou s tím můžete udělat, a čtyři údaje: **Lehká práce**, **Modely**, **Pozastaveno vámi** a **Vaše výjimka**.
 3. Pod ním projděte **Práce na pozadí**: jednu kartu pro každý druh práce, ve skupinách.
+
+![Fronta: shrnutí nahoře a karta pro každý druh práce.](../img/cs/queue.png)
 
 ```props
 Nové a změněné soubory: Procházení složek, náhledy, zdroje, barevné palety, u každého souboru v tomto pořadí

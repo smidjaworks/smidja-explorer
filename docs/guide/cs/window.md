@@ -6,7 +6,7 @@ lead: Části okna, od záhlaví nahoře po stavový řádek dole, kde najdete k
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 33, 110, 138, 180]
-translatedFrom: e80c390b39ff8dc86ac9beb54251e004cf821aaa980e9a9363fd5af6465fefc9
+translatedFrom: 6a6f93631e8776489984548716846b6e4bd087f753374d81388991e88e775e66
 ---
 
 # Orientace v aplikaci
@@ -50,6 +50,8 @@ Ukazatel práce v záhlaví říká totéž jedním řádkem, dokud nějaká pr�
 ## Zavření okna a oznamovací oblast
 
 Zavřením okna aplikace nekončí: dál běží v oznamovací oblasti u hodin a práce na pozadí pokračuje. Když okno zavřete poprvé, aplikace se zeptá: **Nechat běžet** okno schová, **Přesto ukončit** aplikaci tentokrát ukončí. Zaškrtnete-li **Příště se neptat**, odpověď platí pro každé zavření.
+
+![Otázka při prvním zavření okna: nechat aplikaci běžet v oznamovací oblasti, nebo ji ukončit.](../img/cs/tray-question.png)
 
 Klikněte na ikonu aplikace v oznamovací oblasti pravým tlačítkem a otevře se její nabídka:
 

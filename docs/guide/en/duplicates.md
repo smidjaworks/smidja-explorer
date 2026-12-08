@@ -26,6 +26,8 @@ The list has two parts. **The same file** holds copies that are identical, byte 
 
 Each copy is a card with its picture, its folder, size, since when it is on this disk, its tags, note and source. One copy is marked to keep, with the reason under its picture, such as **The one kept · suggested: the largest file**. The app suggests the largest file; then one with tags or a note; then the one longest on this disk.
 
+![Duplicates: the groups at the left, and the copies of the one chosen, one of them marked to keep.](../img/en/duplicates-group.png)
+
 1. Look at the copies. A double click, or <kbd>Enter</kbd>, opens one in the viewer.
 2. Check what the copy kept gets from the others, under the cards: the tags it lacks, their notes and their sources.
 3. Press **Move the other 2 to the recycle bin**, and confirm with **Move 2 copies**.
