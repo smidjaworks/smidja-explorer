@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, kolekce a zobrazení do jednoho souboru 
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 5cc054baa832cd6fa31f01ea49ca287b0a3489c1fe3a45ea73e45e1f458609cc
+translatedFrom: a5a2c0cb1e93c26f879d285a9cc18790fb46a8993a59dd0fd12add2942fb7822
 ---
 
 # Export a import
@@ -22,26 +22,26 @@ Vaše práce s knihovnou je uložená v datové složce: štítky, které jste d
 
 Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, otočení, kolekce a oblíbené, uložená zobrazení, popisky dávek, zdroje a odpovědi u duplikátů. **Neobsahuje** návrhy, náhledy a výsledky modelů, které se z obrázků vytvoří znovu, ani vaše nastavení a připnutí.
 
-Během zápisu můžete pracovat dál; jak daleko je, ukazuje stavový řádek. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
+Během zápisu můžete pracovat dál; jak daleko je, říká ukazatel práce ve stavovém řádku. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
 
 > **Tip**
 > Export je jediná kopie vaší práce mimo datovou složku. Stránka nastavení ukazuje, kdy jste ho naposledy vytvořili; dělejte ho čas od času a uchovávejte ho na jiném disku.
 
-## Importujte na jiném počítači
+## Přidejte ho na jiném počítači
 
 1. Zkopírujte obrázky do druhého počítače, do libovolných složek.
-2. V aplikaci na něm otevřete **Nastavení** › **Data a náhledy** a v části **Přidat z exportu** stiskněte **Importovat…**.
+2. V aplikaci na něm otevřete **Nastavení** › **Data a náhledy** a v části **Přidat z exportu** stiskněte **Přidat štítky z exportu…**.
 3. Vyberte soubor exportu.
 4. V tabulce **Kde jsou složky** zvolte u každé složky z exportu, kde je teď, nebo **Vynechat**.
-5. Stiskněte **Importovat**.
+5. Stiskněte **Přidat**.
 
-Soubory se párují podle velikosti a MD5, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní přidá. Import jen přidává: v této knihovně se nic neodebere ani nepřepíše. Je to jeden krok zpět a v jeho oznámení je **Vrátit zpět**.
+Soubory se párují podle obsahu, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní zařadí. Přidání z exportu jen přidává: v této knihovně se nic neodebere ani nepřepíše. Je to jeden krok zpět a v jeho oznámení je **Vrátit zpět**.
 
 ## Soubory, které se nespárovaly
 
-Po skončení importu uvidíte, kolik souborů je **Spárováno** a kolik je **Nenalezeno**, **Změněno** nebo má **Více kopií**. Stisknutím **Zobrazit nenalezené soubory** je vypíšete i s tím, co který nesl, třeba štítky nebo poznámku.
+Po skončení uvidíte, kolik souborů je **Spárováno** a kolik je **Nenalezeno**, **Změněno** nebo má **Více kopií**. Stisknutím **Zobrazit nenalezené soubory** je vypíšete i s tím, co který nesl, třeba štítky nebo poznámku.
 
-Zůstávají uložené s knihovnou. Zkopírujte chybějící obrázky a pak v seznamu stiskněte **Hledat znovu**; ty, které už dorazily, se spárují. **Uložit seznam jako textový soubor** zapíše celý seznam, abyste si ho mohli projít.
+Zůstávají uložené s knihovnou: když výsledek zavřete, znovu je vypíše **Zobrazit nenalezené soubory** v části **Přidat z exportu** v **Nastavení** › **Data a náhledy**. Zkopírujte chybějící obrázky a pak v seznamu stiskněte **Hledat znovu**; ty, které už dorazily, se spárují. **Uložit seznam jako textový soubor** zapíše celý seznam, abyste si ho mohli projít.
 
 ## Related
 

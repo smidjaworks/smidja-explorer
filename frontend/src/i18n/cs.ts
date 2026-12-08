@@ -2710,6 +2710,7 @@ export const cs = defineLanguage({
   "delete.cancel": "Zrušit",
   "settings.title": "Nastavení",
   "settings.sections": "Oddíly nastavení",
+  "settings.savedAtOnce": "Každá volba se ukládá hned; tlačítko Uložit tu není.",
   "settings.where": "Kde v nastavení",
   "settings.search": "Hledat v nastavení",
   "settings.search.found": {
@@ -2744,8 +2745,12 @@ export const cs = defineLanguage({
   "settings.tags.sidebarOf": "{kind}: mezi nejpoužívanějšími v postranním panelu",
   "settings.tags.tilesOf": "{kind}: na dlaždicích",
   "settings.tags.viewerOf": "{kind}: v prohlížeči",
-  "settings.tags.hint":
-    "Nejpoužívanější v postranním panelu: když je zaškrtnuto, štítky daného druhu patří mezi nejpoužívanější v části „Štítky v tomto zobrazení“; štítek, který jste zvolili, se zobrazí první bez ohledu na druh. Médium má vlastní oddíl Médium. Dlaždice: Žádné nekreslí na dlaždice žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy pod obrázkem. Prohlížeč: I navržené zobrazuje návrhy k zodpovězení; Potvrzené je skryje a „Zkontrolovat tento soubor“ je stále najde.",
+  "settings.tags.hint.sidebar":
+    "Nejpoužívanější v postranním panelu: když je zaškrtnuto, štítky daného druhu patří mezi nejpoužívanější v části „Štítky v tomto zobrazení“. Štítek, který jste zvolili, se zobrazí první bez ohledu na druh; médium má vlastní oddíl.",
+  "settings.tags.hint.tiles":
+    "Dlaždice: Žádné nekreslí žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy pod obrázkem.",
+  "settings.tags.hint.viewer":
+    "Prohlížeč: I navržené zobrazuje návrhy k zodpovězení; Potvrzené je skryje a „Zkontrolovat tento soubor“ je stále najde.",
   "settings.tags.pinned.count": {
     one: "{count} štítek",
     few: "{count} štítky",
@@ -2812,7 +2817,7 @@ export const cs = defineLanguage({
   "settings.fold.foldedAtFirst": "Zpočátku sbaleno",
   "settings.fold.label": "Jak se otevírá: {name}",
   "settings.defaults": "Obnovit výchozí",
-  "settings.viewer.lead": "Jak panel prohlížeče zobrazuje soubor. Každá volba se ukládá hned.",
+  "settings.viewer.lead": "Jak panel prohlížeče zobrazuje soubor.",
   "settings.viewer.parts": "Části panelu",
   "settings.viewer.parts.lead":
     "V pořadí, v jakém se zobrazují, každá rozbalená nebo sbalená. Sbalení v prohlížeči to změní i tady.",
@@ -2835,7 +2840,7 @@ export const cs = defineLanguage({
   "settings.viewer.note.note": "Rozbalit u souboru s poznámkou",
   "settings.viewer.note.sequence": "Obrázky v sekvenci",
   "settings.viewer.note.location": "Fotografie s polohou v souboru",
-  "settings.sidebar.lead": "Oddíly postranního panelu v pořadí, v jakém se zobrazují. Každá volba se ukládá hned.",
+  "settings.sidebar.lead": "Oddíly postranního panelu v pořadí, v jakém se zobrazují.",
   "settings.sidebar.sections": "Oddíly postranního panelu",
   "settings.sidebar.note.library": "Když je otevřená složka knihovny",
   "settings.sidebar.note.work": "Když něco čeká",
@@ -3043,8 +3048,8 @@ export const cs = defineLanguage({
   "startup.damaged.first": "První nalezený problém:",
   "startup.damaged.useCopy": "Použít kopii ze dne {date}",
   "startup.damaged.fresh": "Založit novou knihovnu",
-  "startup.damaged.freshImport": "Založit novou knihovnu a importovat export",
-  "startup.damaged.freshImportShort": "Založit novou knihovnu a importovat",
+  "startup.damaged.freshImport": "Založit novou knihovnu a přidat do ní export",
+  "startup.damaged.freshImportShort": "Založit novou knihovnu z exportu",
   "startup.damaged.openAnyway": "Přesto otevřít",
   "startup.damaged.showLog": "Otevřít složku protokolu",
   "startup.damaged.choice.copy": "Použít kopii",
@@ -3149,7 +3154,7 @@ export const cs = defineLanguage({
   "settings.notInLibrary.col.folder": "Složka",
   "settings.notInLibrary.show": "Zobrazit znovu",
   "settings.background.hint":
-    "Náhledy složek knihovny se vytvářejí na pozadí. Práce počká, když se věnujete něčemu jinému; co je na obrazovce, se vytvoří vždy hned.",
+    "Práce knihovny se dělá na pozadí: náhledy, štítky, popisy, barvy a další. Počká, když se věnujete něčemu jinému; co je na obrazovce, se vytvoří vždy hned.",
   "settings.background.fullScreen": "Pozastavit, když je v popředí program na celou obrazovku",
   "settings.background.battery": "Pozastavit při napájení z baterie",
   "settings.background.resume":
@@ -3250,7 +3255,7 @@ export const cs = defineLanguage({
   "transfer.pill.copy": "Kopírování: {done} z {count}",
   "transfer.pill.move": "Přesouvání: {done} z {count}",
   "transfer.show": "Zobrazit",
-  "transfer.cancel": "Zrušit",
+  "transfer.cancel": "Zastavit",
   "transfer.hide": "Skrýt",
   "transfer.clash.title": "„{name}“ už je ve složce {dest}",
   "transfer.clash.body":
@@ -3264,6 +3269,8 @@ export const cs = defineLanguage({
   "transfer.clash.skip": "Přeskočit",
   "transfer.clash.keepBoth": "Ponechat oba",
   "transfer.clash.replace": "Nahradit",
+  "transfer.clash.stop.copy": "Zastavit kopírování",
+  "transfer.clash.stop.move": "Zastavit přesouvání",
   "transfer.clash.replaceNote":
     "Nahrazení přesune soubor ve složce do koše Windows; když ho budete potřebovat, vrátíte ho odtud.",
   "transfer.failed.copy": {
@@ -3315,7 +3322,7 @@ export const cs = defineLanguage({
   },
   "copyUp.looking.counting": "Počítání souborů",
   "copyUp.looking.text":
-    "U souborů se stejnou velikostí jako některý soubor ve složce {name} se načte MD5. Zatím se nic nekopíruje.",
+    "Soubory se stejnou velikostí jako některý soubor ve složce {name} se načtou, aby se porovnal jejich obsah. Zatím se nic nekopíruje.",
   "copyUp.stop": "Zastavit",
   "copyUp.cancel": "Zrušit",
   "copyUp.close": "Zavřít",
@@ -3346,7 +3353,7 @@ export const cs = defineLanguage({
     other: "{count} souborů, {size}",
   },
   "copyUp.skipped": "Přeskočeno",
-  "copyUp.skipped.value": "{count} už ve složce {name}: stejná velikost a MD5",
+  "copyUp.skipped.value": "{count} už ve složce {name}: stejný obsah",
   "copyUp.taken": "Obsazené názvy",
   "copyUp.taken.value": "{count} jinými soubory",
   "copyUp.leftOut": "Vynecháno",
@@ -3387,7 +3394,7 @@ export const cs = defineLanguage({
     "Soubory se zkopírují; složka, ze které importujete, zůstane beze změny. Její podsložky se přenesou také: soubory půjdou do {path}\\…",
   "folderImport.same": "Soubory, které už jsou ve složce {path}",
   "folderImport.same.hint":
-    "Stejná velikost a MD5. Přeskočené soubory se po skončení importu vypíšou; Zeptat se zobrazí seznam jednou, ještě před kopírováním.",
+    "Stejný obsah jako soubor, který tam už je. Přeskočené soubory se po skončení importu vypíšou; Zeptat se zobrazí seznam jednou, ještě před kopírováním.",
   "folderImport.places": "Odkud a kam",
   "folderImport.same.skip": "Přeskočit je",
   "folderImport.same.ask": "Zeptat se",
@@ -3409,7 +3416,7 @@ export const cs = defineLanguage({
     other: "Čtení: {done} z {count} souborů",
   },
   "folderImport.looking.text":
-    "U každého souboru se načte MD5, aby se našly ty, které už složka {path} obsahuje. Zatím se nic nekopíruje.",
+    "Každý soubor se načte, aby se našly ty, které už složka {path} obsahuje. Zatím se nic nekopíruje.",
   "folderImport.waiting": {
     one: "Čeká se na složku {path}: přečteno {done} z {count} souboru",
     few: "Čeká se na složku {path}: přečteno {done} z {count} souborů",
@@ -3417,7 +3424,7 @@ export const cs = defineLanguage({
     other: "Čeká se na složku {path}: přečteno {done} z {count} souborů",
   },
   "folderImport.waiting.text":
-    "Soubor ze složky {path} bez MD5 nelze porovnat, proto procházení počká, dokud se nenačtou. Zastavení po sobě nic nezanechá.",
+    "Soubor ze složky {path}, který ještě nebyl načten, nelze porovnat, proto procházení počká, dokud se nenačtou. Zastavení po sobě nic nezanechá.",
   "folderImport.sameAsk.title": {
     one: "{count} z těchto souborů už je ve složce {path}",
     few: "{count} z těchto souborů už jsou ve složce {path}",
@@ -3425,7 +3432,7 @@ export const cs = defineLanguage({
     other: "{count} z těchto souborů už je ve složce {path}",
   },
   "folderImport.sameAsk.text":
-    "Stejná velikost a MD5. Pokud je importujete také, každý bude druhou kopií a zobrazí se v Duplikátech.",
+    "Stejný obsah jako soubor, který tam už je. Pokud je importujete také, každý bude druhou kopií a zobrazí se v Duplikátech.",
   "folderImport.sameAsk.skip": "Přeskočit je",
   "folderImport.sameAsk.import": "Importovat je také",
   "folderImport.sameAsk.more": "A další: {count}.",
@@ -3613,7 +3620,7 @@ export const cs = defineLanguage({
     other: "Už v knihovně: {count} souborů",
   },
   "folderImport.skipped.text":
-    "Nezkopírováno: složka {path} obsahuje soubor se stejnou velikostí a MD5. Štítky importu se k nim nepřidaly.",
+    "Nezkopírováno: složka {path} obsahuje soubor se stejným obsahem. Štítky importu se k nim nepřidaly.",
   "folderImport.skipped.tag": "Přidat štítky i k těmto",
   "folderImport.skipped.tagged": "Štítky byly přidány",
   "folderImport.skipped.save": "Uložit seznam jako textový soubor",
@@ -3973,6 +3980,13 @@ export const cs = defineLanguage({
   "quitting.copy.body":
     "Kopírování skončí po aktuálním souboru. Již zkopírované soubory zůstanou; zbytek se nezkopíruje.",
   "quitting.move.body": "Přesouvání skončí po aktuálním souboru. Již přesunuté soubory zůstanou; zbytek se nepřesune.",
+  "quitting.export.title": "Ukončit, zatímco se knihovna exportuje (hotovo {percent})?",
+  "quitting.export.body": "Export se zastaví a nezanechá žádný soubor. Exportovat můžete znovu po dalším spuštění.",
+  "quitting.import.title": "Ukončit, zatímco se přidávají štítky z exportu (hotovo {percent})?",
+  "quitting.import.body":
+    "Přidávání se zastaví. Co už bylo přidáno, zůstane jako jeden krok, který lze vrátit zpět; pro zbytek přidejte z exportu znovu.",
+  "quitting.metadata.title": "Ukončit, zatímco se zapisují soubory metadat (hotovo {percent})?",
+  "quitting.metadata.body": "Zápis se zastaví. Již zapsané soubory zůstanou; zbytek se nezapíše.",
   "quitting.keep": "Nechat běžet",
   "quitting.quit": "Ukončit",
   "stop.disk_full.title": "Datová jednotka je plná.",
@@ -4462,6 +4476,12 @@ export const cs = defineLanguage({
   "toast.showThem": "Zobrazit je",
   "toast.showHistory": "Zobrazit historii",
   "toast.undone": "Vráceno zpět: {step}",
+  "toast.undoneSteps": {
+    one: "Vráceno zpět: {count} krok",
+    few: "Vráceno zpět: {count} kroky",
+    many: "Vráceno zpět: {count} kroku",
+    other: "Vráceno zpět: {count} kroků",
+  },
   "toast.stepBulk": "{step}. Ctrl+Z vše vrátí zpět.",
   "toast.redone": "Provedeno znovu: {step}",
   "toast.added": {
@@ -4498,6 +4518,22 @@ export const cs = defineLanguage({
   "history.lead":
     "Co jste změnili, od nejnovějšího. Ctrl+Z vrátí zpět nejvyšší provedený krok; Ctrl+Y ho provede znovu. Uchovává se 30 dní a posledních 50 kroků, i po restartu aplikace.",
   "history.undoTo": "Vrátit zpět až sem",
+  "history.undoTo.title": {
+    one: "Vrátit zpět {count} krok?",
+    few: "Vrátit zpět {count} kroky?",
+    many: "Vrátit zpět {count} kroku?",
+    other: "Vrátit zpět {count} kroků?",
+  },
+  "history.undoTo.body":
+    "Vrátí se zpět každý krok od nejnovějšího až po zvolený, nejnovější první. Znovu je provede opět po jednom.",
+  "history.undoTo.files": "Některé z nich změnily soubory na disku; tyto soubory se vrátí do původního stavu.",
+  "history.undoTo.confirm": {
+    one: "Vrátit zpět {count} krok",
+    few: "Vrátit zpět {count} kroky",
+    many: "Vrátit zpět {count} kroku",
+    other: "Vrátit zpět {count} kroků",
+  },
+  "history.undoTo.cancel": "Zrušit",
   "history.redo": "Znovu",
   "history.label": "Kroky",
   "history.when": "Kdy",
@@ -4757,7 +4793,7 @@ export const cs = defineLanguage({
   "filelog.entry.seenBy.listed": "Při otevření složky",
   "filelog.entry.seenBy.content": "Poznáno jako tentýž soubor",
   "filelog.entry.how": "Jak",
-  "filelog.entry.byContent": "Jeho MD5 se shodovalo se souborem, který zmizel ze složky {folder}",
+  "filelog.entry.byContent": "Jeho obsah se shodoval se souborem, který zmizel ze složky {folder}",
   "filelog.entry.kept": "Zachováno",
   "filelog.kept.tags": {
     one: "{count} štítek",
@@ -5146,6 +5182,12 @@ export const cs = defineLanguage({
     many: "Změna u {count} souboru",
     other: "Změna u {count} souborů",
   },
+  "undo.step.import": {
+    one: "Štítky a poznámky přidány z exportu {name}: {count} soubor",
+    few: "Štítky a poznámky přidány z exportu {name}: {count} soubory",
+    many: "Štítky a poznámky přidány z exportu {name}: {count} souboru",
+    other: "Štítky a poznámky přidány z exportu {name}: {count} souborů",
+  },
   "exchange.settings.export.title": "Export knihovny",
   "exchange.settings.export.text":
     "Vaše štítky, poznámky, kolekce a zobrazení v jednom souboru, abyste mohli knihovnu přenést do jiného počítače.",
@@ -5153,7 +5195,7 @@ export const cs = defineLanguage({
   "exchange.settings.export": "Exportovat…",
   "exchange.settings.import.title": "Přidat z exportu",
   "exchange.settings.import.text": "Přidá do této knihovny obsah souboru. Nic zde není odebráno ani přepsáno.",
-  "exchange.settings.import": "Importovat…",
+  "exchange.settings.import": "Přidat štítky z exportu…",
   "exchange.settings.banner.title": "Export je jediná kopie vaší práce mimo datovou složku.",
   "exchange.settings.banner.age": {
     one: "Poslední je starý {count} den. Kopie knihovny níže zůstávají v datové složce.",
@@ -5183,7 +5225,7 @@ export const cs = defineLanguage({
   "exchange.export.pick": "Zvolte, kam export uložit",
   "exchange.export.name": "Název souboru",
   "exchange.exporting.title": "Exportování knihovny",
-  "exchange.exporting.body": "Můžete pracovat dál; průběh zobrazuje stavový ukazatel.",
+  "exchange.exporting.body": "Můžete pracovat dál; průběh zobrazuje ukazatel práce.",
   "exchange.exporting.progress": {
     one: "Zápis: {done} z {count} souboru",
     few: "Zápis: {done} z {count} souborů",
@@ -5199,7 +5241,7 @@ export const cs = defineLanguage({
   "exchange.stop": "Zastavit",
   "exchange.hide": "Skrýt",
   "exchange.pill.export": "Export · {percent}",
-  "exchange.pill.import": "Import · {percent}",
+  "exchange.pill.import": "Přidávání z exportu · {percent}",
   "exchange.pill.metadata": "Zápis souborů metadat · {percent}",
   "exchange.pill.pause": "Pozastavit",
   "exchange.pill.resume": "Pokračovat",
@@ -5212,7 +5254,7 @@ export const cs = defineLanguage({
   "exchange.showInExplorer": "Zobrazit v Průzkumníkovi",
   "exchange.pickExport": "Přidat z exportu",
   "exchange.filter": "Exporty knihovny",
-  "exchange.roots.title": "Import souboru {name}",
+  "exchange.roots.title": "Přidat ze souboru {name}",
   "exchange.roots.made": "Vytvořeno",
   "exchange.roots.madeValue": "{date}, ve verzi {version}",
   "exchange.roots.holds": "Obsahuje",
@@ -5252,10 +5294,10 @@ export const cs = defineLanguage({
   "exchange.roots.pick": "Kde je teď {path}?",
   "exchange.roots.leaveOut": "Vynechat",
   "exchange.roots.hint":
-    "Soubory se párují podle velikosti a MD5, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní při importu přidá.",
-  "exchange.roots.confirm": "Importovat",
+    "Soubory se párují podle obsahu, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní zařadí.",
+  "exchange.roots.confirm": "Přidat",
   "exchange.roots.cancel": "Zrušit",
-  "exchange.importing.title": "Importování",
+  "exchange.importing.title": "Přidávání z exportu",
   "exchange.importing.reading": "Nejdřív se čtou soubory: {done} z {total}",
   "exchange.importing.matchWait": "Párování: čeká na načtení souborů",
   "exchange.importing.matching": {
@@ -5272,7 +5314,7 @@ export const cs = defineLanguage({
   },
   "exchange.importing.held": "{why} · nejdřív se čtou soubory: {done} z {total}",
   "exchange.importing.hint":
-    "MD5 každého souboru se přečte jednou, než ho lze spárovat. Zastavit ponechá, co už bylo importováno, jako jeden krok, který lze vrátit zpět.",
+    "Každý soubor se před spárováním jednou přečte. Zastavit ponechá, co už bylo přidáno, jako jeden krok, který lze vrátit zpět.",
   "exchange.result.title": {
     one: "{count} soubor spárován",
     few: "{count} soubory spárovány",
@@ -5295,10 +5337,10 @@ export const cs = defineLanguage({
   "exchange.skipped.head.why": "Proč vynecháno",
   "exchange.skipped.tag": "{name} · {kind}",
   "exchange.result.matchedValue": {
-    one: "{count} soubor, podle velikosti a MD5",
-    few: "{count} soubory, podle velikosti a MD5",
-    many: "{count} souboru, podle velikosti a MD5",
-    other: "{count} souborů, podle velikosti a MD5",
+    one: "{count} soubor, podle obsahu",
+    few: "{count} soubory, podle obsahu",
+    many: "{count} souboru, podle obsahu",
+    other: "{count} souborů, podle obsahu",
   },
   "exchange.result.notFound": "Nenalezeno",
   "exchange.result.files": {
@@ -5338,16 +5380,15 @@ export const cs = defineLanguage({
   "exchange.result.done": "Hotovo",
   "exchange.result.showNotFound": "Zobrazit nenalezené soubory",
   "exchange.imported": {
-    one: "Importovány štítky a poznámky pro {count} soubor",
-    few: "Importovány štítky a poznámky pro {count} soubory",
-    many: "Importovány štítky a poznámky pro {count} souboru",
-    other: "Importovány štítky a poznámky pro {count} souborů",
+    one: "Štítky a poznámky přidány: {count} soubor",
+    few: "Štítky a poznámky přidány: {count} soubory",
+    many: "Štítky a poznámky přidány: {count} souboru",
+    other: "Štítky a poznámky přidány: {count} souborů",
   },
   "exchange.undo": "Vrátit zpět",
-  "exchange.importUndone": "Import byl vrácen zpět.",
   "exchange.notFound.title": "Nenalezeno",
   "exchange.notFound.text":
-    "Jsou v exportu, ale žádný soubor zde nemá jejich velikost a MD5. Zůstávají uložené, aby je „Hledat znovu“ mohlo spárovat, až soubory dorazí.",
+    "Jsou v exportu, ale žádný soubor zde nemá stejný obsah. Zůstávají uložené, aby je „Hledat znovu“ mohlo spárovat, až soubory dorazí.",
   "exchange.notFound.lookAgain": "Hledat znovu",
   "exchange.notFound.save": "Uložit seznam jako textový soubor",
   "exchange.notFound.saveTitle": "Uložit seznam nenalezených souborů",
@@ -5370,12 +5411,12 @@ export const cs = defineLanguage({
   "exchange.favourites": "Oblíbené",
   "exchange.refused.newer.title": "Tento export vytvořila novější verze",
   "exchange.refused.newer.text":
-    "Je ve formátu {version}; tato verze přečte nejvýše formát {supported}. Nic nebylo importováno.",
+    "Je ve formátu {version}; tato verze přečte nejvýše formát {supported}. Nic nebylo přidáno.",
   "exchange.refused.notExport.title": "Toto není export knihovny",
-  "exchange.refused.notExport.text": "Jeho první řádek není hlavička, kterou export začíná. Nic nebylo importováno.",
+  "exchange.refused.notExport.text": "Jeho první řádek není hlavička, kterou export začíná. Nic nebylo přidáno.",
   "exchange.close": "Zavřít",
   "exchange.failed.export": "Export se nezdařil",
-  "exchange.failed.import": "Import se nezdařil",
+  "exchange.failed.import": "Přidání z exportu se nezdařilo",
   "exchange.failed.metadata": "Zápis souborů metadat se nezdařil",
   "error.export_in_library": "Zvolte složku mimo knihovnu; export se nezapisuje vedle vašich obrázků.",
   "error.export_unread": "Soubor {path} nelze přečíst: {detail}",
@@ -5609,7 +5650,7 @@ export const cs = defineLanguage({
     "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při 15 % a více po dobu 10 sekund; pokračuje po 2 minutách pod 5 %.",
   "bg.gpu.unreadable": "Grafickou kartu nelze přečíst. Platí jen seznam programů a hodiny.",
   "bg.gpu.note":
-    "„Pozastavit na hodinu“ je v nabídce Pozastavit ve stavovém ukazateli i ve Frontě. Hodnoty 15 % a 5 % jsou výchozí.",
+    "„Pozastavit na hodinu“ je v nabídce Pozastavit v ukazateli práce i ve Frontě. Hodnoty 15 % a 5 % jsou výchozí.",
   "bg.programs.title": "Pozastavit také, když běží tyto programy",
   "bg.programs.hint": "Pro program, který potřebuje kartu, ale neběží na celé obrazovce.",
   "bg.programs.add": "Přidat program",
@@ -6832,7 +6873,7 @@ export const cs = defineLanguage({
   "lines.name.check": "Ověření knihovny",
   "lines.name.prune": "Mazání záznamů odstraněných souborů",
   "lines.name.export": "Export",
-  "lines.name.import": "Import",
+  "lines.name.import": "Přidávání z exportu",
   "lines.name.metadata": "Soubory metadat",
   "lines.name.download": "Stahování modelu {model}",
   "lines.name.transfer": "Kopírování a přesun",

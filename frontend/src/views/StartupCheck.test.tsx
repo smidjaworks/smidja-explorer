@@ -151,7 +151,7 @@ describe("the check of the library in the start-up window", () => {
   it("with an export, offers to fill the new library from it", async () => {
     const exportMs = Date.UTC(2026, 10, 12);
     await opened({ ...damaged, copyPath: "", copyMs: 0, exportPath: "D:\\Backups\\export.jsonl", exportMs });
-    await screen.findByRole("button", { name: "Start a new library and import" });
+    await screen.findByRole("button", { name: "Start a new library from an export" });
     expect(screen.getByText(/Last export: .* · D:\\Backups\\export\.jsonl/)).toBeTruthy();
   });
 

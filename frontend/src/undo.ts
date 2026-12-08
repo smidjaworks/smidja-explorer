@@ -126,6 +126,14 @@ export async function undoStep(step: number): Promise<boolean> {
   }
 }
 
+/** Undoes one step by its id, from a toast elsewhere, when it is still the newest done step; the toast says it as Ctrl+Z's does ("Undid: …", with Redo). */
+export async function undoOne(step: number): Promise<void> {
+  if (!(await undoStep(step))) return;
+  await load();
+  const undone = history.value?.steps.find((s) => s.id === step);
+  if (undone) say({ kind: "undone", step: undone });
+}
+
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
   await problem.attempt(async () => {
@@ -167,12 +175,48 @@ export function dropAsked(): void {
 /** Ctrl+Y and Ctrl+Shift+Z: does the oldest undone step again. */
 export const redo = (): Promise<void> => walk(api.redo, false);
 
-/** "Undo to here": the step and every done step after it, newest first; the toast says how the last went. */
+/** The question before "Undo to here" takes more than one step: the step chosen, how many, and whether files on disk change. */
+export interface UndoToAsk {
+  step: number;
+  count: number;
+  files: boolean;
+}
+
+/** The question "Undo to here" asks while it is open; null while it is not. */
+export const askingTo = signal<UndoToAsk | null>(null);
+
+/** The done steps "Undo to here" from a step takes, newest first. */
+export const stepsTo = (h: api.UndoHistory | null, step: number): api.Step[] =>
+  (h?.steps ?? []).filter((s) => s.id >= step && s.state === "done");
+
+/** "Undo to here" from History: asks first when it takes more than one step (UX review M2), else undoes the one. */
+export function askUndoTo(step: number): Promise<void> {
+  const steps = stepsTo(history.value, step);
+  if (steps.length <= 1) return undoTo(step);
+  askingTo.value = { step, count: steps.length, files: steps.some((s) => s.action.startsWith("file.")) };
+  return Promise.resolve();
+}
+
+/** The question was answered yes: the steps are undone. */
+export function confirmUndoTo(): Promise<void> {
+  const asked = askingTo.value;
+  askingTo.value = null;
+  return asked ? undoTo(asked.step) : Promise.resolve();
+}
+
+/** The question was answered no. */
+export function dropUndoTo(): void {
+  askingTo.value = null;
+}
+
+/** "Undo to here": the step and every done step after it, newest first. The toast says how many were undone, or how the first that went in part or not at all went. */
 export async function undoTo(step: number): Promise<void> {
   await problem.attempt(async () => {
-    const done = await api.undoTo(step);
-    const last = done.find((r) => r.reason !== "" || r.left.length > 0) ?? done[done.length - 1];
-    if (last) tell(last, true);
+    const done = (await api.undoTo(step)).filter((r) => r.reason !== NOTHING);
+    const odd = done.find((r) => r.reason !== "" || r.left.length > 0);
+    const last = odd ?? done[done.length - 1];
+    if (!odd && done.length > 1) say({ kind: "undoneSteps", count: done.length });
+    else if (last) tell(last, true);
   });
   walked();
 }

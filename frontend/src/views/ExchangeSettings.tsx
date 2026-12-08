@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The cards to export the library and to import an export, and how old the last export is. */
 export function ExchangeCards(): JSX.Element {
-  useEffect(() => void ex.loadLast(), []);
+  useEffect(() => void Promise.all([ex.loadLast(), ex.loadNotFound()]), []);
   const last = ex.last.value;
   const busy = ex.running(ex.now.value);
   return (
@@ -38,6 +38,11 @@ export function ExchangeCards(): JSX.Element {
           <span>{t("exchange.settings.import.title")}</span>
           <span class="settings__hint">{t("exchange.settings.import.text")}</span>
         </span>
+        {ex.notFoundKept.value ? (
+          <Button size="sm" variant="plain" onClick={() => void ex.showNotFound()}>
+            {t("exchange.result.showNotFound")}
+          </Button>
+        ) : null}
         <Button
           size="sm"
           disabled={busy}

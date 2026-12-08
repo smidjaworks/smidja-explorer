@@ -304,6 +304,9 @@ describe("the History tab (board 42)", () => {
     expect(undoTo.hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByText('Saved the view "Backlit armour"'));
     fireEvent.click(screen.getByRole("button", { name: "Undo to here" }));
+    const asked = await screen.findByRole("dialog", { name: "Undo 2 steps?" });
+    expect(api.undoTo).not.toHaveBeenCalled();
+    fireEvent.click(within(asked).getByRole("button", { name: "Undo 2 steps" }));
     await vi.waitFor(() => expect(api.undoTo).toHaveBeenCalledWith(2));
     await vi.waitFor(() => expect(screen.getAllByText("Undone")).toHaveLength(2));
   });
