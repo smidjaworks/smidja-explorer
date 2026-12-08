@@ -13,7 +13,7 @@ import (
 
 // Generated raw-like files for the tests and the fuzzers' seeds: small
 // TIFFs, CR3 boxes and RAF headers around JPEGs made here. No third-party
-// sample is in the repository (phase4e-spike.md §8).
+// sample is in the repository (ADR 0056).
 
 // tinyJPEG is a baseline JPEG of w by h pixels.
 func tinyJPEG(t testing.TB, w, h int) []byte {

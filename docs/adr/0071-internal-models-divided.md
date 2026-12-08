@@ -100,7 +100,7 @@ A rule is added in the step that makes its first package. The `forbidigo` path l
 
 ### 5. The order
 
-Each step its own worktree, branch and merge, with the checks of [the structure plan](../structure-plan.md#the-checks-in-this-plan): Go-only steps `fmt`, `lint`, `build`, `go vet`, `go test -short`; the step that moves the service the whole `wails3 task test` and the app run on test folders with Settings › Models and a role's switch opened.
+Each step its own worktree, branch and merge, with the cut checks of [0069](0069-internal-app-divided-by-feature.md) §6: Go-only steps `fmt`, `lint`, `build`, `go vet`, `go test -short`; the step that moves the service the whole `wails3 task test` and the app run on test folders with Settings › Models and a role's switch opened.
 
 | # | Step | Moves | Touches outside | About |
 |---|---|---|---|---|

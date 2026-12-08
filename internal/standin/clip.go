@@ -17,7 +17,7 @@ import (
 	"reflib/internal/sqlitedb"
 )
 
-// Clip reads Clip Studio Paint's .clip (phase4e-spike.md §4): a chunk
+// Clip reads Clip Studio Paint's .clip (ADR 0056): a chunk
 // container whose SQLi chunk is a whole SQLite database, opened from its
 // bytes in memory and read only (sqlitedb.OpenEmbedded). The stand-in is
 // the largest image of its CanvasPreview table, a PNG (a JPEG is taken

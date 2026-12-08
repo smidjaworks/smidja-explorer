@@ -1,6 +1,6 @@
 # Known answers for the phase 4 models
 
-Generated images and what the three phase 4 models give for them, for the known-answer tests of [ADR 0047](../../../../docs/adr/0047-phase-4-fast-models.md). Made in the phase 4 spike ([docs/phase4-spike.md](../../../../docs/phase4-spike.md#6-reference-vectors)).
+Generated images and what the three phase 4 models give for them, for the known-answer tests of [ADR 0047](../../../../docs/adr/0047-phase-4-fast-models.md). Made in the phase 4 spike (2026-11-30), from the fp32 ONNX files on ONNX Runtime's CPU provider with Pillow's pre-processing, as below.
 
 | File               | What                                                                                                                                                                                                                    |
 |--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

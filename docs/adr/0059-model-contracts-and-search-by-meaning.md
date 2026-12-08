@@ -1,6 +1,6 @@
 # 0059: Model contracts, their implementations, and search by meaning
 
-Status: Accepted; the image-space source and the joiner are built in phase 4d; the contracts, the servers and the server runners with their conformance tests are built against fakes in phase 5, before the spike; the UI of boards 83 to 87 (the viewer's description, the Model server block, the Queue's cards, search by both sources) is agreed with the owner and built (2026-12-03); describing on demand and the Descriptions tab (boards 96 and 97) are agreed and built; after the [spike](../phase5-spike.md), the catalogue offers the description models, the text model and `llama-server` b12774, the install's check runs through the server, and the Model server block shows each server's live state (built); the rest with phase 5
+Status: Accepted; the image-space source and the joiner are built in phase 4d; the contracts, the servers and the server runners with their conformance tests are built against fakes in phase 5, before the spike; the UI of boards 83 to 87 (the viewer's description, the Model server block, the Queue's cards, search by both sources) is agreed with the owner and built (2026-12-03); describing on demand and the Descriptions tab (boards 96 and 97) are agreed and built; after the spike of 2026-12-03, the catalogue offers the description models, the text model and `llama-server` b12774, the install's check runs through the server, and the Model server block shows each server's live state (built); the rest with phase 5
 
 ## Context
 
@@ -119,5 +119,5 @@ The package is `internal/meaning`; it is pure except for the source's own calls,
 
 - Phase 4d adds `internal/meaning` (the source, the joiner, the image-space source), `like:` in `internal/search`, and the estimate in "Find images for a tag". No `Captioner`, `ModelServer` or server implementation is written in 4d.
 - Phase 5 adds `Captioner`, rewrites `ModelServer` and adds the server implementations and their conformance tests (built against fakes before the spike), then the descriptions' source; search by a sentence changes nowhere else.
-- The spike settled what the fakes could not ([phase5-spike.md](../phase5-spike.md)): the `llama-server` release (b12774) and its flags, that it honours `response_format` with a schema without `pattern`, the seed's effect, the context a captioner needs, the load time, and how a text past the embedder's context is cut.
+- The spike settled what the fakes could not ([its figures](../measured-targets.md#models-on-the-card)): the `llama-server` release (b12774) and its flags, that it honours `response_format` with a schema without `pattern`, the seed's effect, the context a captioner needs, the load time, and how a text past the embedder's context is cut.
 - A model that embeds text in its image space and gives a calibration works for search by a sentence with only its catalogue entry.
