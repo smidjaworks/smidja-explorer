@@ -162,6 +162,10 @@ key.viewer.drawFace	cs	Shift P
 key.viewer.drawFace	en	Shift P
 key.viewer.favourite	cs	S
 key.viewer.favourite	en	S
+key.viewer.first	cs	Home
+key.viewer.first	en	Home
+key.viewer.last	cs	End
+key.viewer.last	en	End
 key.viewer.palette	cs	Shift C
 key.viewer.palette	en	Shift C
 key.viewer.similar	cs	Shift S
