@@ -1,4 +1,4 @@
-// About's Updates part (board 120, 1, 3, 9 to 16): the version and the last
+// Settings › Updates (board 120, 1, 3, 9 to 16; its own section, board 176): the version and the last
 // result in words, Check for updates, Look for updates, and what a found,
 // skipped, failed or ready update needs. Text from updates.ts; only layout
 // here.
@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import type { UpdateStatus } from "../api";
 import { t } from "../i18n";
-import { Banner, Button, Heading, InlineError, PropertyList, SegmentedControl, type PropertyItem } from "../ui";
+import { Banner, Button, InlineError, PropertyList, SegmentedControl, type PropertyItem } from "../ui";
 import * as up from "../updates";
 import * as about from "../about";
 import { RefusedBanner } from "./RefusedBanner";
@@ -17,7 +17,6 @@ export function UpdatesPart(): JSX.Element | null {
   if (!st) return <UnreadPart />;
   return (
     <div class="settings__part updates">
-      <Heading level={2} title={t("updates.title")} />
       <RefusedBanner error={up.refused.value} onDismiss={up.dismiss} />
       <UpdateRow st={st} />
       <InlineError>{up.failedText(st)}</InlineError>
@@ -35,7 +34,6 @@ function UnreadPart(): JSX.Element | null {
   if (!error) return null;
   return (
     <div class="settings__part updates">
-      <Heading level={2} title={t("updates.title")} />
       <RefusedBanner error={error} onDismiss={up.dismiss} />
     </div>
   );

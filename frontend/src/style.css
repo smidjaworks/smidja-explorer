@@ -1131,6 +1131,17 @@ textarea {
   flex-direction: column;
 }
 
+/* The search over the sections, at the top of the list (board 176). */
+.settings__search {
+  padding: 0 0 var(--space-1);
+}
+
+/* The row a hit of the search opened, marked for a moment as a search marks what it found. */
+.settings__hit {
+  border-radius: var(--radius-sm);
+  background: var(--mark);
+}
+
 /* A group of a section (Settings › Viewer and Sidebar, boards 102 and 103): its level 2 heading, then its rows. */
 .settings__block {
   display: flex;

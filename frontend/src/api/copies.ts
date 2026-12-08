@@ -16,7 +16,7 @@ export type CopyKind = "scheduled" | "update" | "before_restore";
 /** Why the last scheduled copy was not made. */
 export type CopyFailed = "check_failed" | "disk_full" | "write_failed";
 
-/** The copies as Settings › Data and thumbnails shows them. */
+/** The copies as Settings › Backup and transfer shows them. */
 export const libraryCopies = (): Promise<LibraryCopies> => SettingsService.LibraryCopies();
 /** Stores how often the library is copied and how many copies are kept; Go refuses what the setting does not offer. */
 export const setLibraryCopies = (s: CopySettings): Promise<void> => SettingsService.SetLibraryCopies(s);

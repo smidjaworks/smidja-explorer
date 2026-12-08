@@ -30,7 +30,7 @@ function openerOf(kind: string): (() => void) | null {
   if (kind === "export" || kind === "import" || kind === "metadata") return exchange.show;
   if (kind === "download") return openModels;
   if (kind === "compare") return openCompare;
-  if (kind === "update") return () => openSettingsAt("about");
+  if (kind === "update") return () => openSettingsAt("updates");
   if (kind === "transfer") return () => void (transfers.listOpen.value = true);
   return null;
 }

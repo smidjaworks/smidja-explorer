@@ -14,6 +14,7 @@ import * as models from "../models";
 import * as storage from "../storage";
 import { Banner, Button, Heading, Progress, Status, TabState, Table, useTableSort } from "../ui";
 import { TabFailed } from "./ToolTab";
+import { DataFolderPart } from "./DataFolder";
 import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
 import {
   dataRows,
@@ -102,6 +103,7 @@ export function StorageSection(): JSX.Element {
         />
       ) : null}
       {refused ? <Banner tone="warn">{errorText(refused)}</Banner> : null}
+      <DataFolderPart />
       {info ? <StoragePage info={info} /> : failed ? null : <TabState title={t("storage.loading")} />}
     </section>
   );

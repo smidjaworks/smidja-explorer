@@ -1,4 +1,4 @@
-// The thumbnail settings in "Data and thumbnails", over a fake API: the size
+// The thumbnail settings in Settings › Thumbnails, over a fake API: the size
 // and the quality are stored as the settings offer them, and the refill
 // shows how far it is while it runs.
 
@@ -8,12 +8,12 @@ import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-/** The settings open on "Data and thumbnails", with the background work listened to. */
+/** The settings open on "Thumbnails", with the background work listened to. */
 async function opened() {
   const { api, fake } = await startedApp();
   const jobs = await import("../jobs");
   jobs.start();
-  const set = await openSettingsAt("Data and thumbnails");
+  const set = await openSettingsAt("Thumbnails");
   await screen.findByRole("group", { name: "Thumbnail size" });
   return { api, fake, set };
 }

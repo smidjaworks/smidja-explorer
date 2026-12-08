@@ -1,4 +1,4 @@
-// The thumbnail settings in "Data and thumbnails" (design board 7): the size
+// The thumbnail settings in Settings › Thumbnails (design board 7, 176): the size
 // and the quality, the switch for playing animations on the tiles (board
 // 150), how far the refill is after one changed (ADR 0026), and
 // the clean-up of the thumbnails of files the library no longer has (ADR

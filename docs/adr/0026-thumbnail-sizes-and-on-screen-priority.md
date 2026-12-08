@@ -24,7 +24,7 @@ With a size slider and high-density screens, one thumbnail size is blurry at lar
 
 ### Settings
 
-Settings › Data and thumbnails (board 7) offers sizes 256, 384 and 512 pixels (default 384) and qualities Smaller, Balanced and Sharper: WebP quality 70, 80 and 90 (default 80). Stored in `library.db` as one setting and checked in Go: a value not offered is refused with the reason `thumb_setting` before anything else of the call is stored; zero keeps the value in use. Both are in every thumbnail's version (`…-384q80`), so a change makes every stored thumbnail a miss; the screen does not wait, since the route makes what is shown.
+Settings › Thumbnails (board 7) offers sizes 256, 384 and 512 pixels (default 384) and qualities Smaller, Balanced and Sharper: WebP quality 70, 80 and 90 (default 80). Stored in `library.db` as one setting and checked in Go: a value not offered is refused with the reason `thumb_setting` before anything else of the call is stored; zero keeps the value in use. Both are in every thumbnail's version (`…-384q80`), so a change makes every stored thumbnail a miss; the screen does not wait, since the route makes what is shown.
 
 ### On-screen work is always done at once
 

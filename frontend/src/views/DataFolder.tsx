@@ -1,7 +1,8 @@
-// The section "Data and thumbnails" of the settings (design board 7): where
-// the data folder is and how much it holds, opening and moving it, the old
-// folder a move kept, and the thumbnail settings. The only markup written
-// here is layout.
+// The data folder (design board 7), at the top of Settings › Storage: where
+// it is and how much it holds, opening and moving it, the old folder a move
+// kept. And the section "Backup and transfer" (board 176): the export and
+// the import, the copies of the library and their restore, and Check the
+// library. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -10,19 +11,30 @@ import * as data from "../datafolder";
 import { formatSize, t } from "../i18n";
 import { Banner, Button, Dialog, Heading } from "../ui";
 import { ExchangeCards } from "./ExchangeSettings";
+import { LibraryCheckCard } from "./LibraryCheck";
 import { RefusedBanner } from "./RefusedBanner";
 import { LibraryCopies } from "./LibraryCopies";
-import { ThumbSettings } from "./ThumbSettings";
 
-/** The data folder: its path and size, the ways to open and move it, what a move left, and the thumbnails. */
+/** Backup and transfer: the export and the import, the copies of the library, and Check the library. */
 export function DataSection(): JSX.Element {
+  return (
+    <section class="settings__section">
+      <Heading level={1} title={t("settings.section.data")} />
+      <ExchangeCards />
+      <LibraryCopies />
+      <LibraryCheckCard />
+    </section>
+  );
+}
+
+/** The data folder: its path and size, the ways to open and move it, and what a move left. */
+export function DataFolderPart(): JSX.Element {
   useEffect(() => void data.load(), []);
   const info = data.info.value;
   const refused = data.refused.value;
   const target = data.target.value;
   return (
-    <section class="settings__section">
-      <Heading level={1} title={t("settings.section.data")} />
+    <div class="settings__part">
       <div class="settings__row">
         <span class="settings__data">
           <span>{t("settings.data.folder")}</span>
@@ -41,10 +53,7 @@ export function DataSection(): JSX.Element {
       <RefusedBanner title={t("settings.data.refused")} error={refused} onDismiss={data.dismiss} />
       {info ? <MoveNotes info={info} /> : null}
       {target ? <ConfirmMove target={target} /> : null}
-      <ExchangeCards />
-      <ThumbSettings />
-      <LibraryCopies />
-    </section>
+    </div>
   );
 }
 

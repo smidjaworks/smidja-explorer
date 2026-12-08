@@ -198,6 +198,7 @@ const tools = {
   descriptions: "help.group.descriptions",
   history: "help.group.history",
   fileLog: "help.group.fileLog",
+  settings: "help.group.settings",
 } as const satisfies Partial<Record<Scope, PlainKey>>;
 
 export type ToolScope = keyof typeof tools;
