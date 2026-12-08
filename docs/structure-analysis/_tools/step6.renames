@@ -1,5 +1,0 @@
-openwatch.go|^func newOpenWatch|newOpenWatch|NewOpenWatch
-scans.go|^const scanEvery|scanEvery|ScanEvery
-watches.go|^func \(s \*Scans\) changed|changed|Changed
-counts.go|^\themit +Emit|emit|Emit
-counts.go|^\thidden +func|hidden|Hidden

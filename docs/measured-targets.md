@@ -1,6 +1,6 @@
 # Measured targets
 
-The phase 0 targets ([plan](plan.md#done)) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict. On the synthetic library every target it measures is met.
+The phase 0 targets ([plan](plan.md#done)) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict. On the synthetic library every target it measures is met. The last section keeps what the model spikes of phases 4 and 5 found on the owner's card.
 
 ## How to run it
 
@@ -153,3 +153,43 @@ Closed (git has how): reads shared while they run and the tag list spared on eac
 Also open, a change of its own:
 
 - The name census reads all tagger evidence again every 5,000 files tagged (`censusEvery` in `internal/app/census.go`), and the name census in the same run reads the evidence of every producer that states a kind; tagging 150,000 files reads it about 30 times. It stays open: counting only the files tagged since needs what each file counted for before, so a file tagged again takes off its old keys, which is a table per file and key in `library.db` (a migration, both stores, a shared test), a change of its own; spacing the runs out as the library grows would make new names reach review later, against the 5,000 of ADR 0047 §3, which is the owner's call.
+
+## Models on the card
+
+What the spikes of phase 4 (2026-11-30) and phase 5 (2026-12-03) found on the owner's card, an NVIDIA GeForce RTX 3080 Ti (12,288 MiB, WDDM, Ampere, driver 621.01, CUDA driver API 13.5) on Windows 11 Pro. Phase 4's were functional checks, not timings; phase 5's timings the owner allowed for that spike only (ADR 0039). Every picture was generated: nothing of the owner's was read. What they settled is in [ADR 0047](adr/0047-phase-4-fast-models.md) (the pack, its loading, the session options, NVML), [ADR 0008](adr/0008-two-tier-image-description.md) and [ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md) (the description models, `llama-server`), and the files with their sizes and SHA-256 in the catalogue ([models.md](models.md)). The spikes' programs stayed in scratch folders, not in git; the phase 4 one, `%TEMP%\reflib-p4-spike`, holds the pack and the model files that `internal/models/real_test.go` reads through `REFLIB_TEST_MODELS`.
+
+### Phase 4: ONNX Runtime's memory and TF32
+
+The CUDA arena as ONNX Runtime's allocator reports it, one session alone (not what the driver reports beside other programs; the CUDA context is extra):
+
+| Session              | After load (`InUse`) | Batch 16, peak (`MaxInUse`) | Arena reserved at batch 16, default | With `arena_extend_strategy = kSameAsRequested` |
+|----------------------|----------------------|-----------------------------|-------------------------------------|-------------------------------------------------|
+| SigLIP 2 vision fp16 | 0.88 GB              | 1.67 GB                     | 2.15 GB                             | 1.65 GB                                         |
+| SigLIP 2 text fp16   | 1.42 GB              | 1.47 GB                     | 2.15 GB                             | 1.47 GB                                         |
+| SigLIP 2 vision fp32 | 1.75 GB              | 3.38 GB                     | 4.29 GB                             | not run                                         |
+| SigLIP 2 text fp32   | 2.84 GB              | 2.89 GB (batch 8)           | 4.30 GB                             | not run                                         |
+| PixAI                | 1.28 GB              | 3.74 GB                     | 6.44 GB                             | 4.03 GB                                         |
+| JoyTag               | 0.38 GB              | 1.53 GB                     | 2.15 GB                             | 2.18 GB                                         |
+
+TF32, on by default for float32 matrix products on Ampere, against fp32 on the CPU: JoyTag's largest score difference 0.078 (0.00008 with `use_tf32` 0), PixAI's 0.0032 (0.000005); SigLIP 2 fp16 is not affected. fp16 SigLIP 2 on CUDA against fp32 on the CPU: cosine 0.99998 or more for images, 0.99999 or more for text. Batch 16 against batch 1: cosine 0.999997 or more. The nodes ONNX Runtime places on the CPU on purpose (shape arithmetic): SigLIP 2 vision 3, text 137, PixAI 512, JoyTag 203.
+
+### Phase 5: the description models and the text embedder in `llama-server`
+
+`llama-server` b12774 (CUDA 13.5 build) with the GPU pack's cuBLAS 13.1, `--reasoning off --parallel 1 --cache-ram 0`, one request at a time, 32 generated pictures at a 768-pixel edge, temperature 0, seed 42. GPU memory is `nvidia-smi`'s total less what was in use before the server started; times are wall-clock from the client.
+
+|                                     | MiniCPM-V 4.6 Q8_0               | Qwen3.5-2B Q8_0                                        | Qwen3-Embedding-0.6B Q8_0                                         |
+|-------------------------------------|----------------------------------|--------------------------------------------------------|-------------------------------------------------------------------|
+| Load to healthy                     | 2.9 to 3.9 s                     | 3.0 to 6.8 s                                           | 1.1 to 1.2 s                                                      |
+| GPU memory, loaded                  | +2,222 MiB (context 4,096)       | +3,148 MiB (context 4,096); +3,131 MiB (context 2,048) | +1,119 MiB (context 2,048, 1 slot); +1,816 (8,192, 4 slots)       |
+| GPU memory, peak while working      | +2,270 to +2,368 MiB             | +3,219 to +3,297 MiB                                   | as loaded                                                         |
+| Seconds per picture, warm (median / mean / worst) | 0.70 / 0.73 / 1.06 | 0.62 / 0.62 / 0.83                                     | 16.5 ms per description (median), 28 ms worst                     |
+| Tokens written per picture (most)   | 167                              | 144                                                    |                                                                   |
+| Invalid JSON, refusals, cut         | 0, 0, 0; 2 of 32 with JSON inside the text | 0, 0, 0                                      | 0 errors; every vector 1,024 long                                 |
+
+- **Both at once** (Qwen3.5-2B and the embedder, context 2,048 and one slot each): +4,249 MiB loaded, +4,301 MiB at the peak; 0.69 s a picture and 16.4 ms a description, alternating.
+- **150,000 pictures** at 0.62 s: about 26 hours of GPU time with Qwen3.5-2B, about 30 with MiniCPM-V 4.6, the thumbnails not counted.
+- **The catalogue's `vram_mb`** is the measured peak rounded up: 3,400, 2,500 and 1,300. Beside the taggers the card leaves about 9,900 MiB after the desktop: Qwen3.5-2B, the embedder and SigLIP 2 fit (6,500), with JoyTag too (8,700), with PixAI not (10,500); so the description server runs while the taggers are idle (ADR 0008).
+- **Without the flags** `LlamaArgs` now passes, 16 of 32 MiniCPM answers and 29 of 32 Qwen answers were cut at 512 tokens (both models think first under `--reasoning auto`), the default 4 slots took more memory, and the default 8 GB prompt cache stalled two requests of about 100 by 11.8 and 18.6 s. A schema `pattern` broke the server's grammar (500 on every MiniCPM answer); `minLength`, `maxLength`, `minimum` and `maximum` work. A text past the embedder's context is refused (400), not cut.
+- **Deterministic**: the same picture gave the same bytes 5 times of 5, and Qwen's 10 descriptions were byte-identical after a restart with another context size and cuBLAS build.
+- **The descriptions compared** on the same pictures: Qwen3.5-2B named what a search would type, counted people and read text (code, Japanese, a receipt) more exactly, and its JSON was always clean; MiniCPM-V 4.6 stayed generic, contradicted its own `people` field, garbled the Japanese and leaked a brace into 2 answers of 32. Both called the photo-like synthetic scenes illustrations; real photographs were not tried.
+- **The query prefix** of the text embedder, on 20 searches over Qwen's 32 descriptions: the right picture first 17 of 20 either way, mean reciprocal rank 0.887 without and 0.888 with, the margin over the next wider in 14 queries with it against 6 without.

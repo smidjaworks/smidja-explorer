@@ -12,8 +12,8 @@ import (
 
 // A job wired before the core has its emitter still sends through it: the
 // core hands each job its Send, which reads the emitter at the time of
-// each call, never a copy of it (the order trap, structure-analysis
-// bugs.md §8).
+// each call, never a copy of it (the order trap: seven
+// setters once copied the emitter when a job was wired).
 func TestAJobWiredBeforeTheEventsStillSendsThem(t *testing.T) {
 	lib := memlib.New()
 	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())

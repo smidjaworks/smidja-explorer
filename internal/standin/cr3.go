@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 )
 
-// Canon's CR3 is an ISO base media file (phase4e-spike.md §5): in moov,
+// Canon's CR3 is an ISO base media file (ADR 0056): in moov,
 // Canon's uuid box holds CMT1 (IFD0, with the orientation), CMT2 (the EXIF
 // IFD), CMT4 (the GPS IFD) and THMB (160 pixels); a top-level uuid box holds PRVW (about 1600
 // pixels); the first track's one sample is the full-size JPEG.

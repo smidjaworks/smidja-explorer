@@ -4,7 +4,7 @@ Status: Accepted by recommendation (2026-12-04), from the review of 2026-12-04 (
 
 ## Context
 
-Four formats carry "my tags outside the app" ([review](../review-2026-12-04.md) C19): the export (`.jsonl`, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the JSON sidecar `picture.png.reflib.json` ([0061](0061-sequences-and-metadata-files.md) §5), the XMP sidecar (planned there) and `rl --json` with MCP's `get_file` (the public shape, [0062](0062-the-public-json-shape.md)). Each was made from its own reads: the export from `ExportFiles` with tags as IDs, the sidecar from per-file assignments with tags by name, the assistant from `Assignments` and the viewer's detail. They held different things (the sidecar the description and the sequence, the export neither, `get_file` no sequence), and a fact added to one did not reach the others.
+Four formats carry "my tags outside the app" (the review of 2026-12-04, C19): the export (`.jsonl`, [0046](0046-phase-3b-views-undo-export-and-update-path.md) §4), the JSON sidecar `picture.png.reflib.json` ([0061](0061-sequences-and-metadata-files.md) §5), the XMP sidecar (planned there) and `rl --json` with MCP's `get_file` (the public shape, [0062](0062-the-public-json-shape.md)). Each was made from its own reads: the export from `ExportFiles` with tags as IDs, the sidecar from per-file assignments with tags by name, the assistant from `Assignments` and the viewer's detail. They held different things (the sidecar the description and the sequence, the export neither, `get_file` no sequence), and a fact added to one did not reach the others.
 
 ## Decision
 

@@ -311,7 +311,10 @@ const menu = [
 ];
 const noop = () => {};
 const act = (label, variant) => ({ label, variant, onClick: noop });
-const cardActs = [act('Copy now'), act('Restore…')];
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const cardActs = [mk('Button', { key: 'c', size: 'sm' }, 'Copy now'), mk('Button', { key: 'r', size: 'sm' }, 'Restore…')];
 const facts = [{ label: 'Files', value: '148,212' }, { label: 'On disk', value: '2.4 TB', mono: true }, { label: 'Tagged', value: '91%', tone: 'ok' }];
 const props = [{ label: 'Path', value: 'D:\\Refs\\Characters\\aemeath_fullbody_03.jpg', mono: true, clamp: 1 }, { label: 'Size', value: '2.4 MB' }, { label: 'Dimensions', value: '1600 × 2133' }];
 const relations = [{ name: 'kurono', count: '212', detail: 'artist' }, { name: 'mizuki', count: '48', detail: 'artist' }];
