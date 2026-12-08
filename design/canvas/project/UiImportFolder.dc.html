@@ -80,7 +80,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 A subfolder name that needs an answer</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" kind="character" warning="{{yes}}" warning-label="A series tag has this name" menu="{{yes}}" menu-label="More for Genshin" menu-open="{{yes}}">Genshin</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{nameMenu}}" aria-label="Genshin"></x-import></div>
-<span style="color: var(--mute)">A name that is a tag of another kind is never taken as that tag, and never made an other name (ADR 0049): you choose. The import button stays greyed until every such name has an answer. Any name's menu has Not a tag, for folders like misc or 2024.</span>
+<span style="color: var(--mute)">A name that is a tag of another kind is never taken as that tag, and never made another name (ADR 0049): you choose. The import button stays greyed until every such name has an answer. Any name's menu has Not a tag, for folders like misc or 2024.</span>
 </div>
 
 <!-- 6 Already in the library: asked -->
@@ -254,7 +254,7 @@ const goCalls = [
  { label: "Plan", value: "New: FolderImportAPI.Plan(options) checks the places and starts the look: walks From through Files, reads each MD5, waits for the library folder's, and makes the plan: the counts, the subfolder names by level with what each becomes, and the files already there" },
   { label: "Start", value: "New: FolderImportAPI.Start(plan, importSame, answers, batchLabel): the transfer engine's copy of kind import (Request.To for each file, the folders made first), held by the pause and the governor, with its clash question and failures" },
  { label: "Skipped", value: "New: FolderImportAPI.TagSkipped and SaveSkipped (Q5)" },
-  { label: "Tags", value: "Added by hand as each file lands (ADR 0034); new names made by the identity rules of ADR 0049, never an other name" },
+  { label: "Tags", value: "Added by hand as each file lands (ADR 0034); new names made by the identity rules of ADR 0049, never another name" },
   { label: "Undo", value: "One step: the undo of a copy (ADR 0046 §3) with the tags it added" },
   { label: "File log", value: "Every copy and folder made under one action, by job.import (ADR 0050)" },
   { label: "Events", value: "One: folderimport.progress, with the phase (looking, waiting, ready, copying, done, stopped, failed), the plan and the result; the copy's own are the transfer's" },

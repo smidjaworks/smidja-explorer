@@ -84,4 +84,4 @@ Obojí je jeden krok zpět. Obličeje se kreslí jen na fotografie.
 
 - [Navržené štítky a kontrola](review.md)
 - [Pojmenování lidí na vašich fotografiích](faces-view.md)
-- [Zpět a znovu](undo.md)
+- [Vrátit zpět a znovu](undo.md)

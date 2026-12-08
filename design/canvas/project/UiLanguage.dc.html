@@ -212,7 +212,7 @@ const tilesCs = [
   { name: 'boats_sketch.png', tone: 'cool', state: 'default', medium: 'Umění', mstate: 'confirmed', mlabel: 'potvrzeno' },
   { name: 'Screenshot 2026-11-02.png', tone: 'warm', state: 'default', medium: 'Snímek obrazovky', mstate: 'suggested', mlabel: 'navrženo' },
 ];
-const toastCs = [{ label: 'Zpět' }, { label: 'Zobrazit' }];
+const toastCs = [{ label: 'Vrátit zpět' }, { label: 'Zobrazit' }];
 let k = 0;
 const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: () => {} });
 const barCs = [S('ok', 'Náhledy a vložená metadata', '1 204 z 3 310'), S('warn', 'Modely pozdrženy', 'program na celou obrazovku', 'pause'), S('ok', 'Pracovní proces', 'načteny 2 modely'), S('idle', 'Modelový server', 'zastaven, uvolňuje kartu'), S('danger', '37 selhalo', '', 'alert')];
@@ -282,7 +282,7 @@ const glRows = rows([
   ['data folder', 'datová složka'],
   ['the worker', 'pracovní proces'],
   ['the tray', 'oznamovací oblast'],
-  ['Undo', 'Zpět'],
+  ['Undo', 'Vrátit zpět'], ['Back', 'Zpět'],
 ]);
 const rules = [
   { n: '1', text: 'Every word the app writes is in the catalogue in both languages; a missing Czech key fails the type check, as ADR 0030 set up.' },

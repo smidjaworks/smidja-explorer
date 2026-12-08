@@ -22,7 +22,7 @@ body{margin:0}
 
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. The window strip: Tools at the right, before the window's buttons, open</span>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--bg); display: flex; align-items: flex-start; gap: 4px; padding: 8px 0 0 8px; min-height: 420px; position: relative">
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--bg); display: flex; align-items: flex-start; gap: 4px; padding: 8px 0 0 8px; min-height: 700px; position: relative">
 <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pics"></x-import>
 <span style="flex: 1"></span>
@@ -58,7 +58,7 @@ body{margin:0}
 <div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decisions, by recommendation" style="display: block"></x-import>
@@ -74,7 +74,7 @@ const tabs = [{ value: 'pics', label: 'Pictures' }, { value: 'refs', label: 'Ref
 const tools = [
   { label: 'Review', hint: 'Ctrl Shift R' },
   { label: 'Descriptions', hint: 'Ctrl Shift D' },
-  { label: 'Tags', hint: 'Ctrl Shift T' },
+  { label: 'Tag manager', hint: 'Ctrl Shift T' },
   { label: 'Duplicates', hint: 'Ctrl Shift U' },
   { label: 'Look-alikes' },
   { label: 'Faces' },
@@ -84,13 +84,17 @@ const tools = [
   { label: 'Queue', hint: 'Ctrl J' },
   { label: 'History', hint: 'Ctrl H' },
   { label: 'File log' },
+  { label: 'Missing files' },
   '-',
+  { label: 'Models' },
   { label: 'Settings', hint: 'Ctrl ,' },
+  '-',
+  { label: 'Keyboard shortcuts', hint: '?' },
 ];
 const toolsCs = [
   { label: 'Kontrola', hint: 'Ctrl Shift R' },
   { label: 'Popisy', hint: 'Ctrl Shift D' },
-  { label: 'Štítky', hint: 'Ctrl Shift T' },
+  { label: 'Správce štítků', hint: 'Ctrl Shift T' },
   { label: 'Duplikáty', hint: 'Ctrl Shift U' },
   { label: 'Podobné obrázky' },
   { label: 'Obličeje' },
@@ -100,8 +104,12 @@ const toolsCs = [
   { label: 'Fronta', hint: 'Ctrl J' },
   { label: 'Historie', hint: 'Ctrl H' },
   { label: 'Protokol souborů' },
+  { label: 'Chybějící soubory' },
   '-',
+  { label: 'Modely' },
   { label: 'Nastavení', hint: 'Ctrl ,' },
+  '-',
+  { label: 'Klávesové zkratky', hint: '?' },
 ];
 const keys = [
   { label: 'Settings', value: 'Ctrl ,' },
@@ -114,7 +122,7 @@ const keys = [
 ];
 const ways = [
   { label: 'Review', value: 'To review in the sidebar; a tag\'s menu' },
-  { label: 'Tags', value: 'A tag\'s menu; Tags in this view\'s heading; Settings › Tags' },
+  { label: 'Tag manager', value: 'A tag\'s menu; Tags in this view\'s heading; Settings › Tags' },
   { label: 'Duplicates, Sequences', value: 'To sort out in the sidebar' },
   { label: 'Descriptions', value: 'In the pictures in the sidebar' },
   { label: 'Faces', value: 'People in the sidebar\'s In the pictures, its badge the faces to name; a person tag\'s panel; a face\'s menu in the viewer' },
@@ -128,6 +136,7 @@ const rules = [
   { n: '3', text: 'The tool whose tab is in front is the active row, where the focus starts.' },
   { n: '4', text: 'MenuButton (quiet, sm, menu aligned at the end) and Menu with key hints, as they are: no new component.' },
   { n: '5', text: 'The keys are on every tab and in the keyboard help\'s View group; a text field keeps none of them.' },
+  { n: '6', text: 'As built 2026-12-08 (UX review N3, N5): after the file log, Missing files (shown over the last folder tab, board 18); after a line, Models (Settings › Models) before Settings; after another, Keyboard shortcuts, the key help of board 13, with its key ? (F1 opens it too). None has a tab of its own. The tag manager\'s tab is called Tag manager.' },
 ];
 const decisions = [
   { n: 'D1', text: 'A menu, or a command palette with a find?', rec: 'a menu: eleven tools fit one, and a palette would be a new component for one use.' },
@@ -137,7 +146,7 @@ const decisions = [
   { n: 'D5', text: 'A key for Tools itself?', rec: 'none for now: Tab reaches it, and Alt is kept for the pins.' },
   { n: 'D6', text: 'Images for a tag in the list?', rec: 'no: it opens from a tag.' },
 ];
-return { tabs, tools, toolsCs, keys, ways, rules, decisions };
+return { yes: true, tabs, tools, toolsCs, keys, ways, rules, decisions };
 }
 }
 </script>

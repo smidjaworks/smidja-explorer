@@ -24,7 +24,7 @@ body{margin:0}
 <!-- The tag manager of board 38, three tags picked -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="raiden" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
@@ -57,14 +57,14 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" label="Keep the name" value="raiden" hint="The three names become other names of “raiden”." style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Keep the name" value="shogun" error="“shogun” is a character tag already, on 4 files." style="display: block"></x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Pick “shogun” too</x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Another name…" opens a field: the tag kept takes the name and keeps its own as an other name, as board 49's "Rename to … and keep" does, in the same step. A name another tag of the kind has is offered to be picked too, never merged into silently. Built 2026-12-02: the error shows as one types and the button waits; "Pick it too" picks that tag and keeps its name; Go refuses the same with tag_name_taken.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Another name…" opens a field: the tag kept takes the name and keeps its own as another name, as board 49's "Rename to … and keep" does, in the same step. A name another tag of the kind has is offered to be picked too, never merged into silently. Built 2026-12-02: the error shows as one types and the button waits; "Pick it too" picks that tag and keeps its name; Go refuses the same with tag_name_taken.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags of two kinds</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="2 of 1,204 tags selected" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">These are of two kinds, Character and Artist. Tags are merged only within one kind: change the kind of one first, or pick only one kind.</x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" disabled="{{yes}}">Merge 2 tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Clear</x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As the merge of two refuses two kinds (ADR 0049 §3). "Change the kind and merge" stays a pair's answer under Alike names. Built 2026-12-02: the kinds are listed as the language lists names ("Character, Artist").</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As the merge of two refuses two kinds (ADR 0049 §3). The merge across kinds stays a pair's answer under Alike names, named for the tag that stays ("Merge into “aemeath” (Character)", board 38). Built 2026-12-02: the kinds are listed as the language lists names ("Character, Artist").</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The menu of a picked row</span>
@@ -108,7 +108,7 @@ const kinds = [
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const num = (key, label, width) => col(key, label, { width, align: 'end', mono: true, sortable: true, first: 'descending' });
 const tagCols = [
-  col('name', 'Tag', { width: 'minmax(0, 1fr)', sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }),
+  col('name', 'Tag', { width: 'minmax(16ch, 2fr)', sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }),
   col('aliases', 'Other names', { width: 'minmax(0, 1fr)' }), num('files', 'Files', '64px'), num('suggested', 'Suggested', '12ch'),
 ];
 const tagSort = { key: 'files', dir: 'descending' };

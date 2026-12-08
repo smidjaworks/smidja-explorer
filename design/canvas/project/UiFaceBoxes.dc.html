@@ -22,7 +22,7 @@ body{margin:0}
 
 <!-- 1. The viewer -->
 <div style="flex: 1 1 1800px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The viewer: a part Faces in the panel, the boxes on the picture" style="display: block">A photo the face models looked at gets a part Faces in the panel (board 88's pattern), after Tags. The boxes show while the pointer is on the part or a row of it, or always with Show on the picture on. A drawing has no such part, and no picture has it while no tag is recognised by face. A photo not looked at yet says it waits; with a face model missing the part says so, with Open Settings › Models; a photo with no face says none was found.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The viewer: a part Faces in the panel, the boxes on the picture" style="display: block">A photo the face models looked at gets a part Faces in the panel (board 88's pattern), after Tags. The boxes show while the pointer is on the part or a row of it, or always with Show on the picture on. A drawing has no such part, and no picture has it while no tag is recognised by face. A photo not looked at yet says it waits; with a face model missing the part says so, with Open Models; a photo with no face says none was found.</x-import>
 <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr); gap: 8px; align-items: start">
 
 <div style="position: relative; aspect-ratio: 3 / 2; border-radius: 8px; background: linear-gradient(160deg, #8d8376, #5e6a63); overflow: hidden" role="img" aria-label="A photo of four people, a box round each face">
@@ -57,7 +57,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Switch" checked="{{yes}}" label="Recognise by face"></x-import>
 <span style="color: var(--mute)">Using 9 faces from your 11 pictures of Mira Hoshi.</span>
 <span style="color: var(--mute)">In 1 picture with several faces it is not clear which is Mira Hoshi; it is left out.</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Faces used" count="9" action="Show all faces" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Faces used" count="9" action="Open in Faces" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{used}}" as="u" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="56" tone="{{u.tone}}" waiting="{{u.waiting}}" aria-label="{{u.label}}"></x-import></sc-for></div>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show 1 unclear picture</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">A face's menu: Open the picture, Not Mira Hoshi. The dashed one is the picture that waits for your answer; opening it shows the viewer with the boxes on. Fifty faces at first, then Show all. Pictures with no face that counts, and those with several faces that wait for more examples, have a button each that opens them.</span>
@@ -87,7 +87,7 @@ const boxes = [
 const faces = [
   { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
   { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
-  { name: 'No one you named', picture: { tone: '#7d6b5a' }, action: 'This is…' },
+  { name: 'Not named yet', picture: { tone: '#7d6b5a' }, action: 'This is…' },
   { name: 'Sora Aoki', detail: 'By the picture\'s tag', picture: { tone: '#85665c' }, action: 'Confirm' },
 ];
 const keys = [
@@ -104,7 +104,7 @@ const menus = [
 const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d'];
 const used = tones.map((tone, i) => ({ tone, waiting: false, label: 'A face used, ' + (i + 1) + ' of 9' })).concat([{ tone: '', waiting: true, label: 'A picture with several faces, not clear which' }]);
 const decide = [
-  { n: 'Q1', text: 'A separate view, or in the viewer?', rec: 'in the viewer, as a part of its panel: the faces belong to one picture, and the viewer is where one picture is looked at; and all faces of the library in the Faces tab (board 151): Show all faces under Faces used, All faces in a face\'s menu.' },
+  { n: 'Q1', text: 'A separate view, or in the viewer?', rec: 'in the viewer, as a part of its panel: the faces belong to one picture, and the viewer is where one picture is looked at; and all faces of the library in the Faces tab (board 151): Open in Faces under Faces used, All faces in a face\'s menu.' },
   { n: 'Q2', text: 'Boxes always on, or on request?', rec: 'on request: while the pointer is on the part, or with the switch on (P; F is Fit), remembered. Reference pictures are looked at for themselves; marks on them by default would be in the way.' },
   { n: 'Q3', text: 'Can a face be named from the box?', rec: 'yes: it is the direct answer to which face is the person, and the best example the tag can get. It ties the tag to that face on that picture.' },
   { n: 'Q4', text: 'Find pictures with this face, without a tag?', rec: 'yes, as Find similar from one picture (board 71): a ranking in a tab, nothing stored, no name asked.' },

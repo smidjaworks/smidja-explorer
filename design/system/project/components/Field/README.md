@@ -9,25 +9,26 @@ A place to type or pick a value.
 
 ## Props
 
-| Prop          | Type                      | Notes                                                                                                                               |
-|---------------|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `label`       | `string`                  | Shown above in `mute`. Without one, pass `aria-label`.                                                                              |
-| `aria-label`  | `string`                  | Names the field when it has no label; default the placeholder.                                                                      |
-| `value`       | `string`                  | With `onChange` it is controlled; without, it is the starting text.                                                                 |
-| `placeholder` | `string`                  | An example, never the label.                                                                                                        |
-| `error`       | `string`                  | The reason, shown under the field in `danger`.                                                                                      |
-| `hint`        | `string`                  | Shown under the field in `mute`; hidden while there is an error.                                                                    |
-| `below`       | `'line' \| 'float'`       | Where the error or the hint goes: a line under the field (default), or `float`, lying over what is below so a bar keeps its height. |
-| `search`      | `boolean`                 | Search look: magnifier icon and `radius-md`.                                                                                        |
-| `rounded`     | `boolean`                 | `radius-md` without the magnifier, for the address bar.                                                                             |
-| `keyHint`     | `string`                  | Key hint at the right edge, such as `Ctrl K`.                                                                                       |
-| `size`        | `'md' \| 'lg'`            | 32 or 40px tall. `lg` is for the one main search of a screen.                                                                       |
-| `multiline`   | `boolean`                 | A note field, several lines tall.                                                                                                   |
-| `ground`      | `'panel'`                 | Use on a `raised` surface, so the well stays visible.                                                                               |
-| `icon`        | `IconName`                | Icon at the left edge.                                                                                                              |
-| `spellcheck`  | `boolean`                 | Off for paths and other text that is not prose.                                                                                     |
-| `secret`      | `boolean`                 | A key or another secret: its characters hidden as typed.                                                                            |
-| `children`    | `ReactNode`               | Chips shown inside the well before the text, for active filters.                                                                    |
-| `onChange`    | `(value: string) => void` |                                                                                                                                     |
+| Prop          | Type                      | Notes                                                                                                                                           |
+|---------------|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `label`       | `string`                  | Shown above in `mute`. Without one, pass `aria-label`.                                                                                          |
+| `aria-label`  | `string`                  | Names the field when it has no label; default the placeholder.                                                                                  |
+| `value`       | `string`                  | With `onChange` it is controlled; without, it is the starting text.                                                                             |
+| `placeholder` | `string`                  | An example, never the label.                                                                                                                    |
+| `error`       | `string`                  | The reason, shown under the field in `danger`.                                                                                                  |
+| `hint`        | `string`                  | Shown under the field in `mute`; hidden while there is an error.                                                                                |
+| `below`       | `'line' \| 'float'`       | Where the error or the hint goes: a line under the field (default), or `float`, lying over what is below so a bar keeps its height.             |
+| `search`      | `boolean`                 | Search look: magnifier icon and `radius-md`.                                                                                                    |
+| `rounded`     | `boolean`                 | `radius-md` without the magnifier, for the address bar.                                                                                         |
+| `keyHint`     | `string`                  | Key hint at the right edge, such as `Ctrl K`.                                                                                                   |
+| `size`        | `'md' \| 'lg'`            | 32 or 40px tall. `lg` is for the one main search of a screen.                                                                                   |
+| `multiline`   | `boolean`                 | A note field, several lines tall.                                                                                                               |
+| `ground`      | `'panel'`                 | Use on a `raised` surface, so the well stays visible.                                                                                           |
+| `icon`        | `IconName`                | Icon at the left edge.                                                                                                                          |
+| `spellcheck`  | `boolean`                 | Off for paths and other text that is not prose.                                                                                                 |
+| `secret`      | `boolean`                 | A key or another secret: its characters hidden as typed.                                                                                        |
+| `children`    | `ReactNode`               | Chips shown inside the well before the text, for active filters.                                                                                |
+| `readOnly`    | `boolean`                 | Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own. |
+| `onChange`    | `(value: string) => void` |                                                                                                                                                 |
 
 Mount it as `AtelierPaper.Field`.

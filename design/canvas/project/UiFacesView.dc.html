@@ -68,7 +68,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Where it opens</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner, 2026-12-07 (board 153, C): the sidebar's way in is People in a section of its own, In the pictures, with the faces to name as its attention badge; Faces to name is no longer a row of To sort out; built on feat/in-the-pictures" style="display: flex">Built</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{tools}}" aria-label="Tools" style="display: block; width: 100%"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="In the pictures" toggle-label="Hide in the pictures" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" current="{{r.current}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
-<span style="color: var(--mute)">Faces in the Tools menu (board 130), after Look-alikes; never two of it. People in the sidebar's In the pictures (board 153), after To sort out: its attention badge says how many groups of faces wait for a name, none at zero; the row shows once faces are in use (a person tag with Recognise by face on, or a face found) and is current while this tab is shown. Also: Show all faces under Faces used in a person tag's panel (board 147, section 3) opens it on that person, and All faces in the menu of the viewer's part Faces opens it on the set the face is in.</span>
+<span style="color: var(--mute)">Faces in the Tools menu (board 130), after Look-alikes; never two of it. People in the sidebar's In the pictures (board 153), after To sort out: its attention badge says how many groups of faces wait for a name, none at zero; the row shows once faces are in use (a person tag with Recognise by face on, or a face found) and is current while this tab is shown. Also: Open in Faces under Faces used in a person tag's panel (board 147, section 3) opens it on that person, and All faces in the menu of the viewer's part Faces opens it on the set the face is in.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -120,7 +120,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. A face model is missing</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="The face models are not here" action="Open Settings › Models" style="display: block; margin: auto 0">Finding and reading faces needs two models, 40 MB together. Get them in the section Faces.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="The face models are not here" action="Open Models" style="display: block; margin: auto 0">Finding and reading faces needs two models, 40 MB together. Get them in the section Faces.</x-import>
 <span style="color: var(--mute)">As the tag's panel says it (board 146). With the models there and the first photos not looked at yet: the loading state of 9.</span>
 </div>
 
@@ -262,7 +262,7 @@ const goSide = [
 ];
 const changes = [
   { n: '146', text: 'Section 1, what it never does: "No one is recognised that you did not name" stays; "faces are never grouped into unknown people" goes: the faces no one is named for are shown in groups in the Faces tab, and the app still names no one. D8 reads: grouped, named only by you.' },
-  { n: '147', text: 'Q1 reads: in the viewer, and all faces in the Faces tab (board 151). Section 3, Faces used: a Show all faces button that opens the tab on the person. The menu of the viewer\'s part Faces gains All faces.' },
+  { n: '147', text: 'Q1 reads: in the viewer, and all faces in the Faces tab (board 151). Section 3, Faces used: an Open in Faces button that opens the tab on the person. The menu of the viewer\'s part Faces gains All faces.' },
   { n: '130', text: 'The Tools menu gains Faces after Look-alikes; "Other ways" gains: Faces: People in the sidebar\'s In the pictures, a person tag\'s panel.' },
   { n: '125', text: 'To sort out gained the row Faces to name; since 2026-12-07 (board 153, C) it is People in the section In the pictures, the faces to name its badge (section 1 here).' },
   { n: 'DS', text: 'FaceCutout gains selected and focused, and a fifth size in use, 96 px. No new component.' },

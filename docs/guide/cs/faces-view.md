@@ -70,4 +70,4 @@ Enter: Otevřít fotografii
 
 - [Rozpoznání osoby podle obličeje](recognising-by-face.md)
 - [Výběr více položek](selecting.md)
-- [Zpět a znovu](undo.md)
+- [Vrátit zpět a znovu](undo.md)

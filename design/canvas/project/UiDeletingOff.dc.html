@@ -27,6 +27,11 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Open Settings">Moving files to the recycle bin is switched off in Settings › Files.</x-import></div>
 <span style="color: var(--mute)">The toast of every other action, in the one ToastHost; not a failure, so no danger bar. Open Settings opens Settings at Files, where the switch is. Nothing is asked and nothing moves.</span>
 </div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Del with folders among the selected (as built 2026-12-08)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Only files go to the recycle bin; the folders selected stay where they are.</x-import></div>
+<span style="color: var(--mute)">Del moves the files selected and says that the folders stayed; a folder alone is never sent from the grid.</span>
+</div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The menu of the files picked</span>
@@ -37,7 +42,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The viewer's bar</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import><x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}" title="Switched off in Settings">Delete</x-import></div>
-<span style="color: var(--mute)">Delete is drawn greyed with the reason as its tooltip, as Duplicates' To the bin; the bar no longer changes its width with the switch.</span>
+<span style="color: var(--mute)">Delete is drawn greyed with the reason as its tooltip, as Duplicates' To the recycle bin; the bar no longer changes its width with the switch.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -80,10 +85,10 @@ const rules = [
 const decisions = [
   { n: 'D1', text: 'What Del says while off: a toast, a dialog, or nothing?', rec: 'a toast with Open Settings; a dialog would stop the owner for a key pressed by habit.' },
   { n: 'D2', text: 'The menu entry: hidden or greyed?', rec: 'greyed, the reason in place of its key, so the switch is found from the menu too.' },
-  { n: 'D3', text: 'The viewer\'s Delete: hidden or greyed?', rec: 'greyed with the reason as its tooltip, as Duplicates\' To the bin.' },
+  { n: 'D3', text: 'The viewer\'s Delete: hidden or greyed?', rec: 'greyed with the reason as its tooltip, as Duplicates\' To the recycle bin.' },
   { n: 'D4', text: 'Duplicates: toast as well as its banner?', rec: 'no: its banner already says it, at the top of the page.' },
 ];
-return { menu, rules, decisions };
+return { yes: true, menu, rules, decisions };
 }
 }
 </script>

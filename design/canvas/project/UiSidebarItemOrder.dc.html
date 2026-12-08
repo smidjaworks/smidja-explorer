@@ -43,7 +43,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Not known" icon="cloud" count="96,410" muted="{{yes}}" style="display: block"></x-import>
 </x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="23" open="{{yes}}" style="display: block">
-<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Your tags" items="{{chosen}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="My tags" items="{{chosen}}" style="display: block"></x-import>
 <div style="height: 8px"></div>
 <x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The most used here" items="{{rest}}" style="display: block"></x-import>
 </x-import>
@@ -91,8 +91,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="This PC" summary="Your order" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags in this view" open="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
-<span style="color: var(--mute); padding: 0 10px">Your tags first, in your order; then the most used here.</span>
-<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="Your tags" items="{{chosenSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
+<span style="color: var(--mute); padding: 0 10px">My tags first, in your order; then the most used here.</span>
+<div style="align-self: stretch"><x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="My tags" items="{{chosenSettings}}" on-move="{{noop}}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" aria-label="Order of the most used" options="{{tagsChoice}}" value="count" style="display: flex"></x-import>
 </div>
 </x-import>

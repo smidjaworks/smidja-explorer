@@ -32,13 +32,13 @@ a{color:inherit}
 </div>
 <x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Users\me\Pictures" style="flex: 1 1 160px; min-width: 120px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Filter by name" placeholder="Search this folder by name" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search this folder" placeholder="Search this folder by name" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" value="This folder" aria-label="Which files"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
 <div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name ↑,Size" value="Name ↑" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
 </div>

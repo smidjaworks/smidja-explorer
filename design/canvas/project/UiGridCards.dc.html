@@ -50,7 +50,7 @@ body{margin:0}
 <!-- A Cards -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; outline: 2px solid var(--accent); outline-offset: -2px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A. Cards: a view of its own" count="Recommended" style="display: block">The comparison's card for every file, chosen in View beside Grid, List and Details; kept per folder as the view is.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Cards" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Cards" aria-label="View"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Tile size" min="0" max="5" step="1" value="1" value-text="168 pixels"></x-import></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
 <div style="display: flex; border-radius: 8px; outline: {{c.ring}}; outline-offset: 0">
@@ -126,7 +126,7 @@ const btns = (list) => (R ? R.createElement(R.Fragment, null, list) : null);
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 const dupes = [
   { name: 'aemeath_fullbody_03.jpg', tone: pal[0], tone2: 'ok', status: 'Marked to keep', props: [{ label: 'Pixels', value: '3,000 × 4,000', mono: true }, { label: 'Size', value: '2.4 MB', mono: true }, { label: 'Folder', value: 'Characters\\Aemeath', mono: true }], actions: btns([btn('Keep', { variant: 'quiet' })]) },
-  { name: 'aemeath_fullbody_03 (1).jpg', tone: pal[0], tone2: 'idle', status: 'Not answered', props: [{ label: 'Pixels', value: '1,500 × 2,000', mono: true }, { label: 'Size', value: '880 KB', mono: true }, { label: 'Folder', value: 'Downloads\\sorted', mono: true }], actions: btns([btn('Keep', { variant: 'quiet' }), btn('To the bin', { variant: 'plain', icon: 'trash' })]) },
+  { name: 'aemeath_fullbody_03 (1).jpg', tone: pal[0], tone2: 'idle', status: 'Not answered', props: [{ label: 'Pixels', value: '1,500 × 2,000', mono: true }, { label: 'Size', value: '880 KB', mono: true }, { label: 'Folder', value: 'Downloads\\sorted', mono: true }], actions: btns([btn('Don\'t remove', { variant: 'quiet' }), btn('To the recycle bin', { variant: 'plain', icon: 'trash' })]) },
 ];
 const tnames = ['dusk_knight.jpg', 'golden_armour_03.png', '128450007_p0.png', 'IMG_2231.jpg', 'plates_ref.webp', 'armor_side.jpg', 'gilded_02.png', 'paladin_cover.jpg'];
 const today = tnames.map((n, i) => ({ name: n, tone: pal[(i * 3) % 8], state: i === 1 ? 'selected' : 'default', medium: i % 4 === 2 ? 'Photo' : 'Art' }));
