@@ -310,6 +310,17 @@ describe("VirtualGrid with the keyboard", () => {
     expect(asked("End")).toBe(BIG - 1);
   });
 
+  it("names the cell under the cursor by aria-activedescendant while it is drawn, and none once it is not", () => {
+    const view = render(<VirtualGrid {...props(BIG)} cursor={7} onMove={vi.fn<OnMove>()} />);
+    const list = screen.getByRole("list");
+    const id = list.getAttribute("aria-activedescendant") ?? "";
+    expect(id).not.toBe("");
+    expect(document.getElementById(id)?.className).toContain("is-cursor");
+    view.rerender(<VirtualGrid {...props(BIG)} cursor={BIG - 1} onMove={vi.fn<OnMove>()} />);
+    const far = screen.getByRole("list").getAttribute("aria-activedescendant");
+    expect(far === null || document.getElementById(far)?.className.includes("is-cursor") === true).toBe(true);
+  });
+
   it("moves up and down by the columns of fixed cells that fit", () => {
     const onMove = vi.fn<OnMove>();
     // Cells of 300px: three to a row of 1000px, not the five that sharing the width would give 200px ones.

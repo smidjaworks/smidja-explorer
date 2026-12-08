@@ -223,7 +223,7 @@ describe("every exact group at once (board 173)", () => {
     await open();
     expect(screen.queryByRole("button", { name: /Keep the suggested copy/ })).toBeNull();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same file" }),
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", { name: "The same file" }),
     );
     const button = await screen.findByRole("button", { name: "Keep the suggested copy in the 1 exact group…" });
     fireEvent.click(button);
@@ -237,7 +237,7 @@ describe("every exact group at once (board 173)", () => {
     await started([exact()], false);
     await open();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same file" }),
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", { name: "The same file" }),
     );
     const button = await screen.findByRole("button", { name: "Keep the suggested copy in the 1 exact group…" });
     expect(button.getAttribute("aria-disabled")).toBe("true");
