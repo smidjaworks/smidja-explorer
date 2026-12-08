@@ -6,7 +6,7 @@ lead: Zobrazte složku jako mřížku, karty, seznam nebo podrobnosti, seřaďte
 version: 0.1.0
 minutes: 4
 screens: [boards 22, 26, 30, 58, 66, 115]
-translatedFrom: 7190438b49fe101295ff3db35a95f31f7914df10bec93e4e15bf72fe72e640b0
+translatedFrom: eb0b3324fdf0da846abce26da18af96d13def57ec950bc225a3b580c314c6b98
 ---
 
 # Zobrazení, řazení a velikost dlaždic
@@ -46,7 +46,7 @@ Dokud složku neseřadíte jinak, řadí se podle nastavení **Výchozí řazen�
 
 ## Seskupte podle data
 
-Když je prvním klíčem **Přidáno** nebo **Změněno**, ukáže se vedle řazení přepínač **Podle data**. Po zapnutí se soubory rozdělí pod nadpisy jako Dnes, Minulý týden, jednotlivé měsíce tohoto roku a dřívější roky. Klávesy <kbd>Ctrl</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Ctrl</kbd>+<kbd>Šipka dolů</kbd> skočí na první soubor předchozí nebo další skupiny.
+Když je prvním klíčem **Přidáno** nebo **Změněno**, jde v **Možnosti zobrazení** na panelu nástrojů zapnout **Seskupit podle data**. Po zapnutí se soubory rozdělí pod nadpisy jako Dnes, Minulý týden, jednotlivé měsíce tohoto roku a dřívější roky. Klávesy <kbd>Ctrl</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Ctrl</kbd>+<kbd>Šipka dolů</kbd> skočí na první soubor předchozí nebo další skupiny.
 
 ## Jedna velikost dlaždic pro všechny mřížky
 
@@ -54,7 +54,7 @@ V zobrazení **Mřížka** a **Karty** posuňte jezdec **Dlaždice** na jednu z 
 
 ## Zobrazte jen některé soubory
 
-- **Druh souboru**: **Vše**, **Média** (obrázky a videa), **Obrázky**, **Video** nebo **Ostatní**.
+- **Filtr** na panelu nástrojů, druh souboru: **Vše**, **Média** (obrázky a videa), **Obrázky**, **Video** nebo **Ostatní**.
 - **Médium** v postranním panelu, když je otevřená složka knihovny: **Fotografie**, **Umění**, **Vytvořeno AI** nebo **Snímek obrazovky**. Kliknutím zobrazíte jen tyto soubory; <kbd>Ctrl</kbd> a kliknutí přidá druhé médium.
 
 > **Note**

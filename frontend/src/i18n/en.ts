@@ -13,7 +13,6 @@ export const en = defineMessages({
   "toolbar.address.placeholder": "Type a folder path and press Enter",
   "toolbar.filter.label": "Filter by name",
   "toolbar.filter.placeholder": "Search this folder by name",
-  "toolbar.kind.label": "Kind of file",
   "filter.kind.all": "All",
   "filter.kind.media": "Media",
   "filter.kind.image": "Images",
@@ -32,6 +31,11 @@ export const en = defineMessages({
   "toolbar.scope.label": "Which files",
   "toolbar.scope.folder": "This folder",
   "toolbar.scope.below": "With subfolders",
+  // The toolbar's menus (board 168): the kind of file, the switches of the view, New folder and Import
+  "toolbar.kindFilter": "Filter: {kind}",
+  "toolbar.kindFilter.label": "Filter",
+  "toolbar.viewOptions": "View options",
+  "toolbar.more": "More actions",
   "toolbar.settings": "Settings",
 
   // Search (board 37, ADR 0045): the field, its chips and list, the scope strip, the order, where a file matched
@@ -502,6 +506,7 @@ export const en = defineMessages({
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
+  "folder.notInLibrary.hide": "Hide for this folder",
   // The first start, in place of the banner while there is no library folder (board 177)
   "firstStart.title": "Start with a library folder",
   "firstStart.body":
@@ -1486,7 +1491,7 @@ export const en = defineMessages({
     one: "{count} suggestion moves with its file",
     other: "{count} suggestions move with their files",
   },
-  "tagman.mergePicked": { one: 'Merge {count} tag into "{name}"', other: 'Merge {count} tags into "{name}"' },
+  "tagman.mergePicked": { one: "Merge {count} tag into “{name}”", other: "Merge {count} tags into “{name}”" },
   "tagman.mergePicked.plain": { one: "Merge {count} tag", other: "Merge {count} tags" },
   "tagman.mergePicked.note": {
     one: "One step: Undo brings all {count} back.",
@@ -1642,7 +1647,28 @@ export const en = defineMessages({
   "key.name.z": "Z",
   "key.name.t": "T",
   "key.name.alt": "Alt",
-  "key.name.delete": "Del",
+  "key.name.delete": "Delete",
+  "key.name.f1": "F1",
+  "key.name.f2": "F2",
+  "key.name.f3": "F3",
+  "key.name.f5": "F5",
+  "key.name.f6": "F6",
+  "key.name.f11": "F11",
+  "key.name.home": "Home",
+  "key.name.end": "End",
+  "key.name.backspace": "Backspace",
+  "key.name.tab": "Tab",
+  "key.name.0": "0",
+  "key.name.1": "1",
+  "key.name.2": "2",
+  "key.name.3": "3",
+  "key.name.4": "4",
+  "key.name.5": "5",
+  "key.name.6": "6",
+  "key.name.7": "7",
+  "key.name.8": "8",
+  "key.name.9": "9",
+  "key.name.comma": ",",
   "key.list": "{keys}, {key}",
   "command.bigger": "Bigger tiles",
   "command.smaller": "Smaller tiles",
@@ -2627,6 +2653,13 @@ export const en = defineMessages({
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
     "A folder is also excluded when it holds a file named {file}. Removing that file includes the folder again.",
+  // The folders whose Not in the library banner is closed (board 168)
+  "settings.notInLibrary.title": "Hidden notes",
+  "settings.notInLibrary.hint":
+    "These folders do not say that they are not in the library. Show again brings the note back.",
+  "settings.notInLibrary.table": "Folders whose note is hidden",
+  "settings.notInLibrary.col.folder": "Folder",
+  "settings.notInLibrary.show": "Show again",
   "settings.background.hint":
     "Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.",
   "settings.background.fullScreen": "Pause while a full-screen program is in front",
@@ -2787,7 +2820,7 @@ export const en = defineMessages({
   },
   "copyUp.nothing.empty": "Its subfolders hold no files, or only excluded and hidden ones.",
   "folderImport.menu": "Import a folder here, with tags…",
-  "folderImport.button": "Import…",
+  "folderImport.button": "Import a folder…",
   "folderImport.button.title": "Import a folder here, with tags",
   "folderImport.title": "Import a folder, with tags",
   "folderImport.look": "Look through the folder",
@@ -6438,7 +6471,8 @@ export const en = defineMessages({
   "updates.download.noRoom": "There is not enough room on {drive} for the download: {size} are needed.",
   "updates.download.checkFailed": "The download of {version} did not pass its check, so it was not installed.",
   "updates.download.lost": "The download stopped: the connection was lost.",
-  "updates.agree": "An update is installed only when you agree to it. Each check is listed in Privacy › Sent.",
+  "updates.agree":
+    "An update is installed only when you agree to it. Each check is listed in Privacy › Requests to the internet.",
   "updates.every": "Look for updates",
   "updates.every.hint": "Only GitHub is asked, for the releases of this app. Nothing about your library is sent.",
   "updates.every.ask": "When I ask",

@@ -478,6 +478,7 @@ func (l *Library) SaveFoundSequences(_ context.Context, drop []c.SequenceID, add
 			}
 			maps.DeleteFunc(l.seqSteps, func(_ c.FileID, st memSeqStep) bool { return st.Seq == id && (suggested || st.Offered) })
 		}
+		l.dropShort(slices.Collect(maps.Keys(l.sequences))...) // a sequence left with one step frees its file first
 		for _, s := range add {
 			l.saveFound(s)
 		}

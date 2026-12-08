@@ -38,6 +38,7 @@ import (
 	"reflib/internal/sequences"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/update"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
 
@@ -398,7 +399,7 @@ func (sh *shell) useModels(core *app.Core, manager *modelmanager.Manager, gov *a
 	core.UseFaceGroups()                                                              // after the classifier, whose match by face names the faces
 	core.UseSequences(sequencing.NewSequences(core.Sequencing, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)
-	core.WebClient = fetch.ExternalClient(core.Plat) // a picture a browser drags in as its address (board 136)
+	core.WebClient = update.Named(fetch.ExternalClient(core.Plat)) // a picture a browser drags in as its address (board 136), named as every request is
 	sh.useLines(core, manager)
 }
 

@@ -6,7 +6,7 @@ lead: Části okna, od karet nahoře po stavový řádek dole, a kde najdete ka�
 version: 0.1.0
 minutes: 4
 screens: [boards 1, 110, 138]
-translatedFrom: c99b471e320c8acef543f2e6632290fdfbf7c2a007875981952e61b6fcb5af28
+translatedFrom: 1221ca5923adb784a7b822d5098b7a37bb9493b12c664c28b6cfad8c0a4f5f8c
 ---
 
 # Orientace v aplikaci
@@ -22,8 +22,8 @@ Vpravo na liště otevře **Nástroje** každý nástroj podle názvu, i s jeho 
 Pod lištou je panel nástrojů, který pracuje s otevřenou složkou:
 
 - **Zpět**, **Vpřed** a **O složku výš**, pak cesta ke složce. Kliknutím na cestu můžete napsat jinou.
-- Pole hledání, **Hledat v názvech, štítcích a textu**.
-- **Řadit podle**, **Zobrazení** a **Dlaždice**: jak se soubory zobrazují.
+- Pole hledání, **Hledat v názvech, štítcích a textu**, na jeho konci **Tato složka** nebo **S podsložkami** a hledání podle obrázku, barvy a velikosti.
+- **Řadit podle**, **Filtr**, **Zobrazení**, **Možnosti zobrazení** a **Dlaždice**: jak se soubory zobrazují. **Další akce** nabízí **Nová složka** a **Importovat složku…**.
 - Na konci **Nastavení**.
 
 ## Oddíly postranního panelu

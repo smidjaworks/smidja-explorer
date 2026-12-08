@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { layoutEachTest } from "../test/layout";
+import { chooseIn } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -29,7 +30,7 @@ async function drawn(before?: Parameters<typeof startedApp>[0]) {
 describe("with subfolders outside the library", () => {
   it("is offered, walks the folder, counts up and stops with what it found listed", async () => {
     const { api, fake, s } = await drawn();
-    fireEvent.click(await screen.findByRole("radio", { name: "With subfolders" }));
+    await chooseIn("Which files", "With subfolders");
     await vi.waitFor(() => expect(api.walk).toHaveBeenCalledWith(4));
     expect(await screen.findByText("Looking through the folders below…")).toBeTruthy();
 
@@ -57,7 +58,7 @@ describe("with subfolders outside the library", () => {
       expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ recursive: true })),
     );
     expect(api.walk).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("radio", { name: "This folder" }));
+    await chooseIn("Which files", "This folder");
     await vi.waitFor(() => expect(api.stopWalk).toHaveBeenCalledWith(4));
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
   });

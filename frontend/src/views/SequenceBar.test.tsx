@@ -2,10 +2,11 @@
 // from two files picked (folders among them or not), after Add to a collection, and the switch of the
 // suggested ones beside View while it is Grid or Cards.
 
-import { render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { layoutEachTest } from "../test/layout";
+import { menuLine, openMenu } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -29,12 +30,17 @@ describe("Make a sequence in the browse grid's bar", () => {
 });
 
 describe("Show suggested sequences", () => {
-  it("sits in the toolbar in Grid and Cards, not in List or Details", async () => {
+  it("is on in View options in Grid and Cards, muted in List and Details", async () => {
     await startedApp();
     const viewmode = await import("../viewmode");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
-    const has = (): boolean => screen.queryByRole("switch", { name: "Show suggested sequences" }) !== null;
+    const has = async (): Promise<boolean> => {
+      const menu = await openMenu("View options");
+      const usable = !menuLine(menu, "Show suggested sequences").hasAttribute("disabled");
+      fireEvent.keyDown(menu, { key: "Escape" });
+      return usable;
+    };
     for (const [view, shown] of [
       ["grid", true],
       ["cards", true],
@@ -42,7 +48,7 @@ describe("Show suggested sequences", () => {
       ["details", false],
     ] as const) {
       viewmode.setView(view);
-      await vi.waitFor(() => expect(has()).toBe(shown));
+      await vi.waitFor(async () => expect(await has()).toBe(shown));
     }
   });
 });

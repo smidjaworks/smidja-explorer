@@ -6,7 +6,7 @@ lead: Zkopírujte složku s obrázky do složky knihovny, se štítky, které zv
 version: 0.1.0
 minutes: 4
 screens: [boards 63, 90, 116]
-translatedFrom: 6003e78b260d9aebc69b15fcb3b7ba3b59757f8ff8238927cca0766631933491
+translatedFrom: a9f8b91125979758de7cc679cec4b6ebfcaf6827f488ca8d09339e5825643d93
 ---
 
 # Import složky se štítky
@@ -16,7 +16,7 @@ Složka ze starého disku nebo z jiného programu bývá už roztříděná: `Ch
 ## Spusťte import
 
 1. Otevřete složku knihovny, kam mají obrázky přijít.
-2. Stiskněte na panelu nástrojů **Importovat…**, nebo <kbd>Ctrl</kbd>+<kbd>I</kbd>. Totéž nabízí i nabídka složky po kliknutí pravým tlačítkem: **Importovat sem složku se štítky…**.
+2. Vyberte v **Další akce** na panelu nástrojů **Importovat složku…**, nebo <kbd>Ctrl</kbd>+<kbd>I</kbd>. Totéž nabízí i nabídka složky po kliknutí pravým tlačítkem: **Importovat sem složku se štítky…**.
 3. V poli **Odkud** vyberte složku, kterou chcete importovat. **Kam** je složka, ze které jste začali; můžete zvolit jinou.
 4. Do pole **Štítky pro každý soubor** přidejte štítky, které mají mít všechny soubory. Druh před dvojtečkou určuje druh štítku, například `artist:mori_k`.
 5. Stiskněte **Projít složku**.

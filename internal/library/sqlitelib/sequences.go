@@ -366,15 +366,25 @@ func (l *Library) SaveFoundSequences(ctx context.Context, drop []c.SequenceID, a
 		if err := dropFound(ctx, tx, drop); err != nil {
 			return err
 		}
+		// A sequence a row folded away left with one step is read as none:
+		// it goes first, so its last file is free for what is found.
+		if err := dropAllShort(ctx, tx); err != nil {
+			return err
+		}
 		for _, s := range add {
 			if err := l.saveFound(ctx, tx, s); err != nil {
 				return err
 			}
 		}
-		_, err := tx.NewDelete().Model((*sequenceRow)(nil)).
-			Where("(SELECT count(*) FROM sequence_steps AS s WHERE s.sequence_id = sq.id) < 2").Exec(ctx)
-		return err
+		return dropAllShort(ctx, tx)
 	})
+}
+
+// dropAllShort deletes every sequence with fewer than two steps.
+func dropAllShort(ctx context.Context, tx bun.Tx) error {
+	_, err := tx.NewDelete().Model((*sequenceRow)(nil)).
+		Where("(SELECT count(*) FROM sequence_steps AS s WHERE s.sequence_id = sq.id) < 2").Exec(ctx)
+	return err
 }
 
 // dropFound drops the suggested sequences of drop, and takes off the

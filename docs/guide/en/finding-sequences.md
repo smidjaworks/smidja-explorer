@@ -52,7 +52,7 @@ Up Down: The step before or after, in this sequence
 Left Right: The picture before or after, in the folder
 ```
 
-In the browse grid each step shows its place in a corner, such as **2 / 5**. To see suggested steps there too, turn on **Show suggested sequences** beside the tile size.
+In the browse grid each step shows its place in a corner, such as **2 / 5**. To see suggested steps there too, turn on **Show suggested sequences** in **View options** on the toolbar.
 
 > **Tip**
 > To change the order, open the viewer's panel at **Sequence** and drag the steps, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Up</kbd> and <kbd>Down</kbd>. Each step's menu sets its role.

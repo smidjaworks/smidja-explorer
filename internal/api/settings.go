@@ -88,6 +88,10 @@ type Settings struct {
 	// know. SidebarHidden are the sections not drawn; none by default.
 	SidebarOrder  []string `json:"sidebarOrder"`
 	SidebarHidden []string `json:"sidebarHidden"`
+	// NotInLibraryHidden are the folders outside the library whose Not in
+	// the library banner the owner closed (board 168), by path; none until
+	// the owner closes one. Settings › Folders lists them with Show again.
+	NotInLibraryHidden []string `json:"notInLibraryHidden"`
 	// Lists are the sort and the filters each list remembers (board 50), by
 	// the UI's own name for the list; the find text is not kept. None until
 	// the owner sorts or filters one.
@@ -347,6 +351,9 @@ type SettingsAPI interface {
 	// SaveSidebarHidden stores the sidebar's sections not drawn, which come
 	// back in Settings.SidebarHidden.
 	SaveSidebarHidden(hidden []string) error
+	// SaveNotInLibraryHidden stores the folders whose Not in the library
+	// banner is closed, which come back in Settings.NotInLibraryHidden.
+	SaveNotInLibraryHidden(paths []string) error
 	// SaveList stores how one list is shown, which comes back in
 	// Settings.Lists under its name.
 	SaveList(name string, view ListView) error

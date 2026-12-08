@@ -2,7 +2,7 @@
 // folder that cannot be reached, a folder outside the library, a thumbnail
 // that failed for good, and the count of a long first listing.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { layoutEachTest } from "../test/layout";
@@ -69,6 +69,23 @@ describe("a folder that is not in the library", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to library" }));
     await vi.waitFor(() => expect(api.addLibraryDir).toHaveBeenCalledWith(ART));
     await vi.waitFor(() => expect(screen.queryByText(/This folder is not in the library\./)).toBeNull());
+  });
+
+  it("closes for that folder alone, is remembered, and is shown again from Settings › Folders (board 168)", async () => {
+    const { api, fake, s } = await drawn();
+    fake.offered.add(5);
+    await s.openDir(5);
+    fireEvent.click(await screen.findByRole("button", { name: "Hide for this folder" }));
+    await vi.waitFor(() => expect(screen.queryByText(/This folder is not in the library\./)).toBeNull());
+    expect(api.saveNotInLibraryHidden).toHaveBeenLastCalledWith([ART]);
+    const { HiddenNotes } = await import("./HiddenNotes");
+    const { unmount } = render(<HiddenNotes />);
+    const table = await screen.findByRole("table", { name: "Folders whose note is hidden" });
+    expect(within(table).getByText(ART)).toBeTruthy();
+    fireEvent.click(within(table).getByRole("button", { name: "Show again" }));
+    expect(await screen.findByText(/This folder is not in the library\./)).toBeTruthy();
+    expect(api.saveNotInLibraryHidden).toHaveBeenLastCalledWith([]);
+    unmount();
   });
 
   it("is not offered where the Go side says it may not be added", async () => {

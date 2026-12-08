@@ -230,6 +230,7 @@ const KEY_CODES: Readonly<Record<string, string>> = {
   ArrowRight: "right",
   Escape: "esc",
   " ": "space",
+  ",": "comma",
 };
 
 /** The parts of a binding such as ctrl+shift+c: what is held, then the key (which may be + itself). */

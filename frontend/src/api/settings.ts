@@ -22,6 +22,9 @@ export const saveSidebarOrder = (order: readonly string[]): Promise<void> =>
 /** Stores the sidebar's sections not drawn (board 103); they come back in the settings' `sidebarHidden`. */
 export const saveSidebarHidden = (hidden: readonly string[]): Promise<void> =>
   SettingsService.SaveSidebarHidden([...hidden]);
+/** Stores the folders whose Not in the library banner is closed (board 168); they come back in the settings' `notInLibraryHidden`. */
+export const saveNotInLibraryHidden = (paths: readonly string[]): Promise<void> =>
+  SettingsService.SaveNotInLibraryHidden([...paths]);
 /** Where one kind's tags show (ADR 0054): in the sidebar or not, on the tiles none, confirmed or suggested too, in the viewer confirmed or suggested too. */
 export type { TagShow };
 /** Stores the tags chosen to come first in "Tags in this view", in order; they come back in the settings' `sidebarTags`. */

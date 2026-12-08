@@ -24,6 +24,7 @@ const (
 	keyFolded       = "folded"
 	keySidebarOrder = "sidebarOrder"
 	keySidebarHide  = "sidebarHidden"
+	keyNotInLibrary = "notInLibraryHidden"
 	keyLists        = "lists"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
@@ -152,6 +153,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 		func() (err error) { s.Folded, err = storedNames(ctx, k.Lib, keyFolded); return err },
 		func() (err error) { s.SidebarOrder, err = storedNames(ctx, k.Lib, keySidebarOrder); return err },
 		func() (err error) { s.SidebarHidden, err = storedNames(ctx, k.Lib, keySidebarHide); return err },
+		func() (err error) { s.NotInLibraryHidden, err = storedNames(ctx, k.Lib, keyNotInLibrary); return err },
 		func() (err error) {
 			if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListView{}); s.Lists == nil {
 				s.Lists = map[string]api.ListView{}
@@ -423,6 +425,13 @@ func (s *SettingsService) SaveSidebarOrder(order []string) error {
 // as SaveSidebarOrder stores their order.
 func (s *SettingsService) SaveSidebarHidden(hidden []string) error {
 	return s.core.Put(context.Background(), keySidebarHide, namesOf(hidden))
+}
+
+// SaveNotInLibraryHidden stores the folders outside the library whose
+// Not in the library banner the owner closed (board 168), by path, as
+// SaveSidebarHidden stores the sections not drawn.
+func (s *SettingsService) SaveNotInLibraryHidden(paths []string) error {
+	return s.core.Put(context.Background(), keyNotInLibrary, namesOf(paths))
 }
 
 // SaveList stores how one list is shown, with a call of its own like the

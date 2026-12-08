@@ -6,7 +6,7 @@ lead: Aplikace najde obrázky, které jsou kroky jedné kresby, třeba skica, li
 version: 0.1.0
 minutes: 4
 screens: [boards 117, 124, 125]
-translatedFrom: b3fbc4020521c3cb1ba78b0cc00fe8dc0e752b85440afd3342dcb89fa4d3572a
+translatedFrom: 09fcb87e4efca0bd4ad96ab2e8c682208f0896a600945589bb50d2e83a888c7f
 ---
 
 # Hledání sekvencí
@@ -53,7 +53,7 @@ Když je sekvence potvrzená, ukážou se její kroky jako pruh nad pruhem slož
 Šipka vlevo / Šipka vpravo: Předchozí nebo další obrázek ve složce
 ```
 
-V mřížce má každý krok v rohu své místo, například **2 / 5**. Chcete-li tam vidět i navržené kroky, zapněte vedle velikosti dlaždic **Zobrazit navržené sekvence**.
+V mřížce má každý krok v rohu své místo, například **2 / 5**. Chcete-li tam vidět i navržené kroky, zapněte v **Možnosti zobrazení** na panelu nástrojů **Zobrazit navržené sekvence**.
 
 > **Tip**
 > Pořadí změníte v panelu prohlížeče v části **Sekvence**: kroky přetáhněte, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd>. Nabídka každého kroku nastaví jeho roli.

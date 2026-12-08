@@ -15,7 +15,7 @@ A folder from an old drive or another program is often sorted already: `Characte
 ## Start an import
 
 1. Open the library folder the pictures should go into.
-2. Press **Import…** in the toolbar, or <kbd>Ctrl</kbd>+<kbd>I</kbd>. Right-clicking a folder offers **Import a folder here, with tags…** too.
+2. Choose **Import a folder…** in **More actions** on the toolbar, or <kbd>Ctrl</kbd>+<kbd>I</kbd>. Right-clicking a folder offers **Import a folder here, with tags…** too.
 3. Under **From**, choose the folder to import. **Into** is the folder you started from; you can choose another.
 4. Under **Tags for every file**, add any tags all the files should have. A kind before a colon sets the kind, such as `artist:mori_k`.
 5. Press **Look through the folder**.

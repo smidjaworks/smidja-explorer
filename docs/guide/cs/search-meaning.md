@@ -6,7 +6,7 @@ lead: Napište větu, třeba rytíř v dešti, a aplikace najde obrázky, které
 version: 0.1.0
 minutes: 3
 screens: [boards 73, 86, 96]
-translatedFrom: 599f26a7d1b555583e6ce98f0128e9f4564d861dcd791f966da247eef0ddf55b
+translatedFrom: ef4c43f5a28659a99118e43024778795c7f22e27c3de2baf62f88bd2418ad476
 ---
 
 # Hledání podle významu
@@ -19,7 +19,7 @@ Hledání podle slov najde, co říká název souboru, jeho štítky nebo text. 
 2. Napište, co hledáte, například `a knight in the rain`.
 3. V seznamu pod polem zvolte **Hledat podle toho, co obrázky zobrazují: „a knight in the rain“**.
 
-Věta se změní na čip **Vypadá jako: a knight in the rain** a nahoře budou obrázky, které jí odpovídají nejlépe, seřazené podle **Nejlepší shoda**. Pruh pod panelem nástrojů říká, s kolika obrázky se věta porovnala, a **Tato složka**, **S podsložkami** a **Celá knihovna** vybírají kde, stejně jako u slov. Totéž udělá zápis `like:"a knight in the rain"`.
+Věta se změní na čip **Vypadá jako: a knight in the rain** a nahoře budou obrázky, které jí odpovídají nejlépe, seřazené podle **Nejlepší shoda**. Pruh pod panelem nástrojů říká, s kolika obrázky se věta porovnala, a **Tato složka**, **S podsložkami** a **Celá knihovna** na konci pole hledání vybírají kde, stejně jako u slov. Totéž udělá zápis `like:"a knight in the rain"`.
 
 Slova a štítky ve stejném hledání výsledky zúží a věta seřadí, co zbude: `tag:armor like:"in the rain"` najde obrázky zbroje, nejdeštivější nahoře.
 
