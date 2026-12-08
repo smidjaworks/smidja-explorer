@@ -254,6 +254,14 @@ describe("a collection's export and the history from elsewhere (boards 40, 43 an
     const copied = actionsOf({ kind: "copiedTo", count: 3, dest: "Refs", dir: 7 });
     expect(copied.map((a) => a.label)).toEqual(["Undo", "Show"]);
   });
+
+  it("gives the toast's Undo its key, Ctrl Z, in the button and its tooltip; Show has none (board 184)", async () => {
+    const { actionsOf } = await import("./Notice");
+    const [undo, show] = actionsOf({ kind: "movedTo", count: 3, dest: "Refs", dir: 7 });
+    expect(undo?.keys).toEqual(["Ctrl", "Z"]);
+    expect(undo?.title).toBe("Undo (Ctrl Z)");
+    expect(show?.keys).toBeUndefined();
+  });
 });
 
 describe("the heart in the viewer (board 41)", () => {

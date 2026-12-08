@@ -53,6 +53,24 @@ describe("Toast", () => {
     expect(container.querySelector(".ap-icon")).toBeNull();
   });
 
+  it("draws an action's keys after its label, with its tooltip, keeping the label its name", () => {
+    const { container } = render(
+      <Toast
+        actions={[
+          { label: "Undo", onClick: () => undefined, keys: ["Ctrl", "Z"], title: "Undo (Ctrl Z)" },
+          { label: "Show", onClick: () => undefined },
+        ]}
+      >
+        Moved 3 files
+      </Toast>,
+    );
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(undo.title).toBe("Undo (Ctrl Z)");
+    expect([...undo.querySelectorAll(".ap-toast__key")].map((k) => k.textContent)).toEqual(["Ctrl", "Z"]);
+    expect(screen.getByRole("button", { name: "Show" }).querySelector(".ap-toast__key")).toBeNull();
+    expect(container.querySelectorAll(".ap-toast__key")).toHaveLength(2);
+  });
+
   it("draws no close button without onClose", () => {
     render(<Toast closeLabel="Close">Moved 3 files</Toast>);
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();

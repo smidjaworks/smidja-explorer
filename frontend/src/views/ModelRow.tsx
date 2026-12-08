@@ -10,12 +10,13 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { LicenceDTO, Model } from "../api";
-import { t } from "../i18n";
+import { formatTime, t } from "../i18n";
 import { openPage, run, webPage } from "../modelactions";
 import { actionOf, installed, lookOf, percentOf, primaryOf, removable, stateOf, TAGGER, type Look } from "../modelrows";
+import * as rest from "../modelrest";
 import * as models from "../models";
 import { openCompare } from "../tabs";
-import { Button, DownloadRow, Heading, LicenceBlock } from "../ui";
+import { Button, DownloadRow, Heading, LicenceBlock, type DownloadState } from "../ui";
 import { ModelFiles } from "./ModelFiles";
 import {
   aboutText,
@@ -38,17 +39,29 @@ export interface ModelRowProps {
   ground?: "raised" | "panel";
 }
 
+/** The looks of a model at work in a role, which waits while model work rests. */
+const AT_WORK: readonly Look[] = ["active", "becomingActive"];
+
+/** The row's state and its words: Waiting, until when, for a model of the image engine while model work rests (board 184); else its look's. */
+function rowState(look: Look, model: Model): { state: DownloadState; status: string } {
+  const until = rest.restUntil();
+  if (until > 0 && model.kind === "model" && !model.served && AT_WORK.includes(look))
+    return { state: "waiting", status: t("models.status.resting", { time: formatTime(until) }) };
+  return { state: stateOf(look), status: statusText(look, model) };
+}
+
 /** A model's row with its state, progress and button. */
 export function ModelRow({ model, role, ground = "raised" }: ModelRowProps): JSX.Element {
   const look = lookOf(model, role);
   const action = actionOf(look, model);
+  const { state, status } = rowState(look, model);
   return (
     <DownloadRow
       name={model.name}
       mark={model.default && model.kind === "model" ? t("models.recommended") : ""}
       detail={sizeText(model)}
-      state={stateOf(look)}
-      status={statusText(look, model)}
+      state={state}
+      status={status}
       value={percentOf(model)}
       progress={progressText(look, model, models.samples.value.get(model.id) ?? []) ?? ""}
       pauseLabel={t("models.action.pause")}

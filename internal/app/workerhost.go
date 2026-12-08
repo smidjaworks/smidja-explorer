@@ -282,6 +282,8 @@ func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 		Rev: rev, State: st.State, Restarts: before + st.Restarts,
 		Stop: st.Stop, Lowered: lowered,
 		Runtime: st.Runtime, Models: append([]string{}, st.Models...),
-		Disabled: append([]string{}, st.Disabled...),
+		Disabled:     append([]string{}, st.Disabled...),
+		RuntimeUntil: unixMs(st.RuntimeUntil),
+		RuntimeNext:  st.RuntimeNext.Milliseconds(),
 	}
 }

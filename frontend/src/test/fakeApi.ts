@@ -236,6 +236,8 @@ export interface Controls {
   governor: (reason: string) => void;
   /** Sends a worker.state event with this state ("failed", "starting", "ready"). */
   workerState: (state: string) => void;
+  /** Sends worker.state ready with model work at rest until untilMs, the next rest nextMs long (board 184). */
+  modelsRest: (untilMs: number, nextMs: number) => void;
   /** Sets the files the queue lists as not processed. */
   fail: (rows: JobFailure[]) => void;
   /** Sends a transfer.progress event to whoever listens. */
@@ -553,6 +555,8 @@ const worker: WorkerState = {
   runtime: "",
   models: [],
   disabled: [],
+  runtimeUntil: 0,
+  runtimeNext: 0,
 };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -1512,6 +1516,24 @@ function fakeEvents() {
       runtime: "",
       models: [],
       disabled: [],
+      runtimeUntil: 0,
+      runtimeNext: 0,
+    });
+  };
+  /** Sends worker.state ready with model work at rest until untilMs (board 184). */
+  const modelsRest = (untilMs: number, nextMs: number): void => {
+    workerRev++;
+    workers.send({
+      rev: workerRev,
+      state: "ready",
+      restarts: 3,
+      stop: "exited",
+      lowered: true,
+      runtime: "failed",
+      models: [],
+      disabled: [],
+      runtimeUntil: untilMs,
+      runtimeNext: nextMs,
     });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
@@ -1697,6 +1719,8 @@ function fakeEvents() {
       runtime: "cuda",
       models,
       disabled: [],
+      runtimeUntil: 0,
+      runtimeNext: 0,
     });
   };
   return {
@@ -1710,6 +1734,7 @@ function fakeEvents() {
     patchBackground,
     loaded,
     workerState,
+    modelsRest,
     fail,
     reset,
     thumbsReady,
@@ -2103,6 +2128,7 @@ export async function fakeApi() {
     activity: events.sendActivity,
     governor: events.governor,
     workerState: events.workerState,
+    modelsRest: events.modelsRest,
     fail: events.fail,
     scan: library.scan,
     lost: library.lost,

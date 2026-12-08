@@ -54,6 +54,11 @@ type State struct {
 	Runtime  string
 	Models   []string
 	Disabled []string
+	// RuntimeUntil is when the runtime's rest ends, while Runtime is
+	// RuntimeFailed; zero otherwise. RuntimeNext is how long the rest after
+	// the next giving up would be (board 184).
+	RuntimeUntil time.Time
+	RuntimeNext  time.Duration
 }
 
 // The codes of State.Stop: why the last worker went away.
@@ -510,5 +515,6 @@ func (s *Supervisor) reportModels() {
 func (s *Supervisor) snapshot() State {
 	st := s.state
 	st.Runtime, st.Models, st.Disabled = s.models.report()
+	st.RuntimeUntil, st.RuntimeNext = s.models.resting()
 	return st
 }

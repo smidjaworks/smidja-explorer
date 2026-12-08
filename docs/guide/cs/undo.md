@@ -5,8 +5,8 @@ chapter: Bezpečí vašich dat
 lead: Téměř každou změnu v aplikaci můžete vrátit zpět, po jednom kroku nebo mnoho najednou, i po restartu aplikace. Karta Historie ukazuje všechny kroky.
 version: 0.1.0
 minutes: 4
-screens: [board 42]
-translatedFrom: a5cb61a70d456c60fdcd3a25e8e4e7b33369479a149d116f39e1371eebd20fca
+screens: [boards 42, 184]
+translatedFrom: c63fdb37312cf05a257ae043af698207825caa49c5682fcf23754ce2221bb637
 ---
 
 # Vrátit zpět a znovu
@@ -17,7 +17,7 @@ translatedFrom: a5cb61a70d456c60fdcd3a25e8e4e7b33369479a149d116f39e1371eebd20fca
 
 Hned po změně se dole objeví oznámení, které říká, co se stalo.
 
-1. Stiskněte v oznámení **Vrátit zpět**, nebo kdekoli v aplikaci <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+1. Stiskněte v oznámení **Vrátit zpět**, nebo kdekoli v aplikaci <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Tlačítko **Vrátit zpět** v oznámení tu klávesu ukazuje.
 
 Oznámení pak řekne, co se vrátilo, například **Vráceno zpět: Přidán štítek „knight“ k 12 souborům**. Můžete také kliknout pravým tlačítkem na soubor nebo na prázdné místo ve složce: nabídka začíná stejným krokem, například **Vrátit zpět: Přidán štítek „knight“ k 12 souborům**.
 

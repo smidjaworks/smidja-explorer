@@ -44,6 +44,13 @@ export function ViewerReview({ id }: ViewerReviewProps): JSX.Element | null {
   );
 }
 
+/** Whether the part draws its keys for the file: an open group's item not answered yet, with answers; the panel's own keys then stay out, so each key shows once. */
+export function keysShown(id: number): boolean {
+  const group = vr.group.value ?? review.current();
+  if (!group || !review.current()) return false;
+  return vr.saidOn(id) === undefined && vr.answersOf(group) !== "none";
+}
+
 /** The item on the file, the answers for it, its tick, and the keys or the line that says the part is read only. */
 function OpenPart({ id, group, name }: ReviewPartProps): JSX.Element {
   const read = review.fileReview.value;

@@ -320,6 +320,7 @@ describe("the look-only viewer over the review (board 57)", () => {
       "Confirm portrait on this picture (A)",
     );
     expect(within(part).getByText("Back to Review")).toBeTruthy();
+    expect(screen.getAllByText("Back to Review")).toHaveLength(1); // each key once: the panel's own keys stay out
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.keyDown(window, { key: "a" });
     await vi.waitFor(() => expect(api.confirmTag).toHaveBeenCalledWith([1001], 30));

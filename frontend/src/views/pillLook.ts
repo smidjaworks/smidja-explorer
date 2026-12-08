@@ -3,7 +3,7 @@
 // the first that holds; the Queue tab says the rest.
 
 import { formatTime, t } from "../i18n";
-import { heldText, pastText, stoppedText } from "../holds";
+import { heldText, modelsHeldText, pastText, stoppedText } from "../holds";
 import * as jobs from "../jobs";
 import * as resume from "../resumenow";
 import type { IconName, Tone } from "../ui";
@@ -101,7 +101,7 @@ function modelLook(pill: ModelState): PillLook {
       return {
         tone: "warn",
         icon: "pause",
-        text: heldText(pill.hold, pill.program),
+        text: modelsHeldText(pill.hold, pill.program),
         action: act(t("work.runNow"), resume.runNow),
       };
     case "kindsPaused":
