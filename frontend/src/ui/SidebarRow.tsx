@@ -37,9 +37,17 @@ export interface SidebarRowProps {
   press?: SidebarRowPress;
 }
 
-/** What a list adds to a row's press: its own classes, a description, its keys and the middle button. */
+/** The row as an item of a tree (role treeitem): its level from 1, whether it is unfolded (undefined for one with nothing inside), and whether the tree's one tab stop is on it. */
+export interface SidebarRowTreeItem {
+  readonly level: number;
+  readonly expanded: boolean | undefined;
+  readonly tabStop: boolean;
+}
+
+/** What a list adds to a row's press: its own classes, a description, its keys, the middle button, and its place in a tree. */
 export interface SidebarRowPress {
   readonly class: string;
+  readonly tree?: SidebarRowTreeItem | undefined;
   readonly describedBy?: string | undefined;
   readonly onKeyDown?: (event: KeyboardEvent) => void;
   readonly onMouseDown?: ((event: MouseEvent) => void) | undefined;
@@ -64,17 +72,38 @@ function rowClass(
 }
 
 /** What pressHandlers gives the row's button. */
-interface PressHandlers {
+interface PressHandlers extends TreeItemAttributes {
   "aria-describedby"?: string | undefined;
   onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   onMouseDown?: ((event: MouseEvent) => void) | undefined;
   onAuxClick?: ((event: MouseEvent) => void) | undefined;
 }
 
+/** What a tree's row says of itself: a treeitem, its level, unfolded or not, selected while current, and one tab stop for the tree. */
+interface TreeItemAttributes {
+  role?: "treeitem";
+  "aria-level"?: number;
+  "aria-expanded"?: boolean | undefined;
+  "aria-selected"?: boolean;
+  tabIndex?: number;
+}
+
+function treeItem(tree: SidebarRowTreeItem | undefined, current: boolean): TreeItemAttributes {
+  if (!tree) return {};
+  return {
+    role: "treeitem",
+    "aria-level": tree.level,
+    "aria-expanded": tree.expanded,
+    "aria-selected": current,
+    tabIndex: tree.tabStop ? 0 : -1,
+  };
+}
+
 /** The description and handlers a holding list adds to the row's press. */
-function pressHandlers(press: SidebarRowPress | undefined): PressHandlers {
+function pressHandlers(press: SidebarRowPress | undefined, current: boolean): PressHandlers {
   if (!press) return {};
   return {
+    ...treeItem(press.tree, current),
     "aria-describedby": press.describedBy,
     onKeyDown: press.onKeyDown,
     onMouseDown: press.onMouseDown,
@@ -110,7 +139,7 @@ export function SidebarRow({
       title={title}
       onClick={onClick}
       onContextMenu={onContextMenu}
-      {...pressHandlers(press)}
+      {...pressHandlers(press, current)}
     >
       {lead ?? (icon ? <Icon name={icon} /> : null)}
       <span class="ap-row__label">{label}</span>

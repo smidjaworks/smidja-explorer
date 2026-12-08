@@ -34,6 +34,22 @@ describe("SidebarRow", () => {
     expect(on.className).toContain("is-current");
   });
 
+  it("is an item of a tree with press.tree: its level, unfolded, selected while current, one tab stop", () => {
+    const tree = { level: 2, expanded: false, tabStop: true };
+    const first = render(<SidebarRow label="Art" current press={{ class: "", tree }} />);
+    const row = screen.getByRole("treeitem", { name: "Art" });
+    expect(row.getAttribute("aria-level")).toBe("2");
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(row.tabIndex).toBe(0);
+    first.unmount();
+    render(<SidebarRow label="Empty" press={{ class: "", tree: { level: 1, expanded: undefined, tabStop: false } }} />);
+    const leaf = screen.getByRole("treeitem", { name: "Empty" });
+    expect(leaf.hasAttribute("aria-expanded")).toBe(false);
+    expect(leaf.getAttribute("aria-selected")).toBe("false");
+    expect(leaf.tabIndex).toBe(-1);
+  });
+
   it("is no toggle without pressed", () => {
     render(<SidebarRow label="Pictures" icon="folder" />);
     expect(screen.getByRole("button", { name: "Pictures" }).hasAttribute("aria-pressed")).toBe(false);

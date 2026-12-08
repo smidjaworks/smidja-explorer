@@ -462,6 +462,7 @@ export const en = defineMessages({
   "icon.sparkle": "Sparkle",
   "icon.eye": "Eye",
   "icon.layers": "Layers",
+  "tree.label": "Folders",
   "tree.expand": "Show the folders in {name}",
   "tree.collapse": "Hide the folders in {name}",
   "tree.menu.label": "Folder {name}",

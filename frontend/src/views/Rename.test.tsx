@@ -171,8 +171,8 @@ describe("renaming in the tree", () => {
     if (!(box instanceof HTMLElement)) throw new Error("the tree is not drawn in an HTML element");
     const inTree = within(box);
     tree.toggle(1);
-    const users = await inTree.findByRole("button", { name: "Users" });
-    fireEvent.keyDown(inTree.getByRole("button", { name: "C:" }), { key: "F2" });
+    const users = await inTree.findByRole("treeitem", { name: "Users" });
+    fireEvent.keyDown(inTree.getByRole("treeitem", { name: "C:" }), { key: "F2" });
     expect(st.rn.target.value).toBeNull();
     fireEvent.keyDown(users, { key: "F2" });
     const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "New name" });

@@ -6,7 +6,7 @@ lead: Otevírejte složky na kartách, mějte ty používané po ruce a pohybujt
 version: 0.1.0
 minutes: 4
 screens: [boards 34, 65, 67, 103, 123, 148]
-translatedFrom: 232359680ec48c1eb2221ca4b2b0fd5bb4344941a016af21ffc8807fa5fd0d09
+translatedFrom: e340a114fc0bc846b65906242d21f6115b72c0c41811ceab69c32176b4761557
 ---
 
 # Složky, karty a postranní panel
@@ -42,6 +42,22 @@ F5: Hledat změny hned
 ```
 
 Zpět vás vrátí i <kbd>Backspace</kbd>. Do složky podle cesty se dostanete tak, že stisknete <kbd>Ctrl</kbd>+<kbd>L</kbd>, cestu napíšete nebo vložíte a stisknete <kbd>Enter</kbd>.
+
+## Pohybujte se stromem složek klávesami
+
+Tiskněte <kbd>Tab</kbd>, dokud se neoznačí složka ve stromu na postranním panelu; strom je jedna zastávka, na složce, kde jste byli naposledy. Potom:
+
+```keys
+Šipka nahoru: Složka nad
+Šipka dolů: Složka pod
+Šipka vpravo: Ukázat složky uvnitř, pak přejít na první
+Šipka vlevo: Skrýt složky uvnitř, pak přejít na složku, ve které je
+Home: První složka
+End: Poslední složka
+Enter: Otevřít složku
+```
+
+Napište první písmena názvu složky a přejdete na ni; totéž písmeno znovu přejde na další složku, která jím začíná. Čtečka obrazovky u každé složky řekne její úroveň a zda jsou její složky ukázané.
 
 ## Připněte složku nebo soubor na postranní panel
 

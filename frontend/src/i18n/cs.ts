@@ -489,6 +489,7 @@ export const cs = defineLanguage({
   "icon.sparkle": "Jiskra",
   "icon.eye": "Oko",
   "icon.layers": "Vrstvy",
+  "tree.label": "Složky",
   "tree.expand": "Zobrazit složky ve složce {name}",
   "tree.collapse": "Skrýt složky ve složce {name}",
   "tree.menu.label": "Složka {name}",

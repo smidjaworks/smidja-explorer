@@ -1,10 +1,13 @@
 // The folder tree: a row per folder, each with a button that shows or hides
 // the folders inside it. It is put together from the design system's parts
-// (SidebarRow, and the smallest icon Button as the expander); which rows show
-// is worked out by tree.ts from what treeState.ts holds.
+// (SidebarRow, and the smallest icon Button's look as the expander); which
+// rows show is worked out by tree.ts from what treeState.ts holds. It is a
+// tree to the keyboard and to a screen reader: one tab stop, the arrows,
+// Home, End and typing a name move through it (treekeys.ts), and each row
+// says its level and whether it is unfolded.
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import * as photo from "../photorules";
 import type { DirNode } from "../api";
 import * as fi from "../folderimport";
@@ -15,10 +18,11 @@ import * as filtering from "../filtering";
 import * as tabs from "../tabs";
 import * as rn from "../renaming";
 import { visibleRows, type TreeRow } from "../tree";
+import { treeMove, typedTo, typesALetter, TYPE_AHEAD_MS, type KeyRow, type TreeMove } from "../treekeys";
 import * as tm from "../treemenu";
 import * as tree from "../treeState";
 import * as drag from "../dragging";
-import { Button, pointOf, SidebarRow, useDrop, type DropProps, type SidebarRowProps } from "../ui";
+import { buttonClass, Icon, pointOf, SidebarRow, useDrop, type DropProps, type SidebarRowProps } from "../ui";
 import { cx } from "../ui/cx";
 import { NameField } from "./NameField";
 
@@ -30,6 +34,10 @@ export interface TreeLineProps {
   row: TreeRow<DirNode>;
   /** The open folder. */
   current: boolean;
+  /** The tree's one tab stop is on this row. */
+  tabStop: boolean;
+  /** The focus came to the row, by a click or a key. */
+  onFocused: (key: string) => void;
 }
 
 export interface ExpanderProps {
@@ -49,20 +57,91 @@ function hasFolders(node: DirNode): boolean {
   return node.hasChildren && (kids === undefined || kids.length > 0);
 }
 
+/** Whether a folder's row folds and unfolds: it has folders inside and can be read. */
+function folds(node: DirNode): boolean {
+  return hasFolders(node) && !isLocked(node);
+}
+
+/** A folder that cannot be read: it has a lock and no menu. */
+function isLocked(node: DirNode): boolean {
+  return node.denied || tree.unreadable.value.has(node.id);
+}
+
+/** The row the tab stop is on: the one the focus was last on, else the open folder, else the first. */
+function tabStopOf(rows: readonly TreeRow<DirNode>[], cursor: string | null, here: number | undefined): number {
+  const at = rows.findIndex((r) => r.key === cursor);
+  if (at >= 0) return at;
+  return Math.max(0, rows.findIndex((r) => r.node.id === here));
+}
+
+/** What the keys read of the rows. */
+const keyRows = (rows: readonly TreeRow<DirNode>[]): KeyRow[] =>
+  rows.map((r) => ({ name: r.node.name, depth: r.depth, expanded: r.expanded, folds: folds(r.node) }));
+
+/** Puts the focus on the row at an index of the tree's box. */
+function focusRow(box: HTMLElement | null, at: number): void {
+  box?.children[at]?.querySelector<HTMLElement>('[role="treeitem"]')?.focus();
+}
+
+/** What has been typed for the type-ahead, and when the last letter came. */
+const typing = { text: "", at: 0 };
+
+/** The type-ahead: the letters typed close together are one name. */
+function typeAhead(rows: readonly KeyRow[], at: number, key: string): number {
+  const now = Date.now();
+  typing.text = now - typing.at > TYPE_AHEAD_MS ? key : typing.text + key;
+  typing.at = now;
+  return typedTo(rows, at, typing.text);
+}
+
+/** Does what a key asks of the tree: moves the focus, or unfolds or folds a row. */
+function apply(move: TreeMove, rows: readonly TreeRow<DirNode>[], box: HTMLElement | null): void {
+  if ("focus" in move) {
+    focusRow(box, move.focus);
+    return;
+  }
+  const row = rows["unfold" in move ? move.unfold : move.fold];
+  if (row) tree.toggle(row.node.id);
+}
+
+/** A key on a row of the tree: the arrows, Home and End, and a letter of a name. */
+function onTreeKeys(event: KeyboardEvent, rows: readonly TreeRow<DirNode>[], at: number, box: HTMLElement | null): void {
+  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+  const keys = keyRows(rows);
+  const move = event.shiftKey ? undefined : treeMove(keys, at, event.key);
+  if (move !== undefined) {
+    event.preventDefault();
+    apply(move, rows, box);
+    return;
+  }
+  if (!typesALetter(event)) return;
+  event.preventDefault();
+  const to = typeAhead(keys, at, event.key);
+  if (to >= 0) focusRow(box, to);
+}
+
 /** The tree below some roots. It keeps the row of the open folder in sight; a collection listed is the current row in its stead. */
 export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   const rows = visibleRows(roots, tree.expanded.value, tree.children.value);
   const here = listsCollection(filtering.filter.value) ? undefined : s.location.value?.dir.id;
   const shown = rows.some((r) => r.node.id === here);
   const box = useRef<HTMLDivElement>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const stop = tabStopOf(rows, cursor, here);
   // Also when the row first shows: the folders above it are read after the folder itself.
   useEffect(() => {
     box.current!.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
   }, [here, shown]);
   return (
-    <div class="tree" ref={box}>
-      {rows.map((r) => (
-        <TreeLine key={r.key} row={r} current={r.node.id === here} />
+    <div
+      class="tree"
+      ref={box}
+      role="tree"
+      aria-label={t("tree.label")}
+      onKeyDown={(e) => onTreeKeys(e, rows, stop, box.current)}
+    >
+      {rows.map((r, i) => (
+        <TreeLine key={r.key} row={r} current={r.node.id === here} tabStop={i === stop} onFocused={setCursor} />
       ))}
     </div>
   );
@@ -115,15 +194,16 @@ function folderDrop(node: DirNode): DropProps {
 }
 
 /** One folder of the tree: its row, and the expander when it has folders inside. A folder that cannot be reached is greyed out, and takes no drop. */
-function TreeLine({ row, current }: TreeLineProps): JSX.Element {
+function TreeLine({ row, current, tabStop, onFocused }: TreeLineProps): JSX.Element {
   const { node, depth, expanded } = row;
-  const locked = node.denied || tree.unreadable.value.has(node.id);
+  const locked = isLocked(node);
   const lock: Pick<SidebarRowProps, "icon"> = locked ? { icon: "lock" } : {};
   const away = node.unreachable !== "";
   const takes = !locked && !away;
   const drop = useDrop<HTMLDivElement>(takes ? folderDrop(node) : { onDragLeave: drag.leave });
   const renaming = rn.target.value;
   if (renaming?.where === "tree" && renaming.place === row.key) return <RenamingLine depth={depth} />;
+  const unfolds = folds(node);
   return (
     <div
       ref={drop.ref}
@@ -135,12 +215,13 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
         if (e.button === 1 && !locked) void tabs.openFolder(node.path, node.name);
       }}
       onKeyDown={(e) => onTreeKey(e, row, locked)}
+      onFocusIn={() => onFocused(row.key)}
       onContextMenu={(e) => {
         e.preventDefault();
         if (!locked) tm.open({ node }, pointOf(e));
       }}
     >
-      {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
+      {unfolds ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow
         label={node.name}
         level={depth + 1}
@@ -148,6 +229,7 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
         muted={locked || away}
         title={node.path}
         onClick={() => void s.openDir(node.id)}
+        press={{ class: "", tree: { level: depth + 1, expanded: unfolds ? expanded : undefined, tabStop } }}
         {...lock}
         {...awayNote(node)}
       />
@@ -155,18 +237,18 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   );
 }
 
-/** Shows or hides the folders inside one folder, without opening it. */
+/** Shows or hides the folders inside one folder, without opening it: for the pointer, the look of the smallest icon button; the keys and a screen reader have the row's Right and Left and its aria-expanded. */
 function Expander({ node, depth, expanded }: ExpanderProps): JSX.Element {
   return (
     <span class="tree__expander" style={{ left: indentOf(depth) }}>
-      <Button
-        variant="plain"
-        size="xs"
-        iconOnly
-        icon={expanded ? "chevron-down" : "chevron-right"}
-        aria-label={t(expanded ? "tree.collapse" : "tree.expand", { name: node.name })}
+      <span
+        class={buttonClass({ variant: "plain", size: "xs", iconOnly: true })}
+        aria-hidden="true"
+        title={t(expanded ? "tree.collapse" : "tree.expand", { name: node.name })}
         onClick={() => tree.toggle(node.id)}
-      />
+      >
+        <Icon name={expanded ? "chevron-down" : "chevron-right"} />
+      </span>
     </span>
   );
 }
