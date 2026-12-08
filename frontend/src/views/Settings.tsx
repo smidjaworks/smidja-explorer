@@ -316,7 +316,7 @@ function Files(): JSX.Element {
         checked={set.allowDelete()}
         onChange={(on) => void set.setAllowDelete(on)}
       />
-      <p class="hint">{t("settings.allowDelete.off")}</p>
+      {set.allowDelete() ? null : <p class="hint">{t("settings.allowDelete.off")}</p>}
       <p class="hint">{t("settings.allowDelete.how")}</p>
       <FileLogSettings />
     </section>
