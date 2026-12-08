@@ -41,7 +41,7 @@ export function Strip<T>({
   const box = useRef<HTMLDivElement>(null);
   const at = items.findIndex(isCurrent);
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>(".ap-strip__thumb[aria-current=true]")?.scrollIntoView?.({
+    box.current?.querySelector<HTMLElement>(".ap-film__thumb[aria-current=true]")?.scrollIntoView?.({
       block: "nearest",
       inline: "nearest",
     });
@@ -53,17 +53,17 @@ export function Strip<T>({
     event.preventDefault();
     event.stopPropagation();
     onShow(item);
-    takeFocus(box.current?.querySelectorAll<HTMLElement>(".ap-strip__thumb")[next]);
+    takeFocus(box.current?.querySelectorAll<HTMLElement>(".ap-film__thumb")[next]);
   };
   return (
-    <div ref={box} class={centred ? "ap-strip ap-strip--centred" : "ap-strip"} role="group" aria-label={ariaLabel}>
+    <div ref={box} class={centred ? "ap-film ap-film--centred" : "ap-film"} role="group" aria-label={ariaLabel}>
       {items.map((item, i) => {
         const current = i === at;
         return (
           <button
             key={itemKey(item)}
             type="button"
-            class="ap-strip__thumb"
+            class="ap-film__thumb"
             aria-label={itemName(item)}
             aria-current={current}
             onClick={() => onShow(item)}

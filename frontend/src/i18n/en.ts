@@ -2137,6 +2137,9 @@ export const en = defineMessages({
   "viewer.note.hint": "For you. Search finds its words; no model reads it. Saved as you type.",
   "viewer.note.saved": "Saved. For you: search finds its words; no model reads it.",
   "viewer.keys.hint": "Keys of the viewer",
+  "viewer.keys.turn": "Turn right, turn left",
+  "viewer.keys.flip": "Flip",
+  "viewer.keys.all": "All keys",
   // The suggestions in the viewer's panel (board 39).
   "viewer.suggest.suggested": "Suggested",
   "viewer.suggest.unsure": "Not sure",

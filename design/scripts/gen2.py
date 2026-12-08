@@ -33,7 +33,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible,.ap-lrow__press:focus-visible,.ap-reorder__press:focus-visible,.ap-strip__thumb:focus-visible{outline:0;box-shadow:$ring}
+.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible,.ap-lrow__press:focus-visible,.ap-reorder__press:focus-visible,.ap-film__thumb:focus-visible{outline:0;box-shadow:$ring}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -712,10 +712,10 @@ button.ap-facebox{cursor:pointer}
 .ap-facebox__label{position:absolute;left:calc(-1 * $strong);top:100%;margin-top:$sone;padding:0 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none}
 .ap-facebox--suggested .ap-facebox__label{background:color-mix(in srgb,$accent 80%,transparent);color:$on}
 .ap-dlbutton--md{gap:$stwo;padding:6px 14px 6px 12px;font-size:13px;line-height:20px}
-.ap-strip{display:flex;gap:$stwo;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
-.ap-strip--centred{justify-content:safe center}
-.ap-strip__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;cursor:pointer}
-.ap-strip__thumb .ap-tile{width:100%}
+.ap-film{display:flex;gap:$stwo;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.ap-film--centred{justify-content:safe center}
+.ap-film__thumb{flex:0 0 var(--thumb-sm, 54px);padding:0;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;cursor:pointer}
+.ap-film__thumb .ap-tile{width:100%}
 .ap-titlebar{display:flex;align-items:center;gap:$sone;height:$caph;padding-left:$sthree;background:$bg;color:$text;user-select:none}
 .ap-titlebar--tabs{height:auto;align-items:flex-end;padding:$stwo 0 0 $stwo}
 .ap-titlebar__brand{display:flex;align-items:center;align-self:stretch;flex:none;padding-right:$stwo}
