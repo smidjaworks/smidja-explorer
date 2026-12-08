@@ -5,7 +5,7 @@ chapter: Models and descriptions
 lead: The app makes thumbnails, reads sources and runs its models in the background, stepping aside when you need the computer. The Queue shows what it is doing, why it waits, and the files it could not process.
 version: 0.1.0
 minutes: 5
-screens: [boards 61, 94, 95, 108]
+screens: [boards 61, 94, 95, 108, 184]
 ---
 
 # Background work and the Queue
@@ -50,7 +50,20 @@ Work that is held waits by itself and goes on by itself. The summary and the pil
 
 To run the models now anyway, press **Run now**. They then ignore the graphics card, your program list and the hours until the queue is empty, for up to the run-now limit; **Stop** ends it sooner. On battery or with a full-screen program in front, the app asks first.
 
+When only the models are held, the pill and the summary say so, such as **Models held: a full-screen program is in front**, while the light work goes on.
+
 What holds the work is set in **Settings** › **Background work**: **Pause while a full-screen program is in front**, **Pause on battery**, **Pause while another program is using the graphics card**, **Also pause while these programs run**, and **When to work on the graphics card**: **Automatic**, **Only at set hours** or **Only when I say**. **Settings** in the summary goes there.
+
+## When model work rests
+
+If the image engine stops three times in a few minutes while it runs the models, it goes on without them for a while. Thumbnails and the rest of the light work go on; model work rests for 15 minutes. Each rest after that is twice as long, up to 4 hours, and then the models load again by themselves. Nothing is lost.
+
+The status bar says it on every tab, beside **Image engine**, such as **model work rests until 14:35**. The Queue says it at the top, and the image engine's facts say until when and how long the next rest would be; each model's card says **Waiting**.
+
+1. Press **Image engine** in the status bar, which opens the Queue there.
+2. Press **Start again** in the banner at the top to load the models now.
+
+**Start again** also sets the next rest back to 15 minutes. A model that stopped the image engine three times on its own is set aside on its own instead: **Try again** on its row in **Settings** › **Models** brings it back.
 
 ## Files that could not be processed
 
