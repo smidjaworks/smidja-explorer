@@ -29,7 +29,7 @@ describe("the colour picker", () => {
   it("is disabled outside the library, saying why", async () => {
     await picker(false);
     const button = screen.getByRole("button", { name: "Search by colour" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.title).toBe("Search by colour works in library folders.");
   });
 

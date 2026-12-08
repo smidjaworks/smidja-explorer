@@ -146,8 +146,9 @@ export function ColourSearchButton(): JSX.Element {
         iconOnly
         pressed={library && colours.picked().length > 0}
         disabled={!library}
+        reason={t("colour.libraryOnly")}
         aria-label={t("colour.button")}
-        title={t(library ? "colour.button" : "colour.libraryOnly")}
+        title={t("colour.button")}
         onClick={toggle}
       />
       {at && library ? <ColourPopover at={at} /> : null}

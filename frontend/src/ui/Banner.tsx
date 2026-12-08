@@ -12,6 +12,10 @@ export interface BannerProps {
   /** Make the button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** Adds a plain cross at the end that puts the banner away; the screen remembers it. Only for an info banner: one that waits for an answer has no close. */
+  onClose?: () => void;
+  /** Names the cross, such as Hide for this folder; its tooltip too. Pass it with onClose. */
+  closeLabel?: string;
   /** What happened and what still works. */
   children?: ComponentChildren;
 }
@@ -23,6 +27,8 @@ export function Banner({
   title,
   primary = false,
   onAction,
+  onClose,
+  closeLabel,
   children,
 }: BannerProps): JSX.Element {
   return (
@@ -35,6 +41,11 @@ export function Banner({
         <Button size="sm" variant={primary ? "primary" : "quiet"} onClick={() => onAction?.()}>
           {action}
         </Button>
+      ) : null}
+      {onClose && tone === "info" ? (
+        <span class="ap-banner__close">
+          <Button size="xs" variant="plain" icon="close" iconOnly {...(closeLabel ? { "aria-label": closeLabel, title: closeLabel } : {})} onClick={onClose} />
+        </span>
       ) : null}
     </div>
   );

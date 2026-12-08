@@ -182,8 +182,9 @@ export function SizeSearchButton(): JSX.Element {
         iconOnly
         pressed={library && sizes.any()}
         disabled={!library}
+        reason={t("size.libraryOnly")}
         aria-label={t("size.button")}
-        title={t(library ? "size.button" : "size.libraryOnly")}
+        title={t("size.button")}
         onClick={toggle}
       />
       {at && library ? <SizePopover at={at} /> : null}

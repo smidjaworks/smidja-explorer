@@ -38,7 +38,7 @@ describe("search by picture size", () => {
   it("is disabled outside the library, saying why", async () => {
     await sizeButton(false);
     const button = screen.getByRole("button", { name: "Search by picture size" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.title).toBe("Search by picture size works in library folders.");
   });
 

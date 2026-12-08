@@ -90,7 +90,7 @@ describe("the viewer's colours", () => {
   it("says the colours are not read yet, Like this palette disabled, and fills in once the job has read them", async () => {
     const { fake, part } = await opened();
     expect(await within(part).findByText("Not read yet")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Like this palette" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Like this palette" }).getAttribute("aria-disabled")).toBe("true");
     fake.palette.palettes.set(260, warm);
     const palettes = await import("../palettes");
     palettes.readAgain();

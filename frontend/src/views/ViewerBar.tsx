@@ -33,7 +33,7 @@ function FindButton({ id }: FindButtonProps): JSX.Element {
   const block = row && fs.offered(row) ? fs.blockOf([id]) : undefined;
   const why = block === "noModel" ? t("similar.off.noModel") : block === "notRead" ? t("similar.off.notRead") : "";
   return (
-    <Button title={why || titleOf("viewer", "similar")} disabled={why !== ""} onClick={v.findSimilar}>
+    <Button title={titleOf("viewer", "similar")} disabled={why !== ""} reason={why} onClick={v.findSimilar}>
       {t("action.findSimilar")}
     </Button>
   );
@@ -48,7 +48,8 @@ function LikeButton({ id }: FindButtonProps): JSX.Element | null {
     <Button
       icon="palette"
       disabled={!ready}
-      title={ready ? titleWith(t("palette.like.title"), "viewer", "palette") : t("palette.like.off")}
+      reason={t("palette.like.off")}
+      title={titleWith(t("palette.like.title"), "viewer", "palette")}
       onClick={v.likePalette}
     >
       {t("action.likePalette")}

@@ -43,7 +43,7 @@
 </html>
 {{end}}
 
-{{define "wordmark"}}<a class="ap-wordmark" href="{{.Home}}"><span class="ap-wordmark__mark" aria-hidden="true"><img src="{{.Asset "assets/mark.svg"}}" alt="" width="24" height="24"></span><span class="ap-wordmark__name">{{.Name}}</span></a>{{end}}
+{{define "wordmark"}}<a class="ap-wordmark" href="{{.Home}}"><span class="ap-wordmark__mark" aria-hidden="true"><img src="{{.Asset "assets/mark.svg"}}" alt="" width="32" height="32"></span><span class="ap-wordmark__name">{{.Name}}</span></a>{{end}}
 
 {{define "nav"}}<nav class="ap-site-head__nav" aria-label="{{.T.Nav.Pages}}">{{range .Links}}<a class="ap-site-head__link{{if .Current}} is-current{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
 

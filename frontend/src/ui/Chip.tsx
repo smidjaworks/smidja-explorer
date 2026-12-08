@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { cx, has } from "./cx";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Swatch } from "./Swatch";
 
 export interface ChipProps {
@@ -14,8 +14,10 @@ export interface ChipProps {
   muted?: boolean;
   /** Makes the name a press: a click, Enter or Space. The chip is then one stop for Tab: Backspace on the press does what the cross does; Delete does not. */
   onClick?: () => void;
-  /** Names the press when the name alone does not say what it does. */
+  /** Names the press when the name alone does not say what it does; its tooltip too. */
   pressLabel?: string;
+  /** What a press does, drawn after the name in mute (text on hover and focus): check confirms, plus puts on all, search filters. Pass it with onClick and pressLabel. */
+  pressIcon?: Extract<IconName, "check" | "plus" | "search">;
   /** Adds the remove button. */
   onRemove?: () => void;
   /** Names the remove button. Pass it with onRemove. */
@@ -46,6 +48,7 @@ export interface ChipProps {
 
 export interface ChipPressProps {
   label: string | undefined;
+  icon: IconName | undefined;
   onClick: () => void;
   onRemove: (() => void) | undefined;
   onMenu: (() => void) | undefined;
@@ -53,7 +56,7 @@ export interface ChipPressProps {
 }
 
 /** The name of a pressable chip as one button; Backspace on it does what the cross does, Shift+F10 or the menu key opens its menu. */
-function ChipPress({ label, onClick, onRemove, onMenu, children }: ChipPressProps): JSX.Element {
+function ChipPress({ label, icon, onClick, onRemove, onMenu, children }: ChipPressProps): JSX.Element {
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Backspace" && onRemove) {
       event.preventDefault();
@@ -64,8 +67,20 @@ function ChipPress({ label, onClick, onRemove, onMenu, children }: ChipPressProp
     }
   };
   return (
-    <button type="button" class="ap-chip__press" aria-label={label} onClick={onClick} onKeyDown={onKeyDown}>
+    <button
+      type="button"
+      class="ap-chip__press"
+      aria-label={label}
+      title={icon ? label : undefined}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+    >
       {children}
+      {icon ? (
+        <span class="ap-chip__act" aria-hidden="true">
+          <Icon name={icon} size={12} />
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -172,6 +187,7 @@ export function Chip({
   muted = false,
   onClick,
   pressLabel,
+  pressIcon,
   onRemove,
   removeLabel,
   onContextMenu,
@@ -204,7 +220,7 @@ export function Chip({
       onContextMenu={onContextMenu}
     >
       {onClick ? (
-        <ChipPress label={pressLabel} onClick={onClick} onRemove={onRemove} onMenu={onMenu}>
+        <ChipPress label={pressLabel} icon={pressIcon} onClick={onClick} onRemove={onRemove} onMenu={onMenu}>
           {body}
         </ChipPress>
       ) : (

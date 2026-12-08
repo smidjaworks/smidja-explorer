@@ -99,7 +99,7 @@ describe("an image dragged from Explorer onto the search field", () => {
 describe("an image dragged onto the button after the search field", () => {
   it("says the model is missing while the button is disabled, and the drop is still taken to say why", async () => {
     const app = await started("no_embedder");
-    const button = document.querySelector("button[disabled]");
+    const button = document.querySelector("button[aria-disabled=true]");
     if (!button) throw new Error("the button is not disabled");
     app.pointAt.mockReturnValue(button);
     app.fake.drag(at("enter", 900, 80, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));

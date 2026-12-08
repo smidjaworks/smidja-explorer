@@ -114,8 +114,9 @@ export function ImageSearchButton(): JSX.Element {
         icon="find-similar"
         iconOnly
         disabled={block !== undefined}
+        {...(block ? { reason: outsideOffText(block) } : {})}
         aria-label={t("outside.button")}
-        title={block ? outsideOffText(block) : imageTitle()}
+        title={imageTitle()}
         onClick={toggle}
       />
       {at ? <ImagePopover at={at} /> : null}

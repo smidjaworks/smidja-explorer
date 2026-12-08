@@ -13,10 +13,11 @@
 .ap-btn--icon.ap-btn--sm{width:var(--control-sm, 28px)}
 .ap-btn--xs{height:24px;padding:0 8px}
 .ap-btn--icon.ap-btn--xs{width:24px}
+.ap-btn__why{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4)}
 .ap-btn.is-muted{color:var(--mute, #5a5a5a)}
 .ap-btn[aria-pressed=true]{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
-.ap-btn:disabled{background:var(--raised, #f2f2f2);color:var(--line, #c4c4c4);cursor:default}
+.ap-btn:disabled,.ap-btn[aria-disabled=true]{background:var(--raised, #f2f2f2);color:var(--line, #c4c4c4);cursor:default}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
 .ap-seg button{height:var(--control-sm, 28px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--mute, #5a5a5a);font:inherit;cursor:pointer}
@@ -74,6 +75,8 @@
 .ap-chip__press{display:inline-flex;align-items:center;gap:6px;align-self:stretch;margin-left:-8px;padding:0 0 0 8px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-chip__press:last-child{margin-right:-8px;padding-right:8px}
 .ap-chip.is-pressable:hover{background:var(--raised, #f2f2f2)}
+.ap-chip__act{display:inline-flex;color:var(--mute, #5a5a5a)}
+.ap-chip__press:hover .ap-chip__act,.ap-chip__press:focus-visible .ap-chip__act{color:var(--text, #151515)}
 .ap-chip__kind{color:var(--mute, #5a5a5a);font-size:12px}
 .ap-chip__warn{display:inline-flex;margin-left:-2px;color:var(--warn, #8a5a00)}
 .ap-chip__menu{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mute, #5a5a5a);cursor:pointer}
@@ -243,6 +246,7 @@
 
 .ap-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);color:var(--text, #151515)}
 .ap-banner__text{flex:1 1 180px}
+.ap-banner__close{margin:-4px -4px -4px 0}
 .ap-banner--warn{box-shadow:inset 3px 0 0 var(--warn, #8a5a00)}
 .ap-banner--danger{box-shadow:inset 3px 0 0 var(--danger, #b3261e)}
 
@@ -602,11 +606,10 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-pagenav__label{font-size:12px;line-height:16px;color:var(--mute, #5a5a5a)}
 .ap-pagenav__title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-wordmark{display:inline-flex;align-items:center;gap:var(--space-2, 8px);font-size:15px;line-height:22px;font-weight:600;white-space:nowrap}
-.ap-wordmark__mark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none}
+.ap-wordmark__mark{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none}
+.ap-wordmark__mark > svg,.ap-wordmark__mark > img{display:block;width:100%;height:100%;image-rendering:pixelated}
 .ap-wordmark--lg{gap:var(--space-3, 12px);font-size:28px;line-height:34px}
-.ap-wordmark--lg .ap-wordmark__mark{width:40px;height:40px}
-.ap-wordmark.is-placeholder .ap-wordmark__mark{box-sizing:border-box;border:1.5px dashed var(--mute, #5a5a5a);border-radius:var(--radius-sm, 6px)}
-.ap-wordmark.is-placeholder .ap-wordmark__name{text-decoration:underline dashed var(--mute, #5a5a5a);text-decoration-thickness:1.5px;text-underline-offset:4px}
+.ap-wordmark--lg .ap-wordmark__mark{width:48px;height:48px}
 .ap-site-head{display:flex;flex-direction:column;background:var(--panel, #ffffff)}
 .ap-site-head__bar{display:flex;align-items:center;gap:var(--space-6, 24px);width:100%;max-width:var(--site-max, 1200px);box-sizing:border-box;margin:0 auto;padding:var(--space-3, 12px) var(--space-6, 24px)}
 .ap-site-head__nav{display:flex;align-items:center;gap:var(--space-1, 4px);flex:1;min-width:0}
