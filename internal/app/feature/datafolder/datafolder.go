@@ -57,6 +57,17 @@ func FindDataFolder(defaultDir string) (DataFolder, error) {
 	return Found(f), nil
 }
 
+// Find is the data folder as the app finds it at its start, by
+// instance.FindFolders: REFLIB_DATA or the system's default (system), then
+// the folder its bootstrap file names.
+func Find(system func() (string, error)) (DataFolder, error) {
+	f, err := instance.FindFolders(system, os.ReadFile)
+	if err != nil {
+		return DataFolder{}, err
+	}
+	return Found(f), nil
+}
+
 // Found is the data folder of the folders instance.FindFolders found.
 func Found(f instance.Folders) DataFolder {
 	b := f.Bootstrap

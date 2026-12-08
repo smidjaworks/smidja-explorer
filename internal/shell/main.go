@@ -105,11 +105,11 @@ func Main() {
 	if !ok {
 		return
 	}
-	found, err := instance.FindFolders(plat.DataDir, os.ReadFile)
+	folder, err := datafolder.Find(plat.DataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
-	folder, defaultDir := datafolder.Found(found), found.Default
+	defaultDir := folder.Default
 	sessions := datafolder.OpenSessions(folder.Path)
 	gw := newGateway(folder.Path)
 	defer gw.close()
