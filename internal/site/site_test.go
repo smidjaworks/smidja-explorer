@@ -112,8 +112,10 @@ func readOutline(t *testing.T, guide fs.FS) Outline {
 	return o
 }
 
-var h2 = regexp.MustCompile(`(?m)^## `)
-var picture = regexp.MustCompile(`!\[[^\]]*\]\(\.\./img/([a-z]+)/([^)]+)\)`)
+var (
+	h2      = regexp.MustCompile(`(?m)^## `)
+	picture = regexp.MustCompile(`!\[[^\]]*\]\(\.\./img/([a-z]+)/([^)]+)\)`)
+)
 
 // Every article written in English is in Czech too (docs/guide/style.md): the same file, id, sections and
 // pictures, translated from the English as it is now.

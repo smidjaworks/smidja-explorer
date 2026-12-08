@@ -171,7 +171,7 @@ func (t *tidy) callout(q *ast.Blockquote) error {
 		return errors.New("a quote that is not a callout: start it with **Note**, **Tip** or **Caution: …**")
 	}
 	kind, title, _ := strings.Cut(plain(em, t.src), ":")
-	tone := map[string]string{"Note": "note", "Tip": "tip", "Caution": "caution"}[kind]
+	tone := map[string]string{"Note": toneNote, "Tip": toneTip, "Caution": toneCaution}[kind]
 	if tone == "" {
 		return fmt.Errorf("a callout of kind %q", kind)
 	}
@@ -252,7 +252,7 @@ func (t *tidy) fence(f *ast.FencedCodeBlock) error {
 	switch lang := string(f.Language(t.src)); lang {
 	case "", "keys", "props", "facts":
 		return nil
-	case "download":
+	case download:
 		if t.r.Download == nil {
 			return errors.New("a download block outside the Download page")
 		}

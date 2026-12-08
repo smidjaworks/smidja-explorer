@@ -163,7 +163,7 @@ func (b *builder) articles(lang string) error {
 		p := b.newPage(lang, "guide/"+a.File+"/", a.Front.Title, "guide")
 		d := ArticleData{
 			Chapter: chapterTitle(p.T, b.outline.ChapterOf(a.File)), Article: outs[i], Front: a.Front,
-			Meta: b.sub(p.T.Nav.ForVersion) + " · " + plural(p.T.Nav.Minutes, lang, a.Front.Minutes),
+			Meta:     b.sub(p.T.Nav.ForVersion) + " · " + plural(p.T.Nav.Minutes, lang, a.Front.Minutes),
 			Chapters: b.chapters(p, arts, outs, a.File), Contents: p.href("guide/"), Search: p.href("guide/"),
 		}
 		for _, s := range outs[i].Sections {
@@ -208,4 +208,3 @@ func plural(p Plural, lang string, n int) string {
 	}
 	return strings.ReplaceAll(form, "{n}", fmt.Sprint(n))
 }
-

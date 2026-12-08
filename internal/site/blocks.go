@@ -22,7 +22,15 @@ func (b *blocks) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ast.KindRawHTML, b.raw)
 }
 
-var calloutIcon = map[string]string{"note": "info", "tip": "sparkle", "caution": "alert"}
+// The callouts' tones, and the name the download block, page and icon share.
+const (
+	toneNote    = "note"
+	toneTip     = "tip"
+	toneCaution = "caution"
+	download    = "download"
+)
+
+var calloutIcon = map[string]string{toneNote: "info", toneTip: "sparkle", toneCaution: "alert"}
 
 func (b *blocks) callout(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	if !entering {
@@ -32,7 +40,7 @@ func (b *blocks) callout(w util.BufWriter, _ []byte, n ast.Node, entering bool) 
 	toneV, _ := n.AttributeString("tone")
 	titleV, _ := n.AttributeString("title")
 	tone, title := string(asBytes(toneV)), string(asBytes(titleV))
-	label := map[string]string{"note": b.r.Nav.Note, "tip": b.r.Nav.Tip, "caution": b.r.Nav.Caution}[tone]
+	label := map[string]string{toneNote: b.r.Nav.Note, toneTip: b.r.Nav.Tip, toneCaution: b.r.Nav.Caution}[tone]
 	_, _ = w.WriteString(`<aside class="ap-callout ap-callout--` + tone + `" role="note">` + string(Icon(calloutIcon[tone], 16)) +
 		`<div class="ap-callout__text"><span class="ap-callout__label">` + esc(label) + `</span>`)
 	if title != "" {
@@ -100,7 +108,7 @@ func (b *blocks) fence(w util.BufWriter, src []byte, n ast.Node, entering bool) 
 		_, _ = w.WriteString(propertyList(lines))
 	case "facts":
 		_, _ = w.WriteString(facts(lines))
-	case "download":
+	case download:
 		_, _ = w.WriteString(string(b.r.Download()))
 	default:
 		_, _ = w.WriteString("<pre><code>" + esc(strings.Join(lines, "\n")) + "</code></pre>\n")

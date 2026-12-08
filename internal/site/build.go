@@ -62,7 +62,7 @@ func (b *builder) langSteps(lang string) []func() error {
 	return []func() error{
 		func() error { return b.home(lang) },
 		func() error { return b.shots(lang) },
-		func() error { return b.sheet(lang, "download") },
+		func() error { return b.sheet(lang, download) },
 		func() error { return b.sheet(lang, "privacy") },
 		func() error { return b.credits(lang) },
 		func() error { return b.guideHome(lang) },

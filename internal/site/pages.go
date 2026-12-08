@@ -67,8 +67,10 @@ func (b *builder) home(lang string) error {
 	if err != nil {
 		return err
 	}
-	d := HomeData{Hero: hero, Guide: p.href("guide/"), Privacy: p.href("privacy/"), HeroDetail: b.sub(p.T.Download.HeroDetail),
-		Requirement: p.href("download/") + "#requirements"}
+	d := HomeData{
+		Hero: hero, Guide: p.href("guide/"), Privacy: p.href("privacy/"), HeroDetail: b.sub(p.T.Download.HeroDetail),
+		Requirement: p.href("download/") + "#requirements",
+	}
 	for i, f := range t.Features {
 		s, err := b.shot(p, f.Shot, f.Alt, "")
 		if err != nil {
@@ -120,8 +122,10 @@ func (b *builder) sheet(lang, name string) error {
 		return fmt.Errorf("pages/%s/%s.md: %w", lang, name, err)
 	}
 	p := b.newPage(lang, name+"/", fields["title"], name)
-	r := Resolver{Nav: p.T.Nav, Article: b.articleLink(p), Picture: b.guidePicture(p),
-		Download: func() template.HTML { return b.downloadBlock(p) }}
+	r := Resolver{
+		Nav: p.T.Nav, Article: b.articleLink(p), Picture: b.guidePicture(p),
+		Download: func() template.HTML { return b.downloadBlock(p) },
+	}
 	out, err := Render(body, r)
 	if err != nil {
 		return fmt.Errorf("pages/%s/%s.md: %w", lang, name, err)
@@ -154,7 +158,7 @@ func (b *builder) downloadBlock(p *Page) template.HTML {
 }
 
 func dlButton(href, label, detail, class string) string {
-	return `<a class="ap-dlbutton` + class + `" href="` + esc(href) + `">` + string(Icon("download", 20)) +
+	return `<a class="ap-dlbutton` + class + `" href="` + esc(href) + `">` + string(Icon(download, 20)) +
 		`<span class="ap-dlbutton__words"><span class="ap-dlbutton__label">` + esc(label) + `</span><span class="ap-dlbutton__detail">` +
 		esc(detail) + `</span></span></a>`
 }

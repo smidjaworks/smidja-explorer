@@ -64,7 +64,7 @@ func (b *builder) newPage(lang, pagePath, title, current string) *Page {
 	p.Home = p.href("")
 	p.Download = p.href("download/")
 	for _, l := range []struct{ key, label string }{
-		{"screenshots", t.Nav.Screenshots}, {"guide", t.Nav.Guide}, {"download", t.Nav.Download}, {"privacy", t.Nav.Privacy},
+		{"screenshots", t.Nav.Screenshots}, {"guide", t.Nav.Guide}, {download, t.Nav.Download}, {"privacy", t.Nav.Privacy},
 	} {
 		p.Links = append(p.Links, Link{Label: l.label, Href: p.href(l.key + "/"), Current: l.key == current})
 	}
