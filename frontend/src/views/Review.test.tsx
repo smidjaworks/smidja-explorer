@@ -48,7 +48,7 @@ async function started(count: number) {
 /** Opens the tab from the sidebar and waits for the group. */
 async function open(count: number): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: /To review/ }));
-  await screen.findByRole("button", { name: `Confirm ${count} ticked` });
+  await screen.findByRole("button", { name: `Confirm ${count}` });
 }
 
 describe("Find similar on Review's pictures (board 71)", () => {
@@ -108,7 +108,7 @@ describe("the review screen", () => {
     const { review } = await started(5);
     await open(5);
     review.toggleTick(1002);
-    await screen.findByRole("button", { name: "Confirm 4 ticked" });
+    await screen.findByRole("button", { name: "Confirm 4" });
     expect(screen.getByRole("checkbox", { name: "All 5" }).getAttribute("aria-checked")).toBe("mixed");
     expect(screen.getByText("1 unticked stays suggested")).toBeTruthy();
   });
@@ -121,18 +121,18 @@ describe("the review screen", () => {
     const box = tiles[1]?.querySelector<HTMLElement>(".ap-tile__tick input");
     if (!box || !tiles[4] || !tiles[2]) throw new Error("no tiles");
     fireEvent.click(box); // the 2nd unticked: the anchor
-    await screen.findByRole("button", { name: "Confirm 5 ticked" });
+    await screen.findByRole("button", { name: "Confirm 5" });
     fireEvent.click(tiles[4], { shiftKey: true }); // the 2nd to the 5th take its state
-    await screen.findByRole("button", { name: "Confirm 2 ticked" });
+    await screen.findByRole("button", { name: "Confirm 2" });
     fireEvent.click(tiles[2], { ctrlKey: true });
-    await screen.findByRole("button", { name: "Confirm 3 ticked" });
+    await screen.findByRole("button", { name: "Confirm 3" });
     fireEvent.keyDown(grid, { key: "a", ctrlKey: true });
-    await screen.findByRole("button", { name: "Confirm 6 ticked" });
+    await screen.findByRole("button", { name: "Confirm 6" });
     const boxOf = (i: number): HTMLElement | null | undefined =>
       tiles[i]?.querySelector<HTMLElement>(".ap-tile__tick input");
     fireEvent.click(boxOf(0) ?? grid); // the 1st unticked: the anchor
     fireEvent.click(boxOf(2) ?? grid, { shiftKey: true }); // a run from its box, its own tick not flipped
-    await screen.findByRole("button", { name: "Confirm 3 ticked" });
+    await screen.findByRole("button", { name: "Confirm 3" });
   });
 
   it("confirms the ticked files with A and says so in a toast", async () => {
@@ -146,7 +146,7 @@ describe("the review screen", () => {
   it("rejects 377 files at once, without asking (ADR 0046 §9), and the toast offers Undo", async () => {
     const { api } = await started(377);
     await open(377);
-    fireEvent.click(screen.getByRole("button", { name: "Reject 377 ticked" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject 377" }));
     await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
@@ -165,7 +165,7 @@ describe("the review screen", () => {
     app.fake.review.files.set("suggested:30", files);
     app.review.recount();
     await open(4);
-    expect(screen.getByText("Tags suggested for 4 files in the library folders")).toBeTruthy();
+    expect(screen.getByTitle("Tags suggested for 4 files in the library folders")).toBeTruthy(); // the about line is the title's tooltip (board 171)
     expect(screen.getByText("85%")).toBeTruthy();
     const found = screen.getByRole("group", { name: "Found from" });
     expect([...found.querySelectorAll(".ap-source")].map((c) => [c.textContent, c.getAttribute("title")])).toEqual([
@@ -250,6 +250,14 @@ describe("the review screen", () => {
     await vi.waitFor(() => expect(set.section.value).toBe("models"));
   });
 
+  it("says over the waiting groups that no tagging model is in use, with Open Models (board 171)", async () => {
+    const { tabs } = await started(3);
+    await (await import("../models")).load();
+    tabs.openReview();
+    expect(await screen.findByText(/^No tagging model: suggestions come only from the files/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open Models" })).toBeTruthy();
+  });
+
   it("names every source of suggestions when a tagging model is chosen (board 162)", async () => {
     const { tabs, fake } = await started(0);
     const tagger = modelOf({ id: "wd", name: "WD", roles: ["tagger:image"], state: "ready" });
@@ -302,7 +310,7 @@ describe("the look-only viewer over the review (board 57)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(v.isOpen()).toBe(false);
     expect(review.cursor.value).toBe(1);
-    expect(screen.getByRole("button", { name: "Confirm 4 ticked" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Confirm 4" })).toBeTruthy();
   });
 
   it("opens on a double-click on a tile of the group", async () => {

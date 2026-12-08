@@ -1027,6 +1027,21 @@ export const cs = defineLanguage({
   "review.noneBody.noModel":
     "Zatím není vybraný žádný štítkovací model: štítky navrhuje jen to, co je u souborů a v nich. Nové se tu objeví, jak práce na pozadí čte soubory.",
   "review.openModels": "Otevřít Modely",
+  "review.noTagger":
+    "Žádný model pro štítky: návrhy přicházejí jen z vlastních dat souborů (názvy, připojené soubory, metadata).",
+  "review.waitingCount": { one: "{count} čeká", few: "{count} čekají", many: "{count} čeká", other: "{count} čeká" },
+  "review.confirmCount": {
+    one: "Potvrdit {count}",
+    few: "Potvrdit {count}",
+    many: "Potvrdit {count}",
+    other: "Potvrdit {count}",
+  },
+  "review.rejectCount": {
+    one: "Zamítnout {count}",
+    few: "Zamítnout {count}",
+    many: "Zamítnout {count}",
+    other: "Zamítnout {count}",
+  },
   "review.none.kind": "Ke kontrole nečeká nic tohoto druhu",
   "review.groups": "Skupiny ke kontrole",
   "review.find": "Najít štítek",

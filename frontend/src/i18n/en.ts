@@ -863,6 +863,10 @@ export const en = defineMessages({
   "review.noneBody.noModel":
     "No tagging model is chosen yet: only what is beside and inside the files suggests tags. New ones show here as the background work reads files.",
   "review.openModels": "Open Models",
+  "review.noTagger": "No tagging model: suggestions come only from the files' own data (names, sidecars, metadata).",
+  "review.waitingCount": { one: "{count} waiting", other: "{count} waiting" },
+  "review.confirmCount": { one: "Confirm {count}", other: "Confirm {count}" },
+  "review.rejectCount": { one: "Reject {count}", other: "Reject {count}" },
   "review.none.kind": "Nothing of this kind waits for review",
   "review.groups": "Groups to review",
   // The find, the filters and the sort (board 50)

@@ -155,6 +155,7 @@ function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
       muted={entry.kind === "unsure"}
       confidence={formatPercent(entry.score)}
       onClick={() => void sugg.confirm(tag)}
+      pressIcon="check"
       pressLabel={t("viewer.suggest.confirm", { name })}
       onRemove={() => void sugg.reject(tag)}
       removeLabel={t("viewer.suggest.reject", { name })}

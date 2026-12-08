@@ -119,12 +119,17 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
               variant="primary"
               icon="check"
               disabled={count === 0}
+              title={t("review.confirmTicked", { count })}
               onClick={() => void answers.onTicked("confirm")}
             >
-              {t("review.confirmTicked", { count })}
+              {t("review.confirmCount", { count })}
             </Button>
-            <Button disabled={count === 0} onClick={() => void answers.onTicked("reject")}>
-              {t("review.rejectTicked", { count })}
+            <Button
+              disabled={count === 0}
+              title={t("review.rejectTicked", { count })}
+              onClick={() => void answers.onTicked("reject")}
+            >
+              {t("review.rejectCount", { count })}
             </Button>
           </>
         }

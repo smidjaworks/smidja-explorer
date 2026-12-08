@@ -52,6 +52,7 @@ function SuggestedChip({ file, like }: SuggestedChipProps): JSX.Element {
       muted={like.by !== "both"}
       confidence={formatPercent(dt.shareOf(like))}
       onClick={() => void dt.answer(file, like.tag, true)}
+      pressIcon="check"
       pressLabel={t("viewer.suggest.confirm", { name: like.name })}
       onRemove={() => void dt.answer(file, like.tag, false)}
       removeLabel={t("viewer.suggest.reject", { name: like.name })}

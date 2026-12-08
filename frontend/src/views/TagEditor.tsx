@@ -36,6 +36,7 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
       {...tipOf(tag.id)}
       count={formatNumber(count)}
       onClick={() => void tagging.addToAll(tag)}
+      pressIcon="plus"
       pressLabel={t("tags.putOnAll", { name: shownTagName(tag) })}
       onRemove={remove}
       removeLabel={label}
