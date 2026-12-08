@@ -2,16 +2,16 @@
 
 Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-interface-languages.md)). English and Czech. Settings › Language chooses (board 119): Same as Windows, the default, reads Windows's display language from Go; `uilanguage.ts` reads the choice before the first screen and shows a change at once. The medium tags the library was seeded with are shown in the app's language while they keep their seeded name (`shipped.ts`).
 
-| File             | Holds                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `en.ts`          | The English catalogue. Its keys and values are the type of every other language                                                                |
-| `cs.ts`          | The Czech catalogue; `cs.test.ts` holds it to the keys, values and plural forms, `cs-glossary.md` to its terms                                 |
-| `message.ts`     | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
-| `catalogue.ts`   | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                    |
-| `language.ts`    | The active language (a signal), `setLanguage`, `languages`, the choices and `languageOf` (a choice and Windows's language to a language)       |
+| File             | Holds                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `en.ts`          | The English catalogue. Its keys and values are the type of every other language                                                                                                              |
+| `cs.ts`          | The Czech catalogue; `cs.test.ts` holds it to the keys, values and plural forms, `cs-glossary.md` to its terms                                                                               |
+| `message.ts`     | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf`                                               |
+| `catalogue.ts`   | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                                                                  |
+| `language.ts`    | The active language (a signal), `setLanguage`, `languages`, the choices and `languageOf` (a choice and Windows's language to a language)                                                     |
 | `format.ts`      | Dates, numbers, sizes and the order of names through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language; `compareText` sorts names as the app's language does |
-| `index.ts`       | What views import: `t`, `textFor`, `errorText`, `namesAndMore`, the formats and the language                                                   |
-| `unused.test.ts` | Fails on a key of `en.ts` that no code reads; a family built in a way it cannot see goes in its commented list                                 |
+| `index.ts`       | What views import: `t`, `textFor`, `errorText`, `namesAndMore`, the formats and the language                                                                                                 |
+| `unused.test.ts` | Fails on a key of `en.ts` that no code reads; a family built in a way it cannot see goes in its commented list                                                                               |
 
 ## Rules
 
