@@ -38,9 +38,9 @@ Windows asks this only for a file it does not know. Checking the checksum first 
 
 The installer installs the app for you only. It asks three things.
 
-1. The program folder. The default is `Programs\Reference library` in your own AppData folder. Your library is not kept here: it has a data folder of its own. Models you download later go into a `models` folder here, unless you choose another in the app.
+1. The program folder. The default is `Programs\smidja explorer` in your own AppData folder. Your library is not kept here: it has a data folder of its own. Models you download later go into a `models` folder here, unless you choose another in the app.
 2. The parts. "A shortcut in the Start menu" is always added: the uninstaller is found through it too. "A shortcut on the desktop" and "Start with Windows, in the tray" are off unless you tick them. "rl, the command line, on the PATH for you" is ticked; it is for `rl` and assistants.
-3. The last page. "Start Reference library now" opens the app at once.
+3. The last page. "Start smidja explorer now" opens the app at once.
 
 Starting with Windows can be changed later in **Settings** › **Window and tray**.
 
@@ -48,12 +48,14 @@ Starting with Windows can be changed later in **Settings** › **Window and tray
 
 Run the new installer as before. It finds the version installed, replaces it in the same folder and keeps your choices. If the app is running, even only in the tray, the installer asks to close it: the app finishes what it is writing and quits. Your library is copied before the new version updates it, at its next start.
 
+A version from before the app was named smidja explorer, called Reference library, is updated the same way. It stays in its folder, with your models, and its shortcuts and starting with Windows take the new name.
+
 An installer older than the version you have stops and changes nothing.
 
 ## Run the portable zip instead
 
 1. Unpack the zip into any folder you can write to, such as one on a USB drive.
-2. Open `reflib.exe` in it.
+2. Open `smidja-explorer.exe` in it.
 
 The portable copy works as the installed one, with two differences. It has no Start menu shortcut and no uninstaller: to remove it, delete its folder. And it never changes its own files: when a new version is out, it opens the release page for you to download.
 

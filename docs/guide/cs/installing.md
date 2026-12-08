@@ -6,7 +6,7 @@ lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o zveřejně
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: 019784316f1909671b82312fa55e2b149e3ea0d6315d8d41dafbf2a5c7e0b0cb
+translatedFrom: 0639ec76e854aa936f077a3eaa8c8ac05132b9485eb15760ee938673e19bb1e8
 ---
 
 # Instalace aplikace
@@ -39,9 +39,9 @@ Windows se takto ptá jen u souboru, který nezná. Že jde o zveřejněný soub
 
 Instalátor nainstaluje aplikaci jen pro vás. Zeptá se na tři věci.
 
-1. Složka programu. Výchozí je `Programs\Reference library` ve vaší vlastní složce AppData. Knihovna tu není: má vlastní datovou složku. Modely, které později stáhnete, se uloží do složky `models` zde, pokud v aplikaci nezvolíte jinou.
+1. Složka programu. Výchozí je `Programs\smidja explorer` ve vaší vlastní složce AppData. Knihovna tu není: má vlastní datovou složku. Modely, které později stáhnete, se uloží do složky `models` zde, pokud v aplikaci nezvolíte jinou.
 2. Součásti. „Zástupce v nabídce Start“ se přidá vždy: přes něj se najde i odinstalace. „Zástupce na ploše“ a „Spouštět s Windows, v oznamovací oblasti“ jsou vypnuté, dokud je nezaškrtnete. „rl, příkazový řádek, v proměnné PATH pro vás“ je zaškrtnuté; slouží pro `rl` a asistenty.
-3. Poslední stránka. „Spustit Reference library hned“ aplikaci rovnou otevře.
+3. Poslední stránka. „Spustit smidja explorer hned“ aplikaci rovnou otevře.
 
 Spouštění s Windows změníte později v **Nastavení** › **Okno a oznamovací oblast**.
 
@@ -49,12 +49,14 @@ Spouštění s Windows změníte později v **Nastavení** › **Okno a oznamova
 
 Spusťte nový instalátor stejně jako poprvé. Najde nainstalovanou verzi, nahradí ji ve stejné složce a vaše volby ponechá. Pokud aplikace běží, třeba jen v oznamovací oblasti, instalátor ji požádá o zavření: aplikace dokončí, co právě zapisuje, a ukončí se. Knihovna se zkopíruje dřív, než ji nová verze při příštím spuštění aktualizuje.
 
+Verze z doby, než se aplikace jmenovala smidja explorer, s názvem Reference library, se aktualizuje stejně. Zůstane ve své složce i s vašimi modely a její zástupci a spouštění s Windows dostanou nový název.
+
 Instalátor starší než nainstalovaná verze skončí a nic nezmění.
 
 ## Spusťte místo toho přenosný zip
 
 1. Rozbalte zip do libovolné složky, do které můžete zapisovat, třeba na USB disku.
-2. Otevřete v ní `reflib.exe`.
+2. Otevřete v ní `smidja-explorer.exe`.
 
 Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá zástupce v nabídce Start ani odinstalaci: odeberete ji smazáním její složky. A nikdy nemění vlastní soubory: když vyjde nová verze, otevře stránku vydání, odkud ji stáhnete.
 

@@ -12,10 +12,10 @@ The models that suggest tags, find similar pictures and write descriptions run o
 ## When the app uses the network
 
 ```facts
-Checking for an update | When you press Check for updates, or once a day if you set Look for updates to Once a day | GitHub Releases, for this app's newest release. The request says only that it comes from reflib: not the app's version, nothing about your computer or your library.
-Installing an update | Only when you press Download and agree to it | From GitHub: the installer and its signed list of checksums, each request saying only that it comes from reflib.
-The list of models | When you open Models, at most once a day, or press Check for new models | A plain request for the list of models the app can download, saying only that it comes from reflib. A version built without the list's address never asks for it.
-Downloading a model or the GPU pack | Only when you press Download, after its licence | From Hugging Face, NVIDIA, Microsoft's NuGet or GitHub. The request for the file, saying only that it comes from reflib; nothing about your library.
+Checking for an update | When you press Check for updates, or once a day if you set Look for updates to Once a day | GitHub Releases, for this app's newest release. The request says only that it comes from smidja-explorer: not the app's version, nothing about your computer or your library.
+Installing an update | Only when you press Download and agree to it | From GitHub: the installer and its signed list of checksums, each request saying only that it comes from smidja-explorer.
+The list of models | When you open Models, at most once a day, or press Check for new models | A plain request for the list of models the app can download, saying only that it comes from smidja-explorer. A version built without the list's address never asks for it.
+Downloading a model or the GPU pack | Only when you press Download, after its licence | From Hugging Face, NVIDIA, Microsoft's NuGet or GitHub. The request for the file, saying only that it comes from smidja-explorer; nothing about your library.
 A picture from a web browser | When a browser drags in a picture as its address only, and Fetch a picture a web browser drags in as its address only is on | The site the picture is on, asked for that one picture, with no cookies and nothing about you or your library. Most browsers hand the picture over themselves; then nothing is fetched.
 ```
 
