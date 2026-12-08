@@ -119,6 +119,38 @@ describe("the faces of the file shown", () => {
     expect(api.savePanel).toHaveBeenCalledWith(expect.objectContaining({ faceBoxes: true }));
   });
 
+  it("says why when P turns the boxes on and no face is looked for, each time, the setting changed all the same (board 183)", async () => {
+    const { fake } = await freshApi();
+    const f = await import("./faces");
+    const notice = await import("./notice");
+    const { offersOf } = await import("./noticetext");
+    fake.faces.files.set(260, { ...ready([]), state: "off" });
+    f.read(260);
+    await vi.waitFor(() => expect(f.shown.value?.data.state).toBe("off"));
+    f.toggleBoxes();
+    expect(f.boxesOn()).toBe(true);
+    const off = notice.notice.value;
+    expect(off).toMatchObject({ kind: "hint", hint: "facesOff" });
+    if (off) expect(offersOf(off).map((o) => o.act.id)).toEqual(["openPeople"]);
+    notice.dismiss();
+    f.toggleBoxes(); // off: nothing to say
+    expect(notice.notice.value).toBeNull();
+    fake.faces.files.set(261, { ...ready([]), state: "not_photo" });
+    f.read(261);
+    await vi.waitFor(() => expect(f.shown.value?.data.state).toBe("not_photo"));
+    f.toggleBoxes();
+    const art = notice.notice.value;
+    expect(art).toMatchObject({ kind: "hint", hint: "facesNotPhoto" });
+    if (art) expect(offersOf(art)).toEqual([]);
+    notice.dismiss();
+    f.toggleBoxes();
+    fake.faces.files.set(262, ready([face(1)]));
+    f.read(262);
+    await vi.waitFor(() => expect(f.facesOf(262)).toHaveLength(1));
+    f.toggleBoxes();
+    expect(notice.notice.value).toBeNull();
+  });
+
   it("says a face is a person, that it is not, and takes the answer back by its own box", async () => {
     const { api, fake } = await freshApi();
     const f = await import("./faces");

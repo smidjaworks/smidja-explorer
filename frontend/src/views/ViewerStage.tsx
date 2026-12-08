@@ -5,11 +5,13 @@
 // files near this one.
 
 import type { CSSProperties, JSX, RefObject } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import type * as api from "../api";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { titleWith } from "../commandtext";
-import { failedPictures, fullUrl, pictureFailed } from "../picture";
+import { failedFullUrl, failedPictures, fullUrl, pictureFailed } from "../picture";
+import * as pf from "../picturefailure";
 import * as si from "../standin";
 import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
@@ -19,7 +21,7 @@ import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
-import { tileType } from "./kind";
+import { extension, tileType } from "./kind";
 import { changesText } from "./look";
 import { FaceLayer } from "./FaceLayer";
 import { Navigator } from "./Navigator";
@@ -36,6 +38,12 @@ export interface PictureProps {
 
 export interface NoPreviewProps {
   row: FileRow;
+}
+
+export interface FailedPictureProps {
+  row: FileRow;
+  /** The address that failed, asked for again by Try again. */
+  url: string;
 }
 
 export interface ImageProps {
@@ -98,10 +106,47 @@ function NoPreview({ row }: NoPreviewProps): JSX.Element {
   );
 }
 
-/** The file itself: its picture, its type when it has none or the picture failed, or why a file has no embedded preview. */
+/** The type of a file as the words of a failure write it: ".jpg", or the tile's type for a name without an extension. */
+const typeOf = (row: FileRow): string => {
+  const ext = extension(row.name);
+  return ext === "" ? tileType(row) : `.${ext.toLowerCase()}`;
+};
+
+/** The title and words of a picture that failed, by why; the unknown's title while Go has not said. */
+function failureText(row: FileRow, why: api.PictureFailure | undefined): { title: string; body?: string } {
+  if (why === undefined) return { title: t("viewer.failed.unknown.title") };
+  const type = typeOf(row);
+  if (why === "damaged") return { title: t("viewer.failed.damaged.title"), body: t("viewer.failed.damaged", { type }) };
+  if (why === "format") return { title: t("viewer.failed.format.title", { type }), body: t("viewer.failed.format") };
+  return { title: t(`viewer.failed.${why}.title`), body: t(`viewer.failed.${why}`) };
+}
+
+/** An image whose full picture failed (board 181): why, asked of Go once, with Try again for a file gone or unreadable, else Open with the default program. */
+function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
+  useEffect(() => void pf.ask(row.id), [row.id, url]);
+  const why = pf.reasonOf(row.id);
+  const text = failureText(row, why);
+  const again = pf.retries(why);
+  const action =
+    why === undefined
+      ? {}
+      : {
+          action: t(again ? "done.tryAgain" : "viewer.openExternal"),
+          onAction: () => (again ? pf.tryAgain(row.id, url) : void shellcalls.openFile(row.id)),
+        };
+  return (
+    <EmptyState plain icon="image" title={text.title} {...action}>
+      {text.body}
+    </EmptyState>
+  );
+}
+
+/** The file itself: its picture, why the picture failed, its type when it has none, or why a file has no embedded preview. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
   if (si.hasNoPreview(row)) return <NoPreview row={row} />;
+  const failed = failedFullUrl(row, failedPictures.value);
+  if (failed !== undefined) return <FailedPicture row={row} url={failed} />;
   const src = fullUrl(row, failedPictures.value);
   if (src === undefined) return <GridTile kind={tileType(row)} height={PLAIN} name={row.name} />;
   return <Image row={row} src={src} />;

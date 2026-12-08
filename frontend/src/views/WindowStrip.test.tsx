@@ -115,10 +115,20 @@ describe("the strip at the top of the window", () => {
     const { api } = await drawn();
     api.isWindowMaximised.mockResolvedValue(true);
     window.dispatchEvent(new Event("resize"));
-    expect(await screen.findByRole("button", { name: "Restore" })).toBeTruthy();
+    const restore = await screen.findByRole("button", { name: "Restore" });
+    expect(restore.querySelectorAll("svg path")).toHaveLength(2);
     api.isWindowMaximised.mockResolvedValue(false);
     window.dispatchEvent(new Event("resize"));
-    expect(await screen.findByRole("button", { name: "Maximise" })).toBeTruthy();
+    const maximise = await screen.findByRole("button", { name: "Maximise" });
+    expect(maximise.querySelectorAll("svg path")).toHaveLength(1);
+  });
+
+  it("reads the window's state again after its maximise button, without waiting for a resize", async () => {
+    const { api } = await drawn();
+    api.isWindowMaximised.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Maximise" }));
+    expect(await screen.findByRole("button", { name: "Restore" })).toBeTruthy();
+    expect(api.toggleMaximiseWindow).toHaveBeenCalledOnce();
   });
 
   it("lists every tool in the Tools menu with its key, and opens the one chosen (board 130)", async () => {

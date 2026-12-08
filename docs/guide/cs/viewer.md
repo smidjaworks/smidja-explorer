@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku, přibližujte, o
 version: 0.1.0
 minutes: 5
 screens: [boards 3, 31, 35, 57, 79, 88, 102, 149]
-translatedFrom: 134b2367b784e0985e4e8e966ea38e93f7e550cdb36a534391231a6a84158dad
+translatedFrom: e31616203a038b272746f0945cf978849634b9df799850baa453afe991cea70f
 ---
 
 # Prohlížeč
@@ -44,7 +44,9 @@ N: Zapnout nebo vypnout navigátor
 
 V prohlížeči přepnete na celou obrazovku klávesou <kbd>F11</kbd> nebo <kbd>Enter</kbd>; <kbd>Esc</kbd> ji ukončí a druhé <kbd>Esc</kbd> vás vrátí do složky.
 
-Obrázek otevřený z jiné obrazovky, třeba z Kontroly, Duplikátů nebo hledání podobných, se otevře v prohlížeči označeném **Jen prohlížení**. Můžete se dívat a procházet seznam té obrazovky, ale nic v něm soubor nezmění; odpovědi zůstávají na původní obrazovce. **Otevřít v jeho složce** otevře obrázek na kartě jeho složky v plném prohlížeči.
+Obrázek otevřený z jiné obrazovky, třeba z Kontroly, Duplikátů nebo hledání podobných, se otevře v prohlížeči označeném **Jen prohlížení**. Můžete se dívat a procházet seznam té obrazovky, ale nic v něm soubor nezmění; odpovědi zůstávají na původní obrazovce, kromě odpovědí Kontroly pro zobrazený obrázek (viz [Odpovědi na navržené štítky v Kontrole](review.md)). **Otevřít v jeho složce** otevře obrázek na kartě jeho složky v plném prohlížeči.
+
+Když obrázek nejde zobrazit v plné velikosti, plocha řekne proč: soubor už tu není, nešel přečíst, vypadá poškozeně, nebo okno jeho formát nevykreslí. U souboru, který tu není nebo nešel přečíst, ho **Zkusit znovu** načte znovu; u ostatních ho **Otevřít ve výchozím programu** otevře v programu, který má Windows pro jeho typ. Pruh dál ukazuje jeho náhled.
 
 ## Čtěte panel
 

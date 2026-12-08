@@ -59,6 +59,7 @@ export const groups = [
       row("backForward", b("back"), b("forward")),
       row("address", b("address")),
       row("filter", b("filter")),
+      command("searchField", "sentence"),
       row("refresh", b("refresh")),
       row("pin", b("togglePin")),
       said("openPin", "key.openPin"),

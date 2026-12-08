@@ -99,6 +99,16 @@ export async function folderFiles(dir: number): Promise<number[]> {
 export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 /** Opens a file with the program Windows has for its type. */
 export const openExternal = (id: number): Promise<void> => LibraryService.OpenExternal(id);
+/** Why the viewer could not draw an image at full size (board 181): the file gone or unreadable, its data damaged, a format the window cannot draw, or not known. */
+export type PictureFailure = "gone" | "unreadable" | "damaged" | "format" | "unknown";
+
+/** Narrows Go's code; one this build does not know is unknown. */
+const failureOf = (code: string): PictureFailure =>
+  code === "gone" || code === "unreadable" || code === "damaged" || code === "format" ? code : "unknown";
+
+/** Asks Go why a file's full picture failed: the file on disk first, then its thumbnail's failure, then its format. */
+export const pictureFailure = async (id: number): Promise<PictureFailure> =>
+  failureOf(await LibraryService.PictureFailure(id));
 /** Puts the paths of files and folders on the clipboard, one per line. */
 export const copyPaths = (files: number[], dirs: number[]): Promise<void> => LibraryService.CopyPaths(files, dirs);
 /** What a delete did: the files now in the recycle bin, and how many were left alone. */

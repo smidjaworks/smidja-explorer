@@ -16,7 +16,7 @@ A search by words finds what a file's name, tags or text say. A search by meanin
 
 1. Open a library folder and click the search field.
 2. Type what you are looking for, such as `a knight in the rain`.
-3. In the list under the field, choose **Search by what the pictures show: "a knight in the rain"**.
+3. In the list under the field, choose **Search by what the pictures show: "a knight in the rain"**, its last line. Or press <kbd>Shift</kbd>+<kbd>Enter</kbd> in the field: it searches the whole text by meaning at once, wherever the list is scrolled.
 
 The sentence becomes a chip, **Looks like: a knight in the rain**, and the pictures that fit best come first, sorted by **Best match**. The strip under the toolbar says how many images were compared, and **This folder**, **With subfolders** and **Whole library** at the search field's end choose where, as for words. Typing `like:"a knight in the rain"` does the same.
 
@@ -27,7 +27,7 @@ Words and tags in the same search narrow it, and the sentence orders what is lef
 
 ## When the model is not there yet
 
-Searching by meaning needs the image similarity model. Without it, the line in the list is greyed out and says why, and a banner above the files offers **Open Models**. Download it under **Finding pictures** in Models.
+Searching by meaning needs the image similarity model. Without it, the line in the list is greyed out and says why, <kbd>Shift</kbd>+<kbd>Enter</kbd> does nothing, and a banner above the files offers **Open Models**. Download it under **Finding pictures** in Models.
 
 Once it is in, the model reads your pictures in the background. Until it has read them all, a banner says how many it has; the others are not in the results yet.
 

@@ -49,6 +49,20 @@ export function pictureFailed(url: string): void {
   failed.value = new Set(failed.value).add(url);
 }
 
+/** Forgets one failure: the picture is asked for again (the viewer's Try again, board 181). */
+export function forgetPicture(url: string): void {
+  if (!failed.value.has(url)) return;
+  const kept = new Set(failed.value);
+  kept.delete(url);
+  failed.value = kept;
+}
+
+/** The address of the viewer's full picture of a file when it failed; undefined while it has none or it did not fail (board 181). */
+export function failedFullUrl(r: Pictured, failures: ReadonlySet<string> = failed.value): string | undefined {
+  const url = fullUrl(r, new Set());
+  return url !== undefined && failures.has(url) ? url : undefined;
+}
+
 /** The file a thumbnail, preview or animation address is of; undefined for any other address. */
 function madeOf(url: string): number | undefined {
   const m = /^\/(?:thumb|preview|anim)\/(\d+)/.exec(url);

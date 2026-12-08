@@ -52,6 +52,11 @@ export const browser = table({
   metadataFiles: { label: "metafiles.menu" },
 });
 
+/** The search field's own keys (board 182): Enter is the field's, the line under the cursor or the text as typed; Shift+Enter searches by what the pictures show, the whole text a sentence. */
+export const searchField = table({
+  sentence: { label: "search.suggest.sentenceOff", keys: ["shift+Enter"] },
+});
+
 /**
  * The keys of the tabs, those that open the settings', the Descriptions
  * (board 96), the Queue's tab (board 110) and Review, Tags, Duplicates and

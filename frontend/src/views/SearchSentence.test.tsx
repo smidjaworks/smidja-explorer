@@ -64,6 +64,32 @@ describe("the list's last line", () => {
     expect(await screen.findByRole("radio", { name: "Best match" })).toBeTruthy();
   });
 
+  it("searches the whole text by what the pictures show on Shift+Enter, its hint on the line (board 182)", async () => {
+    const { s, field } = await drawn();
+    const filtering = await import("../filtering");
+    fireEvent.input(field, { target: { value: "x" } });
+    await vi.waitFor(() => expect(s.searched.value.search.sentence.ready).toBe(true));
+    fireEvent.input(field, { target: { value: SENTENCE } });
+    const list = await screen.findByRole("menu", { name: "Tags for the search" });
+    expect(within(list).getAllByRole("menuitem").at(-1)?.textContent).toContain("Shift Enter");
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
+    await vi.waitFor(() => expect(s.searched.value.text).toBe(`like:"${SENTENCE}"`));
+    expect(filtering.filter.value.text).toBe("");
+    expect(screen.queryByRole("menu", { name: "Tags for the search" })).toBeNull();
+  });
+
+  it("does nothing on Shift+Enter without the model, the list left open on its greyed line", async () => {
+    const { s, field } = await drawn(false);
+    const filtering = await import("../filtering");
+    fireEvent.input(field, { target: { value: SENTENCE } });
+    await vi.waitFor(() => expect(s.searched.value.text).toBe(SENTENCE));
+    await screen.findByRole("menu", { name: "Tags for the search" });
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
+    expect(filtering.filter.value.terms).toEqual([]);
+    expect(filtering.filter.value.text).toBe(SENTENCE);
+    expect(screen.getByRole("menu", { name: "Tags for the search" })).toBeTruthy();
+  });
+
   it("shows how well each tile fits, and how many images the model read", async () => {
     const { field } = await drawn();
     const filtering = await import("../filtering");

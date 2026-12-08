@@ -108,6 +108,8 @@ key.review	cs	Ctrl Shift R
 key.review	en	Ctrl Shift R
 key.saveView	cs	Ctrl S
 key.saveView	en	Ctrl S
+key.searchField.sentence	cs	Shift Enter
+key.searchField.sentence	en	Shift Enter
 key.settings	cs	Ctrl ,
 key.settings	en	Ctrl ,
 key.similar	cs	Shift S

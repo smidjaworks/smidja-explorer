@@ -295,8 +295,8 @@ describe("the look-only viewer over the review (board 57)", () => {
     expect(screen.getByRole("heading", { name: "In Review: portrait" })).toBeTruthy();
   });
 
-  it("ticks with Space, steps the review's cursor, keeps A from confirming, and Escape goes back to the group", async () => {
-    const { api, review, v } = await withViewer();
+  it("ticks with Space, steps the review's cursor, and Escape goes back to the group", async () => {
+    const { review, v } = await withViewer();
     fireEvent.keyDown(window, { key: "Enter" });
     await screen.findByText("Look only");
     fireEvent.keyDown(window, { key: " " });
@@ -305,12 +305,45 @@ describe("the look-only viewer over the review (board 57)", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(v.file()).toBe(1001);
     expect(review.cursor.value).toBe(1);
-    fireEvent.keyDown(window, { key: "a" });
-    expect(api.confirmTag).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(v.isOpen()).toBe(false);
     expect(review.cursor.value).toBe(1);
     expect(screen.getByRole("button", { name: "Confirm 4" })).toBeTruthy();
+  });
+
+  it("confirms the group's tag on the picture shown only with A, says so, and keeps the picture (board 181)", async () => {
+    const { api, v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    const part = screen.getByRole("region", { name: "In Review: portrait" });
+    expect(within(part).getByRole("button", { name: "Confirm" }).getAttribute("title")).toBe(
+      "Confirm portrait on this picture (A)",
+    );
+    expect(within(part).getByText("Back to Review")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "a" });
+    await vi.waitFor(() => expect(api.confirmTag).toHaveBeenCalledWith([1001], 30));
+    expect(await within(part).findByText("Confirmed")).toBeTruthy();
+    expect(within(part).getByText(/Ctrl\+Z takes it back/)).toBeTruthy();
+    expect(v.file()).toBe(1001);
+    expect(within(part).queryByRole("button", { name: "Confirm" })).toBeNull();
+    fireEvent.keyDown(window, { key: "a" }); // said already: nothing more
+    expect(api.confirmTag).toHaveBeenCalledOnce();
+  });
+
+  it("rejects with R and its button, R turning the picture nowhere but in Review (board 181)", async () => {
+    const { api, v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    fireEvent.keyDown(window, { key: "r" });
+    await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledWith([1000], 30));
+    expect(await screen.findByText("Rejected")).toBeTruthy();
+    expect(v.turn()).toBe(0);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledWith([1001], 30));
+    fireEvent.keyDown(window, { key: "R", shiftKey: true });
+    expect(v.turn()).not.toBe(0);
   });
 
   it("opens on a double-click on a tile of the group", async () => {
@@ -321,5 +354,46 @@ describe("the look-only viewer over the review (board 57)", () => {
     fireEvent.dblClick(third);
     await screen.findByText("Look only");
     expect(v.file()).toBe(1002);
+  });
+});
+
+describe("a conflict answered from the viewer (board 181)", () => {
+  it("picks a candidate for the picture shown only with 1 and 2", async () => {
+    const app = await startedApp(async (api) => {
+      await api.addNewTag([], "character:hatsune miku");
+      await api.addNewTag([], "character:kagamine rin");
+    });
+    const tags = await app.api.tags();
+    const miku = tags.find((x) => x.name === "hatsune miku")?.id ?? 0;
+    const rin = tags.find((x) => x.name === "kagamine rin")?.id ?? 0;
+    app.fake.review.groups.set("conflict", [reviewGroup("conflict", "c1", { tags: [miku, rin], files: 3 })]);
+    app.fake.review.files.set("conflict:c1", reviewFiles(ids(2000, 3)));
+    await vi.waitFor(() => expect(app.boot.info.value).not.toBeNull());
+    const review = await import("../review");
+    const tabs = await import("../tabs");
+    tabs.start(app.boot.info.value);
+    review.listen();
+    await (await import("../tagging")).readVocabulary();
+    const { Review } = await import("./Review");
+    const { Viewer } = await import("./Viewer");
+    render(
+      <>
+        <Review />
+        <Viewer />
+      </>,
+    );
+    review.openOn("conflict", "c1");
+    tabs.openReview();
+    await vi.waitFor(() => expect(review.fileIds()).toEqual(ids(2000, 3)));
+    const { lookInReview } = await import("../looks");
+    lookInReview(2001);
+    await screen.findByText("Look only");
+    const part = screen.getByRole("region", { name: /^In Review: / });
+    expect(within(part).getByRole("button", { name: "It is hatsune miku" })).toBeTruthy();
+    await vi.waitFor(() => expect(document.activeElement?.closest(".viewer")).not.toBeNull()); // the viewer has the keys
+    fireEvent.keyDown(window, { key: "2", code: "Digit2" });
+    await vi.waitFor(() => expect(app.api.pickTag).toHaveBeenCalledWith([2001], "c1", rin));
+    expect(await within(part).findByText("Confirmed")).toBeTruthy();
+    expect(within(part).getByText("kagamine rin")).toBeTruthy();
   });
 });
