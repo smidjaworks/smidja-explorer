@@ -78,9 +78,9 @@ var fileNameConst = regexp.MustCompile(`^[A-Za-z0-9_.*-]+\.(json|jsonl|db|log|pn
 // notInTheDataFolder are the constants of a file's name the app writes
 // elsewhere, each with where.
 var notInTheDataFolder = map[string]string{
-	"uninstall.exe": "beside the app, written by the installer",
-	"rl.exe":        "beside the app, the console program",
-	"smidja-explorer.exe":    "beside the app, the app",
+	"uninstall.exe":       "beside the app, written by the installer",
+	"rl.exe":              "beside the app, the console program",
+	"smidja-explorer.exe": "beside the app, the app",
 }
 
 // A new name of a file the app gives in a constant fails here until the

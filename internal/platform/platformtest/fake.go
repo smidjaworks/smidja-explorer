@@ -82,9 +82,9 @@ type Fake struct {
 	PathOfUser string
 	// AutostartMoves are the calls of MoveAutostart: from, to, name.
 	AutostartMoves [][3]string
-	Renamed    [][2]string // from, to
-	Copied     [][2]string
-	Moved      [][2]string
+	Renamed        [][2]string // from, to
+	Copied         [][2]string
+	Moved          [][2]string
 	// The paths HandOver was told of.
 	HandedOver []string
 	// Every call of Files, with its actor; one whose context names none is
