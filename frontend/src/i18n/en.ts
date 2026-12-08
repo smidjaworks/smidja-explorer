@@ -2035,7 +2035,7 @@ export const en = defineMessages({
   // The keyboard help (board 13). Each row is what a key does, then the key.
   "help.title": "Keyboard",
   "help.close": "Close",
-  "help.how": "Press ? anywhere to open this, Esc to close it.",
+  "help.how": "Press ? or F1 anywhere to open this, Esc to close it.",
   "help.search": "Find a shortcut",
   "help.none": "No shortcut matches.",
   "help.note":
@@ -2992,6 +2992,7 @@ export const en = defineMessages({
   "tabs.new": "New tab",
   "tools.menu": "Tools",
   "tools.menuLabel": "Open a tool",
+  "tools.keys": "Keyboard shortcuts",
   "tabs.close": "Close {name}",
   // A pinned tab and a tab's menu (board 148).
   "tabs.pinned": "{name}, pinned",

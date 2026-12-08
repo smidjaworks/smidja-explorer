@@ -186,7 +186,7 @@ export const similar = table({
   favourite: { label: "action.favourite", keys: ["s"] },
 });
 
-/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it. */
+/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it; F1 too, Windows' key for help. */
 export const keysHelp = table({
-  toggle: { label: "help.title", keys: ["?", "shift+?"] },
+  toggle: { label: "help.title", keys: ["?", "shift+?", "F1"] },
 });

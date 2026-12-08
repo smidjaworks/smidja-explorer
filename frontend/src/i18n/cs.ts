@@ -2462,7 +2462,7 @@ export const cs = defineLanguage({
   "viewer.suggest.menu.why": "Proč",
   "help.title": "Klávesnice",
   "help.close": "Zavřít",
-  "help.how": "Stisknutím ? kdekoli tuto nápovědu otevřete, klávesou Esc ji zavřete.",
+  "help.how": "Stisknutím ? nebo F1 kdekoli tuto nápovědu otevřete, klávesou Esc ji zavřete.",
   "help.search": "Najít klávesovou zkratku",
   "help.none": "Žádná klávesová zkratka neodpovídá.",
   "help.note":
@@ -3671,6 +3671,7 @@ export const cs = defineLanguage({
   "tabs.new": "Nová karta",
   "tools.menu": "Nástroje",
   "tools.menuLabel": "Otevřít nástroj",
+  "tools.keys": "Klávesové zkratky",
   "tabs.close": "Zavřít: {name}",
   "tabs.pinned": "{name}, připnuto",
   "tabs.menu.label": "Karta {name}",

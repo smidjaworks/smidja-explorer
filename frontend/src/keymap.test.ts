@@ -446,3 +446,11 @@ describe("the digits on a Czech keyboard, read by the key's place", () => {
     expect(commandFor("viewer", press("1", { code: "Digit1" }))).toBe("full");
   });
 });
+
+describe("the keyboard help's keys", () => {
+  it("opens with ? and with F1, Windows' key for help", () => {
+    expect(commandFor("keysHelp", press("?", { shiftKey: true }))).toBe("toggle");
+    expect(commandFor("keysHelp", press("F1"))).toBe("toggle");
+    expect(commandFor("keysHelp", press("F1", ctrl))).toBeUndefined();
+  });
+});
