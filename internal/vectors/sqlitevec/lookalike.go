@@ -198,10 +198,7 @@ func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.Loo
 		return c.LookalikeGroup{}, false, err
 	}
 	var members []int64
-	err = s.DB.NewSelect().Model((*groupRow)(nil)).Column("file_id").
-		Where("model_id = ?", model).Where("group_id = ?", place[0].GroupID).Order("file_id").
-		Scan(ctx, &members)
-	if err != nil {
+	if err = groupMembers(s.DB, model, place[0].GroupID).Scan(ctx, &members); err != nil {
 		return c.LookalikeGroup{}, false, err
 	}
 	ids := conv.Typed[c.FileID](members)
@@ -209,4 +206,11 @@ func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.Loo
 	return c.LookalikeGroup{
 		Medoid: c.FileID(at.GroupID), Size: len(ids), Members: ids, Alike: float32(at.Alike), Tau: float32(at.Tau),
 	}, true, nil
+}
+
+// groupMembers are a group's files in the order of their ID, read from
+// lookalike_groups_group (model_id, group_id, file_id) alone.
+func groupMembers(db bun.IDB, model string, group int64) *bun.SelectQuery {
+	return db.NewSelect().Model((*groupRow)(nil)).Column("file_id").
+		Where("model_id = ?", model).Where("group_id = ?", group).Order("file_id")
 }

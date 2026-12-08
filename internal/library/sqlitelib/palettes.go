@@ -89,28 +89,35 @@ func colours(ctx context.Context, sel *bun.SelectQuery, db bun.IDB, out map[c.Fi
 
 func (l *Library) Unpaletted(ctx context.Context, version int, exts []string, before c.FileID, limit int) ([]c.File, error) {
 	var rows []fileRow
-	sel := unpaletted(l.db.NewSelect().Model(&rows), version, exts)
-	if before != 0 {
-		sel = sel.Where("f.id < ?", int64(before))
-	}
-	if err := sel.Order("f.id DESC").Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
+	if err := unpalettedPage(l.db.NewSelect().Model(&rows), version, exts, before, limit).Scan(ctx); err != nil {
 		return nil, err
 	}
 	return conv.Map(rows, fileRow.file), nil
 }
 
+// unpalettedPage is a page of Unpaletted: the files before the cursor
+// (none for the first page), the newest first.
+func unpalettedPage(sel *bun.SelectQuery, version int, exts []string, before c.FileID, limit int) *bun.SelectQuery {
+	sel = unpaletted(sel, version, exts, pagedFile)
+	if before != 0 {
+		sel = sel.Where("f.id < ?", int64(before))
+	}
+	return sel.Order("f.id DESC").Apply(sqlitedb.Limit(limit))
+}
+
 func (l *Library) CountUnpaletted(ctx context.Context, version int, exts []string) (int, error) {
-	n, err := unpaletted(l.db.NewSelect().Model((*fileRow)(nil)), version, exts).Count(ctx)
+	n, err := unpaletted(l.db.NewSelect().Model((*fileRow)(nil)), version, exts, countedFile).Count(ctx)
 	return int(n), err
 }
 
-// unpaletted keeps the files of every page of Unpaletted.
-func unpaletted(sel *bun.SelectQuery, version int, exts []string) *bun.SelectQuery {
+// unpaletted keeps the files of every page of Unpaletted; base is
+// countedFile, or pagedFile for a page.
+func unpaletted(sel *bun.SelectQuery, version int, exts []string, base string) *bun.SelectQuery {
 	if len(exts) == 0 {
 		return sel.Where("0")
 	}
 	return sel.Where("f.kind = ?", c.KindImage).Where("f.ext IN (?)", bun.List(exts)).
-		Where("f.probed").Where(countedFile).
+		Where("f.probed").Where(base).
 		Where("NOT EXISTS (SELECT 1 FROM palettes AS pl WHERE pl.file_id = f.id AND pl.version = ?)", version)
 }
 

@@ -377,7 +377,7 @@ func (l *Library) SetDirShows(ctx context.Context, id c.DirID, shows string) err
 
 func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
 	var rows []dirRow
-	if err := l.db.NewSelect().Model(&rows).Where("own_library").Order("path_key").Scan(ctx); err != nil {
+	if err := l.db.NewSelect().Model(&rows).Where("own_library = 1").Order("path_key").Scan(ctx); err != nil {
 		return nil, err
 	}
 	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(true) }), nil

@@ -36,18 +36,23 @@ CREATE TABLE thumbs (
 CREATE TABLE previews (
     file_id INTEGER PRIMARY KEY,
     version TEXT    NOT NULL,
-    jpeg    BLOB    NOT NULL,
-    bytes   INTEGER NOT NULL,   -- the length of jpeg, so a sum reads no picture
+    bytes   INTEGER NOT NULL,   -- the length of the picture, so a sum reads no picture
     used    INTEGER NOT NULL    -- the last use; the highest is the most recent
 ) STRICT;
 CREATE INDEX previews_used ON previews (used);
+CREATE TABLE preview_pictures (
+    file_id INTEGER PRIMARY KEY REFERENCES previews (file_id) ON DELETE CASCADE,
+    jpeg    BLOB    NOT NULL
+) STRICT;
+-- animations and animation_pictures (webp) are the same, for 0068.
 ```
 
 - **Ordinary tables, not `WITHOUT ROWID`**: rows of 10 to 60 KB lie in write order, the read order 0004 asks for.
 - **A read with another version is a miss** and loads no bytes: the version is in the `WHERE`.
-- **No foreign key**, since `file_id` points into another file.
+- **No foreign key into `library.db`**, since `file_id` points into another file; the only ones are a picture's to its cache row.
 - **Page size** 4,096 bytes; overhead over the raw bytes is under 3 %.
-- **Previews** (migration `20261125120001_previews`) are the viewer's cache ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)). `used` is a counter (highest plus one), not a time, so uses in one millisecond keep an order and a clock set back does not reorder. `TrimPreviews(maxBytes)` keeps the most recently used rows whose bytes fit the cap, and always the last used.
+- **Previews** (migration `20261125120001_previews`) are the viewer's cache ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)); animations the tiles' ([0068](0068-animated-previews-in-the-grid.md)), kept the same way. `used` is a counter (highest plus one), not a time, so uses in one millisecond keep an order and a clock set back does not reorder. `TrimPreviews(maxBytes)` keeps the most recently used rows whose bytes fit the cap, and always the last used.
+- **A cache's picture is apart from its row** (migration `20261231120001_cache_pictures`): `previews` and `animations` hold the small row that a use, the sum and the trim read and write, and `preview_pictures` and `animation_pictures` the picture, written once and deleted with its row by the foreign key. With the picture in the same row, its `bytes` and `used` lay after it, at the end of its overflow pages, so a sum or a trim read every picture's chain, and marking a hit used rewrote the whole picture. The migration starts both caches empty.
 - `ThumbStore` has `Put`, `Get`, `Delete` (thumbnails and previews of the files), `PutPreview`, `GetPreview` (a hit marks the row used), `TrimPreviews`, `StoredVersion` (for the refill), `FileIDs`, `Space` and `Compact`, each tested in `thumbtest`.
 
 ### Clean-up of `thumbs.db`
@@ -80,6 +85,7 @@ CREATE INDEX vectors_file ON vectors (file_id);
 - **32 KB pages and incremental vacuum**, options of the schema (`sqlitedb.Schema.PageSize` and `IncrementalVacuum`), not a migration: SQLite cannot change the page size of a file in WAL mode. `sqlitedb.Open` reads both before the first migration and, when either differs, switches its one connection to `journal_mode = DELETE`, sets them, runs `VACUUM` and switches back to WAL. A row of 1,152 halves is about 2,350 bytes: 13 fit a 32 KB page and one a 4 KB page, 378 MB against 614 MB for 150,000 ([0047](0047-phase-4-fast-models.md) §6).
 - **Room after a model's rows go**: after a re-embed, `DeleteModelData` deletes the old model's rows in steps and the sweep gives free pages back with `sqlitedb.Shrink`, as for `thumbs.db`.
 - **The index on `file_id`** serves the sweep of deleted files across models.
+- **A look-alike group's members** are read from `lookalike_groups_group (model_id, group_id, file_id)` alone, in order (migration `20261231120003_lookalike_members`).
 - **Reading a model is a stream**: `EachVector` reads from an open cursor, one slice per vector; memory does not grow with the table.
 - **`vectors.Memory` rounds too**, so tests against the fake see the real store's numbers.
 

@@ -41,17 +41,22 @@ type thumbRow struct {
 	WebP    []byte `bun:"webp"`
 }
 
-// cache is one of the two tables that keep one picture per file, the least
+// cache is one of the two caches that keep one picture per file, the least
 // recently used going first: the viewer's previews (ADR 0026) and the
-// tiles' animations (ADR 0068). They differ in their names only.
+// tiles' animations (ADR 0068). They differ in their names only. Each is
+// two tables: table, a small row per file with its version, its picture's
+// length and its last use, which the use, the sum and the trim read and
+// write; and pictures, the picture itself, written once and deleted with
+// its row (ON DELETE CASCADE).
 type cache struct {
-	table bun.Ident // the table
-	blob  bun.Ident // its column of the picture
+	table    bun.Ident // the small rows
+	pictures bun.Ident // the pictures
+	blob     bun.Ident // the pictures' column of the picture
 }
 
 var (
-	previews   = cache{table: "previews", blob: "jpeg"}
-	animations = cache{table: "animations", blob: "webp"}
+	previews   = cache{table: "previews", pictures: "preview_pictures", blob: "jpeg"}
+	animations = cache{table: "animations", pictures: "animation_pictures", blob: "webp"}
 )
 
 // caches are both, for what is done to each.
@@ -170,31 +175,41 @@ func (s *Store) TrimAnimations(ctx context.Context, maxBytes int64) error {
 }
 
 // nextUse is the value of a cache's used that makes a row the most
-// recently used.
-const nextUse = "(SELECT COALESCE(MAX(used), 0) + 1 FROM ?)"
+// recently used; its argument is the cache's table, the statement's ?0.
+const nextUse = "(SELECT COALESCE(MAX(used), 0) + 1 FROM ?0)"
 
 // putCached stores the picture of a file in a cache, in place of the one
-// it had, as the most recently used.
+// it had, as the most recently used, in one transaction.
 func (s *Store) putCached(ctx context.Context, k cache, id c.FileID, version string, data []byte) error {
 	if data == nil {
 		data = []byte{} // nil would be written as NULL
 	}
-	_, err := s.DB.NewRaw(`INSERT INTO ?0 (file_id, version, ?1, bytes, used)
-		VALUES (?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(used), 0) + 1 FROM ?0))
-		ON CONFLICT (file_id) DO UPDATE SET version = EXCLUDED.version, ?1 = EXCLUDED.?1,
-			bytes = EXCLUDED.bytes, used = EXCLUDED.used`,
-		k.table, k.blob, int64(id), version, data, int64(len(data))).Exec(ctx)
-	return err
+	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewRaw(`INSERT INTO ?0 (file_id, version, bytes, used)
+			VALUES (?1, ?2, ?3, `+nextUse+`)
+			ON CONFLICT (file_id) DO UPDATE SET version = EXCLUDED.version,
+				bytes = EXCLUDED.bytes, used = EXCLUDED.used`,
+			k.table, int64(id), version, int64(len(data))).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = tx.NewRaw(`INSERT INTO ?0 (file_id, ?1) VALUES (?2, ?3)
+			ON CONFLICT (file_id) DO UPDATE SET ?1 = EXCLUDED.?1`,
+			k.pictures, k.blob, int64(id), data).Exec(ctx)
+		return err
+	})
 }
 
 // getCached reads a file's picture of a cache and marks it used, in one
-// transaction.
+// transaction. The mark writes the small row alone.
 func (s *Store) getCached(ctx context.Context, k cache, id c.FileID, version string) ([]byte, bool, error) {
 	var row cacheRow
 	err := s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		err := tx.NewSelect().TableExpr("?", k.table).ColumnExpr("? AS data", k.blob).
-			Where("file_id = ?", int64(id)).
-			Where("version = ?", version).
+		err := tx.NewSelect().TableExpr("? AS u", k.table).
+			Join("JOIN ? AS p ON p.file_id = u.file_id", k.pictures).
+			ColumnExpr("p.? AS data", k.blob).
+			Where("u.file_id = ?", int64(id)).
+			Where("u.version = ?", version).
 			Scan(ctx, &row)
 		if err != nil {
 			return err
