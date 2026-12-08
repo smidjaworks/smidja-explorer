@@ -2,8 +2,9 @@
 // 147): a person tag's switch with how it stands in a sentence or two under
 // it, the way to Settings › Models while a model is missing, then the faces
 // the tag is recognised by, each opening its picture or taken out with Not
-// this person, and the pictures that gave no face. A tag of another kind
-// has none of it. The only markup written here is layout.
+// this person, and the pictures that gave no face. A character or general
+// tag says the switch is for a person, with Make it a person (board 183);
+// a tag of another kind has none of it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -26,10 +27,10 @@ export interface ByFaceProps {
   tag: Tag;
 }
 
-/** The switch, how the tag stands, and the faces used; nothing for a tag that is no person. */
+/** The switch, how the tag stands, and the faces used; on a character or general tag the way to make it a person (board 183); nothing for another kind. */
 export function ByFace({ tag }: ByFaceProps): JSX.Element | null {
   const stand = tf.standOf(tag);
-  if (stand === null) return null;
+  if (stand === null) return tf.mayBePerson(tag) ? <MakePerson /> : null;
   return (
     <div class="tagman__face">
       <Switch label={t("tagman.face.switch")} checked={tag.byFace} onChange={(on) => void tm.setByFace(on)} />
@@ -47,6 +48,20 @@ export function ByFace({ tag }: ByFaceProps): JSX.Element | null {
       ) : null}
       {tag.byFace ? <AnswerFaces tag={tag} /> : null}
       {tag.byFace ? <FacesUsed tag={tag} /> : null}
+    </div>
+  );
+}
+
+/** On a character or general tag: the switch is for a person, and Make it a person, one step of undo, after which the switch shows, off. */
+function MakePerson(): JSX.Element {
+  return (
+    <div class="tagman__face">
+      <span class="tagman__note">{t("tagman.face.forPerson")}</span>
+      <div class="tagman__row-actions">
+        <Button size="sm" onClick={() => void tm.setKind("person")}>
+          {t("tagman.face.makePerson")}
+        </Button>
+      </div>
     </div>
   );
 }

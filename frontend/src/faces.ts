@@ -11,6 +11,7 @@ import * as api from "./api";
 import { fileRead, type OfFile } from "./fileread";
 import { live } from "./live";
 import * as meta from "./metadata";
+import * as notice from "./notice";
 import { attempt, complain } from "./problem";
 import * as tagging from "./tagging";
 import * as scoring from "./tagscoring";
@@ -131,8 +132,19 @@ export function setBoxes(on: boolean): void {
   if (boxesOn() !== on) meta.change({ faceBoxes: on });
 }
 
-/** The key: shows or hides the faces on the picture. */
-export const toggleBoxes = (): void => setBoxes(!boxesOn());
+/** The key P: shows or hides the faces on the picture. Turned on while no face is looked for on it, it also says why, each time (board 183); the setting changes all the same. */
+export function toggleBoxes(): void {
+  const on = !boxesOn();
+  setBoxes(on);
+  if (on) tellWhyNone();
+}
+
+/** The toast of a picture no face is looked for on: no person tag has Recognise by face on, or the picture is no photo. */
+function tellWhyNone(): void {
+  const state = shown.value?.data.state;
+  if (state === "off") notice.say({ kind: "hint", hint: "facesOff" });
+  else if (state === "not_photo") notice.say({ kind: "hint", hint: "facesNotPhoto" });
+}
 
 /** The pointer or the focus is on the part Faces. */
 export const over = signal(false);

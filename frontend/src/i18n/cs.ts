@@ -7350,6 +7350,9 @@ export const cs = defineLanguage({
   "toast.hint.tickFirst":
     "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
+  "toast.hint.facesOff": "Obličeje se nehledají: žádný štítek osoby nemá zapnuté Rozpoznávat podle obličeje.",
+  "toast.hint.facesNotPhoto": "Obličeje se hledají jen na fotografiích a tento obrázek není fotografie.",
+  "toast.openPeople": "Otevřít osoby ve Štítcích",
   "toast.openSettings": "Otevřít Nastavení",
   "describeNow.game.title": "Popsat hned, když je v popředí program na celé obrazovce?",
   "describeNow.game.confirm": "Popsat hned",
@@ -8183,6 +8186,8 @@ export const cs = defineLanguage({
 
   // Recognise by face (ADR 0065): the tag's panel (board 146) and the faces it is recognised by (board 147)
   "tagman.face.switch": "Rozpoznávat podle obličeje",
+  "tagman.face.forPerson": "Rozpoznávat podle obličeje lze jen osobu.",
+  "tagman.face.makePerson": "Změnit na osobu",
   "tagman.face.off":
     "Fotografie s obličejem podobným těm na obrázcích tohoto štítku se pro něj navrhují. Funguje jen u fotografií.",
   "tagman.face.models":

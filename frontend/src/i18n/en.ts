@@ -5923,6 +5923,9 @@ export const en = defineMessages({
   },
   "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
+  "toast.hint.facesOff": "No faces are looked for: no person tag has Recognise by face on.",
+  "toast.hint.facesNotPhoto": "Faces are looked for on photos only, and this picture is art.",
+  "toast.openPeople": "Open the people in Tags",
   "toast.openSettings": "Open Settings",
   "describeNow.game.title": "Describe now while a full-screen program is in front?",
   "describeNow.game.confirm": "Describe now",
@@ -6585,6 +6588,8 @@ export const en = defineMessages({
 
   // Recognise by face (ADR 0065): the tag's panel (board 146) and the faces it is recognised by (board 147)
   "tagman.face.switch": "Recognise by face",
+  "tagman.face.forPerson": "Recognise by face is for a person.",
+  "tagman.face.makePerson": "Make it a person",
   "tagman.face.off":
     "Photos with a face like the ones in this tag's pictures are suggested for it. Works on photos only.",
   "tagman.face.models":

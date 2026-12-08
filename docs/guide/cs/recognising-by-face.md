@@ -6,7 +6,7 @@ lead: Pro osobu, kterou jste označili štítkem, umí aplikace navrhnout vaše 
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159]
-translatedFrom: 804be6c007539d3d294a1f1277686f44f5a2d1140a75de8498be89233c0788a1
+translatedFrom: a490b1bd6d423c0029f2214acf725ca1d83e3e7bc0f887a1502eb0127fda51eb
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -27,6 +27,8 @@ Dokud se nepoužívají oba, nic se neporovnává.
 
 1. Otevřete **Štítky** a vyberte štítek osoby.
 2. V jeho panelu zapněte **Rozpoznávat podle obličeje**.
+
+Osoba zařazená jako postava nebo obecný štítek přepínač nemá: její panel řekne, že je jen pro osobu, s tlačítkem **Změnit na osobu**. To změní druh štítku jedním krokem, který vrátí <kbd>Ctrl</kbd>+<kbd>Z</kbd>, a přepínač se ukáže, vypnutý.
 
 Řádky pod přepínačem říkají, jak na tom štítek je: kolik vašich obrázků má obličej, který se počítá, kolik fotografií ještě chybí, nebo kolik obličejů se používá. Než aplikace něco navrhne, potřebuje pět zřetelných obličejů osoby. Když o to požádá, potvrďte několik dalších fotografií s ní.
 
@@ -65,6 +67,8 @@ Na obrázku, který už štítek osoby má, aplikace pojmenuje obličej, který 
 P: Obličeje na obrázku zapnout, vypnout
 Shift P: Nakreslit obličej
 ```
+
+Když <kbd>P</kbd> obličeje zapne a žádné nelze nakreslit, oznámení řekne proč: žádný štítek osoby nemá zapnuté **Rozpoznávat podle obličeje**, s tlačítkem **Otevřít osoby ve Štítcích**, nebo obrázek není fotografie. Nastavení se změní i tak, takže se rámečky ukážou, jakmile se obličeje začnou hledat.
 
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje žádný štítek a nic neukládá.

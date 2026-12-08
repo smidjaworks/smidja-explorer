@@ -75,7 +75,8 @@ export type PlainAct =
   | "showCheckFailures"
   | "whatsNew"
   | "openLogFolder"
-  | "openSequences";
+  | "openSequences"
+  | "openPeople";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -365,6 +366,8 @@ const hints = {
   tickFirst: "toast.hint.tickFirst",
   nothingToUndo: "undo.menu.nothingToUndo",
   foldersKept: "toast.hint.foldersKept",
+  facesOff: "toast.hint.facesOff",
+  facesNotPhoto: "toast.hint.facesNotPhoto",
 } as const satisfies Record<Hinted["hint"], PlainKey>;
 
 /** What any other toast says. */
@@ -457,6 +460,8 @@ function leadOffers(told: Told): Offered[] {
   if (told.kind === "webRefused" && told.reason === "web_fetch_off")
     return [{ label: say("toast.privacySettings"), act: { id: "openSettings", section: "privacy" } }];
   if (told.kind === "partly") return [{ label: say("toast.showThem"), act: { id: "openHistory" } }];
+  if (told.kind === "hint" && told.hint === "facesOff")
+    return [{ label: say("toast.openPeople"), act: { id: "openPeople" } }];
   if (told.kind === "refused" || told.kind === "restored") {
     return [{ label: say("toast.showHistory"), act: { id: "openHistory" } }];
   }

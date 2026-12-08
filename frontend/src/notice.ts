@@ -256,10 +256,10 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
-/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
+/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle; P with no face looked for, as no person tag has Recognise by face on or the picture is no photo (board 183). */
 export interface Hinted {
   kind: "hint";
-  hint: "tickFirst" | "nothingToUndo" | "foldersKept";
+  hint: "tickFirst" | "nothingToUndo" | "foldersKept" | "facesOff" | "facesNotPhoto";
 }
 
 /** A colour's code put on the clipboard (board 79). */
