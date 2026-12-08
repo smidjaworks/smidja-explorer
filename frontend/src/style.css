@@ -2270,14 +2270,6 @@ textarea {
   cursor: default;
 }
 
-/* The tick sits on the picture: an unticked box gets the panel behind it, so it shows on any picture. */
-.review__over {
-  position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
-  display: flex;
-}
-
 .review__file {
   display: flex;
   flex: 1 1 var(--column-md);

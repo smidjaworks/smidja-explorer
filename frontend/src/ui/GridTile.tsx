@@ -1,4 +1,5 @@
 import type { ComponentChildren, CSSProperties, JSX } from "preact";
+import { Checkbox } from "./Checkbox";
 import { cx, has } from "./cx";
 import { useTilePlays } from "./tileplays";
 import { MediumBadge, type MediumState } from "./MediumBadge";
@@ -91,6 +92,37 @@ export interface GridTileProps {
   playing?: boolean;
   /** The animation did not load; the tile keeps its still. */
   onAnimationError?: () => void;
+  /** A tick at the top left of the picture, such as Review's and Tag match's (boards 109, 134): its clicks are kept from the tile's. */
+  tick?: TileTick;
+}
+
+/** The tick of a tile: a box on the picture, named by the file. */
+export interface TileTick {
+  checked: boolean;
+  /** Names the box: the file's name. */
+  label: string;
+  /** A click on the box, before the tile's own; the screen stops the tile's click from following. */
+  onTick: (event: MouseEvent) => void;
+  /** The box's own change, where the screen answers it apart from the click. */
+  onChange?: () => void;
+}
+
+export interface TileTickBoxProps {
+  tick: TileTick;
+}
+
+/** The box at the top left of a tile's picture. */
+function TileTickBox({ tick }: TileTickBoxProps): JSX.Element {
+  return (
+    <span class="ap-tile__tick" onClickCapture={tick.onTick}>
+      <Checkbox
+        onPicture
+        checked={tick.checked}
+        aria-label={tick.label}
+        {...(tick.onChange ? { onChange: tick.onChange } : {})}
+      />
+    </span>
+  );
 }
 
 export interface TileCornerProps {
@@ -302,6 +334,7 @@ function Picture(props: PictureProps): JSX.Element {
       {src && !flat ? <TileStill src={src} alt={alt} onError={onPictureError} /> : null}
       {plays && has(animation) ? <TileAnimation src={animation} onError={onAnimationError} /> : null}
       {flat ? null : children}
+      {props.tick ? <TileTickBox tick={props.tick} /> : null}
       <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
       <TileMarks {...props} flat={flat} cornerShown={cornerShown} />
     </div>

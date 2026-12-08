@@ -118,7 +118,7 @@ describe("the review screen", () => {
     await open(6);
     const grid = screen.getByRole("list", { name: /portrait/ });
     const tiles = grid.querySelectorAll<HTMLElement>(".review__tile");
-    const box = tiles[1]?.querySelector<HTMLElement>(".review__over input");
+    const box = tiles[1]?.querySelector<HTMLElement>(".ap-tile__tick input");
     if (!box || !tiles[4] || !tiles[2]) throw new Error("no tiles");
     fireEvent.click(box); // the 2nd unticked: the anchor
     await screen.findByRole("button", { name: "Confirm 5 ticked" });
@@ -129,7 +129,7 @@ describe("the review screen", () => {
     fireEvent.keyDown(grid, { key: "a", ctrlKey: true });
     await screen.findByRole("button", { name: "Confirm 6 ticked" });
     const boxOf = (i: number): HTMLElement | null | undefined =>
-      tiles[i]?.querySelector<HTMLElement>(".review__over input");
+      tiles[i]?.querySelector<HTMLElement>(".ap-tile__tick input");
     fireEvent.click(boxOf(0) ?? grid); // the 1st unticked: the anchor
     fireEvent.click(boxOf(2) ?? grid, { shiftKey: true }); // a run from its box, its own tick not flipped
     await screen.findByRole("button", { name: "Confirm 3 ticked" });

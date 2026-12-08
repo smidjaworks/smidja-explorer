@@ -23,6 +23,7 @@ import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import {
   Button,
   Checkbox,
+  GridTile,
   Heading,
   KeyHints,
   Table,
@@ -40,7 +41,6 @@ import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./revie
 import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
-import { TickTile } from "./TickTile";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
@@ -321,24 +321,22 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const tick = {
     checked: review.ticked.value.has(file.file),
     label: name,
-    onBoxClick: boxClick(index),
+    onTick: boxClick(index),
     onChange: () => review.toggleTick(file.file),
   };
   return (
-    <TickTile
-      tile={{
-        state,
-        height,
-        title: name,
-        badge: formatPercent(file.score),
-        onDblClick: () => lookInReview(file.file),
-        ...(row ? tileAction(row) : {}),
-        ...picture,
-      }}
-      tick={ticks ? tick : null}
-      onClick={tileClick(index, file.file, ticks)}
-      onContextMenu={onMenu}
-    />
+    <div class="review__tile" onClick={tileClick(index, file.file, ticks)} onContextMenu={onMenu}>
+      <GridTile
+        state={state}
+        height={height}
+        title={name}
+        badge={formatPercent(file.score)}
+        onDblClick={() => lookInReview(file.file)}
+        {...(row ? tileAction(row) : {})}
+        {...picture}
+        {...(ticks ? { tick } : {})}
+      />
+    </div>
   );
 }
 
