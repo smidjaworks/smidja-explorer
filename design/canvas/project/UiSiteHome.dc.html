@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-04: "design the UI for that and the site for the app/the product". The public site's home page; the app's name and icon are not chosen, so every place it lands is the Wordmark placeholder. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Design only: the home page at 1,440 and 390 px, from Atelier Paper with the new SiteHeader, FeatureBlock, DownloadButton, Wordmark and SiteFooter" style="display: flex">Decided by recommendation, not built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site; the built page shows the app's screenshots on the demo library (board 164) where this board draws the screens, and Screenshots in the header where it says Features" style="display: flex">Decided by recommendation, built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Home, at 1,440 px (D1 to D6)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style=" padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists with big reference libraries" title="Every reference you saved, found in a moment" points="{{heroPoints}}" actions="{{heroActions}}" side="end" figure="{{heroFigure}}" style="display: block">A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.</x-import></div></div><div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="Made for big folders" lead="Measured on a library of 150,000 pictures: the grid stays smooth and the work waits for you, not the other way round." style="display: flex"></x-import>
@@ -53,20 +53,26 @@ const A = window.AtelierPaper;
 const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 
-const wordmark = el('Wordmark', { placeholder: true, name: 'App name', title: 'Placeholder: the app\'s name and icon are not chosen yet' });
-const links = [ { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
-const linksCs = [ { label: 'Funkce' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
+const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
+  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
+  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
+  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
+  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
+  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
+const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksCs = [ { label: 'Snímky obrazovky' }, { label: 'Příručka' }, { label: 'Stažení' }, { label: 'Soukromí' } ];
 const cur = (list, i) => list.map((l, j) => Object.assign({}, l, { current: i === j }));
 const linksFeatures = cur(links, 0), linksGuide = cur(links, 1), linksDownload = cur(links, 2), linksPrivacy = cur(links, 3);
 const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
 const footAboutCs = 'Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.';
 const footCols = [
-  { title: 'Product', links: ['Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
   { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
   { title: 'About', links: ['Privacy', 'Licences', 'Čeština'] },
 ];
 const footColsCs = [
-  { title: 'Aplikace', links: ['Funkce', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
+  { title: 'Aplikace', links: ['Snímky obrazovky', 'Stažení', 'Co je nového', 'Systémové požadavky'] },
   { title: 'Příručka', links: ['Začínáme', 'Hledání', 'Štítky a kontrola', 'Klávesové zkratky'] },
   { title: 'O projektu', links: ['Soukromí', 'Licence', 'English'] },
 ];
@@ -168,7 +174,7 @@ const decide = [
   { n: 'D5', text: 'The features on the home page?', rec: 'four FeatureBlocks, the figure changing side: browsing, tags and review, search, sorting out; the rest on Features (board 144).' },
   { n: 'D6', text: 'Privacy on the home page?', rec: 'four Facts (pictures, account, models, updates), with the whole story on the Privacy page (board 145).' },
   { n: 'D7', text: 'The narrow page?', rec: 'the SiteHeader folds its pages into a menu; every block stacks, the figure under its words; only two features, then the privacy facts and the download.' },
-  { n: 'D8', text: 'The name and the icon?', rec: 'not chosen: the Wordmark placeholder (dashed mark, dashed underline, App name) everywhere, one component and one setting, so choosing them is one change; the table lists every place.' },
+  { n: 'D8', text: 'The name and the icon?', rec: 'not chosen yet: until they are, the working name Reference library (the app\'s window and tray) with the app\'s mark (design/icons 02-print-stack) in the Wordmark, from one setting of the site (site/site.json), so choosing them is one change; the table lists every place.' },
 ];
 return { yes: true, wordmark, links, linksCs, linksFeatures, linksGuide, linksDownload, linksPrivacy, footAbout, footAboutCs, footCols, footColsCs, footNote, footNoteCs, side, tiles,
   heroPoints, heroActions, heroFigure, figBrowse, figTags, figSearch, figSort, heroFigureN, figBrowseN, figTagsN, pBrowse, pTags, pSearch, pSort, privacy, nameCols, nameRows, claims, decide };

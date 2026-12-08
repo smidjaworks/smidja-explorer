@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: screenshots</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-08: "a project site with a good design and screenshots of the app". The pictures are the app itself on the demo library (CC0 artworks), never the owner's files. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site: the Screenshots page, its picture opened, and at 390 px; the pictures are the app on the demo library" style="display: flex">Decided by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Screenshots, at 1,440 px: two pictures a row, each a Figure with what it shows (D1, D2)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksShots}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import><div style="padding: 48px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Screenshots" style="display: block">The app as it is in version 0.1.0, on a library of public-domain artworks and photos. Press a picture to see it whole.</x-import><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<sc-for list="{{shots}}" as="s" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="{{s.alt}}" caption="{{s.caption}}" style="display: block"><img src="{{s.src}}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import></sc-for>
+</div><span style="color: var(--mute)">The pictures in these screenshots are public-domain works from the Cleveland Museum of Art's Open Access collection (CC0). Picture credits.</span></div></div><x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import></div></div>
+
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. At 390 px: one picture a row (D4)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{linksShots}}" nav-label="Pages" language-label="Čeština" language-lang="cs" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import><div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Screenshots" style="display: block">The app as it is in version 0.1.0.</x-import>
+<sc-for list="{{shotsN}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="{{s.alt}}" caption="{{s.caption}}" style="display: block"><img src="{{s.src}}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import></sc-for>
+</div></div></div>
+
+<div style="flex: 0 0 1100px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A picture pressed: the whole screenshot over the page, its caption, Previous and Next; Esc, the arrows and Close (D3)</span><div style="width: 1100px; box-sizing: border-box; padding: 24px; border-radius: 10px; background: rgba(21, 21, 21, 0.55); display: flex; justify-content: center">
+<div style="box-sizing: border-box; width: 1040px; padding: 16px; border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column; gap: 12px" role="dialog" aria-label="Screenshot">
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-weight: 600">Sequences: the steps of one drawing, found by their names and likeness</span><span style="color: var(--mute)">4 of 8</span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="close" icon-only="{{yes}}" aria-label="Close"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="The Sequences tab" frame="plain" style="display: block"><img src="/_blob/49e255309caabf2c3502b2b0abfded93" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import>
+<div style="display: flex; justify-content: space-between"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Previous</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-right">Next</x-import></div>
+</div></div></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (the owner, 2026-12-08: "go ahead on your recommendation"; change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Decided:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+
+const mark = R.createElement('svg', { viewBox: '0 0 256 256', width: '100%', height: '100%', 'aria-hidden': true },
+  R.createElement('rect', { x: 16, y: 16, width: 224, height: 224, rx: 52, fill: '#151515' }),
+  R.createElement('rect', { x: 88, y: 44, width: 80, height: 16, rx: 8, fill: '#a6a6a6' }),
+  R.createElement('rect', { x: 64, y: 72, width: 128, height: 16, rx: 8, fill: '#c4c4c4' }),
+  R.createElement('rect', { x: 44, y: 100, width: 168, height: 112, rx: 14, fill: '#ffffff' }),
+  R.createElement('rect', { x: 60, y: 116, width: 136, height: 80, rx: 6, fill: '#8c7767' }));
+const wordmark = el('Wordmark', { mark, name: 'Reference library', title: 'The working name and the app\'s mark, until a name and logo are chosen' });
+const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const linksShots = links.map((l, i) => Object.assign({}, l, { current: i === 0 }));
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Contents', 'Finding sequences', 'Naming the people in your photos'] },
+  { title: 'About', links: ['Privacy', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const B = (id) => '/_blob/' + id;
+const shots = [
+  { src: B('7b71e5ba64c790edc6087a66579b9a76'), alt: 'A library folder with its subfolders as a grid of thumbnails', caption: 'A library folder and its subfolders: 121 pictures as one grid.' },
+  { src: B('2690af6fe200fe4a472c815f92197208'), alt: 'Portraits as cards, each with its size, format and date', caption: 'Cards: each picture with its size, format and when it came in.' },
+  { src: B('f4715f413fa2d579bda04918ebc68f53'), alt: 'A search for tag:horse and the 19 pictures it finds', caption: 'Search by tag, word or file name, in this folder, its subfolders or the whole library.' },
+  { src: B('49e255309caabf2c3502b2b0abfded93'), alt: 'The Sequences tab: a suggested sequence and its four steps', caption: 'Sequences: the steps of one drawing, found by their names and likeness.' },
+  { src: B('f2baebfca7f1f60876724bbf0f66f9bd'), alt: 'Search by colour: swatches over the pictures that have the colour', caption: 'Search by colour: pick a swatch or type a hex code.' },
+  { src: B('ab7e67be154d1011aee3b6a93491b5e6'), alt: 'The tag manager with the tags, their kinds and counts', caption: 'The tag manager: kinds, other names and descriptions.' },
+  { src: B('7b9d28dd207dfcd94db8132b1e18958e'), alt: 'Tags of one picture in a small window over the grid', caption: 'Tag one picture or many at once.' },
+  { src: B('db84b41e85b897d0b254d9fdebb040f1'), alt: 'Settings, Language: English or Čeština', caption: 'English and Czech, the whole app.' },
+];
+const shotsN = shots.slice(0, 3);
+const decide = [
+  { n: 'D1', text: 'What the pictures show?', rec: 'the app itself at 1,440 by 900, the Paper theme, on the demo library: public-domain (CC0) artworks and photos from the Cleveland Museum of Art, with the steps of two drawings and a few copies made from them; never the owner\'s files, folders or tags. Each picture is a Figure, its caption one sentence saying what it lets you do.' },
+  { n: 'D2', text: 'How many and in what order?', rec: 'eight, the order of the guide\'s chapters: browsing, cards, search, sequences, colour, tags, tagging several, language. Only what works in the version offered; screens that need a model (Review, find similar, descriptions, faces) come when the demo library has their models.' },
+  { n: 'D3', text: 'Seeing one whole?', rec: 'pressing a picture opens it over the page, as large as the window allows, with its caption, Previous, Next and Close; Esc and the arrow keys work. Without script the picture opens on its own.' },
+  { n: 'D4', text: 'The narrow page?', rec: 'one picture a row; the header folds its pages into the menu.' },
+  { n: 'D5', text: 'Credits?', rec: 'one line under the grid and a Picture credits page listing every picture of the demo library with its title, maker, date, source and licence; the footer links to it.' },
+  { n: 'D6', text: 'The name and the logo?', rec: 'the working name Reference library, as the app\'s window and tray say, with the app\'s mark (design/icons 02-print-stack) in the Wordmark, until the owner chooses a name and a logo: one setting of the site (site/site.json) and the Wordmark.' },
+];
+return { yes: true, wordmark, linksShots, footAbout, footCols, footNote, shots, shotsN, decide };
+}
+}
+</script>
+</body>
+</html>
