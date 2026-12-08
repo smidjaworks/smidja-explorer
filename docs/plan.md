@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in [AGENTS.md](../AGENTS.md#where-things-are); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04 is done but for C18, which waits on the owner; the structure work of 2026-12-05 is done ([0069](adr/0069-internal-app-divided-by-feature.md), [0071](adr/0071-internal-models-divided.md)). Next: the name and the rest of phase 8; the icon is chosen (`design/icons/07-loupe-pixel.svg`, 2026-12-08).
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04 is done but for C18, which waits on the owner; the structure work of 2026-12-05 is done ([0069](adr/0069-internal-app-divided-by-feature.md), [0071](adr/0071-internal-models-divided.md)). The name (smidja explorer) and the icon (`design/icons/07-loupe-pixel.svg`) are chosen, 2026-12-08. Next: the rest of phase 8 and the reviews of 2026-12-08 (below).
 
 ## Waiting on the owner
 
@@ -24,11 +24,34 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6). Open:
 
 - Import from a folder with a chosen tag, when every file is already in the library folder: the preview says "Nothing to import" and never starts, so the tags cannot reach those files (#7, the rest; both causes of the bug are fixed). Offering it there changes board 116, so a board first.
-- To talk about first: NSFW pictures found and hidden on request (#5): a new model, its licence, a setting, an ADR.
 
 ### Browse, Queue and selection
 
 - Compare the picked files side by side (board 115, option C), if the Cards view leaves the need.
+
+### From the reviews of 2026-12-08
+
+The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
+- Keyboard and screen readers: the focus order and names of the tool screens' controls, the grid's announced position, dialogs that return the focus where it was (B3, B4, B5, H7).
+- The Queue and Models: the reasons a job is held said in one place, failures grouped by cause, a model's state words in step with the Queue's (H8 to H12, I2 to I5).
+- Duplicates and look-alikes: the details left after boards 51, 107 and 173 (C5, C6, C7, D2), the question before Keep only these (A3).
+- Smaller words and states: E10, F2, F5, G4, J2, K3 to K5, L1 to L4, M1, M2, N1, N2. C6, C7, D2, E10 and G4 need a board first.
+- Built from boards 167 to 179 but not finished: no toast for the copies that stayed after Keep the suggested copies (173); a description model used through the owner's own server still downloads its files (175); the viewer's count of people still opens Review, not Faces (172).
+
+The Go review's items left open:
+- libvips' error buffer is shared by every thread of the worker: an error can carry another thread's message.
+- The supervisor's `RetryRuntime` is never called: after three crashes the worker stays off until the app restarts.
+- The data folder is found four ways (the shell, `instance.FindFolders`, `rlsetup`, `uninstall`); one function.
+- SHA-256 of a file is written three times (`fetch`, `update`, the hasher); one helper.
+- `rlsetup` writes its result file its own way, not through `smallfile`.
+- Two raw errors reach the start-up window without a code.
+- The Windows build's name in `about.go` is read outside `internal/platform`.
+
+From the guide's writing:
+- The tray has no article; its words go in `window` or Settings › Window and tray.
+- After the import's result dialog closes, the list of files not found cannot be opened again.
+- A glossary entry for the Queue's pill in Czech ("ukazatel práce" in the guide).
+- The articles' pictures: the list of files is in the guide branch's report (`docs/guide/img/<lang>/`, about 60), taken on the demo library with models; about 15 articles to read again after boards 167 to 179.
 
 ### Tags and descriptions
 
@@ -74,11 +97,11 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### The user guide and the site
 
-[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 and 164 to 166 (canvas page Guide and site), decided by recommendation; the outline, the style and the first articles (three, in English and Czech) are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages from the branch `gh-pages` (`wails3 task site:pages` prepares it locally), not published yet.
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 and 164 to 166 (canvas page Guide and site), decided by recommendation; the outline, the style and every article, in English and Czech, are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages from the branch `gh-pages` (`wails3 task site:pages` prepares it locally), not published yet.
 
-- The guide's articles in English, then Czech, chapter by chapter as [outline.md](guide/outline.md) lists them; the pictures from the scratch library by one script.
+- The guide's pictures from the scratch library by one script (every article is written, in English and Czech).
 - The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
-- The site: published when the owner says so (`git push origin gh-pages`, then the Pages setting); a domain and the app's name chosen; the features page (board 144) once most chapters have articles; screenshots of Review, find similar, descriptions, faces, the viewer and duplicates.
+- The site: published when the owner says so (`git push origin gh-pages`, then the Pages setting); a domain chosen (the name is smidja explorer, [0064](adr/0064-user-guide-and-product-site.md)); the features page (board 144) once most chapters have articles; screenshots of Review, find similar, descriptions, faces, the viewer and duplicates.
 - Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
 
 ## Done
@@ -120,7 +143,7 @@ Agreed with the owner; no work planned.
 
 - **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): the estimate is on the branch `docs/linux-port-plan`.
-- **Not doing:** gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry; reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** NSFW pictures found and hidden (the owner's #5, dropped 2026-12-07); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry; reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 
