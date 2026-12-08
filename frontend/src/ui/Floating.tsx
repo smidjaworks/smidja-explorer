@@ -40,7 +40,7 @@ function Placed({ at, align, width, children }: PlacedProps): JSX.Element {
     const watch = new ResizeObserver(place);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [at, align, width]);
+  }, [at.x, at.y, align, width]);
   const wide = width === undefined ? {} : { width: `${width}px` };
   return (
     <div

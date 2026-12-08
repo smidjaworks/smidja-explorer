@@ -12,6 +12,12 @@ describe("ListRow", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("draws grid cells in a grid", () => {
+    render(<ListRow grid cells={["a.png", "3.1 MB"]} />);
+    expect(screen.getAllByRole("gridcell")).toHaveLength(2);
+    expect(screen.queryByRole("cell")).toBeNull();
+  });
+
   it("marks the selected row", () => {
     render(<ListRow selected cells={["a.png"]} />);
     const row = screen.getByRole("row");
@@ -92,6 +98,7 @@ describe("ListRow", () => {
     fireEvent.click(button);
     fireEvent.dblClick(button);
     fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: " " });
     expect(press).toHaveBeenCalledTimes(1);
     expect(row).not.toHaveBeenCalled();
     expect(keys).not.toHaveBeenCalled();

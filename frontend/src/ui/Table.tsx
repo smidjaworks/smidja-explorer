@@ -342,6 +342,7 @@ function rowProps<K extends string>(view: TableRow, place: number, x: RowContext
   if (view.tone) props.tone = view.tone;
   if (view.drop) props.drop = view.drop;
   if (x.grid) {
+    props.grid = true;
     const chosen = place === x.r.at || view.selected === true;
     props.selected = chosen;
     props["aria-selected"] = chosen;

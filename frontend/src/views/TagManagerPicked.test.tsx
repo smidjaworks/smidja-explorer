@@ -40,7 +40,7 @@ const tableNames = (): string[] =>
   within(screen.getByRole("grid", { name: "Tags" }))
     .queryAllByRole("row")
     .slice(1)
-    .map((r) => r.querySelector("[role=cell]")?.textContent ?? "");
+    .map((r) => r.querySelector("[role=gridcell]")?.textContent ?? "");
 
 /** Chooses the first tag and picks the others beside it with Ctrl and a click. */
 function pick(first: string, ...more: string[]): void {

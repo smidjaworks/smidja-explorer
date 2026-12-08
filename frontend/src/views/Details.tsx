@@ -207,11 +207,11 @@ function folderCells(d: DirNode): ListCell[] {
 export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? rows.row(item) : undefined;
   if (typeof item === "number" && !r) {
-    return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
+    return <ListRow grid columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
-  if (editing) return <ListRow columns={columns()} selected cells={renamingCells(cells)} />;
-  return <ListRow columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
+  if (editing) return <ListRow grid columns={columns()} selected cells={renamingCells(cells)} />;
+  return <ListRow grid columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
 }
 
 /** The cells of the row being renamed: the name field in its name cell (board 15), the rest as they are. */

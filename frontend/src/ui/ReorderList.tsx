@@ -139,21 +139,25 @@ function useRowDrag(move: (from: number, to: number) => void): RowDrag {
   };
 }
 
-/** After a move by the keys, the focus goes to the row moved, wherever it is drawn. */
+/**
+ * After a move by the keys, the focus goes to the row moved, wherever it is
+ * drawn: once, on the first list the screen gives after the press. A screen
+ * that did not move the row (it refused) leaves the focus where it is.
+ */
 function useFollow<K extends string | number>(
   box: RefObject<HTMLDivElement | null>,
   items: readonly ReorderItem<K>[],
-): (key: K, from: number) => void {
-  const follow = useRef<{ key: K; from: number } | null>(null);
+): (key: K) => void {
+  const follow = useRef<{ key: K; list: readonly ReorderItem<K>[] } | null>(null);
   useEffect(() => {
     const want = follow.current;
-    if (want === null) return;
+    if (want === null || want.list === items) return;
+    follow.current = null;
     const at = items.findIndex((item) => item.key === want.key);
-    if (at !== want.from) follow.current = null;
     box.current?.querySelectorAll<HTMLElement>(".ap-reorder__press")[at]?.focus();
   });
-  return (key, from) => {
-    follow.current = { key, from };
+  return (key) => {
+    follow.current = { key, list: items };
   };
 }
 
@@ -325,7 +329,7 @@ export function ReorderList<K extends string | number>(props: ReorderListProps<K
       return;
     }
     event.preventDefault();
-    follow(item.key, at);
+    follow(item.key);
     move(at, to);
   };
   const hint = items.length > 0 && has(moveHint) ? hintId : undefined;

@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { useLatest } from "./latest";
 import type { UiAction } from "./action";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
@@ -26,18 +27,50 @@ export const TOAST_ACTION_MS = 10000;
 /** The most actions a toast draws. */
 const MOST_ACTIONS = 2;
 
-/** Calls leave after ms unless held; a hold starts the count again. */
+/** Calls leave after ms unless held; a hold starts the count again. A new `leave` on a draw does not. */
 function useLeave(leave: (() => void) | undefined, ms: number | undefined, held: boolean): void {
+  const latest = useLatest(leave);
+  const leaves = leave !== undefined;
   useEffect(() => {
-    if (!leave || ms === undefined || held) return undefined;
-    const timer = setTimeout(leave, ms);
+    if (!leaves || ms === undefined || held) return undefined;
+    const timer = setTimeout(() => latest.current?.(), ms);
     return () => clearTimeout(timer);
-  }, [leave, ms, held]);
+  }, [leaves, ms, held]);
+}
+
+/** What a toast hears to know it is held. */
+interface HoldHandlers {
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onFocusIn: () => void;
+  onFocusOut: (e: FocusEvent) => void;
+}
+
+/** A toast is held while the pointer is over it or the focus is in it, so an action is never taken away from under either. */
+function useHeld(): [boolean, HoldHandlers] {
+  const [pointer, setPointer] = useState<boolean>(false);
+  const [focus, setFocus] = useState<boolean>(false);
+  return [
+    pointer || focus,
+    {
+      onMouseEnter: () => setPointer(true),
+      onMouseLeave: () => setPointer(false),
+      onFocusIn: () => setFocus(true),
+      onFocusOut: (e: FocusEvent) => {
+        if (!(
+          e.relatedTarget instanceof Node &&
+          e.currentTarget instanceof Node &&
+          e.currentTarget.contains(e.relatedTarget)
+        ))
+          setFocus(false);
+      },
+    },
+  ];
 }
 
 /** What just happened, in one line, with at most two actions and a close button. */
 export function Toast({ children, actions = [], tone, onClose, onTimeout, closeLabel }: ToastProps): JSX.Element {
-  const [held, setHeld] = useState<boolean>(false);
+  const [held, holds] = useHeld();
   const buttons = actions.slice(0, MOST_ACTIONS);
   const lasts = tone === "danger" ? undefined : buttons.length > 0 ? TOAST_ACTION_MS : TOAST_MS;
   useLeave(onTimeout, lasts, held);
@@ -45,8 +78,7 @@ export function Toast({ children, actions = [], tone, onClose, onTimeout, closeL
     <div
       class={cx("ap-toast", tone === "danger" && "ap-toast--danger")}
       role={tone === "danger" ? "alert" : "status"}
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
+      {...holds}
     >
       <span class="ap-toast__text">{children}</span>
       {buttons.map((a) => (
