@@ -1,0 +1,75 @@
+---
+id: guide.queue
+title: Background work and the Queue
+chapter: Models and descriptions
+lead: The app makes thumbnails, reads sources and runs its models in the background, stepping aside when you need the computer. The Queue shows what it is doing, why it waits, and the files it could not process.
+version: 0.1.0
+minutes: 5
+screens: [boards 61, 94, 95, 108]
+---
+
+# Background work and the Queue
+
+Everything the app learns about your pictures is worked out in the background: thumbnails, colour palettes, where files came from, and what the models find in them. New and changed files are read as the scans find them, and what is on screen always comes first. The work holds itself when a game is in front, on battery, or when another program needs the graphics card.
+
+## Read the Queue
+
+1. Press the pill at the right of the tabs, which says what the work is doing now, such as **Thumbnails 380 of 900**. <kbd>Ctrl</kbd>+<kbd>J</kbd> opens the Queue too, and so does **Queue** in **Tools**.
+2. Read the summary at the top: a sentence about the work, with the one thing to do about it, and four facts: **Light work**, **Models**, **Paused by you** and **Your override**.
+3. Read **Background work** below it: one card per kind of work, in groups.
+
+```props
+New and changed files: Folder scans, thumbnails, sources, colour palettes: in this order for each file
+Models: On the graphics card, one batch of 16 at a time
+From what the models found: Tags from your examples, suggestions for review, look-alike groups and sequences
+Upkeep: Light work on its own schedule, such as the search index and the copy of the library
+Started elsewhere: Exports, imports, copying and moving, started from their own screen
+```
+
+Each card says its state, such as **Working**, **Waiting** or **Up to date**, how far it has got, and when it last finished. **Now** shows the files each process has in hand this second. **Recent activity** lists the last passes that ended, and **Processed files** the files read since the app started.
+
+> **Tip**
+> Tick **Only what needs you** at the left to see only what failed, is held or paused, or waits for an answer. The list at the left jumps to each part of the page.
+
+## Pause and resume
+
+- To pause everything, press **Pause all** in the summary and choose **For an hour** or **Until I resume**.
+- To pause one kind, press **Pause** on its card. The models have one pause for all of them: **Pause the models** on their group.
+- To go on, press **Resume** on the card, **Resume all** in the summary, or the button on the pill.
+
+A pause by you stays until you resume; **For an hour** ends by itself. The pill says what is paused, such as **1 kind paused by you**.
+
+## Why work is held
+
+Work that is held waits by itself and goes on by itself. The summary and the pill say why:
+
+- **a full-screen program is in front**: a game or a film. Work goes on 2 minutes after it closes.
+- **the computer is on battery**: work goes on when the power is back.
+- **another program is using the graphics card**, or a program on your list is running: only the models wait.
+- **outside the set hours, until 08:00**: the models work only at the hours you set.
+
+To run the models now anyway, press **Run now**. They then ignore the graphics card, your program list and the hours until the queue is empty, for up to the run-now limit; **Stop** ends it sooner. On battery or with a full-screen program in front, the app asks first.
+
+What holds the work is set in **Settings** › **Background work**: **Pause while a full-screen program is in front**, **Pause on battery**, **Pause while another program is using the graphics card**, **Also pause while these programs run**, and **When to work on the graphics card**: **Automatic**, **Only at set hours** or **Only when I say**. **Settings** in the summary goes there.
+
+## Files that could not be processed
+
+When a file cannot be read, it is listed under **Could not be processed**, with its folder, the step that failed, the reason and how many tries. A damaged or unsupported file is listed at once; any other is tried three times first. A file whose drive cannot be reached is tried again when it is back.
+
+1. Pick the files to try again: a click picks one, <kbd>Ctrl</kbd> or <kbd>Shift</kbd> and a click pick several.
+2. Press **Try these 3 again** in the bar, or **Try all again** above the list.
+
+A double click, or <kbd>Enter</kbd>, opens the file. **Show in the browser** shows the files picked in a tab of their own.
+
+```keys
+Ctrl J: Open the Queue
+Ctrl Up: Previous section of the Queue
+Ctrl Down: Next section of the Queue
+F6: Between the list of sections and the page
+```
+
+## Related
+
+- [Models and the GPU pack](models.md)
+- [A tour of Settings](settings.md)
+- [Descriptions](descriptions.md)

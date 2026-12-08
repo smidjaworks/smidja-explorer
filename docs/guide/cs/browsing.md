@@ -1,0 +1,67 @@
+---
+id: guide.browsing
+title: Složky, karty a postranní panel
+chapter: Procházení
+lead: Otevírejte složky na kartách, mějte ty používané po ruce a pohybujte se zpět, vpřed a o složku výš. Připínejte složky a soubory na postranní panel a seřaďte jeho oddíly podle sebe.
+version: 0.1.0
+minutes: 4
+screens: [boards 34, 65, 67, 103, 123, 148]
+translatedFrom: 232359680ec48c1eb2221ca4b2b0fd5bb4344941a016af21ffc8807fa5fd0d09
+---
+
+# Složky, karty a postranní panel
+
+Aplikace otevírá složky podobně jako Průzkumník, jen s kartami nahoře jako ve webovém prohlížeči. Každá karta si pamatuje svou složku, zobrazení i historii. V postranním panelu vlevo jsou připnuté položky, složky knihovny a ostatní jednotky.
+
+## Otevírejte složky na kartách
+
+1. Stisknutím <kbd>Ctrl</kbd>+<kbd>T</kbd> otevřete novou kartu ve složce, ve které právě jste.
+2. Chcete-li otevřít složku na samostatné kartě, klikněte na ni prostředním tlačítkem myši, nebo na ni v postranním panelu klikněte pravým tlačítkem a zvolte **Otevřít na nové kartě**.
+3. Mezi kartami přecházíte klávesami <kbd>Ctrl</kbd>+<kbd>Tab</kbd> a <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd>, nebo kliknutím.
+4. Kartu zavřete jejím křížkem, nebo <kbd>Ctrl</kbd>+<kbd>W</kbd>.
+
+Po kliknutí pravým tlačítkem na kartu najdete další možnosti: **Zavřít ostatní karty**, **Zavřít karty vlevo** a **Zavřít karty vpravo**. Když zavřete poslední kartu, otevře se nová v počáteční složce; okno zůstane otevřené.
+
+## Připněte kartu, aby zůstala
+
+1. Klikněte na kartu pravým tlačítkem.
+2. Zvolte **Připnout kartu**.
+
+Připnutá karta se přesune doleva k ostatním připnutým a nic ji nezavře: ani její křížek, ani **Zavřít ostatní karty**. Připnout jde i nástroje, třeba Kontrolu nebo Frontu. Uvolníte ji volbou **Odepnout kartu** ve stejné nabídce.
+
+## Jděte zpět, vpřed a o složku výš
+
+Každá karta má vlastní historii, stejně jako ve webovém prohlížeči.
+
+```keys
+Alt Šipka vlevo: Zpět
+Alt Šipka vpravo: Vpřed
+Alt Šipka nahoru: O složku výš
+Ctrl L: Zadat cestu
+F5: Hledat změny hned
+```
+
+Zpět vás vrátí i <kbd>Backspace</kbd>. Do složky podle cesty se dostanete tak, že stisknete <kbd>Ctrl</kbd>+<kbd>L</kbd>, cestu napíšete nebo vložíte a stisknete <kbd>Enter</kbd>.
+
+## Připněte složku nebo soubor na postranní panel
+
+1. Otevřete složku, nebo vyberte složky a soubory, které chcete připnout.
+2. Stiskněte <kbd>Ctrl</kbd>+<kbd>D</kbd>, nebo klikněte pravým tlačítkem a zvolte **Připnout na postranní panel**. Složku můžete také přetáhnout na **Připnuté**.
+
+Prvních devět připnutých položek otevřete klávesami <kbd>Alt</kbd>+<kbd>1</kbd> až <kbd>Alt</kbd>+<kbd>9</kbd>. V nabídce připnuté položky (pravé tlačítko) najdete **Přejmenovat připnutou položku**, **Změnit ikonu** a **Odepnout**; přejmenováním připnuté položky se složka nepřejmenuje. Když se složka přesunula, připnutou položku zachrání **Nasměrovat na jinou složku**.
+
+> **Tip**
+> Připnuté položky posunete klávesami <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd>, nebo přetažením. Ty nejpoužívanější tak můžou být nahoře a mít nejnižší čísla.
+
+## Seřaďte postranní panel podle sebe
+
+1. Klikněte pravým tlačítkem na nadpis oddílu, například **Připnuté** nebo **Složky knihovny**.
+2. Zvolte **Posunout nahoru** nebo **Posunout dolů**. Oddíl skryjete řádkem, který ho jmenuje, například **Skrýt: Připnuté**.
+
+Skrytý oddíl znovu ukážete volbou **Zobrazit skrytý oddíl** ve stejné nabídce. **Nastavení postranního panelu…** otevře **Nastavení** v části **Postranní panel**: tam **Oddíly postranního panelu** určují pořadí oddílů a které začínají sbalené, a **Uvnitř oddílů** pořadí řádků v každém z nich. Řádek přetáhněte tam, nebo přímo v postranním panelu; **Výchozí pořadí** řádky vrátí.
+
+## Related
+
+- [Zobrazení, řazení a velikost dlaždic](views.md)
+- [Složky knihovny a ostatní složky](library-folders.md)
+- [Připnuté, oblíbené a kolekce](collections.md)
