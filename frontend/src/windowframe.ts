@@ -1,7 +1,10 @@
-// The window's own buttons in the strip (board 33): minimise, maximise and
-// close, through the system so that it also shows the snap layouts. A
-// refusal shows as the window's problem.
+// The window's own buttons in the title bar (boards 33 and 180): minimise,
+// maximise and close, through the system so that it also shows the snap
+// layouts. A refusal shows as the window's problem. The window's width and
+// whether it is maximised, which the title bar reads: below 1,000 px the
+// name goes, and a maximised window's button reads Restore.
 
+import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as problem from "./problem";
 
@@ -13,3 +16,28 @@ export const toggleMaximise = (): Promise<boolean> => problem.attempt(() => api.
 
 /** Closes the window: Go decides whether the app goes to the tray or asks first. */
 export const close = (): Promise<boolean> => problem.attempt(() => api.closeWindow());
+
+/** The window's width in CSS pixels. */
+export const width = signal(window.innerWidth);
+
+/** Whether the window is maximised. */
+export const maximised = signal(false);
+
+/** Reads the width and asks Go whether the window is maximised; an answer that fails keeps the last one. */
+async function read(): Promise<void> {
+  width.value = window.innerWidth;
+  try {
+    maximised.value = await api.isWindowMaximised();
+  } catch {
+    // The runtime is gone or not there yet: the label stays as it was.
+  }
+}
+
+const onResize = (): void => void read();
+
+/** Follows the window's size and its maximised state from now on. Returns the function that stops it. */
+export function follow(): () => void {
+  void read();
+  window.addEventListener("resize", onResize);
+  return () => window.removeEventListener("resize", onResize);
+}

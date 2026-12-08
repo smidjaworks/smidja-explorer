@@ -19,6 +19,8 @@ import { on } from "./internal";
 export const minimiseWindow = (): Promise<void> => Window.Minimise();
 export const toggleMaximiseWindow = (): Promise<void> => Window.ToggleMaximise();
 export const closeWindow = (): Promise<void> => Window.Close();
+/** Whether the window is maximised, so its maximise button reads Restore. */
+export const isWindowMaximised = (): Promise<boolean> => Window.IsMaximised();
 /** The window over the whole screen, taskbar too, for the viewer's full screen (ADR 0042). */
 export const fullScreen = (): Promise<void> => Window.Fullscreen();
 export const leaveFullScreen = (): Promise<void> => Window.UnFullscreen();

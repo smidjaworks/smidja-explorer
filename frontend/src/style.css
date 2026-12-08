@@ -47,80 +47,33 @@ textarea {
   min-height: 0;
 }
 
-/* The strip is the title bar (ADR 0022). --wails-non-client-region marks
-   what Windows treats as its own: the empty part drags the window, and the
-   three buttons are its buttons, so the maximise button shows the snap
-   layouts. Only the empty part is marked "caption": a mark over a tab would
-   take its clicks. */
-.window-strip {
+/* Under the title bar (TitleBar, board 180), the row of the tabs, the whole
+   width (ADR 0022). Its empty part after the tabs drags the window as the
+   title bar's does: --wails-non-client-region marks it "caption" for
+   Windows. Only the empty part is marked: a mark over a tab would take its
+   clicks. */
+.tab-row {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-1);
-  padding: var(--space-2) 0 0 var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-2);
 }
 
-.window-strip__drag {
+/* Past the row's width the tabs shrink, then scroll (Tabs fit="shrink", ADR 0022). */
+.tab-row > .ap-tabs {
+  flex: 0 1 auto;
+}
+
+.tab-row__drag {
   flex: 1;
   align-self: stretch;
   min-width: var(--space-6);
   --wails-non-client-region: caption;
 }
 
-/* Past the width of the strip the tabs shrink, then scroll (Tabs fit="shrink", ADR 0022); the strip gives them
-   the room the pills leave. */
-.window-strip > .ap-tabs {
-  flex: 0 1 auto;
-}
-
-/* The pills of the work going on and the Tools menu (board 130), between the tabs and the window's buttons: their
-   middles on the tabs' middle line. */
-.window-strip .ap-pill,
-.window-strip__tools {
-  align-self: center;
-}
-
-/* Its box is its button's, with no line around it. */
-.window-strip__tools {
+/* The Tools menu in the title bar: its box is its button's, with no line around it. */
+.title-bar__tools {
   display: flex;
-}
-
-.window-strip__buttons {
-  display: flex;
-  align-self: flex-start;
-  margin-top: calc(-1 * var(--space-2));
-}
-
-.window-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--caption-w);
-  height: var(--caption-h);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-}
-
-.window-button:hover {
-  background: var(--raised);
-}
-
-.window-button--close:hover {
-  background: var(--danger);
-  color: var(--on-accent);
-}
-
-.window-button--min {
-  --wails-non-client-region: minimize;
-}
-
-.window-button--max {
-  --wails-non-client-region: maximize;
-}
-
-.window-button--close {
-  --wails-non-client-region: close;
 }
 
 .window {

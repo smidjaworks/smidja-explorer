@@ -2,23 +2,25 @@
 id: guide.window
 title: Finding your way around
 chapter: Getting started
-lead: The parts of the window, from the tabs at the top to the status bar at the bottom, and where to find every tool and every key.
+lead: The parts of the window, from the title bar at the top to the status bar at the bottom, and where to find every tool and every key.
 version: 0.1.0
 minutes: 4
-screens: [boards 1, 110, 138]
+screens: [boards 1, 110, 138, 180]
 ---
 
 # Finding your way around
 
-The window has four parts: the tab strip at the top, the toolbar under it, the sidebar at the left and the status bar at the bottom. The folder you browse, or the tool you use, fills the rest.
+The window has five parts: the title bar at the top, the row of tabs under it, the toolbar, the sidebar at the left and the status bar at the bottom. The folder you browse, or the tool you use, fills the rest.
 
-## The tab strip and the toolbar
+## The title bar, the tabs and the toolbar
 
-Each tab holds a folder, or a tool such as **Review** or **Settings**. The button after the last tab opens a **New tab**; so does <kbd>Ctrl</kbd>+<kbd>T</kbd>. <kbd>Ctrl</kbd>+<kbd>W</kbd> closes the tab you are on. Right-click a tab for more, such as **Pin tab**.
+The title bar names the app, **smidja explorer**, beside its mark; in a narrow window only the mark stays. Drag the bar's empty part to move the window, and double-click it to maximise the window or give it back its size. At its right are **Minimise**, **Maximise** and **Close**; while the window is maximised, **Maximise** reads **Restore**. Hold the pointer over it to place the window in one of the layouts Windows offers.
 
-At the right of the strip, **Tools** opens every tool by name, each with its key: **Review**, **Tag manager**, **Duplicates**, **Queue**, **File log**, **Settings** and the rest. It is the one way to every tool, whatever the sidebar shows.
+Also in the title bar, **Tools** opens every tool by name, each with its key: **Review**, **Tag manager**, **Duplicates**, **Queue**, **File log**, **Settings** and the rest. It is the one way to every tool, whatever the sidebar shows.
 
-Under the strip, the toolbar works on the open folder:
+The tabs have a row of their own under the title bar. Each tab holds a folder, or a tool such as **Review** or **Settings**. The button after the last tab opens a **New tab**; so does <kbd>Ctrl</kbd>+<kbd>T</kbd>. <kbd>Ctrl</kbd>+<kbd>W</kbd> closes the tab you are on. Right-click a tab for more, such as **Pin tab**. The empty part of the row after the tabs moves the window too.
+
+Under the tabs, the toolbar works on the open folder:
 
 - **Back**, **Forward** and **Up one folder**, then the folder's path. Click the path to type another.
 - The search field, **Search names, tags and text**, with **This folder** or **With subfolders** at its end, and the searches by a picture, a colour and a size.
@@ -42,7 +44,7 @@ Press a section's heading to fold it. Right-click the heading for its menu: **Mo
 
 The status bar under every tab says how many files the open folder has and how many are selected. At its right, a part for each kind of background work says what it does now, such as the models or the files that could not be processed. Press one to open the **Queue** at that part.
 
-The pill in the tab strip says the same in one line while there is work, such as **Thumbnails 1,200 of 8,400**, with **Pause** beside it. Press the pill to open the **Queue**, or press <kbd>Ctrl</kbd>+<kbd>J</kbd>.
+The pill in the title bar says the same in one line while there is work, such as **Thumbnails 1,200 of 8,400**, with **Pause** beside it. Press the pill to open the **Queue**, or press <kbd>Ctrl</kbd>+<kbd>J</kbd>.
 
 ## Help and the keys
 
