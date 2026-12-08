@@ -156,7 +156,7 @@ function chooseLine(line: Line, found: readonly Suggestion[], typing: SizeTyping
   else field.enter();
 }
 
-/** The keys of the field: Enter makes a chip or searches now, Escape empties, Backspace in it empty takes a chip out, Down goes into the list. */
+/** The keys of the field: Enter makes a chip or searches now; Escape empties the text, and leaves the field when it is empty, the chips kept; Backspace in it empty takes a chip out, once a press; Down goes into the list. */
 function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   if (!(event.target instanceof HTMLInputElement)) return;
   if (event.key === "Enter") {
@@ -164,9 +164,9 @@ function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
     field.enter();
   } else if (event.key === "Escape") {
     event.preventDefault();
-    field.clearSearch();
-    event.target.blur();
-  } else if (event.key === "Backspace" && event.target.value === "") {
+    if (event.target.value === "") event.target.blur();
+    else field.clearText();
+  } else if (event.key === "Backspace" && event.target.value === "" && !event.repeat) {
     field.removeLastTerm();
   } else if (event.key === "ArrowDown") {
     box?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();

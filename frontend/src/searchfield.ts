@@ -6,7 +6,7 @@
 
 import * as api from "./api";
 import * as colours from "./colours";
-import { listsCollection, searching, type Filter } from "./filter";
+import { listsCollection, type Filter } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
 import * as terms from "./searchterms";
@@ -127,11 +127,11 @@ export function removeLastTerm(): void {
   if (last) removeTerm(last);
 }
 
-/** Escape: the text and the chips go, and the folder shows as it was. */
-export function clearSearch(): void {
+/** Escape with text typed: the text goes and the chips stay, as a tag field's Escape empties it; a chip goes only by its cross or Backspace. */
+export function clearText(): void {
   const f = filtering.filter.value;
-  if (!searching(f)) return;
-  filtering.changeFilter({ ...f, text: "", terms: [], bestMatch: false });
+  if (f.text === "") return;
+  filtering.changeFilter({ ...f, text: "" });
 }
 
 /** The tags the piece being typed may be meant as; none outside the library. */

@@ -6,7 +6,7 @@ lead: Aplikace najde obrázky, které jsou kroky jedné kresby, třeba skica, li
 version: 0.1.0
 minutes: 4
 screens: [boards 117, 124, 125]
-translatedFrom: fc5735f7595c76ffa33ccc52b8c4af0ac443343a5ad5ce1f30bd08d1a574af5d
+translatedFrom: b3fbc4020521c3cb1ba78b0cc00fe8dc0e752b85440afd3342dcb89fa4d3572a
 ---
 
 # Hledání sekvencí
@@ -32,7 +32,7 @@ Aplikace navrhuje jen obrázky, kterými si je téměř jistá. **Téměř jist�
 
 1. V seznamu vyberte sekvenci. Seznamem se pohybujete klávesami <kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd>.
 2. Vpravo si prohlédněte její kroky. Krok vyberete klávesami <kbd>Šipka vlevo</kbd> a <kbd>Šipka vpravo</kbd>.
-3. Když do ní některý obrázek nepatří, stiskněte × v jeho rohu, nebo u vybraného kroku <kbd>Delete</kbd>.
+3. Když do ní některý obrázek nepatří, stiskněte × v jeho rohu, nebo u vybraného kroku <kbd>N</kbd>.
 4. Stiskněte **Potvrdit sekvenci**, nebo <kbd>A</kbd>. Pokud obrázky vůbec nejsou kroky jedné kresby, stiskněte **Není sekvence**, nebo <kbd>R</kbd>.
 
 Pak se vybere další návrh, takže seznam projdete jen klávesnicí.

@@ -94,7 +94,7 @@ describe("the sidebar's tags in view", () => {
     const { api, show, side } = await drawn();
     await show.togglePin(1);
     await show.togglePin(2);
-    const mine = within(await side.findByRole("list", { name: "Your tags" }));
+    const mine = within(await side.findByRole("list", { name: "My tags" }));
     await vi.waitFor(() => expect(mine.getAllByRole("button")).toHaveLength(2));
     fireEvent.keyDown(mine.getByRole("button", { name: /^xyz/ }), { key: "ArrowUp", ctrlKey: true, shiftKey: true });
     await vi.waitFor(() => expect(api.saveSidebarTags).toHaveBeenLastCalledWith([2, 1]));

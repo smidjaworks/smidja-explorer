@@ -1,7 +1,7 @@
 // The owner's answers in the review screen (board 4, ADR 0045 §7). Confirm
 // and Reject act on the ticked files of the group in ONE call, however many
-// there are; a conflict is answered for every file of its group, also in
-// one call. Nothing is asked first, however many files: every answer is one
+// there are; a conflict's buttons answer every file of its group, also in
+// one call, but its keys only the ticked files. Nothing is asked first, however many files: every answer is one
 // step of undo, and its toast has Undo (ADR 0046 §9). A new name is made a
 // tag, mapped to a tag, or ignored. After each answer the screen is read
 // again (ADR 0019) and a toast says what was done; the counts are lowered at
@@ -95,11 +95,25 @@ export function pick(tag: number, name: string): Promise<void> {
   return answer({ act: "pick", kind: "conflict", files, tag, key: g.key, name, ...(left > 0 ? { left } : {}) });
 }
 
-/** Answers the conflict shown with its first candidate (1) or its second (2), as its buttons do. */
+/** Answers the conflict shown with its first candidate (1) or its second (2) for its ticked files. A key never answers the whole group, as its buttons may: with nothing ticked it says to tick first. */
 export function pickNth(at: number): Promise<void> {
   const g = review.current();
   const tag = g?.kind === "conflict" ? g.tags[at] : undefined;
-  return tag === undefined ? Promise.resolve() : pick(tag, candidateName(tag));
+  if (tag === undefined) return Promise.resolve();
+  if (review.tickedFiles().length === 0) return tickFirst();
+  return pick(tag, candidateName(tag));
+}
+
+/** A key that answers the ticked files, pressed with none ticked: the toast says how to tick. */
+function tickFirst(): Promise<void> {
+  say({ kind: "hint", hint: "tickFirst" });
+  return Promise.resolve();
+}
+
+/** A (confirm) or R (reject): the group's tag on its ticked files, or with none ticked, the toast that says how to tick. */
+export function keyTicked(act: "confirm" | "reject"): Promise<void> {
+  if (!groupTag()) return Promise.resolve();
+  return review.tickedFiles().length === 0 ? tickFirst() : onTicked(act);
 }
 
 /** A candidate's name, as the conflict's buttons say it. */

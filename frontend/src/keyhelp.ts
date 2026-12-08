@@ -1,12 +1,14 @@
 // The keyboard help (design board 13): every key the app answers to, in the
-// groups of the board, selecting by kind of list (board 113), and Mouse, the drags (board 104), and the search
-// over them. What each row does is in the catalogue under help.*; its keys
-// are the bindings of the registry of commands (commands.ts), written by
-// the one formatter of key hints, so the help cannot say another key than
-// the one that works. This module holds the rows' order and their commands.
+// groups of the board, selecting by kind of list (board 113), and Mouse, the drags (board 104), then each
+// tool's keys, and the search over them. What each row of the board's groups
+// does is in the catalogue under help.*; a tool's rows are its commands'
+// own labels. Every key is a binding of the registry of commands
+// (commands.ts), written by the one formatter of key hints, so the help
+// cannot say another key than the one that works. This module holds the
+// rows' order and their commands.
 
 import { signal } from "@preact/signals";
-import { hintKey, keysOf, type CommandId, type PlainKey, type Scope } from "./commands";
+import { definition, hintKey, idsOf, keysOf, type CommandId, type PlainKey, type Scope } from "./commands";
 
 /** The keys of a row: each a binding of the registry, or several of which any one will do ("F or 0"). */
 export type RowKey = string | readonly string[];
@@ -24,6 +26,18 @@ function key<S extends Scope>(scope: S, id: CommandId<S>): string {
   const found = hintKey(scope, id);
   if (found === undefined) throw new Error(`the key help names ${scope}/${id}, which has no key`);
   return found;
+}
+
+/** A row named by its command's own label, as the menus name it: for what the board's groups have no help.* text for. */
+export interface CommandRow {
+  id: string;
+  label: PlainKey;
+  keys: readonly RowKey[];
+}
+
+/** A command's row, by the label of its table. */
+function command<S extends Scope>(scope: S, id: CommandId<S>): CommandRow {
+  return { id: `${scope}.${id}`, label: definition(scope, id).label, keys: [key(scope, id)] };
 }
 
 /** A row whose keys are bindings of the registry. */
@@ -110,12 +124,15 @@ export const groups = [
       row("favourite", b("favourite")),
       row("similar", b("similar")),
       row("palette", b("palette")),
+      command("browser", "tags"),
     ],
   },
   {
     id: "viewer",
     rows: [
       row("stepImage", v("previous"), v("next")),
+      command("viewer", "first"),
+      command("viewer", "last"),
       row("stepSequence", v("stepUp"), v("stepDown")),
       row("fitFull", keysOf("viewer", "fit"), v("full")),
       row("fill", v("fill")),
@@ -128,6 +145,11 @@ export const groups = [
       row("faces", v("faces")),
       row("tag", v("tag")),
       row("confirmAll", v("confirmAll")),
+      command("viewer", "drawFace"),
+      command("viewer", "favourite"),
+      command("viewer", "similar"),
+      command("viewer", "palette"),
+      command("viewer", "delete"),
       row("back", v("back")),
     ],
   },
@@ -162,14 +184,62 @@ export const groups = [
   },
 ] as const;
 
+/** The tools whose keys work while their tab is in front, in the order of the tabs, each with its title. */
+const tools = {
+  review: "help.group.review",
+  tagMatch: "help.group.tagMatch",
+  tagManager: "help.group.tagManager",
+  faces: "help.group.faces",
+  dupes: "help.group.dupes",
+  lookalikes: "help.group.lookalikes",
+  similar: "help.group.similar",
+  sequences: "help.group.sequences",
+  batches: "help.group.batches",
+  descriptions: "help.group.descriptions",
+  history: "help.group.history",
+  fileLog: "help.group.fileLog",
+} as const satisfies Partial<Record<Scope, PlainKey>>;
+
+export type ToolScope = keyof typeof tools;
+
+/** A tool's rows: each command with a key, those of one label on one row (the four arrows that choose a copy). */
+function toolRows(scope: ToolScope): CommandRow[] {
+  const rows = new Map<PlainKey, CommandRow>();
+  for (const id of idsOf(scope)) {
+    const first = hintKey(scope, id);
+    if (first === undefined) continue;
+    const label = definition(scope, id).label;
+    const had = rows.get(label);
+    rows.set(label, { id: had?.id ?? `${scope}.${id}`, label, keys: [...(had?.keys ?? []), first] });
+  }
+  return [...rows.values()];
+}
+
+/** A tool's group: its title and its rows, from the registry's table. */
+export interface ToolGroup {
+  id: ToolScope;
+  title: PlainKey;
+  rows: readonly CommandRow[];
+}
+
+/** Every tool's keys, in the order of the tabs. */
+export const toolGroups: readonly ToolGroup[] = Object.entries(tools).flatMap(([scope, title]) =>
+  isTool(scope) ? [{ id: scope, title, rows: toolRows(scope) }] : [],
+);
+
+/** Whether a name is one of the tools of the help. */
+function isTool(name: string): name is ToolScope {
+  return Object.hasOwn(tools, name);
+}
+
 export type Group = (typeof groups)[number];
 export type GroupId = Group["id"];
-export type Row = Group["rows"][number];
+export type Row = Group["rows"][number] | CommandRow;
 export type RowId = Row["id"];
 
-/** A group with the rows that are left after a search. */
+/** A group with the rows that are left after a search: one of the board's, or a tool's. */
 export interface Found {
-  id: GroupId;
+  id: GroupId | ToolScope;
   rows: readonly Row[];
 }
 
@@ -192,7 +262,8 @@ export const toggle = (): void => {
 export function matching(search: string, texts: (row: Row) => readonly string[]): Found[] {
   const wanted = search.trim().toLowerCase();
   const fits = (row: Row): boolean => wanted === "" || texts(row).some((text) => text.toLowerCase().includes(wanted));
-  return groups
+  const all: readonly { id: GroupId | ToolScope; rows: readonly Row[] }[] = [...groups, ...toolGroups];
+  return all
     .map((group): Found => ({ id: group.id, rows: group.rows.filter(fits) }))
     .filter((group) => group.rows.length > 0);
 }

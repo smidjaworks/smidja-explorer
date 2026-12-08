@@ -6,6 +6,8 @@ key.back	cs	Esc
 key.back	en	Esc
 key.backForward	cs	Alt Šipka vlevo, Alt Šipka vpravo
 key.backForward	en	Alt Left, Alt Right
+key.browser.tags	cs	T
+key.browser.tags	en	T
 key.clear	cs	Esc
 key.clear	en	Esc
 key.closeTab	cs	Ctrl W
@@ -154,6 +156,20 @@ key.undo	cs	Ctrl Z
 key.undo	en	Ctrl Z
 key.up	cs	Alt Šipka nahoru
 key.up	en	Alt Up
+key.viewer.delete	cs	Delete
+key.viewer.delete	en	Del
+key.viewer.drawFace	cs	Shift P
+key.viewer.drawFace	en	Shift P
+key.viewer.favourite	cs	S
+key.viewer.favourite	en	S
+key.viewer.first	cs	Home
+key.viewer.first	en	Home
+key.viewer.last	cs	End
+key.viewer.last	en	End
+key.viewer.palette	cs	Shift C
+key.viewer.palette	en	Shift C
+key.viewer.similar	cs	Shift S
+key.viewer.similar	en	Shift S
 key.views	cs	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
 key.views	en	Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4
 key.why	cs	I

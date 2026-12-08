@@ -169,10 +169,10 @@ const untickedText = (group: Group, count: number): string =>
   t(group.kind === "unsure" ? "review.unticked.unsure" : "review.unticked.suggested", { count });
 
 /** A candidate's button: the whole group's answer, or the ticked files' with their count (board 152). */
-const pickLabel = (tag: number, count: number): string =>
+const pickLabel = (tag: number, count: number, all: number): string =>
   count > 0
     ? t("review.conflict.pickTicked", { name: tagName(tag), count })
-    : t("review.conflict.pick", { name: tagName(tag) });
+    : t("review.conflict.pickAll", { name: tagName(tag), count: all });
 
 /** The box that ticks every file of a conflict, and how many stay open while some are ticked (board 152). */
 function ConflictTicks(): JSX.Element {
@@ -214,11 +214,13 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
       <div class="review__actions">
         {group.tags.map((tag) => (
           <Button key={tag} size="sm" onClick={() => void answers.pick(tag, tagName(tag))}>
-            {pickLabel(tag, count)}
+            {pickLabel(tag, count, group.files)}
           </Button>
         ))}
         <Button size="sm" variant="quiet" onClick={() => void answers.pick(0, review.groupName(group))}>
-          {count > 0 ? t("review.conflict.neitherTicked", { count }) : t("review.conflict.neither")}
+          {count > 0
+            ? t("review.conflict.neitherTicked", { count })
+            : t("review.conflict.neitherAll", { count: group.files })}
         </Button>
         <Button size="sm" variant="plain" onClick={() => void review.step(1)}>
           {t("review.later")}

@@ -33,7 +33,7 @@ describe("the tags of the file in the viewer", () => {
     press("t");
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
     type(field, "rim light");
-    expect(await screen.findByRole("menuitem", { name: /New tag "rim light"/ })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: /New tag “rim light”/ })).toBeTruthy();
     press("Enter", field);
     await screen.findByText("rim light", { selector: ".ap-chip" });
     expect(api.addNewTag).toHaveBeenCalledWith([260], "rim light");
@@ -56,7 +56,7 @@ describe("the tags of the file in the viewer", () => {
     render(<Viewer />);
     const field = await screen.findByRole("textbox", { name: "Add a tag" });
     type(field, "rim light");
-    await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    await screen.findByRole("menuitem", { name: /New tag “rim light”/ });
     api.completeTag.mockRejectedValueOnce(rejection("unavailable", "library_closing"));
     press("Enter", field);
     await vi.waitFor(() => expect(problem.problem.value?.reason).toBe("library_closing"));
@@ -70,7 +70,7 @@ describe("the tags of the file in the viewer", () => {
     render(<Viewer />);
     const field = await screen.findByRole("textbox", { name: "Add a tag" });
     type(field, "rim light");
-    const line = await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    const line = await screen.findByRole("menuitem", { name: /New tag “rim light”/ });
     expect(line.closest(".overlay--through")).not.toBeNull();
     expect(line.closest(".tag-field")).not.toBeNull();
     press("ArrowDown", field);
@@ -82,7 +82,7 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.mouseDown(document.body);
     await vi.waitFor(() => expect(screen.queryByRole("menuitem", { name: /New tag/ })).toBeNull());
     type(field, "rim ligh");
-    expect(await screen.findByRole("menuitem", { name: /New tag "rim ligh"/ })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: /New tag “rim ligh”/ })).toBeTruthy();
   });
 
   it("adds the tag an other name belongs to with Enter, and offers the kind a prefix names", async () => {
@@ -104,7 +104,7 @@ describe("the tags of the file in the viewer", () => {
     expect(api.addNewTag).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a tag off with its cross, and the last one with Backspace in the empty field", async () => {
+  it("takes a tag off with its cross, and none with Backspace in the empty field", async () => {
     const { api, v } = await started();
     await api.addNewTag([260], "dusk");
     await api.addNewTag([260], "pose");
@@ -114,9 +114,11 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.click(await screen.findByRole("button", { name: 'Take "dusk" off' }));
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: 'Take "dusk" off' })).toBeNull());
     const field = screen.getByRole("textbox", { name: "Add a tag" });
-    press("Backspace", field);
-    await vi.waitFor(() => expect(screen.queryByText("pose", { selector: ".ap-chip" })).toBeNull());
-    expect(api.takeOffTag).toHaveBeenLastCalledWith([260], 2);
+    const calls = vi.mocked(api.takeOffTag).mock.calls.length;
+    press("Backspace", field); // the chips are grouped by kind: the last in the field is not the last shown
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.getByText("pose", { selector: ".ap-chip" })).toBeDefined();
+    expect(api.takeOffTag).toHaveBeenCalledTimes(calls);
   });
 });
 

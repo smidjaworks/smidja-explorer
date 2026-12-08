@@ -109,7 +109,7 @@ describe("the strip at the top of the window", () => {
     expect(items).toEqual([
       "ReviewCtrl Shift R",
       "DescriptionsCtrl Shift D",
-      "TagsCtrl Shift T",
+      "Tag managerCtrl Shift T",
       "DuplicatesCtrl Shift U",
       "Look-alikes",
       "Faces",
@@ -118,10 +118,22 @@ describe("the strip at the top of the window", () => {
       "QueueCtrl J",
       "HistoryCtrl H",
       "File log",
+      "Missing files",
+      "Models",
       "SettingsCtrl ,",
+      "Keyboard shortcuts?",
     ]);
     fireEvent.click(screen.getByRole("menuitem", { name: /Duplicates/ }));
     expect(await screen.findByRole("tab", { name: "Duplicates" })).toBeTruthy();
+  });
+
+  it("opens the keyboard help from the Tools menu", async () => {
+    await drawn();
+    const help = await import("../keyhelp");
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Keyboard shortcuts/ }));
+    expect(help.open.value).toBe(true);
+    help.hide();
   });
 
   it("opens Review with Ctrl+Shift+R and History with Ctrl+H (board 130)", async () => {

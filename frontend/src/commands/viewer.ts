@@ -6,6 +6,8 @@ import { table } from "./define";
 export const viewer = table({
   previous: { label: "viewer.previous", keys: ["ArrowLeft"] },
   next: { label: "viewer.next", keys: ["ArrowRight"] },
+  first: { label: "viewer.first", keys: ["Home"] },
+  last: { label: "viewer.last", keys: ["End"] },
   stepUp: { label: "command.viewer.stepUp", keys: ["ArrowUp"] }, // the sequence's step before (board 117, D7)
   stepDown: { label: "command.viewer.stepDown", keys: ["ArrowDown"] },
   fit: { label: "viewer.zoom.fit", keys: ["f", "0"] },

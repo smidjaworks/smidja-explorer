@@ -7,7 +7,8 @@
 import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
-import type { CopiedUp, Counted, Notice, Reviewed, WebRefused } from "./notice";
+import type { PlainKey } from "./commands/define";
+import type { CopiedUp, Counted, Hinted, Notice, Reviewed, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -94,6 +95,7 @@ const sentences = {
   describing: "toast.describing",
   notThere: "toast.notThere",
   retried: "toast.retried",
+  confirmedAll: "toast.confirmedAll",
 } as const satisfies Record<Counted["kind"], MessageKey>;
 
 /** A test of whether a toast is of one of these kinds. */
@@ -111,6 +113,7 @@ const isUndo = kindIn(UNDO);
 const FILE_WORK = [
   "confirmedTag",
   "rejectedTag",
+  "confirmedAll",
   "copiedTo",
   "movedTo",
   "webSaved",
@@ -135,6 +138,7 @@ const isCounted = kindIn([
   "describing",
   "notThere",
   "retried",
+  "confirmedAll",
 ] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
@@ -150,7 +154,16 @@ type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
 
 /** The toasts of the data folder and the models folder. */
-const DATA = ["dataMoved", "dataNotMoved", "restored", "restoreDropped", "thumbsRemade", "modelsMoved"] as const;
+const DATA = [
+  "dataMoved",
+  "dataNotMoved",
+  "restored",
+  "restoreDropped",
+  "thumbsRemade",
+  "modelsMoved",
+  "libraryAdded",
+  "libraryRemoved",
+] as const;
 type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
 
@@ -311,6 +324,8 @@ function dataSentence(told: DataTold): Sentence {
   if (told.kind === "restored") return say("toast.restored", { date: date(told.atMs) });
   if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
   if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
+  if (told.kind === "libraryAdded") return say("toast.libraryAdded");
+  if (told.kind === "libraryRemoved") return say("toast.libraryRemoved");
   return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
 
@@ -335,11 +350,19 @@ function updateOffers(told: UpdateTold): Offered[] {
   return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "about" } }];
 }
 
+/** What a toast of a key that did nothing says. */
+const hints = {
+  tickFirst: "toast.hint.tickFirst",
+  nothingToUndo: "undo.menu.nothingToUndo",
+  foldersKept: "toast.hint.foldersKept",
+} as const satisfies Record<Hinted["hint"], PlainKey>;
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): Said {
   if (told.kind === "asked") return askedSentence(told);
   if (told.kind === "similarOff") return { text: "similarOff", block: told.block };
   if (told.kind === "deletingOff") return say("toast.deletingOff");
+  if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
@@ -409,7 +432,8 @@ function exchangeOffers(told: Told): Offered[] | null {
 function leadOffers(told: Told): Offered[] {
   if (told.kind === "undone") return [{ label: say("toast.redo"), act: { id: "redo" } }];
   if (told.kind === "runningNow") return [{ label: say("work.stop"), act: { id: "stopRunNow" } }];
-  if (told.kind === "asked") return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
+  if (told.kind === "asked" || told.kind === "libraryAdded")
+    return [{ label: say("toast.openQueue"), act: { id: "openQueue" } }];
   if (told.kind === "sequencesLooked") {
     return told.suggested > 0 ? [{ label: say("toast.showThem"), act: { id: "openSequences" } }] : [];
   }

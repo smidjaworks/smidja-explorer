@@ -26,6 +26,14 @@ describe("Field", () => {
     expect(onChange.mock.calls).toEqual([["two\nlines"]]);
   });
 
+  it("is read only while its text is still being read, and takes typing after", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    const view = render(<Field label="Note" multiline value="" readOnly onChange={onChange} />);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Note").readOnly).toBe(true);
+    view.rerender(<Field label="Note" multiline value="stored" onChange={onChange} />);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Note").readOnly).toBe(false);
+  });
+
   it("shows the parent's text when it is controlled", () => {
     const onChange = vi.fn<(value: string) => void>();
     const view = render(<Field label="Name" value="one" onChange={onChange} />);

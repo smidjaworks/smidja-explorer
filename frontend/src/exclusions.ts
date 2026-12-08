@@ -38,11 +38,14 @@ export async function excludeDir(title: string): Promise<void> {
 /** Takes a folder chosen here off the list. */
 export const includeDir = (path: string): Promise<void> => change(() => api.includeDir(path));
 
-/** Adds an excluded name; a blank one or one already there changes nothing. */
+/** Whether a name would match every file: only wildcards and dots, as *, *.* or **. Such a name is never added. */
+export const matchesAll = (text: string): boolean => /^[*?.]+$/.test(text.trim()) && text.includes("*");
+
+/** Adds an excluded name; a blank one, one already there, or one that matches every file changes nothing. */
 export async function addPattern(text: string): Promise<void> {
   const name = text.trim();
   const now = current.value.patterns;
-  if (!name || now.some((p) => p.toLowerCase() === name.toLowerCase())) return;
+  if (!name || matchesAll(name) || now.some((p) => p.toLowerCase() === name.toLowerCase())) return;
   await change(() => api.setExcludePatterns([...now, name]));
 }
 

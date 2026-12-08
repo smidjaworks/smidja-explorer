@@ -5,21 +5,57 @@
 // 0031). The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import * as anim from "../animations";
 import type { JobStatus } from "../api";
 import * as tidy from "../cleanup";
 import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
-import { Button, Progress, SegmentedControl, Switch } from "../ui";
+import { Button, Dialog, Progress, SegmentedControl, Switch } from "../ui";
 import { segments } from "./segments";
 
-/** The size and quality of the thumbnails, and the refill while one runs. */
+/** A size and quality chosen, waiting for the answer to the question: a change remakes every thumbnail. */
+interface Remake {
+  size: number;
+  quality: number;
+}
+
+export interface RemakeQuestionProps {
+  remake: Remake | null;
+  onDone: () => void;
+}
+
+/** The question before every thumbnail is made again; nothing changes until it is answered yes. */
+function RemakeQuestion({ remake, onDone }: RemakeQuestionProps): JSX.Element | null {
+  if (!remake) return null;
+  const yes = (): void => {
+    void set.setThumbs(remake.size, remake.quality);
+    onDone();
+  };
+  return (
+    <Dialog
+      title={t("settings.thumbs.ask.title")}
+      confirm={t("settings.thumbs.ask.confirm")}
+      cancel={t("settings.thumbs.ask.cancel")}
+      onConfirm={yes}
+      onCancel={onDone}
+    >
+      <p>{t("settings.thumbs.ask.body")}</p>
+    </Dialog>
+  );
+}
+
+/** The size and quality of the thumbnails, asked about first since a change remakes all of them, and the refill while one runs. */
 export function ThumbSettings(): JSX.Element {
   const jobs = thumbnails.value;
+  const [remake, setRemake] = useState<Remake | null>(null);
+  const ask = (size: number, quality: number): void => {
+    if (size !== set.thumbSize() || quality !== set.thumbQuality()) setRemake({ size, quality });
+  };
   return (
     <>
+      <RemakeQuestion remake={remake} onDone={() => setRemake(null)} />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">
           {t("settings.thumbs.size")} <span class="hint">{t("settings.thumbs.sizeHint")}</span>
@@ -28,7 +64,7 @@ export function ThumbSettings(): JSX.Element {
           aria-label={t("settings.thumbs.size")}
           options={set.thumbSizes.map((value) => ({ value, label: t("settings.thumbs.px", { size: value }) }))}
           value={set.thumbSizeChoice()}
-          onChange={(next) => void set.setThumbs(Number(next), set.thumbQuality())}
+          onChange={(next) => ask(Number(next), set.thumbQuality())}
         />
       </div>
       <div class="settings__row settings__row--plain">
@@ -39,7 +75,7 @@ export function ThumbSettings(): JSX.Element {
           aria-label={t("settings.thumbs.quality")}
           options={segments(set.thumbQualities, "settings.thumbs.quality")}
           value={set.thumbQualityChoice()}
-          onChange={(next) => void set.setThumbs(set.thumbSize(), Number(next))}
+          onChange={(next) => ask(set.thumbSize(), Number(next))}
         />
       </div>
       <p class="hint">{t("settings.thumbs.large")}</p>

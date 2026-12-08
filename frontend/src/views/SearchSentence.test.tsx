@@ -83,7 +83,7 @@ describe("the list's last line", () => {
     const list = await screen.findByRole("menu", { name: "Tags for the search" });
     const line = within(list).getAllByRole("menuitem").at(-1);
     expect(line?.textContent).toContain("Search by what the pictures show");
-    expect(line?.textContent).toContain("Needs the image model");
+    expect(line?.textContent).toContain("Needs the image similarity model");
     expect(line?.hasAttribute("disabled")).toBe(true);
     fireEvent.input(field, { target: { value: `like:"${SENTENCE}" ` } });
     expect(await screen.findByText("Searching by what pictures show needs the image similarity model.")).toBeTruthy();

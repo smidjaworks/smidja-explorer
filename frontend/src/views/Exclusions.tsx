@@ -88,12 +88,19 @@ function ExcludedTable(): JSX.Element {
   );
 }
 
-/** The excluded names as chips, and the field that adds one with Enter. */
+/** The excluded names as chips, and the field that adds one with Enter; a name that matches every file is refused under the field. */
 function ExcludedNames(): JSX.Element {
   const [text, setText] = useState<string>("");
+  const all = ex.matchesAll(text);
+  const [tried, setTried] = useState<boolean>(false);
+  const type = (next: string): void => {
+    setTried(false);
+    setText(next);
+  };
   const submit = (e: SubmitEvent): void => {
     e.preventDefault();
-    void ex.addPattern(text).then(() => setText(""));
+    if (all) setTried(true);
+    else void ex.addPattern(text).then(() => setText(""));
   };
   return (
     <div class="settings__names">
@@ -113,7 +120,8 @@ function ExcludedNames(): JSX.Element {
           placeholder={t("settings.excluded.addName")}
           spellcheck={false}
           value={text}
-          onChange={setText}
+          onChange={type}
+          {...(all && tried ? { error: t("settings.excluded.everything") } : {})}
         />
       </form>
       <p class="hint">{t("settings.excluded.namesHint")}</p>

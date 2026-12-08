@@ -222,12 +222,13 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
   );
 }
 
-/** Delete, greyed with "Switched off in Settings" while deleting is off (board 129), as Duplicates' bin; in a collection it takes the file out, which needs no switch. */
+/** Move to the recycle bin, greyed with "Switched off in Settings" while deleting is off (board 129), as Duplicates' bin; in a collection, Remove from this collection, which needs no switch: named as the browser's commands name them. */
 function DeleteButton(): JSX.Element {
-  const off = !allowDelete() && filtering.filter.value.collection === 0;
+  const inCollection = filtering.filter.value.collection !== 0;
+  const off = !allowDelete() && !inCollection;
   return (
     <Button disabled={off} {...(off ? { title: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
-      {t("viewer.delete")}
+      {t(inCollection ? "action.removeFromCollection" : "action.recycle")}
     </Button>
   );
 }

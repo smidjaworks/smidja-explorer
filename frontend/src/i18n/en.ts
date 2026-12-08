@@ -21,12 +21,12 @@ export const en = defineMessages({
   "filter.kind.other": "Other",
   "toolbar.sort.label": "Sort by",
   // The switch for the date groups beside the sort (board 30); shown while the first key is a date
-  "toolbar.groups": "Groups",
+  "toolbar.groups": "Group by date",
   "toolbar.suggestedSequences": "Show suggested sequences",
   "toolbar.foldSequences": "Sequences as one tile",
   "toolbar.view.label": "View",
   // The slider of the tile size after View, in Grid only (board 66); the value is the height of a tile's picture
-  "toolbar.size": "Size",
+  "toolbar.size": "Tile size",
   "toolbar.size.value": { one: "{count} pixel", other: "{count} pixels" },
   "toolbar.size.title": "{size}. Bigger and smaller: {keys}",
   "toolbar.scope.label": "Which files",
@@ -60,7 +60,7 @@ export const en = defineMessages({
   "search.empty.folder": "Nothing matches in {folder}",
   "search.empty.below": "Nothing matches in {folder} and its subfolders",
   "search.empty.library": "Nothing matches in the library",
-  "search.empty.hint": "Try fewer words, or arm* for words that start with arm.",
+  "search.empty.hint": "Try fewer words, or a word's start with * after it, as arm* for arm and armour.",
   "search.empty.wholeLibrary": "Search the whole library",
   "search.chip.like": "Looks like: {text}",
   "search.chip.colour": "Colour: {hex}",
@@ -179,7 +179,7 @@ export const en = defineMessages({
   "size.tile": "{width} × {height}",
   "search.suggest.sentence": 'Search by what the pictures show: "{text}"',
   "search.suggest.sentenceOff": "Search by what the pictures show",
-  "search.suggest.needsModel": "Needs the image model",
+  "search.suggest.needsModel": "Needs the image similarity model",
   "search.sentence.noModel": "Searching by what pictures show needs the image similarity model.",
   "search.sentence.tooLong": "The model reads about the first 40 words; the rest is left out.",
   "search.sentence.banner": "Download the image similarity model in Models; pictures are found once they are read.",
@@ -462,7 +462,7 @@ export const en = defineMessages({
   "tree.menu.label": "Folder {name}",
   "tree.newTab": "Open in a new tab",
   "tree.exclude": "Exclude from the library",
-  "tree.remove": "Remove from library folders",
+  "tree.remove": "Remove from library",
   "tree.lookAgain": "Look for changes now",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "tree.away.drive": "Not connected",
@@ -630,10 +630,10 @@ export const en = defineMessages({
   "dupes.group.nearBody": "They look the same but the files differ: another size, format or compression.",
   "dupes.copies": "Copies",
   // The status of a copy's card; the suggested one says which rule chose it
-  "dupes.keep.largest": "Keep · suggested: the largest file",
-  "dupes.keep.tags_or_note": "Keep · suggested: it has tags or a note",
-  "dupes.keep.oldest": "Keep · suggested: the longest on this disk",
-  "dupes.keep.yours": "Keep · your choice",
+  "dupes.keep.largest": "The one kept · suggested: the largest file",
+  "dupes.keep.tags_or_note": "The one kept · suggested: it has tags or a note",
+  "dupes.keep.oldest": "The one kept · suggested: the longest on this disk",
+  "dupes.keep.yours": "The one kept · your choice",
   "dupes.goes": "Goes to the recycle bin",
   "dupes.stays": "Stays: it looks like another copy, not the one kept",
   "dupes.fact.folder": "Folder",
@@ -660,9 +660,9 @@ export const en = defineMessages({
   "dupes.gets.sites": "Their sources from {sites}; a batch only if this copy has none",
   "dupes.gets.sources": "Their sources, if any were found; a batch only if this copy has none",
   "dupes.footer": {
-    one: "The other {count} goes to the Windows recycle bin. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+    one: "The other {count} goes to the Windows recycle bin. Undo (Ctrl+Z) brings it back with its tags and note; put back from the recycle bin by hand, it comes back without them: they stay on the copy kept.",
     other:
-      "The other {count} go to the Windows recycle bin, one at a time. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+      "The other {count} go to the Windows recycle bin, one at a time. Undo (Ctrl+Z) brings them back with their tags and notes; put back from the recycle bin by hand, a file comes back without them: they stay on the copy kept.",
   },
   "dupes.keepAll": "Keep all",
   "dupes.move": {
@@ -671,15 +671,16 @@ export const en = defineMessages({
   },
   // Deleting is switched off in the settings (ADR 0033)
   "dupes.off":
-    "Moving copies to the recycle bin is switched off in Settings. Keep, Keep all and Not a duplicate still work.",
-  "dupes.off.exact": "Moving copies to the recycle bin is switched off in Settings. Keep and Keep all still work.",
+    "Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.",
+  "dupes.off.exact":
+    "Moving copies to the recycle bin is switched off in Settings. Don't remove and Keep all still work.",
   "dupes.openSettings": "Open Settings",
   // The question before the others go; {count} in "dupes.ask.more" is how many come after the names
   "dupes.ask.title": { one: "Move {count} copy to the recycle bin?", other: "Move {count} copies to the recycle bin?" },
   "dupes.ask.body": {
-    one: "Its tags, note and sources move to {name}. This can't be undone; you can put the file back from the Windows recycle bin, without them.",
+    one: "Its tags, note and sources move to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
     other:
-      "Their tags, note and sources move to {name}. This can't be undone; you can put the files back from the Windows recycle bin, without them.",
+      "Their tags, notes and sources move to {name}. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.",
   },
   "dupes.ask.cancel": "Cancel",
   "dupes.ask.confirm": { one: "Move {count} copy", other: "Move {count} copies" },
@@ -693,8 +694,9 @@ export const en = defineMessages({
     other: "They are where they were, with their tags.",
   },
   "dupes.result.notFolded": {
-    one: "{count} copy went to the recycle bin with its tags and note.",
-    other: "{count} copies went to the recycle bin with their tags and note.",
+    one: "{count} copy went to the recycle bin with its tags and note still on it: they did not pass to the copy kept. Undo brings it back.",
+    other:
+      "{count} copies went to the recycle bin with their tags and notes still on them: they did not pass to the copy kept. Undo brings them back.",
   },
   "dupes.result.copy": "Copy",
   "dupes.result.result": "Result",
@@ -721,22 +723,23 @@ export const en = defineMessages({
   "dupes.keys.run": "Select a run",
   "dupes.keys.all": "Select all",
   "dupes.keys.none": "Select none",
-  "dupes.keys.keep": "Keep the selected",
-  "dupes.keys.bin": "The selected to the bin",
+  "dupes.keys.keep": "Don't remove the selected",
+  "dupes.keys.bin": "Move the selected to the recycle bin",
   "dupes.keys.notDuplicates": "Not duplicates",
+  "dupes.keys.moveOthers": "Move the others to the recycle bin",
   "dupes.keys.undo": "Undo",
   "dupes.pick.summary": { one: "{count} of {total} copies selected", other: "{count} of {total} copies selected" },
-  "dupes.pick.keep": { one: "Keep this {count}", other: "Keep these {count}" },
+  "dupes.pick.keep": { one: "Don't remove this {count}", other: "Don't remove these {count}" },
   "dupes.pick.only": { one: "Keep only this {count}", other: "Keep only these {count}" },
-  "dupes.pick.bin": { one: "This {count} to the bin", other: "These {count} to the bin" },
+  "dupes.pick.bin": { one: "Move this {count} to the recycle bin", other: "Move these {count} to the recycle bin" },
   "dupes.pick.notDuplicates": "Not duplicates",
-  "dupes.pick.why.kept": "Every copy picked is kept already.",
+  "dupes.pick.why.kept": "None of the copies selected would be removed anyway.",
   "dupes.pick.why.every": "Every copy is picked: one copy stays with the tags. Leave one out.",
   "dupes.pick.why.noneGo": "No other copy would go: the rest are kept already or no copies of this one.",
   "dupes.pick.binBody": {
-    one: "Its tags, notes and sources go to {name}. You can put the file back from the Windows recycle bin, without them.",
+    one: "Its tags, notes and sources go to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
     other:
-      "Their tags, notes and sources go to {name}. You can put the files back from the Windows recycle bin, without them.",
+      "Their tags, notes and sources go to {name}. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.",
   },
   "dupes.only.title": { one: "Keep only {count} copy?", other: "Keep only these {count}?" },
   "dupes.only.body": {
@@ -748,17 +751,18 @@ export const en = defineMessages({
     other: "Their tags, notes and sources go to {name}, kept in place of {old}.",
   },
   "dupes.only.stays": { one: "{names} stays: you kept it.", other: "{names} stay: you kept them." },
-  "dupes.copy.keep": "Keep",
-  "dupes.copy.bin": "To the bin",
-  "dupes.copy.kept": "Kept · your answer",
+  "dupes.copy.keep": "Don't remove",
+  "dupes.copy.bin": "To the recycle bin",
+  "dupes.copy.kept": "Not removed · your answer",
   "dupes.copy.open": "Not answered",
   "dupes.copy.binned": "In the recycle bin",
-  "dupes.copy.markOther": "It gets the tags of the copies moved. To move it or take it out, mark another copy first.",
+  "dupes.copy.markOther":
+    "It is the one kept: it gets the tags of the copies moved. To move it or take it out, press Keep this one instead on another copy first.",
   "dupes.copy.binOff": "Switched off in Settings",
   "dupes.notDuplicate": "Not a duplicate",
   "dupes.bin.title": "Move {name} to the recycle bin?",
   "dupes.bin.body":
-    "Its tags, note and sources go to {name}. You can put the file back from the Windows recycle bin, without them.",
+    "Its tags, note and sources go to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
   "dupes.bin.confirm": "Move to the recycle bin",
   // The find, the kinds and the folder (board 50)
   "dupes.find": "Find a file name",
@@ -789,7 +793,7 @@ export const en = defineMessages({
   "review.kind.unsure": { one: "Not sure {count}", other: "Not sure {count}" },
   "review.kind.conflict": { one: "Conflicts {count}", other: "Conflicts {count}" },
   "review.kind.unresolved": { one: "New names {count}", other: "New names {count}" },
-  "review.kind.recheck": { one: "Look again {count}", other: "Look again {count}" },
+  "review.kind.recheck": { one: "Check again {count}", other: "Check again {count}" },
   "review.reading": "Reading what waits for review…",
   "review.failed": "What waits for review could not be read.",
   "review.none": "Nothing to review",
@@ -891,6 +895,8 @@ export const en = defineMessages({
   "review.conflict.sure": "How sure",
   "review.conflict.pick": "It is {name}",
   "review.conflict.neither": "Neither",
+  "review.conflict.pickAll": { one: "It is {name}: the {count} file", other: "It is {name}: all {count} files" },
+  "review.conflict.neitherAll": { one: "Neither: the {count} file", other: "Neither: all {count} files" },
   "review.conflict.pickTicked": { one: "It is {name}: {count} ticked", other: "It is {name}: {count} ticked" },
   "review.conflict.neitherTicked": { one: "Neither: {count} ticked", other: "Neither: {count} ticked" },
   "review.unticked.conflict": { one: "{count} unticked stays open", other: "{count} unticked stay open" },
@@ -961,7 +967,7 @@ export const en = defineMessages({
   "review.pair.action": "Another name too",
   // Look again (ADR 0049 §7)
   "review.recheck.body": "{name} was confirmed while {alias} was its other name. Nothing is ticked first.",
-  "review.recheck.bodyPlain": "{name} was confirmed through an other name since split off. Nothing is ticked first.",
+  "review.recheck.bodyPlain": "{name} was confirmed through another name since split off. Nothing is ticked first.",
   "review.recheck.keep": { one: "Keep on {count} ticked", other: "Keep on {count} ticked" },
   "review.recheck.takeOff": { one: "Take off {count} ticked", other: "Take off {count} ticked" },
   "review.names.picked": {
@@ -1061,7 +1067,7 @@ export const en = defineMessages({
   "review.keys.confirm": "Confirm ticked",
   "review.keys.reject": "Reject ticked",
   "review.keys.run": "Tick or untick a run",
-  "review.keys.runKeys": "The same as you go",
+  "review.keys.runKeys": "Tick a run with the arrows",
   "review.keys.all": "Tick all",
   "review.keys.pick": "It is the first, the second",
   "review.keys.stepTag": "Next or previous tag",
@@ -1104,7 +1110,7 @@ export const en = defineMessages({
   // Tags by hand (boards 24 and 26)
   "tags.title": "Tags",
   "tags.add": "Add a tag",
-  "tags.new": 'New tag "{name}"',
+  "tags.new": "New tag “{name}”",
   // A tag found by another of its names: prim (also: prim_)
   "tags.alsoNamed": "{name} (also: {alias})",
   "tags.kindAndCount": "{kind} · {count}",
@@ -1170,7 +1176,7 @@ export const en = defineMessages({
   "tags.editor.add": { one: "Add a tag to {count} file", other: "Add a tag to all {count}" },
   "tags.editor.none": "None of these files has a tag yet.",
   "tags.editor.hint":
-    'A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
+    'Changes are saved as you make them; Ctrl+Z undoes. A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
   "tags.editor.done": "Done",
   // The tags of a file in a row of the details view, already joined: dusk, rim light
   "tags.list": "{names}",
@@ -1199,7 +1205,7 @@ export const en = defineMessages({
   "tags.manage": "Manage tags",
 
   // The tag manager, first version (board 32)
-  "tagman.title": "Tags",
+  "tagman.title": "Tag manager",
   "tagman.failed": "The tags could not be read.",
   "tagman.back": "Back",
   "tagman.search": "Find a tag or another name",
@@ -1322,7 +1328,7 @@ export const en = defineMessages({
     "No other name of a tag is named as another kind by the sources, is another kind's tag, or is a site's account.",
   "tagman.checks.about":
     "Listed when the sources state the text as another kind, when it is another kind's tag name, when it is a site account the sources recorded, or when it was made before other names were checked on a character or series the sources call an artist. While listed it gives at most Not sure. “It is the same” keeps it off the list until its count doubles.",
-  "tagman.pairs.kindMerge": "Change the kind and merge",
+  "tagman.pairs.kindMerge": "Merge into “{name}” ({kind})",
   "tagman.description": "Description",
   "tagman.description.hint":
     "A description makes the suggestions from pictures and their descriptions surer. Say what a picture with the tag shows, in a sentence or two; put other words a description might use in quotes.",
@@ -1346,6 +1352,7 @@ export const en = defineMessages({
   "tagman.mergeTarget": "The tag to merge into",
   "tagman.showFiles": "Show its files",
   "tagman.delete": "Delete the tag",
+  "tagman.deleteFrom": { one: "Delete the tag from {count} file", other: "Delete the tag from {count} files" },
   "tagman.nameTaken": 'A {kind} tag "{name}" exists already.',
   "tagman.mergeIntoIt": "Merge into it",
   "tagman.deleteEmpty": "Delete them all",
@@ -1369,7 +1376,7 @@ export const en = defineMessages({
   "tagman.new.taken.meta": "A meta tag has this name already.",
   "tagman.new.isAlias": '"{alias}" is another name of "{name}" ({kind}).',
   "tagman.new.otherKind": "Also the name of {kind}. Both are kept, one per kind.",
-  "tagman.mergeRename": 'Rename to "{name}" and keep "{old}" as an other name',
+  "tagman.mergeRename": 'Rename to "{name}" and keep "{old}" as another name',
   "tagman.picked": { one: "{count} of {total} tags selected", other: "{count} of {total} tags selected" },
   "tagman.pickedBody": "Ctrl and a click picks another tag, or leaves one out.",
   "tagman.picked.table": "Tags selected",
@@ -1451,7 +1458,7 @@ export const en = defineMessages({
   "sidebar.tags.all": "Show all {count}",
   "sidebar.tags.fewer": "Show fewer",
   "sidebar.tags.noneOfMine": "None of your tags is in this view",
-  "sidebar.tags.mine": "Your tags",
+  "sidebar.tags.mine": "My tags",
   "sidebar.tags.rest": "The most used here",
   "sidebar.tags.menu": "More for tags in this view",
   "sidebar.tags.choose": "Choose tags…",
@@ -1565,8 +1572,8 @@ export const en = defineMessages({
   "key.name.alt": "Alt",
   "key.name.delete": "Del",
   "key.list": "{keys}, {key}",
-  "command.bigger": "Bigger thumbnails",
-  "command.smaller": "Smaller thumbnails",
+  "command.bigger": "Bigger tiles",
+  "command.smaller": "Smaller tiles",
   "command.groupPrevious": "First file of the previous date group",
   "command.groupNext": "First file of the next date group",
   "command.makeSequence": "Make a sequence",
@@ -1588,8 +1595,8 @@ export const en = defineMessages({
   "command.queue.focus": "Between the list of sections and the page",
   "command.review.nextGroup": "Next group",
   "command.review.previousGroup": "Previous group",
-  "command.review.pickFirst": "It is the first",
-  "command.review.pickSecond": "It is the second",
+  "command.review.pickFirst": "It is the first, for the ticked",
+  "command.review.pickSecond": "It is the second, for the ticked",
   "command.list.previous": "Previous row",
   "command.list.next": "Next row",
   "command.list.find": "Find in the list",
@@ -1720,9 +1727,11 @@ export const en = defineMessages({
     "The turn is kept for this file and its tile in the grid is drawn turned too. The flips are for now: they stay on from file to file until pressed again, like Grey.",
   "viewer.navigator": "The whole picture; drag the frame to move the view",
   "viewer.grey": "Grey",
-  "viewer.delete": "Delete",
+  "viewer.delete": "Move to the recycle bin, or out of the collection shown",
   "viewer.previous": "Previous file",
   "viewer.next": "Next file",
+  "viewer.first": "First file",
+  "viewer.last": "Last file",
   "viewer.strip.label": "Files near this one",
 
   // Sequences: the steps of one drawing (ADR 0061, board 117)
@@ -1786,7 +1795,7 @@ export const en = defineMessages({
   "sequences.lookingFor.bodyNoCount": "Suggestions show here as they are found.",
   "sequences.none": "No sequences to answer",
   "sequences.noneBody":
-    "Only pictures the app is almost sure are the steps of one drawing are suggested. Sequences you answered are not shown again.",
+    "Pictures the app finds to be the steps of one drawing are suggested, the surest first. Sequences you answered are not shown again.",
   "sequences.list": "Suggested sequences",
   "sequences.more": { one: "Show {count} more", other: "Show {count} more" },
   "sequences.head.name": "Name",
@@ -1998,6 +2007,7 @@ export const en = defineMessages({
   "metadata.copyLine": "{name}: {value}",
   "viewer.note": "Note",
   "viewer.note.hint": "For you. Search finds its words; no model reads it. Saved as you type.",
+  "viewer.note.saved": "Saved. For you: search finds its words; no model reads it.",
   "viewer.keys.hint":
     "Left and Right: previous and next · Up and Down: the sequence's steps · F: fit · 1: actual size · + and −: zoom · R and Shift+R: turn · H and V: flip · G: grey · F11 or Enter: full screen · T: add a tag · A: confirm all suggested · Esc: back to the folder",
 
@@ -2029,11 +2039,11 @@ export const en = defineMessages({
   // The keyboard help (board 13). Each row is what a key does, then the key.
   "help.title": "Keyboard",
   "help.close": "Close",
-  "help.how": "Press ? anywhere to open this, Esc to close it.",
+  "help.how": "Press ? or F1 anywhere to open this, Esc to close it.",
   "help.search": "Find a shortcut",
   "help.none": "No shortcut matches.",
   "help.note":
-    "The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.",
+    "The keys are fixed in the first version. Most keys of the files are those of Windows Explorer; Ctrl+E here shows the file in Explorer.",
   "help.group.move": "Move around",
   "help.group.tabs": "Tabs",
   "help.group.grid": "Select in a grid of files",
@@ -2043,11 +2053,23 @@ export const en = defineMessages({
   "help.group.viewer": "Viewer",
   "help.group.view": "View",
   "help.group.mouse": "Mouse",
+  "help.group.review": "Review",
+  "help.group.tagMatch": "Images for a tag",
+  "help.group.tagManager": "Tag manager",
+  "help.group.faces": "Faces",
+  "help.group.dupes": "Duplicates",
+  "help.group.lookalikes": "Look-alike groups",
+  "help.group.similar": "Find similar",
+  "help.group.sequences": "Sequences",
+  "help.group.batches": "Batches",
+  "help.group.descriptions": "Descriptions",
+  "help.group.history": "History",
+  "help.group.fileLog": "File log",
   "help.open": "Open the folder or the image",
   "help.up": "Up one folder",
   "help.backForward": "Back, forward",
   "help.address": "Type a path",
-  "help.filter": "Filter by name",
+  "help.filter": "Search this folder",
   "help.refresh": "Refresh",
   "help.pin": "Pin the open folder, or the selected files and folders; again to unpin",
   "help.openPin": "Open the first nine pins",
@@ -2096,7 +2118,7 @@ export const en = defineMessages({
   "help.confirmAll": "Confirm all suggested on the file",
   "help.back": "Leave full screen, then back to the grid",
   "help.views": "Grid, list, details, cards",
-  "help.size": "Bigger, smaller thumbnails",
+  "help.size": "Bigger, smaller tiles",
   "help.settings": "Settings",
   "help.descriptions": "Descriptions",
   "help.queue": "The Queue",
@@ -2116,7 +2138,8 @@ export const en = defineMessages({
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
   "delete.title": { one: "Move {count} file to the recycle bin?", other: "Move {count} files to the recycle bin?" },
-  "delete.body": "You can put them back from the Windows recycle bin. Their notes are kept in case you do.",
+  "delete.body":
+    "You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them.",
   "delete.confirm": { one: "Move {count} file", other: "Move {count} files" },
   "delete.cancel": "Cancel",
 
@@ -2303,6 +2326,11 @@ export const en = defineMessages({
   "settings.thumbs.px": "{size} px",
   "settings.thumbs.quality": "Thumbnail quality",
   "settings.thumbs.qualityHint": "Sharper thumbnails take more room in the data folder.",
+  "settings.thumbs.ask.title": "Remake every thumbnail?",
+  "settings.thumbs.ask.body":
+    "Every thumbnail of the library is made again in the background, what is on screen first. On a large library this takes hours and keeps the graphics card and the disk busy. The size of the tiles in the view is set in the toolbar and needs no new thumbnails.",
+  "settings.thumbs.ask.confirm": "Remake the thumbnails",
+  "settings.thumbs.ask.cancel": "Keep them as they are",
   "settings.thumbs.quality.70": "Smaller",
   "settings.thumbs.quality.80": "Balanced",
   "settings.thumbs.quality.90": "Sharper",
@@ -2455,7 +2483,7 @@ export const en = defineMessages({
   "settings.library.pick": "Choose a library folder",
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
-  "settings.library.remove": "Remove",
+  "settings.library.remove": "Remove from library",
   "settings.library.refused": "This folder cannot be a library folder",
   "settings.library.dismiss": "Close",
   "settings.overlap.title": "Folders overlap",
@@ -2496,6 +2524,8 @@ export const en = defineMessages({
   "settings.excluded.names": "Excluded names",
   "settings.excluded.addName": "Add a name or pattern",
   "settings.excluded.removeName": "Stop excluding {name}",
+  "settings.excluded.everything":
+    "This name matches every file, so it would empty the library. Name the files to leave out, as *.tmp.",
   "settings.excluded.namesHint":
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
@@ -2598,7 +2628,8 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
-  "transfer.clash.replaceNote": "Replace sends the one in the folder to the recycle bin. This can't be undone.",
+  "transfer.clash.replaceNote":
+    "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
   "transfer.failed.copy": {
     one: "{failed} of {count} file could not be copied.",
     other: "{failed} of {count} files could not be copied.",
@@ -2901,6 +2932,9 @@ export const en = defineMessages({
   "toast.dataNotMoved": "The data folder was not moved. The settings say why.",
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
+  "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
+  "toast.libraryRemoved":
+    "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
@@ -2974,6 +3008,7 @@ export const en = defineMessages({
   "tabs.new": "New tab",
   "tools.menu": "Tools",
   "tools.menuLabel": "Open a tool",
+  "tools.keys": "Keyboard shortcuts",
   "tabs.close": "Close {name}",
   // A pinned tab and a tab's menu (board 148).
   "tabs.pinned": "{name}, pinned",
@@ -3061,7 +3096,8 @@ export const en = defineMessages({
   "stop.write_failed.title": "Changes could not be saved.",
   "stop.write_failed.text":
     "Background work has stopped; what you see is still right. The log in the data folder says why.",
-  "stop.worker.text": "The worker has stopped. Stored thumbnails still show; new ones cannot be made.",
+  "stop.worker.text":
+    "The worker has stopped: thumbnails and the models' work have stopped. Stored thumbnails still show.",
   "stop.library_damaged.title": "The library file is damaged.",
   "stop.library_damaged.text": "Background work has stopped. Restart the app to choose what to do.",
   "stop.tryAgain": "Try again",
@@ -3708,8 +3744,8 @@ export const en = defineMessages({
   "filelog.empty.day": "Nothing on this day matches",
   "filelog.empty.days": "Nothing on these days matches",
   "filelog.empty.body": {
-    one: "Changed nothing, or the filters leave nothing out of {count} entry.",
-    other: "Changed nothing, or the filters leave nothing out of {count} entries.",
+    one: "Nothing changed, or the filters hide the {count} entry.",
+    other: "Nothing changed, or the filters hide all {count} entries.",
   },
   "filelog.empty.none": "The app changed none of your files then.",
   "filelog.loadFailed": "The file log could not be read.",
@@ -5235,7 +5271,7 @@ export const en = defineMessages({
   "lookalikes.fact.split": "Split from a larger group",
   "lookalikes.group.body": "Tag them all at once, or take out the ones that don't belong.",
   "lookalikes.openAsView": "Open in a new tab",
-  "lookalikes.notAlike": "Not alike",
+  "lookalikes.notAlike": "These aren't alike",
   "lookalikes.tagAll.label": "Tags for all {count}",
   "lookalikes.tagAll.placeholder": "Tags for the whole group",
   "lookalikes.tagAll.untake": "Remove {name} from the field",
@@ -5713,6 +5749,12 @@ export const en = defineMessages({
   },
   "toast.openQueue": "Open the Queue",
   "toast.deletingOff": "Moving files to the recycle bin is switched off in Settings › Files.",
+  "toast.confirmedAll": {
+    one: "{count} suggested tag confirmed on this file",
+    other: "{count} suggested tags confirmed on this file",
+  },
+  "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
+  "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.openSettings": "Open Settings",
   "describeNow.game.title": "Describe now while a full-screen program is in front?",
   "describeNow.game.confirm": "Describe now",
@@ -6381,7 +6423,7 @@ export const en = defineMessages({
     "The models that find and recognise faces are not both in use yet. Nothing is matched until they are.",
   "tagman.face.imageModel":
     "The image similarity model is not in use. Faces are matched beside it, so nothing is matched until it is.",
-  "faces.openModels": "Open Settings › Models",
+  "faces.openModels": "Open Models",
   "tagman.face.looked": {
     one: "Faces looked for in {looked} of {count} photo. Matching starts on the ones done.",
     other: "Faces looked for in {looked} of {count} photos. Matching starts on the ones done.",
@@ -6457,7 +6499,7 @@ export const en = defineMessages({
   "faces.failed": "The face models could not look at this picture.",
   "faces.noModel": "The models that find and recognise faces are not both in use, so no face is found.",
   "faces.show": "Show on the picture",
-  "faces.row.none": "No one you named",
+  "faces.row.none": "Not named yet",
   "faces.row.suggestedName": "{name}?",
   "faces.row.yours": "You said so",
   "faces.row.taken": "By the picture's tag",
@@ -6559,7 +6601,7 @@ export const en = defineMessages({
     other: "{count} new faces since this list was read.",
   },
   "faceview.head.person": "Person",
-  "faceview.head.wait": "Wait",
+  "faceview.head.wait": "Waiting",
   "faceview.head.faces": "Faces",
   "faceview.head.group": "Group",
   "faceview.head.photos": "Photos",
@@ -6664,7 +6706,7 @@ export const en = defineMessages({
   "faceview.keys.name": "Name the faces ticked",
   "faceview.keys.not": "Not {name}",
   "faceview.keys.open": "Open the photo",
-  "faceview.showAll": "Show all faces",
+  "faceview.showAll": "Open in Faces",
   "faceview.allFaces": "All faces",
   "viewer.from.faces": "Faces",
   "undo.step.faces.name": { one: "{count} face named {tag}", other: "{count} faces named {tag}" },

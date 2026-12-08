@@ -199,6 +199,7 @@ describe("the note", () => {
   it("saves at once when another file is shown, under the file it was written for", async () => {
     const { api, v } = await started();
     v.open(260);
+    await vi.waitFor(() => expect(v.noteRead(260)).toBe(true));
     v.setNote("for 260");
     v.step(1);
     expect(api.setNote).toHaveBeenCalledWith(260, "for 260");
@@ -208,6 +209,7 @@ describe("the note", () => {
   it("saves on the way out and not again without a change", async () => {
     const { api, v } = await started();
     v.open(260);
+    await vi.waitFor(() => expect(v.noteRead(260)).toBe(true));
     v.setNote("kept");
     v.close();
     v.open(260);
@@ -215,19 +217,33 @@ describe("the note", () => {
     expect(api.setNote).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps what was typed when the stored note arrives late", async () => {
+  it("takes no typing before the stored note has come, so it is never saved over it", async () => {
     const { api, v } = await started();
     await api.setNote(260, "stored");
     v.open(260);
+    expect(v.noteRead(260)).toBe(false);
     v.setNote("typed");
-    await vi.waitFor(() => expect(api.detail).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(v.note.value?.text).toBe("typed");
+    await vi.waitFor(() => expect(v.note.value).toEqual({ file: 260, text: "stored" }));
+    expect(v.noteRead(260)).toBe(true);
+    v.saveNote();
+    expect(api.setNote).toHaveBeenCalledTimes(1); // the test's own
+  });
+
+  it("says Saved once the note was saved, until it is typed in again", async () => {
+    const { v } = await started();
+    v.open(260);
+    await vi.waitFor(() => expect(v.noteRead(260)).toBe(true));
+    v.setNote("kept");
+    v.saveNote();
+    await vi.waitFor(() => expect(v.noteSaved.value).toBe(260));
+    v.setNote("kept, more");
+    expect(v.noteSaved.value).toBeNull();
   });
 
   it("reports a note that could not be saved", async () => {
     const { fake, v, problem } = await started();
     v.open(260);
+    await vi.waitFor(() => expect(v.noteRead(260)).toBe(true));
     fake.refuse("busy");
     v.setNote("x");
     v.saveNote();
@@ -264,8 +280,10 @@ describe("when the list changes under the viewer", () => {
   it("saves what was typed under its own file when the stage shows another", async () => {
     const { api, s, v } = await started();
     v.open(250);
+    await vi.waitFor(() => expect(v.noteRead(250)).toBe(true));
     v.setNote("for 250");
     s.ids.value = s.ids.value.filter((id) => id !== 250);
+    await vi.waitFor(() => expect(v.noteRead(249)).toBe(true));
     v.setNote("for 249");
     v.saveNote();
     expect(api.setNote).toHaveBeenCalledWith(250, "for 250");

@@ -31,6 +31,8 @@ describe("Settings, thumbnails", () => {
   it("stores a new size with the quality kept, and shows it once the Go side has it", async () => {
     const { api, set } = await opened();
     fireEvent.click(screen.getByRole("button", { name: "512 px" }));
+    expect(api.saveSettings).not.toHaveBeenCalled(); // asked first: every thumbnail is made again
+    fireEvent.click(await screen.findByRole("button", { name: "Remake the thumbnails" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbSize: 512, thumbQuality: 80 })),
     );
@@ -41,9 +43,18 @@ describe("Settings, thumbnails", () => {
   it("stores a new quality with the size kept", async () => {
     const { api } = await opened();
     fireEvent.click(screen.getByRole("button", { name: "Sharper" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remake the thumbnails" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbSize: 384, thumbQuality: 90 })),
     );
+  });
+
+  it("changes nothing when the question is answered no", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "512 px" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep them as they are" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.saveSettings).not.toHaveBeenCalled();
   });
 
   it("plays animations in the grid until the switch is turned off, and stores it", async () => {

@@ -187,7 +187,7 @@ function AcrossKinds({ pair }: PairActionsProps): JSX.Element {
         {t("tagman.pairs.notSame")}
       </Button>
       <Button size="sm" variant="quiet" onClick={() => void tm.changeKindAndMerge(other.id, keep.id)}>
-        {t("tagman.pairs.kindMerge")}
+        {t("tagman.pairs.kindMerge", { name: keep.name, kind: kindName(keep.type) })}
       </Button>
     </div>
   );

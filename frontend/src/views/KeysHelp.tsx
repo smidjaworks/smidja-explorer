@@ -1,6 +1,7 @@
 // The keyboard help (design board 13): ? opens it anywhere, Escape closes it.
-// Six groups of keys, the drags of the mouse after them (board 104), and a
-// field that finds a shortcut by what it does or by its key.
+// The groups of keys, the drags of the mouse after them (board 104), each
+// tool's keys from the registry, and a field that finds a shortcut by what
+// it does or by its key.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
@@ -22,8 +23,17 @@ export interface KeyGroupProps {
 /** The keys of a row as text: from the registry's bindings, or the catalogue's words for what no command has. */
 export const keysOf = (row: help.HelpRow): string => (row.text === undefined ? keysText(row.keys) : t(row.text));
 
+/** What a row does: its help text, or its command's label. */
+const labelOf = (row: help.Row): string => ("label" in row ? t(row.label) : t(`help.${row.id}`));
+
+/** A group's title: one of the board's groups, or a tool's. */
+const titleOf = (id: help.Found["id"]): string => {
+  const tool = help.toolGroups.find((g) => g.id === id);
+  return tool ? t(tool.title) : t(`help.group.${id}`);
+};
+
 /** What a row does and its key, as the search reads them. */
-const texts = (row: help.Row): readonly string[] => [t(`help.${row.id}`), keysOf(row)];
+const texts = (row: help.Row): readonly string[] => [labelOf(row), keysOf(row)];
 
 handle("keysHelp", { toggle: help.toggle });
 
@@ -44,10 +54,10 @@ export function useHelpKey(): void {
 function KeyGroup({ group }: KeyGroupProps): JSX.Element {
   return (
     <div class="keys-help__group">
-      <Heading level={3} flush title={t(`help.group.${group.id}`)} />
+      <Heading level={3} flush title={titleOf(group.id)} />
       {group.rows.map((row) => (
         <div key={row.id} class="keys-help__row">
-          <span>{t(`help.${row.id}`)}</span>
+          <span>{labelOf(row)}</span>
           <Badge variant="key">{keysOf(row)}</Badge>
         </div>
       ))}

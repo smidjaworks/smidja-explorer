@@ -78,7 +78,7 @@ describe("Recognise by face in the tag's panel", () => {
     fireEvent.click(toggle);
     await vi.waitFor(() => expect(api.setTagByFace).toHaveBeenCalledWith(mira, true));
     await screen.findByText(/not both in use yet/);
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings › Models" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
     expect(tabs.activeTab()?.kind).toBe("settings");
   });
 

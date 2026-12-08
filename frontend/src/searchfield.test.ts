@@ -76,7 +76,7 @@ describe("typing in a library folder", () => {
     expect(filtering.filter.value.text).toBe("");
   });
 
-  it("takes the last chip out on Backspace in the empty field, and everything out on Escape", async () => {
+  it("takes the last chip out on Backspace in the empty field, and only the text out on Escape", async () => {
     const { field } = await opened(true);
     const filtering = await import("./filtering");
     field.typeText("tag:rim_light ");
@@ -85,8 +85,9 @@ describe("typing in a library folder", () => {
     field.removeLastTerm();
     expect(filtering.filter.value.terms.map((t) => t.key)).toEqual(["tag"]);
     field.typeText("golden");
-    field.clearSearch();
-    expect(filtering.filter.value).toEqual(expect.objectContaining({ text: "", terms: [] }));
+    field.clearText();
+    expect(filtering.filter.value).toEqual(expect.objectContaining({ text: "" }));
+    expect(filtering.filter.value.terms.map((t) => t.key)).toEqual(["tag"]);
   });
 });
 

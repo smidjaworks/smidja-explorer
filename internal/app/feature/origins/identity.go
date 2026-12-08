@@ -29,6 +29,7 @@ func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 	if got.Kept != 0 {
 		k.movedHere(ctx, got.Kept)
 		k.sawMoved(ctx, got)
+		k.reclaimed(got.Dir)
 	}
 	if len(got.Choices) == 0 {
 		k.claimSettled(ctx, cmp.Or(got.Kept, id))
@@ -104,12 +105,20 @@ func (k *Origins) ResolveIdentityChoice(ctx context.Context, file, chosen int64)
 	}
 	if chosen != 0 {
 		k.movedHere(ctx, c.FileID(chosen))
+		k.reclaimed(files[0].Dir)
 	}
 	k.claimSettled(ctx, cmp.Or(c.FileID(chosen), c.FileID(file)))
 	if k.Scans != nil {
 		k.Scans.Changed([]c.DirID{files[0].Dir}, false)
 	}
 	return nil
+}
+
+// reclaimed tells the folder of a file that took back its row (Reclaimed).
+func (k *Origins) reclaimed(dir c.DirID) {
+	if k.Reclaimed != nil {
+		k.Reclaimed(dir)
+	}
 }
 
 // claimSettled has the describe jobs of the files given (ClaimSettled).

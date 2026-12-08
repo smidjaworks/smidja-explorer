@@ -133,7 +133,7 @@ describe("the Tools menu", () => {
   it("lists Descriptions right after Review", async () => {
     const { toolItems } = await import("./ToolsMenu");
     const labels = toolItems().flatMap((i) => (i === "-" ? [] : [i.label]));
-    expect(labels.slice(0, 3)).toEqual(["Review", "Descriptions", "Tags"]);
+    expect(labels.slice(0, 3)).toEqual(["Review", "Descriptions", "Tag manager"]);
   });
 });
 

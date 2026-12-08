@@ -261,7 +261,7 @@ interface FieldKeys {
   onEmptyBackspace: (() => void) | undefined;
 }
 
-/** Enter adds; Escape empties the field, and leaves it when it is empty; Backspace in it empty takes a tag off. */
+/** Enter adds; Escape empties the field, and leaves it when it is empty; Backspace in it empty takes back what the field's owner says, once a press: a held key does not go on. */
 function keyInField(event: KeyboardEvent, keys: FieldKeys): void {
   const empty = keys.text.trim() === "";
   if (event.key === "Enter" && !empty) {
@@ -270,7 +270,7 @@ function keyInField(event: KeyboardEvent, keys: FieldKeys): void {
   } else if (event.key === "Escape" && !empty) {
     event.preventDefault();
     keys.clear();
-  } else if (event.key === "Backspace" && keys.text === "") {
+  } else if (event.key === "Backspace" && keys.text === "" && !event.repeat) {
     keys.onEmptyBackspace?.();
   }
 }

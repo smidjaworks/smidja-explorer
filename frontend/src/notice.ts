@@ -6,7 +6,17 @@ import type { Block } from "./findsimilar";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
 export interface Counted {
-  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates" | "describing" | "notThere" | "retried";
+  kind:
+    | "copied"
+    | "deleted"
+    | "skipped"
+    | "removed"
+    | "back"
+    | "duplicates"
+    | "describing"
+    | "notThere"
+    | "retried"
+    | "confirmedAll";
   count: number;
 }
 
@@ -103,6 +113,16 @@ export interface RestoreDropped {
 /** A damaged thumbs.db was set aside and the thumbnails are made again (board 44). */
 export interface ThumbsRemade {
   kind: "thumbsRemade";
+}
+
+/** A folder was taken out of the library: the toast says nothing on disk changed and what is kept. */
+export interface LibraryRemoved {
+  kind: "libraryRemoved";
+}
+
+/** A folder was added to the library: its pictures are read in the background; the toast leads to the Queue. */
+export interface LibraryAdded {
+  kind: "libraryAdded";
 }
 
 /** A step of undo just made (ADR 0046 §3, board 42): the toast names it and offers Undo. */
@@ -234,6 +254,12 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
+/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
+export interface Hinted {
+  kind: "hint";
+  hint: "tickFirst" | "nothingToUndo" | "foldersKept";
+}
+
 /** A colour's code put on the clipboard (board 79). */
 export interface ColourCopied {
   kind: "colourCopied";
@@ -309,6 +335,7 @@ export type Notice =
   | WebRefused
   | SimilarOff
   | DeletingOff
+  | Hinted
   | Counted
   | Renamed
   | Transferred
@@ -325,6 +352,8 @@ export type Notice =
   | Restored
   | RestoreDropped
   | ThumbsRemade
+  | LibraryAdded
+  | LibraryRemoved
   | StepMade
   | Added
   | StepUndone

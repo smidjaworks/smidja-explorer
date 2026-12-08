@@ -67,9 +67,12 @@ describe("the tag manager's second half", () => {
     fireEvent.click(line(/Alike names/));
     await screen.findByText("Same name, another kind");
     expect(screen.queryByRole("button", { name: 'Merge into "Hatsune Miku"' })).toBeNull();
-    const answers = screen.getAllByRole("button", { name: /Not the same|Change the kind and merge/ });
-    expect(answers.map((b) => b.textContent)).toEqual(["Not the same", "Change the kind and merge"]);
-    fireEvent.click(screen.getByRole("button", { name: "Change the kind and merge" }));
+    const answers = screen.getAllByRole("button", { name: /Not the same|^Merge into “.+” \(/ });
+    expect(answers.map((b) => b.textContent)).toEqual([
+      "Not the same",
+      expect.stringMatching(/^Merge into “.+” \(.+\)$/),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: /^Merge into “.+” \(/ }));
     await vi.waitFor(() => expect(api.changeKindAndMerge).toHaveBeenCalledWith(2, 1));
   });
 

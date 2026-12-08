@@ -40,7 +40,7 @@ async function opened(on: DirNode) {
 describe("TreeMenu", () => {
   it("leaves a folder inside a library folder out, and cannot take it off the list", async () => {
     const { api, tm } = await opened(node({}));
-    expect(screen.getByRole("menuitem", { name: "Remove from library folders" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("menuitem", { name: "Remove from library" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("menuitem", { name: "Exclude from the library" }));
     await vi.waitFor(() => expect(api.excludeDir).toHaveBeenCalledWith("C:\\Art\\Hands"));
     expect(tm.menu.value).toBeNull();
@@ -49,7 +49,7 @@ describe("TreeMenu", () => {
   it("takes a library folder off the list, and cannot leave it out", async () => {
     const { api } = await opened(node({ id: 3, parent: 1, name: "Art", path: "C:\\Art" }));
     expect(screen.getByRole("menuitem", { name: "Exclude from the library" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove from library folders" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove from library" }));
     await vi.waitFor(() => expect(api.removeLibraryDir).toHaveBeenCalledWith("C:\\Art"));
   });
 

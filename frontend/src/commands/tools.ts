@@ -77,8 +77,10 @@ export const tagManager = table({
  * The duplicates (boards 51 and 107): the keys move through the copies of
  * the group shown as in the browse grid (alone they pick the copy, with
  * Shift they stretch the run, with Ctrl they move the keys only), Ctrl+A
- * and Ctrl+Space pick, K, Delete and N answer the copies picked, Enter
- * opens, Shift+S finds similar (board 71).
+ * and Ctrl+Space pick, D (Don't remove), Delete and N answer the copies
+ * picked, J and K step through the groups as in Review, M asks to move the
+ * others, Shift+D keeps them all, Enter opens, Shift+S finds similar (board
+ * 71). K is no answer here: it is previous on every answering screen.
  */
 export const dupes = table({
   previousCopy: { label: "dupes.keys.choose", keys: ["ArrowLeft"] },
@@ -95,9 +97,13 @@ export const dupes = table({
   "copyBelow.keys": { label: "command.dupes.moveKeys", keys: ["ctrl+ArrowDown"] },
   pickAll: { label: "dupes.keys.all", keys: ["ctrl+a"] },
   togglePick: { label: "help.toggle", keys: [" ", "ctrl+ "] },
-  keep: { label: "dupes.keys.keep", keys: ["k"] },
+  keep: { label: "dupes.keys.keep", keys: ["d"] },
   bin: { label: "dupes.keys.bin", keys: ["Delete"] },
   notDuplicate: { label: "dupes.keys.notDuplicates", keys: ["n"] },
+  nextGroup: { label: "command.review.nextGroup", keys: ["j"] },
+  previousGroup: { label: "command.review.previousGroup", keys: ["k"] },
+  moveOthers: { label: "dupes.keys.moveOthers", keys: ["m"] },
+  keepAll: { label: "dupes.keepAll", keys: ["shift+d"] },
   keepOnly: { label: "command.dupes.keepOnly" }, // of the menu of the copies picked: no key
   open: { label: "review.keys.open", keys: ["Enter"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] },
@@ -107,8 +113,8 @@ export const dupes = table({
 /**
  * The Sequences tab (board 125): Up and Down, or J and K as in Review,
  * choose a sequence, Left and Right a step; A and R answer as Review's
- * confirm and reject; Delete is Not a step of this for the step under the
- * keys; Enter opens the film.
+ * confirm and reject; N is Not a step of this for the step under the
+ * keys (Delete is the recycle bin's alone); Enter opens the film.
  */
 export const sequences = table({
   previous: { label: "sequences.keys.choose", keys: ["ArrowUp", "k"] },
@@ -117,7 +123,7 @@ export const sequences = table({
   nextStep: { label: "sequences.keys.step", keys: ["ArrowRight"] },
   confirm: { label: "sequences.keys.confirm", keys: ["a"] },
   reject: { label: "sequences.keys.reject", keys: ["r"] },
-  notStep: { label: "sequences.keys.notStep", keys: ["Delete"] },
+  notStep: { label: "sequences.keys.notStep", keys: ["n"] },
   open: { label: "sequences.keys.film", keys: ["Enter"] },
   find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
@@ -180,7 +186,7 @@ export const similar = table({
   favourite: { label: "action.favourite", keys: ["s"] },
 });
 
-/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it. */
+/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it; F1 too, Windows' key for help. */
 export const keysHelp = table({
-  toggle: { label: "help.title", keys: ["?", "shift+?"] },
+  toggle: { label: "help.title", keys: ["?", "shift+?", "F1"] },
 });
