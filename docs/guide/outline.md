@@ -94,17 +94,17 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                         | Tasks                                                                                                              | Shows                                   |
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
-| rl, the command line (`rl`)     | Put `rl` on the PATH; `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json`; `restore`  | ADR 0028, 0062; `internal/capabilities` |
-| Assistants (MCP) (`assistants`) | Connect Claude Desktop or Claude Code; choose the access and each tool; never send; the sent list and the call log | Boards 105, 106; ADR 0028               |
+| rl, the command line (`rl`, written)     | Put `rl` on the PATH; `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json`; `restore`  | ADR 0028, 0062; `internal/capabilities` |
+| Assistants (MCP) (`assistants`, written) | Connect Claude Desktop or Claude Code; choose the access and each tool; never send; the sent list and the call log | Boards 105, 106; ADR 0028               |
 
 ## 11. The app itself
 
 | Article                       | Tasks                                                                            | Shows                                          |
 |-------------------------------|----------------------------------------------------------------------------------|------------------------------------------------|
-| Updates (`updates`)           | Check for an update; read what is new; install it; what if an update fails       | Board 120; ADR 0058                            |
-| Uninstalling (`uninstalling`) | Uninstall; keep or remove the data folder and the models                         | Board 121                                      |
-| Privacy (`privacy`)           | What stays on your computer; every time the app uses the network; assistants     | ADR 0016, 0032; the site's Privacy (board 145) |
-| What is new (`whats-new`)     | One section per version, newest first; the same text as the site's release notes | Board 120                                      |
+| Updates (`updates`, written)           | Check for an update; read what is new; install it; what if an update fails       | Board 120; ADR 0058                            |
+| Uninstalling (`uninstalling`, written) | Uninstall; keep or remove the data folder and the models                         | Board 121                                      |
+| Privacy (`privacy`, written)           | What stays on your computer; every time the app uses the network; assistants     | ADR 0016, 0032; the site's Privacy (board 145) |
+| What is new (`whats-new`, written)     | One section per version, newest first; the same text as the site's release notes | Board 120                                      |
 
 ## Also
 
