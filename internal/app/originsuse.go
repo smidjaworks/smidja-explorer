@@ -32,7 +32,7 @@ func (k *Core) UseSources(s *origins.Sources) {
 
 // Missing lists the missing files, last seen first, then by name.
 func (s *LibraryService) Missing() ([]api.MissingFile, error) {
-	return s.core.Origins.Missing(context.Background())
+	return s.core.Origins.Missing(s.core.Browse())
 }
 
 // MissingCount is how many files are missing.

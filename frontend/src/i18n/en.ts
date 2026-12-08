@@ -461,8 +461,8 @@ export const en = defineMessages({
   "tree.collapse": "Hide the folders in {name}",
   "tree.menu.label": "Folder {name}",
   "tree.newTab": "Open in a new tab",
-  "tree.exclude": "Exclude from the library",
-  "tree.remove": "Remove from library",
+  "tree.exclude": "Exclude from the library…",
+  "tree.remove": "Remove from library…",
   "tree.lookAgain": "Look for changes now",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "tree.away.drive": "Not connected",
@@ -594,6 +594,30 @@ export const en = defineMessages({
     other: "This can't be undone. Their tags, notes and sources go with them; the files on disk are not touched.",
   },
   "missing.ask.cancel": "Cancel",
+  // The missing files by folder, and a drive or library folder only away (board 170)
+  "missing.group.gone": "Moved or deleted",
+  "missing.group.drive": "The drive {drive} is not connected",
+  "missing.group.folder": "Its library folder cannot be found",
+  "missing.away.drive": {
+    one: "Drive {drive} is not connected. Its {count} file is not missing; it comes back when the drive is plugged in.",
+    other:
+      "Drive {drive} is not connected. Its {count} files are not missing; they come back when the drive is plugged in.",
+  },
+  "missing.away.folder": {
+    one: "{folder} cannot be found. Its {count} file is not missing; it comes back when the folder is there again.",
+    other:
+      "{folder} cannot be found. Its {count} files are not missing; they come back when the folder is there again.",
+  },
+  "missing.ask.from": {
+    one: "{count} file from {folders}.",
+    other: "{count} files from {folders}.",
+  },
+  "missing.ask.away": {
+    one: "The {count} file that cannot be reached is not in this: its drive or folder is not connected, so it is not missing.",
+    other:
+      "The {count} files that cannot be reached are not in this: their drive or folder is not connected, so they are not missing.",
+  },
+  "missing.ask.confirm": { one: "Remove {count} from library", other: "Remove {count} from library" },
   "missing.status": {
     one: "{count} missing file, {chosen} selected",
     other: "{count} missing files, {chosen} selected",
@@ -2483,7 +2507,23 @@ export const en = defineMessages({
   "settings.library.pick": "Choose a library folder",
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
-  "settings.library.remove": "Remove from library",
+  "settings.library.remove": "Remove from library…",
+  // The questions before a folder leaves the library (board 170)
+  "leaving.remove.title": "Remove “{name}” from the library?",
+  "leaving.remove.body": {
+    one: "The {count} file stays on disk, with its tags, notes and sources. The folder leaves the tree and its files leave search. If you add it again within 30 days, nothing is redone. After that, the thumbnails, descriptions and similarity data of its untagged files are cleared to save space.",
+    other:
+      "The {count} files stay on disk, with their tags, notes and sources. The folder leaves the tree and its files leave search. If you add it again within 30 days, nothing is redone. After that, the thumbnails, descriptions and similarity data of its untagged files are cleared to save space.",
+  },
+  "leaving.remove.confirm": "Remove from library",
+  "leaving.exclude.title": "Exclude “{name}” and its subfolders from the library?",
+  "leaving.exclude.body": {
+    one: "Its {count} file leaves search and the counts; nothing on disk changes. Include it again in Settings › Folders.",
+    other:
+      "Its {count} files leave search and the counts; nothing on disk changes. Include it again in Settings › Folders.",
+  },
+  "leaving.exclude.confirm": "Exclude",
+  "leaving.cancel": "Cancel",
   "settings.library.refused": "This folder cannot be a library folder",
   "settings.library.dismiss": "Close",
   "settings.overlap.title": "Folders overlap",
@@ -2933,8 +2973,6 @@ export const en = defineMessages({
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
   "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
-  "toast.libraryRemoved":
-    "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
@@ -2959,6 +2997,10 @@ export const en = defineMessages({
   "toast.missingRemoved": {
     one: "{count} missing file removed from the library",
     other: "{count} missing files removed from the library",
+  },
+  "toast.missingKept": {
+    one: "{removed}; {count} was on disk again and kept",
+    other: "{removed}; {count} were on disk again and kept",
   },
   "toast.missingBack": {
     one: "{count} file is on disk again, so it was kept. Look again to show it in its folder",
@@ -3952,6 +3994,8 @@ export const en = defineMessages({
     one: "Kept the copies picked and moved {count} other to the recycle bin; its tags went to {name}",
     other: "Kept the copies picked and moved {count} others to the recycle bin; their tags went to {name}",
   },
+  "undo.step.library.remove": "“{name}” removed from the library. Its files stay on disk.",
+  "undo.step.library.exclude": "“{name}” excluded from the library.",
   "undo.step.duplicates.remove": {
     one: "Moved {count} copy to the recycle bin; its tags went to {name}",
     other: "Moved {count} copies to the recycle bin; their tags went to {name}",

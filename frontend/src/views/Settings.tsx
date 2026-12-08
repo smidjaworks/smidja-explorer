@@ -16,6 +16,7 @@ import { formatNumber, t } from "../i18n";
 import { setSpacing, spacing, spacings } from "../gridspacing";
 import * as assistants from "../assistants";
 import * as ex from "../exclusions";
+import * as leaving from "../leaving";
 import * as lib from "../library";
 import { sortRows, type Columns } from "../listview";
 import * as set from "../settings";
@@ -225,7 +226,7 @@ const folderRow = (folder: LibraryDir): TableRow => ({
     { text: <ScanState folder={folder} /> },
     {
       text: (
-        <Button variant="plain" size="xs" onClick={() => void lib.remove(folder.path)}>
+        <Button variant="plain" size="xs" onClick={() => void leaving.askRemove(folder.path)}>
           {t("settings.library.remove")}
         </Button>
       ),

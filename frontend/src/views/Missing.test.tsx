@@ -15,15 +15,31 @@ const DAY = 24 * 3600 * 1000;
 const PICTURES = "C:\\Users\\me\\Pictures";
 const DOWNLOADS = "C:\\Users\\me\\Downloads";
 const lost: MissingFile[] = [
-  { id: 501, name: "old.png", dirPath: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY, missingMs: 10 * DAY },
-  { id: 502, name: "gone.jpg", dirPath: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY, missingMs: 9 * DAY },
+  {
+    id: 501,
+    name: "old.png",
+    dirPath: "D:\\Refs\\Lighting",
+    size: 2048,
+    seenMs: 10 * DAY,
+    missingMs: 10 * DAY,
+    away: "",
+  },
+  {
+    id: 502,
+    name: "gone.jpg",
+    dirPath: "D:\\Refs\\Lighting",
+    size: 4096,
+    seenMs: 9 * DAY,
+    missingMs: 9 * DAY,
+    away: "",
+  },
 ];
 
 /** Answers the question before removing: it can't be undone, so it is asked (board 42). */
 async function confirmRemove(count: number): Promise<void> {
   const title = count === 1 ? "Remove 1 file from the library?" : `Remove ${count} files from the library?`;
   const question = await screen.findByRole("dialog", { name: title });
-  fireEvent.click(within(question).getByRole("button", { name: "Remove from the library" }));
+  fireEvent.click(within(question).getByRole("button", { name: `Remove ${count} from library` }));
 }
 
 /** The app with two missing files, the sidebar, the folder, the status line and the toast drawn. */
@@ -46,6 +62,67 @@ async function started() {
   );
   return { ...st, missing };
 }
+
+/** The app with the two missing files and one more on a drive that is not connected. */
+async function startedAway() {
+  const st = await started();
+  const away: MissingFile = {
+    id: 601,
+    name: "kyoto.jpg",
+    dirPath: "E:\\Photos 2019",
+    size: 4096,
+    seenMs: 8 * DAY,
+    missingMs: 8 * DAY,
+    away: "drive",
+  };
+  st.fake.lost([...lost, away], [502]);
+  fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+  await screen.findByText("kyoto.jpg");
+  return st;
+}
+
+describe("missing files by folder (board 170)", () => {
+  it("are grouped by folder, the drive away a muted group with its reason and a warn banner", async () => {
+    await startedAway();
+    const table = screen.getByRole("grid", { name: "Missing files" });
+    expect(within(table).getByRole("rowgroup", { name: "E:\\Photos 2019" })).toBeTruthy();
+    expect(within(table).getByText("The drive E: is not connected")).toBeTruthy();
+    expect(within(table).getByText("Moved or deleted")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Drive E: is not connected. Its 1 file is not missing; it comes back when the drive is plugged in.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("never choose a file whose drive is away, by Select all or a click", async () => {
+    const { missing } = await startedAway();
+    fireEvent.click(screen.getByText("kyoto.jpg"));
+    expect(missing.chosen.value.size).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Select all 2" }));
+    expect([...missing.chosen.value].sort()).toEqual([501, 502]);
+  });
+
+  it("ask naming the folders and saying the files away are not in it", async () => {
+    await startedAway();
+    fireEvent.click(screen.getByRole("button", { name: "Select all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    const question = await screen.findByRole("dialog", { name: "Remove 2 files from the library?" });
+    expect(within(question).getByText("2 files from D:\\Refs\\Lighting.")).toBeTruthy();
+    expect(within(question).getByText(/^The 1 file that cannot be reached is not in this/)).toBeTruthy();
+  });
+
+  it("give both counts in the toast when some were on disk again", async () => {
+    await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Select all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    await confirmRemove(2);
+    expect(
+      await screen.findByText("1 missing file removed from the library; 1 was on disk again and kept"),
+    ).toBeTruthy();
+  });
+});
 
 describe("missing files", () => {
   it("are counted in the sidebar and listed over the open folder", async () => {

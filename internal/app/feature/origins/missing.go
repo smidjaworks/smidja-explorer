@@ -27,10 +27,16 @@ func (k *Origins) Missing(ctx context.Context) ([]api.MissingFile, error) {
 	if err != nil {
 		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
+	far, err := k.newAway(ctx)
+	if err != nil {
+		return nil, apierr.Store(err, apierr.FileUnknown())
+	}
 	folders := map[c.DirID]string{}
 	out := make([]api.MissingFile, 0, len(files))
 	for _, f := range files {
-		out = append(out, k.missingFile(ctx, f, folders))
+		m := k.missingFile(ctx, f, folders)
+		m.Away = far.of(ctx, m.DirPath)
+		out = append(out, m)
 	}
 	slices.SortStableFunc(out, func(a, b api.MissingFile) int {
 		return cmp.Or(cmp.Compare(b.SeenMs, a.SeenMs), cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
@@ -59,9 +65,10 @@ func (k *Origins) MissingCount(ctx context.Context) (int, error) {
 }
 
 // RemoveMissing deletes the rows of missing files and their thumbnails. A
-// file that is at its path again is kept: only a row whose file is gone goes.
+// file that is at its path again is kept, and so is one whose drive or
+// library folder cannot be reached: only a row whose file is gone goes.
 func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.RemoveResult, error) {
-	gone, back, err := k.stillGone(ctx, conv.Typed[c.FileID](fileIDs))
+	gone, kept, err := k.stillGone(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return api.RemoveResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
@@ -73,8 +80,8 @@ func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.Remov
 		k.DropStored(ctx, removed)
 	}
 	k.notUndoable(ctx, base.StepOf("missing.remove", len(removed)), c.UndoRemoved)
-	log.Printf("missing: %d removed from the library, %d on disk again and kept", len(removed), back)
-	return api.RemoveResult{Removed: conv.Plain(removed), Back: back}, nil
+	log.Printf("missing: %d removed from the library, %d on disk again and %d away, kept", len(removed), kept.back, kept.away)
+	return api.RemoveResult{Removed: conv.Plain(removed), Back: kept.back, Away: kept.away}, nil
 }
 
 // missingFiles are the rows of every missing file.
@@ -86,26 +93,38 @@ func (k *Origins) missingFiles(ctx context.Context) ([]c.File, error) {
 	return k.Lib.Files(ctx, found)
 }
 
+// keptCounts are the files a removal of missing files kept: on disk
+// again (back), and in a folder that cannot be reached (away).
+type keptCounts struct{ back, away int }
+
 // stillGone splits the files into those whose path holds nothing and the
-// count of those found there again. An unknown file is left out.
-func (k *Origins) stillGone(ctx context.Context, files []c.FileID) ([]c.FileID, int, error) {
+// counts of those kept. An unknown file is left out.
+func (k *Origins) stillGone(ctx context.Context, files []c.FileID) ([]c.FileID, keptCounts, error) {
+	far, err := k.newAway(ctx)
+	if err != nil {
+		return nil, keptCounts{}, err
+	}
 	gone := make([]c.FileID, 0, len(files))
-	back := 0
+	var kept keptCounts
 	for _, id := range files {
 		path, err := k.Lib.Path(ctx, id)
 		if errors.Is(err, c.ErrNoRow) {
 			continue
 		}
 		if err != nil {
-			return nil, 0, err
+			return nil, keptCounts{}, err
 		}
-		if _, err := k.Files.Stat(ctx, filepath.Clean(path)); errors.Is(err, fs.ErrNotExist) {
+		path = filepath.Clean(path)
+		switch _, err := k.Files.Stat(ctx, path); {
+		case !errors.Is(err, fs.ErrNotExist):
+			kept.back++
+		case far.of(ctx, filepath.Dir(path)) != "":
+			kept.away++
+		default:
 			gone = append(gone, id)
-		} else {
-			back++
 		}
 	}
-	return gone, back, nil
+	return gone, kept, nil
 }
 
 // notUndoable lists an action of the owner's that cannot be undone, with

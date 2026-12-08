@@ -20,6 +20,13 @@ export interface Counted {
   count: number;
 }
 
+/** Missing files removed from the library while some were on disk again and kept (board 170): both counts. */
+export interface MissingKept {
+  kind: "missingKept";
+  removed: number;
+  back: number;
+}
+
 /** A file or folder renamed: its new name. */
 export interface Renamed {
   kind: "renamed";
@@ -113,11 +120,6 @@ export interface RestoreDropped {
 /** A damaged thumbs.db was set aside and the thumbnails are made again (board 44). */
 export interface ThumbsRemade {
   kind: "thumbsRemade";
-}
-
-/** A folder was taken out of the library: the toast says nothing on disk changed and what is kept. */
-export interface LibraryRemoved {
-  kind: "libraryRemoved";
 }
 
 /** A folder was added to the library: its pictures are read in the background; the toast leads to the Queue. */
@@ -337,6 +339,7 @@ export type Notice =
   | DeletingOff
   | Hinted
   | Counted
+  | MissingKept
   | Renamed
   | Transferred
   | CopiedUp
@@ -353,7 +356,6 @@ export type Notice =
   | RestoreDropped
   | ThumbsRemade
   | LibraryAdded
-  | LibraryRemoved
   | StepMade
   | Added
   | StepUndone

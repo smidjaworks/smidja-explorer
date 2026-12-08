@@ -194,9 +194,10 @@ func (s *SettingsService) Exclusions() (api.Exclusions, error) {
 	return out, nil
 }
 
-// ExcludeDir leaves a folder inside a library folder out of the library.
+// ExcludeDir leaves a folder inside a library folder out of the library,
+// as one step of undo (board 170).
 func (s *SettingsService) ExcludeDir(path string) error {
-	ctx := context.Background()
+	ctx := s.core.Browse()
 	if !filepath.IsAbs(path) {
 		return errPathNotFull()
 	}
@@ -204,31 +205,48 @@ func (s *SettingsService) ExcludeDir(path string) error {
 	if err := s.core.InLibrary(ctx, path); err != nil {
 		return err
 	}
-	s.core.edits.Lock()
-	defer s.core.edits.Unlock()
-	r, err := s.core.Rules(ctx)
+	files, err := s.core.FolderFiles(ctx, path)
 	if err != nil {
-		return storeError(err, errNotBuilt())
+		return err
 	}
-	if slices.ContainsFunc(r.Dirs, func(d string) bool { return c.PathKey(d) == c.PathKey(path) }) {
-		return nil
+	added, err := s.core.setExcluded(ctx, path, true)
+	if err != nil || !added {
+		return err
 	}
-	r.Dirs = append(r.Dirs, path)
-	return s.core.putRules(ctx, r)
+	d, err := s.core.Lib.DirByPath(ctx, path)
+	if err != nil {
+		d = c.Dir{Path: path}
+	}
+	s.core.FolderStep(ctx, browse.StepLeaveOut, files, d)
+	return nil
 }
 
 // IncludeDir takes a folder chosen here off the list. A folder with a .ignore
 // file stays excluded until the file goes.
 func (s *SettingsService) IncludeDir(path string) error {
-	ctx := context.Background()
-	s.core.edits.Lock()
-	defer s.core.edits.Unlock()
-	r, err := s.core.Rules(ctx)
+	_, err := s.core.setExcluded(context.Background(), c.CleanDirPath(path), false)
+	return err
+}
+
+// setExcluded puts a folder on the list of those left out (out) or takes
+// it off, and says whether the list changed.
+func (k *Core) setExcluded(ctx context.Context, path string, out bool) (bool, error) {
+	k.edits.Lock()
+	defer k.edits.Unlock()
+	r, err := k.Rules(ctx)
 	if err != nil {
-		return storeError(err, errNotBuilt())
+		return false, storeError(err, errNotBuilt())
 	}
-	r.Dirs = slices.DeleteFunc(r.Dirs, func(d string) bool { return c.PathKey(d) == c.PathKey(c.CleanDirPath(path)) })
-	return s.core.putRules(ctx, r)
+	listed := slices.ContainsFunc(r.Dirs, func(d string) bool { return c.PathKey(d) == c.PathKey(path) })
+	switch {
+	case out && listed, !out && !listed:
+		return false, nil
+	case out:
+		r.Dirs = append(r.Dirs, path)
+	default:
+		r.Dirs = slices.DeleteFunc(r.Dirs, func(d string) bool { return c.PathKey(d) == c.PathKey(path) })
+	}
+	return true, k.putRules(ctx, r)
 }
 
 // SetExcludePatterns replaces the excluded names. A name with a separator
