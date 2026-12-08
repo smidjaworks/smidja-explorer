@@ -82,13 +82,13 @@ const boxes = [
   { x: 0.22, y: 0.18, w: 0.13, h: 0.26, look: 'yours', label: 'Mira Hoshi', name: 'Mira Hoshi', active: true },
   { x: 0.47, y: 0.24, w: 0.11, h: 0.22, look: 'suggested', label: 'Kei Arima? 84%', name: 'Kei Arima, suggested', active: false },
   { x: 0.7, y: 0.3, w: 0.08, h: 0.16, look: 'none', label: '', name: 'A face, no one named', active: false },
-  { x: 0.84, y: 0.2, w: 0.1, h: 0.2, look: 'yours', label: 'Sora Aoki', name: 'Sora Aoki, by the picture's tag', active: false },
+  { x: 0.84, y: 0.2, w: 0.1, h: 0.2, look: 'yours', label: 'Sora Aoki', name: 'Sora Aoki, by the picture\'s tag', active: false },
 ];
 const faces = [
   { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
   { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
   { name: 'No one you named', picture: { tone: '#7d6b5a' }, action: 'This is…' },
-  { name: 'Sora Aoki', detail: 'By the picture's tag', picture: { tone: '#85665c' }, action: 'Confirm' },
+  { name: 'Sora Aoki', detail: 'By the picture\'s tag', picture: { tone: '#85665c' }, action: 'Confirm' },
 ];
 const keys = [
   { keys: ['P'], text: 'Show or hide the faces on the picture' },
@@ -110,7 +110,7 @@ const decide = [
   { n: 'Q4', text: 'Find pictures with this face, without a tag?', rec: 'yes, as Find similar from one picture (board 71): a ranking in a tab, nothing stored, no name asked.' },
   { n: 'Q5', text: 'Is the part there when no tag has Recognise by face on?', rec: 'no: with no tag switched on no face is looked for, so there is nothing to show. The first This is… needs a tag with the switch on.' },
   { n: 'Q6', text: 'When is it built?', rec: 'after the match of board 146 works end to end. The match does not need it; this makes its examples better and its answers visible.' },
-  { n: 'Q7', text: 'A picture already has a person's tag: is its face named by that tag, without an answer?', rec: 'yes, where the tag has Recognise by face on and the tag's examples already take that face: the picture's one face that counts, or among several the one clearly nearest the tag's other faces. It is shown as the person with the note By the picture's tag; nothing is stored, so it goes with the tag, and your Yes or Not is still the answer. A person tag without the switch names no face: nothing looks for faces for it, and the one face found in a picture of several people would be named wrongly.' },
+  { n: 'Q7', text: 'A picture already has a person\'s tag: is its face named by that tag, without an answer?', rec: 'yes, where the tag has Recognise by face on and the tag\'s examples already take that face: the picture\'s one face that counts, or among several the one clearly nearest the tag\'s other faces. It is shown as the person with the note By the picture\'s tag; nothing is stored, so it goes with the tag, and your Yes or Not is still the answer. A person tag without the switch names no face: nothing looks for faces for it, and the one face found in a picture of several people would be named wrongly.' },
 ];
 const needs = [
   { n: '1', text: 'Design system: FaceBox, a mark on a picture, is in it: four looks (yours, suggested, no one\'s, unread), an optional name and the strong state; the rows of the part Faces are RelationList\'s, with a picture, a note and one button.' },
@@ -118,7 +118,7 @@ const needs = [
   { n: '3', text: 'Library: which face of a picture a confirmed tag is for (the file, the tag, the face\'s number and its detector), with its undo. Go: the face as the example before any guess.' },
   { n: '4', text: 'API: a picture\'s faces with their boxes, the cut-out of one as a thumbnail, the person suggested or said for each.' },
   { n: '5', text: 'ADR 0065 §7 and §8 edited: your answer for a face comes first among the examples; the boxes in the viewer on request.' },
-  { n: '6', text: 'API: for each face the tag of the picture that takes it as an example without an answer, from the same pick the tag's rule is fitted from; no new table and no new look of FaceBox.' },
+  { n: '6', text: 'API: for each face the tag of the picture that takes it as an example without an answer, from the same pick the tag\'s rule is fitted from; no new table and no new look of FaceBox.' },
 ];
 return { yes: true, pointed: 0, boxes, faces, keys, menus, used, decide, needs };
 }
