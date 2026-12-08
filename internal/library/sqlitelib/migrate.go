@@ -1,11 +1,7 @@
 package sqlitelib
 
 import (
-	"context"
 	"embed"
-
-	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/migrate"
 
 	"reflib/internal/sqlitedb"
 )
@@ -29,18 +25,3 @@ var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, CopyBefo
 // ErrNewerSchema means the file was written by a newer version of the app:
 // it holds migrations this build does not know.
 var ErrNewerSchema = sqlitedb.ErrNewerSchema
-
-// Migrator returns the migrator over the migrations compiled into the app.
-func Migrator(db *bun.DB) (*migrate.Migrator, error) { return Schema.Migrator(db) }
-
-// Migrate applies every migration that has not been applied yet and returns
-// the names of the ones it ran. path is the library's file, for the copy.
-func Migrate(ctx context.Context, db *bun.DB, path string) ([]string, error) {
-	return Schema.Migrate(ctx, db, path)
-}
-
-// Rollback undoes the last group of migrations: the ones one Migrate call
-// applied together.
-func Rollback(ctx context.Context, db *bun.DB, path string) ([]string, error) {
-	return Schema.Rollback(ctx, db, path)
-}

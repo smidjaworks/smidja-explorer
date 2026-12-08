@@ -20,19 +20,6 @@ const (
 	JobMatch     JobKind = "match"   // the matcher's check of described tags, on the same server
 )
 
-// RunsInWorker reports whether a job runs in the worker process. Only those
-// are affected by a worker crash. A describe job runs there unless its
-// producer is the captioner, which is an HTTP call made by the app.
-func RunsInWorker(kind JobKind, producer string) bool {
-	switch kind {
-	case JobThumbnail:
-		return true
-	case JobDescribe:
-		return producer != ProducerCaptioner
-	}
-	return false
-}
-
 // WorkClass groups jobs by how much they may disturb the user (ADR 0021).
 type WorkClass int
 
