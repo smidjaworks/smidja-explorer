@@ -6,7 +6,7 @@ lead: Aplikace najde obrázky, které jsou kroky jedné kresby, třeba skica, li
 version: 0.1.0
 minutes: 4
 screens: [boards 117, 124, 125]
-translatedFrom: fc5735f7595c76ffa33ccc52b8c4af0ac443343a5ad5ce1f30bd08d1a574af5d
+translatedFrom: b3fbc4020521c3cb1ba78b0cc00fe8dc0e752b85440afd3342dcb89fa4d3572a
 ---
 
 # Hledání sekvencí
