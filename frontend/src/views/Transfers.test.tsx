@@ -40,29 +40,79 @@ async function started() {
 const button = (name: string): HTMLElement => screen.getByRole("button", { name });
 
 describe("cut, copy and paste", () => {
-  it("dims what is cut, and pastes it as a move into the open folder", async () => {
-    const { s, act, sel, api } = await started();
+  it("dims what is cut, puts it on the system's clipboard, and pastes it once as a move", async () => {
+    const { s, act, sel, api, fake } = await started();
+    const notice = await import("../notice");
     s.selection.value = sel.extendTo(sel.only(2), 3); // 103 and 102
     act.run("cut");
     await vi.waitFor(() => expect(document.querySelectorAll(".entry.is-cut")).toHaveLength(2));
+    expect(api.clipFiles).toHaveBeenCalledWith([103, 102], [], true);
+    await vi.waitFor(() =>
+      expect(notice.notice.value).toEqual({ kind: "filesClipped", count: 2, cut: true, appOnly: false }),
+    );
     await s.openDir(5);
     act.run("paste");
-    await vi.waitFor(() => expect(api.moveTo).toHaveBeenCalledWith([103, 102], [], 5));
-    act.run("paste"); // a cut is pasted once
-    expect(api.moveTo).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(api.pasteFiles).toHaveBeenCalledWith(5));
+    await vi.waitFor(() => expect(document.querySelector(".entry.is-cut")).toBeNull());
+    expect(fake.clipboard.files).toBe(0); // a cut is pasted once
   });
 
   it("pastes a copy as often as wanted, into a folder from its menu", async () => {
     const { s, act, sel, api } = await started();
     s.selection.value = sel.only(4); // 101
+    const clip = await import("../clipboard");
     act.run("copy");
+    await vi.waitFor(() => expect(clip.held.value?.system).toBe(true));
+    expect(api.clipFiles).toHaveBeenCalledWith([101], [], false);
     s.selection.value = sel.only(0); // Art
     expect(act.canPasteInto()).toBe(true);
     act.run("pasteInto");
+    await vi.waitFor(() => expect(api.pasteFiles).toHaveBeenCalledWith(5));
     act.run("paste");
-    await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledTimes(2));
-    expect(api.copyTo).toHaveBeenNthCalledWith(1, [101], [], 5);
-    expect(api.copyTo).toHaveBeenNthCalledWith(2, [101], [], 4);
+    await vi.waitFor(() => expect(api.pasteFiles).toHaveBeenCalledWith(4));
+    expect(api.copyTo).not.toHaveBeenCalled();
+  });
+
+  it("pastes files copied in Explorer", async () => {
+    const { act, api, fake } = await started();
+    Object.assign(fake.clipboard, { files: 2, cut: false, own: false });
+    act.run("paste");
+    await vi.waitFor(() => expect(api.pasteFiles).toHaveBeenCalledWith(4));
+  });
+
+  it("keeps what was copied in the app when the system's clipboard takes nothing, and says so", async () => {
+    const { s, act, sel, api, fake } = await started();
+    const notice = await import("../notice");
+    fake.clipboard.broken = true;
+    s.selection.value = sel.only(4); // 101
+    act.run("copy");
+    await vi.waitFor(() =>
+      expect(notice.notice.value).toEqual({ kind: "filesClipped", count: 1, cut: false, appOnly: true }),
+    );
+    await s.openDir(5);
+    act.run("paste");
+    await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledWith([101], [], 5));
+    expect(api.pasteFiles).not.toHaveBeenCalled();
+  });
+
+  it("says what pastes when the clipboard holds no files and no picture", async () => {
+    const { act, api } = await started();
+    const notice = await import("../notice");
+    act.run("paste");
+    await vi.waitFor(() => expect(notice.notice.value).toEqual({ kind: "hint", hint: "nothingToPaste" }));
+    expect(api.pasteImage).toHaveBeenCalled();
+  });
+
+  it("stops dimming a cut once another program put something else on the clipboard", async () => {
+    const { s, act, sel, fake } = await started();
+    const clip = await import("../clipboard");
+    s.selection.value = sel.only(2);
+    act.run("cut");
+    await vi.waitFor(() => expect(clip.held.value?.system).toBe(true));
+    Object.assign(fake.clipboard, { files: 3, cut: false, own: false });
+    await clip.read();
+    expect(clip.held.value).toBeNull();
+    expect(clip.canPaste()).toBe(true);
   });
 
   it("shows a refused copy as the window's problem, never in place of the open folder", async () => {

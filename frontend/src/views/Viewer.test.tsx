@@ -236,10 +236,10 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(navigator()).toBeNull());
   });
 
-  it("turns the picture with R, says so on the stage and in the panel, and Reset undoes it", async () => {
+  it("turns the picture with the full stop, says so on the stage and in the panel, and Reset undoes it", async () => {
     const { api, v } = await opened();
     v.measured({ width: 2400, height: 1600 });
-    press("r");
+    press(".");
     await vi.waitFor(() => expect(transform()).toContain("rotate(90deg)"));
     expect(api.setTurn).toHaveBeenCalledWith(260, 1);
     expect(screen.getByText("Turned 90° right", { selector: ".viewer__changes > span" })).toBeTruthy();

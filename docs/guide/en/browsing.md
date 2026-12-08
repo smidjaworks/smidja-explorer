@@ -42,6 +42,22 @@ F5: Look for changes now
 
 <kbd>Backspace</kbd> goes back too. To go to a folder by its path, press <kbd>Ctrl</kbd>+<kbd>L</kbd>, type or paste the path and press <kbd>Enter</kbd>.
 
+## Move through the folder tree with the keys
+
+Press <kbd>Tab</kbd> until a folder of the sidebar's tree is marked; the tree is one stop, on the folder you were at last. Then:
+
+```keys
+Up: The folder above
+Down: The folder below
+Right: Show the folders inside, then go to the first
+Left: Hide the folders inside, then go to the folder it is in
+Home: The first folder
+End: The last folder
+Enter: Open the folder
+```
+
+Type the first letters of a folder's name to go to it; the same letter again goes to the next folder that starts with it. A screen reader says each folder's level and whether its folders are shown.
+
 ## Pin a folder or a file to the sidebar
 
 1. Open the folder, or select the folders and files you want.

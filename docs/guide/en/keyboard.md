@@ -77,7 +77,7 @@ Left Right: Previous, next image
 Up Down: Previous, next step of the sequence
 F: Fit
 1: 100%
-R: Turn right
+.: Turn right
 H: Flip left to right
 F11: Full screen
 T: Add a tag

@@ -176,8 +176,9 @@ describe("viewerCommandFor", () => {
     expect(commandFor("viewer", press("-"))).toBe("zoomOut");
     expect(commandFor("viewer", press("=", ctrl))).toBe("zoomIn");
     expect(commandFor("viewer", press("-", ctrl))).toBe("zoomOut");
-    expect(commandFor("viewer", press("r"))).toBe("turnRight");
-    expect(commandFor("viewer", press("R", { shiftKey: true }))).toBe("turnLeft");
+    expect(commandFor("viewer", press("."))).toBe("turnRight");
+    expect(commandFor("viewer", press(","))).toBe("turnLeft");
+    expect(commandFor("viewer", press("r"))).toBeUndefined(); // R rejects on the answering screens, never turns (UX review O2)
     expect(commandFor("viewer", press("v"))).toBe("flipY");
     expect(commandFor("viewer", press("n"))).toBe("navigator");
     expect(commandFor("viewer", press("F11"))).toBe("fullScreen");
@@ -185,7 +186,7 @@ describe("viewerCommandFor", () => {
   });
 
   it("reads Caps Lock as the plain letter, and Shift with a letter it has no Shift for as the letter", () => {
-    expect(commandFor("viewer", press("R"))).toBe("turnRight");
+    expect(commandFor("viewer", press("G"))).toBe("grey");
     expect(commandFor("viewer", press("H", { shiftKey: true }))).toBe("flipX");
   });
 

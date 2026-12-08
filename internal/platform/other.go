@@ -293,6 +293,16 @@ func (n *newFile) Abandon() {
 // picture.
 func (machine) ClipboardImage() ([]byte, error) { return nil, nil }
 
+// ClipboardFiles reads no clipboard on these systems yet: there are never
+// files.
+func (machine) ClipboardFiles() (contracts.ClipboardFiles, error) {
+	return contracts.ClipboardFiles{}, nil
+}
+
+// SetClipboardFiles writes no clipboard on these systems yet: the app
+// keeps what was copied itself.
+func (machine) SetClipboardFiles(contracts.ClipboardFiles) error { return errors.ErrUnsupported }
+
 // SetOwnerWindow is ignored: no question of the system's is put in front of
 // the window here.
 func (desktop) SetOwnerWindow(uintptr) {}

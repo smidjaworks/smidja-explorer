@@ -331,7 +331,7 @@ describe("the look-only viewer over the review (board 57)", () => {
     expect(api.confirmTag).toHaveBeenCalledOnce();
   });
 
-  it("rejects with R and its button, R turning the picture nowhere but in Review (board 181)", async () => {
+  it("rejects with R and its button, the picture turned by , and . only (board 181, UX review O2)", async () => {
     const { api, v } = await withViewer();
     fireEvent.keyDown(window, { key: "Enter" });
     await screen.findByText("Look only");
@@ -342,7 +342,7 @@ describe("the look-only viewer over the review (board 57)", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledWith([1001], 30));
-    fireEvent.keyDown(window, { key: "R", shiftKey: true });
+    fireEvent.keyDown(window, { key: "," });
     expect(v.turn()).not.toBe(0);
   });
 

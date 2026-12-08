@@ -130,10 +130,6 @@ viewer	p	faces
 viewer	shift+P	drawFace
 viewer	win+p	faces
 viewer	win+shift+P	drawFace
-viewer	r	turnRight
-viewer	shift+R	turnLeft
-viewer	win+r	turnRight
-viewer	win+shift+R	turnLeft
 viewer	s	favourite
 viewer	shift+S	similar
 viewer	win+s	favourite
@@ -178,6 +174,14 @@ viewer	win+-	zoomOut
 viewer	win+ctrl+-	zoomOut
 viewer	win+shift+-	zoomOut
 viewer	win+ctrl+shift+-	zoomOut
+viewer	,	turnLeft
+viewer	shift+,	turnLeft
+viewer	win+,	turnLeft
+viewer	win+shift+,	turnLeft
+viewer	.	turnRight
+viewer	shift+.	turnRight
+viewer	win+.	turnRight
+viewer	win+shift+.	turnRight
 viewer	ArrowLeft	previous
 viewer	win+ArrowLeft	previous
 viewer	ArrowRight	next

@@ -172,6 +172,8 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** The system's clipboard of files (board 23): what it holds, and whether it takes nothing, as on a system without one. */
+  clipboard: { files: number; cut: boolean; own: boolean; broken: boolean };
   /** Puts the slow part of Settings › Storage in and sends storage.measured (board 70). */
   storageMeasured: () => void;
   /** A program tried to connect while assistants are off (board 106). */
@@ -1938,12 +1940,25 @@ function fakeTransfers({ act }: Refusals) {
     retryTransfer: vi.fn(async (_id: number) => start()),
     copyText: vi.fn(async (_text: string): Promise<void> => act()),
     onTransfer: vi.fn(changes.on),
+    clipFiles: vi.fn(async (files: readonly number[], dirs: readonly number[], cut: boolean): Promise<void> => {
+      await act();
+      if (clipboard.broken) throw rejection("internal", "copy_failed");
+      Object.assign(clipboard, { files: files.length + dirs.length, cut, own: true });
+    }),
+    clipboardFiles: vi.fn(async () => ({ files: clipboard.files, cut: clipboard.cut, own: clipboard.own })),
+    pasteFiles: vi.fn(async (_dest: number): Promise<number> => {
+      if (clipboard.files === 0) throw rejection("invalid", "no_clip_files");
+      if (clipboard.cut) Object.assign(clipboard, { files: 0, cut: false, own: false });
+      return start();
+    }),
   };
+  const clipboard = { files: 0, cut: false, own: false, broken: false };
   const reset = (): void => {
     next = 0;
+    Object.assign(clipboard, { files: 0, cut: false, own: false, broken: false });
     changes.reset(); // the modules of an earlier test stop listening
   };
-  return { spies, send: changes.send, reset };
+  return { spies, send: changes.send, reset, clipboard };
 }
 
 /** The helpers of the api folder that call nothing: the fake hands them on as they are. */
@@ -2072,6 +2087,7 @@ export async function fakeApi() {
     ...workParts.spies,
   };
   const controls: Controls = {
+    clipboard: moves.clipboard,
     broken: dirs.broken,
     metadata: files.metadata,
     changed: settings.changed,

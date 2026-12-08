@@ -97,7 +97,7 @@ describe("Settings, library folders", () => {
     fake.pick(ART);
     fireEvent.click(add);
     await screen.findByText(ART);
-    fireEvent.click(screen.getByRole("button", { name: "Remove from library…" }));
+    fireEvent.click(screen.getByRole("button", { name: `Remove from library: ${ART}` }));
     const question = await screen.findByRole("dialog", { name: "Remove “Art” from the library?" });
     expect(within(question).getByText(/^The 60 files stay on disk, with their tags, notes and sources/)).toBeTruthy();
     expect(within(question).getAllByRole("button")[0]?.textContent).toBe("Cancel");
@@ -113,7 +113,7 @@ describe("Settings, library folders", () => {
     fake.pick(ART);
     fireEvent.click(add);
     await screen.findByText(ART);
-    fireEvent.click(screen.getByRole("button", { name: "Remove from library…" }));
+    fireEvent.click(screen.getByRole("button", { name: `Remove from library: ${ART}` }));
     const question = await screen.findByRole("dialog");
     fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();

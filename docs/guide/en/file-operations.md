@@ -23,7 +23,7 @@ You can also drag the selection onto a folder, in the files or in the sidebar. A
 While a copy or a move runs, a window says how far it is: **Stop** stops it, keeping what is already copied or moved, **Hide** puts it away as a small pill at the bottom, and the pill's **Show** brings it back. If some files could not be copied or moved, the app lists them with the reason: **Show them**, **Try these again** or **Copy the list**.
 
 > **Note**
-> Cut, copy and paste work inside the app only; they do not use the Windows clipboard. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies the paths of what is selected, as text.
+> Cut, copy and paste use the Windows clipboard, as Explorer does: files you copy or cut here paste in Explorer, and files copied or cut in Explorer paste here with <kbd>Ctrl</kbd>+<kbd>V</kbd>. A toast says how many items were copied. When the clipboard holds no files, <kbd>Ctrl</kbd>+<kbd>V</kbd> searches with a picture on it, or says that there is nothing to paste. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies the paths of what is selected, as text.
 
 ## Answer when a name is already there
 
@@ -58,12 +58,12 @@ The subfolders and their files stay as they are. Excluded subfolders are left ou
 
 ## Bring files in from Explorer
 
-Drag files or folders from Explorer onto the open folder, a folder in the files or the sidebar, or a tab. Files from Explorer are copied; hold <kbd>Shift</kbd> to move them instead.
+Drag files or folders from Explorer onto the open folder, a folder in the files or the sidebar, or a tab. Files from Explorer are copied; hold <kbd>Shift</kbd> to move them instead. Or copy them in Explorer and press <kbd>Ctrl</kbd>+<kbd>V</kbd> in the folder: files cut in Explorer are moved.
 
 - A folder from outside the library dropped on a library folder opens the import with tags: you choose the tags first, then its files are copied.
 - A picture dragged from a web browser is saved into the folder as a new file. If its name is already there, the app asks first.
 
-Dragging from the app out to Explorer or another program is not possible. To use a file elsewhere, press <kbd>Ctrl</kbd>+<kbd>E</kbd> to show it in Explorer.
+Dragging from the app out to Explorer or another program is not possible. To use a file elsewhere, copy it with <kbd>Ctrl</kbd>+<kbd>C</kbd> and paste it there, or press <kbd>Ctrl</kbd>+<kbd>E</kbd> to show it in Explorer.
 
 ## Related
 

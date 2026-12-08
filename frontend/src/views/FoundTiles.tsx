@@ -139,6 +139,8 @@ export function FoundTiles({
         itemKey={(r) => r.id}
         cursor={selection.cursor}
         onMove={(i, e) => onMove(i, e.shiftKey)}
+        role="listbox"
+        option={(i) => ({ selected: sel.has(selection, i) })}
         aria-label={ariaLabel}
         ring
         renderItem={(r, i) => (

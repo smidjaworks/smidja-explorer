@@ -203,7 +203,7 @@ describe("the group", () => {
     const bar = screen.getByRole("toolbar", { name: "Selection" });
     expect(within(bar).getByText("2 of 5 selected")).toBeTruthy();
     const out = within(bar).getByRole("button", { name: "Take these 2 out of the group" });
-    expect(out.hasAttribute("disabled")).toBe(true);
+    expect(out.getAttribute("aria-disabled")).toBe("true");
     expect(out.getAttribute("title")).toBe(
       "The file the group is named by stays in it. Leave it out of the selection.",
     );

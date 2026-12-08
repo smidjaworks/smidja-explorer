@@ -65,6 +65,20 @@ describe("VirtualGrid", () => {
     expect(screen.getByRole("list", { name: "Files" })).toBeTruthy();
   });
 
+  it("as a listbox, says of each option whether it is chosen, its place among all and its description", () => {
+    const option = (at: number) => ({ selected: at % 2 === 1, describedBy: at === 3 ? "cut-note" : undefined });
+    render(<VirtualGrid {...mixed(100)} role="listbox" option={option} aria-label="Files" />);
+    expect(screen.getByRole("listbox", { name: "Files" }).getAttribute("aria-multiselectable")).toBe("true");
+    const options = screen.getAllByRole("option");
+    expect(options[0]?.getAttribute("aria-selected")).toBe("false");
+    expect(options[1]?.getAttribute("aria-selected")).toBe("true");
+    expect(options[3]?.getAttribute("aria-describedby")).toBe("cut-note");
+    expect(options[0]?.hasAttribute("aria-describedby")).toBe(false);
+    expect(options[2]?.getAttribute("aria-posinset")).toBe("3");
+    expect(options[2]?.getAttribute("aria-setsize")).toBe("107");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+  });
+
   it("draws the overscan the props ask for", () => {
     const none = render(<VirtualGrid {...props(BIG, { overscan: 0 })} />);
     expect(drawn()).toHaveLength(6 * 5);

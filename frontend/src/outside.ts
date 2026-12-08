@@ -89,14 +89,16 @@ export function dropped(d: api.OutsideDrop): void {
 /** Whether Ctrl+V searches with a picture: nothing is cut or copied in the app (board 23 pastes that). */
 export const pastesPicture = (): boolean => !clip.canPaste();
 
-/** Ctrl+V: the picture on the clipboard opens its tab; without one nothing happens. */
-export async function paste(): Promise<void> {
+/** Ctrl+V: the picture on the clipboard opens its tab. False when the clipboard holds none, for the caller to say so. */
+export async function paste(): Promise<boolean> {
   try {
     take(await api.pasteImage());
   } catch (err) {
     const reason = api.toApiError(err).reason ?? "";
-    if (reason !== REASON_NO_PICTURE) refuse(reason, err);
+    if (reason === REASON_NO_PICTURE) return false;
+    refuse(reason, err);
   }
+  return true;
 }
 
 /** "Choose a file…": the system's dialog, then the tab; nothing when cancelled. */

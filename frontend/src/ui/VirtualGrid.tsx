@@ -72,8 +72,10 @@ export interface VirtualGridProps<T> {
   onMove?: (index: number, event: KeyboardEvent) => void;
   /** Rows drawn above and below the screen. Default 2. */
   overscan?: number;
-  /** "rowgroup" inside a table, whose rows the items are. Default "list". */
-  role?: "list" | "rowgroup";
+  /** "rowgroup" inside a table, whose rows the items are; "listbox" when the items are chosen, each an option that says whether it is (`option`). Default "list". */
+  role?: "list" | "rowgroup" | "listbox";
+  /** In a listbox: whether the item at a place is chosen, and the id of what describes its state, such as cut. */
+  option?: (index: number) => GridOption;
   /** Names the list. */
   "aria-label"?: string;
   /**
@@ -82,6 +84,41 @@ export interface VirtualGridProps<T> {
    * Shift and the arrow keys.
    */
   ring?: boolean;
+}
+
+/** An item of a listbox as a screen reader has it: chosen or not, and what describes its state. */
+export interface GridOption {
+  selected: boolean;
+  describedBy?: string | undefined;
+}
+
+/** What a cell says of its item: its role, and in a listbox whether it is chosen, its place among all and its description. */
+interface CellAria {
+  role: "listitem" | "option" | "none";
+  "aria-selected"?: boolean;
+  "aria-posinset"?: number;
+  "aria-setsize"?: number;
+  "aria-describedby"?: string | undefined;
+}
+
+/** How the cells of a grid of a role say what they are: a listbox's options also their state and place, counted over all the sections. */
+function cellAria(
+  role: NonNullable<VirtualGridProps<unknown>["role"]>,
+  option: ((index: number) => GridOption) | undefined,
+  total: number,
+): (at: number) => CellAria {
+  if (role === "rowgroup") return () => ({ role: "none" });
+  if (role === "list") return () => ({ role: "listitem" });
+  return (at) => {
+    const o = option?.(at) ?? { selected: false };
+    return {
+      role: "option",
+      "aria-selected": o.selected,
+      "aria-posinset": at + 1,
+      "aria-setsize": total,
+      "aria-describedby": o.describedBy,
+    };
+  };
 }
 
 export interface BoxSize {
@@ -96,7 +133,8 @@ export interface SectionRowsProps<T> {
   rows: RowWindow;
   itemKey: (item: T) => string | number;
   renderItem: (item: T, index: number) => ComponentChildren;
-  itemRole: "listitem" | "none";
+  /** What each cell says of its item, by its place over all the sections. */
+  aria: (at: number) => CellAria;
   /** The place of the item under the cursor, counted over all the sections; -1 for none. */
   cursor: number;
   /** The grid's own id, the start of each drawn cell's. */
@@ -173,7 +211,7 @@ function SectionRows<T>({
   rows: { first, last },
   itemKey,
   renderItem,
-  itemRole,
+  aria,
   cursor,
   gridId,
 }: SectionRowsProps<T>): JSX.Element {
@@ -203,7 +241,7 @@ function SectionRows<T>({
         {section.items.slice(start, Math.min(box.count, last * box.cols)).map((item, i) => {
           const at = box.start + start + i;
           return (
-            <div key={itemKey(item)} id={cellId(gridId, at)} class={cellClass(at === cursor)} role={itemRole}>
+            <div key={itemKey(item)} id={cellId(gridId, at)} class={cellClass(at === cursor)} {...aria(at)}>
               {renderItem(item, at)}
             </div>
           );
@@ -330,6 +368,23 @@ function useActiveCell(
   return { gridId, active: drawnNow(layout, cursor, top, height, overscan) ? cellId(gridId, cursor) : undefined };
 }
 
+/** What the grid says of itself: its role and name, whether many items are chosen, and the item under the cursor. */
+function gridAria(
+  role: NonNullable<VirtualGridProps<unknown>["role"]>,
+  label: string | undefined,
+  active: string | undefined,
+) {
+  return {
+    role,
+    "aria-label": label,
+    "aria-multiselectable": role === "listbox" ? true : undefined,
+    "aria-activedescendant": active,
+  };
+}
+
+/** How many items the sections hold together. */
+const countOf = <T,>(sections: readonly GridSection<T>[]): number => sections.reduce((n, s) => n + s.items.length, 0);
+
 /** A grid of sections that draws only the rows on screen. */
 export function VirtualGrid<T>({
   sections,
@@ -343,6 +398,7 @@ export function VirtualGrid<T>({
   onMove,
   overscan = 2,
   role = "list",
+  option,
   "aria-label": ariaLabel,
   ring = false,
 }: VirtualGridProps<T>): JSX.Element {
@@ -359,13 +415,12 @@ export function VirtualGrid<T>({
   useTellDrawn(drawnRanges(sections, layout, top, size.height, overscan), sections, listKey, onRange);
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
   const { gridId, active } = useActiveCell(layout, cursor, top, size.height, overscan);
+  const aria = cellAria(role, option, countOf(sections));
   return (
     <div
       class={ring ? "ap-vgrid ap-vgrid--ring" : "ap-vgrid"}
       ref={box}
-      role={role}
-      aria-label={ariaLabel}
-      aria-activedescendant={active}
+      {...gridAria(role, ariaLabel, active)}
       tabIndex={onMove ? 0 : undefined}
       onScroll={onScrolled}
       {...keys}
@@ -381,7 +436,7 @@ export function VirtualGrid<T>({
               rows={rowsInView(at, top, size.height, overscan)}
               itemKey={itemKey}
               renderItem={renderItem}
-              itemRole={role === "list" ? "listitem" : "none"}
+              aria={aria}
               cursor={cursor}
               gridId={gridId}
             />

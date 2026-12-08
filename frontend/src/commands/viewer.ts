@@ -15,8 +15,8 @@ export const viewer = table({
   full: { label: "viewer.zoom.full", keys: ["1"] },
   zoomIn: { label: "command.viewer.zoomIn", keys: ["+", "=", "ctrl+=", "ctrl++"] },
   zoomOut: { label: "command.viewer.zoomOut", keys: ["-", "ctrl+-"], hint: "−" }, // written with the minus sign
-  turnRight: { label: "command.viewer.turnRight", keys: ["r"] },
-  turnLeft: { label: "command.viewer.turnLeft", keys: ["shift+r"] },
+  turnRight: { label: "command.viewer.turnRight", keys: ["."] }, // not R, which rejects on every answering screen (UX review O2)
+  turnLeft: { label: "command.viewer.turnLeft", keys: [","] },
   flipX: { label: "command.viewer.flipX", keys: ["h"] },
   flipY: { label: "command.viewer.flipY", keys: ["v"] },
   grey: { label: "viewer.grey", keys: ["g"] },

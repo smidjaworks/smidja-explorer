@@ -180,7 +180,7 @@ export function GroupHead(): JSX.Element {
             </Button>
             <Button
               disabled={out === 0 || all}
-              {...(all ? { title: t("faceview.apart.all") } : {})}
+              {...(all ? { reason: t("faceview.apart.all") } : {})}
               onClick={() => void answers.apart()}
             >
               {t("faceview.apartTicked", { count: out })}

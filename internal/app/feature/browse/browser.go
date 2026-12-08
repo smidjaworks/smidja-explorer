@@ -34,6 +34,8 @@ type Browser struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// clip is what the app last put on the system's clipboard.
+	clip ownClip
 
 	// ForgetStored drops what is stored for files whose rows went: their
 	// thumbnails and vectors (the thumbnails').

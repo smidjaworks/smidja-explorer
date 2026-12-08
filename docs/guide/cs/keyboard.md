@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici nad libovolnou obrazovkou, najděte kl
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 420e5fb6dcf1d24bdb8ad4fdec3246bc3cb89f3a632e9804bcb80381c4043536
+translatedFrom: 4d32b29313edb658f1ff974d0699a0847689d673f6a0c8559357a16695d1e77a
 ---
 
 # Klávesové zkratky
@@ -78,7 +78,7 @@ Ctrl 1: Mřížka
 Šipka nahoru / Šipka dolů: Předchozí, další krok sekvence
 F: Přizpůsobit
 1: 100 %
-R: Otočit doprava
+.: Otočit doprava
 H: Převrátit vodorovně
 F11: Celá obrazovka
 T: Přidat štítek

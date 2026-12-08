@@ -9,6 +9,7 @@
 import type { JSX } from "preact";
 import type { ReviewEntry } from "../api";
 import { handle, run, type CommandId } from "../commands";
+import { titleWith } from "../commandtext";
 import { formatChoices, formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
@@ -90,7 +91,13 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
         <>
           <div class="viewer__suggest-head">
             <Heading level={3} flush title={t("viewer.suggest.suggested")} />
-            <Button size="xs" variant="plain" icon="check" onClick={() => void sugg.confirmAll()}>
+            <Button
+              size="xs"
+              variant="plain"
+              icon="check"
+              title={titleWith(t("viewer.suggest.confirmAll", { count: suggested.length }), "viewer", "confirmAll")}
+              onClick={() => void sugg.confirmAll()}
+            >
               {t("viewer.suggest.confirmAll", { count: suggested.length })}
             </Button>
           </div>

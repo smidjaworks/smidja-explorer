@@ -1,6 +1,6 @@
 import { type ReadonlySignal, signal } from "@preact/signals";
 import type { ComponentChildren, JSX, RefObject } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useId, useLayoutEffect, useRef } from "preact/hooks";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
 
@@ -69,16 +69,24 @@ export function Dialog({
     onClose?.();
   };
   const wide = has(width);
+  const body = useId();
+  // A question's lines are said with it; a wide dialog's body is a reference or a form, read as it is.
+  const described = children && !wide ? body : undefined;
   return (
     <dialog
       ref={dialog}
       class={cx("ap-dialog", wide && "ap-dialog--wide")}
       style={wide ? { width: `${width}px` } : undefined}
       aria-label={title}
+      aria-describedby={described}
       onCancel={escape}
     >
       <span class="ap-dialog__title">{title}</span>
-      {children ? <div class="ap-dialog__body">{children}</div> : null}
+      {children ? (
+        <div class="ap-dialog__body" id={body}>
+          {children}
+        </div>
+      ) : null}
       <div class="ap-dialog__actions">
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (

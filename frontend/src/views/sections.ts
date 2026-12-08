@@ -3,6 +3,7 @@
 // files, in one section or in one per date group (board 30).
 
 import type { DirNode } from "../api";
+import { isCutDir, isCutFile } from "../clipboard";
 import type { FileGroup } from "../grouping";
 import type { GridSection } from "../ui";
 import { groupSections } from "./DateHeader";
@@ -26,6 +27,12 @@ export interface CellProps {
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */
 export type Measure = Pick<GridSection<Item>, "cellWidth" | "fixed" | "rowHeight">;
+
+/** Whether an entry was cut, waiting to be moved where it is pasted. */
+export const isCutItem = (item: Item): boolean => (typeof item === "number" ? isCutFile(item) : isCutDir(item.id));
+
+/** The id of the hidden words "Cut" that describe a cut entry to a screen reader; the open folder draws them once. */
+export const CUT_NOTE = "files-cut-note";
 
 export const FOLDERS = "folders";
 export const FILES = "files";

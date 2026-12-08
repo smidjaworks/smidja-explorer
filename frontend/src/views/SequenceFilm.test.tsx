@@ -70,6 +70,20 @@ describe("This might be a sequence", () => {
     await vi.waitFor(() => expect(api.notStep).toHaveBeenCalledWith(1, 102));
   });
 
+  it("lets the keyboard reach the steps: one tab stop on the step under the keys, which the arrows move with the focus", async () => {
+    const { work } = await drawn(["knight"]);
+    await openTab(work);
+    const list = within(await screen.findByRole("listbox", { name: "The steps" }));
+    const [first, second] = list.getAllByRole("option");
+    if (!first || !second) throw new Error("no two steps");
+    expect(first.getAttribute("aria-selected")).toBe("true");
+    expect([first.tabIndex, second.tabIndex]).toEqual([0, -1]);
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(second));
+    expect(second.getAttribute("aria-selected")).toBe("true");
+  });
+
   it("answers with the keys: A confirms", async () => {
     const { api, work } = await drawn(["knight"]);
     await openTab(work);

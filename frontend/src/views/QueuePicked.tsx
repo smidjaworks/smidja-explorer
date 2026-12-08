@@ -44,7 +44,7 @@ export function QueuePickedBar({
       <Button
         size="sm"
         disabled={retry.why !== ""}
-        {...(retry.why !== "" ? { title: retry.why } : {})}
+        {...(retry.why !== "" ? { reason: retry.why } : {})}
         onClick={onRetry}
       >
         {retry.text}

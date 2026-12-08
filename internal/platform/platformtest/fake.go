@@ -40,31 +40,33 @@ type Fake struct {
 	mu sync.Mutex
 
 	// What the fake answers with. Set these before use.
-	Now        contracts.Activity          // returned by Activity
-	GPU        *contracts.GPUUsage         // returned by GPUUsage, with GPUProcs' others filled in; nil: no reading
-	GPUProcs   map[int]GPUProc             // the card's use per process, by process ID
-	Card       contracts.GPUInfo           // returned by GPUInfo
-	ProxyAddr  string                      // returned by Proxy for every address; "" for none
-	Children   map[int][]int               // the processes each process started, for ChildProcesses
-	Programs   []string                    // returned by RunningPrograms
-	Origins    map[string]contracts.Origin // by path
-	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
-	PlaceList  []contracts.Place           // returned by Places
-	DataFolder string                      // returned by DataDir
-	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
-	DriveBytes int64                       // the size DriveSpace gives every drive; 0 means two terabytes
-	NoWebView  bool                        // WebViewVersion reports none
-	Display    string                      // returned by DisplayLanguage, a BCP 47 tag; "" as when it cannot be read
-	Clipboard  []byte                      // the PNG ClipboardImage gives; nil: no picture on the clipboard
-	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
-	WatchErr   error                       // returned by Watch when set, as by a system without watching
-	RenameErr  error                       // returned by Rename when set, as when a file is in use
-	FailCopy   map[string]error            // returned by CopyFile, MoveFile and Rename for a source of this name, as for a file held open
-	BinDir     string                      // when set, Trash moves the files here, as the recycle bin takes them
-	FailTrash  map[string]error            // returned by Trash for a path of this name; nothing of that call moves
-	ReadBytes  int64                       // returned by ProcessReadBytes
-	Running    map[int]bool                // the process IDs ProcessRunning finds
-	Err        error                       // returned by every method when set
+	Now         contracts.Activity          // returned by Activity
+	GPU         *contracts.GPUUsage         // returned by GPUUsage, with GPUProcs' others filled in; nil: no reading
+	GPUProcs    map[int]GPUProc             // the card's use per process, by process ID
+	Card        contracts.GPUInfo           // returned by GPUInfo
+	ProxyAddr   string                      // returned by Proxy for every address; "" for none
+	Children    map[int][]int               // the processes each process started, for ChildProcesses
+	Programs    []string                    // returned by RunningPrograms
+	Origins     map[string]contracts.Origin // by path
+	DriveKinds  map[string]string           // by path prefix; no match gives "fixed"
+	PlaceList   []contracts.Place           // returned by Places
+	DataFolder  string                      // returned by DataDir
+	FreeBytes   int64                       // returned by FreeSpace; 0 means a terabyte
+	DriveBytes  int64                       // the size DriveSpace gives every drive; 0 means two terabytes
+	NoWebView   bool                        // WebViewVersion reports none
+	Display     string                      // returned by DisplayLanguage, a BCP 47 tag; "" as when it cannot be read
+	Clipboard   []byte                      // the PNG ClipboardImage gives; nil: no picture on the clipboard
+	ClipFiles   contracts.ClipboardFiles    // the files on the clipboard, as ClipboardFiles gives and SetClipboardFiles keeps
+	NoClipboard bool                        // SetClipboardFiles fails, as on a system without a clipboard
+	NoIcons     bool                        // FileIcon answers ErrNoIcons, as on a system without icons
+	WatchErr    error                       // returned by Watch when set, as by a system without watching
+	RenameErr   error                       // returned by Rename when set, as when a file is in use
+	FailCopy    map[string]error            // returned by CopyFile, MoveFile and Rename for a source of this name, as for a file held open
+	BinDir      string                      // when set, Trash moves the files here, as the recycle bin takes them
+	FailTrash   map[string]error            // returned by Trash for a path of this name; nothing of that call moves
+	ReadBytes   int64                       // returned by ProcessReadBytes
+	Running     map[int]bool                // the process IDs ProcessRunning finds
+	Err         error                       // returned by every method when set
 
 	// What the fake was asked to do.
 	Trashed  []string
@@ -376,6 +378,27 @@ func (f *Fake) ClipboardImage() ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Clipboard, f.Err
+}
+
+// ClipboardFiles are the files set in ClipFiles.
+func (f *Fake) ClipboardFiles() (contracts.ClipboardFiles, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return contracts.ClipboardFiles{Paths: slices.Clone(f.ClipFiles.Paths), Cut: f.ClipFiles.Cut}, f.Err
+}
+
+// SetClipboardFiles keeps the files in ClipFiles, so ClipboardFiles gives them back.
+func (f *Fake) SetClipboardFiles(files contracts.ClipboardFiles) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if f.NoClipboard {
+		return errors.ErrUnsupported
+	}
+	f.ClipFiles = contracts.ClipboardFiles{Paths: slices.Clone(files.Paths), Cut: files.Cut}
+	return nil
 }
 
 func (f *Fake) WebViewVersion() (string, error) {

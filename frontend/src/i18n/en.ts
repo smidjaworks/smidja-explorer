@@ -465,6 +465,7 @@ export const en = defineMessages({
   "icon.sparkle": "Sparkle",
   "icon.eye": "Eye",
   "icon.layers": "Layers",
+  "tree.label": "Folders",
   "tree.expand": "Show the folders in {name}",
   "tree.collapse": "Hide the folders in {name}",
   "tree.menu.label": "Folder {name}",
@@ -543,6 +544,7 @@ export const en = defineMessages({
   "folder.problem.retry": "Try again",
 
   // Files
+  "files.cut": "Cut, waiting to be pasted",
   "files.label": "Files",
   // A tile whose thumbnail failed for good, in a few words, by the job's code (api.FileRow.thumbFailed)
   "tile.failed.decode_failed": "Damaged",
@@ -1672,6 +1674,7 @@ export const en = defineMessages({
   "key.name.8": "8",
   "key.name.9": "9",
   "key.name.comma": ",",
+  "key.name.period": ".",
   "key.list": "{keys}, {key}",
   "command.bigger": "Bigger tiles",
   "command.smaller": "Smaller tiles",
@@ -2625,6 +2628,7 @@ export const en = defineMessages({
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
   "settings.library.remove": "Remove from library…",
+  "settings.library.remove.label": "Remove from library: {path}",
   // The questions before a folder leaves the library (board 170)
   "leaving.remove.title": "Remove “{name}” from the library?",
   "leaving.remove.body": {
@@ -2674,6 +2678,8 @@ export const en = defineMessages({
   "settings.excluded.byIgnore": "Has a .ignore file",
   "settings.excluded.include": "Include again",
   "settings.excluded.showFile": "Show the file",
+  "settings.excluded.include.label": "Include again: {path}",
+  "settings.excluded.showFile.label": "Show the file: {path}",
   "settings.excluded.table": "Excluded folders",
   "settings.excluded.col.folder": "Folder",
   "settings.excluded.col.why": "Why",
@@ -3469,6 +3475,7 @@ export const en = defineMessages({
   "error.open_too_long":
     "Windows cannot open a file whose path is this long. Show it in Explorer, or move it to a shorter path",
   "error.copy_failed": "Could not copy to the clipboard",
+  "error.no_clip_files": "The clipboard holds no files",
   "error.drives_failed": "Could not list the drives: {detail}",
   "error.delete_off": "Deleting files is switched off in Settings",
   "error.no_recycle_bin": "This drive has no recycle bin, so nothing was deleted",
@@ -5443,6 +5450,18 @@ export const en = defineMessages({
   "palette.close.somewhat": "{name}: somewhat alike in colour",
   "palette.grid": "The files with a palette like it",
   "toast.colourCopied": "Copied {hex}",
+  "toast.filesClipped.copy": {
+    one: "Copied {count} item: paste it here or in Explorer",
+    other: "Copied {count} items: paste them here or in Explorer",
+  },
+  "toast.filesClipped.cut": {
+    one: "Cut {count} item: paste it in another folder to move it",
+    other: "Cut {count} items: paste them in another folder to move them",
+  },
+  "toast.filesClipped.appOnly": {
+    one: "Copied {count} item in this app only: the system's clipboard did not take it",
+    other: "Copied {count} items in this app only: the system's clipboard did not take them",
+  },
   "toast.addressesCopied": {
     one: "Copied the address of {count} file, with its SHA-256",
     other: "Copied the addresses of {count} files, with their SHA-256",
@@ -6015,6 +6034,8 @@ export const en = defineMessages({
     other: "{count} suggested tags confirmed on this file",
   },
   "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
+  "toast.hint.nothingToPaste":
+    "The clipboard holds no files or picture. Copy files here or in Explorer, or drag them in from Explorer.",
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.hint.facesOff": "No faces are looked for: no person tag has Recognise by face on.",
   "toast.hint.facesNotPhoto": "Faces are looked for on photos only, and this picture is art.",

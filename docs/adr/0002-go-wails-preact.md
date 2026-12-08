@@ -30,7 +30,7 @@ What v3 does not give:
 - No dragging a file out of the window into another program (needs custom Windows code).
 - Responses are fully buffered on Windows; nothing streams.
 - Window size and position are not remembered; the app does it.
-- The clipboard is text only; copying files to Explorer needs custom Windows code.
+- Wails' clipboard is text only; files are copied to and from Explorer by Windows code of our own in `internal/platform/windows` (CF_HDROP and "Preferred DropEffect", behind `contracts.Platform`).
 - No Preact template: the default template with its frontend replaced by a Vite Preact project.
 
 ## Alternatives considered

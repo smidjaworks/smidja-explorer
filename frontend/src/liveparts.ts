@@ -6,6 +6,7 @@
 
 import "./animations";
 import "./batchlist";
+import "./clipboard";
 import "./collections";
 import "./copies";
 import "./copyup";

@@ -85,7 +85,7 @@ function RowActions({ st }: UpdateRowProps): JSX.Element {
         variant="quiet"
         size="sm"
         disabled={!st.on || st.checking}
-        {...(st.on ? {} : { title: t("updates.off.title") })}
+        {...(st.on ? {} : { reason: t("updates.off.title") })}
         onClick={() => void up.check()}
       >
         {t("updates.check")}

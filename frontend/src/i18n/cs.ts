@@ -492,6 +492,7 @@ export const cs = defineLanguage({
   "icon.sparkle": "Jiskra",
   "icon.eye": "Oko",
   "icon.layers": "Vrstvy",
+  "tree.label": "Složky",
   "tree.expand": "Zobrazit složky ve složce {name}",
   "tree.collapse": "Skrýt složky ve složce {name}",
   "tree.menu.label": "Složka {name}",
@@ -570,6 +571,7 @@ export const cs = defineLanguage({
   "folder.problem.folder_unknown": "Tato složka už není známa",
   "folder.problem.read_failed": "Tuto složku se nepodařilo načíst",
   "folder.problem.retry": "Zkusit znovu",
+  "files.cut": "Vyjmuto, čeká na vložení",
   "files.label": "Soubory",
   "tile.failed.decode_failed": "Poškozeno",
   "tile.failed.unsupported": "Nepodporováno",
@@ -2065,6 +2067,7 @@ export const cs = defineLanguage({
   "key.name.8": "8",
   "key.name.9": "9",
   "key.name.comma": ",",
+  "key.name.period": ".",
   "key.list": "{keys}, {key}",
   "command.bigger": "Větší dlaždice",
   "command.smaller": "Menší dlaždice",
@@ -3102,6 +3105,7 @@ export const cs = defineLanguage({
   "settings.library.hint":
     "Soubory v těchto složkách a ve všem pod nimi se označují štítky a dají se hledat. Procházet lze i jakoukoli jinou složku.",
   "settings.library.remove": "Odebrat z knihovny…",
+  "settings.library.remove.label": "Odebrat z knihovny: {path}",
   "leaving.remove.title": "Odebrat „{name}“ z knihovny?",
   "leaving.remove.body": {
     one: "{count} soubor zůstane na disku i se svými štítky, poznámkami a zdroji. Složka zmizí ze stromu a její soubory z hledání. Když ji do 30 dní přidáte znovu, nic se nebude dělat znovu. Potom se náhledy, popisy a data podobnosti jejích souborů bez štítků smažou, aby se ušetřilo místo.",
@@ -3160,6 +3164,8 @@ export const cs = defineLanguage({
   "settings.excluded.byIgnore": "Obsahuje soubor .ignore",
   "settings.excluded.include": "Znovu zahrnout",
   "settings.excluded.showFile": "Zobrazit soubor",
+  "settings.excluded.include.label": "Znovu zahrnout: {path}",
+  "settings.excluded.showFile.label": "Zobrazit soubor: {path}",
   "settings.excluded.table": "Vyloučené složky",
   "settings.excluded.col.folder": "Složka",
   "settings.excluded.col.why": "Důvod",
@@ -4247,6 +4253,7 @@ export const cs = defineLanguage({
   "error.open_too_long":
     "Windows neumí otevřít soubor s tak dlouhou cestou. Zobrazte ho v Průzkumníkovi nebo ho přesuňte do kratší cesty",
   "error.copy_failed": "Nelze kopírovat do schránky",
+  "error.no_clip_files": "Schránka neobsahuje žádné soubory",
   "error.drives_failed": "Nelze vypsat jednotky: {detail}",
   "error.delete_off": "Odstraňování souborů je v Nastavení vypnuté",
   "error.no_recycle_bin": "Tato jednotka nemá koš, proto se nic neodstranilo",
@@ -6692,6 +6699,24 @@ export const cs = defineLanguage({
   "palette.close.somewhat": "{name}: barevně trochu podobné",
   "palette.grid": "Soubory s podobnou paletou",
   "toast.colourCopied": "Zkopírováno: {hex}",
+  "toast.filesClipped.copy": {
+    one: "Zkopírována {count} položka: vložte ji sem nebo v Průzkumníkovi",
+    few: "Zkopírovány {count} položky: vložte je sem nebo v Průzkumníkovi",
+    many: "Zkopírováno {count} položky: vložte je sem nebo v Průzkumníkovi",
+    other: "Zkopírováno {count} položek: vložte je sem nebo v Průzkumníkovi",
+  },
+  "toast.filesClipped.cut": {
+    one: "Vyjmuta {count} položka: vložením do jiné složky ji přesunete",
+    few: "Vyjmuty {count} položky: vložením do jiné složky je přesunete",
+    many: "Vyjmuto {count} položky: vložením do jiné složky je přesunete",
+    other: "Vyjmuto {count} položek: vložením do jiné složky je přesunete",
+  },
+  "toast.filesClipped.appOnly": {
+    one: "Zkopírována {count} položka jen v této aplikaci: systémová schránka ji nepřijala",
+    few: "Zkopírovány {count} položky jen v této aplikaci: systémová schránka je nepřijala",
+    many: "Zkopírováno {count} položky jen v této aplikaci: systémová schránka je nepřijala",
+    other: "Zkopírováno {count} položek jen v této aplikaci: systémová schránka je nepřijala",
+  },
   "toast.addressesCopied": {
     one: "Zkopírována adresa {count} souboru, s jeho SHA-256",
     few: "Zkopírovány adresy {count} souborů, s jejich SHA-256",
@@ -7474,6 +7499,8 @@ export const cs = defineLanguage({
   },
   "toast.hint.tickFirst":
     "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
+  "toast.hint.nothingToPaste":
+    "Schránka neobsahuje soubory ani obrázek. Zkopírujte soubory tady nebo v Průzkumníkovi, nebo je sem z Průzkumníka přetáhněte.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.hint.facesOff": "Obličeje se nehledají: žádný štítek osoby nemá zapnuté Rozpoznávat podle obličeje.",
   "toast.hint.facesNotPhoto": "Obličeje se hledají jen na fotografiích a tento obrázek není fotografie.",

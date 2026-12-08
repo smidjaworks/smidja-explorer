@@ -294,7 +294,7 @@ function PickedBar(): JSX.Element | null {
   const why = takeOutWhy(picked);
   return (
     <FoundBar rows={picked} total={lk.files.value?.length ?? 0} onClear={() => void lk.clearSelection()}>
-      <Button size="sm" disabled={why !== ""} {...(why ? { title: why } : {})} onClick={() => void lk.takeOut(picked)}>
+      <Button size="sm" disabled={why !== ""} {...(why ? { reason: why } : {})} onClick={() => void lk.takeOut(picked)}>
         {takeOutLabel(picked.length)}
       </Button>
     </FoundBar>

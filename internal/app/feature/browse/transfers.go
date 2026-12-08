@@ -435,12 +435,7 @@ func (k *Browser) Dropped(ctx context.Context, paths []string, at DropTarget) (i
 	if err != nil {
 		return 0, err
 	}
-	sources := make([]string, 0, len(paths))
-	for _, p := range paths {
-		if filepath.IsAbs(p) {
-			sources = append(sources, filepath.Clean(p))
-		}
-	}
+	sources := absolute(paths)
 	if len(sources) == 0 {
 		return 0, errNothingToMove()
 	}

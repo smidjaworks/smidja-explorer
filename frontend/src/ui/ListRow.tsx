@@ -42,6 +42,8 @@ export interface ListRowProps {
   rowIndex?: number;
   /** In a Table that chooses rows: whether this row is the one chosen, said as aria-selected. Default: `selected` when set. */
   "aria-selected"?: boolean;
+  /** The id of what describes the row's state to a screen reader, such as cut. */
+  "aria-describedby"?: string | undefined;
   /** In a Table that is a grid (it chooses or opens rows): the cells are grid cells. */
   grid?: boolean;
   /** In a Table: the row's place among the rows, for the table to move the focus to it. */
@@ -189,6 +191,7 @@ export function ListRow({
   wrap = false,
   rowIndex,
   "aria-selected": ariaSelected = selected ? true : undefined,
+  "aria-describedby": describedBy,
   grid = false,
   place,
   tabIndex,
@@ -208,6 +211,7 @@ export function ListRow({
       style={{ gridTemplateColumns: columns }}
       role="row"
       aria-selected={ariaSelected}
+      aria-describedby={describedBy}
       aria-rowindex={rowIndex}
       data-row={place}
       tabIndex={tabIndex}

@@ -18,6 +18,20 @@ describe("Dialog", () => {
     expect([onConfirm.mock.calls.length, onCancel.mock.calls.length]).toEqual([1, 1]);
   });
 
+  it("is described by its body's lines when it asks, not when it is wide", () => {
+    const view = render(<Dialog title="Delete 3 files?">They go to the recycle bin.</Dialog>);
+    const asked = screen.getByRole("dialog", { name: "Delete 3 files?" });
+    const id = asked.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(id)?.textContent).toBe("They go to the recycle bin.");
+    view.unmount();
+    render(
+      <Dialog title="Keyboard" width={1040}>
+        <span>Close the tab</span>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog").hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("cancels on Escape, and calls onClose instead when there is one", () => {
     const onCancel = vi.fn<() => void>();
     const view = render(<Dialog title="Q" cancel="Cancel" onCancel={onCancel} />);

@@ -141,8 +141,8 @@ describe("the duplicates", () => {
     expect(within(card("aemeath.jpg")).getByText("The one kept · suggested: the largest file")).toBeTruthy();
     expect(within(card("image (14).webp")).getByText(/Stays/)).toBeTruthy();
     const marked = within(card("aemeath.jpg"));
-    expect(marked.getByRole("button", { name: "To the recycle bin" }).hasAttribute("disabled")).toBe(true);
-    expect(marked.getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(true);
+    expect(marked.getByRole("button", { name: "To the recycle bin" }).getAttribute("aria-disabled")).toBe("true");
+    expect(marked.getByRole("button", { name: "Not a duplicate" }).getAttribute("aria-disabled")).toBe("true");
     expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(
       false,
     );
@@ -193,7 +193,7 @@ describe("the duplicates", () => {
     expect(screen.queryByText(/gets from the other/)).toBeNull();
     expect(within(card("8841_p0.jpg")).getByText("Not answered")).toBeTruthy();
     const bin = within(card("8841_p0.jpg")).getByRole("button", { name: "To the recycle bin" });
-    expect(bin.hasAttribute("disabled")).toBe(true);
+    expect(bin.getAttribute("aria-disabled")).toBe("true");
     expect(bin.getAttribute("title")).toBe("Switched off in Settings");
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
     expect(tabs.activeTab()?.kind).toBe("settings");
@@ -363,6 +363,13 @@ describe("several copies picked (board 107)", () => {
     const bar = await screen.findByRole("toolbar", { name: "The copies selected" });
     expect(within(bar).getByText("2 of 3 copies selected")).toBeTruthy();
     expect(card("8841_p0.jpg").querySelector(".ap-tile--selected")).not.toBeNull();
+    const copies = screen.getByRole("listbox", { name: "Copies" });
+    expect(copies.getAttribute("aria-multiselectable")).toBe("true");
+    const said = within(copies)
+      .getAllByRole("option")
+      .map((o) => [o.getAttribute("aria-label"), o.getAttribute("aria-selected")]);
+    expect(said).toContainEqual(["8841_p0.jpg", "true"]);
+    expect(said).toContainEqual(["aemeath.jpg", "false"]);
     fireEvent.click(within(bar).getByRole("button", { name: "Move these 2 to the recycle bin" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getAllByRole("button")[0]?.textContent).toBe("Cancel");
@@ -376,7 +383,7 @@ describe("several copies picked (board 107)", () => {
     fireEvent.click(card("aemeath.jpg"));
     fireEvent.click(card("8841_p0.jpg"), { shiftKey: true });
     const bin = await screen.findByRole("button", { name: "Move these 2 to the recycle bin" });
-    expect(bin.hasAttribute("disabled")).toBe(true);
+    expect(bin.getAttribute("aria-disabled")).toBe("true");
     expect(bin.getAttribute("title")).toMatch(/Keep this one instead on another copy first/);
     const root = document.querySelector<HTMLElement>(".dupes");
     if (!root) throw new Error("no screen");
