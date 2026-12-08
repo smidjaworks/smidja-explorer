@@ -94,6 +94,9 @@ func TestPairsAnsweredNotTheSameAreLeftOut(t *testing.T) {
 
 // Tens of thousands of tags take far less than an all-pairs loop would.
 func TestManyTagsAreQuick(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipped with -short: a timing on 40,000 tags, run by test:full")
+	}
 	const n = 40000
 	tags := make([]c.Tag, n)
 	for i := range tags {
