@@ -127,37 +127,29 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 	}
 }
 
-func TestAnimationsPlayUntilTurnedOffAndKept(t *testing.T) {
+// A switch that is on until the owner turns it off keeps its off.
+func TestSwitchesOnUntilTurnedOffAreKept(t *testing.T) {
 	t.Parallel()
-	core, _, _ := newCore(t)
-	set := NewSettingsService(core)
-	got, err := set.get()
-	if err != nil || !got.PlayAnimations {
-		t.Fatalf("before any change: %+v, %v", got, err)
-	}
-	got.PlayAnimations = false
-	if err := set.Set(got); err != nil {
-		t.Fatal(err)
-	}
-	if back, err := NewSettingsService(core).get(); err != nil || back.PlayAnimations {
-		t.Errorf("read back: %+v, %v", back, err)
-	}
-}
-
-func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
-	t.Parallel()
-	core, _, _ := newCore(t)
-	set := NewSettingsService(core)
-	got, err := set.get()
-	if err != nil || !got.DateGroups {
-		t.Fatalf("before any change: %+v, %v", got, err)
-	}
-	got.DateGroups = false
-	if err := set.Set(got); err != nil {
-		t.Fatal(err)
-	}
-	if back, err := NewSettingsService(core).get(); err != nil || back.DateGroups {
-		t.Errorf("read back: %+v, %v", back, err)
+	for name, on := range map[string]func(s *api.Settings) *bool{
+		"animations play":  func(s *api.Settings) *bool { return &s.PlayAnimations },
+		"date groups show": func(s *api.Settings) *bool { return &s.DateGroups },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			core, _, _ := newCore(t)
+			set := NewSettingsService(core)
+			got, err := set.get()
+			if err != nil || !*on(&got) {
+				t.Fatalf("before any change: %+v, %v", got, err)
+			}
+			*on(&got) = false
+			if err := set.Set(got); err != nil {
+				t.Fatal(err)
+			}
+			if back, err := NewSettingsService(core).get(); err != nil || *on(&back) {
+				t.Errorf("read back: %+v, %v", back, err)
+			}
+		})
 	}
 }
 

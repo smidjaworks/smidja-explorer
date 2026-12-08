@@ -107,4 +107,3 @@ func TestADriveMadeWithSubstHasNoBin(t *testing.T) {
 		t.Errorf("the file went: %v", err)
 	}
 }
-

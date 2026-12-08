@@ -53,4 +53,3 @@ func TestTheFakeTaggerConforms(t *testing.T) {
 func TestTheFakeEmbedderConforms(t *testing.T) {
 	RunEmbedder(t, func() c.Embedder { return NewFakeEmbedder(embedderInfo()) })
 }
-
