@@ -70,6 +70,8 @@
   --tab-max: 220px;
   --caption-w: 46px;
   --caption-h: 36px;
+  --caption-end: 360px;
+  --caption-drag: 120px;
   --field-narrow: 96px;
   --label-col: 200px;
   --column-count: 64px;

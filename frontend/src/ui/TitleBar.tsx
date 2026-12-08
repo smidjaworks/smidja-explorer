@@ -6,11 +6,13 @@ import { AppMark, type Ground, PRODUCT_NAME, Wordmark } from "./Wordmark";
 export interface TitleBarProps {
   /** The product's name beside the mark; default smidja explorer, as Wordmark. */
   name?: string;
-  /** name (default): the mark and the name, a Wordmark xs. mark: the mark alone, the name its tooltip, where the window is too narrow for both. none: neither. */
+  /** mark: the mark alone, the name its tooltip and accessible name; the window's use, with tabs. name (default): the mark and the name, a Wordmark xs, for a bar of its own. none: neither. */
   brand?: "name" | "mark" | "none";
   /** As Wordmark: dark only on a known dark ground. */
   ground?: Ground;
-  /** The window's own items before its buttons: the pills of the work going on and the Tools menu. */
+  /** The tabs (a Tabs with fit shrink, and +) on the bar's own line after the mark: the window's one row. They shrink, then scroll, before the empty part after them falls under caption-drag. */
+  tabs?: ComponentChildren;
+  /** The window's own items before its buttons: the pills of the work going on and the Tools menu, at the right end of an area at least caption-end wide when the tabs share the line. */
   children?: ComponentChildren;
   /** Names the minimise button. */
   minimiseLabel: string;
@@ -76,13 +78,16 @@ function WindowButton({ button, label, onClick }: WindowButtonProps): JSX.Elemen
 }
 
 /**
- * The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name and the empty part
- * that drag the window (the caption mark), the window's own items, and minimise, maximise and close with theirs.
+ * The window's top, drawn in place of the system's title bar (ADR 0022, board 180). In the window one row: the mark
+ * (its tooltip the name), the tabs, the empty part that drags the window (the caption mark, at least caption-drag),
+ * the window's own items at the right end of an area at least caption-end wide, whose empty part drags too, and
+ * minimise, maximise and close with their marks. The mark alone carries no mark, so its tooltip shows.
  */
 export function TitleBar({
   name = PRODUCT_NAME,
   brand = "name",
   ground = "light",
+  tabs,
   children,
   minimiseLabel,
   maximiseLabel,
@@ -95,14 +100,20 @@ export function TitleBar({
   "aria-label": ariaLabel,
 }: TitleBarProps): JSX.Element {
   return (
-    <header class="ap-titlebar" aria-label={ariaLabel}>
+    <header class={cx("ap-titlebar", tabs !== undefined && "ap-titlebar--tabs")} aria-label={ariaLabel}>
       {brand === "none" ? null : (
-        <span class="ap-titlebar__brand">
+        <span class={`ap-titlebar__brand ap-titlebar__brand--${brand}`}>
           <Brand brand={brand} name={name} ground={ground} />
         </span>
       )}
+      {tabs === undefined ? null : <span class="ap-titlebar__tabs">{tabs}</span>}
       <span class="ap-titlebar__drag" />
-      {children === undefined ? null : <span class="ap-titlebar__end">{children}</span>}
+      {children === undefined ? null : (
+        <span class="ap-titlebar__end">
+          <span class="ap-titlebar__fill" />
+          {children}
+        </span>
+      )}
       <span class="ap-titlebar__buttons">
         <WindowButton button={MINIMISE} label={minimiseLabel} onClick={onMinimise} />
         <WindowButton
@@ -114,12 +125,4 @@ export function TitleBar({
       </span>
     </header>
   );
-}
-
-/** The least window width, in CSS pixels, that keeps the name beside the mark (board 180). */
-export const NAME_FITS_FROM = 1000;
-
-/** The brand a window of this width shows: the mark and the name, or below 1,000 px the mark alone. */
-export function brandAt(width: number): "name" | "mark" {
-  return width < NAME_FITS_FROM ? "mark" : "name";
 }

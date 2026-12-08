@@ -1,4 +1,4 @@
-// The top of the window, the title bar and the row of the tabs (board 180), over a fake API.
+// The top of the window, one row of the mark, the tabs, the pills, Tools and the window's buttons (board 180), over a fake API.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -101,14 +101,36 @@ describe("the strip at the top of the window", () => {
     expect(api.closeWindow).toHaveBeenCalledOnce();
   });
 
-  it("puts the name, the pills and Tools in the title bar, and the tabs on their own row with an empty part that drags", async () => {
+  it("puts the mark, the tabs, the pills and Tools in one row, the mark named for the app and no name beside it (board 180)", async () => {
     await drawn();
     const bar = screen.getByRole("banner", { name: "Window" });
-    expect(bar.querySelector(".ap-wordmark__name")?.textContent).toBe("smidja explorer");
+    expect(bar.classList.contains("ap-titlebar--tabs")).toBe(true);
+    expect(bar.contains(screen.getByRole("tablist"))).toBe(true);
+    expect(bar.contains(screen.getByRole("button", { name: "New tab" }))).toBe(true);
     expect(bar.contains(screen.getByRole("button", { name: "Tools" }))).toBe(true);
-    expect(bar.contains(screen.getByRole("tablist"))).toBe(false);
-    const row = screen.getByRole("tablist").closest(".tab-row");
-    expect(row?.lastElementChild?.classList.contains("tab-row__drag")).toBe(true);
+    const mark = screen.getByRole("img", { name: "smidja explorer" });
+    expect(bar.contains(mark)).toBe(true);
+    expect(mark.closest("[title]")?.getAttribute("title")).toBe("smidja explorer");
+    expect(bar.querySelector(".ap-wordmark__name")).toBeNull();
+    expect(document.querySelector(".tab-row")).toBeNull();
+  });
+
+  it("keeps the empty part that drags after the tabs, however many there are, and the pills and Tools in their own area", async () => {
+    const { tabs } = await drawn();
+    for (let i = 0; i < 14; i++) tabs.newTab();
+    await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(15));
+    const bar = screen.getByRole("banner", { name: "Window" });
+    const parts = [...bar.children].map((el) => el.className);
+    expect(parts).toEqual([
+      "ap-titlebar__brand ap-titlebar__brand--mark",
+      "ap-titlebar__tabs",
+      "ap-titlebar__drag",
+      "ap-titlebar__end",
+      "ap-titlebar__buttons",
+    ]);
+    const end = bar.querySelector(".ap-titlebar__end");
+    expect(end?.firstElementChild?.className).toBe("ap-titlebar__fill");
+    expect(end?.contains(screen.getByRole("button", { name: "Tools" }))).toBe(true);
   });
 
   it("names the maximise button Restore while the window is maximised", async () => {

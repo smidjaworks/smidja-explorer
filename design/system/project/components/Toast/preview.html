@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved')));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo',keys:['Ctrl','Z'],title:'Undo (Ctrl Z)'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved')));
 })();
 </script>
 </body>

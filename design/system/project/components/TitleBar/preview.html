@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window'},h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{brand:'mark',hovered:'close',maximised:true,'aria-label':'Window'},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window',tabs:h(A.Tabs,{fit:'shrink',items:['Pictures','Refs','Queue'],value:'Refs'})},h(A.Button,{size:'sm',variant:'plain'},'Tools')))));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window'},h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{brand:'mark',hovered:'close',maximised:true,'aria-label':'Window'},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:1000}},h(A.TitleBar,{brand:'mark','aria-label':'Window',tabs:h(A.Tabs,{fit:'shrink',items:['Pictures','Refs','Queue'],value:'Refs'})},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools')))));
 })();
 </script>
 </body>

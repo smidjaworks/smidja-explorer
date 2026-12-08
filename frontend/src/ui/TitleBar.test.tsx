@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { brandAt, TitleBar, type TitleBarProps } from "./TitleBar";
+import { TitleBar, type TitleBarProps } from "./TitleBar";
 import { Wordmark } from "./Wordmark";
 
 /** The bar with its labels and three spies, the props given over them. */
@@ -82,11 +82,46 @@ describe("TitleBar", () => {
     expect(container.querySelector(".ap-titlebar__drag")).not.toBeNull();
   });
 
-  it("drops the name in a window narrower than 1,000 px, keeping the mark", () => {
-    expect(brandAt(1600)).toBe("name");
-    expect(brandAt(1000)).toBe("name");
-    expect(brandAt(999)).toBe("mark");
-    expect(brandAt(800)).toBe("mark");
+  it("puts the tabs on its own line after the mark, then the empty part, the items and the buttons: one row", () => {
+    const { container } = drawn({
+      brand: "mark",
+      tabs: <span role="tablist" aria-label="Karty" />,
+      children: <button type="button">Tools</button>,
+    });
+    const bar = screen.getByRole("banner", { name: "Okno" });
+    expect(bar.classList.contains("ap-titlebar--tabs")).toBe(true);
+    expect([...bar.children].map((el) => el.className.split(" ")[0])).toEqual([
+      "ap-titlebar__brand",
+      "ap-titlebar__tabs",
+      "ap-titlebar__drag",
+      "ap-titlebar__end",
+      "ap-titlebar__buttons",
+    ]);
+    expect(container.querySelector(".ap-titlebar__tabs [role=tablist]")).not.toBeNull();
+    const end = container.querySelector(".ap-titlebar__end");
+    expect(end?.firstElementChild?.className).toBe("ap-titlebar__fill");
+    expect(screen.getByRole("button", { name: "Tools" }).closest(".ap-titlebar__fill")).toBeNull();
+  });
+
+  it("leaves the mark alone unmarked, so its tooltip shows, and marks the name with the caption", () => {
+    const mark = drawn({ brand: "mark" });
+    expect(mark.container.querySelector(".ap-titlebar__brand--mark")).not.toBeNull();
+    mark.unmount();
+    const name = drawn();
+    expect(name.container.querySelector(".ap-titlebar__brand--name")).not.toBeNull();
+  });
+
+  it("keeps a least empty part after the tabs and a least width for the items, so the tabs never eat the one nor follow the other", () => {
+    // jsdom lays nothing out, so the rules are read from the stylesheet.
+    const css = Object.values(
+      import.meta.glob<string>("./components.css", { query: "?raw", import: "default", eager: true }),
+    ).join("");
+    expect(css).toMatch(/\.ap-titlebar--tabs \.ap-titlebar__drag\{min-width:var\(--caption-drag, 120px\)\}/);
+    expect(css).toMatch(/\.ap-titlebar--tabs \.ap-titlebar__end\{[^}]*min-width:var\(--caption-end, 360px\)/);
+    expect(css).toMatch(/\.ap-titlebar__drag\{[^}]*--wails-non-client-region:caption/);
+    expect(css).toMatch(/\.ap-titlebar__fill\{[^}]*--wails-non-client-region:caption/);
+    expect(css).toMatch(/\.ap-titlebar__brand--name\{--wails-non-client-region:caption\}/);
+    expect(css).not.toMatch(/\.ap-titlebar__brand\{[^}]*--wails-non-client-region/);
   });
 });
 

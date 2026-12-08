@@ -25,7 +25,7 @@ T = {
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
-    "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)",
+    "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)", "capend": "var(--caption-end, 360px)", "capdrag": "var(--caption-drag, 120px)",
     "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
@@ -299,7 +299,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-selbar .ap-btn--primary{background:$on;color:$accent;box-shadow:none}
 
 .ap-toast{display:inline-flex;align-items:center;gap:12px;padding:10px 12px;border-radius:$rmd;background:$accent;color:$on;box-shadow:$stoast}
-.ap-toast__action{height:24px;padding:0 8px;border:0;border-radius:$rsm;background:$on;color:$accent;font:inherit;font-weight:600;cursor:pointer}
+.ap-toast__action{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:0;border-radius:$rsm;background:$on;color:$accent;font:inherit;font-weight:600;cursor:pointer}
 
 .ap-dialog{display:flex;flex-direction:column;gap:12px;max-width:440px;padding:20px;border-radius:$rlg;background:$panel;color:$text;box-shadow:$sdialog;box-sizing:border-box}
 .ap-dialog__title{font-size:15px;line-height:22px;font-weight:600}
@@ -470,6 +470,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-toast__close{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:$on;opacity:.75;cursor:pointer}
 .ap-toast__close:hover{opacity:1}
 .ap-toast__action+.ap-toast__action{margin-left:-6px}
+.ap-toast__key{padding:0 5px;border-radius:4px;box-shadow:inset 0 0 0 1px currentColor;font-family:$mono;font-size:11px;line-height:16px;font-weight:500}
 .ap-toasts{position:fixed;left:50%;bottom:24px;z-index:$ltoast;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
 .ap-toasts>*{pointer-events:auto}
 .ap-toasts--inline{position:static;transform:none}
@@ -717,12 +718,15 @@ button.ap-facebox{cursor:pointer}
 .ap-strip__thumb .ap-tile{width:100%}
 .ap-titlebar{display:flex;align-items:center;gap:$sone;height:$caph;padding-left:$sthree;background:$bg;color:$text;user-select:none}
 .ap-titlebar--tabs{height:auto;align-items:flex-end;padding:$stwo 0 0 $stwo}
-.ap-titlebar__brand{display:flex;align-items:center;align-self:stretch;flex:none;padding-right:$stwo;--wails-non-client-region:caption}
+.ap-titlebar__brand{display:flex;align-items:center;align-self:stretch;flex:none;padding-right:$stwo}
+.ap-titlebar__brand--name{--wails-non-client-region:caption}
 .ap-titlebar--tabs .ap-titlebar__brand{padding:0 $stwo 0 $sone}
 .ap-titlebar__tabs{display:flex;flex:0 1 auto;min-width:0}
 .ap-titlebar__drag{flex:1;align-self:stretch;min-width:$ssix;--wails-non-client-region:caption}
+.ap-titlebar--tabs .ap-titlebar__drag{min-width:$capdrag}
 .ap-titlebar__end{display:flex;align-items:center;gap:$sone;flex:none}
-.ap-titlebar--tabs .ap-titlebar__end{align-self:center}
+.ap-titlebar--tabs .ap-titlebar__end{align-self:stretch;min-width:$capend}
+.ap-titlebar__fill{flex:1;align-self:stretch;--wails-non-client-region:caption}
 .ap-titlebar__buttons{display:flex;align-self:flex-start;flex:none}
 .ap-titlebar--tabs .ap-titlebar__buttons{margin-top:calc(-1 * $stwo)}
 .ap-titlebar__btn{display:inline-flex;align-items:center;justify-content:center;width:$capw;height:$caph;padding:0;border:0;background:transparent;color:$text;cursor:default}
@@ -1320,7 +1324,7 @@ add("StatusBar", "Content", 200, [
 
 add("Toast", "Feedback", 150, [
     ("children", "ReactNode", "What just happened, in one line."),
-    ("actions", "UiAction[]", "At most two, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads only `label` and `onClick`."),
+    ("actions", "UiAction[]", "At most two, each `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads only `label`, `onClick`, `title` (its tooltip) and `keys`: the key that does the same, one text per key (`['Ctrl', 'Z']`), drawn after the label as outlined key faces in the button's own text colour, hidden from screen readers (board 184)."),
     ("action", "string", "For a board only: one action by its label. In the app `actions` is the one way."),
     ("onAction", "() => void", ""),
     ("tone", "'danger'", "Something failed: a `danger` bar at the left. The words say what failed."),
@@ -1329,14 +1333,14 @@ add("Toast", "Feedback", 150, [
     ("closable", "boolean", "For a board only: draws the close button without `onClose`."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
     ("long", "boolean", "Stays 30 s (`TOAST_LONG_MS`) in place of 6 or 10: the undo of a step of many files, such as a bulk answer in Duplicates or Review, so it can be reached (board 172)."),
-], """col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
+], """col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo',keys:['Ctrl','Z'],title:'Undo (Ctrl Z)'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
     ["`accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.",
-     "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",
+     "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does, and Undo says so: its `keys` (`Ctrl`, `Z`) follow the label as two key faces, a 1px inset outline in the button's own colour (`accent`, never `on-accent`), mono 11px, hidden from screen readers; its `title`, `Undo (Ctrl Z)`, is its tooltip (board 184).",
      "It leaves by itself after 6 seconds, or 10 with an action, or 30 with `long` (the undo of a step of many files, board 172); the pointer over it holds it, and so does the focus in it (an action reached by Tab stays until the focus leaves), with no change to the look. The close button takes it away at once.",
      "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
      "Round A: one host for every toast (the app had two, Notice and the export's toast).",
-     "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
+     "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?, keys?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
 
 add("ToastHost", "Feedback", 200, [
     ("children", "ReactNode", "The Toasts, oldest first; the last three are shown."),
@@ -1420,7 +1424,7 @@ add("JobCard", "Feedback", 420, [
     ("value", "number", "How far, from 0 to max; the bar is drawn while it has both and is not idle or failed."),
     ("max", "number", ""),
     ("now", "string", "What the work is doing now, in `mute`: the folder, the batch."),
-    ("actions", "UiAction[]", "Its own buttons at the right of the name, small: the pause toggle (`Pause` or `Resume`), `Run now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as Toast's); `variant`, `pressed` and `title` as Button, default `quiet`."),
+    ("actions", "UiAction[]", "Its own buttons at the right of the name, small: the pause toggle (`Pause` or `Resume`), `Run now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (UiAction, as Toast's); `variant`, `pressed` and `title` as Button, default `quiet`."),
     ("children", "ReactNode", "A line under it: what failed, what happens next; on a failed card in `danger`."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Run now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume',icon:'play',pressed:true,title:'Lets this kind of work start again'}]}),h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'idle',status:'Up to date',count:'Last finished 09:20',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
     "One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.",
@@ -1858,10 +1862,10 @@ add("Strip", "Content", 150, [
 
 add("TitleBar", "Navigation", 260, [
     ("name", "string", "The product's name beside the mark; default `smidja explorer`, as Wordmark."),
-    ("brand", "'name' | 'mark' | 'none'", "`name` (default): the mark and the name, a Wordmark `xs`. `mark`: the mark alone, the name its tooltip, where the window is too narrow for both. `none`: neither, the strip as built before board 180."),
+    ("brand", "'name' | 'mark' | 'none'", "`mark`: the mark alone, the name its tooltip and accessible name; the window's use, with `tabs`. `name` (default): the mark and the name, a Wordmark `xs`, for the bar of its own. `none`: neither."),
     ("ground", "'light' | 'dark'", "As Wordmark: `dark` only on a known dark ground (Graphite)."),
-    ("tabs", "ReactNode", "The tabs (a Tabs with `fit` shrink) on the bar's own line, after the name: one row. Leave out for a bar of its own, with the tabs on the row under it."),
-    ("children", "ReactNode", "The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line."),
+    ("tabs", "ReactNode", "The tabs (a Tabs with `fit` shrink, and +) on the bar's own line after the mark: the window's one row. They shrink to `tab-min`, then scroll, before the empty part after them falls under `caption-drag`. Leave out only for a bar of its own (board 180's option A, dropped)."),
+    ("children", "ReactNode", "The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line, at the right end of an area at least `caption-end` wide when the tabs share the line."),
     ("minimiseLabel", "string", "Names the minimise button. Default `Minimise`."),
     ("maximiseLabel", "string", "Names the maximise button. Default `Maximise`."),
     ("maximised", "boolean", "The window is maximised: the middle button is Restore, its face the `restore` icon (two boxes), named by `restoreLabel`. The screen passes the window's state and changes it on every maximise and restore, by the button, a double click on the caption or Windows' snap."),
@@ -1872,14 +1876,14 @@ add("TitleBar", "Navigation", 260, [
     ("onClose", "() => void", ""),
     ("hovered", "'minimise' | 'maximise' | 'close'", "Draws a button under the pointer, for a still board: close turns `danger`."),
     ("aria-label", "string", "What the bar is: `Window`."),
-], """col(h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window'},h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{brand:'mark',hovered:'close',maximised:true,'aria-label':'Window'},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window',tabs:h(A.Tabs,{fit:'shrink',items:['Pictures','Refs','Queue'],value:'Refs'})},h(A.Button,{size:'sm',variant:'plain'},'Tools'))))""",
-    "The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part that drags the window, the window's own items, and minimise, maximise and close.",
-    ["`caption-h` (36px) tall on `bg`, with no line under it: the tabs' row or the tab shown carries the edge. The mark and the name are a Wordmark `xs` (16px, `body` type, 600) at `space-3` from the left edge.",
-     "The empty part between the name and the items, and the name itself, are the window's caption: a drag moves the window, a double click maximises or restores it, a right click opens the system's menu. They carry `--wails-non-client-region: caption`; the three buttons carry `minimize`, `maximize` and `close`, so Windows treats them as its own and shows the snap layouts on maximise. Nothing else in the bar is marked, so its items keep their clicks.",
+], """col(h('div',{style:{width:760}},h(A.TitleBar,{'aria-label':'Window'},h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:760}},h(A.TitleBar,{brand:'mark',hovered:'close',maximised:true,'aria-label':'Window'},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))),h('div',{style:{width:1000}},h(A.TitleBar,{brand:'mark','aria-label':'Window',tabs:h(A.Tabs,{fit:'shrink',items:['Pictures','Refs','Queue'],value:'Refs'})},h(A.Status,{shape:'pill',tone:'ok'},'Thumbnails 1,240 of 3,900'),h(A.Button,{size:'sm',variant:'plain'},'Tools'))))""",
+    "The window's top, drawn in place of the system's title bar (ADR 0022, board 180): in the window one row, the mark, the tabs, the empty part that drags the window, the window's own items, and minimise, maximise and close.",
+    ["The window uses it as one row (board 180, decided 2026-12-08): `tabs` given and `brand` `mark`. The 16px mark (a Wordmark `xs`'s, 1x of its grid) at `space-3` from the left edge, no name beside it: its tooltip and accessible name are the product's name. Then the tabs and +, bottom-aligned on a `space-2` top margin, the empty part, the window's items, and the buttons risen into that margin: 42px of chrome on `bg`, with no line under it; the tab shown carries the edge.",
+     "Two things hold with the tabs on the line. The empty part after + keeps at least `caption-drag` (120px): the tabs shrink to `tab-min`, then scroll, before they eat it. The window's items sit at the right end of an area at least `caption-end` (360px) wide, so a pill that comes or goes changes no tab's width; only items wider than the area widen it.",
+     "The empty part after +, the empty part of the items' area and, with `brand` `name`, the name are the window's caption: a drag moves the window, a double click maximises or restores it, a right click opens the system's menu. They carry `--wails-non-client-region: caption`; the three buttons carry `minimize`, `maximize` and `close`, so Windows treats them as its own and shows the snap layouts on maximise. The mark alone is not marked, so the pointer reaches it and its tooltip shows. The mark is inherited, so it never goes on a box that holds something to click: the items' area has an empty part of its own (`ap-titlebar__fill`) that carries it.",
      "The buttons are `caption-w` by `caption-h` (46 by 36), flush top right, `text` on nothing; under the pointer `raised`, close `danger` with `on-accent`. Their names are the screen's words (Minimise, Maximise, Close; in Czech Minimalizovat, Maximalizovat, Zavřít). Maximised, the middle one is Restore (Obnovit), its face the `restore` icon, as Windows draws it.",
      "`children` are the window's, not a tab's: the pills of the work going on (Status `pill`) and the Tools MenuButton, `space-1` apart, before the buttons. What belongs to one tab (the toolbar, Settings, Help, the search) stays in the tab.",
-     "With `tabs` the bar is one line: the tabs follow the name, bottom-aligned on a `space-2` top margin, and the buttons rise into that margin, as the strip was before board 180. Without, the tabs have a row of their own under the bar.",
-     "`brand` `mark` drops the name where the window is too narrow for it (below 1,000 px when the tabs share the line); the name is the mark's tooltip. In full screen the screen hides the bar with the rest of the chrome (ADR 0042).",
+     "Without `tabs` it is a bar of its own, `caption-h` (36px) tall, the mark and the name a Wordmark `xs`, the tabs on a row under it: board 180's option A, built and dropped on 2026-12-08 for the 28px of height it took. It stays for the boards that show it. In full screen the screen hides the top with the rest of the chrome (ADR 0042).",
      "One pattern, one component: the window's top is this, and a board draws the window's buttons through it, never by hand."])
 
 # Toggle is replaced by Switch and Checkbox
@@ -1915,7 +1919,7 @@ dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactN
        "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", "",
        "/** The one shape of an action handed to a component (Toast, JobCard). */",
        "export interface UiAction {", "  label: string;", "  onClick: () => void;",
-       "  /** As Button. Default quiet. */", "  variant?: 'primary' | 'quiet' | 'plain' | 'danger';", "  icon?: IconName;", "  /** As Button: makes it a toggle, with aria-pressed. */", "  pressed?: boolean;", "  /** Tooltip. */", "  title?: string;", "}", ""]
+       "  /** As Button. Default quiet. */", "  variant?: 'primary' | 'quiet' | 'plain' | 'danger';", "  icon?: IconName;", "  /** As Button: makes it a toggle, with aria-pressed. */", "  pressed?: boolean;", "  /** Tooltip; with keys, the label and the keys, as \"Undo (Ctrl Z)\". */", "  title?: string;", "  /** The key that does the same, one text per key (['Ctrl', 'Z']): a Toast draws them after the label as key faces (board 184). */", "  keys?: readonly string[];", "}", ""]
 for name, c in P.items():
     d = os.path.join(comp, name)
     os.makedirs(d, exist_ok=True)
@@ -1971,7 +1975,7 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - Motion is a token, and rare: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves on its own; with reduced motion it is 0. An animated file plays on its tile only while the owner points at it or the cursor is on it, one tile at a time (GridTile `animation`, `playing`), and never with reduced motion: the screen leaves `animation` out. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
-- An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
+- An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
 - One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 

@@ -958,7 +958,10 @@
     }, [p.onTimeout, lasts, held[0]]);
     return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status', onMouseEnter: function () { held[1](true); }, onMouseLeave: function () { held[1](false); } },
       h('span', { className: 'ap-toast__text' }, p.children),
-      actions.map(function (a, i) { return h('button', { key: i, type: 'button', className: 'ap-toast__action', onClick: a.onClick }, a.label); }),
+      actions.map(function (a, i) {
+        return h('button', { key: i, type: 'button', className: 'ap-toast__action', title: a.title, onClick: a.onClick }, a.label,
+          (Array.isArray(a.keys) ? a.keys : []).map(function (k) { return h('span', { key: k, className: 'ap-toast__key', 'aria-hidden': true }, k); }));
+      }),
       p.onClose || p.closable ? h('button', { type: 'button', className: 'ap-toast__close', 'aria-label': p.closeLabel || 'Close', onClick: p.onClose }, h(Icon, { name: 'close', size: 12 })) : null);
   }
 
@@ -1403,11 +1406,12 @@
       h('span', { className: 'ap-wordmark__name' }, p.name || 'smidja explorer'));
   }
 
-  // The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part
-  // that drags the window, the window's own items, and minimise, maximise and close at the size Windows draws them.
-  // With tabs it is one line, the tabs after the name; without, the tabs run on a row of their own under it. The name
-  // and the empty part carry the caption mark (--wails-non-client-region), the three buttons theirs. Maximised, the
-  // middle button is Restore, its face two boxes.
+  // The window's top, drawn in place of the system's title bar (ADR 0022, board 180): in the window one row, the mark
+  // (brand mark, the name its tooltip), the tabs, the empty part that drags the window (at least caption-drag), the
+  // window's own items at the right end of an area at least caption-end wide, and minimise, maximise and close at the
+  // size Windows draws them. Without tabs, a bar of its own with the tabs under it (option A, dropped). The empty parts
+  // and the name carry the caption mark (--wails-non-client-region), the three buttons theirs; the mark alone does not,
+  // so its tooltip shows. Maximised, the middle button is Restore, its face two boxes.
   var TITLE_BUTTONS = [['minimise', 'ap-titlebar__btn--min', 16], ['maximise', 'ap-titlebar__btn--max', 16], ['close', 'ap-titlebar__btn--close', 12]];
   function TitleBar(p) {
     var brand = p.brand === 'mark' || p.brand === 'none' ? p.brand : 'name';
@@ -1418,10 +1422,10 @@
       ? h('span', { className: 'ap-wordmark ap-wordmark--xs', title: name }, h('span', { className: 'ap-wordmark__mark', role: 'img', 'aria-label': name }, h(AppMark, { ground: p.ground })))
       : h(Wordmark, { size: 'xs', name: name, ground: p.ground });
     return h('header', { className: cx('ap-titlebar', p.tabs != null && 'ap-titlebar--tabs', p.className), 'aria-label': p['aria-label'] },
-      brand === 'none' ? null : h('span', { className: 'ap-titlebar__brand' }, mark),
+      brand === 'none' ? null : h('span', { className: cx('ap-titlebar__brand', 'ap-titlebar__brand--' + brand) }, mark),
       p.tabs != null ? h('span', { className: 'ap-titlebar__tabs' }, p.tabs) : null,
       h('span', { className: 'ap-titlebar__drag' }),
-      p.children != null ? h('span', { className: 'ap-titlebar__end' }, p.children) : null,
+      p.children != null ? h('span', { className: 'ap-titlebar__end' }, h('span', { className: 'ap-titlebar__fill' }), p.children) : null,
       h('span', { className: 'ap-titlebar__buttons' }, TITLE_BUTTONS.map(function (b) {
         return h('button', { key: b[0], type: 'button', className: cx('ap-titlebar__btn', b[1], p.hovered === b[0] && 'is-hover'), 'aria-label': labels[b[0]], onClick: calls[b[0]] },
           h(Icon, { name: b[0] === 'maximise' && p.maximised ? 'restore' : b[0], size: b[2] }));
