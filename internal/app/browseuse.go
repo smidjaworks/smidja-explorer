@@ -204,6 +204,8 @@ func (s *SettingsService) ExcludeDir(path string) error {
 	if err := s.core.InLibrary(ctx, path); err != nil {
 		return err
 	}
+	s.core.edits.Lock()
+	defer s.core.edits.Unlock()
 	r, err := s.core.Rules(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())
@@ -219,6 +221,8 @@ func (s *SettingsService) ExcludeDir(path string) error {
 // file stays excluded until the file goes.
 func (s *SettingsService) IncludeDir(path string) error {
 	ctx := context.Background()
+	s.core.edits.Lock()
+	defer s.core.edits.Unlock()
 	r, err := s.core.Rules(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())
