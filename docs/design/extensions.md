@@ -1,13 +1,13 @@
 # Extensions, protocol version 1
 
-The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Proposed): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). In order of authority: the ADR (the decision), this document (the meaning and the rules), [schema.json](extensions/schema.json) (the exact shape of every message) and the [examples](extensions/examples), which become golden files when built. Nothing here is built yet.
+The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Proposed): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). In order of authority: the ADR (the decision), this document (the meaning and the rules), [schema.json](extensions/schema.json) (the exact shape of every message) and the [examples](extensions/examples), which become golden files when built. Nothing here is built yet. A [sample extension](extensions/sample/source-lookup/README.md) shows every part, and its replies are checked against the schema. The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
 
 **Contents**
 
 1. [Purpose and scope](#1-purpose-and-scope)
 2. [Overview](#2-overview)
 3. [Terms](#3-terms)
-4. [Life cycle](#4-life-cycle)
+4. [Life cycle](#4-life-cycle), with [the manifest file](#41-the-manifest-file-and-its-three-forms), [permissions](#42-permissions) and [starting a tool](#43-starting-a-tool)
 5. [Wire protocol](#5-wire-protocol)
 6. [Hook points](#6-hook-points)
 7. [Places](#7-places)
@@ -73,23 +73,95 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
 | **Block** | One element of a view, drawn by the app from a design-system component |
 | **Action** | The owner's use of a button, form, list row or hotspot, sent back to the tool ([§9](#9-actions)) |
 | **Result** | An answer the app keeps: a source claim in `extension_results` ([§11](#11-results-and-the-pipeline)) |
-| **Wants** | What a tool asks to be sent beyond the defaults (the thumbnail, the full path, …), given only when the owner ticks it ([§12](#12-privacy-and-trust)) |
+| **Permission** | One thing the app may give the tool or take from it (`file.thumbnail`, `tags.add`, `ui.viewer`, …); asked by the manifest, granted by the owner ([§4.2](#42-permissions)) |
+| **Component** | A canvas of the extension's own: an HTML entry and its files, declared in the manifest, drawn in a sandboxed frame ([§10.3](#103-canvas)) |
+| **Bridge** | The messages between a component and the app ([§10.3](#103-canvas)) |
 
 ## 4. Life cycle
 
 | Step | What happens | The owner sees |
 |---|---|---|
-| **Register** | Settings › Extensions › Add: the owner types an address (`http://127.0.0.1:7811`). The app checks loopback, reads the manifest, checks the protocol version | The manifest's name, about, hook points, commands, places, wants; Add or Cancel |
-| **Allow** | The owner ticks which wants to give (thumbnail, full path, sidecars, description); none ticked by default | The list of wants, each with a line saying what it sends |
+| **Add** | Settings › Extensions › Add: from a folder, from an archive, or by an address ([§4.1](#41-the-manifest-file-and-its-three-forms)). The app reads `extension.json` (or, for an address, `GET /extension`), checks it and the protocol version; nothing runs yet | The name, about, icon, the hosts it says it contacts, the hook points, commands, places, components, and the command it would start |
+| **Grant** | The owner grants the permissions asked, all, some or none, and its scope ([§4.2](#42-permissions)) | The permission list, each with a line saying what it gives or allows; the folders |
 | **On** | Switched on: its commands join Extensions ›, its places appear, its Queue line shows, its events start | The extension in the list as On |
-| **Start of the app** | The manifest is read again; an unreachable tool stays on but marked Not reachable; a new version marks results of the older one as older ([§11](#11-results-and-the-pipeline)) | Not reachable, with Try again |
+| **Start** | A tool with `run` is started when first needed ([§4.3](#43-starting-a-tool)); one with an address is checked. The served manifest must match the file; a new version marks results of the older one as older ([§11](#11-results-and-the-pipeline)) | Not reachable, with Try again |
 | **Calls** | Each hook point as in [§6](#6-hook-points); every call logged | The Queue line, the places, toasts |
 | **Health** | A call that fails counts; three within a minute switch the extension off ([§13](#13-failures)) | A notice: "<name> was switched off after failing three times", Switch on again, Open log |
-| **Changed manifest** | A new hook point, place or want takes effect only once the owner agrees; a want added is unticked | A line on the extension: "Asks for more", Review |
+| **Changed on disk** | A manifest or program whose SHA-256 changed turns the extension off; a new permission is not granted until the owner agrees | A line on the extension: "Changed" or "Asks for more", Review |
 | **Off** | Nothing is called; its commands and places go; its results stay and still count | Off |
 | **Remove** | The registration goes; Keep what it found (default) or Remove what it found (its `extension_results`, then the sources read again) | A dialog with that choice |
 
-The app never starts the tool in protocol version 1 ([§21](#21-decisions-left-to-the-owner)).
+### 4.1 The manifest file and its three forms
+
+An extension is defined by **`extension.json`**, the schema's `manifest`. The same document is served at `GET /extension`, without `run`. The sample's ([sample/source-lookup/extension.json](extensions/sample/source-lookup/extension.json)):
+
+```json
+{
+  "protocol": [1],
+  "id": "source-lookup",
+  "version": "0.1.0",
+  "name": { "en": "Source lookup", "cs": "Hledání zdroje" },
+  "about": { "en": "Looks pictures up on SauceNAO …", "cs": "Vyhledá obrázky na SauceNAO …" },
+  "icon": "search",
+  "permissions": ["file.facts", "file.md5", "file.sources", "file.thumbnail", "sources.claim", "ui.viewer", "ui.command"],
+  "declaresHosts": ["saucenao.com"],
+  "hooks": ["source.find", "view", "action", "canvas.call"],
+  "commands": [{ "id": "find-source", "scope": "files", "label": { "en": "Find source online", "cs": "Najít zdroj online" }, "max": 50, "hook": "source.find" }],
+  "places": [{ "id": "source", "in": "viewer", "title": { "en": "Source lookup", "cs": "Hledání zdroje" }, "kinds": ["image"] }],
+  "components": [{ "id": "compare", "entry": "ui/compare/index.html", "height": 420 }],
+  "run": { "command": "node", "args": ["server.mjs"], "idleAfterMinutes": 10 }
+}
+```
+
+| Form | Added by | Where it lives | For |
+|---|---|---|---|
+| **Folder** | Add from folder | Left where it is; the app watches `extension.json` and offers to reload | Developing one |
+| **Archive** `.smidja-extension` (a zip of the folder) | Add from file, or dropped on the window | Unpacked into `<data>\extensions\<id>\`; its SHA-256 kept | Sharing |
+| **Address** | Add by address | Nothing on disk; the manifest from `GET /extension` | A tool the owner runs elsewhere (WSL, Docker, a service) |
+
+A folder or archive holds `extension.json`, an optional `README.md` (shown on the extension's page), the tool (a single `.exe` is recommended for sharing; `server.mjs`, `server.py` or any program the owner can run) and the components' files. The tool's language is free: the protocol is HTTP and JSON. Optional kits give types made from the schema, a small server and builders of blocks: TypeScript first (`@smidja/extension`, and `@smidja/canvas` for components), Python and Go after.
+
+### 4.2 Permissions
+
+The manifest asks; the owner grants all, some or none; Go checks the grant at every call, so taking one back takes effect at once. A permission not granted leaves its part out of the request, or refuses the write with `denied`; a served manifest asking for more than the file is refused.
+
+| Permission | Gives or allows | Default when asked |
+|---|---|---|
+| `file.facts` | The public file shape: path relative to its library folder, name, kind, size, dates, width, height, tags | Always given |
+| `file.md5` | The MD5 | Ticked |
+| `file.sources` | The recorded origin, the settled sources, the sidecars' facts | Ticked |
+| `file.metadata` | EXIF, XMP, IPTC, PNG text, without the place | Ticked |
+| `file.location` | The position and place names (ADR 0067) | Unticked |
+| `file.description`, `file.note` | The local model's description; the owner's note | Ticked |
+| `file.thumbnail` | The stored thumbnail, 512 px | Ticked |
+| `file.preview` | A preview up to 2048 px, made by the worker | Ticked |
+| `file.path` | The full path and a `file:///` address; the tool reads the file itself | Unticked |
+| `file.bytes` | The original's bytes, one file a call, multipart ([§5.5](#55-limits-and-timeouts)) | Unticked, with a warning |
+| `library.read` | Search, tags, similar, a file's detail: for a canvas through the bridge | Ticked |
+| `sources.claim` | Source claims kept as results | Ticked |
+| `tags.add`, `tags.remove` | Tags the library has; one step of undo | Ticked |
+| `tags.suggest` (later) | Raw tags as evidence for the merge | Ticked |
+| `files.create` (later) | A new file beside the original through `Files.CreateNew` and the file log, never over one | Unticked |
+| `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings` | The places and commands | Ticked |
+| `events.files`, `events.tags` | The events | Ticked |
+
+**Scope**: every library folder, or those the owner picks; a file outside is never sent or named. The never-send rules of Settings › Privacy apply unless the owner turns them off for that extension.
+
+**Hosts**: `declaresHosts` lists the services the tool says it contacts, shown when it is added and on its page, marked "as the extension says": the app cannot see what a tool does.
+
+**What permissions are**: the owner's consent; an exact record of what the app gave (Privacy › Sent names the permission); a limit on a tool's mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl`; that would need the sandboxed runtime of [§22](#22-alternatives-considered-and-prior-art).
+
+### 4.3 Starting a tool
+
+When the manifest has `run`, the app starts the tool the first time it is needed:
+
+- through `worker.StartProcess` (no window; output to `logs\extensions\<id>.log`), its life bound to the app's (`BindLifetime`), in the extension's folder;
+- with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
+- ready when `GET /extension` answers, within 15 seconds;
+- stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
+- three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
+
+The command and its arguments are shown when the extension is added, and nothing starts before the owner agrees. Without `run`, the manifest's `address` (or the one typed) is used, and the owner runs the tool.
 
 ## 5. Wire protocol
 
@@ -135,6 +207,8 @@ Error codes:
 
 `message` is the tool's text, in the request's language, shown as it is (at most 500 characters).
 
+The app's own refusals, of a write in a reply or of a component's bridge call, carry the code `denied` and name the permission missing (`{"code": "denied", "permission": "tags.add"}`): in the call log, in a toast for a reply's write, in the `reply` to the component.
+
 ### 5.3 The handshake
 
 `GET {base}/extension` returns the manifest (the schema's `manifest`):
@@ -148,10 +222,15 @@ Error codes:
 | `homepage` | Optional, `https://` |
 | `hooks` | The hook points served |
 | `events` | The events it wants (a subset of `files.added`, `files.changed`, `tags.changed`) |
-| `commands` | `[{"id", "scope": "files" \| "folder" \| "app", "label": {en, cs}, "max"?}]`: `max` is the most files a call takes (at most 500) |
+| `commands` | `[{"id", "scope": "files" \| "folder" \| "app", "label": {en, cs}, "max"?, "hook"?}]`: `max` is the most files a call takes (at most 500); `hook` names a hook point the app runs on the picked files instead of `files.command` (`source.find`) |
 | `places` | `[{"id", "in": "viewer" \| "tab" \| "settings", "title": {en, cs}, "kinds"?}]`: `kinds` limits a viewer part to file kinds (`image`, …) |
 | `sourceFind` | `{"onDemand": true, "background": bool, "perMinute": n}`, when `source.find` is served |
-| `wants` | What it asks for beyond the defaults: `thumbnail`, `fullPath`, `sidecars`, `metadata`, `description` |
+| `icon` | An icon of the design system, by name |
+| `permissions` | What it asks for ([§4.2](#42-permissions)) |
+| `declaresHosts` | The services it says it contacts; shown, not enforced |
+| `components` | `[{"id", "entry", "height"?}]`: its canvas components ([§10.3](#103-canvas)) |
+| `run` | `{"command", "args"?, "idleAfterMinutes"?}`: how the app starts it ([§4.3](#43-starting-a-tool)); never served |
+| `address` | Where it listens, when the app does not start it |
 | `concurrency` | Calls at once, 1 to 4; default 1 |
 
 ### 5.4 The caller's key
@@ -162,7 +241,7 @@ When an extension is registered, the app makes a random key and shows it on the 
 
 | | Limit |
 |---|---|
-| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64) |
+| Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)) |
 | Reply body | 256 KiB; 8 MiB when it carries an `image` block or a canvas |
 | A view | 200 blocks, nesting none (blocks are flat; a form holds its fields) |
 | Text | 500 characters a label or message, 20,000 a `text` block |
@@ -187,19 +266,21 @@ Each hook point: when, the request's `data`, the reply's `ok`, what the app writ
 
 ### 6.1 `source.find`
 
-**When**: Find source online… on picked files (Extensions › *name* › Find source, also in the viewer's Sources part); and, when the manifest says `background` and the owner switches it on, a background line over files with no settled site, newest first, at most `perMinute`. Never in the sources pass itself: the pass reads what was found ([§11](#11-results-and-the-pipeline)).
+**When**: a command whose manifest names `"hook": "source.find"` on picked files (Find source online), an action's `run` reply ([§9](#9-actions)), the viewer's Sources part; and, when the manifest says `background` and the owner switches it on, a background line over files with no settled site, newest first, at most `perMinute`. Never in the sources pass itself: the pass reads what was found ([§11](#11-results-and-the-pipeline)).
 
 **Request `data`**:
 
-| Field | Always | Meaning |
+| Field | Permission | Meaning |
 |---|---|---|
-| `file` | yes | The public `File` (relative path, name, kind, size, dates, width, height, tags) |
-| `md5` | yes | Lower-case hex, when read |
-| `origin` | yes | `{"host", "referrer"}` as Windows recorded them at download; empty when none |
-| `sources` | yes | The public `Sources` as the app has settled them |
-| `fullPath` | want | The full path |
-| `thumbnail` | want | `{"mime", "width", "height", "data"}`, at most 512 px, never the original |
-| `sidecars` | want | The sidecar files' parsed facts |
+| `file` | `file.facts` (always) | The public `File` (relative path, name, kind, size, dates, width, height, tags) |
+| `md5` | `file.md5` | Lower-case hex, when read |
+| `origin` | `file.sources` | `{"host", "referrer"}` as Windows recorded them at download; empty when none |
+| `sources` | `file.sources` | The public `Sources` as the app has settled them |
+| `fullPath`, `fileURL` | `file.path` | The full path and its `file:///` address |
+| `thumbnail` | `file.thumbnail` | `{"mime", "width", "height", "data"}`, at most 512 px |
+| `preview` | `file.preview` | The same, at most 2048 px |
+| `sidecars` | `file.sources` | The sidecar files' parsed facts |
+| `metadata`, `location` | `file.metadata`, `file.location` | The viewer's metadata parts; the place |
 
 **Reply `ok`**: `{"claims": [Claim], "note"?}`, where a claim is:
 
@@ -220,7 +301,7 @@ No claims is an answer too (`"claims": []`): the app keeps it, so the file is no
 
 **When**: the owner picks Extensions › *name* › *command* from the context menu of a selection (`scope: files`), a folder (`folder`), or the command palette (`app`). The menu entry is disabled past `max` files, with its reason.
 
-**Request `data`**: `{"command": "<id>", "scope", "files": [File], "folder"?: Folder, "search"?: "<the view's search line>"}` and the wants ticked.
+**Request `data`**: `{"command": "<id>", "scope", "files": [File], "folder"?: Folder, "search"?: "<the view's search line>"}`, each file with what the permissions give.
 
 **Reply `ok`**: any of `toast` (`{"text"}`), `tags` (`{"add": [{"refs", "names"}], "remove": [{"refs", "names"}]}`), `open` (`{"search"}` or `{"file": ref}`), `view` (shown in a dialog, [§7](#7-places)).
 
@@ -244,11 +325,19 @@ No claims is an answer too (`"claims": []`): the app keeps it, so the file is no
 
 **`view` reply `ok`**: a View ([§8](#8-views-and-blocks)).
 
-### 6.5 Later hook points
+### 6.5 `canvas.call`
+
+**When**: a canvas component calls `smidja.tool(name, payload)` ([§10.3](#103-canvas)).
+
+**Request `data`**: `{"component", "name", "payload", "files"}`: the component, the name the tool gives its call, the component's payload as it is, and the place's files (with what the permissions give, recorded in Sent).
+
+**Reply `ok`**: any JSON, handed to the component as the call's value. 60 seconds; at most 8 calls of one component at once.
+
+### 6.6 Later hook points
 
 | Hook point | Request | Reply | Into |
 |---|---|---|---|
-| `tags.suggest` | A file, thumbnail if wanted | Raw tags with confidence and kind if known | Evidence `raw_tags`, producer `extension`, merged by trust the owner sets per extension |
+| `tags.suggest` | A file, with what the permissions give | Raw tags with confidence and kind if known | Evidence `raw_tags`, producer `extension`, merged by trust the owner sets per extension |
 | `file.preview` | A file of an extension the manifest names, its full path | An image (PNG or JPEG) | A stand-in ([0056](../adr/0056-stand-in-images-for-more-formats.md)); its version is the extension's |
 | `tag.view`, `faces.view` | A tag; a face group | A View | A tag's panel; the Faces view's group panel |
 
@@ -259,7 +348,7 @@ No claims is an answer too (`"claims": []`): the app keeps it, so the file is no
 | `viewer` | A part of the viewer's info panel, titled with the place's title and the extension's name; collapsed until opened, as the other parts | The file shown | When the file changes and the part is open; by `refresh` |
 | `tab` | A tool tab, opened from Extensions › *name* › *place* or Tools | The tab's `aim` (kept with the tab) | When shown; by `refresh` |
 | `dialog` | A dialog, opened by a command's reply `view` | The picked files | Only by actions |
-| `settings` | The extension's page in Settings › Extensions, below the app's own rows (address, key, wants, log) | — | When opened |
+| `settings` | The extension's page in Settings › Extensions, below the app's own rows (address or command, permissions, scope, log) | — | When opened |
 
 A place shows the design system's loading state from 300 ms, `LoadFailed` with Try again on a failed call, and Not reachable when the extension is.
 
@@ -302,7 +391,7 @@ An action is sent as `POST /hooks/action` with `data`:
 |---|---|
 | `place`, `view` | Where it was used |
 | `action` | The button's, row action's, hotspot's or form's `id` |
-| `values` | A form's values by field name; a chip's name; a list row's `id` |
+| `values` | A form's values by field name; `{"tag": name}` for a chip; `{"item": id}` for a list row's action |
 | `files` | The place's files (the viewer's file, a dialog's picked files) |
 | `point` | `{x, y}` in image pixels, for a click on a clickable image outside its hotspots |
 | `state` | The view's `state` |
@@ -319,6 +408,7 @@ The reply `ok` holds one or more of these; `view`, `patch` and `close` exclude o
 | `claims` | `{"ref", "claims": [Claim]}`: as `source.find`'s, saved for that file (Use this source) |
 | `open` | `{"search"}` or `{"file"}` |
 | `data` | Handed to the place's canvas ([§10.3](#103-canvas)) |
+| `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again |
 
 While an action waits, its control shows the system's busy state; the rest of the view stays usable.
 
@@ -351,29 +441,37 @@ Drawn by the system's chart component (not yet in the design system, [§16](#16-
 
 ### 10.3 `canvas`
 
-The escape hatch for interactive visuals (a timer, drawing, live zoom).
+The escape hatch for interactive visuals (a timer, drawing, a comparison, live zoom): a **component** of the extension's own.
 
 | Field | Meaning |
 |---|---|
-| `html` | One document with its scripts and styles inline, at most 1 MiB |
+| `component` | The ID of one of the manifest's `components`: an HTML entry and its files in the extension's folder |
+| `html` | Or one document with its scripts and styles inline, at most 1 MiB, for an extension added by address |
 | `height` | Starting height in CSS pixels, at most 2,000 |
-| `data` | Any JSON, handed to the canvas when it loads |
+| `data` | Any JSON, handed to the component when it loads |
 
-- Served from `/ext/<id>/canvas/<token>/` into `<iframe sandbox="allow-scripts">` (no `allow-same-origin`: its origin is opaque, it cannot reach the app's page, storage or bindings).
-- Headers: `Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:` (no network of any kind).
-- The app adds the design system's token stylesheet (colours, type, spacing as CSS variables) before the tool's styles, so a canvas can look like the app.
-- **The bridge**, by `postMessage`, the app checking `event.source` is the frame:
+- A component is served from `/ext/<id>/component/<component>/` (an inline one from `/ext/<id>/canvas/<token>/`) into `<iframe sandbox="allow-scripts">` (no `allow-same-origin`: its origin is opaque, it cannot reach the app's page, storage or bindings).
+- Headers: `Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'`, `'self'` meaning that component's folder only. No network of any kind.
+- The app adds the design system's token stylesheet (colours, type, spacing as CSS variables) before the component's styles, so it can look like the app.
+- **The bridge**, by `postMessage`, the app checking `event.source` is the frame. Each `call` is checked against the extension's permissions and logged, as a hook call is; at most 8 in flight and about 20 a second. The kit `@smidja/canvas` wraps it as `smidja.call`, `smidja.tool`, `smidja.action`, `smidja.open`, `smidja.resize`, `smidja.toast`, `smidja.on`; the sample's component writes the same in 30 lines.
 
-| From the canvas | Effect |
+| From the component | Effect | Permission |
+|---|---|---|
+| `{"type": "call", "id", "op", "args"}` | The app's API: `file.thumbnail` and `file.preview` (a Blob), `file.detail`, `search`, `similar`, `tags.list`, `tags.add`, `tags.remove`, `sources.claim`; the operations of `internal/capabilities` under a new surface `extension` | The operation's |
+| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([§6.5](#65-canvascall)); the reply comes back | — |
+| `{"type": "action", "id", "values"?}` | Sent as an action of the place; its reply applies, and its `data` comes back | — |
+| `{"type": "open", "file": ref}` | Opens the viewer on a library file | — |
+| `{"type": "resize", "height"}` | Within the place's limit | — |
+| `{"type": "toast", "text"}` | A toast, the extension named | — |
+
+| To the component | When |
 |---|---|
-| `{"type": "action", "id", "values"?}` | Sent as an action; its reply's `data` comes back |
-| `{"type": "open", "file": ref}` | Opens the viewer on a library file |
-| `{"type": "resize", "height"}` | Within the place's limit |
-
-| To the canvas | When |
-|---|---|
+| `{"type": "reply", "id", "value"? , "error"?}` | The answer to a `call`, `tool` or `action` |
 | `{"type": "data", "data"}` | On load, and on an action's `data` reply |
 | `{"type": "theme", "mode": "light" \| "dark"}` | On load and when it changes |
+| `{"type": "selection" \| "file.changed", "data"}` | The picked files changed; the place's file changed |
+
+A component never calls the internet itself: its requests would leave no record, and most services refuse an opaque origin anyway. It asks its tool (`tool`), which may call any service.
 
 ## 11. Results and the pipeline
 
@@ -387,10 +485,10 @@ The escape hatch for interactive visuals (a timer, drawing, live zoom).
 ## 12. Privacy and trust
 
 - **Nothing leaves the machine through the app**: loopback only, checked when registered and on every call (the name is resolved again).
-- **What a call sends** is listed per hook point ([§6](#6-hook-points)); the defaults hold no full path and no picture. `thumbnail`, `fullPath`, `sidecars`, `metadata` and `description` are sent only when the owner ticks them for that extension.
-- **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>". Events (refs only) are recorded as `refs`.
-- **Scope**: an extension sees what the owner sees, as `rl` does: library folders only, hidden files as the browser shows them. Whether the never-send rules of Settings › Privacy also apply is open ([§21](#21-decisions-left-to-the-owner)); recommended: yes, since a tool may send on what it gets.
-- **What is never offered**: moving, renaming, copying, writing, trashing a file; new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `rl` offers through `rl`.
+- **What a call sends** is listed per hook point ([§6](#6-hook-points)) and governed by the permissions granted ([§4.2](#42-permissions)); a canvas's calls through the bridge are checked against the same grant.
+- **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the permission used. Events (refs only) are recorded as `refs`.
+- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; the never-send rules of Settings › Privacy apply unless the owner turns them off for that extension.
+- **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `rl` offers through `rl`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
 ## 13. Failures
@@ -411,7 +509,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 | Table | Columns | Notes |
 |---|---|---|
-| `extensions` | `id` PK, `name`, `address`, `enabled`, `key`, `manifest` JSON, `version`, `wants` JSON, `cap` REAL, `background` BOOL, `added_at`, `seen_at` | One row per registered extension |
+| `extensions` | `id` PK, `name`, `address`, `enabled`, `key`, `manifest` JSON, `version`, `granted` JSON, `scope` JSON, `form` (`folder`, `archive`, `address`), `path`, `sha256`, `cap` REAL, `background` BOOL, `added_at`, `seen_at` | One row per registered extension |
 | `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row; area `sites` marked on a write |
 
 `sent_log`: no change of schema; producer `extension`.
@@ -422,7 +520,7 @@ The data folder: `logs/extensions.jsonl` and its rotations, named in `internal/d
 
 | Component | Package | Holds | Reuses |
 |---|---|---|---|
-| Types and rules | `internal/extensions` (pure; depguard `pure`) | The manifest (parse, check, fuzzed), the envelope, the claims, the wants, the loopback check (moved from `serve.OwnServer` and shared) | `capabilities.Parse`'s style; `internal/shape` |
+| Types and rules | `internal/extensions` (pure; depguard `pure`) | The manifest (parse, check, fuzzed), the envelope, the claims, the permissions and their checks, the loopback check (moved from `serve.OwnServer` and shared) | `capabilities.Parse`'s style; `internal/shape` |
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard: `net/http` here and in `internal/models/serve`, `internal/models/fetch` only | — |
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`) | A fake extension (`httptest`) scripted per hook point; the conformance checks of [§17](#17-testing) | `workertest`'s scripted fake |
@@ -444,7 +542,7 @@ Frontend:
 | Commands | `commands.ts`, `ContextMenu.tsx`, `keyhelp.ts` | A scope `extension` whose entries are added while running, labelled with the manifest's text |
 | Blocks | `frontend/src/ui/blocks/` | One component per block, each typed exactly, with tests; the form's state; the action round trip |
 | Places | `views/ExtensionPart.tsx`, a tab kind `extension` in `tabs.ts`, `views/ExtensionDialog.tsx`, `views/ExtensionSettings.tsx` | |
-| Settings | `views/Extensions.tsx` | The list, Add, Test, on and off, wants, the key, the log |
+| Settings | `views/Extensions.tsx` | The list, Add (folder, archive, address), Test, on and off, permissions and scope, the command, the log |
 | Canvas host | `frontend/src/ui/blocks/CanvasFrame.tsx` | The iframe, the bridge, the checks |
 | Text | `frontend/src/i18n` | The frame's own words in English and Czech |
 
@@ -465,7 +563,7 @@ The other blocks use components the system has: `Heading`, `Snippet`, `PropertyL
 
 **Boards**
 
-1. Settings › Extensions: the list, Add (address, the manifest shown, wants), an extension's page (key, wants, the background line, the cap, the log)
+1. Settings › Extensions: the list, Add (folder, archive or address; the manifest shown, the command it starts, the permissions to grant), an extension's page (permissions, scope, the background line, the cap, the log)
 2. Extensions › in the context menu and the command palette; the Queue line
 3. The viewer's part: the source lookup (Find source, matches, Use this source), the claim in Sources ("found by …"), Sent
 4. A tool tab with a view (the similarity map) and with a canvas (the gesture timer)
@@ -566,24 +664,28 @@ Each its own branch and merge; sizes are lines with tests.
 | # | Phase | Holds | Size | Done when |
 |---|---|---|---|---|
 | 0 | Design | The boards and the design-system components of [§16](#16-interface-and-design) agreed; ADR 0072 accepted and 0032, 0012, 0016, 0028 edited | — | The owner agrees |
-| 1 | Hooks and the source lookup | `internal/extensions`, `call`, `exttest`, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 2,500 to 3,500 | Find source on generated files against the fake fills Sources and Sent |
+| 1 | Hooks and the source lookup | `internal/extensions` (the manifest, permissions), `call`, `exttest`, the three forms and starting a tool, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 3,500 to 4,500 | Find source on generated files against the fake fills Sources and Sent |
 | 2 | Commands and events | `files.command`, the events, the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 800 to 1,200 | A rule-engine example tags new files |
 | 3 | Blocks and places | `blocks`, the renderer, the viewer part, the tab kind, the dialog, the settings page, actions and patches | 1,800 to 2,500 | The source lookup's viewer part as on board 3 |
 | 4 | Image with hotspots | The block, its route, the sniffing | 300 to 500 | A similarity map opens files |
 | 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
-| 6 | Canvas | The frame, the route and headers, the bridge | 800 to 1,200 | A gesture timer |
+| 6 | Canvas | The frame, components served from the folder, the route and headers, the bridge with its checks, `canvas.call` | 1,200 to 1,800 | The sample's Compare |
+| 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
 
-About 5,500 to 7,000 lines in all, by phase 4 about 5,500.
+About 7,000 to 9,000 lines in all with the kits.
 
 ## 21. Decisions left to the owner
 
 | Question | Recommended | Why |
 |---|---|---|
-| Do the never-send rules of Settings › Privacy apply to extensions? | Yes | A tool may send on what it is given; the rules were made for what may leave |
+| Do the never-send rules of Settings › Privacy apply to extensions? | Yes, with a switch per extension to turn them off | A tool may send on what it is given; the rules were made for what may leave |
+| How large may `file.bytes` send? | 256 MiB, one file a call | Larger originals are video, which `file.path` serves better |
 | Does the app keep an extension's secrets (an API key)? | No: the tool keeps its own | Nothing to protect in the app, no settings schema for secrets |
 | Is the background `source.find` line in phase 1? | No, phase 2 | On demand proves the path; the background line needs rate rules and the pause |
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |
-| May the app start a tool (a command line per extension, through `worker.StartProcess`)? | Later | Starting and stopping, logs, a tool's own crashes; the owner runs it meanwhile |
+| May the app start a tool (`run`, through `worker.StartProcess`)? | Yes, in phase 1, after the owner has seen the command | A folder or archive is useless if the owner has to start it by hand |
+| `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
+| May a canvas reach the network (`canvas.network`)? | Never | Its requests would leave no record; the bridge's `tool` reaches any service through the tool |
 | Does `rl` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
 
 ## 22. Alternatives considered and prior art

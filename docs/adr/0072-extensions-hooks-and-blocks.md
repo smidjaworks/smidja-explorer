@@ -14,8 +14,25 @@ Go cannot load code at run time on Windows (the `plugin` package is not built fo
 
 - **An extension** is a local HTTP service the owner runs, in any language, registered in Settings › Extensions by its address. The app **calls out** to it; the app opens no port and listens on nothing new.
 - **Loopback only**: the address must be `127.0.0.1`, `::1` or `localhost`, checked as the owner's model server's is (`serve.OwnServer`, `ErrRemoteServer`). What the app sends never leaves the machine through the app.
-- **The tool is trusted as `rl` is**: it is the owner's program. No sandbox, no permissions to grant. What it does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `rl --json` for more than a call gives it.
-- **A handshake**: `GET /extension` returns the tool's ID, version, protocol version, the hook points it serves, the places it fills, its commands and their labels in English and Czech. Read when registered and at each start.
+- **The tool is trusted as `rl` is**: it is the owner's program, with no sandbox. The app controls what it gives the tool and what it takes back ([permissions](#permissions-what-the-app-gives-and-what-it-takes-from-the-tool)). What the tool does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `rl --json` for more than a call gives it.
+- **A handshake**: `GET /extension` returns the tool's manifest: its ID, version, protocol version, the hook points it serves, the places it fills, its commands and their labels in English and Czech. Read when registered and at each start.
+
+### An extension is defined by one manifest file
+
+- **`extension.json`**, checked by the [schema](../design/extensions/schema.json): the name and about in English and Czech, an icon of the design system by name, the **permissions** it asks for, the hosts it says it contacts (shown, never enforced), the hook points, commands, places and canvas components, and how to start the tool (`run`) or where it already listens (`address`). The manifest the tool serves must match it: the same ID, no permission the file does not ask for.
+- **Three forms**: a **folder** of the owner's (developing one: left where it is, reloaded when the manifest changes); an **archive** `.smidja-extension`, a zip of such a folder (sharing: unpacked into the data folder's `extensions\<id>\`, its SHA-256 kept); an **address** only (a tool the owner runs elsewhere).
+- **The tool is any program**: a single `.exe` is recommended for sharing; Node, Python or anything else the owner has installed works. Optional kits (TypeScript first, Python and Go after) give types made from the schema, a small server and builders of blocks; none is needed.
+- **Started by the app** when `run` says how: windowless through the worker's way of starting a program, a free port and the caller's key handed in (`{port}`, `SMIDJA_PORT`, `SMIDJA_KEY`), ended with the app and after an idle time, its output in `logs\extensions\<id>.log`. **Nothing starts before the owner has seen the command and agreed**; a changed program or manifest on disk turns the extension off until the owner agrees again.
+
+### Permissions: what the app gives, and what it takes from the tool
+
+The manifest asks, the owner grants all, some or none when adding it, and Go checks the grant at every call, so a permission taken back takes effect at once. A permission not granted leaves its part out of the request, or refuses the write with `denied`.
+
+- **Given**: `file.facts` (always: the public file shape, its path relative to its library folder), `file.md5`, `file.sources`, `file.metadata`, `file.location` (apart, as it is sensitive), `file.description`, `file.note`, `file.thumbnail` (512 px), `file.preview` (2048 px), `file.path` (the full path, the tool reads the file itself), `file.bytes` (the original, in a multipart request, with a warning), `library.read` (search, tags, similar, for a canvas).
+- **Taken**: `sources.claim`, `tags.add` and `tags.remove` (tags the library has, one step of undo), later `tags.suggest` (evidence for the merge) and `files.create` (a new file beside the original through `Files.CreateNew` and the file log, never over one).
+- **Shown and told**: `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings`, `events.files`, `events.tags`.
+- **Scope**: every library folder or those the owner picks; the never-send rules of Settings › Privacy applied unless the owner turns them off for that extension.
+- **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` itself; that would take the sandboxed runtime set aside below.
 
 ### Hook points: the app calls the tool at fixed moments
 
@@ -25,17 +42,19 @@ Go cannot load code at run time on Windows (the `plugin` package is not built fo
 | `files.command` | The owner picks Extensions › *command* on a selection, a folder or the app            | A toast, tags, a search to open, a view | Tags as one step of undo named after the extension                             |
 | `files.added`, `files.changed`, `tags.changed` | After the change, batched, at most every 2 seconds              | Nothing                              | —                                                                               |
 | `view`, `action` | A place of the extension is shown; a button, form or hotspot is used                 | A view, or one of the action's replies | Drawn from the design system ([Blocks](#blocks-the-app-draws-the-tool-gives-data)) |
+| `canvas.call`   | A canvas component asks its tool through the bridge                                   | Any JSON for the component            | Handed to the component                                                         |
 
 Later, by the same pattern: `tags.suggest` (raw tags as evidence for the merge) and `file.preview` (a stand-in image for a format the worker does not read).
 
-The payloads are the public JSON shape ([0062](0062-the-public-json-shape.md)): a file, its tags, its sources, a selection. Paths are relative to the library folder as for MCP; the full path and the thumbnail are sent only when the owner ticks them for that extension.
+The payloads are the public JSON shape ([0062](0062-the-public-json-shape.md)): a file, its tags, its sources, a selection. Paths are relative to the library folder as for MCP; everything more is sent only as the extension's permissions allow. A command may name a hook point (`"hook": "source.find"`), which the app then runs on the picked files with its own Queue line.
 
 ### Blocks: the app draws, the tool gives data
 
 An extension's UI is a **view**: a list of blocks the app draws with its own components. The tool sends no HTML, no styles, no colours.
 
 - **Blocks**: heading, text (a small Markdown subset), fields, files (the app's own tiles; a click opens the viewer), tags (the app's chips), list, form (text, number, select, checkbox, switch, slider, tag picker, folder picker), actions (buttons), notice, progress, empty.
-- **Pictures, in three levels**: `image` (PNG, JPEG, WebP or SVG, shown as an `<img>`, so an SVG runs nothing and loads nothing) with **hotspots** that are actions or files; `chart` (a spec drawn by the app's chart component in the system's colours); `canvas` (the tool's HTML and script in an `<iframe sandbox="allow-scripts">` with no network, reaching the app only through four messages). The canvas is the one stated exception to "every visual from the design system": the frame is the app's, the content the tool's.
+- **Pictures, in three levels**: `image` (PNG, JPEG, WebP or SVG, shown as an `<img>`, so an SVG runs nothing and loads nothing) with **hotspots** that are actions or files; `chart` (a spec drawn by the app's chart component in the system's colours); `canvas`, a **component** of the extension's own (an HTML entry and its files, declared in the manifest, served from its folder) in an `<iframe sandbox="allow-scripts">` with no network. The canvas is the one stated exception to "every visual from the design system": the frame is the app's, the content the tool's.
+- **The bridge**: a canvas component reaches the app only by messages, each checked against the extension's permissions and logged: `call` (the app's API: thumbnails as Blobs, search, tags, writes as steps of undo), `tool` (its own tool's `canvas.call`, which may call any service), `action`, `open`, `resize`, `toast`, and events to it (`data`, `theme`, `selection`). A canvas never calls the internet itself: its requests would leave no record, and a sandboxed frame's opaque origin is refused by most services anyway.
 - **Places**: a part of the viewer's info panel, a tool tab, a dialog after a command, the extension's own settings page; later a tag's panel and a face group's.
 - **Actions** go back to the tool, which answers with a new view, a patch, close, a toast, tags to put on, claims, a search or file to open, or data for its canvas.
 
@@ -44,7 +63,7 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - **Results are kept**: `extension_results` holds each answer by file, extension, hook and the extension's version. A re-read of the sources keeps them (they are not among the producers `SaveSourceRead` replaces); a file is never asked twice for the same version; Ask again is the owner's.
 - **Undo**: every write a reply asks for is one step of undo named after the extension, and marks its counts ([0046](0046-phase-3b-views-undo-export-and-update-path.md), [0051](0051-keep-the-last-count-recount-in-the-background.md)).
 - **Never a file**: no hook point and no reply moves, renames, copies, writes or trashes a file of the owner's ([0033](0033-deleting-is-an-option-with-guards.md), [0050](0050-one-gateway-for-file-operations.md)).
-- **Seen**: one Queue line per extension; every call in `logs/extensions.jsonl` (rotated at 10 MB, ten kept); what each file was given in Privacy › Sent ("given to extension …").
+- **Seen**: one Queue line per extension; every call, and every call of a canvas through the bridge, in `logs/extensions.jsonl` (rotated at 10 MB, ten kept); what each file was given, by permission, in Privacy › Sent ("given to extension …").
 - **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits.
 
 ### What changes in other records when this is accepted
@@ -64,11 +83,12 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 
 ## Consequences
 
-- About 5,500 to 7,000 lines in six phases ([the design](../design/extensions.md#20-phases-and-sizes)); the first (the hooks, `source.find`, the Settings page) about 2,500 to 3,500.
-- New design components before any code: the block frame, the image with hotspots, the chart, the canvas frame; boards for Settings › Extensions, the commands, the viewer part, the tool tab and the notices.
+- About 7,000 to 9,000 lines in seven phases ([the design](../design/extensions.md#20-phases-and-sizes)); the first (the manifest, permissions, starting a tool, the hooks, `source.find`, the Settings page) about 3,500 to 4,500.
+- A sample extension, Source lookup, shows every part ([docs/design/extensions/sample/source-lookup](../design/extensions/sample/source-lookup/README.md)); its replies are checked against the schema.
+- New design components before any code: the block frame, the image with hotspots, the chart, the canvas frame, the permission list; boards for Settings › Extensions, adding one (its permissions and the command it starts), the commands, the viewer part, the tool tab and the notices.
 - The wire format and the blocks are a public promise with a version, held by golden files as the shape is.
 - An extension the owner did not write is a program the owner installed: the app says so, and protects only what it controls (what it sends, what it writes, what it shows).
 
 ## Open for the owner
 
-Listed in [the design](../design/extensions.md#21-decisions-left-to-the-owner): whether the never-send rules apply to extensions, whether the app keeps an extension's secrets, the background `source.find` line in the first version, pictures from an address in an image block, and the app starting a tool itself.
+Listed in [the design](../design/extensions.md#21-decisions-left-to-the-owner): the cap of `file.bytes`, whether the app keeps an extension's secrets, the background `source.find` line in the first version, pictures from an address in an image block, `files.create` in phase 2, and a canvas that may reach the network (`canvas.network`, recommended never).
