@@ -25,7 +25,7 @@ import { lookInTagMatch } from "../looks";
 import { closeTagMatch, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
-import { Banner, Button, Checkbox, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
+import { Banner, Button, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
@@ -33,6 +33,7 @@ import { toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
 import { shownTagName } from "../shipped";
+import { TickTile } from "./TickTile";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
@@ -230,25 +231,20 @@ function Tile({ file, score, at }: TileProps): JSX.Element {
   const picture = pictureProps(file);
   const ticked = tm.picked.value.has(file.id);
   return (
-    <div
-      class="review__tile"
-      data-file={file.id}
+    <TickTile
+      file={file.id}
+      tile={{
+        height: TILE,
+        title: file.name,
+        badge: formatPercent(score),
+        onDblClick: () => openOver(file.id),
+        ...tileAction(file),
+        ...picture,
+      }}
+      tick={{ checked: ticked, label: file.name, onBoxClick: boxClick(at) }}
       onClick={(e) => tm.click(at, e)}
       onContextMenu={(e) => openMenu(e, file)}
-    >
-      <GridTile
-        height={TILE}
-        title={file.name}
-        badge={formatPercent(score)}
-        onDblClick={() => openOver(file.id)}
-        {...tileAction(file)}
-        {...picture}
-      >
-        <span class="review__over" onClickCapture={boxClick(at)}>
-          <Checkbox onPicture checked={ticked} aria-label={file.name} />
-        </span>
-      </GridTile>
-    </div>
+    />
   );
 }
 

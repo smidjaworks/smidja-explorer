@@ -38,8 +38,10 @@ export interface ExpanderProps {
   expanded: boolean;
 }
 
-/** What SidebarRow indents a level by. The expander sits in the indent its row leaves. */
-const INDENT = 16;
+/** The indent of `depth` levels of the tree, by the token SidebarRow indents a level by. The expander sits in the indent its row leaves. */
+function indentOf(depth: number): string {
+  return `calc(var(--tree-indent) * ${depth})`;
+}
 
 /** False once a folder has been read and nothing was in it: the guess that it has folders was wrong. */
 function hasFolders(node: DirNode): boolean {
@@ -82,7 +84,7 @@ export interface RenamingLineProps {
 /** The row of a folder being renamed: the name field, indented as the row is. */
 function RenamingLine({ depth }: RenamingLineProps): JSX.Element {
   return (
-    <div class="tree__rename" style={{ paddingLeft: `${(depth + 1) * INDENT}px` }}>
+    <div class="tree__rename" style={{ paddingLeft: indentOf(depth + 1) }}>
       <NameField ground="panel" />
     </div>
   );
@@ -156,7 +158,7 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
 /** Shows or hides the folders inside one folder, without opening it. */
 function Expander({ node, depth, expanded }: ExpanderProps): JSX.Element {
   return (
-    <span class="tree__expander" style={{ left: `${depth * INDENT}px` }}>
+    <span class="tree__expander" style={{ left: indentOf(depth) }}>
       <Button
         variant="plain"
         size="xs"

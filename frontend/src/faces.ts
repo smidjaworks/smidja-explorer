@@ -16,6 +16,7 @@ import * as tagging from "./tagging";
 import * as scoring from "./tagscoring";
 import { readableSize } from "./faceplace";
 import type { Point } from "./ui";
+import { compareText } from "./i18n";
 
 /** A file's faces as read, with why a picture could not be looked at when its state is "failed". */
 export type FileFaces = api.FileFaces;
@@ -118,7 +119,7 @@ export function whoIs(face: FileFace): Who {
 
 /** The tags a face can be said to be: persons with Recognise by face on, by name. */
 export const people = (tags: readonly api.Tag[] = tagging.vocabulary.value): api.Tag[] =>
-  tags.filter((t) => t.type === "person" && t.byFace).sort((a, b) => a.name.localeCompare(b.name));
+  tags.filter((t) => t.type === "person" && t.byFace).sort((a, b) => compareText(a.name, b.name));
 
 // ---- the boxes on the picture ----
 

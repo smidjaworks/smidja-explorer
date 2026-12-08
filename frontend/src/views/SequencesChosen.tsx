@@ -43,7 +43,7 @@ export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
         })}
       </Heading>
       <PropertyList items={facts(suggestion)} />
-      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} aria-label={t("sequence.steps")}>
+      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} role="list" aria-label={t("sequence.steps")}>
         {seq.steps.map((st) => (
           <StepTile key={st.row.id} suggestion={suggestion} step={st} />
         ))}
@@ -88,6 +88,7 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
   return (
     <div
       class={`seqs__step ap-ring-inset${under ? " is-focus" : ""}`}
+      role="listitem"
       aria-current={under ? "step" : undefined}
       onClick={() => (sl.cursor.value = id)}
     >

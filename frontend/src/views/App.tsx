@@ -52,6 +52,42 @@ import { Viewer } from "./Viewer";
 import { WindowStatus } from "./WindowStatus";
 import { WindowStrip } from "./WindowStrip";
 
+/** The dialogs, menus and labels that float over the window, each drawn only while it is asked for. */
+function Overlays(): JSX.Element {
+  return (
+    <>
+      <DeleteDialog />
+      <SequencePick />
+      <SequenceExplain />
+      <SequenceAddTo />
+      <SequenceRename />
+      <EndingDialog />
+      <TransferDialog />
+      <ClashDialog />
+      <NewCollectionDialog />
+      <SaveViewDialog />
+      <ExchangeDialogs />
+      <ImportDialogs />
+      <CopyUpDialogs />
+      <FolderImportDialogs />
+      <ImportUndoDialog />
+      <DragLabel />
+      <TagEditor />
+      <TagMenu />
+      <TagAbout />
+      <PictureMenu />
+      <DescribeTag />
+      <DescribeAsk />
+      <MetadataDialog />
+      <MediaQuestion />
+      <KeysHelp />
+      <CloseDialog />
+      <QuitDialog />
+      <UpdateDialogs />
+    </>
+  );
+}
+
 /** The strip, and under it the browser with the viewer, the settings, the queue, the tag manager, the duplicates or the review over it; the question before a delete over all. */
 export function App(): JSX.Element {
   return (
@@ -81,34 +117,7 @@ export function App(): JSX.Element {
       <ToastHost>
         <Notice />
       </ToastHost>
-      <DeleteDialog />
-      <SequencePick />
-      <SequenceExplain />
-      <SequenceAddTo />
-      <SequenceRename />
-      <EndingDialog />
-      <TransferDialog />
-      <ClashDialog />
-      <NewCollectionDialog />
-      <SaveViewDialog />
-      <ExchangeDialogs />
-      <ImportDialogs />
-      <CopyUpDialogs />
-      <FolderImportDialogs />
-      <ImportUndoDialog />
-      <DragLabel />
-      <TagEditor />
-      <TagMenu />
-      <TagAbout />
-      <PictureMenu />
-      <DescribeTag />
-      <DescribeAsk />
-      <MetadataDialog />
-      <MediaQuestion />
-      <KeysHelp />
-      <CloseDialog />
-      <QuitDialog />
-      <UpdateDialogs />
+      <Overlays />
     </div>
   );
 }

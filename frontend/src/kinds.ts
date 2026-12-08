@@ -10,6 +10,7 @@ import type { TagKind } from "./api";
 import { arranged } from "./arranged";
 import * as boot from "./boot";
 import type { IconName } from "./ui";
+import { compareText } from "./i18n";
 
 /** The kinds, in the default order. */
 export const KINDS: readonly TagKind[] = [
@@ -72,7 +73,7 @@ export function byKind<T>(
   return kindOrder()
     .map((kind) => ({
       kind,
-      items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+      items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => compareText(nameOf(a), nameOf(b))),
     }))
     .filter((g) => g.items.length > 0);
 }

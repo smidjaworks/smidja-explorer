@@ -95,6 +95,20 @@ describe("Heading", () => {
     expect(onClick.mock.calls[0]?.[0].ctrlKey).toBe(true);
   });
 
+  it("draws no control inside itself when it is a button as a whole", () => {
+    render(
+      <Heading
+        level={4}
+        title="Today"
+        action="Clear"
+        onAction={vi.fn()}
+        end={<button type="button">More</button>}
+        onClick={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
   it("takes the label's padding away when flush, at level 3 only", () => {
     const { container } = render(
       <>

@@ -9,7 +9,7 @@
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow, FitSource, SortKey } from "../api";
-import { formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
+import { compareText, formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } from "../searching";
 import * as person from "../personsearch";
@@ -178,7 +178,7 @@ export function tagNames(r: FileRow): string {
       return tag ? shownTagName(tag) : "";
     })
     .filter((n) => n !== "");
-  return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
+  return t("tags.list", { names: formatList(names.sort(compareText)) });
 }
 
 /** A file's size in pixels as shown, width first; empty while not known (board 114). */
@@ -207,11 +207,11 @@ function folderCells(d: DirNode): ListCell[] {
 export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? rows.row(item) : undefined;
   if (typeof item === "number" && !r) {
-    return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
+    return <ListRow grid columns={columns()} selected={selected} muted cells={["", "", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
-  if (editing) return <ListRow columns={columns()} selected cells={renamingCells(cells)} />;
-  return <ListRow columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
+  if (editing) return <ListRow grid columns={columns()} selected cells={renamingCells(cells)} />;
+  return <ListRow grid columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
 }
 
 /** The cells of the row being renamed: the name field in its name cell (board 15), the rest as they are. */

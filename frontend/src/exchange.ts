@@ -11,6 +11,7 @@ import { dismiss, say } from "./notice";
 import * as problem from "./problem";
 import * as undo from "./undo";
 import { live } from "./live";
+import { lastPart } from "./folderpath";
 
 /** Where a folder of the export is on this computer, or that it is left out. */
 export interface RootChoice {
@@ -155,7 +156,7 @@ function ended(x: api.Exchange): void {
   }
   if (x.kind === "export") {
     shown.value = false;
-    if (x.state === "done" && x.export) say({ kind: "exported", files: x.export.files, name: baseName(x.export.path) });
+    if (x.state === "done" && x.export) say({ kind: "exported", files: x.export.files, name: lastPart(x.export.path) });
     void loadLast();
     return;
   }
@@ -174,10 +175,6 @@ export function fromFailure(f: NonNullable<api.Exchange["failure"]>): ApiError {
   const e: ApiError = { code: f.code, message: f.message, values };
   return f.reason === undefined ? e : { ...e, reason: f.reason };
 }
-
-/** The last part of a path. */
-export const baseName = (path: string): string =>
-  path.slice(Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1);
 
 /** Opens the export's dialog for the library, or for one collection (not 0). */
 export async function beginExport(collection = 0): Promise<void> {

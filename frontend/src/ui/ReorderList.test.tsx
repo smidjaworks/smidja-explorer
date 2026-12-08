@@ -111,6 +111,18 @@ describe("ReorderList", () => {
     expect(onMove).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves the focus where it went when the screen refused a move, drawn again with a new list", () => {
+    const onMove = vi.fn();
+    const { rerender } = render(<ReorderList items={tags} onMove={onMove} aria-label="Shown first" />);
+    press("Yae Miko").focus();
+    fireEvent.keyDown(press("Yae Miko"), { key: "ArrowDown", ctrlKey: true, shiftKey: true });
+    expect(onMove).toHaveBeenCalledWith("yae", 1);
+    rerender(<ReorderList items={[...tags]} onMove={onMove} aria-label="Shown first" />);
+    press("cosplay").focus();
+    rerender(<ReorderList items={[...tags]} onMove={onMove} aria-label="Shown first" />);
+    expect(document.activeElement).toBe(press("cosplay"));
+  });
+
   it("leaves plain arrows and other keys to the screen", () => {
     const onMove = vi.fn();
     const onKeyDown = vi.fn();

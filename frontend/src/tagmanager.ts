@@ -20,6 +20,7 @@ import { normal } from "./tagging";
 import { undescribed } from "./tagcontext";
 import { tagsShown, screen } from "./tabs";
 import { live } from "./live";
+import { compareText } from "./i18n";
 
 /** The kinds, in the order the list on the left shows them. */
 export { isKind, kindOrder, kindRank, KINDS } from "./kinds";
@@ -212,7 +213,7 @@ export function listed(
 
 /** The series a character can belong to, by name. */
 export const series = (list: readonly api.Tag[]): api.Tag[] =>
-  list.filter((t) => t.type === "series").sort((a, b) => a.name.localeCompare(b.name));
+  list.filter((t) => t.type === "series").sort((a, b) => compareText(a.name, b.name));
 
 // ---- changes ----
 

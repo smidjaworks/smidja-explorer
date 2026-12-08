@@ -93,11 +93,6 @@ export function percentOf(now: { done: number; total: number } | null): number {
   return now && now.total > 0 ? (now.done / now.total) * 100 : 0;
 }
 
-/** The name of a file from its full path. */
-export function fileName(path: string): string {
-  return path.split(/[\\/]/).pop() ?? path;
-}
-
 /** How far the check is, from 0 to 100; full once it passed. */
 export function checkPercent(check: api.LibraryCheck | null): number {
   if (!check) return 0;

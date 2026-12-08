@@ -36,7 +36,6 @@ describe("the photo rules", () => {
     expect(photo.modeOf(["C:\\Refs\\cosplay", "C:\\Refs\\scans"], rules)).toBe("");
     expect(photo.modeOf(["C:\\Refs"], rules)).toBe("");
     expect(photo.ownRule(6, rules)?.mode).toBe("never");
-    expect(photo.folderName("C:\\Refs\\cosplay\\")).toBe("cosplay");
   });
 
   it("sets a rule, says what it made due in a toast with Undo, and reads the rules again", async () => {

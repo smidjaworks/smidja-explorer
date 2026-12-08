@@ -20,6 +20,7 @@ import {
   keyPartsIn,
   languageNameIn,
   dateTimeIn,
+  compareIn,
   listIn,
   monthIn,
   monthYearIn,
@@ -117,6 +118,8 @@ export const formatKeys = (hints: readonly string[]): string =>
   hints.reduce((keys, key) => (keys === "" ? key : t("key.list", { keys, key })), "");
 
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
+/** Two names in the app's language's order (Č after C in Czech), not the system's. */
+export const compareText = (a: string, b: string): number => compareIn(language.value, a, b);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);
 export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);
 export const formatCoordinate = (degrees: number): string => coordinateIn(language.value, degrees);

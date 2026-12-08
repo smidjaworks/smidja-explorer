@@ -2011,7 +2011,6 @@ export const en = defineMessages({
   "viewer.suggest.conflict": "Conflict",
   "viewer.suggest.names": "New names",
   "viewer.suggest.names.table": "New names on this file",
-  "viewer.suggest.names.choose": "Choose {name}",
   "viewer.suggest.ignored": { one: "Ignored ({count})", other: "Ignored ({count})" },
   "viewer.suggest.ignored.show": "Show the ignored names",
   "viewer.suggest.ignored.hide": "Hide the ignored names",

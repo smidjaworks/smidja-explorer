@@ -35,7 +35,7 @@ describe("the start", () => {
     const first = vi.fn();
     await expect(boot.start(first)).resolves.toBeNull();
     expect(boot.info.value).toBeNull();
-    expect(problem.problem.value).not.toBeNull();
+    expect(problem.problem.value?.message).toBe("no boot");
     await vi.waitFor(() => expect(first).toHaveBeenCalledWith(null));
   });
 

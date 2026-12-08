@@ -17,6 +17,8 @@ export interface ButtonProps {
   muted?: boolean;
   /** Makes it a toggle that says aria-pressed: the chip fill and 600 weight while true. Leave out for a plain button. */
   pressed?: boolean;
+  /** Shows and hides something, such as a licence's text: says aria-expanded. Leave out for a plain button. */
+  expanded?: boolean;
   disabled?: boolean;
   /** Default button; submit inside a form. */
   type?: "button" | "submit";
@@ -59,6 +61,7 @@ export function Button({
   iconOnly = false,
   muted = false,
   pressed,
+  expanded,
   disabled,
   type = "button",
   "aria-label": ariaLabel,
@@ -73,6 +76,7 @@ export function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-pressed={pressed}
+      aria-expanded={expanded}
       title={title}
       onClick={onClick}
     >

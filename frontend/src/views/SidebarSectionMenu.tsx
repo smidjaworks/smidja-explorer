@@ -11,7 +11,7 @@ import { t } from "../i18n";
 import { menuState } from "../menus";
 import * as order from "../sidebarorder";
 import { openSettingsAt } from "../tabs";
-import { pointOf, under, type MenuEntry, type Point } from "../ui";
+import { menuPointOf, type MenuEntry } from "../ui";
 import { commandItem } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 
@@ -88,18 +88,12 @@ export function runSectionCommand(key: order.Section, command: SectionCommand): 
   }
 }
 
-/** Where a heading's menu opens: at the pointer, or under the heading for the menu key. */
-function menuPoint(event: MouseEvent): Point {
-  if (event.clientX !== 0 || event.clientY !== 0) return pointOf(event);
-  return under(event.target instanceof Element ? event.target : null);
-}
-
 /** A right click, the menu key or Shift+F10 on a heading opens its menu; elsewhere in the section it is the rows'. */
 export function onHeadingMenu(key: order.Section, event: MouseEvent): void {
   if (event.defaultPrevented || !(event.target instanceof Element) || !event.target.closest(".ap-heading")) return;
   if (event.target.closest(".ap-disclosure__body")) return;
   event.preventDefault();
-  headingMenu.open({ section: key }, menuPoint(event));
+  headingMenu.open({ section: key }, menuPointOf(event));
 }
 
 /** The open heading's menu, floating; nothing while none is open. */
