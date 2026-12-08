@@ -55,7 +55,9 @@ func TestAModelOnTheOwnersServerNeedsNoFiles(t *testing.T) {
 	_, own := fakeServer(t)
 	on := true
 	m.OwnServer = func() bool { return on }
-	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) { return stoppedAfter{own, &stopCount{}}, "" }
+	m.ServerFor = func(models.CatalogueEntry, string) (c.ModelServer, string) {
+		return stoppedAfter{own, &stopCount{}}, ""
+	}
 	must(t, m.install(ctx, e.ID))
 	dir := models.EntryDir(m.rootPath(ctx), e)
 	if row, _ := lib.Model(ctx, e.ID); row.State != c.ModelReady || remaining(e, dir) == 0 {

@@ -426,7 +426,8 @@ export const cs = defineLanguage({
   "batches.reading": "Načítání dávek",
   "batches.failed": "Dávky se nepodařilo načíst.",
   "batches.none.title": "Zatím žádné dávky",
-  "batches.none.body": "Soubory, které přibudou do složky knihovny krátce po sobě, ze stažení nebo kopírování, tvoří dávku; pauza 10 minut nebo delší začne další.",
+  "batches.none.body":
+    "Soubory, které přibudou do složky knihovny krátce po sobě, ze stažení nebo kopírování, tvoří dávku; pauza 10 minut nebo delší začne další.",
   "batches.nomatch.find": "Hledání „{find}“ neodpovídá žádná dávka",
   "batches.nomatch.filters": "Filtrům neodpovídá žádná dávka",
   "batches.nomatch.body": "Hledání prochází popisky, složky dávek bez popisku a weby.",
@@ -4020,8 +4021,10 @@ export const cs = defineLanguage({
   "stop.disk_full.textNoDrive":
     "Práce na pozadí byla zastavena. Již vytvořené náhledy se dál zobrazují. Uvolněte místo na jednotce s datovou složkou a zkuste to znovu.",
   "stop.write_failed.title": "Změny nelze uložit.",
-  "stop.write_failed.text": "Práce na pozadí byla zastavena; to, co vidíte, stále platí. Důvod je v protokolu: ve Frontě ho ukáže Otevřít složku protokolů.",
-  "stop.worker.text": "Náhledy i práce modelů stojí: obrazový modul příliš často spadl. Uložené náhledy se dál zobrazují.",
+  "stop.write_failed.text":
+    "Práce na pozadí byla zastavena; to, co vidíte, stále platí. Důvod je v protokolu: ve Frontě ho ukáže Otevřít složku protokolů.",
+  "stop.worker.text":
+    "Náhledy i práce modelů stojí: obrazový modul příliš často spadl. Uložené náhledy se dál zobrazují.",
   "stop.library_damaged.title": "Soubor knihovny je poškozený.",
   "stop.library_damaged.text": "Práce na pozadí byla zastavena. Restartujte aplikaci a vyberte, co dál.",
   "stop.tryAgain": "Zkusit znovu",
@@ -4058,7 +4061,8 @@ export const cs = defineLanguage({
     other: "Zkusit těchto {count} znovu",
   },
   "queue.failed.setAside": "Tyto už nezkoušet",
-  "queue.failed.setAsideTip": "Poškozené a nepodporované soubory selžou pokaždé stejně: zmizí z tohoto seznamu i ze stavu a zůstanou, jak jsou",
+  "queue.failed.setAsideTip":
+    "Poškozené a nepodporované soubory selžou pokaždé stejně: zmizí z tohoto seznamu i ze stavu a zůstanou, jak jsou",
   "queue.failed.aside": {
     one: "{count} soubor odložen, už se nezkouší.",
     few: "{count} soubory odloženy, už se nezkoušejí.",
@@ -5624,7 +5628,8 @@ export const cs = defineLanguage({
   "error.no_unmatched": "Poslední import nezanechal žádné nenalezené soubory.",
   "error.name_taken": "Položka s názvem {name} už existuje",
   "stop.library_damaged.export": "Exportovat hned",
-  "stop.library_damaged.exportText": "Práce na pozadí byla zastavena. Exportujte svou práci a pak aplikaci restartujte, abyste mohli zvolit, co dál.",
+  "stop.library_damaged.exportText":
+    "Práce na pozadí byla zastavena. Exportujte svou práci a pak aplikaci restartujte, abyste mohli zvolit, co dál.",
   "work.runNow": "Spustit hned",
   "work.stop": "Zastavit",
   "work.heading.models": "Čtení souborů modely",
@@ -5679,11 +5684,15 @@ export const cs = defineLanguage({
   "bg.gpu.pause": "Pozastavit, když grafickou kartu používá jiný program",
   "bg.gpu.others": "Ostatní programy: nyní {percent} grafické karty · video kodér {encoder}",
   "bg.gpu.memory": "Využitá paměť: {used} GB z {total} GB · volno {free} GB",
-  "bg.gpu.source.nvml": "Čteno každé 2 sekundy z ovladače NVIDIA. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
-  "bg.gpu.source.counters": "Čteno každé 2 sekundy z čítačů systému Windows. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
-  "bg.gpu.source.whole": "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
+  "bg.gpu.source.nvml":
+    "Čteno každé 2 sekundy z ovladače NVIDIA. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
+  "bg.gpu.source.counters":
+    "Čteno každé 2 sekundy z čítačů systému Windows. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
+  "bg.gpu.source.whole":
+    "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
   "bg.gpu.unreadable": "Grafickou kartu nelze přečíst. Platí jen seznam programů a hodiny.",
-  "bg.gpu.note": "„Pozastavit na hodinu“ je v nabídce Pozastavit v ukazateli práce i ve Frontě. Hodnoty {hold} a {quiet} nastavíte v části Limity.",
+  "bg.gpu.note":
+    "„Pozastavit na hodinu“ je v nabídce Pozastavit v ukazateli práce i ve Frontě. Hodnoty {hold} a {quiet} nastavíte v části Limity.",
   "bg.programs.title": "Pozastavit také, když běží tyto programy",
   "bg.programs.hint": "Pro program, který potřebuje kartu, ale neběží na celé obrazovce.",
   "bg.programs.add": "Přidat program",
@@ -6107,7 +6116,8 @@ export const cs = defineLanguage({
   "models.server.kind.app": "Spouští aplikace",
   "models.server.kind.own": "Vlastní server",
   "models.server.notInstalled": "Nenainstalováno",
-  "models.server.notInstalled.detail": "Modelový server (llama-server) se nainstaluje s prvním popisovacím nebo textovým modelem",
+  "models.server.notInstalled.detail":
+    "Modelový server (llama-server) se nainstaluje s prvním popisovacím nebo textovým modelem",
   "models.server.running": "Spuštěno",
   "models.server.stopped": "Zastaveno",
   "models.server.failed": "Zastaveno: dvakrát se samo ukončilo",
@@ -6263,11 +6273,13 @@ export const cs = defineLanguage({
   "models.body.inTheWay": "Soubor {file} překáží: stejný název má soubor s jiným obsahem. Zůstal nedotčen.",
   "models.body.failedTest":
     "Jeho odpovědi na testovacích obrázcích se liší od referenčních, proto se nepoužívá. Soubory zůstávají kvůli protokolu.",
-  "models.body.notLoaded": "Obrazový modul se při jeho načítání třikrát zastavil. Jeho práce čeká; vše ostatní pokračuje.",
+  "models.body.notLoaded":
+    "Obrazový modul se při jeho načítání třikrát zastavil. Jeho práce čeká; vše ostatní pokračuje.",
   "models.body.loadFailed": "Obrazový modul ho nemohl načíst ({code}). Jeho práce čeká; vše ostatní pokračuje.",
   "models.body.packFile":
     "Soubor {file} chybí nebo je poškozený. Práce modelů čeká; více uvádí protokol v datové složce.",
-  "models.body.ortVersion": "Obrazový modul byl sestaven pro ONNX Runtime {version}, ne pro verzi tohoto balíčku. Práce modelů čeká, dokud nebude nainstalován správný balíček.",
+  "models.body.ortVersion":
+    "Obrazový modul byl sestaven pro ONNX Runtime {version}, ne pro verzi tohoto balíčku. Práce modelů čeká, dokud nebude nainstalován správný balíček.",
   "models.body.failed": "Nelze ho nainstalovat. Důvod uvádí protokol v datové složce.",
   "models.body.unreferenced": "Prošel první kontrolou; zatím pro něj nejsou referenční odpovědi.",
   "models.licence.read": "Přečíst licenci",
@@ -6356,7 +6368,8 @@ export const cs = defineLanguage({
   "models.removeAsk.fromList": "Odebrat ze seznamu",
   "models.off.title": "Funkce modelů jsou vypnuté.",
   "models.off.noCard.title": "Nebyla nalezena grafická karta NVIDIA",
-  "models.off.noCard": "Označování štítky, hledání podobných, skupiny podobných, hledání obrázkem nebo podle toho, co obrázky zobrazují, a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy a hledání podle toho, co říkají, mohou dál přicházet z vašeho vlastního serveru modelů níže.",
+  "models.off.noCard":
+    "Označování štítky, hledání podobných, skupiny podobných, hledání obrázkem nebo podle toho, co obrázky zobrazují, a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy a hledání podle toho, co říkají, mohou dál přicházet z vašeho vlastního serveru modelů níže.",
   "models.off.noReading.title": "Grafickou kartu se nepodařilo přečíst",
   "models.off.noReading": "Grafickou kartu nelze přečíst. Důvod uvádí protokol.",
   "models.nocard.table": "Co funguje bez karty",
@@ -6383,12 +6396,14 @@ export const cs = defineLanguage({
   "models.pack.title": "Balíček GPU",
   "models.pack.note": "Potřeba jednou, před prvním modelem",
   "models.pack.needed.title": "Nejprve je potřeba balíček GPU.",
-  "models.pack.needed.body": "Jeho prostřednictvím běží modely na grafické kartě. Stáhněte ho hned, nebo přijde s prvním modelem, který stáhnete.",
+  "models.pack.needed.body":
+    "Jeho prostřednictvím běží modely na grafické kartě. Stáhněte ho hned, nebo přijde s prvním modelem, který stáhnete.",
   "models.pack.needed.action": "Stáhnout balíček GPU",
   "models.move.title": "Přesunout modely do složky {path}?",
   "models.move.rename": "Přesunout",
   "models.move.copy": "Zkopírovat a přesunout",
-  "models.move.sameDrive": "Jde o stejnou jednotku, takže se složka přejmenuje v jednom kroku: nic se nekopíruje ani nemaže. Práce modelů chvíli počká, než se obrazový modul restartuje.",
+  "models.move.sameDrive":
+    "Jde o stejnou jednotku, takže se složka přejmenuje v jednom kroku: nic se nekopíruje ani nemaže. Práce modelů chvíli počká, než se obrazový modul restartuje.",
   "models.move.otherDrive":
     "Na jednotku {drive} se zkopíruje {size} a každý soubor se zkontroluje. Pak aplikace použije novou složku.",
   "models.move.oldToBin":
@@ -6800,7 +6815,8 @@ export const cs = defineLanguage({
   "lookalikes.caption": "{alike} · {why}",
   "lookalikes.tip": "Podobnost {alike} k pojmenovanému souboru. {why}",
   "lookalikes.tip.named": "Pojmenovává skupinu: soubor nejpodobnější ostatním",
-  "lookalikes.tip.close": "Blízko k pojmenovanému souboru: každý je mezi soubory nejpodobnějšími tomu druhému, s podobností {tau} nebo vyšší",
+  "lookalikes.tip.close":
+    "Blízko k pojmenovanému souboru: každý je mezi soubory nejpodobnějšími tomu druhému, s podobností {tau} nebo vyšší",
   "lookalikes.tip.through": "Blízko přes ostatní: podobá se jiným souborům skupiny víc než pojmenovanému",
   "lookalikes.tip.split": "Z větší skupiny: ponecháno, když se příliš velká nebo smíšená skupina rozdělila na bližší",
   "lookalikes.whyHere": "Proč je tady",
@@ -6832,9 +6848,12 @@ export const cs = defineLanguage({
   "lookalikes.whyMadeWith": "Vytvořeno modelem",
   "lookalikes.whyMadeWithValue": "{model}, seskupeno při podobnosti {tau} nebo vyšší",
   "lookalikes.whySentence.named": "Pojmenovává skupinu: je to soubor nejpodobnější ostatním.",
-  "lookalikes.whySentence.close": "Blízko k souboru {name}: každý je mezi soubory nejpodobnějšími tomu druhému, s podobností {tau} nebo vyšší.",
-  "lookalikes.whySentence.through": "Blízko přes ostatní: podobá se jiným souborům skupiny víc než samotnému souboru {name}.",
-  "lookalikes.whySentence.split": "Z větší skupiny: byl ponechán, když se příliš velká nebo smíšená skupina rozdělila na bližší, s podobností {tau} nebo vyšší.",
+  "lookalikes.whySentence.close":
+    "Blízko k souboru {name}: každý je mezi soubory nejpodobnějšími tomu druhému, s podobností {tau} nebo vyšší.",
+  "lookalikes.whySentence.through":
+    "Blízko přes ostatní: podobá se jiným souborům skupiny víc než samotnému souboru {name}.",
+  "lookalikes.whySentence.split":
+    "Z větší skupiny: byl ponechán, když se příliš velká nebo smíšená skupina rozdělila na bližší, s podobností {tau} nebo vyšší.",
   "lookalikes.whyClose": "Zavřít",
   "lookalikes.menu.label": "Soubor skupiny",
   "lookalikes.reading": "Čtení skupin podobných…",

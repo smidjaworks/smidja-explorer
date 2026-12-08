@@ -409,7 +409,9 @@ describe("the Model server block (board 84)", () => {
     expect(describing.getByText("Model server")).toBeTruthy();
     expect(describing.getByRole("radio", { name: "Run by the app" }).getAttribute("aria-checked")).toBe("true");
     expect(describing.getByText("Not installed")).toBeTruthy();
-    expect(describing.getByText("The model server (llama-server) comes with the first description or text model")).toBeTruthy();
+    expect(
+      describing.getByText("The model server (llama-server) comes with the first description or text model"),
+    ).toBeTruthy();
   });
 
   it("refuses an address not on this computer where it is typed, and checks one that is", async () => {

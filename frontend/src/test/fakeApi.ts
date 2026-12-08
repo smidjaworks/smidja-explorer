@@ -1585,7 +1585,8 @@ function fakeEvents() {
     /** Don't try these again: the permanent failures of the kind leave the list and are counted apart. */
     setAsideFailed: vi.fn(async (kind: string): Promise<number> => {
       const of = (f: JobFailure): boolean =>
-        (kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)) && ["decode_failed", "unsupported", "no_preview"].includes(f.code);
+        (kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)) &&
+        ["decode_failed", "unsupported", "no_preview"].includes(f.code);
       const gone = failed.filter(of);
       aside = [...aside, ...gone];
       failed = failed.filter((f) => !of(f));

@@ -396,7 +396,8 @@ export const en = defineMessages({
   "batches.reading": "Reading the batches",
   "batches.failed": "The batches could not be read.",
   "batches.none.title": "No batches yet",
-  "batches.none.body": "Files that come into a library folder close together, from a download or a copy, make a batch; a pause of 10 minutes or more starts the next.",
+  "batches.none.body":
+    "Files that come into a library folder close together, from a download or a copy, make a batch; a pause of 10 minutes or more starts the next.",
   "batches.nomatch.find": 'No batch matches "{find}"',
   "batches.nomatch.filters": "No batch matches the filters",
   "batches.nomatch.body": "The find looks at labels, the folders of batches with no label, and sites.",
@@ -3135,7 +3136,8 @@ export const en = defineMessages({
   },
   "toast.bulkKept.none": {
     one: "Nothing was moved: {count} copy stayed where it was, as the recycle bin refused it or it changed on disk",
-    other: "Nothing was moved: {count} copies stayed where they were, as the recycle bin refused them or they changed on disk",
+    other:
+      "Nothing was moved: {count} copies stayed where they were, as the recycle bin refused them or they changed on disk",
   },
   "toast.confirmedTag": { one: "{name} confirmed on {count} file", other: "{name} confirmed on {count} files" },
   "toast.unignored": '"{name}" is no longer ignored. The library is merged again in the background.',
@@ -3267,8 +3269,10 @@ export const en = defineMessages({
   "stop.disk_full.textNoDrive":
     "Background work has stopped. Thumbnails already made still show. Free some space on the drive of the data folder, then try again.",
   "stop.write_failed.title": "Changes could not be saved.",
-  "stop.write_failed.text": "Background work has stopped; what you see is still right. The log says why: Open the log folder in the Queue shows it.",
-  "stop.worker.text": "Thumbnails and model work have stopped: the image engine crashed too often. Stored thumbnails still show.",
+  "stop.write_failed.text":
+    "Background work has stopped; what you see is still right. The log says why: Open the log folder in the Queue shows it.",
+  "stop.worker.text":
+    "Thumbnails and model work have stopped: the image engine crashed too often. Stored thumbnails still show.",
   "stop.library_damaged.title": "The library file is damaged.",
   "stop.library_damaged.text": "Background work has stopped. Restart the app to choose what to do.",
   "stop.tryAgain": "Try again",
@@ -3302,8 +3306,12 @@ export const en = defineMessages({
   "queue.failed": "Could not be processed",
   "queue.failed.retryAll": { one: "Try this one again", other: "Try these {count} again" },
   "queue.failed.setAside": "Don't try these again",
-  "queue.failed.setAsideTip": "Damaged and unsupported files fail the same way each time: they leave this list and the status, and stay as they are",
-  "queue.failed.aside": { one: "{count} file set aside, not tried again.", other: "{count} files set aside, not tried again." },
+  "queue.failed.setAsideTip":
+    "Damaged and unsupported files fail the same way each time: they leave this list and the status, and stay as they are",
+  "queue.failed.aside": {
+    one: "{count} file set aside, not tried again.",
+    other: "{count} files set aside, not tried again.",
+  },
   "queue.failed.asideRetry": "Try them again",
   "queue.failed.file": "File",
   "queue.failed.folder": "Folder",
@@ -4483,7 +4491,8 @@ export const en = defineMessages({
   "error.no_unmatched": "The last import left no files not found.",
   "error.name_taken": "Something called {name} is already there",
   "stop.library_damaged.export": "Export now",
-  "stop.library_damaged.exportText": "Background work has stopped. Export your work, then restart to choose what to do.",
+  "stop.library_damaged.exportText":
+    "Background work has stopped. Export your work, then restart to choose what to do.",
   // ---- phase 4 screens, part 2 (WP11b): the models' work (boards 6 and 7) ----
   "work.runNow": "Run now",
   "work.stop": "Stop",
@@ -4495,7 +4504,8 @@ export const en = defineMessages({
   "work.runningNow": "Running now · {left} left",
   "work.text.game": "A full-screen program is in front. Work goes on by itself {wait} after it closes.",
   "work.text.battery": "Work goes on by itself when the power is back.",
-  "work.text.gpu_busy": "Other programs use {percent} of the graphics card. The models go on after {wait} under {quiet}.",
+  "work.text.gpu_busy":
+    "Other programs use {percent} of the graphics card. The models go on after {wait} under {quiet}.",
   "work.text.gpu_busy.unread": "Other programs use the graphics card. The models go on after {wait} under {quiet}.",
   "work.text.program": "{name} is on your list of programs that hold the models.",
   "work.text.schedule": "The models work only at set hours: {from} to {to}.",
@@ -4539,11 +4549,15 @@ export const en = defineMessages({
   "bg.gpu.pause": "Pause while another program is using the graphics card",
   "bg.gpu.others": "Other programs: {percent} of the graphics card now · video encoder {encoder}",
   "bg.gpu.memory": "Memory in use: {used} GB of {total} GB · {free} GB free",
-  "bg.gpu.source.nvml": "Read every 2 seconds from NVIDIA's driver. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
-  "bg.gpu.source.counters": "Read every 2 seconds from Windows' counters. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
-  "bg.gpu.source.whole": "Read every 2 seconds for the whole card while the models rest. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
+  "bg.gpu.source.nvml":
+    "Read every 2 seconds from NVIDIA's driver. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
+  "bg.gpu.source.counters":
+    "Read every 2 seconds from Windows' counters. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
+  "bg.gpu.source.whole":
+    "Read every 2 seconds for the whole card while the models rest. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
   "bg.gpu.unreadable": "The graphics card can't be read. Only the program list and the hours apply.",
-  "bg.gpu.note": '"Pause for an hour" is in the Pause menu of the pill and of the Queue. The {hold} and {quiet} are set under Limits.',
+  "bg.gpu.note":
+    '"Pause for an hour" is in the Pause menu of the pill and of the Queue. The {hold} and {quiet} are set under Limits.',
   "bg.programs.title": "Also pause while these programs run",
   "bg.programs.hint": "For a program that needs the card but is not full screen.",
   "bg.programs.add": "Add a program",
@@ -5049,10 +5063,12 @@ export const en = defineMessages({
   "models.body.inTheWay": "{file} is in the way: a file with other contents has its name. It was not touched.",
   "models.body.failedTest":
     "Its answers on the test images differ from the reference, so it is not used. The files are kept for the log.",
-  "models.body.notLoaded": "The image engine stopped 3 times while loading it. Its work waits; everything else goes on.",
+  "models.body.notLoaded":
+    "The image engine stopped 3 times while loading it. Its work waits; everything else goes on.",
   "models.body.loadFailed": "The image engine could not load it ({code}). Its work waits; everything else goes on.",
   "models.body.packFile": "{file} is missing or damaged. Model work waits; the log in the data folder says more.",
-  "models.body.ortVersion": "The image engine was built for ONNX Runtime {version}, not this pack's. Model work waits until the right pack is in.",
+  "models.body.ortVersion":
+    "The image engine was built for ONNX Runtime {version}, not this pack's. Model work waits until the right pack is in.",
   "models.body.failed": "It could not be installed. The log in the data folder says why.",
   "models.body.unreferenced": "It passed a first check; there are no reference answers for it yet.",
   "models.licence.read": "Read the licence",
@@ -5136,7 +5152,8 @@ export const en = defineMessages({
   "models.removeAsk.fromList": "Remove from the list",
   "models.off.title": "Model features are off.",
   "models.off.noCard.title": "No NVIDIA graphics card was found",
-  "models.off.noCard": "Tagging, find similar, look-alike groups, search with a picture or by what pictures show, and faces need an NVIDIA graphics card with CUDA. Descriptions, and search by what they say, can still come from your own model server below.",
+  "models.off.noCard":
+    "Tagging, find similar, look-alike groups, search with a picture or by what pictures show, and faces need an NVIDIA graphics card with CUDA. Descriptions, and search by what they say, can still come from your own model server below.",
   "models.off.noReading.title": "Could not read the graphics card",
   "models.off.noReading": "The graphics card could not be read. The log says why.",
   "models.nocard.table": "What works without a card",
@@ -5162,12 +5179,14 @@ export const en = defineMessages({
   "models.pack.title": "The GPU pack",
   "models.pack.note": "Needed once, before the first model",
   "models.pack.needed.title": "The GPU pack is needed first.",
-  "models.pack.needed.body": "Models run on the graphics card through it. Download it now, or it comes with the first model you download.",
+  "models.pack.needed.body":
+    "Models run on the graphics card through it. Download it now, or it comes with the first model you download.",
   "models.pack.needed.action": "Download the GPU pack",
   "models.move.title": "Move the models to {path}?",
   "models.move.rename": "Move",
   "models.move.copy": "Copy and move",
-  "models.move.sameDrive": "It is the same drive, so the folder is renamed in one step: nothing is copied or deleted. Model work waits a moment while the image engine restarts.",
+  "models.move.sameDrive":
+    "It is the same drive, so the folder is renamed in one step: nothing is copied or deleted. Model work waits a moment while the image engine restarts.",
   "models.move.otherDrive": "{size} is copied to {drive} and each file checked. Then the app uses the new folder.",
   "models.move.oldToBin":
     '"Allow deleting files" is on, so the old copies then go to the recycle bin. Model work waits until it is done.',
@@ -5463,7 +5482,10 @@ export const en = defineMessages({
   "lookalikes.order.alike": "Most alike first",
   "lookalikes.list": "The groups",
   "lookalikes.row": { one: "{count} file · {alike}", other: "{count} files · {alike}" },
-  "lookalikes.row.split": { one: "{count} file · {alike} · from a larger group", other: "{count} files · {alike} · from a larger group" },
+  "lookalikes.row.split": {
+    one: "{count} file · {alike} · from a larger group",
+    other: "{count} files · {alike} · from a larger group",
+  },
   "lookalikes.choose": "Show the group of {name}",
   "lookalikes.more": { one: "Show {count} more", other: "Show {count} more" },
   "lookalikes.group.title": { one: "{count} file alike", other: "{count} files alike" },
@@ -5508,7 +5530,8 @@ export const en = defineMessages({
   "lookalikes.tip.named": "Names the group: the file most like the others",
   "lookalikes.tip.close": "Close to the named file: each is among the files most like the other, {tau} alike or more",
   "lookalikes.tip.through": "Close through others: like other files of the group more than the named one",
-  "lookalikes.tip.split": "From a larger group: kept when a group too large or too mixed was broken up into closer ones",
+  "lookalikes.tip.split":
+    "From a larger group: kept when a group too large or too mixed was broken up into closer ones",
   "lookalikes.whyHere": "Why it is here",
   "lookalikes.showCopies": "Show the copies",
   "lookalikes.copies": { one: "{count} copy", other: "{count} copies" },
@@ -5530,8 +5553,10 @@ export const en = defineMessages({
   "lookalikes.whyMadeWithValue": "{model}, grouped when {tau} alike or more",
   "lookalikes.whySentence.named": "Names the group: it is the file most like the others.",
   "lookalikes.whySentence.close": "Close to {name}: each is among the files most like the other, {tau} alike or more.",
-  "lookalikes.whySentence.through": "Close through others: it is like other files of the group more than {name} itself.",
-  "lookalikes.whySentence.split": "From a larger group: it was kept when a group too large or too mixed was broken up into closer ones, {tau} alike or more.",
+  "lookalikes.whySentence.through":
+    "Close through others: it is like other files of the group more than {name} itself.",
+  "lookalikes.whySentence.split":
+    "From a larger group: it was kept when a group too large or too mixed was broken up into closer ones, {tau} alike or more.",
   "lookalikes.whyClose": "Close",
   "lookalikes.menu.label": "File of the group",
   "lookalikes.reading": "Reading the look-alike groups…",

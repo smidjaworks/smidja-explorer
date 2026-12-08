@@ -131,12 +131,13 @@ export const changed = (key: LimitKey): boolean => {
 };
 
 /** The governor's defaults, as Go builds them (governor.DefaultLimits): what the help says until the limits are read. */
-const BUILT: Readonly<Pick<api.BackgroundLimits, "gpuHoldPct" | "gpuQuietPct" | "gpuWindowSeconds" | "quietSeconds">> = {
-  gpuHoldPct: 15,
-  gpuQuietPct: 5,
-  gpuWindowSeconds: 10,
-  quietSeconds: 120,
-};
+const BUILT: Readonly<Pick<api.BackgroundLimits, "gpuHoldPct" | "gpuQuietPct" | "gpuWindowSeconds" | "quietSeconds">> =
+  {
+    gpuHoldPct: 15,
+    gpuQuietPct: 5,
+    gpuWindowSeconds: 10,
+    quietSeconds: 120,
+  };
 
 /** The limits the help's sentences name, in words, as set in Settings › Background work › Limits (UX I3): the share of the card that holds the models, the share under which it is quiet, the time others' use is averaged over, and how long it must stay quiet. */
 export interface LimitWords {

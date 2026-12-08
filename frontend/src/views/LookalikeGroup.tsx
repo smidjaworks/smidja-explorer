@@ -121,7 +121,9 @@ function TagAll({ group }: GroupPanelProps): JSX.Element {
               <Chip
                 key={name}
                 variant="filter"
-                {...(typeof x === "string" ? { kind: t("lookalikes.tagAll.new"), title: t("lookalikes.tagAll.newTip") } : {})}
+                {...(typeof x === "string"
+                  ? { kind: t("lookalikes.tagAll.new"), title: t("lookalikes.tagAll.newTip") }
+                  : {})}
                 onRemove={() => lk.untake(i)}
                 removeLabel={t("lookalikes.tagAll.untake", { name })}
               >
