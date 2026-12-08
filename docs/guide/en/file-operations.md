@@ -20,7 +20,7 @@ The app copies, moves and renames files as Explorer does, and the files in your 
 
 You can also drag the selection onto a folder, in the files or in the sidebar. A drag moves; hold <kbd>Ctrl</kbd> to copy instead. The label by the pointer says which it will do, and where.
 
-While a copy or a move runs, a window says how far it is: **Cancel** stops it, **Hide** puts it away as a small pill at the bottom, and the pill's **Show** brings it back. If some files could not be copied or moved, the app lists them with the reason: **Show them**, **Try these again** or **Copy the list**.
+While a copy or a move runs, a window says how far it is: **Stop** stops it, keeping what is already copied or moved, **Hide** puts it away as a small pill at the bottom, and the pill's **Show** brings it back. If some files could not be copied or moved, the app lists them with the reason: **Show them**, **Try these again** or **Copy the list**.
 
 > **Note**
 > Cut, copy and paste work inside the app only; they do not use the Windows clipboard. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copies the paths of what is selected, as text.
@@ -33,7 +33,7 @@ When a file of the same name is already in the folder, the app asks, saying the 
 - **Keep both** gives the one arriving a new name, which the question shows.
 - **Replace** sends the one in the folder to the Windows recycle bin and puts the new one in its place. It is offered only while deleting is allowed in Settings.
 
-With more than one clash, **Do the same for the other 4 clashes** is ticked, so one answer does for all; untick it to answer each.
+With more than one clash, **Do the same for the other 4 clashes** is ticked, so one answer does for all; untick it to answer each. <kbd>Esc</kbd> skips this file only, and **Stop copying** or **Stop moving** stops the rest.
 
 ## Rename a file or a folder
 

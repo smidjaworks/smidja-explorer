@@ -3250,7 +3250,7 @@ export const cs = defineLanguage({
   "transfer.pill.copy": "Kopírování: {done} z {count}",
   "transfer.pill.move": "Přesouvání: {done} z {count}",
   "transfer.show": "Zobrazit",
-  "transfer.cancel": "Zrušit",
+  "transfer.cancel": "Zastavit",
   "transfer.hide": "Skrýt",
   "transfer.clash.title": "„{name}“ už je ve složce {dest}",
   "transfer.clash.body":
@@ -3264,6 +3264,8 @@ export const cs = defineLanguage({
   "transfer.clash.skip": "Přeskočit",
   "transfer.clash.keepBoth": "Ponechat oba",
   "transfer.clash.replace": "Nahradit",
+  "transfer.clash.stop.copy": "Zastavit kopírování",
+  "transfer.clash.stop.move": "Zastavit přesouvání",
   "transfer.clash.replaceNote":
     "Nahrazení přesune soubor ve složce do koše Windows; když ho budete potřebovat, vrátíte ho odtud.",
   "transfer.failed.copy": {

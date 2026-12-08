@@ -2751,7 +2751,7 @@ export const en = defineMessages({
   "transfer.pill.copy": "Copying {done} of {count}",
   "transfer.pill.move": "Moving {done} of {count}",
   "transfer.show": "Show",
-  "transfer.cancel": "Cancel",
+  "transfer.cancel": "Stop",
   "transfer.hide": "Hide",
   "transfer.clash.title": "{name} is already in {dest}",
   "transfer.clash.body":
@@ -2763,6 +2763,8 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
+  "transfer.clash.stop.copy": "Stop copying",
+  "transfer.clash.stop.move": "Stop moving",
   "transfer.clash.replaceNote":
     "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
   "transfer.failed.copy": {

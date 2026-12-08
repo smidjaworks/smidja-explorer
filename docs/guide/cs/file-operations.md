@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 46fde1971689d91b2556a75ea9b19b873021c4463f691f0c680a3e2d5a17ded6
+translatedFrom: 1a8e0ce999850e5309e29599bf2825fb1d3275d14df9077a80c747db650b6ec9
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -21,7 +21,7 @@ Aplikace kopíruje, přesouvá a přejmenovává soubory jako Průzkumník a sou
 
 Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení přesouvá; s podrženou klávesou <kbd>Ctrl</kbd> kopíruje. Popisek u ukazatele říká, co se stane a kam.
 
-Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zrušit** ji zastaví, **Skrýt** okno schová do malého štítku dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
+Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto, **Skrýt** okno schová do malého štítku dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
 > Vyjmout, kopírovat a vložit funguje jen uvnitř aplikace; schránku Windows nepoužívá. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
@@ -34,7 +34,7 @@ Když už ve složce soubor stejného názvu je, aplikace se zeptá a ukáže ve
 - **Ponechat oba** dá přicházejícímu souboru nový název, který otázka ukazuje.
 - **Nahradit** přesune soubor ve složce do koše Windows a na jeho místo dá nový. Nabízí se jen tehdy, když je v nastavení povoleno mazání.
 
-Při více kolizích je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny; když ho odškrtnete, odpovíte u každé zvlášť.
+Při více kolizích je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny; když ho odškrtnete, odpovíte u každé zvlášť. <kbd>Esc</kbd> přeskočí jen tento soubor a **Zastavit kopírování** nebo **Zastavit přesouvání** zastaví zbytek.
 
 ## Přejmenujte soubor nebo složku
 
