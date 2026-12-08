@@ -22,7 +22,7 @@ Vaše práce s knihovnou je uložená v datové složce: štítky, které jste d
 
 Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, otočení, kolekce a oblíbené, uložená zobrazení, popisky dávek, zdroje a odpovědi u duplikátů. **Neobsahuje** návrhy, náhledy a výsledky modelů, které se z obrázků vytvoří znovu, ani vaše nastavení a připnutí.
 
-Během zápisu můžete pracovat dál; jak daleko je, ukazuje stavový řádek. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
+Během zápisu můžete pracovat dál; jak daleko je, říká ukazatel práce ve stavovém řádku. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
 
 > **Tip**
 > Export je jediná kopie vaší práce mimo datovou složku. Stránka nastavení ukazuje, kdy jste ho naposledy vytvořili; dělejte ho čas od času a uchovávejte ho na jiném disku.

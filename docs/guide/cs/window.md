@@ -2,11 +2,11 @@
 id: guide.window
 title: Orientace v aplikaci
 chapter: Začínáme
-lead: Části okna, od záhlaví nahoře po stavový řádek dole, a kde najdete každý nástroj a každou klávesu.
+lead: Části okna, od záhlaví nahoře po stavový řádek dole, kde najdete každý nástroj a každou klávesu, a aplikace v oznamovací oblasti, když je okno zavřené.
 version: 0.1.0
 minutes: 4
-screens: [boards 1, 110, 138, 180]
-translatedFrom: 1b76aa7d366487c47b8d298bba32f14cfe886e2462101d396fe14b42b837c2df
+screens: [boards 1, 33, 110, 138, 180]
+translatedFrom: e80c390b39ff8dc86ac9beb54251e004cf821aaa980e9a9363fd5af6465fefc9
 ---
 
 # Orientace v aplikaci
@@ -15,7 +15,7 @@ Okno má pět částí: záhlaví nahoře, řadu karet pod ním, panel nástroj�
 
 ## Záhlaví, karty a panel nástrojů
 
-Záhlaví nese název aplikace, **smidja explorer**, vedle jejího znaku; v úzkém okně zůstane jen znak. Tažením za prázdnou část záhlaví okno přesunete a dvojitým kliknutím na ni okno maximalizujete nebo mu vrátíte původní velikost. Vpravo jsou tlačítka **Minimalizovat**, **Maximalizovat** a **Zavřít**; v maximalizovaném okně se z tlačítka **Maximalizovat** stane **Obnovit**. Když nad ním podržíte ukazatel, můžete okno umístit do jednoho z rozložení, která Windows nabízí.
+Záhlaví nese název aplikace, **smidja explorer**, vedle jejího znaku; v úzkém okně zůstane jen znak. Tažením za prázdnou část záhlaví okno přesunete a dvojitým kliknutím na ni okno maximalizujete nebo mu vrátíte původní velikost. Vpravo jsou tlačítka **Minimalizovat**, **Maximalizovat** a **Zavřít**; v maximalizovaném okně se z tlačítka **Maximalizovat** stane **Obnovit**. Když nad ním podržíte ukazatel myši, můžete okno umístit do jednoho z rozložení, která Windows nabízí.
 
 V záhlaví je také **Nástroje**, které otevře každý nástroj podle názvu, i s jeho klávesou: **Kontrola**, **Správce štítků**, **Duplikáty**, **Fronta**, **Protokol souborů**, **Nastavení** a další. Je to cesta ke každému nástroji, ať postranní panel ukazuje cokoli.
 
@@ -45,13 +45,26 @@ Stisknutím nadpisu oddíl sbalíte. Po kliknutí pravým tlačítkem na nadpis 
 
 Stavový řádek pod každou kartou říká, kolik souborů má otevřená složka a kolik je jich vybráno. Vpravo má část pro každý druh práce na pozadí a ta říká, co se právě děje, například s modely nebo se soubory, které nešlo zpracovat. Stisknutím části otevřete **Fronta** právě u ní.
 
-Odznak v záhlaví říká totéž jedním řádkem, dokud nějaká práce běží, například **Náhledy: 1 200 z 8 400**, a vedle je **Pozastavit**. Stisknutím odznaku otevřete **Fronta**, stejně jako klávesou <kbd>Ctrl</kbd>+<kbd>J</kbd>.
+Ukazatel práce v záhlaví říká totéž jedním řádkem, dokud nějaká práce běží, například **Náhledy: 1 200 z 8 400**, a vedle je **Pozastavit**. Stisknutím ukazatele práce otevřete **Fronta**, stejně jako klávesou <kbd>Ctrl</kbd>+<kbd>J</kbd>.
+
+## Zavření okna a oznamovací oblast
+
+Zavřením okna aplikace nekončí: dál běží v oznamovací oblasti u hodin a práce na pozadí pokračuje. Když okno zavřete poprvé, aplikace se zeptá: **Nechat běžet** okno schová, **Přesto ukončit** aplikaci tentokrát ukončí. Zaškrtnete-li **Příště se neptat**, odpověď platí pro každé zavření.
+
+Klikněte na ikonu aplikace v oznamovací oblasti pravým tlačítkem a otevře se její nabídka:
+
+- **Otevřít smidja explorer** vrátí okno; totéž udělá kliknutí na ikonu nebo nové spuštění aplikace.
+- Pod ním řádek říká, co práce dělá, například **Vše je aktuální**, a když soubory selhaly, **Zobrazit, co selhalo** otevře u nich **Fronta**.
+- **Pozastavit práci na pozadí** práci pozastaví a **Pokračovat v práci na pozadí** ji znovu rozběhne.
+- **Ukončit** aplikaci ukončí. Když běží kopírování nebo přesouvání, export nebo přidávání z exportu, aplikace se nejdřív zeptá a řekne, jak daleko práce je: **Nechat běžet**, nebo **Ukončit**.
+
+Když nad ikonu najedete ukazatelem myši, uvidíte týž řádek. <kbd>Ctrl</kbd>+<kbd>Q</kbd> v okně ukončí aplikaci jako **Ukončit**. Co zavření okna udělá a zda se aplikace spouští s Windows, nastavíte v **Nastavení** › **Okno a oznamovací oblast**: **Při zavření okna** a **Spouštět s Windows v oznamovací oblasti**.
 
 ## Nápověda a klávesy
 
 Stiskněte kdekoli <kbd>?</kbd> nebo <kbd>F1</kbd> a uvidíte všechny klávesy, na které aplikace reaguje, nad obrazovkou, na které jste. Do pole **Najít klávesovou zkratku** napište, co chcete udělat, nebo klávesu. <kbd>Esc</kbd> nápovědu zavře. Totéž otevře **Klávesové zkratky** na konci nabídky **Nástroje**.
 
-Když podržíte ukazatel nad tlačítkem, uvidíte, co dělá, a jeho klávesu.
+Když podržíte ukazatel myši nad tlačítkem, uvidíte, co dělá, a jeho klávesu.
 
 ```keys
 Ctrl T: Nová karta

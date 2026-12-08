@@ -5220,7 +5220,7 @@ export const cs = defineLanguage({
   "exchange.export.pick": "Zvolte, kam export uložit",
   "exchange.export.name": "Název souboru",
   "exchange.exporting.title": "Exportování knihovny",
-  "exchange.exporting.body": "Můžete pracovat dál; průběh zobrazuje stavový ukazatel.",
+  "exchange.exporting.body": "Můžete pracovat dál; průběh zobrazuje ukazatel práce.",
   "exchange.exporting.progress": {
     one: "Zápis: {done} z {count} souboru",
     few: "Zápis: {done} z {count} souborů",
@@ -5645,7 +5645,7 @@ export const cs = defineLanguage({
     "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při 15 % a více po dobu 10 sekund; pokračuje po 2 minutách pod 5 %.",
   "bg.gpu.unreadable": "Grafickou kartu nelze přečíst. Platí jen seznam programů a hodiny.",
   "bg.gpu.note":
-    "„Pozastavit na hodinu“ je v nabídce Pozastavit ve stavovém ukazateli i ve Frontě. Hodnoty 15 % a 5 % jsou výchozí.",
+    "„Pozastavit na hodinu“ je v nabídce Pozastavit v ukazateli práce i ve Frontě. Hodnoty 15 % a 5 % jsou výchozí.",
   "bg.programs.title": "Pozastavit také, když běží tyto programy",
   "bg.programs.hint": "Pro program, který potřebuje kartu, ale neběží na celé obrazovce.",
   "bg.programs.add": "Přidat program",

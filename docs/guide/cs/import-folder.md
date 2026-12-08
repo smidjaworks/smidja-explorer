@@ -35,7 +35,7 @@ Při projití se nejdřív přečte každý soubor, aby se našly ty, které už
 
 Soubor se stejným obsahem jako soubor, který už v knihovně je, se přeskočí: první dialog u nich má nastaveno **Přeskočit je**. Zvolte tam **Zeptat se**, chcete-li seznam vidět dřív, než se cokoli zkopíruje, a pak se rozhodněte mezi **Přeskočit je** a **Importovat je také**. Kopie importovaná navíc se objeví na kartě **Duplikáty**.
 
-Poslední dialog vše shrne: kolik souborů se našlo, přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a jak daleko import je, ukazuje stavový řádek. Můžete mezitím pracovat dál.
+Poslední dialog vše shrne: kolik souborů se našlo, přeskočí a zkopíruje, štítky a volné místo. Import spustíte tlačítkem, například **Importovat 120 souborů**. Každý soubor dostane své štítky hned, jak dorazí, a jak daleko import je, říká ukazatel práce ve stavovém řádku. Můžete mezitím pracovat dál.
 
 > **Note**
 > Soubory se kopírují, nikdy nepřesouvají. Podsložky jdou s nimi, takže `Characters\Mira` vznikne uvnitř složky, do které importujete.

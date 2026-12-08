@@ -21,7 +21,7 @@ Aplikace kopíruje, přesouvá a přejmenovává soubory jako Průzkumník a sou
 
 Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení přesouvá; s podrženou klávesou <kbd>Ctrl</kbd> kopíruje. Popisek u ukazatele říká, co se stane a kam.
 
-Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto, **Skrýt** okno schová do malého štítku dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
+Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto, **Skrýt** okno schová do ukazatele práce dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
 > Vyjmout, kopírovat a vložit funguje jen uvnitř aplikace; schránku Windows nepoužívá. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
