@@ -18,7 +18,7 @@ A search by words finds what a file's name, tags or text say. A search by meanin
 2. Type what you are looking for, such as `a knight in the rain`.
 3. In the list under the field, choose **Search by what the pictures show: "a knight in the rain"**.
 
-The sentence becomes a chip, **Looks like: a knight in the rain**, and the pictures that fit best come first, sorted by **Best match**. The strip under the toolbar says how many images were compared, and **This folder**, **With subfolders** and **Whole library** choose where, as for words. Typing `like:"a knight in the rain"` does the same.
+The sentence becomes a chip, **Looks like: a knight in the rain**, and the pictures that fit best come first, sorted by **Best match**. The strip under the toolbar says how many images were compared, and **This folder**, **With subfolders** and **Whole library** at the search field's end choose where, as for words. Typing `like:"a knight in the rain"` does the same.
 
 Words and tags in the same search narrow it, and the sentence orders what is left: `tag:armor like:"in the rain"` finds armour pictures, the rainiest first.
 

@@ -16,7 +16,7 @@ Složka ze starého disku nebo z jiného programu bývá už roztříděná: `Ch
 ## Spusťte import
 
 1. Otevřete složku knihovny, kam mají obrázky přijít.
-2. Stiskněte na panelu nástrojů **Importovat…**, nebo <kbd>Ctrl</kbd>+<kbd>I</kbd>. Totéž nabízí i nabídka složky po kliknutí pravým tlačítkem: **Importovat sem složku se štítky…**.
+2. Vyberte v **Další akce** na panelu nástrojů **Importovat složku…**, nebo <kbd>Ctrl</kbd>+<kbd>I</kbd>. Totéž nabízí i nabídka složky po kliknutí pravým tlačítkem: **Importovat sem složku se štítky…**.
 3. V poli **Odkud** vyberte složku, kterou chcete importovat. **Kam** je složka, ze které jste začali; můžete zvolit jinou.
 4. Do pole **Štítky pro každý soubor** přidejte štítky, které mají mít všechny soubory. Druh před dvojtečkou určuje druh štítku, například `artist:mori_k`.
 5. Stiskněte **Projít složku**.

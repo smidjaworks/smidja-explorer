@@ -18,7 +18,7 @@ The search field is at the right of the toolbar. In a library folder it searches
 2. Press <kbd>Ctrl</kbd>+<kbd>K</kbd>, or click the field. <kbd>Ctrl</kbd>+<kbd>F</kbd> and <kbd>F3</kbd> do the same.
 3. Type a word or two. The files follow as you type; <kbd>Enter</kbd> searches at once.
 
-A strip under the toolbar says how many files match and where. Choose **This folder**, **With subfolders** or **Whole library** in it; a search starts with subfolders. When the whole library holds more, a button such as **Search the whole library: 12** goes there in one press. While a search is on, the sidebar's tags are the **Tags in the results**.
+A strip under the toolbar says how many files match and where. Choose **This folder**, **With subfolders** or **Whole library** in the menu at the search field's end; a search starts with subfolders. When the whole library holds more, a button such as **Search the whole library: 12** goes there in one press. While a search is on, the sidebar's tags are the **Tags in the results**.
 
 > **Note**
 > The text inside new files is read in the background. Until all of it is, a banner says how far it is; names and tags are searched in every file meanwhile.

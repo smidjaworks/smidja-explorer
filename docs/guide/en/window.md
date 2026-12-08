@@ -21,8 +21,8 @@ At the right of the strip, **Tools** opens every tool by name, each with its key
 Under the strip, the toolbar works on the open folder:
 
 - **Back**, **Forward** and **Up one folder**, then the folder's path. Click the path to type another.
-- The search field, **Search names, tags and text**.
-- **Sort by**, **View** and **Tile size**: how the files are shown.
+- The search field, **Search names, tags and text**, with **This folder** or **With subfolders** at its end, and the searches by a picture, a colour and a size.
+- **Sort by**, **Filter**, **View**, **View options** and **Tile size**: how the files are shown. **More actions** holds **New folder** and **Import a folder…**.
 - **Settings**, at the end.
 
 ## The sidebar's sections

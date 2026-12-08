@@ -22,8 +22,8 @@ Vpravo na liště otevře **Nástroje** každý nástroj podle názvu, i s jeho 
 Pod lištou je panel nástrojů, který pracuje s otevřenou složkou:
 
 - **Zpět**, **Vpřed** a **O složku výš**, pak cesta ke složce. Kliknutím na cestu můžete napsat jinou.
-- Pole hledání, **Hledat v názvech, štítcích a textu**.
-- **Řadit podle**, **Zobrazení** a **Dlaždice**: jak se soubory zobrazují.
+- Pole hledání, **Hledat v názvech, štítcích a textu**, na jeho konci **Tato složka** nebo **S podsložkami** a hledání podle obrázku, barvy a velikosti.
+- **Řadit podle**, **Filtr**, **Zobrazení**, **Možnosti zobrazení** a **Dlaždice**: jak se soubory zobrazují. **Další akce** nabízí **Nová složka** a **Importovat složku…**.
 - Na konci **Nastavení**.
 
 ## Oddíly postranního panelu

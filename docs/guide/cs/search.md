@@ -19,7 +19,7 @@ Pole hledání je na pravé straně panelu nástrojů. Ve složce knihovny hled�
 2. Stiskněte <kbd>Ctrl</kbd>+<kbd>K</kbd>, nebo klikněte do pole. Totéž udělají <kbd>Ctrl</kbd>+<kbd>F</kbd> a <kbd>F3</kbd>.
 3. Napište slovo nebo dvě. Soubory se mění, jak píšete; <kbd>Enter</kbd> hledá hned.
 
-Pruh pod panelem nástrojů říká, kolik souborů odpovídá a kde. Vyberte v něm **Tato složka**, **S podsložkami** nebo **Celá knihovna**; hledání začíná s podsložkami. Když je v celé knihovně víc výsledků, tlačítko jako **Hledat v celé knihovně: 12** vás tam přenese jedním stisknutím. Během hledání ukazuje postranní panel **Štítky ve výsledcích**.
+Pruh pod panelem nástrojů říká, kolik souborů odpovídá a kde. Vyberte **Tato složka**, **S podsložkami** nebo **Celá knihovna** v nabídce na konci pole hledání; hledání začíná s podsložkami. Když je v celé knihovně víc výsledků, tlačítko jako **Hledat v celé knihovně: 12** vás tam přenese jedním stisknutím. Během hledání ukazuje postranní panel **Štítky ve výsledcích**.
 
 > **Note**
 > Text uvnitř nových souborů se čte na pozadí. Dokud není přečtený celý, banner říká, kolik už je hotovo; názvy a štítky se mezitím hledají ve všech souborech.

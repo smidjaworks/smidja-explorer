@@ -19,7 +19,7 @@ Hledání podle slov najde, co říká název souboru, jeho štítky nebo text. 
 2. Napište, co hledáte, například `a knight in the rain`.
 3. V seznamu pod polem zvolte **Hledat podle toho, co obrázky zobrazují: „a knight in the rain“**.
 
-Věta se změní na čip **Vypadá jako: a knight in the rain** a nahoře budou obrázky, které jí odpovídají nejlépe, seřazené podle **Nejlepší shoda**. Pruh pod panelem nástrojů říká, s kolika obrázky se věta porovnala, a **Tato složka**, **S podsložkami** a **Celá knihovna** vybírají kde, stejně jako u slov. Totéž udělá zápis `like:"a knight in the rain"`.
+Věta se změní na čip **Vypadá jako: a knight in the rain** a nahoře budou obrázky, které jí odpovídají nejlépe, seřazené podle **Nejlepší shoda**. Pruh pod panelem nástrojů říká, s kolika obrázky se věta porovnala, a **Tato složka**, **S podsložkami** a **Celá knihovna** na konci pole hledání vybírají kde, stejně jako u slov. Totéž udělá zápis `like:"a knight in the rain"`.
 
 Slova a štítky ve stejném hledání výsledky zúží a věta seřadí, co zbude: `tag:armor like:"in the rain"` najde obrázky zbroje, nejdeštivější nahoře.
 

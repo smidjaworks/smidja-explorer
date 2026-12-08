@@ -45,7 +45,7 @@ Every folder follows the **Default order** until you sort it. The order you pick
 
 ## Group by date
 
-While the first key is **Added** or **Changed**, **Group by date** shows beside the sort. Switch it on, and the files are put under headings such as Today, Last week, each month of this year and each year before. <kbd>Ctrl</kbd>+<kbd>Up</kbd> and <kbd>Ctrl</kbd>+<kbd>Down</kbd> jump to the first file of the group before or after.
+While the first key is **Added** or **Changed**, **Group by date** can be turned on in **View options** on the toolbar. Turn it on, and the files are put under headings such as Today, Last week, each month of this year and each year before. <kbd>Ctrl</kbd>+<kbd>Up</kbd> and <kbd>Ctrl</kbd>+<kbd>Down</kbd> jump to the first file of the group before or after.
 
 ## One tile size for every grid
 
@@ -53,7 +53,7 @@ In **Grid** and **Cards**, drag **Tile size** to one of its six sizes, or press 
 
 ## Show only some files
 
-- **Kind of file**: **All**, **Media** (images and video), **Images**, **Video** or **Other**.
+- **Filter** on the toolbar, the kind of file: **All**, **Media** (images and video), **Images**, **Video** or **Other**.
 - **Medium**, in the sidebar while a library folder is open: **Photo**, **Art**, **AI-generated** or **Screenshot**. Click one to show only those; <kbd>Ctrl</kbd> and a click adds a second.
 
 > **Note**

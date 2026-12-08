@@ -53,7 +53,7 @@ Když je sekvence potvrzená, ukážou se její kroky jako pruh nad pruhem slož
 Šipka vlevo / Šipka vpravo: Předchozí nebo další obrázek ve složce
 ```
 
-V mřížce má každý krok v rohu své místo, například **2 / 5**. Chcete-li tam vidět i navržené kroky, zapněte vedle velikosti dlaždic **Zobrazit navržené sekvence**.
+V mřížce má každý krok v rohu své místo, například **2 / 5**. Chcete-li tam vidět i navržené kroky, zapněte v **Možnosti zobrazení** na panelu nástrojů **Zobrazit navržené sekvence**.
 
 > **Tip**
 > Pořadí změníte v panelu prohlížeče v části **Sekvence**: kroky přetáhněte, nebo stiskněte <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Šipka nahoru</kbd> a <kbd>Šipka dolů</kbd>. Nabídka každého kroku nastaví jeho roli.
