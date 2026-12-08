@@ -18,7 +18,8 @@ import * as lines from "../queuelines";
 import * as boot from "../boot";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
-import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem, type Tone } from "../ui";
+import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem } from "../ui";
+import { workerTone } from "../workertone";
 import { cardName, lastText, lineName, stateText } from "./linesText";
 import { Problem } from "./Problem";
 import { TabFailed } from "./ToolTab";
@@ -209,13 +210,6 @@ function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   );
 }
 
-const workerTones: Readonly<Record<string, Tone>> = {
-  ready: "ok",
-  starting: "warn",
-  restarting: "warn",
-  failed: "danger",
-};
-
 /** The worker's facts: how often it was started again, why it last stopped, its priority, its models and the card's memory. */
 function workerFacts(): PropertyItem[] {
   const w = boot.worker.value;
@@ -243,7 +237,7 @@ function Worker(): JSX.Element {
         level={3}
         flush
         title={t("queue.worker")}
-        end={<Status tone={workerTones[state] ?? "idle"}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
+        end={<Status tone={workerTone(state)}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
       />
       <PropertyList items={workerFacts()} />
     </div>

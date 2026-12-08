@@ -16,6 +16,7 @@ import * as boot from "../boot";
 import { openSettingsAt } from "../tabs";
 import * as updates from "../updates";
 import type { IconName, Tone } from "../ui";
+import { workerTone } from "../workertone";
 import { cardName } from "./linesText";
 
 /** A segment before it is given its press: its words, its tone and the section it opens. */
@@ -134,14 +135,6 @@ export function modelsSegment(): Segment | null {
   return { ...base, tone: "idle", label: t("bar.models"), detail: t("bar.upToDate.lower") };
 }
 
-const workerTones: Readonly<Record<string, Tone>> = {
-  ready: "ok",
-  starting: "idle",
-  resting: "idle",
-  restarting: "warn",
-  failed: "danger",
-};
-
 /** The models the worker holds, and those it gave up on; none before its first state. */
 const loadedOf = (w: api.WorkerState | null): readonly string[] => w?.models ?? [];
 const disabledOf = (w: api.WorkerState | null): readonly string[] => w?.disabled ?? [];
@@ -175,7 +168,7 @@ export function workerSegment(): Segment {
   const w = boot.worker.value;
   const state = w?.state ?? "starting";
   const given = disabledOf(w).length > 0;
-  const tone = given && state === "ready" ? "warn" : (workerTones[state] ?? "idle");
+  const tone = given && state === "ready" ? "warn" : workerTone(state);
   const icon: IconName | undefined = state === "failed" || given ? "alert" : undefined;
   return {
     key: "worker",
