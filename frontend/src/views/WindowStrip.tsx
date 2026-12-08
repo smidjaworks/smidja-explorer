@@ -31,6 +31,7 @@ import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
 import { WorkPill } from "./WorkPill";
+import { PauseMenu } from "./PauseMenu";
 import { ResumeAsk } from "./ResumeAsk";
 import { CheckPill } from "./CheckPill";
 import { SuggestAsk } from "./SuggestAsk";
@@ -38,12 +39,12 @@ import { TabMenu } from "./TabMenu";
 import { ToolsMenu } from "./ToolsMenu";
 import { TOOL_TITLES } from "./toolTitles";
 
-/** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
+/** While the search index is first filled and no other background work shows (board 37): how far it is, with the Pause menu. */
 function IndexPill(): JSX.Element | null {
   const idx = searching.index.value;
   if (!idx || !searching.building(idx) || jobs.pill(boot.worker.value?.state)) return null;
   return (
-    <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
+    <Status shape="pill" tone="ok" menu={<PauseMenu size="xs" />} onOpen={tabs.openQueue}>
       {t("search.index.pill", { indexed: idx.indexed, files: idx.files })}
     </Status>
   );

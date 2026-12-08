@@ -21,6 +21,8 @@ export interface StatusProps {
   ground?: "raised";
   /** Pill only: makes the words a button that opens the details. */
   onOpen?: () => void;
+  /** Pill only: a small MenuButton in place of the button, such as Pause with its lengths. Leave out action with it. */
+  menu?: ComponentChildren;
   /** The state in a word or two. Required: colour never stands alone. */
   children: ComponentChildren;
 }
@@ -32,11 +34,12 @@ export interface PillShapeProps {
   onAction: (() => void) | undefined;
   ground: "raised" | undefined;
   onOpen: (() => void) | undefined;
+  menu: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** The pill: what the background work is doing, with at most one button. */
-function PillShape({ tone, icon, action, onAction, ground, onOpen, children }: PillShapeProps): JSX.Element {
+function PillShape({ tone, icon, action, onAction, ground, onOpen, menu, children }: PillShapeProps): JSX.Element {
   return (
     <div class={cx("ap-pill", `ap-pill--${tone}`, ground === "raised" && "ap-pill--raised")} role="status">
       {icon ? <Icon name={icon} size={12} /> : null}
@@ -52,6 +55,7 @@ function PillShape({ tone, icon, action, onAction, ground, onOpen, children }: P
           {action}
         </button>
       ) : null}
+      {menu === undefined || action ? null : <span class="ap-pill__menu">{menu}</span>}
     </div>
   );
 }
@@ -66,11 +70,20 @@ export function Status({
   shape,
   ground,
   onOpen,
+  menu,
   children,
 }: StatusProps): JSX.Element {
   if (shape === "pill") {
     return (
-      <PillShape tone={tone} icon={icon} action={action} onAction={onAction} ground={ground} onOpen={onOpen}>
+      <PillShape
+        tone={tone}
+        icon={icon}
+        action={action}
+        onAction={onAction}
+        ground={ground}
+        onOpen={onOpen}
+        menu={menu}
+      >
         {children}
       </PillShape>
     );

@@ -1,5 +1,5 @@
-// The summary strip's heading parts (boards 6 and 61): the heading's two
-// lines; Pause all, a menu of an hour or until you resume, and Settings;
+// The summary strip's heading parts (boards 6, 61 and 174): the heading's two
+// lines; the one Pause menu, as in the pill, and Settings;
 // "Pause for an hour" in force; "Run now", also past the battery and a
 // full-screen program; work held, with "Run now", which on battery and
 // before a full-screen program asks first; the worker's models and the card's
@@ -15,7 +15,8 @@ import * as resume from "../resumenow";
 import * as boot from "../boot";
 import { openSettingsAt } from "../tabs";
 import { heldText, pastText } from "../holds";
-import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
+import { Button, Heading, type PropertyItem } from "../ui";
+import { PauseMenu } from "./PauseMenu";
 import { hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
@@ -39,23 +40,11 @@ function openBackground(): void {
   openSettingsAt("background");
 }
 
-/** The choices of Pause all (board 61, rule 8). */
-type PauseChoice = "hour" | "untilResumed";
-
-/** "Pause all", a menu: for an hour, or until you resume; then Settings. */
+/** The one Pause menu, as in the pill (board 174); then Settings. */
 export function OverrideButtons(): JSX.Element {
-  const items = [
-    { value: "hour" as const, label: t("work.pauseAll.hour") },
-    { value: "untilResumed" as const, label: t("work.pauseAll.untilResumed") },
-  ];
   return (
     <>
-      <MenuButton<PauseChoice>
-        label={t("work.pauseAll")}
-        icon="pause"
-        items={items}
-        onSelect={(v) => void (v === "hour" ? jobs.pauseForAnHour() : jobs.pause())}
-      />
+      <PauseMenu />
       <SettingsButton />
     </>
   );
@@ -148,6 +137,17 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
   return (
     <>
       <HeadingText title={heldText(hold, program)} text={heldWhy(hold, program)} />
+      <RunNowButton />
+      <OverrideButtons />
+    </>
+  );
+}
+
+/** The models run only when the owner says (board 174, Q3): not a pause; Run now, and the one Pause menu. */
+export function ModelsWaitHeading(): JSX.Element {
+  return (
+    <>
+      <HeadingText title={t("work.modelsWait")} text={t("work.text.modelsWait")} />
       <RunNowButton />
       <OverrideButtons />
     </>

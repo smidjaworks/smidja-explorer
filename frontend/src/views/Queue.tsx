@@ -34,6 +34,7 @@ import { followScroll, QueueSections, useJump, useQueueKeys } from "./QueueSecti
 import {
   HeadingText,
   HeavyHeading,
+  ModelsWaitHeading,
   OverrideButtons,
   OverrideHeading,
   PausedUntilHeading,
@@ -152,6 +153,8 @@ function headingParts(h: queue.Heading): JSX.Element {
       return <RunNowHeading untilMs={h.untilMs} />;
     case "heavyHeld":
       return <HeavyHeading hold={h.hold} program={h.program} />;
+    case "modelsWait":
+      return <ModelsWaitHeading />;
     case "stopped":
       return <StoppedHeading stop={h.stop} />;
     default:

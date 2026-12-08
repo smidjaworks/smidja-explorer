@@ -27,7 +27,7 @@ describe("the words", () => {
   it("says a hold in one sentence, the owner's pause apart", () => {
     expect(heldText("game")).toBe("Held: a full-screen program is in front");
     expect(heldText("program", "blender.exe")).toBe("Held: blender.exe is running");
-    expect(heldFor("user_pause")).toBe("Paused by you");
+    expect(heldFor("user_pause")).toBe("Paused until you resume");
     expect(heldFor("dancing")).toBe("Held");
   });
 

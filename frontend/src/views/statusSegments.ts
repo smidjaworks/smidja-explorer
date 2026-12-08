@@ -60,7 +60,7 @@ function pausedAll(): Segment | null {
       key: "light",
       tone: "warn",
       icon: "pause",
-      label: t("hold.paused"),
+      label: t("work.pausedHour"),
       detail: t("facts.until", { time: formatTime(bg.untilMs) }),
       section: "summary",
     };
@@ -129,7 +129,7 @@ export function modelsSegment(): Segment | null {
       label: t("bar.models.held"),
       detail: holdWhy(held.hold, held.program),
     };
-  if (lines.modelsPaused()) return { ...base, tone: "warn", icon: "pause", label: t("bar.models.paused") };
+  if (lines.modelsPaused()) return { ...base, tone: "idle", label: t("bar.models.paused") };
   const line = mine.find((l) => l.state === "working");
   if (line) return working("models", line, "models");
   return { ...base, tone: "idle", label: t("bar.models"), detail: t("bar.upToDate.lower") };

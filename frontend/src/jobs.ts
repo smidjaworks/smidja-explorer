@@ -47,7 +47,8 @@ export type Pill =
   | { kind: "heavyHeld"; hold: HeavyHold; program: string }
   | { kind: "models"; role: modelwork.Role; done: number; total: number }
   | { kind: "failed"; count: number }
-  | { kind: "kindsPaused"; count: number }
+  | { kind: "kindsPaused"; count: number; only: string }
+  | { kind: "modelsWait"; count: number }
   | null;
 
 /**
@@ -77,18 +78,29 @@ function workPill(bg: api.BackgroundState | null): Pill {
     const held = holdReason(bg?.reason);
     return held ? { kind: "held", reason: held } : { kind: "progress", done: t.done, total: t.done + left };
   }
-  const models = paused.includes("describe") ? null : modelPill(bg);
+  const models = paused.includes("describe") ? waitPill() : modelPill(bg);
   return models ?? kindsPill() ?? (t.failed > 0 ? { kind: "failed", count: t.failed } : null);
 }
 
-/** The kinds paused one by one, while nothing else has a word for the pill (board 61, rule 10). */
+/** The models while they run only when the owner says, with pictures waiting: not a pause (board 174, Q3). */
+function waitPill(): Pill {
+  const count = modelwork.leftInAll();
+  return count > 0 ? { kind: "modelsWait", count } : null;
+}
+
+/** The kinds paused one by one, while nothing else has a word for the pill (board 61, rule 10); the one kind named when it is alone (board 174, Q2). */
 function kindsPill(): Pill {
-  const count = pausedKinds().length;
-  return count > 0 ? { kind: "kindsPaused", count } : null;
+  const kinds = ownPausedKinds();
+  return kinds.length > 0
+    ? { kind: "kindsPaused", count: kinds.length, only: kinds.length === 1 ? (kinds[0] ?? "") : "" }
+    : null;
 }
 
 /** The kinds the owner paused one by one (board 61). */
 export const pausedKinds = (): readonly string[] => background.value?.pausedKinds ?? [];
+
+/** The kinds the owner paused one by one, without the models' setting "Run models only when I say", which is no pause (board 174). */
+export const ownPausedKinds = (): readonly string[] => pausedKinds().filter((k) => k !== "describe");
 
 /** Whether all work runs past the battery and a full-screen program now, as the owner chose after "Resume now" or "Run now" asked (ADR 0021). */
 export const overriding = (): boolean => background.value?.overrideHolds === true;

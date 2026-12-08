@@ -71,10 +71,12 @@ describe("the queue", () => {
     await openFromPill(fake);
     const heading = screen.getByRole("heading", { level: 1 }).closest<HTMLElement>(".queue__heading");
     if (!heading) throw new Error("no heading");
-    fireEvent.click(within(heading).getByRole("button", { name: "Pause all" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Until I resume" }));
+    fireEvent.click(within(heading).getByRole("button", { name: "Pause background work" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Pause until I resume" }));
     expect(api.pauseBackground).toHaveBeenCalled();
-    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Paused by you"));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Paused until you resume"),
+    );
     fireEvent.click(within(heading).getByRole("button", { name: "Resume all" }));
     expect(api.resumeBackground).toHaveBeenCalled();
   });
@@ -104,7 +106,7 @@ describe("the queue", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Everything is up to date"),
     );
     expect(screen.getByText("Every file was processed.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pause all" })).toBeTruthy(); // Pause all, also while idle
+    expect(screen.getByRole("button", { name: "Pause background work" })).toBeTruthy(); // Pause, also while idle
   });
 
   it("shows the worker's restarts and priority", async () => {
