@@ -677,7 +677,7 @@ export interface HeadingProps {
   end?: ReactNode;
   /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
   sticky?: boolean;
-  /** Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons. */
+  /** Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's image engine). In a sidebar it keeps the padding, in line with the rows' icons. */
   flush?: boolean;
   /** Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. A pressed heading draws no action or end, which would be a control inside its button. */
   onClick?: () => void;
@@ -1356,13 +1356,13 @@ export declare function Strip(props: StripProps): JSX.Element;
 export interface TitleBarProps {
   /** The product's name beside the mark; default smidja explorer, as Wordmark. */
   name?: string;
-  /** name (default): the mark and the name, a Wordmark xs. mark: the mark alone, the name its tooltip, where the window is too narrow for both. none: neither, the strip as built before board 180. */
+  /** mark: the mark alone, the name its tooltip and accessible name; the window's use, with tabs. name (default): the mark and the name, a Wordmark xs, for the bar of its own. none: neither. */
   brand?: 'name' | 'mark' | 'none';
   /** As Wordmark: dark only on a known dark ground (Graphite). */
   ground?: 'light' | 'dark';
-  /** The tabs (a Tabs with fit shrink) on the bar's own line, after the name: one row. Leave out for a bar of its own, with the tabs on the row under it. */
+  /** The tabs (a Tabs with fit shrink, and +) on the bar's own line after the mark: the window's one row. They shrink to tab-min, then scroll, before the empty part after them falls under caption-drag. Leave out only for a bar of its own (board 180's option A, dropped). */
   tabs?: ReactNode;
-  /** The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line. */
+  /** The window's own items before its buttons: the pills of the work going on and the Tools menu, centred on the bar's line, at the right end of an area at least caption-end wide when the tabs share the line. */
   children?: ReactNode;
   /** Names the minimise button. Default Minimise. */
   minimiseLabel?: string;
