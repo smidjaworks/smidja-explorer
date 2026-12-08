@@ -605,6 +605,7 @@ export const en = defineMessages({
   "tabstate.tryAgain": "Try again",
   "tabstate.needsModel": "Download it in Models; images are found once they are read.",
   "tabstate.noCard": "Model features are off on this computer. Models says why.",
+  "tabstate.noNvidia": "Model features are off on this computer: it has no NVIDIA graphics card.",
   // Duplicates (board 12, ADR 0043): a tab of its own
   "dupes.title": "Duplicates",
   "dupes.summary": {
@@ -4951,9 +4952,23 @@ export const en = defineMessages({
     '"Allow deleting files" is off, so the files stay where they are. Remove the folder yourself:',
   "models.removeAsk.fromList": "Remove from the list",
   "models.off.title": "Model features are off.",
+  "models.off.noCard.title": "No NVIDIA graphics card was found",
   "models.off.noCard":
-    "No NVIDIA graphics card was found. Tagging, find similar and look-alike groups need one with CUDA. Browsing, search, tags by hand and duplicates work as before.",
-  "models.off.noReading": "The graphics card could not be read. The log in the data folder says why.",
+    "Tagging, find similar, look-alike groups and faces need an NVIDIA graphics card with CUDA. Descriptions can still come from your own model server below.",
+  "models.off.noReading.title": "Could not read the graphics card",
+  "models.off.noReading": "The graphics card could not be read. The log says why.",
+  "models.nocard.table": "What works without a card",
+  "models.nocard.col.purpose": "Purpose",
+  "models.nocard.col.fare": "Without an NVIDIA card",
+  "models.nocard.row.off": "Tagging, find similar, look-alikes, faces",
+  "models.nocard.fare.off": "Off: these run on this computer's card",
+  "models.nocard.row.server": "Descriptions, tags from descriptions",
+  "models.nocard.fare.server": "Through your own model server",
+  "models.nocard.row.before": "Browsing, search by words, tags by hand, duplicates",
+  "models.nocard.fare.before": "As before",
+  "models.nocard.server.title": "Your own model server",
+  "models.nocard.server.lead":
+    "An OpenAI-style server on this computer. It describes pictures and matches tags by text; it needs no graphics card here.",
   "models.off.driver.title": "The graphics driver is too old for the GPU pack.",
   "models.off.driver.body":
     "Driver {driver} is installed; the pack needs R580 or later. Update the driver from NVIDIA, then check again. Model features are off until then.",

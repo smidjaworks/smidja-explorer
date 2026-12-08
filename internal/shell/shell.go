@@ -316,6 +316,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core, manager *mo
 	sh.servers = sh.modelServers(plat, manager)
 	manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
 	manager.Imager = sh.host
+	manager.OwnServer = func() bool { _, ok := sh.servers.Own(); return ok } // a model it runs needs no card here
 	manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
 	run := app.WorkerRunners(sh.host)
 	run.Server = sh.servers.Run

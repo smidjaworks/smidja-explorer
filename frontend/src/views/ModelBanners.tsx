@@ -41,12 +41,6 @@ export function FeatureBanner({ features }: FeatureBannerProps): JSX.Element | n
           {t("models.off.vc.body", { files: formatList(features.vcMissing) })}
         </Banner>
       );
-    case "noReading":
-      return (
-        <Banner tone="danger" title={t("models.off.title")}>
-          {t("models.off.noReading")}
-        </Banner>
-      );
     default:
       return null;
   }

@@ -657,6 +657,7 @@ export const cs = defineLanguage({
   "tabstate.tryAgain": "Zkusit znovu",
   "tabstate.needsModel": "Stáhněte jej v sekci Modely; obrázky se najdou, jakmile budou přečteny.",
   "tabstate.noCard": "Funkce modelů jsou na tomto počítači vypnuté. Důvod najdete v sekci Modely.",
+  "tabstate.noNvidia": "Funkce modelů jsou na tomto počítači vypnuté: nemá grafickou kartu NVIDIA.",
   "dupes.title": "Duplikáty",
   "dupes.summary": {
     one: "{count} skupina ve složkách knihovny, nejprve stejné soubory",
@@ -6096,9 +6097,23 @@ export const cs = defineLanguage({
     "Možnost „Povolit odstraňování souborů“ je vypnutá, proto soubory zůstanou na svém místě. Odeberte složku sami:",
   "models.removeAsk.fromList": "Odebrat ze seznamu",
   "models.off.title": "Funkce modelů jsou vypnuté.",
+  "models.off.noCard.title": "Nebyla nalezena grafická karta NVIDIA",
   "models.off.noCard":
-    "Nebyla nalezena žádná grafická karta NVIDIA. Označování štítky, hledání podobných a skupiny podobných potřebují kartu s podporou CUDA. Procházení, hledání, ruční štítky a duplikáty fungují jako dřív.",
-  "models.off.noReading": "Grafickou kartu nelze přečíst. Důvod uvádí protokol v datové složce.",
+    "Označování štítky, hledání podobných, skupiny podobných a obličeje potřebují grafickou kartu NVIDIA s podporou CUDA. Popisy mohou dál přicházet z vašeho vlastního serveru modelů níže.",
+  "models.off.noReading.title": "Grafickou kartu se nepodařilo přečíst",
+  "models.off.noReading": "Grafickou kartu nelze přečíst. Důvod uvádí protokol.",
+  "models.nocard.table": "Co funguje bez karty",
+  "models.nocard.col.purpose": "Účel",
+  "models.nocard.col.fare": "Bez karty NVIDIA",
+  "models.nocard.row.off": "Označování štítky, hledání podobných, podobné, obličeje",
+  "models.nocard.fare.off": "Vypnuto: běží na grafické kartě tohoto počítače",
+  "models.nocard.row.server": "Popisy, štítky z popisů",
+  "models.nocard.fare.server": "Přes váš vlastní server modelů",
+  "models.nocard.row.before": "Procházení, hledání podle slov, ruční štítky, duplikáty",
+  "models.nocard.fare.before": "Jako dřív",
+  "models.nocard.server.title": "Váš vlastní server modelů",
+  "models.nocard.server.lead":
+    "Server ve stylu OpenAI na tomto počítači. Popisuje obrázky a přiřazuje štítky podle textu; grafickou kartu tady nepotřebuje.",
   "models.off.driver.title": "Ovladač grafiky je pro balíček GPU příliš starý.",
   "models.off.driver.body":
     "Je nainstalován ovladač {driver}; balíček potřebuje R580 nebo novější. Aktualizujte ovladač od NVIDIA a pak to zkontrolujte znovu. Do té doby jsou funkce modelů vypnuté.",
