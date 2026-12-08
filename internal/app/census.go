@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/models"
 
@@ -257,18 +258,16 @@ func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID
 		if err != nil || len(rows) == 0 {
 			return err
 		}
-		for start := 0; start < len(rows); {
-			end := start
-			for end < len(rows) && rows[end].File == rows[start].File {
-				end++
-			}
-			each(rows[start].File, censusNames(rows[start:end], empty, rules))
-			start = end
-		}
+		conv.Runs(rows, evidenceFile, func(run []c.Evidence) {
+			each(run[0].File, censusNames(run, empty, rules))
+		})
 		after = rows[len(rows)-1].File
 	}
 	return ctx.Err()
 }
+
+// evidenceFile is the file a row of evidence is about.
+func evidenceFile(e c.Evidence) c.FileID { return e.File }
 
 // censusName is a name's key and the kind its tagger proposes.
 type censusName struct {

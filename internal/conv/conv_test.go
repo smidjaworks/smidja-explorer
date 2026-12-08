@@ -57,3 +57,13 @@ func TestFirstAndWindowFollowTheRuleOfALimit(t *testing.T) {
 		t.Errorf("First(0) = %v", got)
 	}
 }
+
+func TestRunsAreTheNeighboursWithOneKey(t *testing.T) {
+	var got [][]int
+	Runs([]int{1, 1, 2, 3, 3, 3, 1}, func(v int) int { return v }, func(run []int) { got = append(got, run) })
+	want := [][]int{{1, 1}, {2}, {3, 3, 3}, {1}}
+	if !slices.EqualFunc(got, want, slices.Equal[[]int]) {
+		t.Errorf("runs %v, want %v", got, want)
+	}
+	Runs([]int(nil), func(v int) int { return v }, func([]int) { t.Error("a run of nothing") })
+}
