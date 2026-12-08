@@ -77,16 +77,16 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                                   | Tasks                                                                                           | Shows                   |
 |-------------------------------------------|-------------------------------------------------------------------------------------------------|-------------------------|
-| Undo and redo (`undo`)                    | Undo from the toast or Ctrl+Z; redo; what is one step; what cannot be undone                    | Board 42; ADR 0046 §3   |
-| The file log (`file-log`)                 | Read every change to your files; find one by day or file; how long it is kept                   | Boards 56, 62; ADR 0050 |
-| Deleting and the recycle bin (`deleting`) | Allow deleting in Settings; delete to the recycle bin; restore from it; what the app never does | ADR 0033                |
-| Copies of the library (`library-copies`)  | Scheduled copies; restore one at the next start; `rl restore` when the app does not start       | Board 122; ADR 0058     |
+| Undo and redo (`undo`, written)                    | Undo from the toast or Ctrl+Z; redo; what is one step; what cannot be undone                    | Board 42; ADR 0046 §3   |
+| The file log (`file-log`, written)                 | Read every change to your files; find one by day or file; how long it is kept                   | Boards 56, 62; ADR 0050 |
+| Deleting and the recycle bin (`deleting`, written) | Allow deleting in Settings; delete to the recycle bin; restore from it; what the app never does | ADR 0033                |
+| Copies of the library (`library-copies`, written)  | Scheduled copies; restore one at the next start; `rl restore` when the app does not start       | Board 122; ADR 0058     |
 
 ## 9. Settings
 
 | Article                         | Tasks                                                                                                                                                                                                                                      | Shows               |
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
-| A tour of Settings (`settings`) | One section each: Folders, Files, Tags, Viewer, Sidebar, Data and thumbnails, Storage, Background work, Window and tray, Appearance, Models, Privacy, Assistants, Language, Keyboard, About and diagnostics (one `h2` each; F1 in a section opens its `h2`) | Boards 7, 70, 98, 162 |
+| A tour of Settings (`settings`, written) | One section each: Folders, Files, Tags, Viewer, Sidebar, Data and thumbnails, Storage, Background work, Window and tray, Appearance, Models, Privacy, Assistants, Language, Keyboard, About and diagnostics (one `h2` each; F1 in a section opens its `h2`) | Boards 7, 70, 98, 162 |
 | Language (`language`)           | Same as Windows, English or Čeština; what is translated and what never is                                                                                                                                                                  | Board 119; ADR 0030 |
 | Keyboard shortcuts (`keyboard`) | The keyboard help (`?`) and finding a key; the keys by screen                                                                                                                                                                              | Board 13            |
 
