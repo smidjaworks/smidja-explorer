@@ -1,0 +1,275 @@
+// Package shell is the desktop app: a Wails v3 window over the Go core.
+// cmd/reflib calls Main.
+//
+// This file only wires things together: the embedded UI, the data folder and
+// its stores. shell.go holds what runs: the services, the worker, the
+// window, the log and the shutdown.
+package shell
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"reflib/frontend"
+	"reflib/internal/api"
+	"reflib/internal/app"
+	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/contracts"
+	"reflib/internal/instance"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
+	"reflib/internal/sqlitedb"
+	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors/sqlitevec"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+const version = "0.1.0"
+
+// appName is the app's name where Windows shows it: the window's title,
+// the start-up window, the single-instance lock.
+const appName = "Reference library"
+
+// assets is the built UI, embedded by the frontend package.
+var assets = frontend.Dist
+
+func init() {
+	// Registered events get typed bindings on the UI side. Each is its own
+	// call with its name written out: the binding generator reads them so.
+	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
+	application.RegisterEvent[api.AssistantState](api.EvAssistantChanged)
+	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
+	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)
+	application.RegisterEvent[api.IDsChanged](api.EvTagsChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvSourcesChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvDescriptions)
+	application.RegisterEvent[api.IDsChanged](api.EvSequencesChanged)
+	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
+	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
+	application.RegisterEvent[api.Activity](api.EvJobsActivity)
+	application.RegisterEvent[api.WorkNow](api.EvWorkNow)
+	application.RegisterEvent[api.DescribeProgress](api.EvDescribeProgress)
+	application.RegisterEvent[api.SuggestProgress](api.EvSuggestProgress)
+	application.RegisterEvent[api.ComparisonProgress](api.EvComparisonProgress)
+	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
+	application.RegisterEvent[api.Transfer](api.EvTransfer)
+	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
+	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
+	application.RegisterEvent[api.LibraryCopies](api.EvLibraryCopies)
+	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
+	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
+	application.RegisterEvent[api.FileDrag](api.EvFileDrag)
+	application.RegisterEvent[api.WebPictureDrop](api.EvWebPicture)
+	application.RegisterEvent[api.Rev](api.EvPinsChanged)
+	application.RegisterEvent[api.Rev](api.EvViewsChanged)
+	application.RegisterEvent[api.Rev](api.EvStorageMeasured)
+	application.RegisterEvent[api.Rev](api.EvCollectionsChanged)
+	application.RegisterEvent[api.Rev](api.EvUndoChanged)
+	application.RegisterEvent[api.Exchange](api.EvExchange)
+	application.RegisterEvent[api.FileLogState](api.EvFileLog)
+	application.RegisterEvent[api.FileLogReading](api.EvFileLogReading)
+	application.RegisterEvent[api.LookProgress](api.EvCopyUp)
+	application.RegisterEvent[api.FolderImport](api.EvFolderImport)
+	application.RegisterEvent[api.FolderImportDrop](api.EvFolderImportDropped)
+	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
+	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
+}
+
+func init() {
+	// The models, the model server and the app's updates, then find similar and the look-alike
+	// groups: a second init only to keep each short.
+	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
+	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
+	application.RegisterEvent[api.UpdateStatus](api.EvUpdatesChanged)
+	// Find similar and the look-alike groups (WP11c)
+	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
+	application.RegisterEvent[api.Rev](api.EvFacesChanged) // the Faces view (ADR 0070)
+	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
+}
+
+// Main runs the app until it quits; cmd/reflib's main calls it.
+func Main() {
+	defer waitForNewCopy()
+	plat, placed, err := placesFromEnv(platform.New())
+	if err != nil {
+		log.Fatal(err)
+	}
+	webView, ok := datafolder.WebView(plat)
+	if !ok {
+		return
+	}
+	defaultDir, err := defaultFolder(plat)
+	if err != nil {
+		log.Fatal(err)
+	}
+	folder, err := datafolder.FindDataFolder(defaultDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	sessions := datafolder.OpenSessions(folder.Path)
+	gw := newGateway(folder.Path)
+	defer gw.close()
+	lang := datafolder.NewLanguageService(defaultDir, plat)
+	if startupFirst(folder, lang) || databasesFirst(folder, plat, gw, sessions, lang) {
+		return
+	}
+	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang, desk: platform.NewDesktop()}
+	if err := sh.run(plat, placed); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run makes the Wails app, builds the parts, opens the first window and
+// runs until the app quits.
+func (sh *shell) run(plat contracts.Platform, placed string) error {
+	opts := sh.options()
+	backgroundApp(&opts, sh.dataDir)
+	sh.wails = application.New(opts)
+	sh.begin(placed)
+	if err := sh.build(plat); err != nil {
+		return err
+	}
+	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
+	sh.start()
+	err := sh.wails.Run()
+	sh.shutdown() // once more, in case Run ended another way than Quit
+	return err
+}
+
+// options are the Wails app's: the UI, the routes, one copy per data
+// folder, and the tray once the window is closed.
+func (sh *shell) options() application.Options {
+	return application.Options{
+		Name:        appName,
+		Description: "File explorer and reference-image library",
+		Logger:      sh.wailsLogger(),
+		Assets: application.AssetOptions{
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: sh.routes,
+		},
+		MarshalError: api.MarshalAPIError,
+		// One copy of the app per data folder: a second one shows the first
+		// window and exits inside New, before it opens a database. One that
+		// Windows starts in the tray shows nothing.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: instance.ID(sh.dataDir),
+			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+				if !slices.Contains(d.Args, app.TrayArg) {
+					go sh.showWindow()
+				}
+			},
+		},
+		// The app goes on in the tray with no window (ADR 0040).
+		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
+		OnShutdown: sh.shutdown,
+	}
+}
+
+// begin starts the log and sets the running marker, past the single
+// instance: this copy is the one that runs. placed is what REFLIB_PLACES
+// named, for the log.
+func (sh *shell) begin(placed string) {
+	sh.startLog()
+	if err := sh.sessions.Begin(os.Getpid()); err != nil {
+		log.Printf("set the running marker: %v", err)
+	}
+	log.Printf("web view %s", sh.webView)
+	if placed != "" {
+		log.Printf("places from REFLIB_PLACES only: %s", placed)
+	}
+	if err := sh.folder.Settle(); err != nil {
+		log.Printf("data folder: forget the last move: %v", err)
+	}
+}
+
+// defaultFolder is the one REFLIB_DATA names, or the default of the
+// system. It holds the bootstrap file that may name another one.
+func defaultFolder(plat contracts.Platform) (string, error) {
+	if dir := os.Getenv("REFLIB_DATA"); dir != "" {
+		return filepath.Abs(dir)
+	}
+	dir, err := plat.DataDir()
+	if err != nil {
+		return "", fmt.Errorf("find the data folder: %w", err)
+	}
+	return dir, nil
+}
+
+// stores are the databases of the data folder, open.
+type stores struct {
+	lib     *sqlitelib.Library
+	thumbs  *sqlitethumbs.Store
+	vectors *sqlitevec.Store
+	texts   *sqlitevec.Store // textvectors.db: the descriptions' vectors
+	// thumbsRemade says thumbs.db was damaged and set aside, and an empty
+	// one started.
+	thumbsRemade bool
+}
+
+// openStores opens library.db, thumbs.db and vectors.db in the data folder.
+func openStores(ctx context.Context, dir string) (stores, error) {
+	lib, err := openLibrary(ctx, dir)
+	if err != nil {
+		return stores{}, err
+	}
+	thumbs, remade, err := openRemakeable(ctx, filepath.Join(dir, sqlitethumbs.FileName), sqlitethumbs.Open)
+	if err != nil {
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
+	}
+	vecs, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.FileName), sqlitevec.Open)
+	if err != nil {
+		_ = thumbs.Close()
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the embeddings in %s: %w", dir, err)
+	}
+	texts, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.TextFileName), sqlitevec.Open)
+	if err != nil {
+		_ = vecs.Close()
+		_ = thumbs.Close()
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the descriptions' embeddings in %s: %w", dir, err)
+	}
+	return stores{lib: lib, thumbs: thumbs, vectors: vecs, texts: texts, thumbsRemade: remade}, nil
+}
+
+// openRemakeable opens thumbs.db or vectors.db. One that SQLite says is
+// damaged can be made again (ADR 0027, 0031, 0046): it is set aside, never
+// deleted, and an empty one takes its place, which the background work
+// fills. The bool says that happened.
+func openRemakeable[S any](ctx context.Context, path string, open func(context.Context, string) (S, error)) (S, bool, error) {
+	store, err := open(ctx, path)
+	if err == nil || !sqlitedb.IsCorrupt(err) {
+		return store, false, err
+	}
+	name := filepath.Base(path)
+	log.Printf("%s is damaged: %v", name, err)
+	aside, err := sqlitedb.SetAside(path, time.Now())
+	if err != nil {
+		return store, false, err
+	}
+	log.Printf("%s set aside as %s; what it held is made again", name, aside)
+	store, err = open(ctx, path)
+	return store, err == nil, err
+}
+
+// openLibrary opens library.db. Jobs left running by an unclean exit go back
+// in the queue.
+func openLibrary(ctx context.Context, dir string) (*sqlitelib.Library, error) {
+	lib, err := sqlitelib.Open(ctx, filepath.Join(dir, sqlitelib.FileName))
+	if err != nil {
+		return nil, fmt.Errorf("open the library in %s: %w", dir, err)
+	}
+	if err := lib.ResetRunning(ctx); err != nil {
+		_ = lib.Close()
+		return nil, err
+	}
+	return lib, nil
+}

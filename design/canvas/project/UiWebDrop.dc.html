@@ -121,14 +121,14 @@ const sentRows = [
   sent('1', '4 Dec, 15:30', 'A picture dragged in from a browser', 'cdn.example.org', 'A picture, WEBP'),
   sent('2', '4 Dec, 15:28', 'A picture dragged in from a browser', 'example.org, answered by media.example.net', 'A picture, JPG'),
   sent('3', '4 Dec, 15:27', 'A picture dragged in from a browser', 'cdn.example.org', 'Did not give the picture', 'warn'),
-  sent('4', '4 Dec, 14:02', 'A model's file', 'huggingface.co, answered by cdn-lfs.hf.co', 'model.onnx'),
+  sent('4', '4 Dec, 14:02', 'A model\'s file', 'huggingface.co, answered by cdn-lfs.hf.co', 'model.onnx'),
   sent('5', '4 Dec, 09:12', 'The list of models', 'raw.githubusercontent.com', 'The list'),
 ];
 const rules = [
   { n: '1', text: 'A browser\'s picture is a copy into the folder, never a move: Shift changes nothing. It goes through the transfer and the audited Files gateway (ADR 0050).' },
   { n: '2', text: 'Its name is the browser\'s, else the last part of its address, cleaned of what Windows refuses and given the extension of its type; else pasted-<date>-<time>.' },
   { n: '3', text: 'A name already there asks the transfer\'s question (board 23): Keep both, Skip, or Replace with deleting on.' },
-  { n: '4', text: 'An address is fetched only when the browser gave no picture, and only while the switch is on; the fetch says nothing about the library (ADR 0016) and is a row of Privacy › Sent's one table of requests (board 131), with the host a redirect answered from.' },
+  { n: '4', text: 'An address is fetched only when the browser gave no picture, and only while the switch is on; the fetch says nothing about the library (ADR 0016) and is a row of Privacy › Sent\'s one table of requests (board 131), with the host a redirect answered from.' },
   { n: '5', text: 'The scratch file is in the data folder (reflib-web-*.scratch), removed when the transfer ends, and at the next start if the app ended first.' },
   { n: '6', text: 'Undo sends the saved file to the recycle bin; Redo cannot copy it again, its scratch file being gone, and lists it as not found.' },
 ];
@@ -137,7 +137,7 @@ const decide = [
   { n: 'D2', text: 'Through the transfer from a scratch file, not CreateNew alone: the clash question, the Queue\'s line, the toast and undo come with it. Recommended.' },
   { n: 'D3', text: 'Named by the browser, else by its address, else pasted-<date>-<time>, with the extension of its real type.' },
   { n: 'D4', text: 'Fetch an address only when nothing else holds the picture, with a switch in Settings › Privacy, on by default: the owner\'s own drop, which the browser has already fetched once. Recommended; off would refuse a few sites\' drags with a toast.' },
-  { n: 'D5', text: 'Every fetch, with what it got, a row of the sent list's one table of requests (board 131), as the update checks and the models' files are.' },
+  { n: 'D5', text: 'Every fetch, with what it got, a row of the sent list\'s one table of requests (board 131), as the update checks and the models\' files are.' },
   { n: 'D6', text: 'Only folders take it; pins, collections, tags and the search field do not. Recommended: it is no file until saved.' },
   { n: 'D7', text: 'The grids, the viewer and the icons follow the window to a monitor of another scaling at once (screenRatio), not at the next redraw.' },
   { n: 'D8', text: 'A tile asks for the large thumbnail by the picture\'s width, four thirds of its height, not its height: the picture covers the tile, so a square or landscape one is drawn that wide. More large thumbnails at 150 and 200%, made only when shown (ADR 0026). Recommended: the default tile at 200% and 240 at 150% were stretched.' },

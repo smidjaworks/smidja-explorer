@@ -1,7 +1,7 @@
 // Package app holds the services registered with Wails. A service method is
 // a few lines over the core; no logic lives here (see internal/api).
 //
-// Nothing in this package imports Wails. main.go registers the services and
+// Nothing in this package imports Wails. The shell registers the services and
 // passes in the one thing they need from it, the function that emits events.
 package app
 

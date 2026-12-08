@@ -87,7 +87,7 @@ var notInTheDataFolder = map[string]string{
 // above as written elsewhere: the lists cannot drift from the code.
 func TestEveryFileNameTheAppDeclaresIsKnown(t *testing.T) {
 	sources := map[string][]string{".": ownSources(t)}
-	for _, dir := range []string{filepath.Join("..", ".."), filepath.Join("..", "audit"), filepath.Join("..", "instance")} {
+	for _, dir := range []string{filepath.Join("..", "shell"), filepath.Join("..", "audit"), filepath.Join("..", "instance")} {
 		sources[dir] = goSources(t, dir)
 	}
 	for dir, paths := range sources {

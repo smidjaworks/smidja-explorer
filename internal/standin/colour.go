@@ -10,7 +10,7 @@ import (
 // samples of each source row are summed per stand-in column (add), and
 // each stand-in pixel is the mean of its box turned into RGB (emit). CMYK
 // and Lab are turned into sRGB by their formulas, without the document's
-// profile: close, not exact (phase4e-spike.md §6).
+// profile: close, not exact (ADR 0056).
 
 // converter is a colour mode's reading.
 type converter struct {

@@ -24,10 +24,10 @@ type Data struct {
 	// changeFolder, since calls of the UI change it.
 	Folder DataFolder
 	// Restart ends the app and starts it again once its databases are
-	// closed. main.go sets it; nil means the app cannot restart itself.
+	// closed. The shell sets it; nil means the app cannot restart itself.
 	Restart func()
 	// ModelsDir is the models folder as set, whatever its state, for
-	// Settings › Storage. main.go sets it; nil means there is none.
+	// Settings › Storage. The shell sets it; nil means there is none.
 	ModelsDir func() string
 	// Integrity is the health of library.db (board 44). nil in tests that
 	// do not follow it.

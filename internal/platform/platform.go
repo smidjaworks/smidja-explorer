@@ -7,7 +7,7 @@
 //	                     picks an implementation, by build tag
 //	                     (native_windows.go; other.go, the fallback for
 //	                     every system without one of its own); the places
-//	                     of REFLIB_PLACES (places.go)
+//	                     of REFLIB_PLACES (internal/shell/places.go)
 //	platform/windows     the Windows implementation, all of it; only this
 //	                     package imports it (depguard)
 //	platform/anyos       what every implementation shares

@@ -7,8 +7,8 @@ import (
 	"io"
 )
 
-// Raw reads a camera raw file's largest embedded JPEG (phase4e-spike.md
-// §5): through the TIFF walker for the formats built on TIFF, CR3's boxes,
+// Raw reads a camera raw file's largest embedded JPEG (ADR 0056):
+// through the TIFF walker for the formats built on TIFF, CR3's boxes,
 // RAF's header. The raw's orientation goes into the stand-in as EXIF, and
 // the Adobe RGB profile when the file says its previews are in Adobe RGB;
 // the raw's own EXIF (exif.go) is the picture's Metadata.
