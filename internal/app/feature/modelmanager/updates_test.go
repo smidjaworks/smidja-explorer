@@ -181,7 +181,6 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 }
 
 func TestTheAppsAddressIsUsedUnlessTheOwnerSetsOne(t *testing.T) {
-	t.Parallel()
 	srv := newCatalogueServer(t, withNew(t))
 	old := models.CatalogueURL
 	models.CatalogueURL = testAddress

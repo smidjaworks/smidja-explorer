@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
-	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -96,10 +97,18 @@ func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
 
 // serveOverThePipe serves the assistant on a real local channel and
 // connects a client to it as rl does: the hello, then MCP.
+// pipes numbers the test pipes, so tests side by side never take one name.
+var pipes atomic.Int64
+
+// pipeName is a pipe name no other test of the run uses.
+func pipeName(kind string) string {
+	return fmt.Sprintf("reflib-test-%s-%d-%d", kind, os.Getpid(), pipes.Add(1))
+}
+
 func serveOverThePipe(t *testing.T, k *Core) *sdk.ClientSession {
 	t.Helper()
 	plat := platform.New()
-	name := fmt.Sprintf("reflib-test-%d", time.Now().UnixNano())
+	name := pipeName("mcp")
 	l, err := plat.ListenLocal(name)
 	must(t, err)
 	srv := mcp.NewServer(NewAssistant(k), &calls{}, "test")

@@ -120,14 +120,13 @@ tasks:
       - npm --prefix frontend run -s lint
 
   test:
-    summary: Runs the Go, the worker and the UI tests; the long scale tests of the thumbnail and vector stores are left to test:full
+    summary: Runs the Go, the worker and the UI tests; the long scale tests (the stores' and the classifier's at full size, the library's large folder) are left to test:full
     env:
       GOARCH: amd64 # the tests run the 64-bit build the app is, whichever Go is first on PATH
     cmds:
       - task: worker # the Go tests drive the real worker
       - go vet ./...
       - go test -short ./...
-      - go test -run TestALargeFolder ./internal/library/sqlitelib
       - task: worker:test
       - npm --prefix frontend run -s test
 

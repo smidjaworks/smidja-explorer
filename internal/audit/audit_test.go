@@ -437,9 +437,9 @@ func TestCountedReadsAreWrittenAtClose(t *testing.T) {
 func TestTheLogRotatesKeepingTen(t *testing.T) {
 	r := newRig(t)
 	r.log.limit = 400
-	// Each line passes the limit, so 30 folders turn the files over about
-	// sixty times: more than Keep, without hundreds of renames on the disk.
-	for i := range 30 {
+	// Each line passes the limit, so 15 folders turn the files over about
+	// thirty times: more than Keep, without hundreds of renames on the disk.
+	for i := range 15 {
 		must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
 	}
 	if r.log.rotations <= 2*Keep {

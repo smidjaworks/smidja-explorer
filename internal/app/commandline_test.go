@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
@@ -153,7 +152,7 @@ func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
 	t.Parallel()
 	r := newAssistantRig(t)
 	plat := platform.New()
-	name := fmt.Sprintf("reflib-test-cli-%d", time.Now().UnixNano())
+	name := pipeName("cli")
 	l, err := plat.ListenLocal(name)
 	must(t, err)
 	srv := mcp.NewServer(NewAssistant(r.k), &calls{}, "test")
