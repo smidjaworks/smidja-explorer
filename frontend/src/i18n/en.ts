@@ -3736,8 +3736,8 @@ export const en = defineMessages({
   "filelog.empty.day": "Nothing on this day matches",
   "filelog.empty.days": "Nothing on these days matches",
   "filelog.empty.body": {
-    one: "Changed nothing, or the filters leave nothing out of {count} entry.",
-    other: "Changed nothing, or the filters leave nothing out of {count} entries.",
+    one: "Nothing changed, or the filters hide the {count} entry.",
+    other: "Nothing changed, or the filters hide all {count} entries.",
   },
   "filelog.empty.none": "The app changed none of your files then.",
   "filelog.loadFailed": "The file log could not be read.",

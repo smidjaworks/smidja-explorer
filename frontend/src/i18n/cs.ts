@@ -733,11 +733,11 @@ export const cs = defineLanguage({
   "dupes.gets.sites": "Jejich zdroje z webů {sites}; dávka jen tehdy, když tato kopie žádnou nemá",
   "dupes.gets.sources": "Jejich zdroje, pokud byly nalezeny; dávka jen tehdy, když tato kopie žádnou nemá",
   "dupes.footer": {
-    one: "Zbývající {count} kopie se přesune do koše Windows. Zpět (Ctrl+Z) ji vrátí i se štítky a poznámkou; obnovená z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
-    few: "Zbývající {count} kopie se přesunou do koše Windows, jedna po druhé. Zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
-    many: "{count} zbývající kopie se přesune do koše Windows, jedna po druhé. Zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
+    one: "Zbývající {count} kopie se přesune do koše Windows. Vrátit zpět (Ctrl+Z) ji vrátí i se štítky a poznámkou; obnovená z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
+    few: "Zbývající {count} kopie se přesunou do koše Windows, jedna po druhé. Vrátit zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
+    many: "{count} zbývající kopie se přesune do koše Windows, jedna po druhé. Vrátit zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
     other:
-      "Zbývajících {count} kopií se přesune do koše Windows, jedna po druhé. Zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
+      "Zbývajících {count} kopií se přesune do koše Windows, jedna po druhé. Vrátit zpět (Ctrl+Z) je vrátí i se štítky a poznámkami; soubor obnovený z koše ručně se vrátí bez nich: zůstanou na ponechané kopii.",
   },
   "dupes.keepAll": "Ponechat vše",
   "dupes.move": {
@@ -756,11 +756,11 @@ export const cs = defineLanguage({
     other: "Přesunout {count} kopií do koše?",
   },
   "dupes.ask.body": {
-    one: "Její štítky, poznámka a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
-    few: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
-    many: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+    one: "Její štítky, poznámka a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
+    few: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+    many: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
     other:
-      "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+      "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
   },
   "dupes.ask.cancel": "Zrušit",
   "dupes.ask.confirm": {
@@ -782,10 +782,10 @@ export const cs = defineLanguage({
     other: "Zůstaly na svém místě i se štítky.",
   },
   "dupes.result.notFolded": {
-    one: "{count} kopie byla přesunuta do koše a štítky a poznámka na ní zůstaly: na ponechanou kopii nepřešly. Zpět ji vrátí.",
-    few: "{count} kopie byly přesunuty do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Zpět je vrátí.",
-    many: "{count} kopie bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Zpět je vrátí.",
-    other: "{count} kopií bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Zpět je vrátí.",
+    one: "{count} kopie byla přesunuta do koše a štítky a poznámka na ní zůstaly: na ponechanou kopii nepřešly. Vrátit zpět ji vrátí.",
+    few: "{count} kopie byly přesunuty do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
+    many: "{count} kopie bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
+    other: "{count} kopií bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
   },
   "dupes.result.copy": "Kopie",
   "dupes.result.result": "Výsledek",
@@ -813,7 +813,7 @@ export const cs = defineLanguage({
   "dupes.keys.bin": "Přesunout vybrané do koše",
   "dupes.keys.notDuplicates": "Nejsou duplikáty",
   "dupes.keys.moveOthers": "Přesunout ostatní do koše",
-  "dupes.keys.undo": "Zpět",
+  "dupes.keys.undo": "Vrátit zpět",
   "dupes.pick.summary": {
     one: "Vybráno: {count} z {total} kopií",
     few: "Vybráno: {count} z {total} kopií",
@@ -843,11 +843,11 @@ export const cs = defineLanguage({
   "dupes.pick.why.every": "Vybrány jsou všechny kopie: jedna kopie musí zůstat se štítky. Jednu vynechejte.",
   "dupes.pick.why.noneGo": "Žádná další kopie by neodešla: ostatní jsou už ponechané nebo nejsou kopiemi této.",
   "dupes.pick.binBody": {
-    one: "Její štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
-    few: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
-    many: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+    one: "Její štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
+    few: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+    many: "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
     other:
-      "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
+      "Jejich štítky, poznámky a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubory vrátí i s nimi; obnovené z koše Windows ručně se vrátí bez nich.",
   },
   "dupes.only.title": {
     one: "Ponechat jen {count} kopii?",
@@ -884,7 +884,7 @@ export const cs = defineLanguage({
   "dupes.notDuplicate": "Není duplikát",
   "dupes.bin.title": "Přesunout {name} do koše?",
   "dupes.bin.body":
-    "Její štítky, poznámka a zdroje přejdou na kopii {name}. Zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
+    "Její štítky, poznámka a zdroje přejdou na kopii {name}. Vrátit zpět (Ctrl+Z) soubor vrátí i s nimi; obnovený z koše Windows ručně se vrátí bez nich.",
   "dupes.bin.confirm": "Přesunout do koše",
   "dupes.find": "Najít název souboru",
   "dupes.kinds": "Které duplikáty",
@@ -1743,7 +1743,7 @@ export const cs = defineLanguage({
   "tagman.after.series": "Série",
   "tagman.after.seriesValue": "{series}, všechny série vybraných štítků ({count})",
   "tagman.after.description": "Popis",
-  "tagman.after.descriptionValue": "Popis štítku {name}; ostatní se zahodí a Zpět je vrátí",
+  "tagman.after.descriptionValue": "Popis štítku {name}; ostatní se zahodí a Vrátit zpět je vrátí",
   "tagman.after.descriptionNone": "Žádný z nich ho nemá",
   "tagman.after.suggested": "Navrženo",
   "tagman.after.suggestedValue": {
@@ -1765,10 +1765,10 @@ export const cs = defineLanguage({
     other: "Sloučit {count} štítků",
   },
   "tagman.mergePicked.note": {
-    one: "Jeden krok: Zpět vrátí všechny štítky ({count}).",
-    few: "Jeden krok: Zpět vrátí všechny štítky ({count}).",
-    many: "Jeden krok: Zpět vrátí všechny štítky ({count}).",
-    other: "Jeden krok: Zpět vrátí všechny štítky ({count}).",
+    one: "Jeden krok: Vrátit zpět vrátí všechny štítky ({count}).",
+    few: "Jeden krok: Vrátit zpět vrátí všechny štítky ({count}).",
+    many: "Jeden krok: Vrátit zpět vrátí všechny štítky ({count}).",
+    other: "Jeden krok: Vrátit zpět vrátí všechny štítky ({count}).",
   },
   "tagman.mergePicked.kinds": {
     one: "Tyto štítky patří k {count} druhu: {kinds}.",
@@ -2226,7 +2226,7 @@ export const cs = defineLanguage({
   "sequences.keys.reject": "Není sekvence",
   "sequences.keys.notStep": "Není krokem této sekvence",
   "sequences.keys.film": "Otevřít jako film",
-  "sequences.keys.undo": "Zpět",
+  "sequences.keys.undo": "Vrátit zpět",
   "sequences.footer": {
     one: "Potvrzením zůstane {count} obrázek jako jedna sekvence. Není sekvence: znovu se s ostatními nenavrhne.",
     few: "Potvrzením zůstanou {count} obrázky jako jedna sekvence. Není sekvence: znovu se spolu nenavrhnou.",
@@ -2569,7 +2569,7 @@ export const cs = defineLanguage({
     many: "Přesunout {count} souboru do koše?",
     other: "Přesunout {count} souborů do koše?",
   },
-  "delete.body": "Můžete je vrátit z koše Windows. Jejich štítky a poznámky zůstanou zachovány a Zpět soubory vrátí i s nimi.",
+  "delete.body": "Můžete je vrátit z koše Windows. Jejich štítky a poznámky zůstanou zachovány a Vrátit zpět soubory vrátí i s nimi.",
   "delete.confirm": {
     one: "Přesunout {count} soubor",
     few: "Přesunout {count} soubory",
@@ -4262,7 +4262,7 @@ export const cs = defineLanguage({
   "views.kept.folder": "{folder}",
   "views.kept.bestMatch": "Nejlepší shoda, potom {rest}",
   "views.kept.mode": "{mode}, dlaždice {size} px",
-  "toast.undo": "Zpět",
+  "toast.undo": "Vrátit zpět",
   "toast.redo": "Znovu",
   "toast.showThem": "Zobrazit je",
   "toast.showHistory": "Zobrazit historii",
@@ -4287,7 +4287,7 @@ export const cs = defineLanguage({
     many: "Do oblíbených přidáno {count} souboru",
     other: "Do oblíbených přidáno {count} souborů",
   },
-  "undo.menu.undo": "Zpět: {step}",
+  "undo.menu.undo": "Vrátit zpět: {step}",
   "undo.menu.redo": "Znovu: {step}",
   "undo.menu.nothingToUndo": "Není co vrátit zpět",
   "undo.menu.nothingToRedo": "Není co provést znovu",
@@ -5139,7 +5139,7 @@ export const cs = defineLanguage({
     many: "Importovány štítky a poznámky pro {count} souboru",
     other: "Importovány štítky a poznámky pro {count} souborů",
   },
-  "exchange.undo": "Zpět",
+  "exchange.undo": "Vrátit zpět",
   "exchange.importUndone": "Import byl vrácen zpět.",
   "exchange.notFound.title": "Nenalezeno",
   "exchange.notFound.text":
@@ -7377,7 +7377,7 @@ export const cs = defineLanguage({
   "assistants.level.read":
     "Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje; najít podobné; zobrazit náhledy.",
   "assistants.level.tag":
-    "Navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy a urychlit popis. Každá změna je jeden krok příkazu Zpět.",
+    "Navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy a urychlit popis. Každá změna je jeden krok příkazu Vrátit zpět.",
   "assistants.status.connected": "Připojeno",
   "assistants.status.since": "{client}, od {time}",
   "assistants.status.notConnected": "Nepřipojeno",

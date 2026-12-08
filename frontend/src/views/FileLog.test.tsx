@@ -175,7 +175,7 @@ describe("the ways in and the filters", () => {
     const fv = await import("../filelogview");
     await fv.setFilter("by", "app.start");
     await screen.findByText("Nothing on this day matches");
-    expect(screen.getByText("Changed nothing, or the filters leave nothing out of 5 entries.")).toBeDefined();
+    expect(screen.getByText("Nothing changed, or the filters hide all 5 entries.")).toBeDefined();
     fireEvent.click(screen.getAllByRole("button", { name: "Clear the filters" }).at(-1) as HTMLElement);
     await screen.findByRole("grid", { name: "The entries of the file log" });
   });

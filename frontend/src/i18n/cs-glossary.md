@@ -89,7 +89,7 @@ Past tense: `byl přesunut` / `byly přesunuty` / `bylo přesunuto` / `bylo pře
 | clash (name already there)     | kolize                                 |                                                                                                                      |
 | rename                         | přejmenovat                            |                                                                                                                      |
 | recycle bin                    | koš                                    | move to the recycle bin: přesunout do koše                                                                           |
-| undo, redo                     | zpět, znovu                            | the undo history: historie změn                                                                                      |
+| undo, redo                     | vrátit zpět, znovu                     | never "zpět" alone, which is Back; the undo history: historie změn                                                  |
 | file log                       | protokol souborů                       |                                                                                                                      |
 | assistant                      | asistent                               |                                                                                                                      |
 | privacy                        | soukromí                               |                                                                                                                      |
