@@ -12,8 +12,6 @@ the code and the boards they name.
 
 | Component or screen | Change | Boards and pages |
 | --- | --- | --- |
-| `Toast`, `Status` pill | Their action and close buttons are hand-written `button`s; draw them as `Button` (`xs`, plain) as `Banner`, `InlineError` and `JobCard` do, or say in the design system why they differ | Design system, `Toast`, `Status` |
-| `ReorderList` and `SidebarRow` | `ReorderList`'s row press redraws `SidebarRow`'s row (icon, tint, label, note, count or alert badge, current or pressed); one row component for both | Design system, `ReorderList`, `SidebarRow` |
 | Worker state's tone | The Queue shows the worker `starting` as `warn` and has no `resting`; the status bar shows both as `idle`. One tone per state (recommended: `idle` for both, as the status bar) | Queue and work page (the worker's card), App page (status bar, board 110) |
 | Tool tabs' lead | The line under a tool tab's title is drawn three ways: `Heading` children (Look-alikes, History), `p.hint` (Duplicates, Faces) and a `__lead` span (Batches, Descriptions); Descriptions' title is level 1 where the others are 2. One form: the lead as `Heading` children, level 2 | Duplicates and look-alikes, Library and sources, Queue and work pages |
 | Heading with buttons at its right | Models, the Queue's failures, a review group and the tagger comparison each wrap `Heading` in a layout of their own to put two or three buttons beside it; `Heading`'s `end` holds one control. A `Heading` end that holds a row of buttons, once, in the design system | Models, Queue and work, Tags and review pages |

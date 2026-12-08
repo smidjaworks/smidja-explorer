@@ -30,7 +30,7 @@ function Ordered({ onMove }: OrderedProps): JSX.Element {
 
 const press = (name: string): HTMLElement => screen.getByRole("button", { name: new RegExp(name) });
 const labels = (): (string | null)[] =>
-  Array.from(document.querySelectorAll(".ap-reorder__label")).map((e) => e.textContent);
+  Array.from(document.querySelectorAll(".ap-reorder__press .ap-row__label")).map((e) => e.textContent);
 
 /** A drag event over a row 32px tall at the top of the page, at `y`. */
 function dragAt(type: "dragOver" | "drop", el: Element, y: number): void {
@@ -50,7 +50,7 @@ describe("ReorderList", () => {
     render(<Ordered />);
     expect(screen.getByRole("list", { name: "Shown first" })).toBeTruthy();
     expect(labels()).toEqual(["Yae Miko", "zeronis", "cosplay"]);
-    expect(screen.getByText("1,947").className).toContain("ap-mono");
+    expect(screen.getByText("1,947").className).toContain("ap-row__count");
     const hint = screen.getByText(HINT);
     expect(press("zeronis").getAttribute("aria-describedby")).toBe(hint.id);
   });

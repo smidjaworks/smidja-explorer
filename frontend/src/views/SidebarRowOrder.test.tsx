@@ -11,7 +11,7 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The names of a list's rows, in order. */
 const rowNames = (list: HTMLElement): string[] =>
-  [...list.querySelectorAll(".ap-reorder__label")].map((el) => el.textContent ?? "");
+  [...list.querySelectorAll(".ap-reorder__press .ap-row__label")].map((el) => el.textContent ?? "");
 
 /** The app over a new fake disk with Pictures (4) a library folder and three sites. */
 async function withSites() {

@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "preact";
+import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -31,6 +31,19 @@ export interface SidebarRowProps {
   onClick?: (event: MouseEvent) => void;
   /** A right click, such as for the menu of a tag. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** Drawn in place of the icon, such as a person's face. */
+  lead?: ComponentChildren;
+  /** What a list that holds the row adds to its press, such as ReorderList's keys and drag. */
+  press?: SidebarRowPress;
+}
+
+/** What a list adds to a row's press: its own classes, a description, its keys and the middle button. */
+export interface SidebarRowPress {
+  readonly class: string;
+  readonly describedBy?: string | undefined;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+  readonly onMouseDown?: ((event: MouseEvent) => void) | undefined;
+  readonly onAuxClick?: ((event: MouseEvent) => void) | undefined;
 }
 
 const SIDE = 10; // the row's own side padding in components.css
@@ -55,19 +68,31 @@ export function SidebarRow({
   title,
   onClick,
   onContextMenu,
+  lead,
+  press,
 }: SidebarRowProps): JSX.Element {
   return (
     <button
       type="button"
-      class={cx("ap-row", (current || pressed) && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
+      class={cx(
+        "ap-row",
+        (current || pressed) && "is-current",
+        muted && "is-muted",
+        tint && `ap-row--${tint}`,
+        press?.class,
+      )}
       style={indent(level)}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       title={title}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      aria-describedby={press?.describedBy}
+      onKeyDown={press?.onKeyDown}
+      onMouseDown={press?.onMouseDown}
+      onAuxClick={press?.onAuxClick}
     >
-      {icon ? <Icon name={icon} /> : null}
+      {lead ?? (icon ? <Icon name={icon} /> : null)}
       <span class="ap-row__label">{label}</span>
       {note ? <span class="ap-row__note">{note}</span> : null}
       {has(count) ? <span class={alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{count}</span> : null}

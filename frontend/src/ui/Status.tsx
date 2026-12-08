@@ -48,9 +48,11 @@ function PillShape({ tone, icon, action, onAction, ground, onOpen, children }: P
         <span>{children}</span>
       )}
       {action ? (
-        <button type="button" class="ap-pill__action" onClick={onAction}>
-          {action}
-        </button>
+        <span class="ap-pill__action">
+          <Button size="xs" onClick={() => onAction?.()}>
+            {action}
+          </Button>
+        </span>
       ) : null}
     </div>
   );
