@@ -27,8 +27,9 @@ const (
 	RuntimeOff    = "off"    // not loaded: none was asked for, or the card was freed
 	RuntimeLoaded = "loaded" // loaded into each worker started, with the models
 	// RuntimeFailed: the worker kept stopping while the runtime was loaded,
-	// so it runs without it; thumbnails go on, model work is held until
-	// RetryRuntime ("The model runtime keeps stopping").
+	// so it runs without it; thumbnails go on, model work is held for a
+	// rest that doubles at each giving up, or until RetryRuntime ("Start
+	// again").
 	RuntimeFailed = "failed"
 )
 
@@ -385,7 +386,7 @@ func (s *Supervisor) take(l lane) (*Client, <-chan struct{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if l.forModels {
-		if err := s.models.refuse(l.model); err != nil {
+		if err := s.models.refuse(l.model, time.Now()); err != nil {
 			return nil, nil, err
 		}
 	}

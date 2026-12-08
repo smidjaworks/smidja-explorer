@@ -197,6 +197,78 @@ func TestAWorkerThatKeepsStoppingWithTheRuntimeRunsWithoutIt(t *testing.T) {
 	}
 }
 
+func TestTheRuntimeLoadsAgainAfterItsRest(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	crash(t, w)
+	waitFor(t, func() bool { return w.State().Runtime == RuntimeFailed })
+	w.SetPack(c.LoadRuntimeParams{Dir: `C:\pack`}) // the pack mended meanwhile
+	w.mu.Lock()
+	w.models.retryAt = time.Now().Add(-time.Second) // the rest is over
+	w.mu.Unlock()
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatalf("after the rest: %v", err)
+	}
+	if st := w.State(); st.Runtime != RuntimeLoaded || !slices.Equal(st.Models, []string{"a"}) {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestTheOwnerLetsTheRuntimeLoadAgain(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	crash(t, w)
+	waitFor(t, func() bool { return w.State().Runtime == RuntimeFailed })
+	w.SetPack(c.LoadRuntimeParams{Dir: `C:\pack`})
+	w.RetryRuntime()
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatalf("after RetryRuntime: %v", err)
+	}
+	if st := w.State(); st.Runtime != RuntimeLoaded {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestTheRuntimesRestDoublesToItsLimit(t *testing.T) {
+	m := newModelState()
+	now := time.Now()
+	giveUp := func() {
+		for range giveUpAfter {
+			m.runtimeExited(now)
+		}
+	}
+	rests := []time.Duration{runtimeRest, 2 * runtimeRest, 4 * runtimeRest}
+	for _, rest := range rests {
+		giveUp()
+		if err := m.refuse("", now.Add(rest-time.Second)); !errors.Is(err, ErrRuntimeFailed) {
+			t.Fatalf("within a rest of %v: %v", rest, err)
+		}
+		now = now.Add(rest)
+		if err := m.refuse("", now); err != nil || m.failed {
+			t.Fatalf("after a rest of %v: %v", rest, err)
+		}
+	}
+	for range 10 {
+		giveUp()
+		now = m.retryAt
+	}
+	if m.rest != runtimeRestMax {
+		t.Errorf("rest %v, want %v", m.rest, runtimeRestMax)
+	}
+}
+
 func TestARestartWithoutTheRuntimeIsNotCounted(t *testing.T) {
 	w := loaded(t, "a")
 	ctx := ctxFor(t)
