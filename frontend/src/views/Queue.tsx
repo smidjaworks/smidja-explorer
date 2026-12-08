@@ -280,19 +280,22 @@ function Failures(): JSX.Element {
   const count = Math.max(failedShown(), list.length);
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")} data-section="failed">
-      <div class="queue__failures-head">
-        <div class="queue__failures-title">
-          <Heading title={t("queue.failed")} count={formatNumber(count)} />
-        </div>
-        {list.length > 0 ? (
-          <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
-            {t("queue.failed.retryAll")}
-          </Button>
-        ) : null}
-        <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
-          {t("action.openLogFolder")}
-        </Button>
-      </div>
+      <Heading
+        title={t("queue.failed")}
+        count={formatNumber(count)}
+        end={
+          <>
+            {list.length > 0 ? (
+              <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
+                {t("queue.failed.retryAll")}
+              </Button>
+            ) : null}
+            <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
+              {t("action.openLogFolder")}
+            </Button>
+          </>
+        }
+      />
       <FailChoice />
       {queue.loadFailed.error.value ? (
         <TabFailed

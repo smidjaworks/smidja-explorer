@@ -68,19 +68,21 @@ export function ModelsPage(): JSX.Element {
 function Top(): JSX.Element {
   const count = countOf(models.list());
   return (
-    <div class="models__top">
-      <div class="models__heading">
-        <Heading level={1} title={t("models.title")} count={t("models.count", count)}>
-          {t("models.lead")}
-        </Heading>
-      </div>
-      <span class="models__check">
-        <Button size="sm" onClick={() => void models.check()}>
-          {t("models.check")}
-        </Button>
-        <span class="hint">{checkedText()}</span>
-      </span>
-    </div>
+    <Heading
+      level={1}
+      title={t("models.title")}
+      count={t("models.count", count)}
+      end={
+        <span class="models__check">
+          <Button size="sm" onClick={() => void models.check()}>
+            {t("models.check")}
+          </Button>
+          <span class="hint">{checkedText()}</span>
+        </span>
+      }
+    >
+      {t("models.lead")}
+    </Heading>
   );
 }
 
