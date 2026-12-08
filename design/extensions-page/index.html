@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensions for smidja explorer</title>
+<meta name="claude:search" content="A reference page, in the style of a product's online guide, describing a proposed extension system for a desktop picture library: the components an extension's panels are built from, each shown live beside its JSON, how an extension is defined by a manifest with permissions, how a custom canvas component reaches the app through a message bridge, and a working sample extension that looks up a picture's source.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ui/fonts.css">
+<link rel="stylesheet" href="assets/ui/tokens.css">
+<link rel="stylesheet" href="assets/ui/components.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="xp">
+<a class="site-skip" href="#main">Skip to the content</a>
+<header class="ap-site-head">
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#define">Define</a><a class="ap-site-head__link" href="#components">Components</a><a class="ap-site-head__link" href="#bridge">Canvas</a><a class="ap-site-head__link" href="#sample">Sample</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
+</header>
+<main id="main">
+<div class="site-guide" id="top">
+<nav class="site-rail site-rail--nav" aria-label="Contents">
+<details class="site-folded"><summary class="ap-row"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span class="ap-row__label">Contents</span></summary><div class="site-chapter" data-rail></div></details>
+<div class="site-rail__full"><div class="site-chapter" data-rail></div></div>
+</nav>
+<div class="site-paper">
+<article class="ap-article">
+<header class="ap-article__head"><span class="ap-article__kicker">Extensions · ADR 0072, proposed</span><h1 class="ap-article__title">Your own tools, drawn by the app</h1><p class="ap-article__lead">An extension is a small program of yours on this machine. The app calls it over HTTP at fixed moments and draws what it answers from the design system, so it looks and behaves like the rest of the app. This page lists the parts an extension is made of, how each can be changed, how one is defined, and a sample you can run.</p><span class="ap-article__meta">8 December 2026 · the design in docs/design/extensions.md · the sample in docs/design/extensions/sample/source-lookup</span></header>
+<div class="ap-article__body">
+
+<aside class="ap-callout" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">Nothing here is built yet</span><div class="ap-callout__body"><p>This is the plan for owner review. The sample's tool runs and its replies pass the schema; the app's side waits on the decision. The panels on this page are drawn by a small copy of the renderer the app would have, from the same JSON you see beside them.</p></div></div></aside>
+
+<h2 id="overview">How it fits</h2>
+<p>The app stays the only thing that touches your library and your files. An extension never gets into the app: it answers calls. Everything it shows is data, which the app turns into its own components; when that is not enough, a canvas component draws inside a closed frame and asks the app for what it needs through a bridge.</p>
+<figure class="xp-figure" aria-label="The app calls the tool on this machine; the tool answers with data and views; a canvas component talks to the app through the bridge">
+<svg viewBox="0 0 860 300" role="img" aria-labelledby="fig-t"><title id="fig-t">How an extension fits beside the app</title>
+<rect class="box box--app" x="10" y="20" width="330" height="260" rx="10"/>
+<text class="ink strong" x="30" y="48">smidja explorer</text>
+<text class="mute" x="30" y="70">the library, your files, undo, the file log</text>
+<rect class="box" x="30" y="92" width="290" height="58" rx="8"/><text class="ink strong" x="46" y="116">Hook points</text><text class="mute" x="46" y="136">source.find, commands, events, view, action</text>
+<rect class="box" x="30" y="160" width="140" height="100" rx="8"/><text class="ink strong" x="46" y="184">Blocks</text><text class="mute" x="46" y="204">drawn from the</text><text class="mute" x="46" y="222">design system</text>
+<rect class="box" x="180" y="160" width="140" height="100" rx="8" stroke-dasharray="4 3"/><text class="ink strong" x="196" y="184">Canvas</text><text class="mute" x="196" y="204">your component,</text><text class="mute" x="196" y="222">sandboxed, no network</text>
+<rect class="box" x="430" y="60" width="300" height="160" rx="10"/>
+<text class="ink strong" x="450" y="88">Your tool</text>
+<text class="mute" x="450" y="110">any language, on 127.0.0.1</text>
+<text class="mute" x="450" y="132">extension.json beside it</text>
+<text class="mute" x="450" y="170">started by the app when it says how,</text>
+<text class="mute" x="450" y="190">after you have seen the command</text>
+<path class="line" d="M320 112 H430" marker-end="url(#a)"/><text class="ink" x="336" y="104">POST /hooks/…</text>
+<path class="line" d="M430 140 H320" marker-end="url(#a)"/><text class="ink" x="340" y="158">data, views</text>
+<path class="dash" d="M250 260 V285 H590 V220"/><text class="mute" x="360" y="278">bridge: canvas.call through the app</text>
+<path class="dash" d="M730 140 H760"/><text class="mute" x="766" y="136">the internet,</text><text class="mute" x="766" y="154">if the tool</text><text class="mute" x="766" y="172">does</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+</svg>
+</figure>
+<div class="xp-table"><table>
+<thead><tr><th>Part</th><th>What it is</th><th>Who makes it</th></tr></thead>
+<tbody>
+<tr><td><code>extension.json</code></td><td>The manifest: name, icon, permissions, hook points, commands, places, components, how to start the tool</td><td>You</td></tr>
+<tr><td>The tool</td><td>A program that answers <code>GET /extension</code> and <code>POST /hooks/&lt;hook&gt;</code> with JSON</td><td>You, in any language</td></tr>
+<tr><td>Hook points</td><td>The moments the app calls the tool</td><td>The app</td></tr>
+<tr><td>Places</td><td>Where its panels show: a part of the viewer, a tab, a dialog, its settings page</td><td>The app</td></tr>
+<tr><td>Blocks</td><td>The pieces a panel is made of, each one of the design system's components</td><td>The app draws, the tool fills</td></tr>
+<tr><td>Canvas components</td><td>Your own HTML and script, in a closed frame</td><td>You</td></tr>
+<tr><td>The bridge</td><td>The messages between a canvas component and the app</td><td>The app</td></tr>
+</tbody></table></div>
+
+<h2 id="define">Defining an extension</h2>
+<p>An extension is one folder: <code>extension.json</code>, the tool, and the files of its canvas components. Nothing is compiled into the app and no kit is needed; the schema is the contract.</p>
+<div class="ap-snippet"><span class="ap-snippet__label">source-lookup/</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">extension.json          the manifest
+README.md               shown on the extension's page in Settings
+server.mjs              the tool (Node, no packages); a single .exe is best for sharing
+ui/compare/index.html   a canvas component</pre></div></div>
+
+<h3 id="forms">Three ways to add one</h3>
+<div class="xp-table"><table>
+<thead><tr><th>Form</th><th>Where it lives</th><th>For</th></tr></thead>
+<tbody>
+<tr><td>A folder</td><td>Left where it is; the app watches <code>extension.json</code> and offers to reload</td><td>Writing one</td></tr>
+<tr><td><code>.smidja-extension</code></td><td>A zip of the folder, unpacked into the data folder's <code>extensions\&lt;id&gt;\</code>; its SHA-256 kept</td><td>Sharing one</td></tr>
+<tr><td>An address</td><td>Nothing on disk; the manifest read from <code>GET /extension</code></td><td>A tool you run elsewhere: WSL, Docker, a service</td></tr>
+</tbody></table></div>
+
+<h3 id="manifest">The manifest</h3>
+<div class="ap-snippet"><span class="ap-snippet__label">extension.json</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0" data-json="manifest"></pre></div></div>
+<div class="xp-table"><table>
+<thead><tr><th>Field</th><th>Means</th></tr></thead>
+<tbody>
+<tr><td><code>protocol</code></td><td>The protocol versions it speaks; 1 today</td></tr>
+<tr><td><code>id</code>, <code>version</code></td><td>Lower case, digits and hyphens; any version text. A new version marks what the older one found as older</td></tr>
+<tr><td><code>name</code>, <code>about</code></td><td>In English and Czech; shown as written</td></tr>
+<tr><td><code>icon</code></td><td>One of the design system's icons, by name; the extension's mark in menus and its tab</td></tr>
+<tr><td><code>permissions</code></td><td>What it asks for (below); you grant all, some or none</td></tr>
+<tr><td><code>declaresHosts</code></td><td>The services it says it contacts. Shown to you, marked as the extension's own words: the app cannot see what a tool does</td></tr>
+<tr><td><code>hooks</code></td><td>The hook points it serves</td></tr>
+<tr><td><code>commands</code></td><td>Its entries in the menus and the command palette; <code>hook</code> runs a hook point on the picked files</td></tr>
+<tr><td><code>places</code></td><td>Where its panels show: <code>viewer</code>, <code>tab</code>, <code>settings</code></td></tr>
+<tr><td><code>components</code></td><td>Its canvas components: an ID, an HTML entry in the folder, a starting height</td></tr>
+<tr><td><code>run</code></td><td>How the app starts it; never sent over the wire</td></tr>
+<tr><td><code>address</code></td><td>Where it listens, when you start it yourself</td></tr>
+</tbody></table></div>
+
+<h3 id="permissions">Permissions</h3>
+<p>The app gives a tool only what its granted permissions allow, checks every write, and records each file it gave in Privacy › Sent with the permission used. Taking one back takes effect at the next call. Permissions are your consent and a record, and they keep a tool's mistakes small; they are not a wall against a hostile program, which runs as you.</p>
+<div class="xp-table"><table>
+<thead><tr><th>Permission</th><th>Gives or allows</th><th>When asked</th></tr></thead>
+<tbody data-permissions></tbody></table></div>
+<p>The scope is every library folder or those you pick; the never-send rules of Settings › Privacy apply unless you turn them off for that extension.</p>
+
+<h3 id="run">Starting the tool</h3>
+<p>With <code>run</code>, the app starts the tool when it is first needed, without a window, in the extension's folder, with a free port and a key: <code>{port}</code> in the arguments, <code>SMIDJA_PORT</code> and <code>SMIDJA_KEY</code> in the environment. It is ready when <code>GET /extension</code> answers within 15 seconds, stops after <code>idleAfterMinutes</code> without a call and when the app quits, and writes its output to <code>logs\extensions\&lt;id&gt;.log</code>. The command is shown when you add the extension and nothing starts before you agree; a changed program or manifest turns it off until you agree again.</p>
+
+<h2 id="hooks">Hook points</h2>
+<div class="xp-table"><table>
+<thead><tr><th>Hook point</th><th>When the app calls</th><th>The tool answers</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td><code>source.find</code></td><td>A command names it, an action asks for it, or a background line runs</td><td>Claims: post, site, artist, confidence</td><td>60 s</td></tr>
+<tr><td><code>files.command</code></td><td>You pick one of its commands on files, a folder or the app</td><td>A toast, tags, a view in a dialog</td><td>10 min</td></tr>
+<tr><td><code>files.added</code>, <code>files.changed</code>, <code>tags.changed</code></td><td>Something happened in the library; IDs at most every 2 s</td><td>Nothing; it may act through its own calls</td><td>10 s</td></tr>
+<tr><td><code>view</code></td><td>One of its places is shown</td><td>A view: blocks</td><td>5 s</td></tr>
+<tr><td><code>action</code></td><td>A button, form, list row, chip or hotspot is used</td><td>A view, a patch, close, a toast, writes, <code>run</code></td><td>15 s</td></tr>
+<tr><td><code>canvas.call</code></td><td>A canvas component asks its tool</td><td>Any JSON for the component</td><td>60 s</td></tr>
+</tbody></table></div>
+<p>Each call is <code>{protocol, app, call, language, data}</code> with the caller's key in <code>X-Smidja-Key</code>; each answer <code>{protocol, ok}</code> or <code>{protocol, error: {code, message}}</code>. Background calls are retried; three failures within a minute switch the extension off with a notice.</p>
+
+<h2 id="components">Components</h2>
+<p>A view is a list of blocks. Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app would draw it, beside the JSON that makes it. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
+<div data-catalogue></div>
+
+<h2 id="actions">Actions and replies</h2>
+<p>When a button, list row, chip, form or hotspot is used, the app sends <code>action</code> with the view's ID, the action's ID, the values and the place's files. The reply says what happens next; <code>view</code>, <code>patch</code> and <code>close</code> exclude each other.</p>
+<div class="xp-table"><table>
+<thead><tr><th>Reply</th><th>Does</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td><code>view</code></td><td>Replaces the place's view</td><td>—</td></tr>
+<tr><td><code>patch</code></td><td>Replaces blocks by their <code>id</code>, the rest kept with its form values</td><td>—</td></tr>
+<tr><td><code>close</code></td><td>Closes a dialog</td><td>—</td></tr>
+<tr><td><code>toast</code></td><td>A toast naming the extension</td><td>—</td></tr>
+<tr><td><code>tags</code></td><td>Adds and removes tags the library has, as one step of undo</td><td><code>tags.add</code>, <code>tags.remove</code></td></tr>
+<tr><td><code>claims</code></td><td>Keeps source claims for a file</td><td><code>sources.claim</code></td></tr>
+<tr><td><code>open</code></td><td>Opens a file in the viewer or a search</td><td>—</td></tr>
+<tr><td><code>run</code></td><td>Runs a hook point on the place's files, then shows the place again</td><td>That hook point's</td></tr>
+<tr><td><code>data</code></td><td>Hands JSON to the place's canvas</td><td>—</td></tr>
+</tbody></table></div>
+
+<h2 id="changing">Changing and adding components</h2>
+<p>What can be changed, by whom, and how far. The rule is that a panel of an extension can never look or behave unlike the app; where that is too tight, the canvas is the way out.</p>
+<div class="xp-table"><table>
+<thead><tr><th>You want</th><th>How</th><th>Who</th></tr></thead>
+<tbody>
+<tr><td>Different content</td><td>Answer another view; the app draws it at once</td><td>The tool</td></tr>
+<tr><td>To change part of a panel</td><td>A <code>patch</code> by block <code>id</code>; form values elsewhere are kept</td><td>The tool</td></tr>
+<tr><td>A live panel</td><td><code>refresh</code> on the view (at least 5 s) with a <code>progress</code> block</td><td>The tool</td></tr>
+<tr><td>A different look of a block</td><td>The variants it has: an action's <code>variant</code>, a notice's <code>tone</code>, a files block's <code>size</code>, a heading's <code>level</code>, a chart's <code>kind</code></td><td>The tool</td></tr>
+<tr><td>To remember where it was</td><td><code>state</code> on the view, sent back with every call of the place</td><td>The tool</td></tr>
+<tr><td>Its own words in Czech</td><td>Answer in the request's <code>language</code></td><td>The tool</td></tr>
+<tr><td>A look the blocks do not have</td><td>A canvas component, with the design system's tokens as CSS variables</td><td>You</td></tr>
+<tr><td>A new block for every extension</td><td>Drawn in the design system first, then the schema, the renderer and a minor protocol version; tools that do not know it never get it</td><td>The app</td></tr>
+<tr><td>A change to how a block looks</td><td>The design system's component changes, and every extension follows</td><td>The app</td></tr>
+</tbody></table></div>
+<p>An unknown block type is drawn as a notice ("This extension needs a newer smidja explorer") and logged, so a newer tool never breaks an older app.</p>
+
+<h2 id="bridge">Canvas components and the bridge</h2>
+<p>A component is a page of yours, declared in <code>components</code>, served from the extension's folder at <code>/ext/&lt;id&gt;/component/&lt;component&gt;/</code> into a frame with scripts and nothing else: no network, no storage, no reach into the app. The app adds the design system's tokens as CSS variables before your styles. The component asks for everything through messages, which the app checks against the permissions and logs.</p>
+<div class="xp-table"><table>
+<thead><tr><th>From the component</th><th>Does</th><th>Permission</th></tr></thead>
+<tbody>
+<tr><td><code>call</code></td><td>The app's API: <code>file.thumbnail</code> and <code>file.preview</code> as a Blob, <code>file.detail</code>, <code>search</code>, <code>similar</code>, <code>tags.list</code>, <code>tags.add</code>, <code>tags.remove</code>, <code>sources.claim</code></td><td>The operation's</td></tr>
+<tr><td><code>tool</code></td><td>Its own tool's <code>canvas.call</code>, which may call any service</td><td>—</td></tr>
+<tr><td><code>action</code></td><td>As a button of the view would</td><td>—</td></tr>
+<tr><td><code>open</code>, <code>resize</code>, <code>toast</code></td><td>Opens a file, sets its height, shows a toast</td><td>—</td></tr>
+</tbody></table></div>
+<p>To the component: <code>reply</code>, <code>data</code>, <code>theme</code>, <code>selection</code>, <code>file.changed</code>. At most 8 calls at once and about 20 a second. A component never calls the internet itself: its requests would leave no record. The kit <code>@smidja/canvas</code> wraps the bridge; without it, it is thirty lines:</p>
+<div class="ap-snippet"><span class="ap-snippet__label">ui/compare/index.html, the bridge</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">const waiting = new Map();
+let next = 1;
+function ask(type, body) {
+  const id = next++;
+  parent.postMessage({ type, id, ...body }, "*");
+  return new Promise((resolve, reject) =&gt; waiting.set(id, { resolve, reject }));
+}
+const smidja = {
+  call: (op, args) =&gt; ask("call", { op, args }),          // the app, checked
+  tool: (name, payload) =&gt; ask("tool", { name, payload }),   // the extension's own tool
+  action: (id, values) =&gt; ask("action", { id, values }),
+  resize: (height) =&gt; parent.postMessage({ type: "resize", height }, "*"),
+};
+
+smidja.on("data", async ({ ref, item }) =&gt; {
+  const thumb = await smidja.call("file.thumbnail", { ref, size: 512 });   // a Blob
+  const match = await smidja.tool("match-preview", { ref, item });         // { image }
+  draw(await load(URL.createObjectURL(thumb)), await load(match.image));
+});</pre></div></div>
+
+<h2 id="sample">The sample: Source lookup</h2>
+<p>A command, a part of the viewer, and a canvas. Find source online sends each picked picture's thumbnail to SauceNAO (with your key; without one the matches are made up and nothing leaves the machine) and keeps the best match as a source the merge may use. In the viewer the part lists the matches with Use this source and Compare; Compare opens the canvas component. Try it here: the panel below is drawn from the replies the sample's tool gives, shown beside it.</p>
+<div class="xp-demo" data-demo>
+<div class="xp-demo__pic">
+<div class="xp-demo__img" aria-label="The picture shown in the viewer">
+<svg viewBox="0 0 400 300" aria-hidden="true"><rect width="400" height="300" fill="var(--thumb-cool)"/><ellipse cx="220" cy="190" rx="120" ry="70" fill="var(--thumb-warm)"/><circle cx="130" cy="150" r="46" fill="var(--thumb-warm)"/><path d="M100 115l8-34 20 26M150 108l18-30 4 36" fill="var(--thumb-warm)"/><path d="M60 260h290" stroke="var(--panel)" stroke-width="3" opacity=".4"/></svg>
+</div>
+<span class="site-muted">sleeping-cat.jpg · in the viewer</span>
+</div>
+<div class="xp-place" data-demo-place></div>
+</div>
+<div class="xp-wire">
+<div class="ap-snippet"><span class="ap-snippet__label" data-wire-label>The request</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0" data-wire-request></pre></div></div>
+<div class="ap-snippet"><span class="ap-snippet__label">The reply</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0" data-wire-reply></pre></div></div>
+</div>
+
+<h3 id="sample-server">The tool</h3>
+<p>Node 18 or later, no packages, about 250 lines. The heart of it: one function per hook point, views built as plain objects.</p>
+<div class="ap-snippet"><span class="ap-snippet__label">server.mjs, the hook points</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">const hooks = { "source.find": findSource, view: showView, action: runAction, "canvas.call": canvasCall };
+
+createServer(async (req, res) =&gt; {
+  if (key &amp;&amp; req.headers["x-smidja-key"] !== key) return send(res, 403, fail("invalid", "Wrong key."));
+  if (req.method === "GET" &amp;&amp; req.url === "/extension") return send(res, 200, publicManifest());
+  const hook = req.url?.startsWith("/hooks/") ? req.url.slice(7) : "";
+  if (!hooks[hook]) return send(res, 200, fail("unsupported", `No hook point ${hook}.`));
+  const call = JSON.parse(await body(req));
+  send(res, 200, { protocol: 1, ok: await hooks[hook](call.data, call.language) });
+}).listen(port, "127.0.0.1");
+
+async function findSource(data) {
+  const found = sauceKey ? await askSauceNAO(data) : madeUp(data);
+  matches.set(data.file.ref, found);
+  return { claims: found.slice(0, 1).map(asClaim) };
+}
+
+async function runAction(data, lang) {
+  const ref = data.files?.[0];
+  const match = (matches.get(ref) ?? []).find((m) =&gt; m.id === data.values?.item);
+  switch (data.action) {
+    case "find":    return { run: "source.find" };
+    case "use":     return { claims: { ref, claims: [asClaim(match)] }, toast: { text: say(lang, "saved", match.title) } };
+    case "compare": return { view: compareView(ref, match, lang) };
+    case "back":    return { view: matchesView(ref, lang) };
+  }
+}</pre></div></div>
+
+<h3 id="sample-try">Running it</h3>
+<div class="ap-snippet"><span class="ap-snippet__label">In docs/design/extensions/sample/source-lookup</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">node server.mjs --port 7811
+curl http://127.0.0.1:7811/extension
+curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-find-request.json</pre></div></div>
+<p>Every reply the sample gives (the manifest it serves, both views, the three actions, the claims, the canvas call and an unknown hook point) was checked against <code>schema.json</code>.</p>
+
+<h2 id="plan">The plan</h2>
+<div class="xp-table"><table>
+<thead><tr><th>Phase</th><th>Holds</th><th>Lines</th></tr></thead>
+<tbody>
+<tr><td>0. Design</td><td>The block frame, image with hotspots, chart, canvas frame and permission list in the design system; boards for Settings › Extensions, adding one, the commands, the viewer part, the tab and the notices; ADR 0072 accepted</td><td>—</td></tr>
+<tr><td>1. Hooks and the source lookup</td><td>The manifest and permissions, the three forms and starting a tool, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>3,500–4,500</td></tr>
+<tr><td>2. Commands and events</td><td><code>files.command</code>, the events, tags as undo steps, the background source line</td><td>800–1,200</td></tr>
+<tr><td>3. Blocks and places</td><td>The renderer, the viewer part, the tab, the dialog, the settings page, actions and patches</td><td>1,800–2,500</td></tr>
+<tr><td>4. Image with hotspots</td><td>The block and its route</td><td>300–500</td></tr>
+<tr><td>5. Chart</td><td>The design system's chart and the block</td><td>600–900</td></tr>
+<tr><td>6. Canvas</td><td>Components from the folder, the frame, the bridge, <code>canvas.call</code></td><td>1,200–1,800</td></tr>
+<tr><td>7. Kits</td><td><code>@smidja/extension</code>, <code>@smidja/canvas</code>, <code>npm create smidja-extension</code>; Python and Go after</td><td>600–1,000</td></tr>
+</tbody></table></div>
+
+<h3 id="open">Left to decide</h3>
+<div class="xp-table"><table>
+<thead><tr><th>Question</th><th>Recommended</th></tr></thead>
+<tbody>
+<tr><td>How large may <code>file.bytes</code> send?</td><td>256 MiB, one file a call</td></tr>
+<tr><td>Does the app keep an extension's secrets?</td><td>No: the tool keeps its own</td></tr>
+<tr><td>The background <code>source.find</code> line in phase 1?</td><td>No, phase 2</td></tr>
+<tr><td>Pictures from an address in an image block?</td><td>No: the app would make a request it does not record</td></tr>
+<tr><td><code>files.create</code> in phase 2?</td><td>No, after the boards of a result file</td></tr>
+<tr><td>A canvas on the network?</td><td>Never: the bridge's <code>tool</code> reaches any service</td></tr>
+</tbody></table></div>
+</div>
+</article>
+</div>
+<nav class="site-rail site-rail--page" aria-label="On this page">
+<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h2 class="ap-heading__title">Blocks</h2></div></div>
+<div class="site-rows" data-block-rail></div>
+</nav>
+</div>
+</main>
+<div class="site-band">
+<footer class="ap-site-foot">
+<div class="ap-site-foot__cols">
+<div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/schema.json</li><li>docs/design/extensions/sample/</li></ul></div>
+</div>
+<div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
+</footer>
+</div>
+<script src="page.js"></script>
+</body>
+</html>
