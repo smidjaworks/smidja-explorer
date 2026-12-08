@@ -93,7 +93,7 @@ describe("the queue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(api.tryWritesAgain).toHaveBeenCalled();
     fake.workerState("failed");
-    await vi.waitFor(() => expect(title()).toBe("Stopped: the worker crashed too often"));
+    await vi.waitFor(() => expect(title()).toBe("Stopped: the image engine crashed too often"));
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
   });

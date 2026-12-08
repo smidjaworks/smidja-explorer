@@ -408,7 +408,7 @@ describe("the Model server block (board 84)", () => {
     expect(describing.getByText("Model server")).toBeTruthy();
     expect(describing.getByRole("radio", { name: "Run by the app" }).getAttribute("aria-checked")).toBe("true");
     expect(describing.getByText("Not installed")).toBeTruthy();
-    expect(describing.getByText("llama-server comes with the first description or text model")).toBeTruthy();
+    expect(describing.getByText("The model server (llama-server) comes with the first description or text model")).toBeTruthy();
   });
 
   it("refuses an address not on this computer where it is typed, and checks one that is", async () => {
@@ -480,7 +480,7 @@ describe("the Model server block (board 84)", () => {
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("127.0.0.1:52184, on this computer only")).toBeTruthy();
     expect(describing.getByText("4242")).toBeTruthy();
-    expect(panel.getByText("llama-server b12774, run by the app")).toBeTruthy();
+    expect(panel.getByText("Model server run by the app (llama-server b12774)")).toBeTruthy();
     expect(panel.getByText(/^The model server holds 3/)).toBeTruthy();
     fireEvent.click(describing.getByRole("button", { name: "Stop" }));
     await vi.waitFor(() => expect(api.stopServer).toHaveBeenCalled());

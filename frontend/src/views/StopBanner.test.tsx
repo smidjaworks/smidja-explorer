@@ -55,8 +55,8 @@ describe("the stop banner", () => {
   it("offers a restart when the worker gave up", async () => {
     const { api, fake } = await drawn();
     fake.workerState("failed");
-    expect((await screen.findByRole("alert")).textContent).toContain("The worker has stopped:");
-    expect(screen.getByText("Stopped: the worker crashed too often")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Thumbnails and model work have stopped:");
+    expect(screen.getByText("Stopped: the image engine crashed too often")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
