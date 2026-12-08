@@ -408,6 +408,37 @@ textarea {
   padding: 0 var(--space-2);
 }
 
+/* The first start's card in place of the banner (board 177): the text, the buttons, the data folder's place. */
+.first-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.first-start p {
+  margin: 0;
+}
+
+.first-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.first-start__data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.first-start__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* The pins (board 34): a pin's name field while it is renamed. */
 .pins__rename {
   padding: var(--space-half) var(--space-1) var(--space-half) 0;

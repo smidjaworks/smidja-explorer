@@ -307,6 +307,7 @@ export const cs = defineLanguage({
   "sidebar.label": "Složky",
   "sidebar.loading": "Načítání…",
   "sidebar.library": "Složky knihovny",
+  "sidebar.library.none": "Zatím žádné",
   "sidebar.library.more": "Další pro složky knihovny",
   "sidebar.library.import": "Importovat složku se štítky…",
   "sidebar.library.add": "Přidat složku knihovny…",
@@ -535,6 +536,16 @@ export const cs = defineLanguage({
   "folder.notInLibrary.text":
     "Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.",
   "folder.notInLibrary.add": "Přidat do knihovny",
+  "firstStart.title": "Začněte složkou knihovny",
+  "firstStart.body":
+    "Složka knihovny je složka s vašimi referencemi: aplikace z jejích obrázků udělá náhledy, přečte jejich štítky a umožní je hledat podle toho, co ukazují. Soubory zůstanou, kde jsou; nic se nepřesouvá ani nemění.",
+  "firstStart.make": "Udělat ze složky {name} složku knihovny",
+  "firstStart.makeThis": "Udělat z této složky složku knihovny",
+  "firstStart.addOther": "Přidat jinou složku…",
+  "firstStart.data": "Co se aplikace naučí, se ukládá do {path}",
+  "firstStart.change": "Změnit…",
+  "firstStart.dataHint":
+    "Náhledy a knihovna zaberou asi 2 GB na 100 000 obrázků. Změňte to teď, před první složkou: pozdější přesun vše kopíruje.",
   "folder.away.drive.title": "Jednotka {drive} není připojena.",
   "folder.away.drive.text": "Náhledy a štítky zůstávají zachovány. Soubory se znovu otevřou, až bude jednotka zpět.",
   "folder.away.folder.title": "Tuto složku knihovny nelze najít.",

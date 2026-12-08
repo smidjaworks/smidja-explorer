@@ -275,6 +275,7 @@ export const en = defineMessages({
   "sidebar.label": "Folders",
   "sidebar.loading": "Loading…",
   "sidebar.library": "Library folders",
+  "sidebar.library.none": "None yet",
   // The small menu of Library folders (board 90)
   "sidebar.library.more": "More for library folders",
   "sidebar.library.import": "Import a folder, with tags…",
@@ -501,6 +502,17 @@ export const en = defineMessages({
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
+  // The first start, in place of the banner while there is no library folder (board 177)
+  "firstStart.title": "Start with a library folder",
+  "firstStart.body":
+    "A library folder is a folder of your references: the app makes thumbnails of its pictures, reads their tags and lets you search them by what they show. The files stay where they are; nothing is moved or changed.",
+  "firstStart.make": "Make {name} a library folder",
+  "firstStart.makeThis": "Make this folder a library folder",
+  "firstStart.addOther": "Add another folder…",
+  "firstStart.data": "What the app learns is kept in {path}",
+  "firstStart.change": "Change…",
+  "firstStart.dataHint":
+    "Thumbnails and the library take about 2 GB per 100,000 pictures. Change it now, before the first folder: moving it later copies everything.",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "folder.away.drive.title": "Drive {drive} is not connected.",
   "folder.away.drive.text": "Thumbnails and tags are kept. Files open again when the drive is back.",

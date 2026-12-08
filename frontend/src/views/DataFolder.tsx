@@ -93,7 +93,7 @@ export interface ConfirmMoveProps {
 }
 
 /** Asks before the data folder moves; Cancel is the default. */
-function ConfirmMove({ target }: ConfirmMoveProps): JSX.Element {
+export function ConfirmMove({ target }: ConfirmMoveProps): JSX.Element {
   return (
     <Dialog
       title={t("settings.data.moveTitle")}

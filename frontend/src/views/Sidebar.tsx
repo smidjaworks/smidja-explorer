@@ -41,6 +41,8 @@ export interface TreeGroupProps {
   roots: readonly DirNode[];
   /** One control at the heading's end: Library folders' menu (board 90). */
   end?: ComponentChildren;
+  /** A line in mute while there are no roots, the heading kept; without it the group is left out. */
+  empty?: string;
 }
 
 /** How a folder at the top of a tree is ordered (board 123): by its path, named by its name. */
@@ -52,9 +54,17 @@ export const libraryRoots = (): DirNode[] => rows.rowsOf("library", boot.places.
 /** The standard folders and the drives in the owner's order (Settings › Sidebar). */
 export const pcRoots = (): DirNode[] => rows.rowsOf("pc", boot.roots(), ROOT);
 
-/** The library folders, once there are any. */
+/** The library folders, with its heading and menu while there are none yet (board 177). */
 function LibraryGroup(): JSX.Element | null {
-  return <TreeGroup heading="library" title={t("sidebar.library")} roots={libraryRoots()} end={<LibraryMenu />} />;
+  return (
+    <TreeGroup
+      heading="library"
+      title={t("sidebar.library")}
+      roots={libraryRoots()}
+      end={<LibraryMenu />}
+      empty={t("sidebar.library.none")}
+    />
+  );
 }
 
 /** The standard folders and the drives. */
@@ -94,12 +104,12 @@ export function Sidebar(): JSX.Element {
   );
 }
 
-/** One titled tree, folded or not; nothing when it has no roots. */
-function TreeGroup({ heading, title, roots, end }: TreeGroupProps): JSX.Element | null {
-  if (roots.length === 0) return null;
+/** One titled tree, folded or not; with no roots its empty line, or nothing. */
+function TreeGroup({ heading, title, roots, end, empty }: TreeGroupProps): JSX.Element | null {
+  if (roots.length === 0 && empty === undefined) return null;
   return (
     <SidebarSection heading={heading} title={title} end={end}>
-      <FolderTree roots={roots} />
+      {roots.length === 0 ? <span class="hint sidebar__tagsnone">{empty}</span> : <FolderTree roots={roots} />}
     </SidebarSection>
   );
 }
