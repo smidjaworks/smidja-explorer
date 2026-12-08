@@ -7092,7 +7092,7 @@ export const cs = defineLanguage({
   },
   "toast.openQueue": "Otevřít frontu",
   "toast.deletingOff": "Přesouvání souborů do koše je vypnuté v Nastavení › Soubory.",
-  "toast.hint.tickFirst": "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy odpovídají za zaškrtnuté soubory.",
+  "toast.hint.tickFirst": "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.openSettings": "Otevřít Nastavení",
   "describeNow.game.title": "Popsat hned, když je v popředí program na celé obrazovce?",

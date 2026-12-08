@@ -25,7 +25,7 @@ describe("the filter in the toolbar", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
   });
 
-  it("takes the cursor when the keys ask for it, and Escape empties and leaves it", async () => {
+  it("takes the cursor when the keys ask for it; Escape empties it, and a second Escape leaves it", async () => {
     const { s } = await started();
     const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
@@ -37,6 +37,9 @@ describe("the filter in the toolbar", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
     fireEvent.keyDown(input, { key: "Escape" });
     await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
+    expect(document.activeElement).toBe(input);
+    fireEvent.input(input, { target: { value: "" } }); // the field's text, as the signal now has it
+    fireEvent.keyDown(input, { key: "Escape" });
     expect(document.activeElement).not.toBe(input);
   });
 
