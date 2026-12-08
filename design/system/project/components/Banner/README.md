@@ -2,17 +2,21 @@ A message that belongs to one panel and stays until dealt with.
 
 - `raised` fill, `radius-md`, inside the panel it concerns: text left, one small quiet button right.
 - A warning or failure adds a 3px bar on the left edge in `warn` or `danger`. The text itself stays `text` colour.
+- **Closed by the owner:** a banner that only informs (Not in the library) may take `onClose`, a plain `xs` cross at its end named by `closeLabel`; the screen remembers it. A warning, a failure or a banner that waits for an answer has none (board 168).
 - Say what happened and what still works; the button says the way out.
 
 ## Props
 
-| Prop       | Type                           | Notes                                                    |
-|------------|--------------------------------|----------------------------------------------------------|
-| `tone`     | `'info' \| 'warn' \| 'danger'` | Default `info`.                                          |
-| `action`   | `string`                       | Label of the one button.                                 |
-| `title`    | `string`                       | Optional bold lead-in.                                   |
-| `primary`  | `boolean`                      | Make the button primary, when it is the one thing to do. |
-| `onAction` | `() => void`                   |                                                          |
-| `children` | `ReactNode`                    | What happened and what still works.                      |
+| Prop         | Type                           | Notes                                                                                                                                                                                                                                                                                                                    |
+|--------------|--------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `tone`       | `'info' \| 'warn' \| 'danger'` | Default `info`.                                                                                                                                                                                                                                                                                                          |
+| `action`     | `string`                       | Label of the one button.                                                                                                                                                                                                                                                                                                 |
+| `title`      | `string`                       | Optional bold lead-in.                                                                                                                                                                                                                                                                                                   |
+| `primary`    | `boolean`                      | Make the button primary, when it is the one thing to do.                                                                                                                                                                                                                                                                 |
+| `onAction`   | `() => void`                   |                                                                                                                                                                                                                                                                                                                          |
+| `onClose`    | `() => void`                   | Adds a close button (a plain `xs` cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). The screen remembers it was closed where that matters; a banner that waits for an answer, a warning or a failure has none. |
+| `closeLabel` | `string`                       | Names the close button, such as `Hide for this folder`. Required with `onClose`.                                                                                                                                                                                                                                         |
+| `closable`   | `boolean`                      | On a board: draws the close button without a handler, as Toast's `closable`.                                                                                                                                                                                                                                             |
+| `children`   | `ReactNode`                    | What happened and what still works.                                                                                                                                                                                                                                                                                      |
 
 Mount it as `AtelierPaper.Banner`.

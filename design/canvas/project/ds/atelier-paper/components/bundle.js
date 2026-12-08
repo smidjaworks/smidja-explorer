@@ -111,13 +111,18 @@
 
   function Button(p) {
     var variant = p.variant || 'quiet';
+    // Disabled with a reason: aria-disabled keeps it in the tab order, the reason its tooltip and its description.
+    var why = p.disabled && p.reason ? p.reason : null;
+    var whyId = React.useId() + 'why';
     return h('button', {
-      type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'], title: p.title,
+      type: p.type || 'button', disabled: why ? undefined : p.disabled, 'aria-disabled': why ? true : undefined,
+      'aria-describedby': why ? whyId : undefined,
+      onClick: why ? function (e) { e.preventDefault(); } : p.onClick, 'aria-label': p['aria-label'], title: why || p.title,
       'aria-pressed': p.pressed === undefined ? undefined : !!p.pressed,
       'aria-expanded': p.expanded === undefined ? undefined : !!p.expanded,
       className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
         p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
-    }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children);
+    }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children, why ? h('span', { id: whyId, className: 'ap-btn__why' }, why) : null);
   }
 
   function SegmentedControl(p) {
@@ -189,7 +194,8 @@
       has(p.swatch) ? h(Swatch, { key: 'swatch', color: p.swatch, size: 'xs' }) : null,
       p.truncate ? h('span', { key: 'name', className: 'ap-chip__name' }, p.children) : p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
-      has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null];
+      has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null,
+      pressable && p.pressIcon ? h('span', { className: 'ap-chip__act', 'aria-hidden': true }, h(Icon, { name: p.pressIcon, size: 12 })) : null];
     // With a press, the chip is one stop for Tab: Backspace on the press does what the cross does; Delete does not.
     // Shift+F10 or the menu key on the press opens the chip's menu, as its button does.
     var menu = hasMenu ? h('button', { type: 'button', className: 'ap-chip__menu', 'aria-label': p.menuLabel || 'More', 'aria-haspopup': 'menu', 'aria-expanded': p.menuOpen ? true : false, tabIndex: pressable ? -1 : undefined, onClick: p.onMenu }, h(Icon, { name: 'chevron-down', size: 10 })) : null;
@@ -854,7 +860,8 @@
   function Banner(p) {
     return h('div', { className: cx('ap-banner', p.tone && p.tone !== 'info' && 'ap-banner--' + p.tone, p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
       h('span', { className: 'ap-banner__text' }, p.title ? h('strong', null, p.title + ' ') : null, p.children),
-      p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null);
+      p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null,
+      p.onClose || p.closable ? h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel || 'Close', title: p.closeLabel, onClick: p.onClose, className: 'ap-banner__close' }) : null);
   }
 
   // The buttons that do not fit go, in order, into More at the bar's end; the last (Clear) always stays.
@@ -1313,13 +1320,24 @@
     return h('nav', { className: cx('ap-pagenav', p.className), 'aria-label': p['aria-label'] }, side(p.prev, 'prev', p.onPrev), side(p.next, 'next', p.onNext));
   }
 
-  // The app's name and mark, wherever the product names itself. Until the name and the icon are chosen it is a
-  // placeholder: a dashed empty mark and the words the screen gives, so every place the name lands is one component.
+  // The app's mark, the loupe over pixel tiles (design/icons/07-loupe-pixel.svg): a 16 by 16 grid of whole units,
+  // drawn crisp. On a dark ground the two paper tiles lose their stone edge (07-loupe-pixel-on-dark.svg).
+  var MARK_LIGHT = [[1,1,3,3,'#b9b0a4'],[5,1,3,3,'#b9b0a4'],[6,2,1,1,'#f3efe8'],[9,1,3,3,'#b9b0a4'],[1,5,3,3,'#b9b0a4'],[2,6,1,1,'#f3efe8'],[5,5,3,3,'#b9b0a4'],[1,9,3,3,'#b9b0a4']];
+  var MARK_DARK = [[1,1,3,3,'#b9b0a4'],[5,1,3,3,'#f3efe8'],[9,1,3,3,'#b9b0a4'],[1,5,3,3,'#f3efe8'],[5,5,3,3,'#b9b0a4'],[1,9,3,3,'#b9b0a4']];
+  var MARK_LOUPE = [[8,8,5,5,'#f0b35a'],[7,7,7,1,'#34495e'],[7,13,7,1,'#34495e'],[7,8,1,5,'#34495e'],[13,8,1,5,'#34495e'],[14,14,2,2,'#34495e']];
+  function AppMark(p) {
+    var units = (p.ground === 'dark' ? MARK_DARK : MARK_LIGHT).concat(MARK_LOUPE);
+    return h.apply(null, ['svg', { className: 'ap-appmark', viewBox: '0 0 16 16', shapeRendering: 'crispEdges', width: '100%', height: '100%', 'aria-hidden': true, focusable: 'false' }]
+      .concat(units.map(function (u, i) { return h('rect', { key: i, x: u[0], y: u[1], width: u[2], height: u[3], fill: u[4] }); })));
+  }
+
+  // The app's name and mark, wherever the product names itself: the mark (the app icon, 07) at a whole multiple of
+  // its 16 px grid, 32 px or 48 px at lg, and the name, the working name Reference library unless the screen gives one.
   function Wordmark(p) {
     var lg = p.size === 'lg';
-    return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.placeholder && 'is-placeholder', p.className), title: p.title },
-      h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.placeholder ? null : p.mark),
-      h('span', { className: 'ap-wordmark__name' }, p.name || 'App name'));
+    return h('span', { className: cx('ap-wordmark', lg && 'ap-wordmark--lg', p.className), title: p.title },
+      h('span', { className: 'ap-wordmark__mark', 'aria-hidden': true }, p.mark || h(AppMark, { ground: p.ground })),
+      h('span', { className: 'ap-wordmark__name' }, p.name || 'Reference library'));
   }
 
   // The site's top bar: the wordmark, the pages, the other language, and Download. Narrow, the pages fold into a

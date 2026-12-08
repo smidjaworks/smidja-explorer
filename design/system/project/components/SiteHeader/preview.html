@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteHeader,{wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs',downloadLabel:'Download'})),h('div',{style:{width:360,background:'var(--bg)'}},h(A.SiteHeader,{narrow:true,open:true,menuLabel:'Pages',wordmark:h(A.Wordmark,{placeholder:true}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs'}))));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:900,background:'var(--bg)'}},h(A.SiteHeader,{wordmark:h(A.Wordmark,{}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs',downloadLabel:'Download'})),h('div',{style:{width:360,background:'var(--bg)'}},h(A.SiteHeader,{narrow:true,open:true,menuLabel:'Pages',wordmark:h(A.Wordmark,{}),navLabel:'Pages',links:[{label:'Features'},{label:'Guide',current:true},{label:'Download'},{label:'Privacy'}],languageLabel:'Čeština',languageLang:'cs'}))));
 })();
 </script>
 </body>
