@@ -44,7 +44,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="Alike 88 % on average" style="flex: 1 1 300px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open in a new tab</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">These aren't alike</x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Field" label="Tag all 214" value="aemeath" icon="tag" style="flex: 1 1 240px; min-width: 0"></x-import>
@@ -129,7 +129,7 @@ const rules = [
   { n: '2', text: 'Large or loose groups are split, so a chain of "each a little like the next" does not make one giant group.' },
   { n: '3', text: 'The bar starts at 85 %; Tighter and Looser move it 3 points.' },
   { n: '4', text: 'A duplicates group counts once, by its kept copy.' },
-  { n: '5', text: '"Not alike" hides the group; "Take out" one file. Kept by file, so a model change keeps them.' },
+  { n: '5', text: '"These aren\'t alike" hides the group; "Take out" one file. Kept by file, so a model change keeps them.' },
   { n: '6', text: '"Tag all" adds a tag by hand to every file of the group, one step of undo.' },
   { n: '7', text: 'New files join groups as they are read; the groups are made again in the background after growth by a fifth or a model change.' },
   { n: '8', text: 'Never a delete from this tab.' },
@@ -137,7 +137,7 @@ const rules = [
 ];
 const questions = [
   { n: 'Q1', text: '"Look-alikes" for the tab, "Look-alike groups" for the heading.' },
-  { n: 'Q2', text: '"Not alike" and "Take out" are steps of undo.' },
+  { n: 'Q2', text: '"These aren\'t alike" and "Take out" are steps of undo.' },
   { n: 'Q3', text: 'Groups are listed by size, largest first, or most alike first.' },
   { n: 'Q4', text: 'The bar shows as a percentage of likeness beside Tighter and Looser.' },
 ];

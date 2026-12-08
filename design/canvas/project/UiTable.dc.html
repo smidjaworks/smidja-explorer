@@ -85,7 +85,7 @@ body{margin:0}
 <div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin: -8px -8px 0; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag" style="flex: 1 1 200px; min-width: 0"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tmCols}}" rows="{{tmRows}}" sort="{{tmSort}}" chosen="t2" hovered="t5" sticky="{{yes}}" max-height="360" style="display: flex"></x-import>
@@ -207,7 +207,7 @@ const showRows = [
 
 // The tag manager.
 const tmCols = [
-  col('tag', 'Tag', { sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }), col('applies', 'Applies to', { width: '80px', sortable: true }),
+  col('tag', 'Tag', { width: 'minmax(16ch, 2fr)', sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }), col('applies', 'Applies to', { width: '80px', sortable: true }),
   col('aliases', 'Other names'), num('files', 'Files', '64px', { sortable: true, first: 'descending' }), num('suggested', 'Suggested', '12ch', { sortable: true, first: 'descending' }),
 ];
 const tm = (key, name, kind, applies, aliases, files, sugg) => ({ key, cells: [name, kind, applies, aliases, files, sugg] });

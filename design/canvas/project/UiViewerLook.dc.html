@@ -101,7 +101,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Look-alikes: the group's files" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{alike}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
-<span style="color: var(--mute)">The list is the open group, the file it is named by first. "Not alike" and "Tag all" stay on the Look-alikes screen.</span>
+<span style="color: var(--mute)">The list is the open group, the file it is named by first. "These aren't alike" and "Tag all" stay on the Look-alikes screen.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

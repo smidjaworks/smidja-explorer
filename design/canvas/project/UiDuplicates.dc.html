@@ -55,7 +55,7 @@ body{margin:0}
 </div>
 
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<span style="flex: 1 1 300px; color: var(--mute)">The other 2 go to the Windows recycle bin, one at a time. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.</span>
+<span style="flex: 1 1 300px; color: var(--mute)">The other 2 go to the Windows recycle bin, one at a time. Undo (Ctrl+Z) brings them back with their tags and notes; put back from the recycle bin by hand, a file comes back without them: they stay on the copy kept.</span>
 <x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="trash">Move the other 2 to the recycle bin</x-import>
 </div>
@@ -94,13 +94,13 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asked first</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 2 copies to the recycle bin?" cancel="Cancel" confirm="Move 2 copies" style="display: block">8841_p0_master1200.jpg, image (14).webp<br>Their tags, note and sources move to aemeath_fullbody_03.jpg. You can put the files back from the Windows recycle bin, without them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 2 copies to the recycle bin?" cancel="Cancel" confirm="Move 2 copies" style="display: block">8841_p0_master1200.jpg, image (14).webp<br>Their tags, notes and sources move to aemeath_fullbody_03.jpg. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.</x-import>
 <span style="color: var(--mute)">Cancel comes first and is the default. Go reads the switch again for each copy.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep all and Not a duplicate still work.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.</x-import>
 <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import></div>
 <span style="color: var(--mute)">The banner sits above the copies; the move button and what the kept copy gets are not shown, and the other copies read "Another copy". Open Settings opens Settings › Files at "Allow deleting files"; once it is on, the button shows here at once.</span>
 </div>
@@ -148,7 +148,7 @@ const fact = (folder, size, dims, since, tags, note, site) => [
   { label: 'Source', value: site },
 ];
 const copies = [
-  { tone: '#6b7f93', state: 'default', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
+  { tone: '#6b7f93', state: 'default', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'The one kept · suggested: the largest file',
     props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '26 Nov 2026', '5', 'None', 'Pixiv'), actions: [] },
   { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'danger', status: 'Goes to the recycle bin',
     props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '12 Oct 2026', '2', '"Pose for the cover"', 'Pixiv'),
@@ -165,7 +165,7 @@ const folded = [
 const rules = [
   { n: '1', text: 'The same file is the same size and checksum (MD5); the same picture is within 6 bits of the picture hash. The same file comes first.' },
   { n: '2', text: 'Suggested to keep: the largest file; then one with tags or a note; then the one longest on this disk. The card says which rule chose it.' },
-  { n: '3', text: 'Keep this one instead moves the mark; the reason then reads "Keep · your choice". Nothing is stored until you act.' },
+  { n: '3', text: 'Keep this one instead moves the mark; the reason then reads "The one kept · your choice". Nothing is stored until you act.' },
   { n: '4', text: 'Keep all and Not a duplicate are remembered per pair. Not a duplicate answers that copy and the one kept, and shows only for the same picture, never for the same file.' },
   { n: '5', text: 'Answering a pair finds the group again: a copy leaves it unless it still looks like another copy.' },
   { n: '6', text: 'Moving needs "Allow deleting files"; files only ever go to the recycle bin.' },

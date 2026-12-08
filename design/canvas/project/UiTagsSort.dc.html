@@ -78,7 +78,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A kind prefix: a tag of that kind</span>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="artist:xyz" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idFound}}"></x-import></div>
-<span style="color: var(--mute)">With a prefix the list holds only tags of that kind, by name, then by an other name. Enter adds the first.</span>
+<span style="color: var(--mute)">With a prefix the list holds only tags of that kind, by name, then by another name. Enter adds the first.</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">Then on the file:</span><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="artist">xyz</x-import></div>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A prefix and a name another kind has</span>
@@ -170,7 +170,7 @@ const idRules = [
  },
  {
   "n": "2",
-  "text": "With a prefix: the tag of that kind by name, then by an other name of that kind; else a new tag of that kind, even when another kind has the name."
+  "text": "With a prefix: the tag of that kind by name, then by another name of that kind; else a new tag of that kind, even when another kind has the name."
  },
  {
   "n": "3",

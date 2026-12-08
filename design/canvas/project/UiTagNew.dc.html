@@ -21,7 +21,7 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag manager" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="plus">New tag</x-import>
 </div>
@@ -49,7 +49,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span><x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" placeholder="Such as the fox priestess with pink hair" style="display: block"></x-import>
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
-<span style="color: var(--mute)">Merge when two tags are the same thing. Add an other name when it is only another way to write this one.</span>
+<span style="color: var(--mute)">Merge when two tags are the same thing. Add another name when it is only another way to write this one.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" summary="What each one does" style="display: block"></x-import>
 </div>
 </div>
@@ -89,8 +89,8 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Merge into…: a name no tag has</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Merge &quot;raiden&quot; into" value="raiden shogun" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{mergeMenu}}"></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Renamed &quot;raiden&quot; to &quot;raiden shogun&quot;; &quot;raiden&quot; is kept as an other name</x-import></div>
-<span style="color: var(--mute)">Tags that match come first, as today. When no tag of that kind has the very text typed, the last row offers the rename: the tag takes the new name and keeps its old one as an other name, so nothing moves and its kind stays. One step of undo.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Renamed &quot;raiden&quot; to &quot;raiden shogun&quot;; &quot;raiden&quot; is kept as another name</x-import></div>
+<span style="color: var(--mute)">Tags that match come first, as today. When no tag of that kind has the very text typed, the last row offers the rename: the tag takes the new name and keeps its old one as another name, so nothing moves and its kind stays. One step of undo.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -105,9 +105,9 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The help, open: in the tag's panel</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
-<span style="color: var(--mute)">Merge when two tags are the same thing. Add an other name when it is only another way to write this one.</span>
+<span style="color: var(--mute)">Merge when two tags are the same thing. Add another name when it is only another way to write this one.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" default-open="{{yes}}" style="display: block"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
-<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Merge" style="display: block; margin-left: -8px"></x-import><span>Two tags are the same thing. The files of one move to the other, and its name becomes an other name of the one kept. One tag is left.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{mergeExample}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Merge" style="display: block; margin-left: -8px"></x-import><span>Two tags are the same thing. The files of one move to the other, and its name becomes another name of the one kept. One tag is left.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{mergeExample}}"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Other name" style="display: block; margin-left: -8px"></x-import><span>Another spelling, script or site name of this tag. No files move. Typing it finds this tag, and a file whose sidecar or site has it gets this tag suggested.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{aliasExample}}"></x-import></div>
 </div></x-import>
 <span style="color: var(--mute)">Closed at first, under the buttons; the line above it is always shown. The words are the same in Review.</span>
@@ -171,7 +171,7 @@ const rows = [
 const mergeMenu = [
   { label: 'raiden mei', hint: 'Character · 12' },
   '-',
-  { label: 'Rename to "raiden shogun" and keep "raiden" as an other name', active: true },
+  { label: 'Rename to "raiden shogun" and keep "raiden" as another name', active: true },
 ];
 const aliasMenu = [
   { label: 'yae', hint: 'General · 3' },
@@ -191,9 +191,9 @@ const rules = [
   { n: '2', text: 'The name takes a kind prefix as the tag field does (board 26): character:, series: (or copyright:), person:, artist:, medium:, subject:, general:, meta:. An unknown prefix is part of the name. The prefix and the picker always agree.' },
   { n: '3', text: 'Refused, as everywhere: a name a tag of that kind has (the button becomes "Open" that tag), and a name that is another tag\'s other name, in any kind (ADR 0049 D1). The same name in another kind is allowed and said under the field.' },
   { n: '4', text: 'Afterwards the new tag is chosen in the list, its panel open; the toast has Undo. Making a tag is one step of undo.' },
-  { n: '5', text: 'Where a tag is picked to map a name to (Review\'s Another name for…), the list\'s last row is "New <kind> tag "<text>"" whenever no tag of that kind has the very text; choosing it makes the tag and maps the name, as one step of undo. In Merge into… that row is "Rename to "<text>" and keep "<name>" as an other name": merging into a tag that does not exist is a rename.' },
+  { n: '5', text: 'Where a tag is picked to map a name to (Review\'s Another name for…), the list\'s last row is "New <kind> tag "<text>"" whenever no tag of that kind has the very text; choosing it makes the tag and maps the name, as one step of undo. In Merge into… that row is "Rename to "<text>" and keep "<name>" as another name": merging into a tag that does not exist is a rename.' },
   { n: '6', text: 'The new tag\'s kind: the merged tag\'s in Merge into…, the name\'s in Another name for…. Merging stays within one kind; a stated kind is never crossed.' },
-  { n: '7', text: 'Merge: two tags are one thing; the files move and the name merged away becomes an other name of the tag kept. Other name: another way to write a tag; no files move.' },
+  { n: '7', text: 'Merge: two tags are one thing; the files move and the name merged away becomes another name of the tag kept. Other name: another way to write a tag; no files move.' },
   { n: '8', text: 'Where both are offered (the tag\'s panel, Review\'s New name panel) one line under the actions says when to use which, and the Disclosure "Merge or other name?" explains both with an example.' },
   { n: '9', text: 'Every change sends tags.changed, so every view reads its tags again.' },
 ];
@@ -201,7 +201,7 @@ const questions = [
   { n: 'Q1', text: '"New tag" is a quiet button with a plus at the right of the find field, in the plain style: no fill until the pointer is over it; Ctrl+N opens its dialog while the Tags tab is open.' },
   { n: 'Q2', text: 'Without a prefix the kind starts as the one chosen at the left; under All tags it starts as General.' },
   { n: 'Q3', text: 'A new tag on no file is listed under "On no file" like any other, and "Delete them all" takes it too; Undo brings it back.' },
-  { n: 'Q4', text: 'Merge into a name no tag has is a rename: the last row says "Rename to "raiden shogun" and keep "raiden" as an other name".' },
+  { n: 'Q4', text: 'Merge into a name no tag has is a rename: the last row says "Rename to "raiden shogun" and keep "raiden" as another name".' },
   { n: 'Q5', text: 'In the two pickers a kind prefix is not read: the kind is fixed by the merge or by the name, as rule 6 says.' },
   { n: 'Q6', text: 'The Disclosure "Merge or other name?" is closed at first and stays as the owner last left it, in both places.' },
 ];

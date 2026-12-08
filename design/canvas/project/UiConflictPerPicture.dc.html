@@ -28,7 +28,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Look again 6" default-value="Conflicts 3" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Conflicts 3" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="display: flex; gap: 8px; min-height: 0">
@@ -129,18 +129,18 @@ const strip = (ticks, cursor) => Array.from({ length: 6 }, (_, i) => ({
 }));
 const steps = [
   { title: '1. Nothing ticked: the answer is the whole group\'s, as today', tiles: strip('000000', 0), all: 'All 6', allState: false,
-    buttons: [{ label: 'It is photo', variant: 'quiet' }, { label: 'It is illustration', variant: 'quiet' }, { label: 'Neither', variant: 'quiet' }],
-    note: 'A conflict starts with nothing ticked, as Check again does. The buttons say no count: they answer every file of the group, as they do today.' },
+    buttons: [{ label: 'It is photo: all 6 files', variant: 'quiet' }, { label: 'It is illustration: all 6 files', variant: 'quiet' }, { label: 'Neither: all 6 files', variant: 'quiet' }],
+    note: 'A conflict starts with nothing ticked, as Check again does. The buttons answer every file of the group and say so with the count (as built 2026-12-08, UX review H2).' },
   { title: '2. Some ticked: the answer is theirs only', tiles: strip('010110', 4), all: 'All 6', allState: 'mixed',
     buttons: [{ label: 'It is photo: 3 ticked', variant: 'quiet' }, { label: 'It is illustration: 3 ticked', variant: 'quiet' }, { label: 'Neither: 3 ticked', variant: 'quiet' }],
     note: 'Each button names how many it answers. The 3 unticked stay open; the line beside All says so.' },
   { title: '3. After it: the rest, nothing ticked', tiles: strip('000', 0).slice(0, 3), all: 'All 3', allState: false,
-    buttons: [{ label: 'It is photo', variant: 'quiet' }, { label: 'It is illustration', variant: 'quiet' }, { label: 'Neither', variant: 'quiet' }],
+    buttons: [{ label: 'It is photo: all 3 files', variant: 'quiet' }, { label: 'It is illustration: all 3 files', variant: 'quiet' }, { label: 'Neither: all 3 files', variant: 'quiet' }],
     note: 'The three answered leave the grid; the group says 3 files, the list of conflicts too. The ticks are cleared, so the next answer is again the whole group\'s unless you tick.' },
 ];
 const rules = [
   { n: '1', text: 'A conflict\'s files have ticks, as a tag\'s do (board 109): the box on each tile, Space, Ctrl and a click, Shift and a click for a run, Ctrl+A, and All N. They start unticked.' },
-  { n: '2', text: 'With nothing ticked, It is …, Neither and Later answer the whole group, and their labels carry no count: the group as today.' },
+  { n: '2', text: 'With nothing ticked, It is …, Neither and Later answer the whole group, and their labels say so with its count: It is photo: all 12 files (as built 2026-12-08; it was a bare It is photo).' },
   { n: '3', text: 'With files ticked, It is … and Neither answer only those, and say so: It is photo: 3 ticked. The unticked stay in the group, open, and a line beside All says how many: 9 unticked stay open.' },
   { n: '4', text: 'Later never takes ticks: it leaves the whole group for later, as today.' },
   { n: '5', text: 'The answer is what it is today, per file: the chosen medium confirmed, the others taken off, so they are not suggested again. One step of History and one Undo for the files answered, named by their count.' },

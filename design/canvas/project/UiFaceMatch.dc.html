@@ -100,8 +100,8 @@ class Component extends DCLogic {
 renderVals() {
 const states = [
   { when: 'Off (as every tag starts)', on: false, lines: ['Photos with a face like the ones in this tag\'s pictures are suggested for it. Works on photos only.'], action: '' },
-  { when: 'On, a face model is not in use', on: true, lines: ['The models that find and recognise faces are not both in use yet. Nothing is matched until they are.'], action: 'Open Settings › Models' },
-  { when: 'On, the image similarity model is not in use', on: true, lines: ['The image similarity model is not in use. Faces are matched beside it, so nothing is matched until it is.'], action: 'Open Settings › Models' },
+  { when: 'On, a face model is not in use', on: true, lines: ['The models that find and recognise faces are not both in use yet. Nothing is matched until they are.'], action: 'Open Models' },
+  { when: 'On, the image similarity model is not in use', on: true, lines: ['The image similarity model is not in use. Faces are matched beside it, so nothing is matched until it is.'], action: 'Open Models' },
   { when: 'On, too few examples', on: true, lines: ['3 of your 4 pictures of Mira Hoshi have a face that counts.', 'Confirm 2 more photos where the face is clear.', '1 picture has no face that counts.'], action: '' },
   { when: 'On, the photos are still being looked at', on: true, lines: ['Faces looked for in 12,400 of 31,880 photos. Matching starts on the ones done.'], action: '' },
   { when: 'On, matching', on: true, lines: ['Using 9 faces from your 11 pictures of Mira Hoshi.', '2 pictures have no face that counts.'], action: '', waiting: '12 pictures wait in Review, found by face' },

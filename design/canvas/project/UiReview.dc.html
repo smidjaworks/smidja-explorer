@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags suggested for 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Look again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
@@ -99,7 +99,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Conflicts: the medium only</span>
 <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Medium: photo or illustration?</span><span style="color: var(--mute)">On 3 files the sources disagree</span></div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="What each candidate was found from" columns="{{ccols}}" rows="{{cands}}" style="display: flex"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo: all 3 files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration: all 3 files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither: all 3 files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
 <span style="color: var(--mute)">Only for the medium, of which a file has one. The one chosen is confirmed and the other taken off, so it is not suggested again. Two artists, people, characters or series on a file are each suggested, never a conflict (ADR 0049).</span>
 </div>
 
@@ -228,7 +228,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Shenhe" meta="Character" count="6 files" style="display: block">Shenhe was confirmed while xyz was its other name. Nothing is ticked first.</x-import>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{idTiles}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex; border-radius: 4px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{no}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep on 0 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Take off 0 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
-<span style="color: var(--mute)">Written when “This is a different tag” splits an other name off (board 38) and a confirmed tag loses the support it had through it. Your confirmation is never taken back without asking.</span>
+<span style="color: var(--mute)">Written when “This is a different tag” splits another name off (board 38) and a confirmed tag loses the support it had through it. Your confirmation is never taken back without asking.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">One file: two characters, two artists</span>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 1" tone="#7d6a85" name="__shenhe_ganyu_(genshin_impact)_genshin_impact_drawn_by_xyz_and_abc__5e1f.png" style="display: block"></x-import>
@@ -616,7 +616,7 @@ const idRules = [
  },
  {
   "n": "22",
-  "text": "Check again lists confirmed tags that lost their support when an other name was split off; nothing ticked first; Keep or Take off, one undo step."
+  "text": "Check again lists confirmed tags that lost their support when another name was split off; nothing ticked first; Keep or Take off, one undo step."
  },
  {
   "n": "23",
