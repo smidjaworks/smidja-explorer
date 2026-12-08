@@ -5,8 +5,8 @@ chapter: Začínáme
 lead: Kde aplikace uchovává vaši knihovnu, jak přidat první složku knihovny a co aplikace dělá na pozadí a při spuštění, zatímco se s vašimi obrázky seznamuje.
 version: 0.1.0
 minutes: 4
-screens: [boards 14, 16, 44]
-translatedFrom: e3a9ea2bf31687024ff1f0c65ccc98ca63cae0f9fc3368def464cd4f95b83c93
+screens: [boards 14, 16, 44, 177]
+translatedFrom: c741b9fe8366596931d938a77dc48d1abab690c15196955eb3a9c64ce78f4969
 ---
 
 # První spuštění
@@ -31,14 +31,17 @@ Aplikace se restartuje a vše do nové složky zkopíruje. Stará složka zůsta
 
 ## Přidejte první složku knihovny
 
-1. V postranním panelu stiskněte tlačítko nabídky vedle **Složky knihovny** a zvolte **Přidat složku knihovny…**.
-2. Vyberte složku, ve které máte reference.
+Dokud nemáte žádnou složku knihovny, ukazuje otevřená složka kartu **Začněte složkou knihovny**. Říká, co je složka knihovny a kam aplikace ukládá, co se o vašich obrázcích naučí.
 
-Složku můžete také nejdřív otevřít: složka mimo knihovnu říká **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Vedle stiskněte **Přidat do knihovny**.
+- Stisknutím **Udělat ze složky Obrázky složku knihovny** z otevřené složky složku knihovny uděláte. Když nejdřív otevřete jinou složku, tlačítko říká **Udělat z této složky složku knihovny**.
+- Nebo stiskněte **Přidat jinou složku…** a vyberte složku, ve které máte reference.
+- Chcete-li mít datovou složku jinde, stiskněte **Změnit…** vedle jejího umístění hned teď, před první složkou: pozdější přesun všechno kopíruje.
 
 ![Složka mimo knihovnu při prvním spuštění: karta nabízí udělat z ní složku knihovny.](../img/cs/first-start.png)
 
-Složka se objeví pod **Složky knihovny** a oznámení řekne **Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí**. Do knihovny patří vše, co je pod ní, i podsložky.
+Složka se objeví pod **Složky knihovny** a oznámení řekne **Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí**. Do knihovny patří vše, co je pod ní, i podsložky. S první složkou knihovny karta zmizí.
+
+Další složky přidáte později v postranním panelu: stiskněte tlačítko nabídky vedle **Složky knihovny** a zvolte **Přidat složku knihovny…**. Nebo složku otevřete: složka mimo knihovnu říká **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Vedle stiskněte **Přidat do knihovny**.
 
 ## Co se nejdřív děje na pozadí
 

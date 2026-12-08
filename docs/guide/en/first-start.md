@@ -5,7 +5,7 @@ chapter: Getting started
 lead: Where the app keeps your library, how to add your first library folder, and what the app does in the background and at start-up while it gets to know your pictures.
 version: 0.1.0
 minutes: 4
-screens: [boards 14, 16, 44]
+screens: [boards 14, 16, 44, 177]
 ---
 
 # The first start
@@ -30,14 +30,17 @@ The app restarts and copies everything to the new folder. The old folder is kept
 
 ## Add your first library folder
 
-1. In the sidebar, press the menu button beside **Library folders** and choose **Add a library folder…**.
-2. Choose the folder that holds your references.
+Until there is a library folder, the open folder shows a card, **Start with a library folder**. It says what a library folder is and where the app keeps what it learns about your pictures.
 
-You can also open the folder first: a folder outside the library says **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** Press **Add to library** beside it.
+- Press **Make Pictures a library folder** to make the open folder one. Open another folder first, and the button says **Make this folder a library folder**.
+- Or press **Add another folder…** and choose the folder that holds your references.
+- To keep the data folder somewhere else, press **Change…** beside its place now, before the first folder: moving it later copies everything.
 
 ![A folder outside the library at the first start: a card offers to make it a library folder.](../img/en/first-start.png)
 
-The folder shows under **Library folders**, and a note says **Folder added to the library. Its thumbnails are made in the background**. Everything under it is part of the library, its subfolders too.
+The folder shows under **Library folders**, and a note says **Folder added to the library. Its thumbnails are made in the background**. Everything under it is part of the library, its subfolders too. The card goes with the first library folder.
+
+To add more later, press the menu button beside **Library folders** in the sidebar and choose **Add a library folder…**. Or open the folder: a folder outside the library says **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** Press **Add to library** beside it.
 
 ## What happens in the background first
 
