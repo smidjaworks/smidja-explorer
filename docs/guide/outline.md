@@ -41,11 +41,11 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                                 | Tasks                                                                                                                                               | Shows                            |
 |-----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
-| Searching by words and tags (`search`)  | Search this folder, with subfolders, or the whole library; `tag:`, `site:`, `batch:`, `kind:`, `arm*`, phrases and minus; read where a file matched | Board 37; ADR 0045               |
-| Searching by meaning (`search-meaning`) | Type a sentence; by the picture and by the description; what the text model adds                                                                    | Boards 73, 86, 96; ADR 0059      |
-| Searching by colour (`search-colour`)   | Pick colours from the swatches; type a hex code or `color:`; pictures with a palette like this one                                                  | Boards 78, 80; ADR 0057          |
-| Searching by size (`search-size`)       | Pictures at least so big; portrait, landscape, square                                                                                               | Board 114                        |
-| Find similar (`find-similar`)           | From any picture or tile; from a picture dropped or pasted from outside; tag the pictures picked in the results; what is never sent                 | Boards 25, 71, 72, 112; ADR 0055 |
+| Searching by words and tags (`search`, written)  | Search this folder, with subfolders, or the whole library; `tag:`, `site:`, `batch:`, `kind:`, `arm*`, phrases and minus; read where a file matched | Board 37; ADR 0045               |
+| Searching by meaning (`search-meaning`, written) | Type a sentence; by the picture and by the description; what the text model adds                                                                    | Boards 73, 86, 96; ADR 0059      |
+| Searching by colour (`search-colour`, written)   | Pick colours from the swatches; type a hex code or `color:`; pictures with a palette like this one                                                  | Boards 78, 80; ADR 0057          |
+| Searching by size (`search-size`, written)       | Pictures at least so big; portrait, landscape, square                                                                                               | Board 114                        |
+| Find similar (`find-similar`, written)           | From any picture or tile; from a picture dropped or pasted from outside; tag the pictures picked in the results; what is never sent                 | Boards 25, 71, 72, 112; ADR 0055 |
 
 ## 5. Sorting out
 
