@@ -638,12 +638,6 @@ export async function untag(tagId: number): Promise<void> {
   if (id !== undefined && (await tagging.takeOff([id], tagId))) readDetail(id);
 }
 
-/** Backspace in the empty field: the last tag comes off. */
-export function untagLast(): void {
-  const last = fileTags.value?.tags.at(-1);
-  if (last) void untag(last.tag);
-}
-
 /** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
 export async function showFile(id: number): Promise<void> {
   let path = "";

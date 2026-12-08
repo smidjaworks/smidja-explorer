@@ -104,7 +104,7 @@ describe("the tags of the file in the viewer", () => {
     expect(api.addNewTag).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a tag off with its cross, and the last one with Backspace in the empty field", async () => {
+  it("takes a tag off with its cross, and none with Backspace in the empty field", async () => {
     const { api, v } = await started();
     await api.addNewTag([260], "dusk");
     await api.addNewTag([260], "pose");
@@ -114,9 +114,11 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.click(await screen.findByRole("button", { name: 'Take "dusk" off' }));
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: 'Take "dusk" off' })).toBeNull());
     const field = screen.getByRole("textbox", { name: "Add a tag" });
-    press("Backspace", field);
-    await vi.waitFor(() => expect(screen.queryByText("pose", { selector: ".ap-chip" })).toBeNull());
-    expect(api.takeOffTag).toHaveBeenLastCalledWith([260], 2);
+    const calls = vi.mocked(api.takeOffTag).mock.calls.length;
+    press("Backspace", field); // the chips are grouped by kind: the last in the field is not the last shown
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.getByText("pose", { selector: ".ap-chip" })).toBeDefined();
+    expect(api.takeOffTag).toHaveBeenCalledTimes(calls);
   });
 });
 

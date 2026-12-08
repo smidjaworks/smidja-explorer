@@ -72,7 +72,6 @@ function FileTags(): JSX.Element {
       <TagField
         on={new Set(tags.map((x) => x.tag))}
         onAdd={(tag) => void v.tag(tag)}
-        onEmptyBackspace={v.untagLast}
         takesT
       />
       <SuggestionsLine />
