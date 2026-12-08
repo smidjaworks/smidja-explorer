@@ -119,12 +119,14 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 // inCollection is the position of the file in the collection listed.
 const inCollection = `(SELECT cf.position FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)`
 
-// byCollection: the files of one collection.
+// byCollection: the files of one collection, found from the collection's
+// rows by their key: as a test of each file (EXISTS) SQLite read every file
+// to list a collection.
 func byCollection(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if q.Collection == 0 {
 		return sel
 	}
-	return sel.Where(`EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)`, int64(q.Collection))
+	return sel.Where(`f.id IN (SELECT cf.file_id FROM collection_files AS cf WHERE cf.collection_id = ?)`, int64(q.Collection))
 }
 
 // tagged is an EXISTS test for a tag on the file in one of the wanted states.

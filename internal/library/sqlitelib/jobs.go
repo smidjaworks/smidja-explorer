@@ -331,13 +331,23 @@ func (l *Library) Release(ctx context.Context, ids []c.JobID) error {
 	return err
 }
 
+// jobStates are every state a job is in. A count of one kind's jobs names
+// them, so it reads jobs_order's (state, kind) ranges of that kind alone,
+// not the jobs of every kind.
+var jobStates = []c.JobState{c.JobPending, c.JobRunning, c.JobFailed}
+
+// jobCounts counts one kind's jobs by state.
+func (l *Library) jobCounts(kind c.JobKind) *bun.SelectQuery {
+	return l.db.NewSelect().Model((*jobRow)(nil)).Column("state").ColumnExpr("COUNT(*) AS n").
+		Where("state IN (?)", bun.List(jobStates)).Where("kind = ?", kind).Group("state")
+}
+
 func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, error) {
 	var rows []struct {
 		State string `bun:"state"`
 		N     int    `bun:"n"`
 	}
-	err := l.db.NewSelect().Model((*jobRow)(nil)).Column("state").ColumnExpr("COUNT(*) AS n").
-		Where("kind = ?", kind).Group("state").Scan(ctx, &rows)
+	err := l.jobCounts(kind).Scan(ctx, &rows)
 	var out c.JobCounts
 	for _, r := range rows {
 		switch c.JobState(r.State) {
