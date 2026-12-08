@@ -68,7 +68,7 @@ describe("merging several tags (board 74)", () => {
       "backlight",
     ]);
     screen.getByText('rim lite, backlight become other names of "rim light"');
-    fireEvent.click(screen.getByRole("button", { name: 'Merge 3 tags into "rim light"' }));
+    fireEvent.click(screen.getByRole("button", { name: "Merge 3 tags into “rim light”" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeManyTags).toHaveBeenCalledWith([2, 3], 1, ""));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "glow"]));
@@ -96,10 +96,10 @@ describe("merging several tags (board 74)", () => {
     const field = await screen.findByRole("textbox", { name: "Keep the name" });
     type(field, "Glow");
     await screen.findByText('"glow" is a general tag already, on no file.');
-    expect(screen.getByRole("button", { name: 'Merge 2 tags into "Glow"' })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Merge 2 tags into “Glow”" })).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: 'Pick "glow" too' }));
     await screen.findByText(/^3 of \d+ tags selected$/);
-    fireEvent.click(screen.getByRole("button", { name: 'Merge 3 tags into "glow"' }));
+    fireEvent.click(screen.getByRole("button", { name: "Merge 3 tags into “glow”" }));
     await vi.waitFor(() => expect(api.mergeManyTags).toHaveBeenCalledWith([1, 2], 4, ""));
   });
 
@@ -110,7 +110,7 @@ describe("merging several tags (board 74)", () => {
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /Another name/ }));
     type(await screen.findByRole("textbox", { name: "Keep the name" }), "  back  light ");
     screen.getByText('The 2 names become other names of "back light".');
-    fireEvent.click(screen.getByRole("button", { name: 'Merge 2 tags into "back light"' }));
+    fireEvent.click(screen.getByRole("button", { name: "Merge 2 tags into “back light”" }));
     await vi.waitFor(() => expect(api.mergeManyTags).toHaveBeenCalledWith([2], 1, "back light"));
     await vi.waitFor(() => expect(tableNames()).toContain("back light"));
   });
@@ -130,7 +130,7 @@ describe("merging several tags (board 74)", () => {
     await opened();
     pick("rim light", "rim lite");
     await screen.findByText(/^2 of \d+ tags selected$/);
-    const merge = screen.getByRole("button", { name: 'Merge 2 tags into "rim light"' });
+    const merge = screen.getByRole("button", { name: "Merge 2 tags into “rim light”" });
     const clear = screen.getByRole("button", { name: "Clear" });
     expect(merge.classList.contains("ap-btn--primary")).toBe(true);
     expect(clear.classList.contains("ap-btn--primary")).toBe(false);
@@ -147,7 +147,7 @@ describe("merging several tags (board 74)", () => {
     const menu = await screen.findByRole("menu", { name: "Tags selected" });
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Merge the 2 selected…" }));
     await vi.waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: 'Merge 2 tags into "rim light"' })),
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Merge 2 tags into “rim light”" })),
     );
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await vi.waitFor(() => expect(screen.queryByText(/^2 of \d+ tags selected$/)).toBeNull());

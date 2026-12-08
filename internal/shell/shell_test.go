@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"testing"
@@ -8,6 +10,7 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/platform/platformtest"
+	"reflib/internal/update"
 )
 
 // assembled is the shell's parts as the app makes them (shell.assemble),
@@ -145,5 +148,23 @@ func TestTheShellsJobsStartAndStop(t *testing.T) {
 		if !core.Runner.Kick(kind) {
 			t.Errorf("no job takes the kick of %s", kind)
 		}
+	}
+}
+
+// The picture a browser drags in as its address is fetched with the app's
+// name as its User-Agent, as every request to the internet is, never Go's.
+func TestTheWebDropClientSaysOnlyTheAppsName(t *testing.T) {
+	t.Parallel()
+	_, core := assembled(t)
+	said := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { said <- r.UserAgent() }))
+	defer srv.Close()
+	resp, err := core.WebClient.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if got := <-said; got != update.UserAgent {
+		t.Errorf("the User-Agent %q, not %q", got, update.UserAgent)
 	}
 }
