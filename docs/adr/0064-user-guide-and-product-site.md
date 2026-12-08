@@ -27,7 +27,7 @@ The app has grown past what a newcomer finds alone: library folders, Review, sea
 - **Relative links throughout**, so the same files work under any address. **Hosting: GitHub Pages, from the branch `gh-pages`**, filled from the build's output and never from `docs/` on main; the address is `<user>.github.io/<repo>` until a domain is chosen (then a `CNAME` file in `site/` is all it takes). `wails3 task site:pages` builds the site into `bin/gh-pages`, a worktree of the local branch `gh-pages` (made the first time with no history of main), and commits it there; it never pushes. Publishing is `git push origin gh-pages` by the owner, and the repository's Pages setting pointed at that branch once ([docs/build.md](../build.md#the-site)).
 - **The pictures** are the app itself at 1,440 by 900 on a demo library of public-domain (CC0) works from the Cleveland Museum of Art's Open Access collection, with the steps of two drawings and a few copies made from them; never the owner's files, folders or tags. Every picture is listed with its maker, date and source on the Picture credits page.
 - It claims only what the offered version does, each claim resting on an ADR or the guide; the unsigned installer is said plainly with SmartScreen's words and the checksums. Until a release is published, the download page says so in place of the buttons.
-- **The name and icon are not chosen**: until they are, the working name Reference library (the app's window and tray) and the app's mark (`design/icons/02-print-stack.svg`) are in the Wordmark, from the site's one setting, so choosing them is one change.
+- **The icon is chosen, the name is not**: the Wordmark holds the app's mark (`design/icons/07-loupe-pixel.svg`, the loupe over pixel tiles, chosen on 2026-12-08), which is also the site's favicon, drawn with crisp edges; `cmd/site` reads it. Until a name is chosen, the working name Reference library (the app's window and tray) is in the Wordmark, from the site's one setting (`site/site.json`), so choosing it is one change.
 
 ### The design system
 
@@ -35,7 +35,7 @@ Nine components (Article, Callout, Figure, PageNav, Wordmark, SiteHeader, SiteFo
 
 ## Open
 
-- The app's name, its icon and a domain for the site.
+- The app's name and a domain for the site.
 - The graphics memory the models need, to measure on request ([0039](0039-measuring-performance-on-request.md)), and whether Windows 10 is claimed.
 - The screenshots of the screens that need a model (Review, find similar, descriptions, faces), once the demo library has their models; the viewer's and the duplicates' screenshots.
 - The Guide tab in the app, its build and the test of the bold words against the catalogue.
