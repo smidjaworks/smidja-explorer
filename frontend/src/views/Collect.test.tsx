@@ -147,7 +147,7 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
       "Like this paletteShift C",
       "Show in Explorer",
     ]);
-    expect(lines[4]?.textContent).toContain("Nothing to undo");
+    expect(menu.textContent).not.toContain("Nothing to undo"); // undo is the empty area's menu's (board 169)
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Add to a collection/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "New collection…" }));
     const dialog = await screen.findByRole("dialog", { name: "New collection" });

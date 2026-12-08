@@ -26,15 +26,20 @@ const UNDO: Readonly<Record<UndoCommand, CommandId<"tabs">>> = {
 };
 
 /** "Undo: …" (Ctrl Z), "Redo: …" (Ctrl Y) and "Show history"; greyed as "Nothing to undo" while there is none, so the menu does not jump. */
-export function undoItems(): MenuEntry<UndoCommand>[] {
+function undoLines(): MenuEntry<UndoCommand>[] {
   const h = undo.history.value;
   return [
     { ...commandItem("tabs", UNDO.undo, { label: undoEntry(h) }), value: "undo" },
     { ...commandItem("tabs", UNDO.redo, { label: redoEntry(h) }), value: "redo" },
     { ...commandItem("tabs", UNDO.history, { label: t("undo.menu.history"), hint: false }), value: "history" },
-    "-",
   ];
 }
+
+/** Undo's lines first in a menu, a line under them: the tag menu. */
+export const undoItems = (): MenuEntry<UndoCommand>[] => [...undoLines(), "-"];
+
+/** Undo's lines last in a menu, a line over them: the empty area's menu (board 169). */
+export const undoLast = (): MenuEntry<UndoCommand>[] => ["-", ...undoLines()];
 
 /** Whether a menu's choice is one of undo's. */
 export const isUndoCommand = (value: string): value is UndoCommand => Object.hasOwn(UNDO, value);

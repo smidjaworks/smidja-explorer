@@ -572,6 +572,10 @@ export const en = defineMessages({
   // The selection
   "selection.label": "Selection",
   "selection.more": "More",
+  "selection.copyTo": "Copy to…",
+  "selection.moveTo": "Move to…",
+  "selection.copyTo.title": "Copy to which folder",
+  "selection.moveTo.title": "Move to which folder",
   "selection.count": { one: "{count} of {total} selected", other: "{count} of {total} selected" },
   "selection.status": { one: "{count} selected", other: "{count} selected" },
   "selection.clear": "Clear",

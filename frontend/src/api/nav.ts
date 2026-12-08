@@ -10,6 +10,8 @@ import { on } from "./internal";
 export const roots = (): Promise<Roots> => NavService.Roots();
 export const openPath = (path: string): Stoppable<Location> => NavService.Open(path);
 export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(dir);
+/** The id of the folder at a full path, read as opening it would. */
+export const dirAt = async (path: string): Promise<number> => (await NavService.Open(path)).dir.id;
 /** A folder as the library holds it, without reading the disk: during a long first listing, what is written so far. */
 export const stored = (dir: number): Promise<Location> => NavService.Stored(dir);
 /** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */

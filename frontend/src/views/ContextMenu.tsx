@@ -21,7 +21,7 @@ import {
   isUndoCommand,
   pickedId,
   runUndo,
-  undoItems,
+  undoLast,
   type CollectionPick,
   type UndoCommand,
   isPhotoPick,
@@ -107,7 +107,6 @@ function photoItems(): MenuEntry<MenuCommand>[] {
 function inCollectionItems(): MenuEntry<MenuCommand>[] {
   const order: MenuEntry<MenuCommand>[] = sorting.yourOrder() ? [line("toStart"), line("toEnd"), "-"] : [];
   return pictureMenu([
-    ...undoItems(),
     line("showInFolder"),
     "-",
     line("favourite"),
@@ -136,14 +135,13 @@ function ownItems(): MenuEntry<MenuCommand>[] {
 /** On a file: the picture's first lines (board 71), then undo and the rest; on folders alone, undo, Open and Show in Explorer first. */
 function entryItems(): MenuEntry<MenuCommand>[] {
   if (listsCollection(filtering.filter.value)) return inCollectionItems();
-  if (act.selectedFiles().length > 0) return pictureMenu([...undoItems(), ...ownItems()]);
-  return [...undoItems(), line("open", { active: true }), line("reveal", { hint: false }), ...ownItems()];
+  if (act.selectedFiles().length > 0) return pictureMenu(ownItems());
+  return [line("open", { active: true }), line("reveal", { hint: false }), ...ownItems()];
 }
 
 /** On the empty part: Paste, greyed while nothing waits, then the open folder itself. */
 function folderItems(): MenuEntry<MenuCommand>[] {
   return [
-    ...undoItems(),
     line("paste"),
     "-",
     line("reveal", { hint: false }),
@@ -152,6 +150,7 @@ function folderItems(): MenuEntry<MenuCommand>[] {
     ...openFolderItems(),
     "-",
     line("refresh"),
+    ...undoLast(),
   ];
 }
 

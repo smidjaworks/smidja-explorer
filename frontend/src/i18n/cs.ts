@@ -598,6 +598,10 @@ export const cs = defineLanguage({
   "kind.plain.other": "Soubor",
   "selection.label": "Výběr",
   "selection.more": "Další",
+  "selection.copyTo": "Kopírovat do…",
+  "selection.moveTo": "Přesunout do…",
+  "selection.copyTo.title": "Do které složky kopírovat",
+  "selection.moveTo.title": "Do které složky přesunout",
   "selection.count": {
     one: "Vybráno: {count} z {total}",
     few: "Vybráno: {count} z {total}",
@@ -610,7 +614,7 @@ export const cs = defineLanguage({
     many: "Vybráno: {count}",
     other: "Vybráno: {count}",
   },
-  "selection.clear": "Zrušit",
+  "selection.clear": "Zrušit výběr",
   "missing.label": "Chybějící soubory",
   "missing.hide": "Znovu zobrazit složku",
   "missing.title": {
