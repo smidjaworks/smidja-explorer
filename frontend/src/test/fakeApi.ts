@@ -82,6 +82,7 @@ import type {
   Transfer,
   WalkStatus,
   WorkerState,
+  PictureFailure,
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError } from "../apiError";
@@ -650,6 +651,10 @@ function fakeFolders({ act }: Refusals) {
     reveal: vi.fn((_id: number): Promise<void> => act()),
     revealDir: vi.fn((_dir: number): Promise<void> => act()),
     openExternal: vi.fn((_id: number): Promise<void> => act()),
+    pictureFailure: vi.fn(async (_id: number): Promise<PictureFailure> => {
+      await act();
+      return "unknown";
+    }),
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
     onListing: vi.fn(listings.on),
     walk: vi.fn((_dir: number): Promise<void> => act()),

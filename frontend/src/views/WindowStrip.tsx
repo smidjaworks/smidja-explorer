@@ -72,7 +72,9 @@ function WindowBar(): JSX.Element {
       name={t("window.name")}
       aria-label={t("window.label")}
       minimiseLabel={t("window.minimise")}
-      maximiseLabel={frame.maximised.value ? t("window.restore") : t("window.maximise")}
+      maximiseLabel={t("window.maximise")}
+      maximised={frame.maximised.value}
+      restoreLabel={t("window.restore")}
       closeLabel={t("window.close")}
       onMinimise={() => void frame.minimise()}
       onMaximise={() => void frame.toggleMaximise()}

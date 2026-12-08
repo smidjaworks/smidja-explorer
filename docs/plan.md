@@ -34,8 +34,7 @@ The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag in
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
 - Keyboard and screen readers: the focus order and names of the tool screens' controls, the grid's announced position, dialogs that return the focus where it was (B3, B4, B5, H7).
 - The Queue and Models: the reasons a job is held said in one place, a model's state words in step with the Queue's (H10, H11).
-- Duplicates and look-alikes: the details left after boards 51, 107 and 173 (C6, C7, D2).
-- Smaller words and states: E10, G4, K5. C6, C7, D2, E10 and G4 need a board first.
+- Smaller words and states: E10, K5. E10 needs a board first.
 - The toast's Undo shows Ctrl+Z (M1, the rest): the Toast draws no key on its buttons yet, so the design system first.
 
 Left by the Go review's fixes:

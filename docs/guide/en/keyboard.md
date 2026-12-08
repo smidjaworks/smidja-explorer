@@ -56,6 +56,7 @@ Alt Left: Back
 Alt Up: Up one folder
 Ctrl L: Type a path
 Ctrl K: Search this folder
+Shift Enter: In the search field, search by what the pictures show
 Ctrl A: Select all
 Esc: Select none
 F2: Rename

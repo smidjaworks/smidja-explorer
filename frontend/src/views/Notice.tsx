@@ -34,6 +34,7 @@ import * as suggesting from "../suggesting";
 import * as tagDisplay from "../tagdisplay";
 import { openFileLog, openHistory, openModels, openQueue, openSequences, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
+import * as tm from "../tagmanager";
 import * as undo from "../undo";
 import * as updates from "../updates";
 import { offText } from "./similarText";
@@ -78,6 +79,7 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   whatsNew: () => updates.open("notes"),
   openLogFolder: () => void about.openLogFolder(),
   openSequences,
+  openPeople: () => tm.openKind("person"),
 };
 
 /** Does what a button of a toast does. */

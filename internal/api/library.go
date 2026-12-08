@@ -187,6 +187,16 @@ const (
 	MetadataFound    = "found"
 )
 
+// Why the viewer could not draw an image at full size (board 181), as
+// PictureFailure says it.
+const (
+	PictureGone       = "gone"       // nothing is at the file's path: moved, renamed or deleted outside the app
+	PictureUnreadable = "unreadable" // the file is there but cannot be read: held by another program or denied
+	PictureDamaged    = "damaged"    // the worker could not decode it for its thumbnail
+	PictureFormat     = "format"     // the window cannot draw its format at full size
+	PictureUnknown    = "unknown"
+)
+
 // Metadata is the embedded metadata of a file, read-only, in the parts
 // of the viewer's panel. Parts are in the order shown and only those with a
 // field: "camera" (EXIF), "text" (PNG text chunks), "rights" (description

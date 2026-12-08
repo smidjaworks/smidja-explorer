@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici nad libovolnou obrazovkou, najděte kl
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 920ac6a615e01df90f8e07ebbd5cd181f86257524a0569f35d13f0a6c46ff19b
+translatedFrom: 420e5fb6dcf1d24bdb8ad4fdec3246bc3cb89f3a632e9804bcb80381c4043536
 ---
 
 # Klávesové zkratky
@@ -57,6 +57,7 @@ Alt / Šipka vlevo: Zpět
 Alt / Šipka nahoru: O složku výš
 Ctrl L: Zadat cestu
 Ctrl K: Hledat v této složce
+Shift Enter: V poli hledání hledat podle toho, co obrázky zobrazují
 Ctrl A: Vybrat vše
 Esc: Zrušit výběr
 F2: Přejmenovat

@@ -23,6 +23,9 @@ export type Stand = "off" | "models" | "imageModel" | "finding" | "few" | "match
 /** Whether a tag has the switch at all: a person. */
 export const offered = (tag: api.Tag): boolean => tag.type === "person";
 
+/** Whether a tag that has no switch may be a person filed under another kind: a character or a general tag (board 183). */
+export const mayBePerson = (tag: api.Tag): boolean => tag.type === "character" || tag.type === "general";
+
 /** The face part of the scoring as read. */
 const facesOf = (st: api.TagScoringState | null): Faces | undefined => st?.faces;
 

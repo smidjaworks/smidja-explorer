@@ -57,18 +57,21 @@ function callOf(a: Answer): Promise<number> {
 /** Whether the toast says confirmed: a confirm, or a candidate picked; Reject and Neither say rejected. */
 const confirms = (a: Answer): boolean => a.act === "confirm" || (a.act === "pick" && a.tag !== 0);
 
-/** Sends one answer, then the toast. */
-async function send(a: Answer): Promise<void> {
-  if (!(await settle(() => callOf(a), { kind: a.kind, by: a.files.length }))) return;
+/** Sends one answer, then the toast. Says whether Go took it. */
+async function send(a: Answer): Promise<boolean> {
+  if (!(await settle(() => callOf(a), { kind: a.kind, by: a.files.length }))) return false;
   const kind = confirms(a) ? "confirmedTag" : "rejectedTag";
   say({ kind, name: a.name, count: a.files.length, ...(a.left ? { left: a.left } : {}) });
+  return true;
 }
 
 /** Sends an answer at once, however many files; the toast has Undo. */
-export function answer(a: Answer): Promise<void> {
-  if (a.files.length === 0) return Promise.resolve();
-  return send(a);
+export async function answer(a: Answer): Promise<void> {
+  if (a.files.length > 0) await send(a);
 }
+
+/** Sends an answer and says whether Go took it: the viewer from Review says so on the picture (board 181). */
+export const answered = (a: Answer): Promise<boolean> => (a.files.length === 0 ? Promise.resolve(false) : send(a));
 
 /** The tag of the group shown, for a suggestion or an unsure item. */
 function groupTag(): api.ReviewGroup | undefined {
@@ -117,7 +120,7 @@ export function keyTicked(act: "confirm" | "reject"): Promise<void> {
 }
 
 /** A candidate's name, as the conflict's buttons say it. */
-const candidateName = (tag: number): string => {
+export const candidateName = (tag: number): string => {
   const found = tagById(tag);
   return found ? shownTagName(found) : "";
 };
