@@ -3694,6 +3694,7 @@ export const cs = defineLanguage({
   "tools.menu": "Nástroje",
   "tools.menuLabel": "Otevřít nástroj",
   "tools.keys": "Klávesové zkratky",
+  "help.menu": "Nápověda",
   "tabs.close": "Zavřít: {name}",
   "tabs.pinned": "{name}, připnuto",
   "tabs.menu.label": "Karta {name}",

@@ -30,6 +30,7 @@ import * as filtering from "../filtering";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type IconName, type SegmentOption } from "../ui";
 import { ColourSearchButton } from "./ColourSearch";
+import { HelpMenu } from "./HelpMenu";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
 import { SizeSearchButton } from "./SizeSearch";
@@ -78,6 +79,7 @@ export function Toolbar(): JSX.Element {
         >
           {t("toolbar.settings")}
         </Button>
+        <HelpMenu />
       </div>
     </header>
   );

@@ -3009,6 +3009,8 @@ export const en = defineMessages({
   "tools.menu": "Tools",
   "tools.menuLabel": "Open a tool",
   "tools.keys": "Keyboard shortcuts",
+  // The Help menu at the toolbar's end (board 178, step 1 of board 138).
+  "help.menu": "Help",
   "tabs.close": "Close {name}",
   // A pinned tab and a tab's menu (board 148).
   "tabs.pinned": "{name}, pinned",
