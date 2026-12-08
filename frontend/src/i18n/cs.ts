@@ -4163,6 +4163,7 @@ export const cs = defineLanguage({
   "error.open_too_long":
     "Windows neumí otevřít soubor s tak dlouhou cestou. Zobrazte ho v Průzkumníkovi nebo ho přesuňte do kratší cesty",
   "error.copy_failed": "Nelze kopírovat do schránky",
+  "error.no_clip_files": "Schránka neobsahuje žádné soubory",
   "error.drives_failed": "Nelze vypsat jednotky: {detail}",
   "error.delete_off": "Odstraňování souborů je v Nastavení vypnuté",
   "error.no_recycle_bin": "Tato jednotka nemá koš, proto se nic neodstranilo",
@@ -6576,6 +6577,24 @@ export const cs = defineLanguage({
   "palette.close.somewhat": "{name}: barevně trochu podobné",
   "palette.grid": "Soubory s podobnou paletou",
   "toast.colourCopied": "Zkopírováno: {hex}",
+  "toast.filesClipped.copy": {
+    one: "Zkopírována {count} položka: vložte ji sem nebo v Průzkumníkovi",
+    few: "Zkopírovány {count} položky: vložte je sem nebo v Průzkumníkovi",
+    many: "Zkopírováno {count} položky: vložte je sem nebo v Průzkumníkovi",
+    other: "Zkopírováno {count} položek: vložte je sem nebo v Průzkumníkovi",
+  },
+  "toast.filesClipped.cut": {
+    one: "Vyjmuta {count} položka: vložením do jiné složky ji přesunete",
+    few: "Vyjmuty {count} položky: vložením do jiné složky je přesunete",
+    many: "Vyjmuto {count} položky: vložením do jiné složky je přesunete",
+    other: "Vyjmuto {count} položek: vložením do jiné složky je přesunete",
+  },
+  "toast.filesClipped.appOnly": {
+    one: "Zkopírována {count} položka jen v této aplikaci: systémová schránka ji nepřijala",
+    few: "Zkopírovány {count} položky jen v této aplikaci: systémová schránka je nepřijala",
+    many: "Zkopírováno {count} položky jen v této aplikaci: systémová schránka je nepřijala",
+    other: "Zkopírováno {count} položek jen v této aplikaci: systémová schránka je nepřijala",
+  },
   "toast.addressesCopied": {
     one: "Zkopírována adresa {count} souboru, s jeho SHA-256",
     few: "Zkopírovány adresy {count} souborů, s jejich SHA-256",
@@ -7349,6 +7368,8 @@ export const cs = defineLanguage({
   },
   "toast.hint.tickFirst":
     "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
+  "toast.hint.nothingToPaste":
+    "Schránka neobsahuje soubory ani obrázek. Zkopírujte soubory tady nebo v Průzkumníkovi, nebo je sem z Průzkumníka přetáhněte.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.openSettings": "Otevřít Nastavení",
   "describeNow.game.title": "Popsat hned, když je v popředí program na celé obrazovce?",

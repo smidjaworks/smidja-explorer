@@ -370,20 +370,17 @@ export function selectedItems(): Items {
   return { files: p.files, dirs: p.dirs, from: s.location.value?.dir.id };
 }
 
-/** Ctrl+V: what was cut or copied in the app into the open folder; with nothing, a picture on the clipboard is searched with (board 72). */
-function paste(): void {
-  if (outside.pastesPicture()) {
-    void outside.paste();
-    return;
-  }
+/** Ctrl+V: the files on the clipboard, copied here or in Explorer, into the open folder; with none, a picture on the clipboard is searched with (board 72); with neither, a toast says what pastes. */
+async function paste(): Promise<void> {
   const dest = s.location.value?.dir.id;
-  if (dest !== undefined) void clip.paste(dest);
+  if (dest !== undefined && (await clip.paste(dest))) return;
+  if (!(await outside.paste())) say({ kind: "hint", hint: "nothingToPaste" });
 }
 
-/** Paste on a folder: into that folder. */
-function pasteInto(): void {
+/** Paste on a folder: into that folder; a toast when the clipboard holds no files. */
+async function pasteInto(): Promise<void> {
   const e = target();
-  if (e?.kind === "dir") void clip.paste(e.dir.id);
+  if (e?.kind === "dir" && !(await clip.paste(e.dir.id))) say({ kind: "hint", hint: "nothingToPaste" });
 }
 
 /** Whether the menu offers Paste into the folder under it. */
@@ -436,10 +433,10 @@ handle("browser", {
   rename,
   newFolder: () => void newFolder(),
   importHere,
-  cut: () => clip.cut(selectedItems()),
-  copy: () => clip.copy(selectedItems()),
-  paste: { run: paste, enabled: clip.canPaste },
-  pasteInto: { run: pasteInto, enabled: canPasteInto },
+  cut: () => void clip.cut(selectedItems()),
+  copy: () => void clip.copy(selectedItems()),
+  paste: { run: () => void paste(), enabled: clip.canPaste },
+  pasteInto: { run: () => void pasteInto(), enabled: canPasteInto },
   tags: editTags,
   filter: filtering.focusFilter,
   address: s.focusAddress,

@@ -335,6 +335,21 @@ type Platform interface {
 	// nil when the clipboard holds none. Files copied in the file manager
 	// are not a picture (ADR 0055).
 	ClipboardImage() ([]byte, error)
+	// ClipboardFiles are the files and folders on the system's clipboard,
+	// as the file manager copies or cuts them; no paths when it holds
+	// none.
+	ClipboardFiles() (ClipboardFiles, error)
+	// SetClipboardFiles puts files and folders on the system's clipboard,
+	// so the file manager pastes them: copied, or cut to be moved. No
+	// paths empties the clipboard.
+	SetClipboardFiles(files ClipboardFiles) error
+}
+
+// ClipboardFiles are files and folders on the system's clipboard by their
+// paths, and whether they were cut, to be moved where they are pasted.
+type ClipboardFiles struct {
+	Paths []string
+	Cut   bool
 }
 
 // LocalListener takes the connections to the app's local channel, one at

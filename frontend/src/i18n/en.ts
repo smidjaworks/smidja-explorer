@@ -3402,6 +3402,7 @@ export const en = defineMessages({
   "error.open_too_long":
     "Windows cannot open a file whose path is this long. Show it in Explorer, or move it to a shorter path",
   "error.copy_failed": "Could not copy to the clipboard",
+  "error.no_clip_files": "The clipboard holds no files",
   "error.drives_failed": "Could not list the drives: {detail}",
   "error.delete_off": "Deleting files is switched off in Settings",
   "error.no_recycle_bin": "This drive has no recycle bin, so nothing was deleted",
@@ -5363,6 +5364,18 @@ export const en = defineMessages({
   "palette.close.somewhat": "{name}: somewhat alike in colour",
   "palette.grid": "The files with a palette like it",
   "toast.colourCopied": "Copied {hex}",
+  "toast.filesClipped.copy": {
+    one: "Copied {count} item: paste it here or in Explorer",
+    other: "Copied {count} items: paste them here or in Explorer",
+  },
+  "toast.filesClipped.cut": {
+    one: "Cut {count} item: paste it in another folder to move it",
+    other: "Cut {count} items: paste them in another folder to move them",
+  },
+  "toast.filesClipped.appOnly": {
+    one: "Copied {count} item in this app only: the system's clipboard did not take it",
+    other: "Copied {count} items in this app only: the system's clipboard did not take them",
+  },
   "toast.addressesCopied": {
     one: "Copied the address of {count} file, with its SHA-256",
     other: "Copied the addresses of {count} files, with their SHA-256",
@@ -5922,6 +5935,8 @@ export const en = defineMessages({
     other: "{count} suggested tags confirmed on this file",
   },
   "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
+  "toast.hint.nothingToPaste":
+    "The clipboard holds no files or picture. Copy files here or in Explorer, or drag them in from Explorer.",
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.openSettings": "Open Settings",
   "describeNow.game.title": "Describe now while a full-screen program is in front?",

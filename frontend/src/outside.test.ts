@@ -135,13 +135,15 @@ describe("a drop on the search field", () => {
 });
 
 describe("Ctrl+V", () => {
-  it("pastes what was copied in the app first, and a picture only when nothing was", async () => {
+  it("pastes the files on the clipboard first, and a picture only when it holds none", async () => {
     const app = await started();
     app.fake.outside.clipboard = {};
-    app.clip.copy({ files: [101], dirs: [], from: 4 });
+    await app.clip.copy({ files: [101], dirs: [], from: 4 });
     app.act.run("paste");
+    await vi.waitFor(() => expect(app.api.pasteFiles).toHaveBeenCalledTimes(1));
     expect(app.api.pasteImage).not.toHaveBeenCalled();
     app.clip.held.value = null;
+    app.fake.clipboard.files = 0;
     app.act.run("paste");
     await vi.waitFor(() => expect(app.api.pasteImage).toHaveBeenCalledTimes(1));
   });

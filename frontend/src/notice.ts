@@ -259,7 +259,7 @@ export interface DeletingOff {
 /** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
 export interface Hinted {
   kind: "hint";
-  hint: "tickFirst" | "nothingToUndo" | "foldersKept";
+  hint: "tickFirst" | "nothingToUndo" | "foldersKept" | "nothingToPaste";
 }
 
 /** A colour's code put on the clipboard (board 79). */
@@ -272,6 +272,14 @@ export interface ColourCopied {
 export interface AddressesCopied {
   kind: "addressesCopied";
   count: number;
+}
+
+/** Files and folders cut or copied (board 23): how many, whether cut, and whether only the app holds them, the system's clipboard having taken nothing. */
+export interface FilesClipped {
+  kind: "filesClipped";
+  count: number;
+  cut: boolean;
+  appOnly: boolean;
 }
 
 /** A picture's description put on the clipboard (board 83). */
@@ -332,6 +340,7 @@ export type Notice =
   | Suggested
   | Checked
   | AddressesCopied
+  | FilesClipped
   | ImageRefused
   | ImageSaved
   | WebRefused

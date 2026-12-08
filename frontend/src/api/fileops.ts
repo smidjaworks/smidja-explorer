@@ -3,6 +3,7 @@
 
 import { TransferProgress as TransferEvent } from "../../bindings/events";
 import type {
+  ClipboardFiles,
   DirNode,
   FileRow,
   NameCheck,
@@ -54,6 +55,14 @@ export const answerClash = (transfer: number, clash: number, choice: ClashChoice
 export const cancelTransfer = (transfer: number): Promise<void> => FileOpsService.CancelTransfer(transfer);
 /** Starts a new transfer of what failed in one; its ID. */
 export const retryTransfer = (transfer: number): Promise<number> => FileOpsService.RetryTransfer(transfer);
+export type { ClipboardFiles };
+/** Puts files and folders on the system's clipboard, copied or cut, so Explorer pastes them; copy_failed when it took nothing. */
+export const clipFiles = (files: readonly number[], dirs: readonly number[], cut: boolean): Promise<void> =>
+  FileOpsService.ClipFiles([...files], [...dirs], cut);
+/** What files the system's clipboard holds: how many, whether cut, and whether the app put them there. */
+export const clipboardFiles = (): Promise<ClipboardFiles> => FileOpsService.Clipboard();
+/** Pastes the files on the system's clipboard into a folder, moving them when cut; the transfer's ID; no_clip_files when there are none. */
+export const pasteFiles = (dest: number): Promise<number> => FileOpsService.PasteFiles(dest);
 /** Puts text on the clipboard. */
 export const copyText = (text: string): Promise<void> => navigator.clipboard.writeText(text);
 

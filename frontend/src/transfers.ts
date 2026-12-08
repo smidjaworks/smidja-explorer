@@ -156,6 +156,18 @@ export async function start(op: "copy" | "move", items: Items, dest: number): Pr
   }
 }
 
+/** Ctrl+V: the files on the system's clipboard into a folder, moved when they were cut; false when it holds none. from is the folder a cut in the app came from, listed again at the end. */
+export async function pasteFrom(dest: number, from: number | undefined): Promise<boolean> {
+  try {
+    const id = await api.pasteFiles(dest);
+    if (from !== undefined) origins.set(id, from);
+  } catch (err) {
+    if (api.toApiError(err).reason === "no_clip_files") return false;
+    problem.complain(err);
+  }
+  return true;
+}
+
 /** Opens the dialog of the transfer that runs: the pill's Show. */
 export function show(): void {
   const tr = current.value;

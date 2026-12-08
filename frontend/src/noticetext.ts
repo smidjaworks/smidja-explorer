@@ -8,7 +8,7 @@ import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
-import type { CopiedUp, Counted, Hinted, Notice, Reviewed, WebRefused } from "./notice";
+import type { CopiedUp, Counted, FilesClipped, Hinted, Notice, Reviewed, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -149,6 +149,7 @@ const CLIP = [
   "colourCopied",
   "descriptionCopied",
   "addressesCopied",
+  "filesClipped",
 ] as const;
 type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
 const isClip = kindIn(CLIP);
@@ -318,6 +319,12 @@ function webRefusedSentence(told: WebRefused): Sentence {
   return say(webRefusalKeys.get(told.reason) ?? "toast.web.web_not_saved");
 }
 
+/** What the toast of files cut or copied says: where they paste. */
+function clippedSentence(told: FilesClipped): Sentence {
+  if (told.appOnly) return say("toast.filesClipped.appOnly", { count: told.count });
+  return say(told.cut ? "toast.filesClipped.cut" : "toast.filesClipped.copy", { count: told.count });
+}
+
 /** What a toast of the clipboard, a saved picture, a picture not searched with or a browser's picture not saved says. */
 function clipSentence(told: ClipTold): Sentence {
   if (told.kind === "imageSearch") return say(refusalKeys[told.refusal]);
@@ -325,6 +332,7 @@ function clipSentence(told: ClipTold): Sentence {
   if (told.kind === "imageSaved") return say("outside.saved", { name: told.name, folder: told.folder });
   if (told.kind === "colourCopied") return say("toast.colourCopied", { hex: told.hex });
   if (told.kind === "descriptionCopied") return say("toast.descriptionCopied");
+  if (told.kind === "filesClipped") return clippedSentence(told);
   return say("toast.addressesCopied", { count: told.count });
 }
 
@@ -365,6 +373,7 @@ const hints = {
   tickFirst: "toast.hint.tickFirst",
   nothingToUndo: "undo.menu.nothingToUndo",
   foldersKept: "toast.hint.foldersKept",
+  nothingToPaste: "toast.hint.nothingToPaste",
 } as const satisfies Record<Hinted["hint"], PlainKey>;
 
 /** What any other toast says. */

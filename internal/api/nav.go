@@ -123,6 +123,14 @@ type NameCheck struct {
 	Chars   string `json:"chars"` // for ReasonNameChars: the characters not allowed, as typed
 }
 
+// ClipboardFiles is what files the system's clipboard holds: how many,
+// whether they were cut, and whether the app put them there last.
+type ClipboardFiles struct {
+	Files int  `json:"files"`
+	Cut   bool `json:"cut"`
+	Own   bool `json:"own"`
+}
+
 // FileOpsAPI changes the disk and the database together, so a file moved or
 // renamed here keeps its tags and its source.
 type FileOpsAPI interface {
@@ -142,6 +150,16 @@ type FileOpsAPI interface {
 	// transfer.progress (board 23).
 	Copy(files, dirs []int64, dest int64) (int64, error)
 	Move(files, dirs []int64, dest int64) (int64, error)
+	// ClipFiles puts files and folders on the system's clipboard, as the
+	// file manager copies them, or cuts them to be moved (board 23);
+	// ReasonCopyFailed when the clipboard did not take them.
+	ClipFiles(files, dirs []int64, cut bool) error
+	// Clipboard says what files the system's clipboard holds.
+	Clipboard() (ClipboardFiles, error)
+	// PasteFiles copies the files on the system's clipboard into a folder,
+	// or moves them when they were cut, and returns the transfer's ID;
+	// ReasonNoClipFiles when it holds none.
+	PasteFiles(dest int64) (int64, error)
 	// Transfers are the ones waiting, running and lately ended.
 	Transfers() ([]Transfer, error)
 	// AnswerClash goes on after a taken name: "skip", "keep_both" or

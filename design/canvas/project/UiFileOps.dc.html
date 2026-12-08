@@ -62,7 +62,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="cut" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import></div>
-<span style="margin-top: auto; color: var(--mute)">Cut files are dimmed until they are pasted or Esc is pressed. Ctrl+X, Ctrl+C and Ctrl+V work inside the app only.</span></div></div>
+<span style="margin-top: auto; color: var(--mute)">Cut files are dimmed until they are pasted or Esc is pressed. Ctrl+X, Ctrl+C and Ctrl+V use the Windows clipboard, as Explorer does; a toast says how many items were copied or cut.</span></div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {

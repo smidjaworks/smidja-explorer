@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 9125253ef0ebdffa7a0fc340705ea62c469b43785e3c6b5b3b9872f0a69ff2f4
+translatedFrom: 3999ec5ed1dd15ed2d47c1e43477ddbe763cd664ef0ca4fcf4ac2a593cd51e44
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -24,7 +24,7 @@ Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním p
 Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zrušit** ji zastaví, **Skrýt** okno schová do malého štítku dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
-> Vyjmout, kopírovat a vložit funguje jen uvnitř aplikace; schránku Windows nepoužívá. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
+> Vyjmout, kopírovat a vložit používá schránku Windows jako Průzkumník: co tady zkopírujete nebo vyjmete, vložíte v Průzkumníkovi, a co zkopírujete nebo vyjmete v Průzkumníkovi, vložíte tady klávesami <kbd>Ctrl</kbd>+<kbd>V</kbd>. Oznámení řekne, kolik položek se zkopírovalo. Když ve schránce žádné soubory nejsou, <kbd>Ctrl</kbd>+<kbd>V</kbd> hledá pomocí obrázku ve schránce, nebo oznámí, že není co vložit. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
 
 ## Rozhodněte, když už tam soubor stejného názvu je
 
@@ -59,12 +59,12 @@ Podsložky a jejich soubory zůstanou beze změny. Vyloučené podsložky se vyn
 
 ## Přeneste soubory z Průzkumníka
 
-Přetáhněte soubory nebo složky z Průzkumníka na otevřenou složku, na složku mezi soubory nebo v postranním panelu, nebo na kartu. Soubory z Průzkumníka se kopírují; s podrženou klávesou <kbd>Shift</kbd> se přesunou.
+Přetáhněte soubory nebo složky z Průzkumníka na otevřenou složku, na složku mezi soubory nebo v postranním panelu, nebo na kartu. Soubory z Průzkumníka se kopírují; s podrženou klávesou <kbd>Shift</kbd> se přesunou. Nebo je zkopírujte v Průzkumníkovi a ve složce stiskněte <kbd>Ctrl</kbd>+<kbd>V</kbd>: soubory vyjmuté v Průzkumníkovi se přesunou.
 
 - Složka mimo knihovnu přetažená na složku knihovny otevře import se štítky: nejdřív zvolíte štítky, pak se její soubory zkopírují.
 - Obrázek přetažený z webového prohlížeče se uloží do složky jako nový soubor. Pokud tam už soubor stejného názvu je, aplikace se nejdřív zeptá.
 
-Přetáhnout soubor z aplikace do Průzkumníka nebo jiného programu nejde. Chcete-li soubor použít jinde, ukažte ho v Průzkumníkovi klávesami <kbd>Ctrl</kbd>+<kbd>E</kbd>.
+Přetáhnout soubor z aplikace do Průzkumníka nebo jiného programu nejde. Chcete-li soubor použít jinde, zkopírujte ho klávesami <kbd>Ctrl</kbd>+<kbd>C</kbd> a vložte ho tam, nebo ho ukažte v Průzkumníkovi klávesami <kbd>Ctrl</kbd>+<kbd>E</kbd>.
 
 ## Related
 
