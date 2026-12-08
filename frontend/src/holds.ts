@@ -79,6 +79,10 @@ export function heldText(hold: Hold, program = ""): string {
   return hold === "user_pause" ? t("hold.paused") : t("hold.held", { why: holdWhy(hold, program) });
 }
 
+/** A hold of the models only, while the rest of the work goes on or is done, as the pill and the Queue's heading say it: "Models held: a full-screen program is in front" (boards 61, 85). */
+export const modelsHeldText = (hold: Hold, program = ""): string =>
+  t("hold.modelsHeld", { why: holdWhy(hold, program) });
+
 /** The hold your override runs the work past (BackgroundState.overriddenReason), in a few words; null while none is in the way, or for one with no words. */
 export function pastWhy(reason: string | undefined): string | null {
   const held = holdOf(reason);

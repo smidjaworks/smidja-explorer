@@ -200,18 +200,20 @@ function Appearance(): JSX.Element {
   );
 }
 
-/** The library folders: the table, the button that adds one, why the last one was refused, the overlaps with the app's folders, and the switch for hidden files. */
+/** The page's one title, Folders (board 184), then the library folders: the table, the button that adds one, why the last one was refused, the overlaps with the app's folders, and the switch for hidden files. */
 function Folders(): JSX.Element {
   const refused = lib.refused.value;
   return (
     <section class="settings__section">
-      <div class="settings__head">
-        <Heading level={1} title={t("settings.library.title")} />
-        <Button variant="primary" onClick={() => void lib.add(t("settings.library.pick"))}>
-          {t("settings.library.add")}
-        </Button>
-      </div>
-      <p class="hint">{t("settings.library.hint")}</p>
+      <Heading level={1} title={t("settings.section.folders")} />
+      <Heading
+        level={2}
+        title={t("settings.library.title")}
+        action={t("settings.library.add")}
+        onAction={() => void lib.add(t("settings.library.pick"))}
+      >
+        {t("settings.library.hint")}
+      </Heading>
       <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
       <FolderOverlaps />
       <FolderTable />

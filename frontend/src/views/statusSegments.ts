@@ -10,6 +10,7 @@ import { formatList, formatShortDateTime, formatTime, t, textFor } from "../i18n
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
 import * as server from "../modelserver";
+import * as rest from "../modelrest";
 import * as lines from "../queuelines";
 import type { Section } from "../queuenav";
 import * as boot from "../boot";
@@ -139,9 +140,11 @@ export function modelsSegment(): Segment | null {
 const loadedOf = (w: api.WorkerState | null): readonly string[] => w?.models ?? [];
 const disabledOf = (w: api.WorkerState | null): readonly string[] => w?.disabled ?? [];
 
-/** The worker's detail: the models it gave up on, else how many it holds, else its state. */
+/** The worker's detail: model work at rest and until when, the models it gave up on, else how many it holds, else its state. */
 function workerDetail(w: api.WorkerState | null): string {
   const state = w?.state ?? "starting";
+  const until = rest.restUntil();
+  if (until > 0) return t("bar.worker.modelsRest", { time: formatTime(until) });
   const gave = disabledOf(w).length;
   const loaded = loadedOf(w).length;
   if (gave > 0) return t("bar.worker.gaveUp", { count: gave });
@@ -153,6 +156,8 @@ function workerDetail(w: api.WorkerState | null): string {
 function workerTitle(w: api.WorkerState | null): string {
   const state = w?.state ?? "starting";
   const facts = [textFor(`queue.worker.state.${state}`) ?? state];
+  const until = rest.restUntil();
+  if (until > 0) facts.push(t("queue.rest.title", { time: formatTime(until) }));
   const loaded = loadedOf(w);
   const gave = disabledOf(w);
   if (loaded.length > 0) facts.push(t("bar.worker.loaded", { names: formatList(loaded.map(nameOf)) }));
@@ -163,13 +168,20 @@ function workerTitle(w: api.WorkerState | null): string {
   return facts.join("\n");
 }
 
-/** The worker: drawn from the start as Starting, so the line never shifts when its first state comes. */
+/** The worker's icon: alert when it failed or gave models up, pause while model work rests (board 184). */
+function workerIcon(state: string, given: boolean, resting: boolean): IconName | undefined {
+  if (state === "failed" || given) return "alert";
+  return resting ? "pause" : undefined;
+}
+
+/** The worker: drawn from the start as Starting, so the line never shifts when its first state comes; warn while models are given up or model work rests. */
 export function workerSegment(): Segment {
   const w = boot.worker.value;
   const state = w?.state ?? "starting";
   const given = disabledOf(w).length > 0;
-  const tone = given && state === "ready" ? "warn" : workerTone(state);
-  const icon: IconName | undefined = state === "failed" || given ? "alert" : undefined;
+  const resting = state !== "failed" && rest.resting();
+  const tone = (given && state === "ready") || resting ? "warn" : workerTone(state);
+  const icon = workerIcon(state, given, resting);
   return {
     key: "worker",
     tone,

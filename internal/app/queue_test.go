@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/worker"
@@ -97,6 +98,25 @@ func TestTheWorkerStateNamesTheModelsGivenUp(t *testing.T) {
 	}
 	if st := h.State(); st.Disabled == nil {
 		t.Error("before the worker: Disabled is nil, want empty")
+	}
+}
+
+// The model work's rest reaches the UI as when it ends, in Unix
+// milliseconds, and the next rest's length; zero while there is none
+// (board 184).
+func TestTheWorkerStateSaysUntilWhenModelWorkRests(t *testing.T) {
+	t.Parallel()
+	h := NewWorkerHost(nil, io.Discard)
+	until := time.UnixMilli(1_800_000_000_000)
+	st := h.toState(worker.State{
+		State: worker.StateReady, Runtime: worker.RuntimeFailed,
+		RuntimeUntil: until, RuntimeNext: 30 * time.Minute,
+	}, api.Rev{})
+	if st.RuntimeUntil != until.UnixMilli() || st.RuntimeNext != (30*time.Minute).Milliseconds() {
+		t.Errorf("resting: %+v", st)
+	}
+	if st := h.toState(worker.State{State: worker.StateReady, Runtime: worker.RuntimeLoaded}, api.Rev{}); st.RuntimeUntil != 0 || st.RuntimeNext != 0 {
+		t.Errorf("not resting: %+v", st)
 	}
 }
 

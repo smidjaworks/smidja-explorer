@@ -159,6 +159,15 @@ func (m *modelState) report() (runtime string, models, disabled []string) {
 	return runtime, models, disabled
 }
 
+// resting is when the runtime's rest ends and how long the next one would
+// be, while the worker runs without it; zero while it does not.
+func (m *modelState) resting() (until time.Time, next time.Duration) {
+	if !m.failed {
+		return time.Time{}, 0
+	}
+	return m.retryAt, m.rest
+}
+
 // replay loads the runtime and the models into a new worker, in the order
 // they were loaded. A worker that goes away during it is returned as an
 // error, and counted by lost against what was loading; a load the worker
@@ -464,6 +473,7 @@ func (s *Supervisor) RetryRuntime() {
 	s.models.retry()
 	s.models.rest = runtimeRest
 	s.mu.Unlock()
+	s.reportModels() // the runtime is off now, no longer failed
 }
 
 // SetPackCheck sets what verifies the runtime pack's files before each

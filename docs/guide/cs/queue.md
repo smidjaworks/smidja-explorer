@@ -5,8 +5,8 @@ chapter: Modely a popisy
 lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a uhne, když počítač potřebujete. Fronta ukazuje, co právě dělá, proč čeká a které soubory nedokázala zpracovat.
 version: 0.1.0
 minutes: 5
-screens: [boards 61, 94, 95, 108]
-translatedFrom: ecbbcaf8422952e7edfaa563d3501332ea39ebec76e1414b55df4d18e3b2cfbe
+screens: [boards 61, 94, 95, 108, 184]
+translatedFrom: 5eb99b3a107e4d39b4ac0a01c54fd72e1718f5700fb27ac8bbbc119cd1a17dcb
 ---
 
 # Práce na pozadí a fronta
@@ -51,7 +51,20 @@ Pozastavená práce čeká sama a sama také pokračuje. Souhrn a ukazatel prác
 
 Chcete-li modely přesto spustit hned, stiskněte **Spustit hned**. Pak nedbají na grafickou kartu, váš seznam programů ani hodiny, dokud se fronta nevyprázdní, nejdéle po dobu limitu pro spuštění hned; **Zastavit** to ukončí dřív. Na baterii nebo s programem na celou obrazovku v popředí se aplikace nejdřív zeptá.
 
+Když čekají jen modely, ukazatel práce a souhrn to řeknou, například **Modely pozastaveny: v popředí je program na celou obrazovku**, a lehká práce mezitím pokračuje.
+
 Co práci pozastavuje, nastavíte v **Nastavení** › **Práce na pozadí**: **Pozastavit, když je v popředí program na celou obrazovku**, **Pozastavit při napájení z baterie**, **Pozastavit, když grafickou kartu používá jiný program**, **Pozastavit také, když běží tyto programy** a **Kdy pracovat na grafické kartě**: **Automaticky**, **Jen v nastavených hodinách** nebo **Jen když řeknu**. Tlačítko **Nastavení** v souhrnu vás tam přenese.
+
+## Když práce modelů odpočívá
+
+Když se obrazový modul během několika minut třikrát zastaví při běhu modelů, chvíli pokračuje bez nich. Náhledy a ostatní lehká práce pokračují; práce modelů odpočívá 15 minut. Každý další odpočinek je dvakrát delší, nejvýš 4 hodiny, a pak se modely načtou samy. Nic se neztratí.
+
+Stavový řádek to na každé kartě říká vedle **Obrazový modul**, například **práce modelů odpočívá do 14:35**. Fronta to říká nahoře, údaje obrazového modulu říkají, do kdy odpočinek trvá a jak dlouhý by byl příští; karta každého modelu říká **Čeká**.
+
+1. Stiskněte **Obrazový modul** ve stavovém řádku, čímž se otevře fronta na tom místě.
+2. Stiskněte **Spustit znovu** v pruhu nahoře a modely se načtou hned.
+
+**Spustit znovu** také vrátí příští odpočinek na 15 minut. Model, který obrazový modul třikrát zastavil sám, se místo toho odloží samostatně: vrátí ho **Zkusit znovu** na jeho řádku v **Nastavení** › **Modely**.
 
 ## Soubory, které nešlo zpracovat
 

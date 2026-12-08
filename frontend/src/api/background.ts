@@ -28,6 +28,8 @@ export const REASON_MANUAL = "manual";
 export const REASON_GPU_MEMORY = "gpu_memory";
 /** The worker's state after it exited three times within a minute. */
 export const WORKER_FAILED = "failed";
+/** The model runtime's state while the worker runs without it, as it kept stopping with it (WorkerState.runtime; board 184). */
+export const RUNTIME_FAILED = "failed";
 
 /** How far each kind of background work is. */
 export const jobStatus = (): Promise<JobStatus[]> => JobService.Status().then((s) => s ?? []);

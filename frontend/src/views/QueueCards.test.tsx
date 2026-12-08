@@ -293,3 +293,17 @@ describe("the descriptions' cards (board 85)", () => {
     await vi.waitFor(() => expect(api.startServerAgain).toHaveBeenCalled());
   });
 });
+
+describe("a model's card while model work rests (board 184)", () => {
+  it("says Waiting and until when, with no Run now", async () => {
+    const { fake } = await drawn();
+    const { formatTime } = await import("../i18n");
+    const until = Date.now() + 15 * 60_000;
+    fake.modelsRest(until, 30 * 60_000);
+    const reason = await screen.findByText(`model work rests until ${formatTime(until)}`, { selector: ".ap-job *" });
+    const card = reason.closest<HTMLElement>("section.ap-job");
+    if (!card) throw new Error("no card");
+    expect(within(card).getByText("Waiting")).toBeTruthy();
+    expect(within(card).queryByRole("button", { name: "Run now" })).toBeNull();
+  });
+});
