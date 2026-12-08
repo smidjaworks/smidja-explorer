@@ -44,7 +44,7 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	if row := rowOf(t, d.lib, b.ID); row.State != c.ModelQueued {
 		t.Fatalf("the second download is %s while the first runs", row.State)
@@ -55,7 +55,7 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 	d.release() // the held answer ends early: the first stops, and the second goes
 	// Gone from the queue in any state: checking passes in a moment, so a
 	// poll for it alone can come after it.
-	waitFor(t, func() bool { return rowOf(t, d.lib, b.ID).State != c.ModelQueued })
+	waitFor(t, d.m, func() bool { return rowOf(t, d.lib, b.ID).State != c.ModelQueued })
 	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork {
 		t.Fatalf("the first download is %s (%s)", row.State, row.StateDetail)
 	}
@@ -67,12 +67,12 @@ func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	if err := d.m.Pause(context.Background(), d.e.ID); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, func() bool { return rowOf(t, d.lib, b.ID).State == c.ModelDownloading })
+	waitFor(t, d.m, func() bool { return rowOf(t, d.lib, b.ID).State == c.ModelDownloading })
 	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused {
 		t.Fatalf("the paused download is %s", row.State)
 	}
@@ -85,7 +85,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
 	d.download(t)
-	waitFor(t, func() bool { return partSize(d.file()) > 0 })
+	waitFor(t, d.m, func() bool { return partSize(d.file()) > 0 })
 	d.queue(t, d.m, b)
 	d.m.Stop()
 	if a, q := rowOf(t, d.lib, d.e.ID), rowOf(t, d.lib, b.ID); a.State != c.ModelDownloading || q.State != c.ModelQueued {
@@ -97,10 +97,10 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 	}
 	t.Cleanup(m2.Stop)
 	m2.saveEvery, m2.emitEvery = 0, 0
-	m2.cat = d.m.cat
+	m2.cat, m2.http = d.m.cat, memClient(d.plat)
 	d.release()
 	must(t, m2.Start(context.Background()))
-	waitFor(t, func() bool {
+	waitFor(t, m2, func() bool {
 		return rowOf(t, d.lib, d.e.ID).State == c.ModelChecking && rowOf(t, d.lib, b.ID).State == c.ModelChecking
 	})
 	// The first went on from its part, then the second was fetched whole.
