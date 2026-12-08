@@ -50,7 +50,7 @@ When a folder's pictures are spread over many subfolders, you can gather copies 
 
 1. Right-click the folder and choose **Copy files from subfolders here…**.
 2. Wait while the app looks through the subfolders. Nothing is copied yet.
-3. Read what it found: **Found**, **Skipped** (files already in the folder, the same size and MD5) and **Names taken**.
+3. Read what it found: **Found**, **Skipped** (files already in the folder, with the same content) and **Names taken**.
 4. Choose what happens **When a name is taken**: **Ask me**, **Keep both** or **Skip**.
 5. Press **Copy 12 files**.
 

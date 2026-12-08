@@ -3315,7 +3315,7 @@ export const cs = defineLanguage({
   },
   "copyUp.looking.counting": "Počítání souborů",
   "copyUp.looking.text":
-    "U souborů se stejnou velikostí jako některý soubor ve složce {name} se načte MD5. Zatím se nic nekopíruje.",
+    "Soubory se stejnou velikostí jako některý soubor ve složce {name} se načtou, aby se porovnal jejich obsah. Zatím se nic nekopíruje.",
   "copyUp.stop": "Zastavit",
   "copyUp.cancel": "Zrušit",
   "copyUp.close": "Zavřít",
@@ -3346,7 +3346,7 @@ export const cs = defineLanguage({
     other: "{count} souborů, {size}",
   },
   "copyUp.skipped": "Přeskočeno",
-  "copyUp.skipped.value": "{count} už ve složce {name}: stejná velikost a MD5",
+  "copyUp.skipped.value": "{count} už ve složce {name}: stejný obsah",
   "copyUp.taken": "Obsazené názvy",
   "copyUp.taken.value": "{count} jinými soubory",
   "copyUp.leftOut": "Vynecháno",
@@ -3387,7 +3387,7 @@ export const cs = defineLanguage({
     "Soubory se zkopírují; složka, ze které importujete, zůstane beze změny. Její podsložky se přenesou také: soubory půjdou do {path}\\…",
   "folderImport.same": "Soubory, které už jsou ve složce {path}",
   "folderImport.same.hint":
-    "Stejná velikost a MD5. Přeskočené soubory se po skončení importu vypíšou; Zeptat se zobrazí seznam jednou, ještě před kopírováním.",
+    "Stejný obsah jako soubor, který tam už je. Přeskočené soubory se po skončení importu vypíšou; Zeptat se zobrazí seznam jednou, ještě před kopírováním.",
   "folderImport.places": "Odkud a kam",
   "folderImport.same.skip": "Přeskočit je",
   "folderImport.same.ask": "Zeptat se",
@@ -3409,7 +3409,7 @@ export const cs = defineLanguage({
     other: "Čtení: {done} z {count} souborů",
   },
   "folderImport.looking.text":
-    "U každého souboru se načte MD5, aby se našly ty, které už složka {path} obsahuje. Zatím se nic nekopíruje.",
+    "Každý soubor se načte, aby se našly ty, které už složka {path} obsahuje. Zatím se nic nekopíruje.",
   "folderImport.waiting": {
     one: "Čeká se na složku {path}: přečteno {done} z {count} souboru",
     few: "Čeká se na složku {path}: přečteno {done} z {count} souborů",
@@ -3417,7 +3417,7 @@ export const cs = defineLanguage({
     other: "Čeká se na složku {path}: přečteno {done} z {count} souborů",
   },
   "folderImport.waiting.text":
-    "Soubor ze složky {path} bez MD5 nelze porovnat, proto procházení počká, dokud se nenačtou. Zastavení po sobě nic nezanechá.",
+    "Soubor ze složky {path}, který ještě nebyl načten, nelze porovnat, proto procházení počká, dokud se nenačtou. Zastavení po sobě nic nezanechá.",
   "folderImport.sameAsk.title": {
     one: "{count} z těchto souborů už je ve složce {path}",
     few: "{count} z těchto souborů už jsou ve složce {path}",
@@ -3425,7 +3425,7 @@ export const cs = defineLanguage({
     other: "{count} z těchto souborů už je ve složce {path}",
   },
   "folderImport.sameAsk.text":
-    "Stejná velikost a MD5. Pokud je importujete také, každý bude druhou kopií a zobrazí se v Duplikátech.",
+    "Stejný obsah jako soubor, který tam už je. Pokud je importujete také, každý bude druhou kopií a zobrazí se v Duplikátech.",
   "folderImport.sameAsk.skip": "Přeskočit je",
   "folderImport.sameAsk.import": "Importovat je také",
   "folderImport.sameAsk.more": "A další: {count}.",
@@ -3613,7 +3613,7 @@ export const cs = defineLanguage({
     other: "Už v knihovně: {count} souborů",
   },
   "folderImport.skipped.text":
-    "Nezkopírováno: složka {path} obsahuje soubor se stejnou velikostí a MD5. Štítky importu se k nim nepřidaly.",
+    "Nezkopírováno: složka {path} obsahuje soubor se stejným obsahem. Štítky importu se k nim nepřidaly.",
   "folderImport.skipped.tag": "Přidat štítky i k těmto",
   "folderImport.skipped.tagged": "Štítky byly přidány",
   "folderImport.skipped.save": "Uložit seznam jako textový soubor",
@@ -4757,7 +4757,7 @@ export const cs = defineLanguage({
   "filelog.entry.seenBy.listed": "Při otevření složky",
   "filelog.entry.seenBy.content": "Poznáno jako tentýž soubor",
   "filelog.entry.how": "Jak",
-  "filelog.entry.byContent": "Jeho MD5 se shodovalo se souborem, který zmizel ze složky {folder}",
+  "filelog.entry.byContent": "Jeho obsah se shodoval se souborem, který zmizel ze složky {folder}",
   "filelog.entry.kept": "Zachováno",
   "filelog.kept.tags": {
     one: "{count} štítek",
@@ -5258,7 +5258,7 @@ export const cs = defineLanguage({
   "exchange.roots.pick": "Kde je teď {path}?",
   "exchange.roots.leaveOut": "Vynechat",
   "exchange.roots.hint":
-    "Soubory se párují podle velikosti a MD5, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní při importu přidá.",
+    "Soubory se párují podle obsahu, takže složka může být na jiné jednotce nebo cestě. Složka, která ještě v knihovně není, se do ní zařadí.",
   "exchange.roots.confirm": "Přidat",
   "exchange.roots.cancel": "Zrušit",
   "exchange.importing.title": "Přidávání z exportu",
@@ -5278,7 +5278,7 @@ export const cs = defineLanguage({
   },
   "exchange.importing.held": "{why} · nejdřív se čtou soubory: {done} z {total}",
   "exchange.importing.hint":
-    "MD5 každého souboru se přečte jednou, než ho lze spárovat. Zastavit ponechá, co už bylo importováno, jako jeden krok, který lze vrátit zpět.",
+    "Každý soubor se před spárováním jednou přečte. Zastavit ponechá, co už bylo přidáno, jako jeden krok, který lze vrátit zpět.",
   "exchange.result.title": {
     one: "{count} soubor spárován",
     few: "{count} soubory spárovány",
@@ -5301,10 +5301,10 @@ export const cs = defineLanguage({
   "exchange.skipped.head.why": "Proč vynecháno",
   "exchange.skipped.tag": "{name} · {kind}",
   "exchange.result.matchedValue": {
-    one: "{count} soubor, podle velikosti a MD5",
-    few: "{count} soubory, podle velikosti a MD5",
-    many: "{count} souboru, podle velikosti a MD5",
-    other: "{count} souborů, podle velikosti a MD5",
+    one: "{count} soubor, podle obsahu",
+    few: "{count} soubory, podle obsahu",
+    many: "{count} souboru, podle obsahu",
+    other: "{count} souborů, podle obsahu",
   },
   "exchange.result.notFound": "Nenalezeno",
   "exchange.result.files": {
@@ -5352,7 +5352,7 @@ export const cs = defineLanguage({
   "exchange.undo": "Vrátit zpět",
   "exchange.notFound.title": "Nenalezeno",
   "exchange.notFound.text":
-    "Jsou v exportu, ale žádný soubor zde nemá jejich velikost a MD5. Zůstávají uložené, aby je „Hledat znovu“ mohlo spárovat, až soubory dorazí.",
+    "Jsou v exportu, ale žádný soubor zde nemá stejný obsah. Zůstávají uložené, aby je „Hledat znovu“ mohlo spárovat, až soubory dorazí.",
   "exchange.notFound.lookAgain": "Hledat znovu",
   "exchange.notFound.save": "Uložit seznam jako textový soubor",
   "exchange.notFound.saveTitle": "Uložit seznam nenalezených souborů",

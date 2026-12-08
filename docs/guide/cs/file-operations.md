@@ -6,7 +6,7 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 9125253ef0ebdffa7a0fc340705ea62c469b43785e3c6b5b3b9872f0a69ff2f4
+translatedFrom: 46fde1971689d91b2556a75ea9b19b873021c4463f691f0c680a3e2d5a17ded6
 ---
 
 # Kopírování, přesouvání a přejmenování
@@ -51,7 +51,7 @@ Když jsou obrázky složky rozházené po mnoha podsložkách, můžete jejich 
 
 1. Klikněte na složku pravým tlačítkem a zvolte **Zkopírovat sem soubory z podsložek…**.
 2. Počkejte, než aplikace podsložky projde. Zatím se nic nekopíruje.
-3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory, které už ve složce jsou, se stejnou velikostí a MD5) a **Obsazené názvy**.
+3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory, které už ve složce jsou, se stejným obsahem) a **Obsazené názvy**.
 4. Zvolte, co se stane, **Když je název obsazený**: **Zeptat se**, **Ponechat oba** nebo **Přeskočit**.
 5. Stiskněte **Zkopírovat 12 souborů**.
 
