@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -59,4 +60,35 @@ func waits(t *testing.T, r *mergeRig, id c.FileID) bool {
 		}
 	}
 	return len(items) > 0
+}
+
+// changingTags is a library whose tags change while they are read: the
+// vocabulary is told to be read again in the middle of a read.
+type changingTags struct {
+	mergeStores
+	during func()
+}
+
+func (l changingTags) Tags(ctx context.Context, kind c.TagType) ([]c.Tag, error) {
+	tags, err := l.mergeStores.Tags(ctx, kind)
+	l.during()
+	return tags, err
+}
+
+// A vocabulary read while a change was told is used once, never kept:
+// the next chunk reads the vocabulary as it is after the change.
+func TestAVocabularyReadDuringAChangeIsNotKept(t *testing.T) {
+	t.Parallel()
+	r := newMergeRig(t)
+	m := r.merge
+	m.lib = changingTags{mergeStores: m.lib, during: m.VocabularyChanged}
+	if _, err := m.vocabulary(tctx); err != nil {
+		t.Fatal(err)
+	}
+	m.mu.Lock()
+	kept := m.vocab
+	m.mu.Unlock()
+	if kept != nil {
+		t.Error("a vocabulary read during a change was kept")
+	}
 }

@@ -76,6 +76,7 @@ type Merge struct {
 
 	mu     sync.Mutex
 	vocab  *merge.Vocabulary    // nil: read it again
+	vocabN int                  // the changes of the vocabulary told: a read begun before one is not kept
 	now    merge.Rules          // the rules: m.rules, with the models in roles
 	labels map[string]c.TagType // the kinds of the counted models' labels
 }
@@ -91,6 +92,7 @@ func NewMerge(lib mergeStores) *Merge {
 func (m *Merge) VocabularyChanged() {
 	m.mu.Lock()
 	m.vocab = nil
+	m.vocabN++
 	m.mu.Unlock()
 	m.Kick()
 }
@@ -260,7 +262,7 @@ func (k *Core) hintedVocabulary(ctx context.Context, inputs []c.MergeInput) (*me
 // until it changes.
 func (m *Merge) vocabulary(ctx context.Context) (*merge.Vocabulary, error) {
 	m.mu.Lock()
-	v := m.vocab
+	v, n := m.vocab, m.vocabN
 	m.mu.Unlock()
 	if v != nil {
 		return v, nil
@@ -270,7 +272,9 @@ func (m *Merge) vocabulary(ctx context.Context) (*merge.Vocabulary, error) {
 		return nil, err
 	}
 	m.mu.Lock()
-	m.vocab = v
+	if m.vocabN == n {
+		m.vocab = v
+	}
 	m.mu.Unlock()
 	return v, nil
 }
