@@ -96,7 +96,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 wails3 build          worker, bindings, UI and app into bin/
 wails3 dev            the same, with hot reload of the UI
 wails3 task test      go vet, go test, the worker's tests, the UI's unit tests (Vitest)
-wails3 task test:full the same with the long scale tests of the thumbnail and vector stores
+wails3 task test:full the same with the long scale tests (`-short` off): the thumbnail and vector stores' and the classifier's at full size, the library's large folder (`TestALargeFolder`), the watch of a large library and the other scale tests
 wails3 task lint      golangci-lint (.golangci.yml), the UI type check and ESLint (frontend/eslint.config.js)
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps                 fetch libvips into worker/deps (the build runs it when missing)
