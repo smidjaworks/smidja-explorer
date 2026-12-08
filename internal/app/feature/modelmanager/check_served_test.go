@@ -3,6 +3,8 @@ package modelmanager
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"sync"
@@ -82,7 +84,7 @@ func TestTheManagerChecksAServedModelOnItsServer(t *testing.T) {
 
 // stoppedAfter is a server whose Stop is counted.
 type stoppedAfter struct {
-	*serve.OwnServer
+	*patientServer
 	stops *stopCount
 }
 
@@ -133,8 +135,8 @@ func serverTestEntry(t *testing.T, id string) models.CatalogueEntry {
 }
 
 // fakeServer is the fake server in this process, and the owner's server
-// at its address.
-func fakeServer(t *testing.T) (*modeltest.FakeServer, *serve.OwnServer) {
+// at its address, its health waited for as long as the test may run.
+func fakeServer(t *testing.T) (*modeltest.FakeServer, *patientServer) {
 	t.Helper()
 	fake := modeltest.NewFakeServer(16)
 	hs := httptest.NewServer(fake)
@@ -143,7 +145,31 @@ func fakeServer(t *testing.T) (*modeltest.FakeServer, *serve.OwnServer) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fake, own
+	return fake, &patientServer{OwnServer: own}
+}
+
+// patientServer is the owner's server whose health is asked without the
+// app's limit of 10 s (serve's healthLimit): a loopback answer on a busy
+// machine took longer, and these tests check the answers, not the limit
+// (serve's own fakeServer does the same). go test's time-out ends it.
+type patientServer struct{ *serve.OwnServer }
+
+func (s *patientServer) Start(ctx context.Context) error { return s.Health(ctx) }
+
+func (s *patientServer) Health(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL()+"/models", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return fmt.Errorf("health: %s", resp.Status)
+	}
+	return nil
 }
 
 type stopCount struct {

@@ -581,6 +581,7 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		own.client = loopbackClient(time.Hour) // as fakeServer's: the answer is tested, not the health's limit
 		r := NewServerResolver(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own)
 		res, err := r.Resolve(ctxFor(t), modeltest.ResolveInputs(false)[:1])
 		var w *c.WorkerError

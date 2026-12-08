@@ -245,8 +245,10 @@ func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
 		t.Fatalf("without the memory: %s %q", row.State, row.StateDetail)
 	}
 	free.Store(true)
-	deadline := time.Now().Add(10 * time.Second)
-	for rowOf(t, d.lib, e.ID).State == c.ModelChecking && time.Now().Before(deadline) {
+	// Until the next try ends it, never on a clock (as settle): between
+	// tries no job runs, and a try's file reads take as long as the
+	// machine makes them. One that never comes is go test's time-out.
+	for rowOf(t, d.lib, e.ID).State == c.ModelChecking {
 		time.Sleep(10 * time.Millisecond)
 	}
 	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelReady {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,7 +22,7 @@ import (
 
 // catalogueServer serves a catalogue and counts what it was asked.
 type catalogueServer struct {
-	*httptest.Server
+	*memServer
 	mu     sync.Mutex
 	body   []byte
 	status int
@@ -35,7 +34,7 @@ type catalogueServer struct {
 func newCatalogueServer(t *testing.T, body []byte) *catalogueServer {
 	t.Helper()
 	s := &catalogueServer{body: body, status: http.StatusOK}
-	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	s.memServer = newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.hits++
@@ -48,7 +47,6 @@ func newCatalogueServer(t *testing.T, body []byte) *catalogueServer {
 		w.WriteHeader(s.status)
 		_, _ = w.Write(s.body)
 	}))
-	t.Cleanup(s.Close)
 	return s
 }
 
@@ -124,7 +122,7 @@ func withNew(t *testing.T) []byte {
 const testAddress = "https://catalogue.test/catalogue.json"
 
 // toServer sends every https request to the test's plain server: the
-// machine's Go does not trust httptest's certificate, and the address the
+// test servers speak http only (memnet_test.go), and the address the
 // manager checks is https.
 type toServer struct {
 	base http.RoundTripper
@@ -142,7 +140,7 @@ func (s toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 func updatingManager(t *testing.T, srv *catalogueServer, dataDir string) (*Manager, *time.Time) {
 	t.Helper()
 	m, plat, _ := newTestManager(t)
-	m.http = &http.Client{Transport: toServer{base: fetch.ExternalClient(plat).Transport, srv: srv}}
+	m.http = &http.Client{Transport: toServer{base: memClient(plat).Transport, srv: srv}}
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	m.clock = func() time.Time { return now }
 	if err := m.SetCatalogueAddress(context.Background(), testAddress); err != nil {
@@ -166,7 +164,7 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	proxy := newCatalogueServer(t, nil)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = fetch.ExternalClient(plat)
+	m.http = memClient(plat)
 	if models.CatalogueURL != "" {
 		t.Fatalf("the app's address is %q; it stays empty until the repository is published", models.CatalogueURL)
 	}
@@ -409,16 +407,15 @@ func TestTheFetchGoesThroughTheProxy(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
 	var asked []string
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	proxy := newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		asked = append(asked, r.Method+" "+r.Host)
 		mu.Unlock()
 		w.WriteHeader(http.StatusForbidden)
 	}))
-	t.Cleanup(proxy.Close)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = fetch.ExternalClient(plat)
+	m.http = memClient(plat)
 	if err := m.SetCatalogueAddress(context.Background(), "https://catalogue.example/catalogue.json"); err != nil {
 		t.Fatal(err)
 	}
@@ -445,13 +442,12 @@ func mustBuiltIn(t *testing.T) models.Catalogue {
 func TestATricklingCatalogueEndsAtTheTimeLimit(t *testing.T) {
 	t.Parallel()
 	srv := &catalogueServer{}
-	srv.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv.memServer = newMemServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"format": 2,`))
 		w.(http.Flusher).Flush()
 		<-r.Context().Done()
 	}))
-	t.Cleanup(srv.Close)
 	m, _ := updatingManager(t, srv, "")
 	m.catalogueFor = 200 * time.Millisecond
 	start := time.Now()
