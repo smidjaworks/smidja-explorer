@@ -1671,6 +1671,7 @@ export const en = defineMessages({
   "key.name.8": "8",
   "key.name.9": "9",
   "key.name.comma": ",",
+  "key.name.period": ".",
   "key.list": "{keys}, {key}",
   "command.bigger": "Bigger tiles",
   "command.smaller": "Smaller tiles",

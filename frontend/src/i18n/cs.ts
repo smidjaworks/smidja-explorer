@@ -2064,6 +2064,7 @@ export const cs = defineLanguage({
   "key.name.8": "8",
   "key.name.9": "9",
   "key.name.comma": ",",
+  "key.name.period": ".",
   "key.list": "{keys}, {key}",
   "command.bigger": "Větší dlaždice",
   "command.smaller": "Menší dlaždice",

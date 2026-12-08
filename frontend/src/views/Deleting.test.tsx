@@ -92,7 +92,7 @@ describe("DeleteDialog with the viewer", () => {
   it("greys Move to the recycle bin and answers the Delete key with the toast while deleting is off (board 129)", async () => {
     const { del } = await viewing(false);
     const button = screen.getByRole("button", { name: "Move to the recycle bin" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("title")).toBe("Switched off in Settings");
     press("Delete");
     expect(del.asking.value).toBeNull();

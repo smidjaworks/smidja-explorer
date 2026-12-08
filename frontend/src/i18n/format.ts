@@ -231,6 +231,7 @@ const KEY_CODES: Readonly<Record<string, string>> = {
   Escape: "esc",
   " ": "space",
   ",": "comma",
+  ".": "period",
 };
 
 /** The parts of a binding such as ctrl+shift+c: what is held, then the key (which may be + itself). */
