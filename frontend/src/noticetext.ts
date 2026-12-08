@@ -289,13 +289,16 @@ function reviewedSentence(told: Reviewed): Sentence {
   return say("toast.conflictLeft", { answered: within(answered), count: told.left });
 }
 
+const isReviewed = kindIn(["confirmedTag", "rejectedTag"]);
+const isTransferred = kindIn(["copiedTo", "movedTo", "webSaved"]);
+
 /** What a toast of work on files says. */
 function fileSentence(told: FileWork): Sentence {
-  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") return reviewedSentence(told);
-  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+  if (isReviewed(told)) return reviewedSentence(told);
+  if (isTransferred(told)) {
+    if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
     return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
-  if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
   if (told.kind === "copiedUp") return copiedUpSentence(told);
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
