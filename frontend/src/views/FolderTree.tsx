@@ -71,7 +71,10 @@ function isLocked(node: DirNode): boolean {
 function tabStopOf(rows: readonly TreeRow<DirNode>[], cursor: string | null, here: number | undefined): number {
   const at = rows.findIndex((r) => r.key === cursor);
   if (at >= 0) return at;
-  return Math.max(0, rows.findIndex((r) => r.node.id === here));
+  return Math.max(
+    0,
+    rows.findIndex((r) => r.node.id === here),
+  );
 }
 
 /** What the keys read of the rows. */
@@ -105,7 +108,12 @@ function apply(move: TreeMove, rows: readonly TreeRow<DirNode>[], box: HTMLEleme
 }
 
 /** A key on a row of the tree: the arrows, Home and End, and a letter of a name. */
-function onTreeKeys(event: KeyboardEvent, rows: readonly TreeRow<DirNode>[], at: number, box: HTMLElement | null): void {
+function onTreeKeys(
+  event: KeyboardEvent,
+  rows: readonly TreeRow<DirNode>[],
+  at: number,
+  box: HTMLElement | null,
+): void {
   if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
   const keys = keyRows(rows);
   const move = event.shiftKey ? undefined : treeMove(keys, at, event.key);

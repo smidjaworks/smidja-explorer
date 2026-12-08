@@ -369,7 +369,11 @@ function useActiveCell(
 }
 
 /** What the grid says of itself: its role and name, whether many items are chosen, and the item under the cursor. */
-function gridAria(role: NonNullable<VirtualGridProps<unknown>["role"]>, label: string | undefined, active: string | undefined) {
+function gridAria(
+  role: NonNullable<VirtualGridProps<unknown>["role"]>,
+  label: string | undefined,
+  active: string | undefined,
+) {
   return {
     role,
     "aria-label": label,
@@ -408,7 +412,11 @@ export function VirtualGrid<T>({
   useTellDrawn(drawnRanges(sections, layout, top, size.height, overscan), sections, listKey, onRange);
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
   const { gridId, active } = useActiveCell(layout, cursor, top, size.height, overscan);
-  const aria = cellAria(role, option, sections.reduce((n, section) => n + section.items.length, 0));
+  const aria = cellAria(
+    role,
+    option,
+    sections.reduce((n, section) => n + section.items.length, 0),
+  );
   return (
     <div
       class={ring ? "ap-vgrid ap-vgrid--ring" : "ap-vgrid"}
