@@ -4055,7 +4055,7 @@ export const cs = defineLanguage({
   "queue.worker.priority.normal": "Normální",
   "queue.failed": "Nelze zpracovat",
   "queue.failed.retryAll": {
-    one: "Zkusit tento znovu",
+    one: "Zkusit {count} soubor znovu",
     few: "Zkusit tyto {count} znovu",
     many: "Zkusit těchto {count} znovu",
     other: "Zkusit těchto {count} znovu",

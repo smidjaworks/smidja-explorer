@@ -362,7 +362,7 @@ describe("every line of background work (board 6)", () => {
     expect(
       within(choice).getByRole("radio", { name: "Download sources and sidecar files 1" }).getAttribute("aria-checked"),
     ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Try this one again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try 1 file again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
   });
 

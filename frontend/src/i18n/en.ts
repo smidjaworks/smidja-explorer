@@ -3304,7 +3304,7 @@ export const en = defineMessages({
   "queue.worker.priority.lowered": "Below normal, so other programs come first",
   "queue.worker.priority.normal": "Normal",
   "queue.failed": "Could not be processed",
-  "queue.failed.retryAll": { one: "Try this one again", other: "Try these {count} again" },
+  "queue.failed.retryAll": { one: "Try {count} file again", other: "Try these {count} again" },
   "queue.failed.setAside": "Don't try these again",
   "queue.failed.setAsideTip":
     "Damaged and unsupported files fail the same way each time: they leave this list and the status, and stay as they are",
