@@ -15,7 +15,7 @@ Můžete otevřít jakoukoli složku v počítači a vidět její obrázky jako 
 
 ## Co složka knihovny dostane
 
-Složka mimo knihovnu to říká nahoře: **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.**
+Složka mimo knihovnu to říká nahoře: **Tato složka není v knihovně. Zobrazuje jen náhledy: žádné štítky ani hledání podle obsahu.** Křížek na jeho konci, **Skrýt pro tuto složku**, ho schová jen pro tu složku; **Nastavení › Složky** vypíše složky, pro které je skrytý, každou s **Zobrazit znovu**.
 
 Ve složce knihovny navíc aplikace:
 

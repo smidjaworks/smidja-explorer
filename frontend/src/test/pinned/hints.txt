@@ -29,7 +29,7 @@ key.cursor	en	Arrow keys
 key.cut	cs	Ctrl X
 key.cut	en	Ctrl X
 key.delete	cs	Delete
-key.delete	en	Del
+key.delete	en	Delete
 key.descriptions	cs	Ctrl Shift D
 key.descriptions	en	Ctrl Shift D
 key.dragCopy	cs	Ctrl přetažení
@@ -157,7 +157,7 @@ key.undo	en	Ctrl Z
 key.up	cs	Alt Šipka nahoru
 key.up	en	Alt Up
 key.viewer.delete	cs	Delete
-key.viewer.delete	en	Del
+key.viewer.delete	en	Delete
 key.viewer.drawFace	cs	Shift P
 key.viewer.drawFace	en	Shift P
 key.viewer.favourite	cs	S

@@ -2,10 +2,11 @@
 // API. Pictures is open: the files 101 to 103, the folders Art (60 files,
 // and Poses below it with one) and Empty.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { layoutEachTest } from "../test/layout";
+import { chooseIn, isChecked } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -48,15 +49,15 @@ describe("the expanded view", () => {
         <WindowStatus />
       </>,
     );
-    fireEvent.click(await screen.findByRole("radio", { name: "With subfolders" }));
+    await chooseIn("Which files", "With subfolders");
     await vi.waitFor(() => expect(s.ids.value).toHaveLength(64));
     expect(s.dirs()).toEqual([]);
     expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ recursive: true }));
-    expect(screen.getByRole("radio", { name: "With subfolders" }).getAttribute("aria-checked")).toBe("true");
+    expect(await isChecked("Which files", "With subfolders")).toBe(true);
     await screen.findByText("64 files");
     expect(screen.queryByText(/^\d+ folders?$/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("radio", { name: "This folder" }));
+    await chooseIn("Which files", "This folder");
     await vi.waitFor(() => expect(s.ids.value).toHaveLength(3));
     expect(s.dirs()).toHaveLength(2);
   });

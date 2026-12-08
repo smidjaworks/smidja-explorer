@@ -13,6 +13,7 @@ import { controlsOf } from "../test/fakeApi";
 import type { DragData, DragPress } from "../dragging";
 import type { MenuEntry } from "../ui";
 import { layoutEachTest } from "../test/layout";
+import { menuLine, openMenu } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -45,14 +46,15 @@ const importDialog = async (): Promise<HTMLElement> =>
   screen.findByRole("dialog", { name: "Import a folder, with tags" });
 
 describe("the ways into the import with tags", () => {
-  it("has Import… in a library folder's toolbar: Into is the open folder, From asked for first", async () => {
+  it("has Import a folder… in the toolbar's More in a library folder: Into is the open folder, From asked for first", async () => {
     const { api } = await drawn(true, async () => {
       const { Toolbar } = await import("./Toolbar");
       return <Toolbar />;
     });
-    const button = await screen.findByRole("button", { name: "Import…" });
-    expect(button.getAttribute("title")).toBe("Import a folder here, with tags (Ctrl I)");
-    fireEvent.click(button);
+    const line = menuLine(await openMenu("More actions"), "Import a folder…");
+    expect(line.getAttribute("title")).toBe("Import a folder here, with tags");
+    expect(line.textContent).toContain("Ctrl I");
+    fireEvent.click(line);
     const dialog = within(await importDialog());
     expect(api.pickFolder).toHaveBeenCalled();
     await vi.waitFor(() => expect(api.importLevels).toHaveBeenCalledWith(FROM));
@@ -60,13 +62,14 @@ describe("the ways into the import with tags", () => {
     expect(dialog.getByText(FROM)).toBeTruthy();
   });
 
-  it("shows no Import… outside the library, and Ctrl+I does nothing there", async () => {
+  it("shows no Import a folder… outside the library, and Ctrl+I does nothing there", async () => {
     const { api, fi } = await drawn(false, async () => {
       const { Toolbar } = await import("./Toolbar");
       return <Toolbar />;
     });
-    await screen.findByRole("button", { name: "New folder" });
-    expect(screen.queryByRole("button", { name: "Import…" })).toBeNull();
+    const more = await openMenu("More actions");
+    expect(menuLine(more, "New folder")).toBeTruthy();
+    expect(() => menuLine(more, "Import a folder…")).toThrow();
     const act = await import("../actions");
     act.run("importHere");
     expect(api.pickFolder).not.toHaveBeenCalled();

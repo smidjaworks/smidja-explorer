@@ -13,7 +13,6 @@ export const en = defineMessages({
   "toolbar.address.placeholder": "Type a folder path and press Enter",
   "toolbar.filter.label": "Filter by name",
   "toolbar.filter.placeholder": "Search this folder by name",
-  "toolbar.kind.label": "Kind of file",
   "filter.kind.all": "All",
   "filter.kind.media": "Media",
   "filter.kind.image": "Images",
@@ -32,6 +31,11 @@ export const en = defineMessages({
   "toolbar.scope.label": "Which files",
   "toolbar.scope.folder": "This folder",
   "toolbar.scope.below": "With subfolders",
+  // The toolbar's menus (board 168): the kind of file, the switches of the view, New folder and Import
+  "toolbar.kindFilter": "Filter: {kind}",
+  "toolbar.kindFilter.label": "Filter",
+  "toolbar.viewOptions": "View options",
+  "toolbar.more": "More actions",
   "toolbar.settings": "Settings",
 
   // Search (board 37, ADR 0045): the field, its chips and list, the scope strip, the order, where a file matched
@@ -502,6 +506,7 @@ export const en = defineMessages({
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
+  "folder.notInLibrary.hide": "Hide for this folder",
   // The first start, in place of the banner while there is no library folder (board 177)
   "firstStart.title": "Start with a library folder",
   "firstStart.body":
@@ -2648,6 +2653,12 @@ export const en = defineMessages({
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
     "A folder is also excluded when it holds a file named {file}. Removing that file includes the folder again.",
+  // The folders whose Not in the library banner is closed (board 168)
+  "settings.notInLibrary.title": "Hidden notes",
+  "settings.notInLibrary.hint": "These folders do not say that they are not in the library. Show again brings the note back.",
+  "settings.notInLibrary.table": "Folders whose note is hidden",
+  "settings.notInLibrary.col.folder": "Folder",
+  "settings.notInLibrary.show": "Show again",
   "settings.background.hint":
     "Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.",
   "settings.background.fullScreen": "Pause while a full-screen program is in front",
@@ -2808,7 +2819,7 @@ export const en = defineMessages({
   },
   "copyUp.nothing.empty": "Its subfolders hold no files, or only excluded and hidden ones.",
   "folderImport.menu": "Import a folder here, with tags…",
-  "folderImport.button": "Import…",
+  "folderImport.button": "Import a folder…",
   "folderImport.button.title": "Import a folder here, with tags",
   "folderImport.title": "Import a folder, with tags",
   "folderImport.look": "Look through the folder",

@@ -11,6 +11,7 @@ import * as firstStart from "../firststart";
 import * as fi from "../folderimport";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
+import * as notInLibrary from "../notinlibrary";
 import * as s from "../state";
 import * as problem from "../problem";
 import * as filtering from "../filtering";
@@ -135,15 +136,25 @@ export function AwayBanner({ dir }: AwayBannerProps): JSX.Element {
   );
 }
 
-/** The banner the open folder's state asks for: cannot be reached, the first start's card (board 177), or not in the library; nothing otherwise. */
+/**
+ * The banner the open folder's state asks for: cannot be reached, the first start's card (board 177), or not in
+ * the library, which Hide for this folder puts away for that folder (board 168); nothing otherwise.
+ */
 export function FolderBanner(): JSX.Element | null {
   const loc = s.location.value;
   if (!loc || problem.failure.value || s.loading.value) return null;
   if (loc.dir.unreachable) return <AwayBanner dir={loc.dir} />;
   if (firstStart.shown()) return <FirstStartCard />;
-  if (!loc.mayAdd) return null;
+  if (!loc.mayAdd || notInLibrary.isHidden(loc.dir.path)) return null;
+  const path = loc.dir.path;
   return (
-    <Banner action={t("folder.notInLibrary.add")} primary onAction={() => void library.addOpenFolder()}>
+    <Banner
+      action={t("folder.notInLibrary.add")}
+      primary
+      onAction={() => void library.addOpenFolder()}
+      onClose={() => void notInLibrary.hide(path)}
+      closeLabel={t("folder.notInLibrary.hide")}
+    >
       {t("folder.notInLibrary.text")}
     </Banner>
   );

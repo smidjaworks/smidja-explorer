@@ -189,3 +189,31 @@ func TestTheFoldsAreRemembered(t *testing.T) {
 		t.Errorf("saved: %v", got.Folded)
 	}
 }
+
+// The folders whose Not in the library banner was closed are kept by path
+// (board 168), each once, left alone by Set, and given back when shown again.
+func TestTheClosedNotInLibraryBannersAreRemembered(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	if got, err := s.get(); err != nil || got.NotInLibraryHidden == nil || len(got.NotInLibraryHidden) != 0 {
+		t.Fatalf("the default: %v, %v", got.NotInLibraryHidden, err)
+	}
+	if err := s.SaveNotInLibraryHidden([]string{`C:\Downloads`, `C:\Desktop`, `C:\Downloads`}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.get()
+	got.NotInLibraryHidden = nil
+	if err := s.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.get(); !slices.Equal(got.NotInLibraryHidden, []string{`C:\Downloads`, `C:\Desktop`}) {
+		t.Errorf("saved once each and left alone by Set: %v", got.NotInLibraryHidden)
+	}
+	if err := s.SaveNotInLibraryHidden(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.get(); got.NotInLibraryHidden == nil || len(got.NotInLibraryHidden) != 0 {
+		t.Errorf("shown again everywhere: %v", got.NotInLibraryHidden)
+	}
+}

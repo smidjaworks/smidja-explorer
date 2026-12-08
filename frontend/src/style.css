@@ -180,8 +180,9 @@ textarea {
   color: var(--mute);
 }
 
-/* The kinds, the sort, the view and the settings stay together: in a window
-   too narrow for one row they go under the address as one group. */
+/* The sort, the filter, the view and its options, the size, More and the
+   settings stay together: in a window too narrow for one row they go under
+   the address as one group. */
 .toolbar__choices {
   display: flex;
   flex-wrap: wrap;
@@ -190,12 +191,22 @@ textarea {
   margin-left: auto;
 }
 
-/* The search takes the room its chips need (board 37); past it the well
-   cuts the chips and the text (Field's own rule). */
-.toolbar__filter {
+/* The search with its scope and its three buttons at its end (board 168)
+   takes the room its chips need (board 37), and narrows first when the
+   window does; past it the well cuts the chips and the text (Field's own
+   rule). */
+.toolbar__search {
+  display: flex;
   flex: 3 1 var(--column-sm);
+  align-items: center;
+  gap: var(--space-1);
   min-width: var(--column-xs);
   max-width: var(--column-lg);
+}
+
+.toolbar__filter {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .notice {
@@ -340,6 +351,23 @@ textarea {
 /* What a size search left out, after the count (board 114). */
 .search-strip__left-out {
   margin-left: var(--space-3);
+}
+
+/* The notes of the search's parts on the strip's one line (board 168),
+   each with its link after it. */
+.search-strip__note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.search-strip__found > * + .search-strip__note,
+.search-strip__found > .search-strip__note + * {
+  margin-left: var(--space-3);
+}
+
+.search-strip__note--warn {
+  color: var(--warn);
 }
 
 .search-strip__more {

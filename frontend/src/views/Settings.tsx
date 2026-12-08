@@ -38,6 +38,7 @@ import { ModelsPage } from "./Models";
 import { LanguageSection } from "./SettingsLanguage";
 import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
+import { HiddenNotes } from "./HiddenNotes";
 import { RefusedBanner } from "./RefusedBanner";
 import { FolderOverlaps } from "./FolderOverlaps";
 import { BackgroundSection, KeyboardSection, WindowSection } from "./SettingsMore";
@@ -126,12 +127,13 @@ function SectionGroups(): JSX.Element {
   );
 }
 
-/** The library folders and what is excluded from them. */
+/** The library folders, what is excluded from them, and the folders whose Not in the library note is hidden (board 168). */
 function FoldersPage(): JSX.Element {
   return (
     <>
       <Folders />
       <Exclusions />
+      <HiddenNotes />
     </>
   );
 }

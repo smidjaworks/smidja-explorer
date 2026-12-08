@@ -1,47 +1,45 @@
-// Back, forward and up, the address field, the pin of the open folder, the search with the button after it
-// that searches with an image (board 72), the filter by kind,
-// the sort with the switch for the date groups, the view, the size of the
-// tiles and the way to the settings.
+// Back, forward and up, the address field, the pin of the open folder; the
+// search with, at its end, which files it looks through and the buttons that
+// search with an image (board 72), a colour and a size; the sort, Filter,
+// the view, View options, the size of the tiles, More and the way to the
+// settings. The choices set once and left are menus (board 168), so the bar
+// keeps one line.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { importTarget, run, selectedItems } from "../actions";
+import { run, selectedItems } from "../actions";
 import type { SortBy } from "../api";
 import * as coll from "../collections";
 import { enabled, run as runCommand } from "../commands";
 import { keysText, labelOf, titleOf, titleWith } from "../commandtext";
 import { hintKey } from "../commands";
-import { kindFilters, listsCollection } from "../filter";
-import * as fi from "../folderimport";
-import { canGroup, groupsOn, setGroupsOn } from "../grouping";
+import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import * as ord from "../order";
 import "../tabcommands";
 import * as missing from "../missing";
 import * as pins from "../pins";
-import { inLibrary } from "../searchfield";
 import * as src from "../sources";
-import * as seq from "../sequences";
-import * as settings from "../settings";
 import * as s from "../state";
 import * as viewmode from "../viewmode";
 import * as sorting from "../sorting";
 import * as filtering from "../filtering";
 import * as tiles from "../tilesize";
-import { Button, Chip, Field, SegmentedControl, Slider, Switch, type IconName, type SegmentOption } from "../ui";
+import { Button, Chip, Field, SegmentedControl, Slider, type IconName, type SegmentOption } from "../ui";
 import { ColourSearchButton } from "./ColourSearch";
 import { HelpMenu } from "./HelpMenu";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
 import { SizeSearchButton } from "./SizeSearch";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
+import { KindFilterMenu, MoreMenu, ScopeMenu, ViewOptionsMenu } from "./ToolbarMenus";
 import { segments } from "./segments";
 import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
 const viewModes: readonly viewmode.ViewMode[] = ["grid", "cards", "list", "details"];
 
-/** The bar at the top: back, forward and up, the address field, the filter, the sort, the view and the settings. */
+/** The bar at the top, on one line: back, forward and up, the address, the search, the sort, the filter, the view, More and the settings. */
 export function Toolbar(): JSX.Element {
   return (
     <header class="panel toolbar">
@@ -54,24 +52,20 @@ export function Toolbar(): JSX.Element {
           <PinButton />
         </>
       )}
-      <NameFilter />
-      <ImageSearchButton />
-      <ColourSearchButton />
-      <SizeSearchButton />
+      <div class="toolbar__search">
+        <NameFilter />
+        <ScopeMenu />
+        <ImageSearchButton />
+        <ColourSearchButton />
+        <SizeSearchButton />
+      </div>
       <div class="toolbar__choices">
-        <Scope />
-        <KindFilterControl />
         <Sort />
+        <KindFilterMenu />
         <View />
+        <ViewOptionsMenu />
         <TileSize />
-        <SuggestedSequences />
-        <FoldSequences />
-        {listsCollection(filtering.filter.value) ? null : (
-          <Button icon="plus" title={titleOf("browser", "newFolder")} onClick={() => run("newFolder")}>
-            {labelOf("browser", "newFolder")}
-          </Button>
-        )}
-        <ImportButton />
+        <MoreMenu />
         <Button
           variant="plain"
           title={titleWith(t("toolbar.settings"), "tabs", "tab.settings")}
@@ -82,25 +76,6 @@ export function Toolbar(): JSX.Element {
         <HelpMenu />
       </div>
     </header>
-  );
-}
-
-/** Import… after New folder, in a folder of the library (board 90): the import with tags into the open folder. */
-function ImportButton(): JSX.Element | null {
-  const here = s.location.value?.dir;
-  if (listsCollection(filtering.filter.value) || !fi.takesImport(here)) return null;
-  return (
-    <Button
-      icon="download"
-      title={
-        importTarget()?.id === here.id
-          ? titleWith(t("folderImport.button.title"), "browser", "importHere")
-          : t("folderImport.button.title")
-      }
-      onClick={() => void fi.begin(here.path, t("folderImport.pickFrom"))}
-    >
-      {t("folderImport.button")}
-    </Button>
   );
 }
 
@@ -267,38 +242,6 @@ function SourceFilterChips(): JSX.Element | null {
   );
 }
 
-type ScopeChoice = "folder" | "below";
-
-const scopes: readonly ScopeChoice[] = ["folder", "below"];
-
-/** A search in a library folder: the strip under the toolbar says where it looks (board 37), and the expanded view's choice gives way. */
-const searchScoped = (): boolean => s.searched.value.search.active && inLibrary();
-
-/** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so; a collection has no folders. */
-function Scope(): JSX.Element | null {
-  if (!s.canExpand(s.location.value) || searchScoped() || filtering.filter.value.collection !== 0) return null;
-  return (
-    <SegmentedControl
-      aria-label={t("toolbar.scope.label")}
-      options={segments(scopes, "toolbar.scope")}
-      value={s.expanded.value ? "below" : "folder"}
-      onChange={(scope) => s.setExpanded(scope === "below")}
-    />
-  );
-}
-
-/** Every kind of file, or one of them. */
-function KindFilterControl(): JSX.Element {
-  return (
-    <SegmentedControl
-      aria-label={t("toolbar.kind.label")}
-      options={segments(kindFilters, "filter.kind")}
-      value={filtering.filter.value.kind}
-      onChange={filtering.setFilterKind}
-    />
-  );
-}
-
 type SortChoice = ord.QuickKey | "match" | "position" | "none";
 
 /** "Your order", in a collection (board 40): first, before the quick keys. */
@@ -342,37 +285,7 @@ function Sort(): JSX.Element {
         onChange={choose}
       />
       <SortMore />
-      <Groups />
     </div>
-  );
-}
-
-/** The switch for the date groups (board 30): there only while the first key is a date. */
-function Groups(): JSX.Element | null {
-  if (!canGroup()) return null;
-  return <Switch label={t("toolbar.groups")} checked={groupsOn()} onChange={(on) => void setGroupsOn(on)} />;
-}
-
-/** The switch for the suggested sequences on the tiles and cards (board 117, D5): off at first; only in Grid and Cards, which show the badge. */
-function SuggestedSequences(): JSX.Element | null {
-  if (viewmode.view.value !== "grid" && viewmode.view.value !== "cards") return null;
-  return (
-    <Switch
-      label={t("toolbar.suggestedSequences")}
-      checked={seq.suggestedShown()}
-      onChange={(on) => void seq.setSuggestedShown(on)}
-    />
-  );
-}
-
-/** The switch that folds each confirmed sequence into its first step (board 128, D10): off at first; in every view, as the later steps are left out of each. */
-function FoldSequences(): JSX.Element {
-  return (
-    <Switch
-      label={t("toolbar.foldSequences")}
-      checked={seq.foldShown()}
-      onChange={(on) => void settings.setFoldShown(on)}
-    />
   );
 }
 

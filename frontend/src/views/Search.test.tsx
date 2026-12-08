@@ -7,6 +7,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 import { startedApp } from "../test/app";
 import { layoutEachTest } from "../test/layout";
+import { chooseIn, isChecked } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -57,14 +58,14 @@ describe("the strip, the order and the results", () => {
   it("shows the scope while searching, and Best match while words are searched", async () => {
     const { s, field } = await drawn();
     const filtering = await import("../filtering");
-    expect(screen.queryByRole("group", { name: "Where to search" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Where to search" })).toBeNull();
     fireEvent.input(field, { target: { value: "file" } });
-    const strip = await screen.findByRole("radiogroup", { name: "Where to search" });
-    expect(screen.queryByRole("group", { name: "Which files" })).toBeNull(); // the expanded view's choice gives way
-    expect(within(strip).getByRole("radio", { name: "With subfolders" }).getAttribute("aria-checked")).toBe("true");
+    await screen.findByRole("button", { name: "Where to search" }); // the expanded view's choice gives way to it
+    expect(screen.queryByRole("button", { name: "Which files" })).toBeNull();
+    expect(await isChecked("Where to search", "With subfolders")).toBe(true);
     expect(await screen.findByText("64 files match in Pictures and the folders below it")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Search the whole library/ })).toBeNull(); // it would find no more
-    fireEvent.click(within(strip).getByRole("radio", { name: "This folder" }));
+    await chooseIn("Where to search", "This folder");
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102, 101]));
     expect(await screen.findByRole("button", { name: "Search the whole library: 64" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("radio", { name: "Best match" }));
@@ -82,8 +83,8 @@ describe("the strip, the order and the results", () => {
       marks: [{ start: 0, end: 4 }],
     });
     fireEvent.input(field, { target: { value: "file" } });
-    const strip = await screen.findByRole("radiogroup", { name: "Where to search" });
-    fireEvent.click(within(strip).getByRole("radio", { name: "This folder" }));
+    await screen.findByRole("button", { name: "Where to search" });
+    await chooseIn("Where to search", "This folder");
     const mark = await screen.findByText("file", { selector: "mark" });
     expect(mark.parentElement?.textContent).toBe("Name: file_103");
   });

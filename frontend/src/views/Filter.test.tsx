@@ -5,6 +5,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import { chooseIn, isChecked } from "../test/toolbar";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -48,7 +49,7 @@ describe("the filter in the toolbar", () => {
     const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Video" }));
+    await chooseIn("Filter", "Video");
     await vi.waitFor(() => expect(filtering.filter.value.kind).toBe("video"));
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
@@ -58,13 +59,13 @@ describe("the filter in the toolbar", () => {
     const filtering = await import("../filtering");
     const { Toolbar } = await import("./Toolbar");
     render(<Toolbar />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Media" }));
+    await chooseIn("Filter", "Media");
     await vi.waitFor(() => expect(api.setShows).toHaveBeenCalledWith(4, "media"));
     await s.openDir(5);
     expect(filtering.filter.value.kind).toBe("all");
     await s.openDir(4);
     expect(filtering.filter.value.kind).toBe("media");
-    expect((await screen.findByRole("radio", { name: "Media" })).getAttribute("aria-checked")).toBe("true");
+    expect(await isChecked("Filter", "Media")).toBe(true);
   });
 });
 

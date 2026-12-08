@@ -1,11 +1,15 @@
-// Around the files of a search (board 37): the strip under the toolbar
-// that chooses where the search looks, the banner while the index is
-// filled, and the empty state when nothing matches.
+// Around the files of a search (board 37): the strip under the toolbar, one
+// line (board 168) that says how many files match, then what the search's
+// parts left out or added (a sentence, a colour, a size, a person), each
+// with its link; the banner while the index is filled; and the empty state
+// when nothing matches. Where the search looks is the menu at the search
+// field's end (ToolbarMenus.tsx).
 
 import type { JSX } from "preact";
 import type { Sentence } from "../api";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
+import * as missing from "../missing";
 import * as views from "../savedviews";
 import * as scope from "../scope";
 import { partlyText } from "../palettes";
@@ -16,11 +20,7 @@ import * as sizes from "../sizesearch";
 import * as s from "../state";
 import * as filtering from "../filtering";
 import { openModels } from "../tabs";
-import { Banner, Button, EmptyState, SegmentedControl, type SegmentOption } from "../ui";
-
-/** The strip's choices, named. */
-const scopeOptions = (): SegmentOption<scope.Scope>[] =>
-  scope.scopes.map((value) => ({ value, label: t(`search.scope.${value}`) }));
+import { Banner, Button, EmptyState } from "../ui";
 
 /** The place of the open folder, for the scope rules. */
 const place = (): scope.Place => ({ inLibrary: field.inLibrary(), expanded: s.isExpanded() });
@@ -58,29 +58,69 @@ function SaveButtons(): JSX.Element | null {
   );
 }
 
-/** Where the search looks, how many files match there, the way to the whole library, and saving it as a view. Only while a library folder is searched, never in a collection. */
+/** A note of the strip: what a part of the search left out or added, and the link that acts on it. */
+export interface StripNote {
+  key: string;
+  text: string;
+  /** Said as a warning: the model has images left to read. */
+  warn?: boolean;
+  action?: { label: string; run: () => void };
+}
+
+/** The notes of the search's parts, in the order of the chips: the sentence, the colour, the size, the person. */
+export function searchNotes(): StripNote[] {
+  if (missing.shown.value) return [];
+  return [sentenceNote(), colourNote(), sizeNote(), personNote()].filter((n): n is StripNote => n !== null);
+}
+
+/** The strip's count and its buttons: only while a library folder is searched, never in a collection. */
+const scoped = (): boolean =>
+  !listsCollection(filtering.filter.value) && scope.stripShown(s.searched.value.search, place());
+
+/**
+ * The search's one line under the toolbar: how many files match where it looks, what a size or a person left
+ * out, the notes of its parts with their links, the way to the whole library and saving it as a view (board 168).
+ */
 export function ScopeStrip(): JSX.Element | null {
-  const { search } = s.searched.value;
-  if (listsCollection(filtering.filter.value) || !scope.stripShown(search, place())) return null;
+  const notes = searchNotes();
+  const counted = scoped();
+  if (!counted && notes.length === 0) return null;
   return (
     <div class="panel search-strip">
-      <SegmentedControl
-        aria-label={t("search.scope.label")}
-        options={scopeOptions()}
-        value={scope.shownScope(filtering.filter.value)}
-        onChange={filtering.setScope}
-      />
       <span class="search-strip__found">
-        {field.foundText(search, s.ids.value.length, field.folderName())}
-        <LeftOut />
-        <Unsure />
+        {counted ? <span>{field.foundText(s.searched.value.search, s.ids.value.length, field.folderName())}</span> : null}
+        {counted ? <LeftOut /> : null}
+        {counted ? <Unsure /> : null}
+        {notes.map((note) => (
+          <Note key={note.key} note={note} />
+        ))}
       </span>
-      <span class="search-strip__more">
-        <PersonButtons />
-        <WholeLibraryButton />
-        <SaveButtons />
-      </span>
+      {counted ? (
+        <span class="search-strip__more">
+          <PersonButtons />
+          <WholeLibraryButton />
+          <SaveButtons />
+        </span>
+      ) : null}
     </div>
+  );
+}
+
+export interface NoteProps {
+  note: StripNote;
+}
+
+/** One note of the strip, with its link after it. */
+function Note({ note }: NoteProps): JSX.Element {
+  return (
+    <span class={note.warn ? "search-strip__note search-strip__note--warn" : "search-strip__note"}>
+      {note.text}
+      {note.action ? (
+        <Button variant="plain" size="xs" onClick={note.action.run}>
+          {note.action.label}
+        </Button>
+      ) : null}
+    </span>
   );
 }
 
@@ -116,18 +156,11 @@ function PersonButtons(): JSX.Element | null {
   );
 }
 
-/** Above the results of a person (board 159): why the person is found by the tag alone, with the way to the switch or the models, or that faces are still looked for. */
-export function PersonBanner(): JSX.Element | null {
+/** Of a person (board 159): why the person is found by the tag alone, with the way to the switch or the models, or that faces are still looked for. */
+function personNote(): StripNote | null {
   const banner = person.bannerOf(s.searched.value.search, field.inLibrary());
   if (!banner) return null;
-  const { action } = banner;
-  return action ? (
-    <Banner action={action.label} onAction={action.run}>
-      {banner.text}
-    </Banner>
-  ) : (
-    <Banner>{banner.text}</Banner>
-  );
+  return { key: "person", text: banner.text, ...(banner.action ? { action: banner.action } : {}) };
 }
 
 /** Above the results while the index does not cover every library file yet. */
@@ -146,34 +179,38 @@ function sourcesText(sentence: Sentence): string | null {
   return t("search.sentence.described", { described: sentence.described, count: sentence.images });
 }
 
-/** Above the results of a sentence (boards 73, 86): the way to Models while no model reads it, how many images the model has not read yet, or what the sources leave out. */
-export function SentenceBanner(): JSX.Element | null {
+/** Of a sentence (boards 73, 86): the way to Models while no model reads it, how many images the model has not read yet, or what the sources leave out. */
+function sentenceNote(): StripNote | null {
   const { sentence } = s.searched.value.search;
   if (!sentence.asked) return null;
   if (sentence.reason !== "") {
-    return (
-      <Banner action={t("search.sentence.openModels")} onAction={openModels}>
-        {t("search.sentence.banner")}
-      </Banner>
-    );
+    return {
+      key: "sentence",
+      text: t("search.sentence.banner"),
+      action: { label: t("search.sentence.openModels"), run: openModels },
+    };
   }
   const pictures = sentence.sources.length === 0 || sentence.sources.includes("image");
   if (pictures && sentence.read < sentence.images)
-    return <Banner tone="warn">{t("search.sentence.unread", { read: sentence.read, count: sentence.images })}</Banner>;
+    return {
+      key: "sentence",
+      warn: true,
+      text: t("search.sentence.unread", { read: sentence.read, count: sentence.images }),
+    };
   const text = sentence.sources.length > 0 ? sourcesText(sentence) : null;
-  return text === null ? null : <Banner>{text}</Banner>;
+  return text === null ? null : { key: "sentence", text };
 }
 
-/** Above the results of a colour search while the palette job has images left (board 78). */
-export function ColourBanner(): JSX.Element | null {
+/** Of a colour search while the palette job has images left (board 78). */
+function colourNote(): StripNote | null {
   const text = partlyText();
-  return text === null ? null : <Banner>{text}</Banner>;
+  return text === null ? null : { key: "colour", text };
 }
 
-/** Above the results of a size search while the worker has files of the scope left to read (board 114). */
-export function SizeBanner(): JSX.Element | null {
+/** Of a size search while the worker has files of the scope left to read (board 114). */
+function sizeNote(): StripNote | null {
   const { size } = s.searched.value.search;
-  return size.asked && size.unread > 0 ? <Banner>{t("size.unread", { count: size.unread })}</Banner> : null;
+  return size.asked && size.unread > 0 ? { key: "size", text: t("size.unread", { count: size.unread }) } : null;
 }
 
 /** A size search that found nothing (board 114): how many files the other terms allow, and "Clear the sizes". */
