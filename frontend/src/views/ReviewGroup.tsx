@@ -238,7 +238,7 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
 const conflictColumns = (group: Group): TableColumn<"tag" | "found" | "sure">[] => [
   { key: "tag", label: kindName(group.type), width: "minmax(0, 1fr)" },
   { key: "found", label: t("review.conflict.found"), width: "minmax(0, 1.4fr)" },
-  { key: "sure", label: t("review.conflict.sure"), width: "72px", mono: true },
+  { key: "sure", label: t("review.conflict.sure"), width: "var(--column-short)", mono: true },
 ];
 
 export interface FilesProps {

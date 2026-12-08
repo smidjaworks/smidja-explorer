@@ -31,7 +31,9 @@ describe("Settings, assistants", () => {
   it("sets the access, and keeps the tag tools disabled while Read only", async () => {
     const { api } = await opened();
     fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "What assistants may do" })).getByRole("radio", { name: "Read only" }),
+      within(screen.getByRole("radiogroup", { name: "What assistants may do" })).getByRole("radio", {
+        name: "Read only",
+      }),
     );
     expect(api.setAssistantAccess).toHaveBeenCalledWith("read");
     fireEvent.click(screen.getByRole("button", { name: /Tools/ }));

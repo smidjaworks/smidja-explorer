@@ -273,7 +273,7 @@ function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
 /** The columns of the new names: the name, its kind, what it was found from; nothing sorts. */
 const nameColumns = (): TableColumn<"name" | "kind" | "from">[] => [
   { key: "name", label: t("review.names.head.name"), width: "minmax(0, 1fr)" },
-  { key: "kind", label: t("review.names.head.kind"), width: "72px" },
+  { key: "kind", label: t("review.names.head.kind"), width: "var(--column-short)" },
   { key: "from", label: t("review.conflict.found"), width: "minmax(0, 1fr)" },
 ];
 

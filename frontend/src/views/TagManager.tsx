@@ -319,12 +319,12 @@ function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
   const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
   return [
     { key: "name", label: t("tagman.head.tag"), width: "minmax(16ch, 2fr)", sortable: true },
-    { key: "kind", label: t("tagman.head.kind"), width: "90px", sortable: true },
-    { key: "media", label: t("tags.media.label"), width: "80px", sortable: true },
+    { key: "kind", label: t("tagman.head.kind"), width: "var(--column-short)", sortable: true },
+    { key: "media", label: t("tags.media.label"), width: "var(--column-short)", sortable: true },
     { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
     { key: "files", label: t("tagman.head.files"), width: "10ch", ...count },
     { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
-    ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "160px" }] : []),
+    ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "var(--column-xs)" }] : []),
   ];
 }
 

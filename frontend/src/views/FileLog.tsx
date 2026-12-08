@@ -29,11 +29,11 @@ type Column = "time" | "what" | "file" | "by" | "result" | "took";
  */
 const columns = (): TableColumn<Column>[] => [
   { key: "time", label: t("filelog.col.time"), width: "12ch", mono: true },
-  { key: "what", label: t("filelog.col.what"), width: "150px" },
+  { key: "what", label: t("filelog.col.what"), width: "var(--column-word)" },
   { key: "file", label: t("filelog.col.file"), width: "minmax(0, 2.2fr)" },
   { key: "by", label: t("filelog.col.by"), width: "minmax(0, 1fr)" },
   { key: "result", label: t("filelog.col.result"), width: "minmax(0, 1.4fr)" },
-  { key: "took", label: t("filelog.col.took"), width: "64px", align: "end", mono: true },
+  { key: "took", label: t("filelog.col.took"), width: "var(--column-short)", align: "end", mono: true },
 ];
 
 /** Up and Down choose the entry before or after the one chosen. */

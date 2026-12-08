@@ -17,7 +17,19 @@ import { KIND_ICONS, kindOf, kindOrder } from "../kinds";
 import { openSettingsAt } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Checkbox, Field, Heading, Icon, Popover, ReorderList, SegmentedControl, type Point } from "../ui";
+import {
+  Button,
+  COLUMN_LG,
+  COLUMN_MD,
+  Checkbox,
+  Field,
+  Heading,
+  Icon,
+  Popover,
+  ReorderList,
+  SegmentedControl,
+  type Point,
+} from "../ui";
 import { kindName } from "./kindText";
 import { shownTagName } from "../shipped";
 
@@ -169,7 +181,7 @@ export function ChooseTagsPopover({ at, onClose }: ChooseTagsPopoverProps): JSX.
   return (
     <Popover
       title={t("tags.choose.title")}
-      width={360}
+      width={COLUMN_LG}
       at={at}
       onClose={onClose}
       closeLabel={t("tags.choose.close")}
@@ -192,7 +204,7 @@ export function PinPopover({ at, onClose }: ChooseTagsPopoverProps): JSX.Element
   return (
     <Popover
       title={t("tags.pin.title")}
-      width={320}
+      width={COLUMN_MD}
       at={at}
       onClose={onClose}
       closeLabel={t("tags.choose.close")}

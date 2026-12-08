@@ -27,6 +27,7 @@ import {
   Button,
   Chip,
   Facts,
+  COLUMN_LG,
   Heading,
   Popover,
   PropertyList,
@@ -344,7 +345,7 @@ function WhyHere({ group }: GroupPanelProps): JSX.Element | null {
   return (
     <Popover
       title={t("lookalikes.whyTitle")}
-      width={380}
+      width={COLUMN_LG}
       at={open.at}
       autoFocus
       closeLabel={t("lookalikes.whyClose")}

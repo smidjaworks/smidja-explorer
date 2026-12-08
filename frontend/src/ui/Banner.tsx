@@ -44,7 +44,14 @@ export function Banner({
       ) : null}
       {onClose && tone === "info" ? (
         <span class="ap-banner__close">
-          <Button size="xs" variant="plain" icon="close" iconOnly {...(closeLabel ? { "aria-label": closeLabel, title: closeLabel } : {})} onClick={onClose} />
+          <Button
+            size="xs"
+            variant="plain"
+            icon="close"
+            iconOnly
+            {...(closeLabel ? { "aria-label": closeLabel, title: closeLabel } : {})}
+            onClick={onClose}
+          />
         </span>
       ) : null}
     </div>

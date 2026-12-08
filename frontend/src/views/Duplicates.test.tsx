@@ -256,7 +256,9 @@ describe("one copy at a time (board 51)", () => {
     await started([exact(), chain()]);
     await open();
     fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", { name: "The same picture" }),
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", {
+        name: "The same picture",
+      }),
     );
     await vi.waitFor(() => expect(kinds()).toEqual(["The same picture"]));
   });

@@ -61,7 +61,11 @@ export function SegmentedControl<V extends string>({
     : options.find((o) => o.disabled !== true)?.value;
   const onKeyDown = (event: KeyboardEvent): void => {
     const at = options.findIndex((o) => o.value === stop);
-    const next = segmentStep(event.key, at, options.map((o) => o.disabled !== true));
+    const next = segmentStep(
+      event.key,
+      at,
+      options.map((o) => o.disabled !== true),
+    );
     const option = options[next];
     if (next < 0 || option === undefined) return;
     event.preventDefault();

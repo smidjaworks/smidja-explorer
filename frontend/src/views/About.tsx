@@ -21,8 +21,8 @@ import { UpdatesPart } from "./UpdatesPart";
 
 /** The columns of the recent problems: when, what kind, what happened; nothing sorts, newest first. */
 const problemColumns = (): TableColumn<"when" | "kind" | "what">[] => [
-  { key: "when", label: t("about.problems.head.when"), width: "160px", mono: true },
-  { key: "kind", label: t("about.problems.head.kind"), width: "140px" },
+  { key: "when", label: t("about.problems.head.when"), width: "var(--column-xs)", mono: true },
+  { key: "kind", label: t("about.problems.head.kind"), width: "var(--column-word)" },
   { key: "what", label: t("about.problems.head.what"), width: "minmax(0, 1fr)" },
 ];
 

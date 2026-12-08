@@ -98,7 +98,7 @@ function named(face: api.ShownFace | null | undefined, text: string): ListCell {
 }
 
 /** A count's column: at the right in count type, most first. */
-const COUNT = { width: "56px", align: "end", mono: true, sortable: true, first: "descending" } as const;
+const COUNT = { width: "var(--column-count)", align: "end", mono: true, sortable: true, first: "descending" } as const;
 
 /** A count in a cell: nothing for none, as Review's Wait. */
 const countCell = (n: number, blank = false): ListCell => ({
@@ -119,7 +119,7 @@ const rowKey = (prefix: string, set: api.FaceSet): string =>
 
 const peopleColumns = (): TableColumn<fv.PeopleSort>[] => [
   { key: "name", label: t("faceview.head.person"), width: "minmax(0, 1fr)", sortable: true },
-  { key: "wait", label: t("faceview.head.wait"), ...COUNT, width: "52px" },
+  { key: "wait", label: t("faceview.head.wait"), ...COUNT, width: "var(--column-count)" },
   { key: "faces", label: t("faceview.head.faces"), ...COUNT },
 ];
 
@@ -156,8 +156,8 @@ function noPerson(): TableEmpty {
 
 const groupColumns = (): TableColumn<fv.GroupSort>[] => [
   { key: "name", label: t("faceview.head.group"), width: "minmax(0, 1fr)", sortable: true },
-  { key: "photos", label: t("faceview.head.photos"), ...COUNT, width: "60px" },
-  { key: "faces", label: t("faceview.head.faces"), ...COUNT, width: "52px" },
+  { key: "photos", label: t("faceview.head.photos"), ...COUNT, width: "var(--column-count)" },
+  { key: "faces", label: t("faceview.head.faces"), ...COUNT, width: "var(--column-count)" },
 ];
 
 /** The groups of faces no one is named for, or those hidden; Ctrl and a click pick two to keep apart. */
@@ -229,7 +229,7 @@ const OTHER_NAME: Readonly<Record<fv.OtherKind, () => string>> = {
 /** The others' columns: which faces and how many. */
 const otherColumns = (): TableColumn<"name" | "count">[] => [
   { key: "name", label: t("faceview.head.faces"), width: "minmax(0, 1fr)" },
-  { key: "count", label: t("faceview.head.count"), width: "56px", align: "end", mono: true },
+  { key: "count", label: t("faceview.head.count"), width: "var(--column-count)", align: "end", mono: true },
 ];
 
 /** The faces in no group and those not read, each a set of its own. */

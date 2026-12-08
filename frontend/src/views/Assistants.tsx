@@ -205,7 +205,7 @@ type CallColumn = "time" | "program" | "tool" | "files" | "result";
 
 /** The latest calls' columns. */
 const callColumns = (): readonly TableColumn<CallColumn>[] => [
-  { key: "time", label: t("assistants.calls.col.time"), width: "64px", mono: true },
+  { key: "time", label: t("assistants.calls.col.time"), width: "var(--column-short)", mono: true },
   { key: "program", label: t("assistants.calls.col.program"), width: "minmax(0, 1fr)" },
   { key: "tool", label: t("assistants.calls.col.tool"), width: "minmax(0, 1fr)", mono: true },
   { key: "files", label: t("assistants.calls.col.files"), width: "8ch", align: "end", mono: true },

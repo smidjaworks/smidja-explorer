@@ -72,6 +72,9 @@
   --caption-h: 36px;
   --field-narrow: 96px;
   --label-col: 200px;
+  --column-count: 64px;
+  --column-short: 96px;
+  --column-word: 120px;
   --column-xs: 160px;
   --column-sm: 240px;
   --column-md: 320px;
@@ -79,6 +82,7 @@
   --column-xl: 560px;
   --panel-side: 360px;
   --setting-label: 360px;
+  --dialog-wide: 620px;
   --measure: 820px;
   --measure-text: 680px;
   --site-max: 1200px;

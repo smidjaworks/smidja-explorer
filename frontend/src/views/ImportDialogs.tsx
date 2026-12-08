@@ -29,13 +29,13 @@ import { lastPart } from "../folderpath";
 const rootColumns = (): TableColumn<"was" | "here" | "files">[] => [
   { key: "was", label: t("exchange.roots.inExport"), width: "minmax(0, 1fr)", mono: true },
   { key: "here", label: t("exchange.roots.here"), width: "minmax(0, 1fr)" },
-  { key: "files", label: t("exchange.roots.files"), width: "140px", align: "end", mono: true },
+  { key: "files", label: t("exchange.roots.files"), width: "var(--column-word)", align: "end", mono: true },
 ];
 
 /** Where a file was, its size at the right, what it carried; nothing sorts. */
 const notFoundColumns = (): TableColumn<"was" | "size" | "carried">[] => [
   { key: "was", label: t("exchange.roots.inExport"), width: "minmax(0, 1fr)", mono: true },
-  { key: "size", label: t("exchange.notFound.size"), width: "90px", align: "end", mono: true },
+  { key: "size", label: t("exchange.notFound.size"), width: "var(--column-short)", align: "end", mono: true },
   { key: "carried", label: t("exchange.notFound.carried"), width: "minmax(0, 1fr)" },
 ];
 

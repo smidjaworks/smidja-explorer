@@ -166,9 +166,9 @@ export interface NamesProps {
 /** The name, its level's kind, what it becomes, the files at the right; nothing sorts, the plan's order. */
 const nameColumns = (): TableColumn<"name" | "level" | "becomes" | "files">[] => [
   { key: "name", label: t("folderImport.names.name"), width: "minmax(0, 1fr)" },
-  { key: "level", label: t("folderImport.names.level"), width: "90px" },
+  { key: "level", label: t("folderImport.names.level"), width: "var(--column-short)" },
   { key: "becomes", label: t("folderImport.names.becomes"), width: "minmax(0, 1.6fr)" },
-  { key: "files", label: t("folderImport.names.files"), width: "56px", align: "end", mono: true },
+  { key: "files", label: t("folderImport.names.files"), width: "var(--column-count)", align: "end", mono: true },
 ];
 
 /** Every subfolder name, with its level's kind, what it becomes and the files it tags. */

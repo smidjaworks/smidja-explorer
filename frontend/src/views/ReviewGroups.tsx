@@ -196,14 +196,14 @@ function sortBy<K extends string>(list: { press: (key: K, dir: SortDir) => void 
 }
 
 /** A count's column: at the right in count type, most first. */
-const COUNT = { width: "56px", align: "end", mono: true, sortable: true, first: "descending" } as const;
+const COUNT = { width: "var(--column-count)", align: "end", mono: true, sortable: true, first: "descending" } as const;
 
 /** A new name's columns: all but the series sort; the files at the right. */
 const nameColumns = (): TableColumn<review.NameSort | "series">[] => [
   { key: "name", label: t("review.names.head.name"), width: "minmax(0, 1fr)", sortable: true },
-  { key: "type", label: t("review.names.head.kind"), width: "72px", sortable: true },
+  { key: "type", label: t("review.names.head.kind"), width: "var(--column-short)", sortable: true },
   { key: "series", label: t("review.names.head.series"), width: "minmax(0, 1fr)" },
-  { key: "site", label: t("review.names.head.site"), width: "72px", sortable: true },
+  { key: "site", label: t("review.names.head.site"), width: "var(--column-short)", sortable: true },
   { key: "files", label: t("review.names.head.files"), ...COUNT },
 ];
 

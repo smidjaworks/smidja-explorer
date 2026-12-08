@@ -21,7 +21,7 @@ export interface SameRowsProps {
 const sameColumns = (from: string, library: string): TableColumn<"in" | "there" | "size">[] => [
   { key: "in", label: t("folderImport.same.in", { name: from }), width: "minmax(0, 1fr)", mono: true },
   { key: "there", label: t("folderImport.same.there", { path: library }), width: "minmax(0, 1fr)", mono: true },
-  { key: "size", label: t("folderImport.same.size"), width: "72px", align: "end", mono: true },
+  { key: "size", label: t("folderImport.same.size"), width: "var(--column-short)", align: "end", mono: true },
 ];
 
 /** The files already there: where in From, where in the library folder, and the size. */

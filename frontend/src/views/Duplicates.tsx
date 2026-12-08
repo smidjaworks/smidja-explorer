@@ -290,7 +290,7 @@ const groupColumns = (): TableColumn<dupes.DupSort>[] => [
   {
     key: "size",
     label: t("dupes.head.size"),
-    width: "64px",
+    width: "var(--column-short)",
     align: "end",
     mono: true,
     sortable: true,

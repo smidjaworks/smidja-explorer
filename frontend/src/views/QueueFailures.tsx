@@ -27,12 +27,12 @@ import { pickedMenu, QueuePickedBar, rowMenu, type RetryLabel } from "./QueuePic
 const failColumns = (): readonly TableColumn<queue.FailSort | "reason">[] => [
   { key: "file", label: t("queue.failed.file"), sortable: true },
   { key: "folder", label: t("queue.failed.folder"), sortable: true },
-  { key: "step", label: t("queue.failed.step"), width: "140px", sortable: true },
+  { key: "step", label: t("queue.failed.step"), width: "var(--column-word)", sortable: true },
   { key: "reason", label: t("queue.failed.reason"), width: "minmax(0, 1.6fr)" },
   {
     key: "tries",
     label: t("queue.failed.tries"),
-    width: "64px",
+    width: "var(--column-count)",
     align: "end",
     mono: true,
     sortable: true,

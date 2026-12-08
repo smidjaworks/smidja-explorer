@@ -45,10 +45,17 @@ function columns(meaning: boolean): TableColumn<Column>[] {
     { key: "name", label: t("descriptions.col.name"), width: "minmax(0, 1fr)" },
     { key: "desc", label: t("descriptions.col.description"), width: "minmax(0, 2.6fr)" },
     { key: "folder", label: t("descriptions.col.folder"), width: "minmax(0, 0.9fr)" },
-    { key: "model", label: t("descriptions.col.model"), width: "110px" },
-    { key: "made", label: t("descriptions.col.made"), width: "110px", align: "end", mono: true },
+    { key: "model", label: t("descriptions.col.model"), width: "var(--column-word)" },
+    { key: "made", label: t("descriptions.col.made"), width: "var(--column-word)", align: "end", mono: true },
   ];
-  if (meaning) cols.push({ key: "score", label: t("descriptions.col.score"), width: "96px", align: "end", mono: true });
+  if (meaning)
+    cols.push({
+      key: "score",
+      label: t("descriptions.col.score"),
+      width: "var(--column-short)",
+      align: "end",
+      mono: true,
+    });
   return cols;
 }
 const PICTURE = 24; // the height of a row's picture (board 96)

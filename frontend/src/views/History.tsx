@@ -137,9 +137,9 @@ function Left(): JSX.Element | null {
 
 /** The columns of the table, as board 42 draws them: when, what, how many files at the right, the state. */
 const columns = (): TableColumn<"when" | "what" | "files" | "state">[] => [
-  { key: "when", label: t("history.when"), width: "96px", mono: true },
+  { key: "when", label: t("history.when"), width: "var(--column-short)", mono: true },
   { key: "what", label: t("history.what"), width: "minmax(0, 1fr)" },
-  { key: "files", label: t("history.files"), width: "80px", align: "end", mono: true },
+  { key: "files", label: t("history.files"), width: "var(--column-short)", align: "end", mono: true },
   { key: "state", label: t("history.state"), width: "200px" },
 ];
 

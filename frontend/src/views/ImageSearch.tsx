@@ -12,7 +12,18 @@ import { titleWith } from "../commandtext";
 import { t } from "../i18n";
 import * as outside from "../outside";
 import { openModels } from "../tabs";
-import { Banner, Button, DropTarget, Icon, Popover, useDrop, type DropProps, type Point, under } from "../ui";
+import {
+  Banner,
+  COLUMN_LG,
+  Button,
+  DropTarget,
+  Icon,
+  Popover,
+  useDrop,
+  type DropProps,
+  type Point,
+  under,
+} from "../ui";
 import { cx } from "../ui/cx";
 import { outsideOffText } from "./similarText";
 
@@ -71,7 +82,7 @@ function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
     <Popover
       title={t("outside.popover.title")}
       at={at}
-      width={400}
+      width={COLUMN_LG}
       onClose={close}
       closeLabel={t("outside.popover.close")}
       autoFocus

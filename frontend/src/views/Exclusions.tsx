@@ -39,7 +39,7 @@ const EXCLUDED_SORTS: readonly ExcludedSort[] = ["path", "why"];
 const excludedColumns = (): readonly TableColumn<ExcludedSort | "act">[] => [
   { key: "path", label: t("settings.excluded.col.folder"), mono: true, sortable: true },
   { key: "why", label: t("settings.excluded.col.why"), width: "minmax(0, 1fr)", sortable: true },
-  { key: "act", label: "", width: "120px" },
+  { key: "act", label: "", width: "var(--column-word)" },
 ];
 
 /** Why a folder is excluded, in words. */

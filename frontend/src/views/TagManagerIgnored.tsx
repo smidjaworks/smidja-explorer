@@ -14,8 +14,8 @@ import { Button, Field, Table, type TableColumn, type TableRow } from "../ui";
 /** The name, who ignored it, and its button; nothing sorts, the owner's come first. */
 const columns = (): TableColumn<"name" | "by" | "act">[] => [
   { key: "name", label: t("tagman.ignored.head.name"), width: "minmax(0, 1fr)" },
-  { key: "by", label: t("tagman.ignored.head.by"), width: "96px" },
-  { key: "act", label: "", width: "120px" },
+  { key: "by", label: t("tagman.ignored.head.by"), width: "var(--column-short)" },
+  { key: "act", label: "", width: "var(--column-word)" },
 ];
 
 /** An ignored name as a row, its button in the last cell. */

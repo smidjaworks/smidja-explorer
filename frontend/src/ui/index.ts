@@ -86,6 +86,7 @@ export {
 export { nextSort, stepTo, tableTracks, type SortColumn, type SortDir, type TableSort } from "./tableSort";
 export { TabState, TAB_LOADING_DELAY_MS, type TabStateProps } from "./TabState";
 export { useWaited, WAIT_SLOW_MS } from "./wait";
+export { COLUMN_LG, COLUMN_MD, DIALOG_WIDE } from "./widths";
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";

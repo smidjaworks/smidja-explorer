@@ -287,7 +287,7 @@ const againstRows = (): AgainstRow[] =>
 
 /** The label column, then the two kinds; nothing sorts. */
 const againstColumns = (): TableColumn<"what" | "duplicates" | "lookalikes">[] => [
-  { key: "what", label: "", width: "72px" },
+  { key: "what", label: "", width: "var(--column-short)" },
   { key: "duplicates", label: t("lookalikes.vs.duplicates"), width: "minmax(0, 1fr)" },
   { key: "lookalikes", label: t("lookalikes.vs.lookalikes"), width: "minmax(0, 1fr)" },
 ];

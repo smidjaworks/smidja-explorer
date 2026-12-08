@@ -67,7 +67,7 @@ export interface PickedListProps {
 const pickedColumns = (): TableColumn<"name" | "aliases" | "files">[] => [
   { key: "name", label: t("tagman.head.tag"), width: "minmax(0, 1fr)" },
   { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
-  { key: "files", label: t("tagman.head.files"), width: "56px", align: "end", mono: true },
+  { key: "files", label: t("tagman.head.files"), width: "var(--column-count)", align: "end", mono: true },
 ];
 
 /** The tags picked, most files first. */
