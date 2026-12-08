@@ -203,7 +203,7 @@ describe("the Faces tab", () => {
     const { fake } = await opened();
     await toName();
     const apart = screen.getByRole("button", { name: "Not the same person: 3 ticked" });
-    expect(apart.hasAttribute("disabled")).toBe(true);
+    expect(apart.getAttribute("aria-disabled")).toBe("true");
     expect(apart.getAttribute("title")).toBe("Untick the faces that are the person");
     fireEvent.click(screen.getByRole("button", { name: "Name 4 ticked…" }));
     const field = await screen.findByRole("textbox", { name: /Who is this/ });

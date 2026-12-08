@@ -228,7 +228,7 @@ function DeleteButton(): JSX.Element {
   const inCollection = filtering.filter.value.collection !== 0;
   const off = !allowDelete() && !inCollection;
   return (
-    <Button disabled={off} {...(off ? { title: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
+    <Button disabled={off} {...(off ? { reason: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
       {t(inCollection ? "action.removeFromCollection" : "action.recycle")}
     </Button>
   );

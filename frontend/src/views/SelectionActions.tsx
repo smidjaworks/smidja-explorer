@@ -51,7 +51,7 @@ function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.
     <Button
       size="sm"
       disabled={offer.off !== undefined}
-      {...(offer.off ? { title: offer.off } : {})}
+      {...(offer.off ? { reason: offer.off } : {})}
       onClick={onFindSimilar}
     >
       {offer.label}

@@ -272,7 +272,7 @@ function BarButton({ why, label, icon, onClick }: BarButtonProps): JSX.Element {
       size="sm"
       {...(icon ? { icon } : {})}
       disabled={why !== ""}
-      {...(why ? { title: whyText(why) } : {})}
+      {...(why ? { reason: whyText(why) } : {})}
       onClick={onClick}
     >
       {label}
@@ -299,7 +299,7 @@ function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
         size="sm"
         variant="quiet"
         disabled={binWhy !== ""}
-        {...(binWhy ? { title: binWhy } : {})}
+        {...(binWhy ? { reason: binWhy } : {})}
         onClick={() => dupes.askBin(copy.id)}
       >
         {t("dupes.copy.bin")}
@@ -309,7 +309,7 @@ function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
           size="sm"
           variant="plain"
           disabled={marked}
-          {...(marked ? { title: t("dupes.copy.markOther") } : {})}
+          {...(marked ? { reason: t("dupes.copy.markOther") } : {})}
           onClick={() => void dupes.notDuplicate(copy.id)}
         >
           {t("dupes.notDuplicate")}

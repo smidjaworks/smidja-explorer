@@ -223,7 +223,7 @@ describe("Processed files (board 95)", () => {
     fireEvent.click(first);
     fireEvent.click(second, { shiftKey: true });
     const button = within(done).getByRole("button", { name: "Try again" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("title")).toBe("Nothing picked failed");
   });
 });
