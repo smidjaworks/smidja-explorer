@@ -33,7 +33,7 @@ func main() {
 }
 
 func run(root, out string) error {
-	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "02-print-stack.svg"))
+	mark, err := os.ReadFile(filepath.Join(root, "design", "icons", "07-loupe-pixel.svg"))
 	if err != nil {
 		return err
 	}

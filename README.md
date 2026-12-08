@@ -32,7 +32,7 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 | Phase   | You get                                                                                        |
 |---------|------------------------------------------------------------------------------------------------|
 | 1a to 5 | Built: see [What works today](#what-works-today)                                               |
-| 7       | Built: a command line (`rl`) and an MCP server. Left: the app's own name and icon              |
+| 7       | Built: a command line (`rl`) and an MCP server. Left: the app's own name                       |
 | 8       | The release: updates, copies of the library and Czech built; the installer written, not built  |
 
 ## Getting started
