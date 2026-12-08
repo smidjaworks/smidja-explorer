@@ -630,10 +630,10 @@ export const en = defineMessages({
   "dupes.group.nearBody": "They look the same but the files differ: another size, format or compression.",
   "dupes.copies": "Copies",
   // The status of a copy's card; the suggested one says which rule chose it
-  "dupes.keep.largest": "Keep · suggested: the largest file",
-  "dupes.keep.tags_or_note": "Keep · suggested: it has tags or a note",
-  "dupes.keep.oldest": "Keep · suggested: the longest on this disk",
-  "dupes.keep.yours": "Keep · your choice",
+  "dupes.keep.largest": "The one kept · suggested: the largest file",
+  "dupes.keep.tags_or_note": "The one kept · suggested: it has tags or a note",
+  "dupes.keep.oldest": "The one kept · suggested: the longest on this disk",
+  "dupes.keep.yours": "The one kept · your choice",
   "dupes.goes": "Goes to the recycle bin",
   "dupes.stays": "Stays: it looks like another copy, not the one kept",
   "dupes.fact.folder": "Folder",
@@ -660,9 +660,9 @@ export const en = defineMessages({
   "dupes.gets.sites": "Their sources from {sites}; a batch only if this copy has none",
   "dupes.gets.sources": "Their sources, if any were found; a batch only if this copy has none",
   "dupes.footer": {
-    one: "The other {count} goes to the Windows recycle bin. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+    one: "The other {count} goes to the Windows recycle bin. Undo (Ctrl+Z) brings it back with its tags and note; put back from the recycle bin by hand, it comes back without them: they stay on the copy kept.",
     other:
-      "The other {count} go to the Windows recycle bin, one at a time. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+      "The other {count} go to the Windows recycle bin, one at a time. Undo (Ctrl+Z) brings them back with their tags and notes; put back from the recycle bin by hand, a file comes back without them: they stay on the copy kept.",
   },
   "dupes.keepAll": "Keep all",
   "dupes.move": {
@@ -671,15 +671,15 @@ export const en = defineMessages({
   },
   // Deleting is switched off in the settings (ADR 0033)
   "dupes.off":
-    "Moving copies to the recycle bin is switched off in Settings. Keep, Keep all and Not a duplicate still work.",
-  "dupes.off.exact": "Moving copies to the recycle bin is switched off in Settings. Keep and Keep all still work.",
+    "Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.",
+  "dupes.off.exact": "Moving copies to the recycle bin is switched off in Settings. Don't remove and Keep all still work.",
   "dupes.openSettings": "Open Settings",
   // The question before the others go; {count} in "dupes.ask.more" is how many come after the names
   "dupes.ask.title": { one: "Move {count} copy to the recycle bin?", other: "Move {count} copies to the recycle bin?" },
   "dupes.ask.body": {
-    one: "Its tags, note and sources move to {name}. This can't be undone; you can put the file back from the Windows recycle bin, without them.",
+    one: "Its tags, note and sources move to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
     other:
-      "Their tags, note and sources move to {name}. This can't be undone; you can put the files back from the Windows recycle bin, without them.",
+      "Their tags, notes and sources move to {name}. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.",
   },
   "dupes.ask.cancel": "Cancel",
   "dupes.ask.confirm": { one: "Move {count} copy", other: "Move {count} copies" },
@@ -693,8 +693,9 @@ export const en = defineMessages({
     other: "They are where they were, with their tags.",
   },
   "dupes.result.notFolded": {
-    one: "{count} copy went to the recycle bin with its tags and note.",
-    other: "{count} copies went to the recycle bin with their tags and note.",
+    one: "{count} copy went to the recycle bin with its tags and note still on it: they did not pass to the copy kept. Undo brings it back.",
+    other:
+      "{count} copies went to the recycle bin with their tags and notes still on them: they did not pass to the copy kept. Undo brings them back.",
   },
   "dupes.result.copy": "Copy",
   "dupes.result.result": "Result",
@@ -721,22 +722,22 @@ export const en = defineMessages({
   "dupes.keys.run": "Select a run",
   "dupes.keys.all": "Select all",
   "dupes.keys.none": "Select none",
-  "dupes.keys.keep": "Keep the selected",
-  "dupes.keys.bin": "The selected to the bin",
+  "dupes.keys.keep": "Don't remove the selected",
+  "dupes.keys.bin": "Move the selected to the recycle bin",
   "dupes.keys.notDuplicates": "Not duplicates",
   "dupes.keys.undo": "Undo",
   "dupes.pick.summary": { one: "{count} of {total} copies selected", other: "{count} of {total} copies selected" },
-  "dupes.pick.keep": { one: "Keep this {count}", other: "Keep these {count}" },
+  "dupes.pick.keep": { one: "Don't remove this {count}", other: "Don't remove these {count}" },
   "dupes.pick.only": { one: "Keep only this {count}", other: "Keep only these {count}" },
-  "dupes.pick.bin": { one: "This {count} to the bin", other: "These {count} to the bin" },
+  "dupes.pick.bin": { one: "Move this {count} to the recycle bin", other: "Move these {count} to the recycle bin" },
   "dupes.pick.notDuplicates": "Not duplicates",
-  "dupes.pick.why.kept": "Every copy picked is kept already.",
+  "dupes.pick.why.kept": "None of the copies selected would be removed anyway.",
   "dupes.pick.why.every": "Every copy is picked: one copy stays with the tags. Leave one out.",
   "dupes.pick.why.noneGo": "No other copy would go: the rest are kept already or no copies of this one.",
   "dupes.pick.binBody": {
-    one: "Its tags, notes and sources go to {name}. You can put the file back from the Windows recycle bin, without them.",
+    one: "Its tags, notes and sources go to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
     other:
-      "Their tags, notes and sources go to {name}. You can put the files back from the Windows recycle bin, without them.",
+      "Their tags, notes and sources go to {name}. Undo (Ctrl+Z) brings the files back with them; put back from the Windows recycle bin by hand, they come back without them.",
   },
   "dupes.only.title": { one: "Keep only {count} copy?", other: "Keep only these {count}?" },
   "dupes.only.body": {
@@ -748,17 +749,18 @@ export const en = defineMessages({
     other: "Their tags, notes and sources go to {name}, kept in place of {old}.",
   },
   "dupes.only.stays": { one: "{names} stays: you kept it.", other: "{names} stay: you kept them." },
-  "dupes.copy.keep": "Keep",
-  "dupes.copy.bin": "To the bin",
-  "dupes.copy.kept": "Kept · your answer",
+  "dupes.copy.keep": "Don't remove",
+  "dupes.copy.bin": "To the recycle bin",
+  "dupes.copy.kept": "Not removed · your answer",
   "dupes.copy.open": "Not answered",
   "dupes.copy.binned": "In the recycle bin",
-  "dupes.copy.markOther": "It gets the tags of the copies moved. To move it or take it out, mark another copy first.",
+  "dupes.copy.markOther":
+    "It is the one kept: it gets the tags of the copies moved. To move it or take it out, press Keep this one instead on another copy first.",
   "dupes.copy.binOff": "Switched off in Settings",
   "dupes.notDuplicate": "Not a duplicate",
   "dupes.bin.title": "Move {name} to the recycle bin?",
   "dupes.bin.body":
-    "Its tags, note and sources go to {name}. You can put the file back from the Windows recycle bin, without them.",
+    "Its tags, note and sources go to {name}. Undo (Ctrl+Z) brings the file back with them; put back from the Windows recycle bin by hand, it comes back without them.",
   "dupes.bin.confirm": "Move to the recycle bin",
   // The find, the kinds and the folder (board 50)
   "dupes.find": "Find a file name",

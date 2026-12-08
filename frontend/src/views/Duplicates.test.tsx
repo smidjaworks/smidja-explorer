@@ -117,7 +117,7 @@ describe("the duplicates", () => {
     fireEvent.keyDown(within(grid).getAllByRole("row")[2] ?? grid, { key: "ArrowUp" });
     await vi.waitFor(() => expect(within(grid).getAllByRole("row")[1]?.getAttribute("aria-selected")).toBe("true"));
     expect(screen.getByText("2 copies of the same file")).toBeTruthy();
-    expect(within(card("hands.png")).getByText("Keep · suggested: the longest on this disk")).toBeTruthy();
+    expect(within(card("hands.png")).getByText("The one kept · suggested: the longest on this disk")).toBeTruthy();
     expect(within(card("hands copy.png")).getByText("Goes to the recycle bin")).toBeTruthy();
     expect(within(card("hands copy.png")).getByText('"for the cover"')).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Not a duplicate" })).toBeNull();
@@ -138,17 +138,17 @@ describe("the duplicates", () => {
   it("show a chain's far copy as staying, and keep another copy on request", async () => {
     await started([chain()]);
     await open();
-    expect(within(card("aemeath.jpg")).getByText("Keep · suggested: the largest file")).toBeTruthy();
+    expect(within(card("aemeath.jpg")).getByText("The one kept · suggested: the largest file")).toBeTruthy();
     expect(within(card("image (14).webp")).getByText(/Stays/)).toBeTruthy();
     const marked = within(card("aemeath.jpg"));
-    expect(marked.getByRole("button", { name: "To the bin" }).hasAttribute("disabled")).toBe(true);
+    expect(marked.getByRole("button", { name: "To the recycle bin" }).hasAttribute("disabled")).toBe(true);
     expect(marked.getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(true);
     expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(
       false,
     );
     expect(screen.getByRole("button", { name: "Move the other 1 to the recycle bin" })).toBeTruthy();
     fireEvent.click(within(card("8841_p0.jpg")).getByRole("button", { name: "Keep this one instead" }));
-    expect(within(card("8841_p0.jpg")).getByText("Keep · your choice")).toBeTruthy();
+    expect(within(card("8841_p0.jpg")).getByText("The one kept · your choice")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move the other 2 to the recycle bin" })).toBeTruthy();
   });
 
@@ -192,7 +192,7 @@ describe("the duplicates", () => {
     expect(screen.queryByRole("button", { name: /Move the other/ })).toBeNull();
     expect(screen.queryByText(/gets from the other/)).toBeNull();
     expect(within(card("8841_p0.jpg")).getByText("Not answered")).toBeTruthy();
-    const bin = within(card("8841_p0.jpg")).getByRole("button", { name: "To the bin" });
+    const bin = within(card("8841_p0.jpg")).getByRole("button", { name: "To the recycle bin" });
     expect(bin.hasAttribute("disabled")).toBe(true);
     expect(bin.getAttribute("title")).toBe("Switched off in Settings");
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
@@ -234,8 +234,8 @@ describe("one copy at a time (board 51)", () => {
     fireEvent.keyDown(screenRoot, { key: "ArrowRight" });
     fireEvent.keyDown(screenRoot, { key: "k" });
     await vi.waitFor(() => expect(api.keepCopy).toHaveBeenCalledWith(12));
-    expect(await within(card("8841_p0.jpg")).findByText("Kept · your answer")).toBeTruthy();
-    fireEvent.click(within(card("image (14).webp")).getByRole("button", { name: "To the bin" }));
+    expect(await within(card("8841_p0.jpg")).findByText("Not removed · your answer")).toBeTruthy();
+    fireEvent.click(within(card("image (14).webp")).getByRole("button", { name: "To the recycle bin" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog)
@@ -300,7 +300,7 @@ describe("several copies picked (board 107)", () => {
     const bar = await screen.findByRole("toolbar", { name: "The copies selected" });
     expect(within(bar).getByText("2 of 3 copies selected")).toBeTruthy();
     expect(card("8841_p0.jpg").querySelector(".ap-tile--selected")).not.toBeNull();
-    fireEvent.click(within(bar).getByRole("button", { name: "These 2 to the bin" }));
+    fireEvent.click(within(bar).getByRole("button", { name: "Move these 2 to the recycle bin" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getAllByRole("button")[0]?.textContent).toBe("Cancel");
     fireEvent.click(within(dialog).getByRole("button", { name: "Move 2 copies" }));
@@ -312,9 +312,9 @@ describe("several copies picked (board 107)", () => {
     await open();
     fireEvent.click(card("aemeath.jpg"));
     fireEvent.click(card("8841_p0.jpg"), { shiftKey: true });
-    const bin = await screen.findByRole("button", { name: "These 2 to the bin" });
+    const bin = await screen.findByRole("button", { name: "Move these 2 to the recycle bin" });
     expect(bin.hasAttribute("disabled")).toBe(true);
-    expect(bin.getAttribute("title")).toMatch(/mark another copy first/);
+    expect(bin.getAttribute("title")).toMatch(/Keep this one instead on another copy first/);
     const root = document.querySelector<HTMLElement>(".dupes");
     if (!root) throw new Error("no screen");
     fireEvent.keyDown(root, { key: "Escape" });
