@@ -31,7 +31,12 @@ describe("Settings, library folders", () => {
     await screen.findByText(ART);
     const table = within(screen.getByRole("table", { name: "Library folders" }));
     const row = within(table.getAllByRole("row")[1] ?? document.body);
-    expect(row.getAllByRole("cell").map((c) => c.textContent)).toEqual([ART, "60", "Waiting to be scanned", "Remove from library"]);
+    expect(row.getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      ART,
+      "60",
+      "Waiting to be scanned",
+      "Remove from library",
+    ]);
   });
 
   it("sorts the folders by path at first, by Files most first on a press", async () => {

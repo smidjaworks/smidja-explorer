@@ -208,7 +208,9 @@ describe("a name that is taken", () => {
     fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 2, mayReplace: true }));
     await screen.findByRole("dialog", { name: "a.png is already in Art" });
     expect(
-      screen.getByText("Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it."),
+      screen.getByText(
+        "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
+      ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
     fireEvent.click(button("Replace"));

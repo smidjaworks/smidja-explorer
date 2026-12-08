@@ -746,7 +746,8 @@ export const cs = defineLanguage({
     many: "Přesunout {count} zbývající kopie do koše",
     other: "Přesunout zbývajících {count} kopií do koše",
   },
-  "dupes.off": "Přesouvání kopií do koše je vypnuté v Nastavení. Neodstraňovat, Ponechat vše a Není duplikát dál fungují.",
+  "dupes.off":
+    "Přesouvání kopií do koše je vypnuté v Nastavení. Neodstraňovat, Ponechat vše a Není duplikát dál fungují.",
   "dupes.off.exact": "Přesouvání kopií do koše je vypnuté v Nastavení. Neodstraňovat a Ponechat vše dál fungují.",
   "dupes.openSettings": "Otevřít Nastavení",
   "dupes.ask.title": {
@@ -785,7 +786,8 @@ export const cs = defineLanguage({
     one: "{count} kopie byla přesunuta do koše a štítky a poznámka na ní zůstaly: na ponechanou kopii nepřešly. Vrátit zpět ji vrátí.",
     few: "{count} kopie byly přesunuty do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
     many: "{count} kopie bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
-    other: "{count} kopií bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
+    other:
+      "{count} kopií bylo přesunuto do koše a štítky a poznámky na nich zůstaly: na ponechanou kopii nepřešly. Vrátit zpět je vrátí.",
   },
   "dupes.result.copy": "Kopie",
   "dupes.result.result": "Výsledek",
@@ -2571,7 +2573,8 @@ export const cs = defineLanguage({
     many: "Přesunout {count} souboru do koše?",
     other: "Přesunout {count} souborů do koše?",
   },
-  "delete.body": "Můžete je vrátit z koše Windows. Jejich štítky a poznámky zůstanou zachovány a Vrátit zpět soubory vrátí i s nimi.",
+  "delete.body":
+    "Můžete je vrátit z koše Windows. Jejich štítky a poznámky zůstanou zachovány a Vrátit zpět soubory vrátí i s nimi.",
   "delete.confirm": {
     one: "Přesunout {count} soubor",
     few: "Přesunout {count} soubory",
@@ -2972,7 +2975,8 @@ export const cs = defineLanguage({
   "settings.excluded.names": "Vyloučené názvy",
   "settings.excluded.addName": "Přidat název nebo vzor",
   "settings.excluded.removeName": "Přestat vylučovat: {name}",
-  "settings.excluded.everything": "Tomuto názvu odpovídá každý soubor, knihovna by se vyprázdnila. Pojmenujte soubory, které vynechat, například *.tmp.",
+  "settings.excluded.everything":
+    "Tomuto názvu odpovídá každý soubor, knihovna by se vyprázdnila. Pojmenujte soubory, které vynechat, například *.tmp.",
   "settings.excluded.namesHint":
     "Hvězdička zastupuje libovolný text. Název odpovídá složkám a souborům kdekoli pod složkou knihovny.",
   "settings.excluded.ignore":
@@ -3093,7 +3097,8 @@ export const cs = defineLanguage({
   "transfer.clash.skip": "Přeskočit",
   "transfer.clash.keepBoth": "Ponechat oba",
   "transfer.clash.replace": "Nahradit",
-  "transfer.clash.replaceNote": "Nahrazení přesune soubor ve složce do koše Windows; když ho budete potřebovat, vrátíte ho odtud.",
+  "transfer.clash.replaceNote":
+    "Nahrazení přesune soubor ve složce do koše Windows; když ho budete potřebovat, vrátíte ho odtud.",
   "transfer.failed.copy": {
     one: "{failed} z {count} souboru se nepodařilo zkopírovat.",
     few: "{failed} z {count} souborů se nepodařilo zkopírovat.",
@@ -3557,7 +3562,8 @@ export const cs = defineLanguage({
   "toast.restored": "Spuštěno z kopie ze dne {date}. Změny od té doby v ní nejsou",
   "toast.restoreDropped": "Knihovna nebyla obnovena: kopie ze dne {date} už neexistovala. Otevřela se tak, jak byla",
   "toast.libraryAdded": "Složka je přidaná do knihovny. Náhledy se vytvářejí na pozadí",
-  "toast.libraryRemoved": "Odebráno z knihovny. Na disku se nic nezměnilo; štítky a poznámky zůstávají, zbytek 30 dní, kdybyste složku přidali zpět",
+  "toast.libraryRemoved":
+    "Odebráno z knihovny. Na disku se nic nezměnilo; štítky a poznámky zůstávají, zbytek 30 dní, kdybyste složku přidali zpět",
   "toast.thumbsRemade": "Náhledy byly poškozené. Vytvářejí se znovu",
   "toast.copiedTo": {
     one: "{count} soubor zkopírován do složky {dest}",
@@ -7128,7 +7134,8 @@ export const cs = defineLanguage({
     many: "U souboru potvrzeno {count} navrženého štítku",
     other: "U souboru potvrzeno {count} navržených štítků",
   },
-  "toast.hint.tickFirst": "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
+  "toast.hint.tickFirst":
+    "Nic není zaškrtnuté. Mezerník zaškrtne soubor pod kurzorem; klávesy pak odpoví u zaškrtnutých souborů.",
   "toast.hint.foldersKept": "Do koše jdou jen soubory; vybrané složky zůstávají, kde jsou.",
   "toast.openSettings": "Otevřít Nastavení",
   "describeNow.game.title": "Popsat hned, když je v popředí program na celé obrazovce?",

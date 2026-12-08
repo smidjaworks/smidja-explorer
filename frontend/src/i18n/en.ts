@@ -672,7 +672,8 @@ export const en = defineMessages({
   // Deleting is switched off in the settings (ADR 0033)
   "dupes.off":
     "Moving copies to the recycle bin is switched off in Settings. Don't remove, Keep all and Not a duplicate still work.",
-  "dupes.off.exact": "Moving copies to the recycle bin is switched off in Settings. Don't remove and Keep all still work.",
+  "dupes.off.exact":
+    "Moving copies to the recycle bin is switched off in Settings. Don't remove and Keep all still work.",
   "dupes.openSettings": "Open Settings",
   // The question before the others go; {count} in "dupes.ask.more" is how many come after the names
   "dupes.ask.title": { one: "Move {count} copy to the recycle bin?", other: "Move {count} copies to the recycle bin?" },
@@ -2137,7 +2138,8 @@ export const en = defineMessages({
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
   "delete.title": { one: "Move {count} file to the recycle bin?", other: "Move {count} files to the recycle bin?" },
-  "delete.body": "You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them.",
+  "delete.body":
+    "You can put them back from the Windows recycle bin. Their tags and notes are kept, and Undo puts the files back with them.",
   "delete.confirm": { one: "Move {count} file", other: "Move {count} files" },
   "delete.cancel": "Cancel",
 
@@ -2522,7 +2524,8 @@ export const en = defineMessages({
   "settings.excluded.names": "Excluded names",
   "settings.excluded.addName": "Add a name or pattern",
   "settings.excluded.removeName": "Stop excluding {name}",
-  "settings.excluded.everything": "This name matches every file, so it would empty the library. Name the files to leave out, as *.tmp.",
+  "settings.excluded.everything":
+    "This name matches every file, so it would empty the library. Name the files to leave out, as *.tmp.",
   "settings.excluded.namesHint":
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
@@ -2625,7 +2628,8 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
-  "transfer.clash.replaceNote": "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
+  "transfer.clash.replaceNote":
+    "Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.",
   "transfer.failed.copy": {
     one: "{failed} of {count} file could not be copied.",
     other: "{failed} of {count} files could not be copied.",
@@ -2929,7 +2933,8 @@ export const en = defineMessages({
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
   "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
-  "toast.libraryRemoved": "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
+  "toast.libraryRemoved":
+    "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
@@ -3091,7 +3096,8 @@ export const en = defineMessages({
   "stop.write_failed.title": "Changes could not be saved.",
   "stop.write_failed.text":
     "Background work has stopped; what you see is still right. The log in the data folder says why.",
-  "stop.worker.text": "The worker has stopped: thumbnails and the models' work have stopped. Stored thumbnails still show.",
+  "stop.worker.text":
+    "The worker has stopped: thumbnails and the models' work have stopped. Stored thumbnails still show.",
   "stop.library_damaged.title": "The library file is damaged.",
   "stop.library_damaged.text": "Background work has stopped. Restart the app to choose what to do.",
   "stop.tryAgain": "Try again",
@@ -5743,7 +5749,10 @@ export const en = defineMessages({
   },
   "toast.openQueue": "Open the Queue",
   "toast.deletingOff": "Moving files to the recycle bin is switched off in Settings › Files.",
-  "toast.confirmedAll": { one: "{count} suggested tag confirmed on this file", other: "{count} suggested tags confirmed on this file" },
+  "toast.confirmedAll": {
+    one: "{count} suggested tag confirmed on this file",
+    other: "{count} suggested tags confirmed on this file",
+  },
   "toast.hint.tickFirst": "Nothing is ticked. Space ticks the file under the cursor; the keys answer the files ticked.",
   "toast.hint.foldersKept": "Only files go to the recycle bin; the folders selected stay where they are.",
   "toast.openSettings": "Open Settings",

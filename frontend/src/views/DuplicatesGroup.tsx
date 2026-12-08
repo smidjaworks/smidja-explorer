@@ -204,7 +204,10 @@ function CopyKeys(): JSX.Element {
     { keys: hintPartsOf("dupes", "notDuplicate"), text: t("dupes.keys.notDuplicates") },
     { keys: hintPartsOf("dupes", "moveOthers"), text: t("dupes.keys.moveOthers") },
     { keys: hintPartsOf("dupes", "keepAll"), text: t("dupes.keepAll") },
-    { keys: [...hintPartsOf("dupes", "nextGroup"), ...hintPartsOf("dupes", "previousGroup")], text: t("review.keys.stepGroup") },
+    {
+      keys: [...hintPartsOf("dupes", "nextGroup"), ...hintPartsOf("dupes", "previousGroup")],
+      text: t("review.keys.stepGroup"),
+    },
     { keys: hintPartsOf("tabs", "edit.undo"), text: t("dupes.keys.undo") },
   ];
   return <KeyHints items={items} aria-label={t("dupes.keys.label")} />;
