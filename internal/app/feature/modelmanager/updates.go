@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
 )
@@ -80,13 +81,9 @@ func (m *Manager) UseDataFolder(ctx context.Context, dir string) {
 
 // source is the address in use, and whether it is the owner's.
 func (m *Manager) source(ctx context.Context) (string, bool, error) {
-	text, ok, err := m.store.Setting(ctx, settingCatalogueURL)
+	addr, err := setting.Read[string](ctx, m.store, settingCatalogueURL)
 	if err != nil {
 		return "", false, err
-	}
-	var addr string
-	if ok {
-		_ = json.Unmarshal([]byte(text), &addr)
 	}
 	if addr != "" {
 		return addr, true, nil
