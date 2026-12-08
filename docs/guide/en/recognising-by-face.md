@@ -60,7 +60,7 @@ Open a photo in the viewer. The panel has a part **Faces**, with a row for each 
 
 For a suggested face, **Confirm** on its row says yes at once. Saying who a face is puts the tag on the picture and makes that face an example, the best kind the tag can get. It is also how you answer a picture with several people in it.
 
-In a picture that already has the person's tag, the app names the face the tag uses as its example: the row shows the name with **By the picture's tag**. It is not an answer of yours and nothing is stored. **Confirm** makes it your answer, and the face's menu has the line that says it is not them.
+In a picture that already has the person's tag, the app names the face the tag uses as its example: the row shows the name with **By the picture's tag**. It is not an answer of yours and nothing is stored, but the face is already the person, so there is nothing to confirm: **Change** names someone else, and the face's menu has the line that says it is not them.
 
 ```keys
 P: Faces on the picture on, off

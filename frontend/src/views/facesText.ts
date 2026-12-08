@@ -64,7 +64,7 @@ function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<
       ...act(t("faces.action.change")),
     };
   if (who.look === "taken")
-    return { name: nameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.confirm")) };
+    return { name: nameOf(who.tag), detail: t("faces.row.taken"), ...act(t("faces.action.change")) };
   if (who.look === "suggested")
     return {
       name: t("faces.row.suggestedName", { name: nameOf(who.tag) }),
@@ -108,11 +108,12 @@ function onPicture(face: faces.FileFace, onFile: readonly TagOnFile[]): TagOnFil
   return onFile.filter((x) => x.state === "confirmed" && people.has(x.tag) && !answered.has(x.tag));
 }
 
-/** The first lines: Yes and Not for a suggestion and for a face taken for the picture's tag; This is…; Not and Clear for a face the owner named. */
+/** The first lines: Yes and Not for a suggestion; This is… and Not for a face taken for the picture's tag, already the person; This is…, Not and Clear for a face the owner named. */
 function answerLines(face: faces.FileFace, who: faces.Who): MenuEntry<FaceCommand>[] {
   const naming: MenuEntry<FaceCommand> = { value: "name", label: t("faces.menu.name") };
   const name = personOf(who);
-  if (who.look === "suggested" || who.look === "taken")
+  if (who.look === "taken") return [naming, { value: `no:${who.tag}`, label: t("faces.menu.not", { name }) }];
+  if (who.look === "suggested")
     return [
       { value: `yes:${who.tag}`, label: t("faces.menu.yes", { name }), active: true },
       { value: `no:${who.tag}`, label: t("faces.menu.not", { name }) },

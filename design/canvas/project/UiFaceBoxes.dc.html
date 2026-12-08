@@ -47,7 +47,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px">
 <sc-for list="{{menus}}" as="m" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{m.when}}</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{m.items}}" aria-label="{{m.when}}" style="display: block"></x-import></div></sc-for>
 </div>
-<span style="font-size: 12px; color: var(--mute)">This is… opens the tag field under the rows, held to person tags; a new name makes a person tag with the switch on, and a person chosen with the switch off gets it switched on. Clear the answer takes your answer back; a Not you gave can be taken back from the same menu. Find pictures with this face opens find similar's tab (board 25) on the face: the face asked about beside the heading, and under each picture found the face that matched, cut out, with how alike it is; it is off for a face the model has not read yet. Saying who a face is confirms the tag on the picture and makes this face its example. On a face named by the picture's tag, Yes makes it your answer and Not Sora Aoki stores your No for the face: the tag stays on the picture, and its examples are picked again without this face. Nothing is stored for such a face until you answer: take the tag off the picture and the face is no one's again. Not Mira Hoshi on a suggested face rejects the suggestion as Review does; on a picture where the tag stays for another face, it only takes this face out of the examples. Each is one step of undo.</span>
+<span style="font-size: 12px; color: var(--mute)">This is… opens the tag field under the rows, held to person tags; a new name makes a person tag with the switch on, and a person chosen with the switch off gets it switched on. Clear the answer takes your answer back; a Not you gave can be taken back from the same menu. Find pictures with this face opens find similar's tab (board 25) on the face: the face asked about beside the heading, and under each picture found the face that matched, cut out, with how alike it is; it is off for a face the model has not read yet. Saying who a face is confirms the tag on the picture and makes this face its example. A face named by the picture's tag is already the person: its row has Change, as your own answers have, and no Confirm; its menu has This is… and Not Sora Aoki, which stores your No for the face: the tag stays on the picture, and its examples are picked again without this face. Nothing is stored for such a face until you answer: take the tag off the picture and the face is no one's again. Not Mira Hoshi on a suggested face rejects the suggestion as Review does; on a picture where the tag stays for another face, it only takes this face out of the examples. Each is one step of undo.</span>
 </div>
 
 <!-- 3. The tag's panel: the faces used -->
@@ -88,7 +88,7 @@ const faces = [
   { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
   { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
   { name: 'Not named yet', picture: { tone: '#7d6b5a' }, action: 'This is…' },
-  { name: 'Sora Aoki', detail: 'By the picture\'s tag', picture: { tone: '#85665c' }, action: 'Confirm' },
+  { name: 'Sora Aoki', detail: 'By the picture\'s tag', picture: { tone: '#85665c' }, action: 'Change' },
 ];
 const keys = [
   { keys: ['P'], text: 'Show or hide the faces on the picture' },
@@ -98,7 +98,7 @@ const keys = [
 const menus = [
   { when: 'A face no one is named for', items: [{ label: 'This is…' }, { label: 'This is Mira Hoshi', hint: 'on this picture' }, '-', { label: 'Find pictures with this face' }, { label: 'All faces' }] },
   { when: 'A suggested face', items: [{ label: 'Yes, Kei Arima', active: true }, { label: 'Not Kei Arima' }, { label: 'This is…' }, '-', { label: 'Find pictures with this face' }, { label: 'All faces' }] },
-  { when: 'A face named by the picture\'s tag', items: [{ label: 'Yes, Sora Aoki', active: true }, { label: 'Not Sora Aoki' }, { label: 'This is…' }, '-', { label: 'Find pictures with this face' }, { label: 'All faces' }] },
+  { when: 'A face named by the picture\'s tag', items: [{ label: 'This is…', active: true }, { label: 'Not Sora Aoki' }, '-', { label: 'Find pictures with this face' }, { label: 'All faces' }] },
   { when: 'A face you named', items: [{ label: 'This is…' }, { label: 'Not Mira Hoshi' }, { label: 'Clear the answer' }, '-', { label: 'Find pictures with this face' }, { label: 'All faces' }] },
 ];
 const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d'];
