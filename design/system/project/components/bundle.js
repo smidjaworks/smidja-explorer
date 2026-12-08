@@ -87,9 +87,11 @@
     mask: [['path', { d: 'M2.5 3.5c3.6 1.2 7.4 1.2 11 0V8c0 3.2-2.4 5.5-5.5 5.5S2.5 11.2 2.5 8z' }], ['path', { d: 'M5 7.5h1.8M9.2 7.5H11M6.3 10.4c1 .7 2.4.7 3.4 0' }]],
     target: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['circle', { cx: 8, cy: 8, r: 2.5 }], ['path', { d: 'M8 8v.01' }]],
     info: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M8 7.5V11M8 5.2v.01' }]],
-    // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
+    // The window's own caption buttons (board 101): a line and a box, as Windows draws them; restore, two boxes, the
+    // maximise button's face while the window is maximised (board 180).
     minimise: [['path', { d: 'M3 8h10' }]],
     maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]],
+    restore: [['path', { d: 'M3.5 5.5h7v7h-7z' }], ['path', { d: 'M5.5 5.5v-2h7v7h-2' }]],
     // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
     dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]],
     // The guide and the site (boards 138 to 145): a question mark in a ring opens the guide, three lines a narrow
@@ -1404,12 +1406,13 @@
   // The window's top bar, drawn in place of the system's (ADR 0022, board 180): the mark and the name, the empty part
   // that drags the window, the window's own items, and minimise, maximise and close at the size Windows draws them.
   // With tabs it is one line, the tabs after the name; without, the tabs run on a row of their own under it. The name
-  // and the empty part carry the caption mark (--wails-non-client-region), the three buttons theirs.
+  // and the empty part carry the caption mark (--wails-non-client-region), the three buttons theirs. Maximised, the
+  // middle button is Restore, its face two boxes.
   var TITLE_BUTTONS = [['minimise', 'ap-titlebar__btn--min', 16], ['maximise', 'ap-titlebar__btn--max', 16], ['close', 'ap-titlebar__btn--close', 12]];
   function TitleBar(p) {
     var brand = p.brand === 'mark' || p.brand === 'none' ? p.brand : 'name';
     var name = p.name || 'smidja explorer';
-    var labels = { minimise: p.minimiseLabel || 'Minimise', maximise: p.maximiseLabel || 'Maximise', close: p.closeLabel || 'Close' };
+    var labels = { minimise: p.minimiseLabel || 'Minimise', maximise: p.maximised ? (p.restoreLabel || 'Restore') : (p.maximiseLabel || 'Maximise'), close: p.closeLabel || 'Close' };
     var calls = { minimise: p.onMinimise, maximise: p.onMaximise, close: p.onClose };
     var mark = brand === 'mark'
       ? h('span', { className: 'ap-wordmark ap-wordmark--xs', title: name }, h('span', { className: 'ap-wordmark__mark', role: 'img', 'aria-label': name }, h(AppMark, { ground: p.ground })))
@@ -1421,7 +1424,7 @@
       p.children != null ? h('span', { className: 'ap-titlebar__end' }, p.children) : null,
       h('span', { className: 'ap-titlebar__buttons' }, TITLE_BUTTONS.map(function (b) {
         return h('button', { key: b[0], type: 'button', className: cx('ap-titlebar__btn', b[1], p.hovered === b[0] && 'is-hover'), 'aria-label': labels[b[0]], onClick: calls[b[0]] },
-          h(Icon, { name: b[0], size: b[2] }));
+          h(Icon, { name: b[0] === 'maximise' && p.maximised ? 'restore' : b[0], size: b[2] }));
       })));
   }
 

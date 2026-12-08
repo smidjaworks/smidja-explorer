@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The viewer: a picture that fails to load says why, and answering from the viewer opened from Review</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1980px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="From the UX review of 2026-12-08 (C6, C7); drawn first, recommended, not built" style="display: flex">Suggested</x-import><span style="color: var(--mute)">Viewer page, beside boards 57 (look-only viewer), 81 (an embedded preview) and 39 (suggestions in the panel).</span></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="1. A picture that fails to load says why (C6)" meta="Viewer; boards 57, 81; design system EmptyState" style="display: block">When the full picture fails, the stage shows the bare type tile: no reason and no way on, though a file with no embedded preview already gets both.</x-import><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today: the type tile, as for a file with no picture</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 980px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" variant="plain" size="sm"></x-import><span style="font-weight: 600">kyoto_street_041.jpg</span><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen" variant="plain" size="sm"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; align-items: stretch; flex-wrap: nowrap"><div style="flex: 1 1 520px; min-height: 360px; box-sizing: border-box; padding: 24px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0"><div style="width: 220px"><x-import component-from-global-scope="AtelierPaper.GridTile" kind="jpg" height="{{v3}}" name="kyoto_street_041.jpg" style="display: block"></x-import></div></div><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="kyoto_street_041.jpg" level="{{v1}}" meta="JPEG · 4.1 MB" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v2}}" style="display: block"></x-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: the EmptyState of board 81, with the reason</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 980px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" variant="plain" size="sm"></x-import><span style="font-weight: 600">kyoto_street_041.jpg</span><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen" variant="plain" size="sm"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; align-items: stretch; flex-wrap: nowrap"><div style="flex: 1 1 520px; min-height: 360px; box-sizing: border-box; padding: 24px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="image" title="This picture could not be read" action="Open with the default program" style="display: block">Another program may have it open, or Windows denies the app access to it.</x-import></div><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="kyoto_street_041.jpg" level="{{v1}}" meta="JPEG · 4.1 MB" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v2}}" style="display: block"></x-import></div></div></div></div></div><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The reasons and their one button" columns="{{v4}}" rows="{{v5}}" wrap="{{yes}}" style="display: flex"></x-import></div><span><span style="font-weight: 600">Recommended:</span> when the full picture of an image fails (its address in failedPictures), the stage shows the EmptyState NoPreview uses (plain, the image icon), its title and words by the reason, and one button: Try again for gone and unreadable (it clears the failure and asks again), Open with the default program for the rest. The reason comes from Go, asked once per file on the failure: the file&#x27;s state on disk (gone, unreadable), else the worker&#x27;s failure for its thumbnail (damaged), else the format, else unknown. A file that has no picture at all (not an image) keeps its type tile; the strip keeps the thumbnail.</span></div></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 8px; align-items: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="2. Answering from the viewer opened from Review (C7)" meta="Viewer; Tags and review; boards 4, 57, 152" style="display: block">To answer after checking a picture at full size, the owner must press Esc, find the file again in the group and answer there.</x-import><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today: read only</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 980px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" variant="plain" size="sm"></x-import><span style="font-weight: 600">portrait_118.png</span><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen" variant="plain" size="sm"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; align-items: stretch; flex-wrap: nowrap"><div style="flex: 1 1 520px; min-height: 360px; box-sizing: border-box; padding: 24px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0"><div style="width: 300px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v11}}" style="display: block"></x-import></div></div><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="In Review: long hair" level="{{v8}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="{{v6}}">long hair</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="WD tagger" style="display: inline-flex"></x-import></div><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Ticked in the group" checked="{{yes}}"></x-import><span style="color: var(--mute)">Read only. Space ticks or unticks the file in the group; Confirm and Reject stay in Review.</span><x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{v7}}" layout="column" aria-label="Keys" style="display: block"></x-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: Confirm and Reject for this picture, A and R</span><div style="box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 980px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" variant="plain" size="sm"></x-import><span style="font-weight: 600">portrait_118.png</span><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in" variant="plain" size="sm"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen" variant="plain" size="sm"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; align-items: stretch; flex-wrap: nowrap"><div style="flex: 1 1 520px; min-height: 360px; box-sizing: border-box; padding: 24px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0"><div style="width: 300px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="#8c7767" height="{{v12}}" style="display: block"></x-import></div></div><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="In Review: long hair" level="{{v10}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="{{v6}}">long hair</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="WD tagger" style="display: inline-flex"></x-import></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" title="Confirm long hair on this picture (A)">Confirm</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="Reject long hair on this picture (R)">Reject</x-import></div><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Ticked in the group"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{v9}}" layout="column" aria-label="Keys" style="display: block"></x-import></div></div></div></div></div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-width: 0; align-items: flex-start; flex-wrap: nowrap"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After A: the answer shown, the picture stays</span><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="In Review: long hair" level="{{v13}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip">long hair</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" style="display: flex">Confirmed</x-import></div><span style="color: var(--mute)">Confirmed on this picture. Ctrl+Z takes it back; Right shows the next picture.</span></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A conflict group: 1 and 2</span><div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="In Review: hatsune miku or kagamine rin" level="{{v14}}" style="display: block"></x-import><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="1">It is hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="2">It is kagamine rin</x-import></div><x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{v15}}" layout="column" aria-label="Keys" style="display: block"></x-import></div></div><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">By the group&#x27;s kind</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What the viewer from Review answers, by the group&#x27;s kind" columns="{{v16}}" rows="{{v17}}" wrap="{{yes}}" style="display: flex"></x-import></div></div></div><span><span style="font-weight: 600">Recommended:</span> the In Review part of the look-only viewer gets Confirm and Reject (sm, Confirm primary), A and R, answering the group&#x27;s tag on the picture shown only, never the ticked ones; a conflict gets its two candidates on 1 and 2. The answer is Review&#x27;s own call for one file, one undo step; the part then says Confirmed or Rejected and the picture stays (Right steps on). While the viewer is opened from Review, A and R are these answers: turning keeps its buttons and Shift+R, and moves to ] and [ when O2 is built.</span></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided by the recommendation while the owner was away; any can be reopened</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Show the thumbnail in place of a picture that failed? <span style="font-weight: 600">Decided by recommendation:</span> no: a blurred stand-in would pass for the picture; the EmptyState says what happened and the strip still shows the thumbnail.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Ask Go for the reason, or word one sentence for every failure? <span style="font-weight: 600">Decided by recommendation:</span> ask once per failure: gone and unreadable want Try again, damaged and format want another program; one sentence cannot say which.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Step to the next picture after an answer in the viewer? <span style="font-weight: 600">Decided by recommendation:</span> no: the viewer is for looking; the answer is shown on the picture it was given to, and Right steps on.</span><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> A and R in the viewer from Review, while R turns the picture elsewhere? <span style="font-weight: 600">Decided by recommendation:</span> yes, there only: Review&#x27;s keys are what the owner has in hand when coming from Review (O2 then moves turning off R everywhere).</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1980}}'>
+class Component extends DCLogic {
+renderVals() {
+const D = {
+ "v1": 3,
+ "v2": [
+  {
+   "label": "Folder",
+   "value": "D:\\Reference\\Streets",
+   "mono": true
+  },
+  {
+   "label": "Size",
+   "value": "6,000 × 4,000"
+  },
+  {
+   "label": "Taken",
+   "value": "12 Nov 2026"
+  }
+ ],
+ "v3": 240,
+ "v4": [
+  {
+   "key": "c0",
+   "label": "Reason (code from Go)",
+   "width": "minmax(0, 0.9fr)"
+  },
+  {
+   "key": "c1",
+   "label": "Title and words",
+   "width": "minmax(0, 2.2fr)"
+  },
+  {
+   "key": "c2",
+   "label": "Button",
+   "width": "minmax(0, 1fr)"
+  }
+ ],
+ "v5": [
+  {
+   "key": "r0",
+   "cells": [
+    "gone",
+    "This picture is no longer here. It was moved, renamed or deleted outside the app; Missing files will list it.",
+    "Try again"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "unreadable",
+    "This picture could not be read. Another program may have it open, or Windows denies the app access to it.",
+    "Try again"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "damaged",
+    "This picture looks damaged. Its data ends early or does not match its type (.jpg).",
+    "Open with the default program"
+   ]
+  },
+  {
+   "key": "r3",
+   "cells": [
+    "format",
+    "The window cannot draw this format at full size (.tif). The thumbnail is made by the app, the full picture by the window.",
+    "Open with the default program"
+   ]
+  },
+  {
+   "key": "r4",
+   "cells": [
+    "unknown",
+    "This picture could not be shown. The log says more.",
+    "Open with the default program"
+   ]
+  }
+ ],
+ "v6": 88,
+ "v7": [
+  {
+   "keys": [
+    "Space"
+   ],
+   "text": "Tick in the group"
+  },
+  {
+   "keys": [
+    "Esc"
+   ],
+   "text": "Back to Review"
+  }
+ ],
+ "v8": 3,
+ "v9": [
+  {
+   "keys": [
+    "A"
+   ],
+   "text": "Confirm long hair on this picture"
+  },
+  {
+   "keys": [
+    "R"
+   ],
+   "text": "Reject it"
+  },
+  {
+   "keys": [
+    "Space"
+   ],
+   "text": "Tick in the group"
+  },
+  {
+   "keys": [
+    "Left",
+    "Right"
+   ],
+   "text": "The group's other pictures"
+  },
+  {
+   "keys": [
+    "Esc"
+   ],
+   "text": "Back to Review"
+  }
+ ],
+ "v10": 3,
+ "v11": 320,
+ "v12": 320,
+ "v13": 3,
+ "v14": 3,
+ "v15": [
+  {
+   "keys": [
+    "1"
+   ],
+   "text": "It is hatsune miku"
+  },
+  {
+   "keys": [
+    "2"
+   ],
+   "text": "It is kagamine rin"
+  }
+ ],
+ "v16": [
+  {
+   "key": "c0",
+   "label": "Group in Review",
+   "width": "minmax(0, 1fr)"
+  },
+  {
+   "key": "c1",
+   "label": "In the viewer",
+   "width": "minmax(0, 2fr)"
+  }
+ ],
+ "v17": [
+  {
+   "key": "r0",
+   "cells": [
+    "A suggestion, Not sure",
+    "Confirm (A) and Reject (R), this picture only"
+   ]
+  },
+  {
+   "key": "r1",
+   "cells": [
+    "A conflict",
+    "It is … (1) and It is … (2), this picture only, as Review's keys (board 152)"
+   ]
+  },
+  {
+   "key": "r2",
+   "cells": [
+    "New names, Check again",
+    "Read only, as today: their answers act on the name, not on a picture"
+   ]
+  }
+ ]
+};
+return Object.assign({ yes: true, no: false, noop: () => {} }, D);
+}
+}
+</script>
+</body>
+</html>
