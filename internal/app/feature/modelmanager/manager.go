@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/event"
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
@@ -101,7 +102,7 @@ type Manager struct {
 	fetching     string          // the download from the queue that runs; "" for none
 	pumpMu       sync.Mutex      // one look at the queue at a time
 	moving       bool
-	rev          int64
+	revs         event.Sequence // the row is read and numbered under one lock
 	wg           sync.WaitGroup
 	packMu       sync.Mutex // one check of the pack's files at a time
 	stopped      bool
@@ -239,17 +240,15 @@ func (m *Manager) changed(id string) {
 	if m.Emit == nil {
 		return
 	}
-	ev := api.ModelsChanged{ID: id}
-	if id != "" {
-		if row, err := m.store.Model(context.Background(), id); err == nil {
-			ev.State, ev.Done, ev.Total = string(row.State), row.BytesDone, row.BytesTotal
+	m.revs.Send(m.Emit, api.EvModelsChanged, func(rev api.Rev) (any, bool) {
+		ev := api.ModelsChanged{ID: id, Rev: rev}
+		if id != "" {
+			if row, err := m.store.Model(context.Background(), id); err == nil {
+				ev.State, ev.Done, ev.Total = string(row.State), row.BytesDone, row.BytesTotal
+			}
 		}
-	}
-	m.mu.Lock()
-	m.rev++
-	ev.Rev = api.Rev{Rev: m.rev}
-	m.mu.Unlock()
-	m.Emit(api.EvModelsChanged, ev)
+		return ev, true
+	})
 }
 
 // installed is a model's row and its entry as installed.
