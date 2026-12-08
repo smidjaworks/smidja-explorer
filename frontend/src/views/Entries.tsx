@@ -18,7 +18,7 @@ import { visible } from "../onscreen";
 import { needPalettes, palettesVersion } from "../palettes";
 import { matchesVersion, needMatches } from "../searching";
 import { needPersonMatches, personVersion } from "../personsearch";
-import { has } from "../selection";
+import { has, type Selection } from "../selection";
 import * as s from "../state";
 import * as rows from "../rows";
 import * as viewmode from "../viewmode";
@@ -222,16 +222,8 @@ function Entry({ index, folder, cut, children }: EntryProps): JSX.Element {
 
 const isCut = (item: Item): boolean => (typeof item === "number" ? isCutFile(item) : isCutDir(item.id));
 
-/** The open folder's subfolders and files, in the chosen view. */
-export function Entries(): JSX.Element {
-  const mode = viewmode.view.value;
-  const selection = s.selection.value;
-  void rows.rowsVersion.value; // draw again when rows arrive
-  void matchesVersion.value; // and when it is known where they matched a search
-  void personVersion.value; // and how they were found by a person searched (board 159)
-  void palettesVersion.value; // and when their palettes arrive while a colour is searched
-  const table = mode === "details";
-  const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
+/** How each entry is drawn in `mode`: its cell, selected, renamed, cut or gone as the folder and the selection say. */
+function entryDrawer(mode: viewmode.ViewMode, selection: Selection): (item: Item, index: number) => JSX.Element {
   const renaming = rn.target.value;
   const editing = (item: Item): boolean =>
     renaming?.where === "entries" &&
@@ -240,7 +232,7 @@ export function Entries(): JSX.Element {
   // A library folder that cannot be reached: its files are drawn gone, its folders dimmed (board 8).
   const away = Boolean(s.location.value?.dir.unreachable);
   const dim = (item: Item): boolean => isCut(item) || (away && typeof item !== "number");
-  const renderItem = (item: Item, index: number): JSX.Element => (
+  return (item, index) => (
     <Entry index={index} folder={typeof item === "number" ? undefined : item} cut={dim(item)}>
       {cellFor(mode, {
         item,
@@ -252,6 +244,19 @@ export function Entries(): JSX.Element {
       })}
     </Entry>
   );
+}
+
+/** The open folder's subfolders and files, in the chosen view. */
+export function Entries(): JSX.Element {
+  const mode = viewmode.view.value;
+  const selection = s.selection.value;
+  void rows.rowsVersion.value; // draw again when rows arrive
+  void matchesVersion.value; // and when it is known where they matched a search
+  void personVersion.value; // and how they were found by a person searched (board 159)
+  void palettesVersion.value; // and when their palettes arrive while a colour is searched
+  const table = mode === "details";
+  const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
+  const renderItem = entryDrawer(mode, selection);
   return (
     <div
       class={`files grid-fill files--${mode}`}

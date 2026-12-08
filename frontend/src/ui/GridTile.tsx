@@ -232,51 +232,52 @@ export interface PictureProps extends GridTileProps {
   plays: boolean;
 }
 
-/** The image box of a tile: the picture, or what stands in for it. */
-function Picture({
-  src,
-  alt = "",
-  state,
-  ratio = "3 / 4",
+export interface TileStillProps {
+  src: string;
+  alt: string;
+  onError: GridTileProps["onPictureError"];
+}
+
+/** The tile's still picture; it fades in once it has loaded. */
+function TileStill({ src, alt, onError }: TileStillProps): JSX.Element {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      ref={shownAtOnce}
+      onLoad={markLoaded}
+      onError={onError}
+    />
+  );
+}
+
+export interface TileMarksProps extends Pick<
+  GridTileProps,
+  "badge" | "stack" | "medium" | "mediumState" | "mediumStateLabel" | "mediumTitle" | "corner" | "action"
+> {
+  /** A flat tile (a kind's icon, a stand-in) shows no medium. */
+  flat: boolean;
+  cornerShown: boolean;
+}
+
+/** What lies over a tile's picture: the badge, the folded group, the medium and the corner. */
+function TileMarks({
   badge,
-  tone,
-  height,
-  kind,
-  icon,
-  reason,
-  onPictureError,
-  onIconError,
-  children,
-  corner,
-  cornerShown = false,
-  action,
+  stack,
   medium,
   mediumState,
   mediumStateLabel,
   mediumTitle,
-  stack,
-  animation,
-  onAnimationError,
-  plays,
-}: PictureProps): JSX.Element {
-  const flat = isFlat(state, isKind(kind, icon));
+  corner,
+  cornerShown,
+  action,
+  flat,
+}: TileMarksProps): JSX.Element {
   return (
-    <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
-      {src && !flat ? (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          ref={shownAtOnce}
-          onLoad={markLoaded}
-          onError={onPictureError}
-        />
-      ) : null}
-      {plays && has(animation) ? <TileAnimation src={animation} onError={onAnimationError} /> : null}
-      {flat ? null : children}
-      <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
+    <>
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
       {stack ? <TileStack>{stack}</TileStack> : null}
       {flat ? null : (
@@ -287,6 +288,22 @@ function Picture({
           {corner}
         </TileCorner>
       ) : null}
+    </>
+  );
+}
+
+/** The image box of a tile: the picture, or what stands in for it. */
+function Picture(props: PictureProps): JSX.Element {
+  const { src, alt = "", state, ratio = "3 / 4", tone, height, kind, icon, reason, children, plays, animation } = props;
+  const { onPictureError, onIconError, onAnimationError, cornerShown = false } = props;
+  const flat = isFlat(state, isKind(kind, icon));
+  return (
+    <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
+      {src && !flat ? <TileStill src={src} alt={alt} onError={onPictureError} /> : null}
+      {plays && has(animation) ? <TileAnimation src={animation} onError={onAnimationError} /> : null}
+      {flat ? null : children}
+      <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
+      <TileMarks {...props} flat={flat} cornerShown={cornerShown} />
     </div>
   );
 }

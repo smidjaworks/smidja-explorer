@@ -265,13 +265,24 @@ function focusRow(b: Boxes, place: number): void {
   b.body.current?.querySelector<HTMLElement>(`[data-row="${place}"]`)?.focus();
 }
 
-/** Space, Enter, the menu key and Ctrl+A on the row at `on`; true when the key was one of them. */
+/** The menu key or Shift+F10 on the row at `on`: its menu, where the table has one. */
+function rowMenu(e: KeyboardEvent, on: number, r: Rows): boolean {
+  if (!r.menu || !(e.target instanceof Element)) return false;
+  r.menu(on, centreOf(e.target), e);
+  return true;
+}
+
+/** Ctrl+A: every row, where the table picks several; the key kept from the window then. */
+function rowAll(e: KeyboardEvent, r: Rows): boolean {
+  if (!r.all()) return false;
+  e.stopPropagation();
+  return true;
+}
+
+/** Space, Enter, the menu key, Ctrl+A and Escape on the row at `on`; true when the key was one of them. */
 function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): boolean {
-  if (asksMenu(e)) {
-    if (!r.menu || !(e.target instanceof Element)) return false;
-    r.menu(on, centreOf(e.target), e);
-    return true;
-  }
+  if (asksMenu(e)) return rowMenu(e, on, r);
+  if (isAll(e)) return rowAll(e, r);
   if (e.key === " ") {
     if (!(e.shiftKey && r.range(on))) r.choose(on, e.ctrlKey);
     return true;
@@ -279,11 +290,6 @@ function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): bool
   if (e.key === "Enter" && !e.ctrlKey) {
     if (opens) r.open(on);
     return opens;
-  }
-  if (isAll(e)) {
-    if (!r.all()) return false;
-    e.stopPropagation();
-    return true;
   }
   return e.key === "Escape" && !e.ctrlKey && !e.shiftKey && r.clear();
 }
