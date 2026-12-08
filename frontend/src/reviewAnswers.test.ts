@@ -50,6 +50,17 @@ describe("confirm and reject", () => {
     expect(api.rejectTag).toHaveBeenCalledWith(ids(1000, 5), 30);
   });
 
+  it("says to tick first when A or R is pressed with nothing ticked, and answers nothing", async () => {
+    const { review, answers, api, notice } = await started(5);
+    review.tickAll(false);
+    await answers.keyTicked("confirm");
+    expect(api.confirmTag).not.toHaveBeenCalled();
+    expect(notice.notice.value).toEqual({ kind: "hint", hint: "tickFirst" });
+    review.toggleTick(1002);
+    await answers.keyTicked("reject");
+    expect(api.rejectTag).toHaveBeenCalledWith([1002], 30);
+  });
+
   it("answers 300 files with one call, without asking first (ADR 0046 §9)", async () => {
     const { answers, api } = await started(300);
     await answers.onTicked("confirm");
@@ -123,11 +134,20 @@ describe("conflicts", () => {
     expect(review.tickedFiles()).toEqual([]);
   });
 
-  it("answers the first or the second candidate with 1 and 2", async () => {
+  it("answers the first or the second candidate with 1 and 2 for the ticked files", async () => {
     const { review, answers, api } = await started();
     await review.setKind("conflict");
+    review.toggleTick(2);
     await answers.pickNth(1);
-    expect(api.pickTag).toHaveBeenCalledWith([1, 2, 3], "40,41", 41);
+    expect(api.pickTag).toHaveBeenCalledWith([2], "40,41", 41);
+  });
+
+  it("answers no file with 1 or 2 while nothing is ticked, and says to tick first", async () => {
+    const { review, answers, api, notice } = await started();
+    await review.setKind("conflict");
+    await answers.pickNth(0);
+    expect(api.pickTag).not.toHaveBeenCalled();
+    expect(notice.notice.value).toEqual({ kind: "hint", hint: "tickFirst" });
   });
 
   it("says Neither rejected them", async () => {

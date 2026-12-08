@@ -7,7 +7,8 @@
 import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
-import type { CopiedUp, Counted, Notice, Reviewed, WebRefused } from "./notice";
+import type { PlainKey } from "./commands/define";
+import type { CopiedUp, Counted, Hinted, Notice, Reviewed, WebRefused } from "./notice";
 
 /** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
 export type Written =
@@ -335,11 +336,19 @@ function updateOffers(told: UpdateTold): Offered[] {
   return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "about" } }];
 }
 
+/** What a toast of a key that did nothing says. */
+const hints = {
+  tickFirst: "toast.hint.tickFirst",
+  nothingToUndo: "undo.menu.nothingToUndo",
+  foldersKept: "toast.hint.foldersKept",
+} as const satisfies Record<Hinted["hint"], PlainKey>;
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): Said {
   if (told.kind === "asked") return askedSentence(told);
   if (told.kind === "similarOff") return { text: "similarOff", block: told.block };
   if (told.kind === "deletingOff") return say("toast.deletingOff");
+  if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });

@@ -234,6 +234,12 @@ export interface DeletingOff {
   kind: "deletingOff";
 }
 
+/** A key or a command that did nothing, and why: nothing ticked for Review's keys, nothing to undo, only folders to recycle. */
+export interface Hinted {
+  kind: "hint";
+  hint: "tickFirst" | "nothingToUndo" | "foldersKept";
+}
+
 /** A colour's code put on the clipboard (board 79). */
 export interface ColourCopied {
   kind: "colourCopied";
@@ -309,6 +315,7 @@ export type Notice =
   | WebRefused
   | SimilarOff
   | DeletingOff
+  | Hinted
   | Counted
   | Renamed
   | Transferred

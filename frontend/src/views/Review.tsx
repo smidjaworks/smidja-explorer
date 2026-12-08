@@ -35,8 +35,8 @@ function cursorRow(): FileRow | undefined {
 /** What each key of the key hints does. Shift+S (board 71): find similar on the file under the cursor alone; the ticks answer a tag and are no selection. */
 handle("review", {
   tick: review.tickCursor,
-  confirm: () => void answers.onTicked("confirm"),
-  reject: () => void answers.onTicked("reject"),
+  confirm: () => void answers.keyTicked("confirm"),
+  reject: () => void answers.keyTicked("reject"),
   nextGroup: () => void review.step(1),
   previousGroup: () => void review.step(-1),
   open: () => {
