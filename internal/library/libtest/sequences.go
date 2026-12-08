@@ -26,6 +26,7 @@ var sequenceTests = map[string]func(*testing.T, Store){
 	"SequencesAreSearched":                 testSequencesAreSearched,
 	"ConfirmedSequencesAreListed":          testConfirmedSequencesAreListed,
 	"ConfirmedSequencesFoldIntoTheirFirst": testConfirmedSequencesFoldIntoTheirFirst,
+	"AStepLeftAloneIsFoundAgain":           testAStepLeftAloneIsFoundAgain,
 }
 
 // steps are the files as steps without roles.
@@ -473,4 +474,25 @@ func testConfirmedSequencesFoldIntoTheirFirst(t *testing.T, l Store) {
 	must(t, l.MarkMissing(ctx, []c.FileID{b}))
 	same(t, "the first step off disk", query(t, l, c.Query{FoldSequences: true, Order: order}), []c.FileID{a, d, e, f})
 	same(t, "not folded", query(t, l, c.Query{Order: order}), []c.FileID{a, cc, d, e, f})
+}
+
+// A sequence left with one step by a row folded away (a file that took
+// back its row) is not read, and holds its last file from no sequence
+// found next: the file is found again with the rest.
+func testAStepLeftAloneIsFoundAgain(t *testing.T, l Store) {
+	a := scanOne(t, l, "/lib/s", "a.png", 1, "")
+	b := scanOne(t, l, "/lib/s", "b.png", 2, "")
+	old := scanOne(t, l, "/lib/s", "c.png", 3, "m3")
+	gone(t, l, old)
+	moved := scanOne(t, l, "/lib/s", "d.png", 3, "m3")
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "s", Steps: steps(a, moved)}}))
+	must(t, l.AttachFile(ctx, moved, old))
+	if s, ok := seqOf(t, l, a); ok {
+		t.Fatalf("a sequence of one step is read: %+v", s)
+	}
+	must(t, l.SaveFoundSequences(ctx, nil, []c.Sequence{{Name: "again", Steps: steps(a, old, b)}}))
+	s, ok := seqOf(t, l, a)
+	if !ok || !reflect.DeepEqual(seqFiles(s), []c.FileID{a, old, b}) {
+		t.Errorf("found again: %+v %v; want the steps %v", s, ok, []c.FileID{a, old, b})
+	}
 }
