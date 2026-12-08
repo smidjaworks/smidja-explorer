@@ -18,11 +18,14 @@ export function Exclusions(): JSX.Element {
   const refused = ex.refused.value;
   return (
     <section class="settings__section">
-      <div class="settings__head">
-        <Heading level={1} title={t("settings.excluded.title")} />
-        <Button onClick={() => void ex.excludeDir(t("settings.excluded.pick"))}>{t("settings.excluded.add")}</Button>
-      </div>
-      <p class="hint">{t("settings.excluded.hint")}</p>
+      <Heading
+        level={2}
+        title={t("settings.excluded.title")}
+        action={t("settings.excluded.add")}
+        onAction={() => void ex.excludeDir(t("settings.excluded.pick"))}
+      >
+        {t("settings.excluded.hint")}
+      </Heading>
       <RefusedBanner title={t("settings.excluded.refused")} error={refused} onDismiss={ex.dismiss} />
       <ExcludedTable />
       <ExcludedNames />
