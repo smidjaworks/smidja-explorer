@@ -6,7 +6,7 @@ lead: Otevřete obrázek ve velkém, procházejte jeho složku, přibližujte, o
 version: 0.1.0
 minutes: 5
 screens: [boards 3, 31, 35, 57, 79, 88, 102, 149]
-translatedFrom: 134b2367b784e0985e4e8e966ea38e93f7e550cdb36a534391231a6a84158dad
+translatedFrom: 30bf603d17a62d2b40dd2036c98522d8cac7c73ad534183f6f0eae4b67938278
 ---
 
 # Prohlížeč
@@ -30,8 +30,8 @@ F: Přizpůsobit
 Shift F: Vyplnit plochu
 1: Skutečná velikost
 + -: Přiblížit, oddálit
-R: Otočit doprava
-Shift R: Otočit doleva
+.: Otočit doprava
+,: Otočit doleva
 H: Převrátit zleva doprava
 V: Převrátit shora dolů
 G: Odstíny šedi

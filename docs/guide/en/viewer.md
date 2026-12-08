@@ -29,8 +29,8 @@ F: Fit
 Shift F: Fill the stage
 1: Actual size
 + -: Zoom in, out
-R: Turn right
-Shift R: Turn left
+.: Turn right
+,: Turn left
 H: Flip left to right
 V: Flip top to bottom
 G: Grey

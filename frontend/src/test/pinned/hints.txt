@@ -150,8 +150,8 @@ key.tickRun	cs	Shift Šipka
 key.tickRun	en	Shift Arrow
 key.toggle	cs	Mezerník
 key.toggle	en	Space
-key.turn	cs	R, Shift R
-key.turn	en	R, Shift R
+key.turn	cs	., ,
+key.turn	en	., ,
 key.undo	cs	Ctrl Z
 key.undo	en	Ctrl Z
 key.up	cs	Alt Šipka nahoru
