@@ -60,18 +60,18 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                                 | Tasks                                                                                                                                                             | Shows                                  |
 |-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
-| Models and the GPU pack (`models`)      | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server | Boards 45, 46, 84, 99; ADR 0047, 0059  |
-| Descriptions (`descriptions`)           | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; tags suggested from them                               | Boards 83, 85, 96, 97                  |
+| Models and the GPU pack (`models`, written)      | What each purpose does; download the GPU pack and a model after its licence; what works without an NVIDIA card; move the models folder; use your own model server | Boards 45, 46, 84, 99; ADR 0047, 0059  |
+| Descriptions (`descriptions`, written)           | Turn descriptions on; describe pictures, a folder, a tag or the whole library; read, edit and search them; tags suggested from them                               | Boards 83, 85, 96, 97                  |
 | Background work and the Queue (`queue`, written) | Read the Queue's lines; pause and resume; why work is held (a full-screen program, battery, hours); files that could not be processed and trying again            | Boards 61, 94, 95, 108; ADR 0021, 0048 |
 
 ## 7. Bringing in and taking out
 
 | Article                                               | Tasks                                                                                                                        | Shows                        |
 |-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------------|
-| Importing a folder (`import-folder`)                  | Import a folder into the library with tags from its subfolders' names; what is copied and what is skipped; the result, again | Boards 63, 90, 116; ADR 0052 |
-| Sources, sites and batches (`sources`)                | Where a file came from; sites and posts; batches and their labels                                                            | Boards 36, 52; ADR 0043      |
-| Export and import (`export`)                          | Export tags and answers; import them on another computer; the lines that did not match                                       | Board 43; ADR 0046 §4, §5    |
-| Metadata files beside the pictures (`metadata-files`) | Write sidecars and sequence files; what other programs read                                                                  | Board 118; ADR 0061 §5       |
+| Importing a folder (`import-folder`, written)                  | Import a folder into the library with tags from its subfolders' names; what is copied and what is skipped; the result, again | Boards 63, 90, 116; ADR 0052 |
+| Sources, sites and batches (`sources`, written)                | Where a file came from; sites and posts; batches and their labels                                                            | Boards 36, 52; ADR 0043      |
+| Export and import (`export`, written)                          | Export tags and answers; import them on another computer; the lines that did not match                                       | Board 43; ADR 0046 §4, §5    |
+| Metadata files beside the pictures (`metadata-files`, written) | Write sidecars and sequence files; what other programs read                                                                  | Board 118; ADR 0061 §5       |
 
 ## 8. Keeping things safe
 
