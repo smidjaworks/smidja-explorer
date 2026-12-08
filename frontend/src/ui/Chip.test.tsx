@@ -146,4 +146,24 @@ describe("Chip", () => {
     expect(chip?.querySelector(".ap-chip__name")?.textContent).toBe("Jean (Genshin Impact)");
     expect(chip?.getAttribute("title")).toBe("Jean (Genshin Impact)");
   });
+
+  it("draws what its press does with pressIcon, named by pressLabel", () => {
+    const onClick = vi.fn<() => void>();
+    const { container } = render(
+      <Chip variant="suggested" onClick={onClick} pressIcon="check" pressLabel="Confirm long hair">
+        long hair
+      </Chip>,
+    );
+    const press = screen.getByRole("button", { name: "Confirm long hair" });
+    expect(press.title).toBe("Confirm long hair");
+    expect(press.querySelector(".ap-chip__act svg")).not.toBeNull();
+    fireEvent.click(press);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".ap-chip")?.textContent).toBe("long hair");
+  });
+
+  it("draws no press icon on a chip without a press", () => {
+    const { container } = render(<Chip pressIcon="check">portrait</Chip>);
+    expect(container.querySelector(".ap-chip__act")).toBeNull();
+  });
 });

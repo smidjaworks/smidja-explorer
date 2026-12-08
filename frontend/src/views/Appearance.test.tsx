@@ -11,12 +11,12 @@ describe("Settings, appearance", () => {
   it("stores the theme and puts it on the window", async () => {
     const { api } = await startedApp();
     await openSettingsAt("Appearance");
-    fireEvent.click(await screen.findByRole("button", { name: "Graphite" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Graphite" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "graphite" })),
     );
     expect(document.documentElement.getAttribute("data-theme")).toBe("graphite");
-    fireEvent.click(screen.getByRole("button", { name: "Same as Windows" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Same as Windows" }));
     await vi.waitFor(() => expect(document.documentElement.hasAttribute("data-theme")).toBe(false));
   });
 
@@ -24,9 +24,9 @@ describe("Settings, appearance", () => {
     const { api } = await startedApp();
     const spacing = await import("../gridspacing");
     await openSettingsAt("Appearance");
-    const group = await screen.findByRole("group", { name: "Spacing in the grids" });
-    expect(group.querySelector("[aria-pressed='true']")?.textContent).toBe("Comfortable");
-    fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    const group = await screen.findByRole("radiogroup", { name: "Spacing in the grids" });
+    expect(group.querySelector("[aria-checked='true']")?.textContent).toBe("Comfortable");
+    fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
     await vi.waitFor(() => expect(api.saveGridSpacing).toHaveBeenLastCalledWith("compact"));
     expect(spacing.underName()).toBe(4);
     expect(document.documentElement.getAttribute("data-spacing")).toBe("compact");

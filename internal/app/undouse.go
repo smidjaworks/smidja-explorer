@@ -5,6 +5,7 @@ import (
 
 	"reflib/internal/app/feature/metafiles"
 
+	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/undo"
 	c "reflib/internal/contracts"
@@ -29,7 +30,10 @@ func (k *Core) useUndo() {
 	k.Undoing = undo.NewUndoing(k.Base)
 	k.RenameAt = k.RenameRowAt
 	k.Turns = undo.Turns{
-		Steps: map[string]undo.StepTurn{duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval},
+		Steps: map[string]undo.StepTurn{
+			duplicates.StepRemove: k.turnRemoval, duplicates.StepKeepOnly: k.turnRemoval, duplicates.StepKeepSuggested: k.turnRemoval,
+			browse.StepRemoveLibrary: k.turnLibraryRemove, browse.StepLeaveOut: k.turnLeaveOut,
+		},
 		Files: map[string]undo.FileTurn{metafiles.StepMetadata: k.Metafiles.TurnMetadata},
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },

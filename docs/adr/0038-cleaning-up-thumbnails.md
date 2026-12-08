@@ -12,7 +12,7 @@ Thumbnails live in `thumbs.db`, files in `library.db`, with no foreign key betwe
 
 - Every path that deletes file rows deletes their thumbnails and preview at once (the missing-files list, pruning visited folders).
 - The sweep compares the file IDs of `thumbs.db` with the rows of `library.db` and deletes thumbnails of IDs with no row. File IDs are never reused, so it never takes a live file's thumbnail.
-- **The interval is a setting**: Settings › Data and thumbnails › "Clean up thumbnails": every day, every week (default), every month. Stored in the settings of `library.db` and checked in Go (`cleanup_setting`); the UI offers only values Go accepts.
+- **The interval is a setting**: Settings › Thumbnails › "Clean up thumbnails": every day, every week (default), every month. Stored in the settings of `library.db` and checked in Go (`cleanup_setting`); the UI offers only values Go accepts.
 - **When it runs**: the app looks two minutes after the first screen is ready, then every three hours. A run is due when the last one is older than the interval or the clock was set back before it, so a machine that was off catches up at its next start. **"Clean up now"** runs one at once.
 - The settings (board 7) show the last run, stored with its time, files and bytes: "Last cleaned Nov 25, 2026: 1,204 thumbnails, 84 MB", the bytes being the room the deleted rows took. The event `thumbs.cleanup` says when a run starts and ends.
 - The sweep is background work: it rests between pages and waits while background work is held (the owner's pause, the governor, a failed write) ([0021](0021-activity-aware-background-work.md)).

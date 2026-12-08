@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import type { ApiError, DirNode } from "../api";
+import * as firstStart from "../firststart";
 import * as fi from "../folderimport";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
@@ -15,6 +16,7 @@ import * as problem from "../problem";
 import * as filtering from "../filtering";
 import * as walking from "../walking";
 import { Banner, Button, EmptyState, GridTile, Status, type EmptyStateProps } from "../ui";
+import { FirstStartCard } from "./FirstStart";
 
 export interface FolderProblemProps {
   error: ApiError;
@@ -133,11 +135,12 @@ export function AwayBanner({ dir }: AwayBannerProps): JSX.Element {
   );
 }
 
-/** The banner the open folder's state asks for: cannot be reached, or not in the library; nothing otherwise. */
+/** The banner the open folder's state asks for: cannot be reached, the first start's card (board 177), or not in the library; nothing otherwise. */
 export function FolderBanner(): JSX.Element | null {
   const loc = s.location.value;
   if (!loc || problem.failure.value || s.loading.value) return null;
   if (loc.dir.unreachable) return <AwayBanner dir={loc.dir} />;
+  if (firstStart.shown()) return <FirstStartCard />;
   if (!loc.mayAdd) return null;
   return (
     <Banner action={t("folder.notInLibrary.add")} primary onAction={() => void library.addOpenFolder()}>

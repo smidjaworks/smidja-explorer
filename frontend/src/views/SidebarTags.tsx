@@ -47,7 +47,7 @@ export const tipOf = (use: TagInView): string =>
 /** Gives the row its tooltip, with the whole name first while the name is cut short. */
 function titleRow(row: HTMLElement, name: string, tip: string): void {
   const button = row.querySelector("button");
-  const label = row.querySelector<HTMLElement>(".ap-reorder__label");
+  const label = row.querySelector<HTMLElement>(".ap-reorder__press .ap-row__label");
   if (button && label) button.title = isCut(label) ? t("sidebar.tags.tipCut", { name, tip }) : tip;
 }
 

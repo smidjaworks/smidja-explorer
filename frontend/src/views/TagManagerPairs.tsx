@@ -57,7 +57,7 @@ const pairColumns = (): TableColumn<pairing.PairSort>[] => [
   {
     key: "files",
     label: t("tagman.pairs.head.files"),
-    width: "96px",
+    width: "var(--column-short)",
     align: "end",
     mono: true,
     sortable: true,

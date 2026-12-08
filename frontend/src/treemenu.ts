@@ -7,6 +7,7 @@ import * as api from "./api";
 import type { DirNode } from "./api";
 import { handle, run as runCommand, type CommandId } from "./commands";
 import { t } from "./i18n";
+import * as leaving from "./leaving";
 import * as lib from "./library";
 import * as pins from "./pins";
 import { menuState } from "./menus";
@@ -52,11 +53,11 @@ async function lookAgain(node: DirNode): Promise<void> {
   if (s.location.value?.dir.id === node.id) s.refresh();
 }
 
-/** Leaves the folder out and reads again what shows it. */
+/** Asks before the folder is left out (board 170), then reads again what shows it. */
 async function exclude(node: DirNode): Promise<void> {
-  await api.excludeDir(node.path);
-  await lib.load();
-  if (node.parent !== 0 && tree.children.value.has(node.parent)) tree.load(node.parent);
+  await leaving.askExclude(node.path, () => {
+    if (node.parent !== 0 && tree.children.value.has(node.parent)) tree.load(node.parent);
+  });
 }
 
 handle("tree", {
@@ -68,6 +69,6 @@ handle("tree", {
     label: (node) => t(isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin"),
   },
   exclude: { run: attempt(exclude), enabled: canExclude },
-  remove: { run: attempt((node) => lib.remove(node.path)), enabled: isLibraryRoot },
+  remove: { run: attempt((node) => leaving.askRemove(node.path)), enabled: isLibraryRoot },
   lookAgain: attempt(lookAgain),
 });

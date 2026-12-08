@@ -48,6 +48,7 @@ import { TagAbout } from "./TagAbout";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
+import { LeavingDialogs } from "./LeavingDialogs";
 import { Viewer } from "./Viewer";
 import { WindowStatus } from "./WindowStatus";
 import { WindowStrip } from "./WindowStrip";
@@ -83,6 +84,7 @@ function Overlays(): JSX.Element {
       <KeysHelp />
       <CloseDialog />
       <QuitDialog />
+      <LeavingDialogs />
       <UpdateDialogs />
     </>
   );

@@ -33,7 +33,7 @@ export function FolderOverlaps(): JSX.Element | null {
           tone="warn"
           title={t("settings.overlap.title")}
           action={o.which === "models" ? t("settings.overlap.moveModels") : t("settings.overlap.moveData")}
-          onAction={() => set.goTo(o.which === "models" ? "models" : "data")}
+          onAction={() => set.goTo(o.which === "models" ? "models" : "storage")}
         >
           {overlapText(o)}
         </Banner>

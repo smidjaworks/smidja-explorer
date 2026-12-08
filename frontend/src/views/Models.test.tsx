@@ -113,13 +113,31 @@ describe("Settings › Models, its rows", () => {
     await vi.waitFor(() => expect(api.cancelSwitch).toHaveBeenCalledWith("embedder:image"));
   });
 
-  it("shows only why, with no usable NVIDIA card", async () => {
-    const { panel } = await drawn([packOf(), pixai], (st) => ({
+  it("says no NVIDIA card was found, with Check again, the log, what still works and the owner's server (board 175)", async () => {
+    const { api, panel } = await drawn([packOf(), pixai], (st) => ({
       ...st,
       features: { ...st.features, on: false, reason: "no_nvidia" },
     }));
-    expect(panel.getByText("Model features are off.")).toBeTruthy();
+    expect(panel.getByText("No NVIDIA graphics card was found")).toBeTruthy();
     expect(panel.queryByText("Tagging")).toBeNull();
+    expect(panel.getByRole("table", { name: "What works without a card" })).toBeTruthy();
+    expect(panel.getByText("Through your own model server")).toBeTruthy();
+    expect(panel.getByRole("heading", { name: "Your own model server" })).toBeTruthy();
+    const reads = vi.mocked(api.models).mock.calls.length;
+    fireEvent.click(panel.getByRole("button", { name: "Check again" }));
+    await vi.waitFor(() => expect(vi.mocked(api.models).mock.calls.length).toBe(reads + 1));
+    fireEvent.click(panel.getByRole("button", { name: "Open the log folder" }));
+    expect(api.showLog).toHaveBeenCalled();
+  });
+
+  it("says the card could not be read, with the same ways on (board 175)", async () => {
+    const { panel } = await drawn([packOf(), pixai], (st) => ({
+      ...st,
+      features: { ...st.features, on: false, reason: "no_gpu_reading" },
+    }));
+    expect(panel.getByText("Could not read the graphics card")).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Check again" })).toBeTruthy();
+    expect(panel.getByRole("button", { name: "Open the log folder" })).toBeTruthy();
   });
 
   it("says when the models folder is not there", async () => {
@@ -388,7 +406,7 @@ describe("the Model server block (board 84)", () => {
     const { panel } = await drawn([packOf({ state: "ready" }), siglip]);
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(describing.getByText("Model server")).toBeTruthy();
-    expect(describing.getByRole("button", { name: "Run by the app" }).getAttribute("aria-pressed")).toBe("true");
+    expect(describing.getByRole("radio", { name: "Run by the app" }).getAttribute("aria-checked")).toBe("true");
     expect(describing.getByText("Not installed")).toBeTruthy();
     expect(describing.getByText("llama-server comes with the first description or text model")).toBeTruthy();
   });
@@ -397,7 +415,7 @@ describe("the Model server block (board 84)", () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
     fake.descriptions.check = { listed: ["qwen2.5-vl", "gemma"], reason: "" };
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
-    fireEvent.click(describing.getByRole("button", { name: "Your own server" }));
+    fireEvent.click(describing.getByRole("radio", { name: "Your own server" }));
     const field = describing.getByRole("textbox", { name: "Address" });
     fireEvent.input(field, { target: { value: "192.168.1.20:8080" } });
     fireEvent.click(describing.getByRole("button", { name: "Check" }));
@@ -423,7 +441,7 @@ describe("the Model server block (board 84)", () => {
     fake.serverChanged(); // the block is read at start-up, then followed (board 110)
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
-    fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
+    fireEvent.click(describing.getByRole("radio", { name: "Run by the app" }));
     await vi.waitFor(() => expect(api.setServer).toHaveBeenCalledWith(""));
     expect(await describing.findByText("Not installed")).toBeTruthy();
   });

@@ -32,8 +32,7 @@ function lead(sum: BatchSummary | null): string {
 export function BatchesTop(): JSX.Element {
   return (
     <section class="panel batches__top" aria-label={t("batches.title")}>
-      <Heading title={t("batches.title")} />
-      <span class="batches__lead">{lead(bl.summary.value)}</span>
+      <Heading title={t("batches.title")}>{lead(bl.summary.value)}</Heading>
       <FindField />
       <SitePicker />
       <WhenPicker />

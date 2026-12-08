@@ -17,6 +17,7 @@ import * as boot from "../boot";
 import { closeDuplicates, duplicatesShown } from "../tabs";
 import {
   Button,
+  GridTile,
   Heading,
   SegmentedControl,
   Table,
@@ -27,7 +28,9 @@ import {
   type TableRow,
   useWaited,
 } from "../ui";
-import { BinDialog, GroupPanel, PickedDialog, RemoveDialog } from "./DuplicatesGroup";
+import { allowDelete } from "../settings";
+import { pictureProps } from "../picture";
+import { BinDialog, BulkDialog, GroupPanel, PickedDialog, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
@@ -147,21 +150,40 @@ function OpenDuplicates(): JSX.Element {
       <RemoveDialog />
       <BinDialog />
       <PickedDialog />
+      <BulkDialog />
     </ToolTab>
   );
 }
 
-/** The title, how many groups there are, and "Look again". */
+/** The title with how many groups there are and its lead, Keep the suggested copy in all exact groups while they are shown, and "Look again". */
 function Bar(): JSX.Element {
   const list = dupes.groups.value;
+  const some = list !== null && list.length > 0;
   return (
     <div class="panel tool__bar">
-      <Heading title={t("dupes.title")} />
-      {list && list.length > 0 ? <span class="hint">{t("dupes.summary", { count: dupes.total.value })}</span> : null}
+      <Heading title={t("dupes.title")} {...(some ? { count: t("dupes.count", { count: dupes.total.value }) } : {})}>
+        {some ? t("dupes.lead") : null}
+      </Heading>
       <span class="dupes__push">
+        {dupes.bulkOffered() ? <BulkButton /> : null}
         <LookAgain disabled={list === null} />
       </span>
     </div>
+  );
+}
+
+/** Keep the suggested copy in all the exact groups shown (board 173): asks once; greyed with its reason while deleting is off. */
+function BulkButton(): JSX.Element {
+  return (
+    <Button
+      size="sm"
+      variant="primary"
+      disabled={!allowDelete()}
+      reason={t("toast.deletingOff")}
+      onClick={() => void dupes.askBulk()}
+    >
+      {t("dupes.bulk.button", { count: dupes.total.value })}
+    </Button>
   );
 }
 
@@ -251,6 +273,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
         draw={groupRow}
         sort={dupes.list.sort.value}
         onSort={(k, dir) => {
+          if (k === "picture") return;
           dupes.list.press(k, dir);
           void dupes.relist();
         }}
@@ -276,7 +299,8 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
  * size at the right; each sorts. Copies is sized in the type's units, so its
  * header and its sort arrow fit.
  */
-const groupColumns = (): TableColumn<dupes.DupSort>[] => [
+const groupColumns = (): TableColumn<dupes.DupSort | "picture">[] => [
+  { key: "picture", label: "", width: "calc(2 * var(--thumb-xs))" },
   { key: "name", label: t("dupes.head.name"), width: "minmax(0, 1fr)", sortable: true },
   {
     key: "copies",
@@ -290,13 +314,26 @@ const groupColumns = (): TableColumn<dupes.DupSort>[] => [
   {
     key: "size",
     label: t("dupes.head.size"),
-    width: "64px",
+    width: "var(--column-short)",
     align: "end",
     mono: true,
     sortable: true,
     first: "descending",
   },
 ];
+
+export interface GroupThumbProps {
+  row: DuplicateCopy["row"];
+}
+
+/** The small square picture of the copy suggested to keep, as the Look-alikes list draws one (board 173). */
+function GroupThumb({ row }: GroupThumbProps): JSX.Element {
+  return (
+    <span class="dupes__thumb">
+      <GridTile ratio="1" alt={row.name} {...pictureProps(row)} />
+    </span>
+  );
+}
 
 /** A kind in the switch. */
 function kindOption(kind: dupes.DupKind): SegmentOption<dupes.DupKind> {
@@ -346,12 +383,13 @@ function noGroup(): TableEmpty {
   };
 }
 
-/** One group: the copy suggested to keep, how many copies, and the largest copy's size. */
+/** One group: the picture of the copy suggested to keep, its name, how many copies, and the largest copy's size. */
 function groupRow({ group, kind }: GroupLine): TableRow {
   const kept = group.copies.find((c) => c.id === group.keep) ?? group.copies[0];
   return {
     key: dupes.keyOf(group),
     cells: [
+      { text: kept ? <GroupThumb row={kept.row} /> : "" },
       kept?.row.name ?? "",
       formatNumber(group.copies.length),
       formatSize(Math.max(0, ...group.copies.map((c) => c.row.size))),

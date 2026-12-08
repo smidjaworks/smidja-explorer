@@ -612,6 +612,45 @@ export async function confirmPicked(): Promise<void> {
   await load();
 }
 
+// ---- every exact group at once (board 173) ----
+
+/** The totals of the question of Keep the suggested copy in all exact groups while it is asked; null while it is not. */
+export const bulk = signal<api.DuplicateBulk | null>(null);
+
+/** Whether the bulk action is offered: the exact groups shown, one at least. */
+export const bulkOffered = (): boolean => kindShown() === "exact" && total.value > 0;
+
+/** Reads what the bulk action would do for the groups shown and asks. Nothing happens while deleting is off. */
+export async function askBulk(): Promise<void> {
+  if (!allowDelete() || !bulkOffered()) return;
+  try {
+    const plan = await api.exactBulk(query());
+    bulk.value = plan.copies > 0 ? plan : null;
+  } catch (err) {
+    problem.complain(err);
+  }
+}
+
+/** The question was answered no. */
+export function cancelBulk(): void {
+  bulk.value = null;
+}
+
+/** The answer was yes: the suggested copy stays in every exact group shown, the others go; one step of undo, whose toast says it. */
+export async function confirmBulk(): Promise<void> {
+  if (bulk.value === null) return;
+  bulk.value = null;
+  results.value = null;
+  picks.value = sel.none;
+  try {
+    await api.keepSuggestedInExact(query());
+  } catch (err) {
+    problem.complain(err);
+  }
+  await load();
+  void recount();
+}
+
 // ---- the count for the sidebar ----
 
 let waiting: ReturnType<typeof setTimeout> | undefined; // a count after walks

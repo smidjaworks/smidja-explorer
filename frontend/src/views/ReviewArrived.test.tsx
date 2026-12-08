@@ -40,7 +40,7 @@ async function opened() {
     </>,
   );
   fireEvent.click(await screen.findByRole("button", { name: /To review/ }));
-  await screen.findByRole("button", { name: "Confirm 5 ticked" });
+  await screen.findByRole("button", { name: "Confirm 5" });
   return { ...app, review };
 }
 
@@ -90,7 +90,7 @@ describe("what arrives while the list holds still", () => {
   it("ticks the files new to the group shown on Show them, as a fresh list, and leaves unticked what the owner unticked", async () => {
     const app = await opened();
     act(() => app.review.toggleTick(1001));
-    await screen.findByRole("button", { name: "Confirm 4 ticked" });
+    await screen.findByRole("button", { name: "Confirm 4" });
     vi.useFakeTimers();
     app.fake.review.groups.set("suggested", [
       reviewGroup("suggested", "30", { tags: [30], name: "portrait", files: 8 }),
@@ -102,7 +102,7 @@ describe("what arrives while the list holds still", () => {
     const box = banner()?.closest(".ap-banner");
     if (!(box instanceof HTMLElement)) throw new Error("no banner");
     fireEvent.click(within(box).getByRole("button", { name: "Show them" }));
-    await screen.findByRole("button", { name: "Confirm 7 ticked" });
+    await screen.findByRole("button", { name: "Confirm 7" });
     expect(app.review.tickedFiles()).toEqual([1000, 1002, 1003, 1004, 1005, 1006, 1007]);
   });
 
@@ -140,7 +140,7 @@ describe("the empty filtered list", () => {
       "The find looks at the names of the tags, their other names, and the series proposed.",
     );
     fireEvent.click(within(box).getByRole("button", { name: "Clear the find" }));
-    await screen.findByRole("button", { name: "Confirm 5 ticked" });
+    await screen.findByRole("button", { name: "Confirm 5" });
   });
 
   it("with a filter only: the filter named by its button's words, and Clear the filters", async () => {
@@ -149,7 +149,7 @@ describe("the empty filtered list", () => {
     const box = await empty("Nothing to review with these filters");
     expect(box.querySelector(".ap-empty__body")?.textContent).toBe('Filter on: Kind "Character".');
     fireEvent.click(within(box).getByRole("button", { name: "Clear the filters" }));
-    await screen.findByRole("button", { name: "Confirm 5 ticked" });
+    await screen.findByRole("button", { name: "Confirm 5" });
     expect(review.filtersShown()).toEqual({ type: "", site: "", from: "" });
   });
 

@@ -31,7 +31,7 @@ export interface HeadingProps {
   /** Label of one small button at the right, such as Copy all. */
   action?: string;
   onAction?: () => void;
-  /** One control at the right in place of action, such as a MenuButton. */
+  /** One control at the right in place of action, such as a MenuButton, or a row of them (a fragment of Buttons): space-2 apart, wrapping under the title when narrow. */
   end?: ComponentChildren;
   /** Stays at the top of the scrolling panel while its group is scrolled. */
   sticky?: boolean;

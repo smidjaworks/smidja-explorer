@@ -18,7 +18,8 @@ import * as lines from "../queuelines";
 import * as boot from "../boot";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
-import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem, type Tone } from "../ui";
+import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem } from "../ui";
+import { workerTone } from "../workertone";
 import { cardName, lastText, lineName, stateText } from "./linesText";
 import { Problem } from "./Problem";
 import { TabFailed } from "./ToolTab";
@@ -33,6 +34,7 @@ import { followScroll, QueueSections, useJump, useQueueKeys } from "./QueueSecti
 import {
   HeadingText,
   HeavyHeading,
+  ModelsWaitHeading,
   OverrideButtons,
   OverrideHeading,
   PausedUntilHeading,
@@ -151,6 +153,8 @@ function headingParts(h: queue.Heading): JSX.Element {
       return <RunNowHeading untilMs={h.untilMs} />;
     case "heavyHeld":
       return <HeavyHeading hold={h.hold} program={h.program} />;
+    case "modelsWait":
+      return <ModelsWaitHeading />;
     case "stopped":
       return <StoppedHeading stop={h.stop} />;
     default:
@@ -209,13 +213,6 @@ function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   );
 }
 
-const workerTones: Readonly<Record<string, Tone>> = {
-  ready: "ok",
-  starting: "warn",
-  restarting: "warn",
-  failed: "danger",
-};
-
 /** The worker's facts: how often it was started again, why it last stopped, its priority, its models and the card's memory. */
 function workerFacts(): PropertyItem[] {
   const w = boot.worker.value;
@@ -243,7 +240,7 @@ function Worker(): JSX.Element {
         level={3}
         flush
         title={t("queue.worker")}
-        end={<Status tone={workerTones[state] ?? "idle"}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
+        end={<Status tone={workerTone(state)}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
       />
       <PropertyList items={workerFacts()} />
     </div>
@@ -283,19 +280,22 @@ function Failures(): JSX.Element {
   const count = Math.max(failedShown(), list.length);
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")} data-section="failed">
-      <div class="queue__failures-head">
-        <div class="queue__failures-title">
-          <Heading title={t("queue.failed")} count={formatNumber(count)} />
-        </div>
-        {list.length > 0 ? (
-          <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
-            {t("queue.failed.retryAll")}
-          </Button>
-        ) : null}
-        <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
-          {t("action.openLogFolder")}
-        </Button>
-      </div>
+      <Heading
+        title={t("queue.failed")}
+        count={formatNumber(count)}
+        end={
+          <>
+            {list.length > 0 ? (
+              <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
+                {t("queue.failed.retryAll")}
+              </Button>
+            ) : null}
+            <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
+              {t("action.openLogFolder")}
+            </Button>
+          </>
+        }
+      />
       <FailChoice />
       {queue.loadFailed.error.value ? (
         <TabFailed

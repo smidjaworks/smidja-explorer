@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "preact";
+import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -31,6 +31,19 @@ export interface SidebarRowProps {
   onClick?: (event: MouseEvent) => void;
   /** A right click, such as for the menu of a tag. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** Drawn in place of the icon, such as a person's face. */
+  lead?: ComponentChildren;
+  /** What a list that holds the row adds to its press, such as ReorderList's keys and drag. */
+  press?: SidebarRowPress;
+}
+
+/** What a list adds to a row's press: its own classes, a description, its keys and the middle button. */
+export interface SidebarRowPress {
+  readonly class: string;
+  readonly describedBy?: string | undefined;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+  readonly onMouseDown?: ((event: MouseEvent) => void) | undefined;
+  readonly onAuxClick?: ((event: MouseEvent) => void) | undefined;
 }
 
 const SIDE = 10; // the row's own side padding in components.css
@@ -38,6 +51,35 @@ const SIDE = 10; // the row's own side padding in components.css
 /** The row's padding at a depth of the tree: its own side and a `tree-indent` per level. */
 function indent(level: number): CSSProperties | undefined {
   return level ? { paddingLeft: `calc(${SIDE}px + var(--tree-indent) * ${level})` } : undefined;
+}
+
+/** The row's classes: current or pressed, muted, its tint, and what a holding list adds. */
+function rowClass(
+  on: boolean,
+  muted: boolean,
+  tint: SidebarRowProps["tint"],
+  press: SidebarRowPress | undefined,
+): string {
+  return cx("ap-row", on && "is-current", muted && "is-muted", tint && `ap-row--${tint}`, press?.class);
+}
+
+/** What pressHandlers gives the row's button. */
+interface PressHandlers {
+  "aria-describedby"?: string | undefined;
+  onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
+  onMouseDown?: ((event: MouseEvent) => void) | undefined;
+  onAuxClick?: ((event: MouseEvent) => void) | undefined;
+}
+
+/** The description and handlers a holding list adds to the row's press. */
+function pressHandlers(press: SidebarRowPress | undefined): PressHandlers {
+  if (!press) return {};
+  return {
+    "aria-describedby": press.describedBy,
+    onKeyDown: press.onKeyDown,
+    onMouseDown: press.onMouseDown,
+    onAuxClick: press.onAuxClick,
+  };
 }
 
 /** One place, folder, tag or saved search in a list; or, with `pressed`, a filter turned on and off. */
@@ -55,19 +97,22 @@ export function SidebarRow({
   title,
   onClick,
   onContextMenu,
+  lead,
+  press,
 }: SidebarRowProps): JSX.Element {
   return (
     <button
       type="button"
-      class={cx("ap-row", (current || pressed) && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
+      class={rowClass(current || pressed === true, muted, tint, press)}
       style={indent(level)}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
       title={title}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      {...pressHandlers(press)}
     >
-      {icon ? <Icon name={icon} /> : null}
+      {lead ?? (icon ? <Icon name={icon} /> : null)}
       <span class="ap-row__label">{label}</span>
       {note ? <span class="ap-row__note">{note}</span> : null}
       {has(count) ? <span class={alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{count}</span> : null}

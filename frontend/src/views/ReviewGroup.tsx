@@ -9,7 +9,7 @@
 // picture only: the ticks answer a tag.
 
 import type { JSX } from "preact";
-import type { ReviewFile, ReviewGroup as Group } from "../api";
+import { NO_FACE, type ReviewFile, type ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
 import type { CommandId } from "../commands";
 import { hintPartsOf } from "../commandtext";
@@ -18,11 +18,14 @@ import * as review from "../review";
 import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
-import { openTags } from "../tabs";
+import { openFaces, openTags } from "../tabs";
+import { tagById } from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import {
+  Banner,
   Button,
   Checkbox,
+  GridTile,
   Heading,
   KeyHints,
   Table,
@@ -40,7 +43,6 @@ import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./revie
 import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
-import { TickTile } from "./TickTile";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
@@ -79,6 +81,26 @@ function GroupSources({ files }: GroupSourcesProps): JSX.Element | null {
   );
 }
 
+export interface FaceQueueProps {
+  group: Group;
+  files: readonly ReviewFile[];
+}
+
+/** A person found by face: one line that this is the same queue as the person's Suggested faces, with Answer by face (board 172, G2). */
+function FaceQueue({ group, files }: FaceQueueProps): JSX.Element | null {
+  const tag = tagById(group.tags[0] ?? 0);
+  const count = files.filter((f) => f.producers.includes("face_match")).length;
+  if (!tag?.byFace || count === 0) return null;
+  return (
+    <Banner
+      action={t("review.faceQueue.action")}
+      onAction={() => openFaces({ kind: "person", tag: tag.id, group: NO_FACE })}
+    >
+      {t("review.faceQueue", { count, name: review.groupName(group) })}
+    </Banner>
+  );
+}
+
 /** The tag, how sure, Confirm and Reject of the ticked files, and the box that ticks them all. */
 function TagHead({ group }: ReviewGroupProps): JSX.Element {
   const list = review.files.value ?? [];
@@ -88,19 +110,33 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
   const tag = group.tags[0] ?? 0;
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading title={review.groupName(group)} meta={groupMeta(group)}>
-            {groupBody(group, list)}
-          </Heading>
-        </span>
-        <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.onTicked("confirm")}>
-          {t("review.confirmTicked", { count })}
-        </Button>
-        <Button disabled={count === 0} onClick={() => void answers.onTicked("reject")}>
-          {t("review.rejectTicked", { count })}
-        </Button>
-      </div>
+      <Heading
+        title={review.groupName(group)}
+        meta={groupMeta(group)}
+        end={
+          <>
+            <Button
+              variant="primary"
+              icon="check"
+              disabled={count === 0}
+              title={t("review.confirmTicked", { count })}
+              onClick={() => void answers.onTicked("confirm")}
+            >
+              {t("review.confirmCount", { count })}
+            </Button>
+            <Button
+              disabled={count === 0}
+              title={t("review.rejectTicked", { count })}
+              onClick={() => void answers.onTicked("reject")}
+            >
+              {t("review.rejectCount", { count })}
+            </Button>
+          </>
+        }
+      >
+        {groupBody(group, list)}
+      </Heading>
+      <FaceQueue group={group} files={list} />
       <GroupSources files={list} />
       <div class="review__ticks">
         <Checkbox
@@ -125,17 +161,13 @@ function Recheck({ group }: ReviewGroupProps): JSX.Element {
   const count = review.tickedFiles().length;
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading
-            title={review.groupName(group)}
-            meta={kindName(group.type)}
-            count={t("review.name.files", { count: group.files })}
-          >
-            {recheckBody(group)}
-          </Heading>
-        </span>
-      </div>
+      <Heading
+        title={review.groupName(group)}
+        meta={kindName(group.type)}
+        count={t("review.name.files", { count: group.files })}
+      >
+        {recheckBody(group)}
+      </Heading>
       <div class="review__ticks">
         <Checkbox
           label={t("review.all", { count: ids.length })}
@@ -234,7 +266,7 @@ function Conflict({ group }: ReviewGroupProps): JSX.Element {
 const conflictColumns = (group: Group): TableColumn<"tag" | "found" | "sure">[] => [
   { key: "tag", label: kindName(group.type), width: "minmax(0, 1fr)" },
   { key: "found", label: t("review.conflict.found"), width: "minmax(0, 1.4fr)" },
-  { key: "sure", label: t("review.conflict.sure"), width: "72px", mono: true },
+  { key: "sure", label: t("review.conflict.sure"), width: "var(--column-short)", mono: true },
 ];
 
 export interface FilesProps {
@@ -317,24 +349,22 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const tick = {
     checked: review.ticked.value.has(file.file),
     label: name,
-    onBoxClick: boxClick(index),
+    onTick: boxClick(index),
     onChange: () => review.toggleTick(file.file),
   };
   return (
-    <TickTile
-      tile={{
-        state,
-        height,
-        title: name,
-        badge: formatPercent(file.score),
-        onDblClick: () => lookInReview(file.file),
-        ...(row ? tileAction(row) : {}),
-        ...picture,
-      }}
-      tick={ticks ? tick : null}
-      onClick={tileClick(index, file.file, ticks)}
-      onContextMenu={onMenu}
-    />
+    <div class="review__tile" onClick={tileClick(index, file.file, ticks)} onContextMenu={onMenu}>
+      <GridTile
+        state={state}
+        height={height}
+        title={name}
+        badge={formatPercent(file.score)}
+        onDblClick={() => lookInReview(file.file)}
+        {...(row ? tileAction(row) : {})}
+        {...picture}
+        {...(ticks ? { tick } : {})}
+      />
+    </div>
   );
 }
 

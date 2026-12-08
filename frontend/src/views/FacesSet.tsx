@@ -60,16 +60,19 @@ function PersonHead({ tag }: PersonHeadProps): JSX.Element {
       ? t("faceview.person.body", { faces, photos, waiting: t("faceview.person.waits", { count: p?.waiting ?? 0 }) })
       : t("faceview.person.bodyNone", { faces, photos });
   return (
-    <div class="review__head">
-      <span class="review__heading">
-        <Heading title={fv.nameOf(tag)} meta={t("faceview.person.kind")}>
-          {body}
-        </Heading>
-      </span>
-      <Button variant="plain" size="sm" onClick={() => openTags(tag)}>
-        {t("review.manageTag")}
-      </Button>
-    </div>
+    <Heading
+      title={fv.nameOf(tag)}
+      meta={t("faceview.person.kind")}
+      end={
+        <>
+          <Button variant="plain" size="sm" onClick={() => openTags(tag)}>
+            {t("review.manageTag")}
+          </Button>
+        </>
+      }
+    >
+      {body}
+    </Heading>
   );
 }
 

@@ -17,7 +17,7 @@ import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { closeReview, openModels, reviewShown } from "../tabs";
-import { Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
+import { Banner, Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
@@ -79,6 +79,7 @@ export function Review(): JSX.Element | null {
 function OpenReview(): JSX.Element {
   return (
     <ToolTab name="review" onKey={onKey}>
+      <NoTagger />
       <Bar />
       <Problem />
       <Failed />
@@ -97,12 +98,24 @@ function kindOption(kind: ReviewKind): SegmentOption<ReviewKind> {
   return { value: kind, label: t("review.kind.unresolved", { count }) };
 }
 
-/** The title, what it is about, and the kinds with their counts. */
+/** While no tagging model is in use, a quiet line that says why only the files' own data suggests tags, Open Models its button (board 171); none while the models are not read. */
+function NoTagger(): JSX.Element | null {
+  const st = models.state.value;
+  if (!st || !noTaggingModel(st) || review.counts.value.total === 0) return null;
+  return (
+    <Banner tone="info" action={t("review.openModels")} onAction={openModels}>
+      {t("review.noTagger")}
+    </Banner>
+  );
+}
+
+/** The title with how many wait (what it is about as its tooltip), and the kinds with their counts. */
 function Bar(): JSX.Element {
   return (
     <div class="panel tool__bar">
-      <Heading title={t("review.title")} />
-      <span class="hint">{t("review.about", { count: review.counts.value.files })}</span>
+      <span title={t("review.about", { count: review.counts.value.files })}>
+        <Heading title={t("review.title")} count={t("review.waitingCount", { count: review.counts.value.total })} />
+      </span>
       <span class="dupes__push">
         <SegmentedControl
           options={REVIEW_KINDS.map(kindOption)}

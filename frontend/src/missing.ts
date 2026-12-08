@@ -124,23 +124,59 @@ export function hide(): void {
 /** Shows the list, or hides it when it is shown. */
 export const toggle = (): void => (shown.value ? hide() : show());
 
-/** A file of the list chosen, or let go. */
+/** A file whose drive or library folder cannot be reached now: not missing, only away, and never chosen (board 170). */
+export const isAway = (f: api.MissingFile): boolean => f.away !== "";
+
+/** The files that can be chosen: those not away. */
+const choosable = (): ReadonlySet<number> => new Set((list.value ?? []).filter((f) => !isAway(f)).map((f) => f.id));
+
+/** The list by folder, as the table groups it: the folders away first, then by path; last seen first within a folder. */
+export function byFolder(files: readonly api.MissingFile[]): api.MissingFile[] {
+  return [...files].sort(
+    (a, b) => Number(isAway(b)) - Number(isAway(a)) || a.dirPath.toLowerCase().localeCompare(b.dirPath.toLowerCase()),
+  );
+}
+
+/** The drive of a path, as E:, or the path itself when it has none. */
+export const driveOf = (path: string): string => /^[A-Za-z]:/.exec(path)?.[0] ?? path;
+
+/** The places away, each with how many of its files the list holds: a drive not connected by its drive, a library folder not found by the file's folder. */
+export function awayPlaces(files: readonly api.MissingFile[]): { why: string; where: string; count: number }[] {
+  const out = new Map<string, { why: string; where: string; count: number }>();
+  for (const f of files.filter(isAway)) {
+    const where = f.away === "drive" ? driveOf(f.dirPath) : f.dirPath;
+    const place = out.get(f.away + where) ?? { why: f.away, where, count: 0 };
+    place.count++;
+    out.set(f.away + where, place);
+  }
+  return [...out.values()];
+}
+
+/** The folders of the chosen files, by path: what the question names. */
+export function chosenFolders(): string[] {
+  const ids = chosen.value;
+  return [...new Set((list.value ?? []).filter((f) => ids.has(f.id)).map((f) => f.dirPath))].sort();
+}
+
+/** A file of the list chosen, or let go; a file away is never chosen. */
 export function flip(id: number): void {
-  chosen.value = toggled(chosen.value, id);
+  if (choosable().has(id)) chosen.value = toggled(chosen.value, id);
 }
 
-/** One file of the list chosen alone. */
+/** One file of the list chosen alone; a file away is never chosen. */
 export function only(id: number): void {
-  chosen.value = new Set([id]);
+  chosen.value = choosable().has(id) ? new Set([id]) : new Set();
 }
 
-/** These files of the list chosen in place of the others (Shift and a click, Ctrl+A). */
+/** These files of the list chosen in place of the others (Shift and a click, Ctrl+A); those away are left out. */
 export function pick(ids: readonly number[]): void {
-  chosen.value = new Set(ids);
+  const can = choosable();
+  chosen.value = new Set(ids.filter((id) => can.has(id)));
 }
 
+/** Every file that is missing chosen; those away are left out. */
 export function chooseAll(): void {
-  chosen.value = new Set((list.value ?? []).map((f) => f.id));
+  chosen.value = new Set(choosable());
 }
 
 export function clear(): void {
@@ -183,14 +219,16 @@ export function cancelRemove(): void {
   asked.value = false;
 }
 
-/** Removes the chosen files from the library once asked. A file on disk again is kept, and the toast says so. */
+/** Removes the chosen files from the library once asked. A file on disk again is kept, and the toast gives both counts. */
 export async function remove(): Promise<void> {
   asked.value = false;
   const ids = [...chosen.value];
   if (ids.length === 0) return;
   try {
     const done = await api.removeMissing(ids);
-    if (done.back > 0) say({ kind: "back", count: done.back });
+    if (done.back > 0 && done.removed.length > 0)
+      say({ kind: "missingKept", removed: done.removed.length, back: done.back });
+    else if (done.back > 0) say({ kind: "back", count: done.back });
     else say({ kind: "removed", count: done.removed.length });
   } catch (err) {
     problem.complain(err);

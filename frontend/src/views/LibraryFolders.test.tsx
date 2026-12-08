@@ -1,6 +1,6 @@
 // The library folders in the settings as they are drawn, over a fake API.
 
-import { fireEvent, screen, within } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
@@ -35,7 +35,7 @@ describe("Settings, library folders", () => {
       ART,
       "60",
       "Waiting to be scanned",
-      "Remove from library",
+      "Remove from library…",
     ]);
   });
 
@@ -90,16 +90,34 @@ describe("Settings, library folders", () => {
     await vi.waitFor(() => expect(screen.queryByText(/network drive/)).toBeNull());
   });
 
-  it("removes a folder with its button, and says nothing on disk changed", async () => {
+  it("removes a folder with its button once asked, naming its files and what is kept (board 170)", async () => {
     const { api, fake, add } = await opened();
+    const { LeavingDialogs } = await import("./LeavingDialogs");
+    render(<LeavingDialogs />);
     fake.pick(ART);
     fireEvent.click(add);
     await screen.findByText(ART);
-    fireEvent.click(screen.getByRole("button", { name: "Remove from library" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from library…" }));
+    const question = await screen.findByRole("dialog", { name: "Remove “Art” from the library?" });
+    expect(within(question).getByText(/^The 60 files stay on disk, with their tags, notes and sources/)).toBeTruthy();
+    expect(within(question).getAllByRole("button")[0]?.textContent).toBe("Cancel");
+    fireEvent.click(within(question).getByRole("button", { name: "Remove from library" }));
     await vi.waitFor(() => expect(screen.queryByText(ART)).toBeNull());
     expect(api.removeLibraryDir).toHaveBeenCalledWith(ART);
-    const notice = await import("../notice");
-    expect(notice.notice.value).toEqual({ kind: "libraryRemoved" });
+  });
+
+  it("removes nothing when the question is cancelled", async () => {
+    const { api, fake, add } = await opened();
+    const { LeavingDialogs } = await import("./LeavingDialogs");
+    render(<LeavingDialogs />);
+    fake.pick(ART);
+    fireEvent.click(add);
+    await screen.findByText(ART);
+    fireEvent.click(screen.getByRole("button", { name: "Remove from library…" }));
+    const question = await screen.findByRole("dialog");
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.removeLibraryDir).not.toHaveBeenCalled();
   });
 
   it("moves to the other section from the list at the left", async () => {

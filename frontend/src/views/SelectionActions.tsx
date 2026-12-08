@@ -1,12 +1,13 @@
 // The bar at the foot of a grid of files while something is picked (boards
-// 41, 83, 112): how many of how many, Show in Explorer for one, with files
-// among it Find similar (with images among them, greyed with the reason
+// 41, 83, 112, 169): how many of how many; in the browse grid first Copy
+// to…, Move to… and Move to the recycle bin (greyed with its reason while
+// deleting is off); with files among it Tags, Find similar (with images among them, greyed with the reason
 // while it cannot run, as the menu has it), Tags, Add to favourites, Add to
 // a collection and Make a sequence of two or more in the browse grid
 // (board 117), with Add to a sequence… and Why isn't this a sequence?
 // (boards 127, 128), Suggest tags while an image similarity model is in use and
 // Describe now while a description model is, then Copy path, the screen's
-// own buttons, and Clear. One view for the browse grid, Find similar,
+// own buttons, Show in Explorer for one, and Clear, plain. One view for the browse grid, Find similar,
 // Palette like and a look-alike group, handed the files picked.
 
 import type { ComponentChildren, JSX } from "preact";
@@ -20,6 +21,8 @@ import { size } from "../selection";
 import * as seq from "../sequences";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
+import { enabled, run } from "../commands";
+import { transferTo } from "../transferto";
 import { Button, SelectionBar } from "../ui";
 import { PickerButton } from "./CollectionPicker";
 import { similarOffer } from "./pictureLines";
@@ -83,15 +86,15 @@ function SequenceButtons({ files, onMakeSequence }: SequenceButtonsProps): JSX.E
   );
 }
 
-/** Find similar, Tags, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
+/** Tags, Find similar, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
 function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
   return (
     <>
-      <SimilarButton files={files} rows={rows} onFindSimilar={onFindSimilar} />
       <Button size="sm" icon="tag" onClick={() => picked.editTags(files)}>
         {t("tags.title")}
       </Button>
+      <SimilarButton files={files} rows={rows} onFindSimilar={onFindSimilar} />
       <Button size="sm" icon={every ? "heart-filled" : "heart"} onClick={() => picked.toggleFavourite(files)}>
         {every ? t("action.unfavourite") : t("action.favourite")}
       </Button>
@@ -114,6 +117,30 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtons
   );
 }
 
+/** Copy to…, Move to… and Move to the recycle bin of what the browse grid has picked (board 169), the bin greyed with its reason while deleting is off. */
+function MoveButtons(): JSX.Element {
+  const binOn = enabled("browser", "delete");
+  return (
+    <>
+      <Button size="sm" onClick={() => void transferTo("copy", act.selectedItems())}>
+        {t("selection.copyTo")}
+      </Button>
+      <Button size="sm" onClick={() => void transferTo("move", act.selectedItems())}>
+        {t("selection.moveTo")}
+      </Button>
+      <Button
+        size="sm"
+        variant={binOn ? "danger" : "quiet"}
+        icon="trash"
+        {...(binOn ? {} : { reason: t("dupes.copy.binOff") })}
+        onClick={() => run("browser", "delete")}
+      >
+        {t("action.recycle")}
+      </Button>
+    </>
+  );
+}
+
 export interface FilesBarProps {
   /** How many of how many are picked. */
   summary: string;
@@ -125,6 +152,8 @@ export interface FilesBarProps {
   onFindSimilar: () => void;
   /** Make a sequence, from two files picked; only the browse grid gives it. */
   onMakeSequence?: (() => void) | undefined;
+  /** Copy to…, Move to… and the bin first: only the browse grid, whose items they move (board 169). */
+  moving?: boolean;
   /** Show in Explorer, while one item is picked; none leaves it out. */
   onReveal?: (() => void) | undefined;
   onCopyPath: () => void;
@@ -144,23 +173,25 @@ export function FilesBar({
   onReveal,
   onCopyPath,
   onClear,
+  moving = false,
   children,
 }: FilesBarProps): JSX.Element {
   return (
     <SelectionBar moreLabel={t("selection.more")} summary={summary} aria-label={ariaLabel}>
-      {onReveal ? (
-        <Button size="sm" onClick={onReveal}>
-          {t("action.reveal")}
-        </Button>
-      ) : null}
+      {moving ? <MoveButtons /> : null}
       {files.length > 0 ? (
         <FileButtons files={files} rows={rows} onFindSimilar={onFindSimilar} onMakeSequence={onMakeSequence} />
       ) : null}
       <Button size="sm" onClick={onCopyPath}>
         {t("action.copyPath")}
       </Button>
+      {onReveal ? (
+        <Button size="sm" onClick={onReveal}>
+          {t("action.reveal")}
+        </Button>
+      ) : null}
       {children}
-      <Button size="sm" variant="primary" onClick={onClear}>
+      <Button size="sm" variant="plain" onClick={onClear}>
         {t("selection.clear")}
       </Button>
     </SelectionBar>
@@ -183,6 +214,7 @@ export function SelectionActions(): JSX.Element | null {
       onReveal={count === 1 ? act.reveal : undefined}
       onCopyPath={() => void act.copyPath()}
       onClear={act.clearSelection}
+      moving
     />
   );
 }

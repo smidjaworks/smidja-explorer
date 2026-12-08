@@ -9,7 +9,7 @@ import { addDays } from "../days";
 import * as fl from "../filelog";
 import * as fv from "../filelogview";
 import { formatLongDay, formatSize, t } from "../i18n";
-import { Button, Field, MenuButton, Popover, type MenuEntry } from "../ui";
+import { Button, COLUMN_MD, Field, MenuButton, Popover, type MenuEntry } from "../ui";
 import { dayName, daysText } from "./fileLogText";
 
 /** A choice of the Day menu: one of the last four days by how far back, a range, or the popover. */
@@ -100,7 +100,7 @@ function ChooseDays({ days, onClose }: ChooseDaysProps): JSX.Element {
       <Popover
         title={t("filelog.choose.title")}
         closeLabel={t("filelog.choose.close")}
-        width={260}
+        width={COLUMN_MD}
         autoFocus
         onClose={onClose}
         footer={

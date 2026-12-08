@@ -28,8 +28,9 @@ export function DescriptionsTop(): JSX.Element {
   const c = dv.counts.value;
   return (
     <section class="panel descriptions__top" aria-label={t("descriptions.title")}>
-      <Heading level={1} title={t("descriptions.title")} {...(c ? { count: formatNumber(c.described) } : {})} />
-      <span class="descriptions__lead">{lead(c)}</span>
+      <Heading title={t("descriptions.title")} {...(c ? { count: formatNumber(c.described) } : {})}>
+        {lead(c)}
+      </Heading>
       <div class="descriptions__row">
         <SearchField />
         <ByControl />

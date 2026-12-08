@@ -14,6 +14,7 @@ import * as models from "../models";
 import * as storage from "../storage";
 import { Banner, Button, Heading, Progress, Status, TabState, Table, useTableSort } from "../ui";
 import { TabFailed } from "./ToolTab";
+import { DataFolderPart } from "./DataFolder";
 import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
 import {
   dataRows,
@@ -33,7 +34,7 @@ type Column = TableColumn<string>;
 const col = (key: string, label: string, more: Partial<Column> = {}): Column => ({ key, label, ...more });
 /** A number at the right in the count type, most first on its first press. */
 const number = (key: string, label: string): Column =>
-  col(key, label, { width: "96px", align: "end", mono: true, sortable: true, first: "descending" });
+  col(key, label, { width: "var(--column-short)", align: "end", mono: true, sortable: true, first: "descending" });
 /** The column of the actions. */
 const act = (): Column => col("act", "", { width: "220px" });
 
@@ -102,6 +103,7 @@ export function StorageSection(): JSX.Element {
         />
       ) : null}
       {refused ? <Banner tone="warn">{errorText(refused)}</Banner> : null}
+      <DataFolderPart />
       {info ? <StoragePage info={info} /> : failed ? null : <TabState title={t("storage.loading")} />}
     </section>
   );

@@ -54,7 +54,7 @@ async function started(groups: DuplicateGroup[], allow = true) {
 /** Opens the tab from the sidebar and waits for the groups. */
 async function open(): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: /Duplicates/ }));
-  await screen.findByText(/groups? in the library folders/);
+  await screen.findByText("In the library folders, the same file first.");
 }
 
 /** The card of a copy, found by its name. */
@@ -108,7 +108,7 @@ describe("the duplicates", () => {
     expect(kinds()).toEqual(["The same file", "The same picture"]);
     const grid = screen.getByRole("grid", { name: "Groups of copies" });
     const heads = within(grid).getAllByRole("columnheader");
-    expect(heads[1]?.className).toContain("is-end");
+    expect(heads[2]?.className).toContain("is-end");
     expect(grid.querySelector(".ap-heading")?.textContent).toContain("Identical bytes");
     const rows = within(grid).getAllByRole("row").slice(1);
     expect(rows.map((r) => r.getAttribute("aria-selected"))).toEqual(["true", "false"]);
@@ -209,6 +209,46 @@ describe("the duplicates", () => {
   });
 });
 
+describe("every exact group at once (board 173)", () => {
+  it("draws the kept copy's picture first in each row", async () => {
+    await started([exact(), chain()]);
+    await open();
+    const grid = screen.getByRole("grid", { name: "Groups of copies" });
+    const rows = within(grid).getAllByRole("row").slice(1);
+    expect(rows[0]?.querySelector(".dupes__thumb")).not.toBeNull();
+  });
+
+  it("keeps the suggested copy in every exact group shown after one question", async () => {
+    const { api } = await started([exact(), chain()]);
+    await open();
+    expect(screen.queryByRole("button", { name: /Keep the suggested copy/ })).toBeNull();
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", {
+        name: "The same file",
+      }),
+    );
+    const button = await screen.findByRole("button", { name: "Keep the suggested copy in the 1 exact group…" });
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog", { name: "Keep the suggested copy in 1 exact group?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move 1 copy to the recycle bin" }));
+    await vi.waitFor(() => expect(api.keepSuggestedInExact).toHaveBeenCalledTimes(1));
+    expect(api.keepSuggestedInExact.mock.calls[0]?.[0].kind).toBe("exact");
+  });
+
+  it("greys the button with its reason while deleting is off", async () => {
+    await started([exact()], false);
+    await open();
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", {
+        name: "The same file",
+      }),
+    );
+    const button = await screen.findByRole("button", { name: "Keep the suggested copy in the 1 exact group…" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.title).toBe("Moving files to the recycle bin is switched off in Settings › Files.");
+  });
+});
+
 describe("an undo run elsewhere", () => {
   it("reads the groups again when the import is undone from its toast in Settings", async () => {
     const { api, fake } = await started([exact(), chain()]);
@@ -256,7 +296,9 @@ describe("one copy at a time (board 51)", () => {
     await started([exact(), chain()]);
     await open();
     fireEvent.click(
-      within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same picture" }),
+      within(screen.getByRole("radiogroup", { name: "Which duplicates" })).getByRole("radio", {
+        name: "The same picture",
+      }),
     );
     await vi.waitFor(() => expect(kinds()).toEqual(["The same picture"]));
   });

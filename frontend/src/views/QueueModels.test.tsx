@@ -88,10 +88,14 @@ describe("the models in the pill and the queue", () => {
   it("pauses for an hour, and resumes", async () => {
     const { api } = await drawn();
     fireEvent.click(await screen.findByRole("button", { name: "Tags 100 of 412" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Pause all" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "For an hour" }));
+    const heading = screen.getByRole("heading", { level: 1 }).closest<HTMLElement>(".queue__heading");
+    if (!heading) throw new Error("no heading");
+    fireEvent.click(within(heading).getByRole("button", { name: "Pause background work" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Pause for an hour" }));
     expect(api.pauseFor).toHaveBeenCalled();
-    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Paused until /));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Paused for an hour · until /),
+    );
     fireEvent.click(screen.getAllByRole("button", { name: "Resume" })[0] ?? document.body);
     expect(api.endPause).toHaveBeenCalled();
   });

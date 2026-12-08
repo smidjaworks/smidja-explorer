@@ -43,7 +43,7 @@ describe("Settings, where each setting is (board 162)", () => {
       .getAllByRole("button")
       .map((b) => b.textContent);
     expect(rows.slice(0, 2)).toEqual(["Window and tray", "Appearance"]);
-    expect(await screen.findByRole("group", { name: "When the window is closed" })).toBeTruthy();
+    expect(await screen.findByRole("radiogroup", { name: "When the window is closed" })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeTruthy();
   });
 

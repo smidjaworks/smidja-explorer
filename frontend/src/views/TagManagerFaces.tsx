@@ -45,20 +45,25 @@ export function ByFace({ tag }: ByFaceProps): JSX.Element | null {
           </Button>
         </div>
       ) : null}
-      {tag.byFace ? <WaitingInReview tag={tag} /> : null}
+      {tag.byFace ? <AnswerFaces tag={tag} /> : null}
       {tag.byFace ? <FacesUsed tag={tag} /> : null}
     </div>
   );
 }
 
-/** The pictures that wait in Review for the tag, found by face: a button that opens Review on them; nothing while none waits. */
-function WaitingInReview({ tag }: ByFaceProps): JSX.Element | null {
+/** The one queue of the person's face suggestions (board 172, G2): Answer N suggested faces while some wait, and Open in Faces, both on the person in Faces. */
+function AnswerFaces({ tag }: ByFaceProps): JSX.Element {
   const count = pf.waitingFor(tag.id);
-  if (count === 0) return null;
+  const open = (): void => openFaces({ kind: "person", tag: tag.id, group: NO_FACE });
   return (
     <div class="tagman__row-actions">
-      <Button size="sm" icon="check" onClick={() => pf.openWaiting(tag.id)}>
-        {t("tags.face.waiting", { count })}
+      {count > 0 ? (
+        <Button size="sm" variant="primary" onClick={open}>
+          {t("tags.face.answer", { count })}
+        </Button>
+      ) : null}
+      <Button size="sm" variant="plain" onClick={open}>
+        {t("faceview.showAll")}
       </Button>
     </div>
   );
@@ -80,13 +85,7 @@ function FacesUsed({ tag }: ByFaceProps): JSX.Element | null {
   if (total === 0 && unclear.length === 0) return <Without tag={tag} used={used} />;
   return (
     <>
-      <Heading
-        level={4}
-        title={t("tagman.faces.title")}
-        count={formatNumber(total)}
-        action={t("faceview.showAll")}
-        onAction={() => openFaces({ kind: "person", tag: tag.id, group: NO_FACE })}
-      />
+      <Heading level={4} title={t("tagman.faces.title")} count={formatNumber(total)} />
       <div class="tagman__faces">
         {faces.map((face, i) => (
           <FaceCut

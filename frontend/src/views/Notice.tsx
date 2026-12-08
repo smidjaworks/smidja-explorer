@@ -17,6 +17,7 @@ import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i1
 import * as jobs from "../jobs";
 import { dismiss, notice, noticeKey, type Notice as Told } from "../notice";
 import {
+  isBulkStep,
   isFailure,
   offersOf,
   sentenceOf,
@@ -118,6 +119,7 @@ export function Notice(): JSX.Element | null {
       onClose={dismiss}
       onTimeout={dismiss}
       closeLabel={t("toast.close")}
+      long={isBulkStep(now)}
     >
       {sentence(now)}
     </Toast>

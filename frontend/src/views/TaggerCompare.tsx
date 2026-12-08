@@ -204,6 +204,30 @@ export interface ReportProps extends PairProps {
   report: TaggerComparison;
 }
 
+export interface ReportActionsProps {
+  report: TaggerComparison;
+  active: Model | undefined;
+  other: Model | undefined;
+  candidate: Model | undefined;
+}
+
+/** Keep, Make the default and Compare again, at the right of the report's heading. */
+function ReportActions({ report: r, active, other, candidate }: ReportActionsProps): JSX.Element {
+  return (
+    <>
+      <Button variant="primary" onClick={() => compare.keep(active?.name ?? r.active.name)}>
+        {t("compare.report.keep", { name: active?.name ?? r.active.name })}
+      </Button>
+      {candidate && compare.canBeDefault(candidate) && !candidate.active.includes(TAGGER) ? (
+        <Button onClick={() => void compare.makeDefault(candidate)}>
+          {t("compare.report.make", { name: candidate.name })}
+        </Button>
+      ) : null}
+      {compare.ready(other) ? <Button onClick={() => compare.ask(true)}>{t("compare.again")}</Button> : null}
+    </>
+  );
+}
+
 /** The report: the heading with Keep and Make the default, the table, the notes and the groups. */
 function Report({ report: r, active, other }: ReportProps): JSX.Element {
   const answers = r.all.confirmed + r.all.rejected;
@@ -211,27 +235,15 @@ function Report({ report: r, active, other }: ReportProps): JSX.Element {
   const candidate = models.byId(r.candidate.id) ?? other;
   return (
     <>
-      <div class="compare__top">
-        <span class="compare__heading">
-          <Heading
-            level={1}
-            title={t("compare.title", { active: r.active.name, other: r.candidate.name })}
-            meta={formatDateTime(r.atMs)}
-            count={files}
-          >
-            {t("compare.report.lead", { files: r.files, count: answers })}
-          </Heading>
-        </span>
-        <Button variant="primary" onClick={() => compare.keep(active?.name ?? r.active.name)}>
-          {t("compare.report.keep", { name: active?.name ?? r.active.name })}
-        </Button>
-        {candidate && compare.canBeDefault(candidate) && !candidate.active.includes(TAGGER) ? (
-          <Button onClick={() => void compare.makeDefault(candidate)}>
-            {t("compare.report.make", { name: candidate.name })}
-          </Button>
-        ) : null}
-        {compare.ready(other) ? <Button onClick={() => compare.ask(true)}>{t("compare.again")}</Button> : null}
-      </div>
+      <Heading
+        level={1}
+        title={t("compare.title", { active: r.active.name, other: r.candidate.name })}
+        meta={formatDateTime(r.atMs)}
+        count={files}
+        end={<ReportActions active={active} other={other} candidate={candidate} report={r} />}
+      >
+        {t("compare.report.lead", { files: r.files, count: answers })}
+      </Heading>
       <Banner title={t("compare.report.legendTitle")}>{t("compare.report.legend")}</Banner>
       <ReportTable report={r} />
       <Notes report={r} />
@@ -252,7 +264,7 @@ type ReportColumn = "kind" | "answers" | "activeRight" | "activeFound" | "candid
 function reportColumns(r: TaggerComparison): TableColumn<ReportColumn>[] {
   return [
     { key: "kind", label: t("compare.col.kind"), width: "minmax(0, 1fr)" },
-    { key: "answers", label: t("compare.col.answers"), width: "120px" },
+    { key: "answers", label: t("compare.col.answers"), width: "var(--column-word)" },
     { key: "activeRight", label: t("compare.col.right", { name: r.active.name }), width: "180px" },
     { key: "activeFound", label: t("compare.col.found", { name: r.active.name }), width: "180px" },
     { key: "candidateRight", label: t("compare.col.right", { name: r.candidate.name }), width: "180px" },

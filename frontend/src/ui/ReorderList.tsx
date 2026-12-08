@@ -6,6 +6,7 @@ import { useDrop, type DropBinding, type DropProps } from "./drop";
 import { FaceCutout } from "./FaceCutout";
 import { Icon, type IconName } from "./Icon";
 import type { RelationPicture } from "./RelationList";
+import { SidebarRow } from "./SidebarRow";
 
 /** One row of a ReorderList. */
 export interface ReorderItem<K extends string | number> {
@@ -185,35 +186,30 @@ function Lead<K extends string | number>({ item }: LeadProps<K>): JSX.Element | 
   return item.icon ? <Icon name={item.icon} /> : null;
 }
 
-/** A row's one press: its face or its icon, its label, its note and count. */
+/** A row's one press: a SidebarRow with its face or its icon, its label, its note and count, and the list's keys. */
 function ReorderPress<K extends string | number>({ item, at, x }: ReorderPressProps<K>): JSX.Element {
   const { onPress, onContextMenu, onMiddleClick } = x.props;
   return (
-    <button
-      type="button"
-      class={cx(
-        "ap-reorder__press",
-        (item.current === true || item.pressed === true) && "is-current",
-        item.muted && "is-muted",
-        item.tint && `ap-reorder__press--${item.tint}`,
-      )}
-      title={item.title}
-      aria-current={item.current ? "page" : undefined}
-      aria-pressed={item.pressed}
-      aria-describedby={x.hint}
-      onKeyDown={(e) => x.keyMove(at, e)}
-      onClick={onPress ? (e) => onPress(item.key, e) : undefined}
-      onContextMenu={onContextMenu ? (e) => onContextMenu(item.key, e) : undefined}
-      onMouseDown={onMiddleClick ? (e) => e.button === MIDDLE && e.preventDefault() : undefined}
-      onAuxClick={onMiddleClick ? (e) => e.button === MIDDLE && onMiddleClick(item.key) : undefined}
-    >
-      <Lead item={item} />
-      <span class="ap-reorder__label">{item.label}</span>
-      {has(item.note) ? <span class="ap-reorder__note">{item.note}</span> : null}
-      {has(item.count) ? (
-        <span class={item.alert ? "ap-badge ap-badge--alert" : "ap-mono ap-reorder__count"}>{item.count}</span>
-      ) : null}
-    </button>
+    <SidebarRow
+      label={item.label}
+      lead={<Lead item={item} />}
+      {...(has(item.count) ? { count: item.count } : {})}
+      {...(has(item.note) ? { note: item.note } : {})}
+      {...(item.title === undefined ? {} : { title: item.title })}
+      {...(item.pressed === undefined ? {} : { pressed: item.pressed })}
+      current={item.current === true}
+      alert={item.alert === true}
+      muted={item.muted === true}
+      {...(onPress ? { onClick: (e: MouseEvent) => onPress(item.key, e) } : {})}
+      {...(onContextMenu ? { onContextMenu: (e: MouseEvent) => onContextMenu(item.key, e) } : {})}
+      press={{
+        class: cx("ap-reorder__press", item.tint && `ap-reorder__press--${item.tint}`),
+        describedBy: x.hint,
+        onKeyDown: (e) => x.keyMove(at, e),
+        onMouseDown: onMiddleClick ? (e) => e.button === MIDDLE && e.preventDefault() : undefined,
+        onAuxClick: onMiddleClick ? (e) => e.button === MIDDLE && onMiddleClick(item.key) : undefined,
+      }}
+    />
   );
 }
 

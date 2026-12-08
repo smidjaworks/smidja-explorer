@@ -102,7 +102,7 @@ describe("the pill and the kinds paused one by one (board 61)", () => {
     await jobs.pauseKind("lookalike");
     await jobs.pauseKind("search");
     expect(jobs.pausedKinds()).toEqual(["lookalike", "search"]);
-    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 2 });
+    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 2, only: "" });
     fake.describe(tagging);
     expect(jobs.pill()?.kind).toBe("models"); // the work's own word comes first
   });
@@ -159,10 +159,10 @@ describe("a kind paused one by one in the pill (board 61)", () => {
     fake.jobs(2, { pending: 10, running: 0, failed: 0, done: 402, paused: false });
     expect(jobs.pill()?.kind).toBe("progress");
     await jobs.pauseKind("thumbnail");
-    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 1 });
+    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 1, only: "thumbnail" });
     fake.describe(tagging);
     expect(jobs.pill()?.kind).toBe("models");
     await jobs.pauseKind("describe");
-    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 2 });
+    expect(jobs.pill()?.kind).toBe("modelsWait"); // board 174: the models wait for you, no pause
   });
 });

@@ -4,13 +4,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { MetadataResult, Step } from "./api";
-import { isFailure, offersOf, say, sentenceOf } from "./noticetext";
+import { BULK_STEP_FILES, isBulkStep, isFailure, offersOf, say, sentenceOf } from "./noticetext";
 
 const step = (over: Partial<Step> = {}): Step => ({
   id: 1,
   action: "tags.add",
   args: { tag: "rim light" },
-  files: 500,
+  files: 5,
   state: "done",
   undoable: true,
   reason: "",
@@ -49,6 +49,16 @@ describe("what a toast says", () => {
   it("is a sentence of the catalogue with the count, for the toasts of a count alone", () => {
     expect(sentenceOf({ kind: "deleted", count: 3 })).toEqual({ key: "toast.deleted", values: { count: 3 } });
     expect(sentenceOf({ kind: "copied", count: 1 })).toEqual(say("toast.pathsCopied", { count: 1 }));
+  });
+
+  it("says Ctrl+Z after a step of many files, whose toast stays longer (board 172)", () => {
+    const many = step({ files: BULK_STEP_FILES + 1 });
+    expect(sentenceOf({ kind: "step", step: many })).toEqual({
+      key: "toast.stepBulk",
+      values: { step: { write: "sentence", said: { text: "step", step: many }, inside: false } },
+    });
+    expect(isBulkStep({ kind: "step", step: many })).toBe(true);
+    expect(isBulkStep({ kind: "step", step: step({ files: BULK_STEP_FILES }) })).toBe(false);
   });
 
   it("leaves an undo step's text to the views, alone or set inside the sentence", () => {
@@ -203,7 +213,7 @@ describe("what a toast offers", () => {
     expect(offersOf({ kind: "deletingOff" })[0]?.act).toEqual({ id: "openSettings", section: "files" });
     expect(offersOf({ kind: "updateCheckFailed", version: "1.2" })[0]?.act).toEqual({
       id: "openSettings",
-      section: "about",
+      section: "updates",
     });
     expect(acts({ kind: "updated", version: "1.2" })).toEqual(["whatsNew"]);
     expect(acts({ kind: "refused", step: step(), reason: "gone" })).toEqual(["openHistory"]);

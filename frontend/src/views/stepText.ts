@@ -16,6 +16,8 @@ export function valuesOf(step: Step): Record<string, string | number> {
   for (const [name, value] of Object.entries(step.args)) if (value !== undefined) out[name] = value;
   const kind = step.args["tagKind"];
   if (kind !== undefined) out["tagKindWord"] = textFor(`tags.kindWord.${kind}`) ?? kind;
+  const groups = Number(step.args["groups"]);
+  if (Number.isFinite(groups) && groups > 0) out["groups"] = groups;
   const counted = Number(step.args["count"]);
   out["count"] = Number.isFinite(counted) && counted > 0 ? counted : step.files;
   return out;

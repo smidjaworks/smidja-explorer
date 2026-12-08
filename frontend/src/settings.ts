@@ -20,10 +20,13 @@ export const open = signal(false);
  * `PAGES`, which the type check asks for.
  */
 export const groups = [
-  { id: "library", sections: ["folders", "files", "tags", "sidebar", "viewer"] },
+  { id: "library", sections: ["folders", "files", "tags", "browsing", "sidebar", "viewer"] },
   { id: "work", sections: ["models", "background"] },
-  { id: "data", sections: ["data", "storage"] },
-  { id: "app", sections: ["window", "appearance", "language", "privacy", "assistants", "keyboard", "about"] },
+  { id: "data", sections: ["data", "thumbnails", "storage"] },
+  {
+    id: "app",
+    sections: ["window", "appearance", "language", "privacy", "assistants", "keyboard", "updates", "about"],
+  },
 ] as const;
 export type Section = (typeof groups)[number]["sections"][number];
 export type Group = (typeof groups)[number]["id"];

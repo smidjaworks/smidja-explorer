@@ -177,7 +177,7 @@ export function wins(s: Storage, catalogue: readonly Model[]): WinRow[] {
 /** The fewest scheduled copies Settings keeps below the default (board 122): keeping that many wins the rest, about. */
 export const KEEP_FEWER = 3;
 
-/** What keeping KEEP_FEWER scheduled copies would win, in Settings › Data and thumbnails. */
+/** What keeping KEEP_FEWER scheduled copies would win, in Settings › Backup and transfer. */
 function copiesWin(it: StorageItem | undefined): WinRow {
   const files = it?.files ?? 0;
   const spare = files > KEEP_FEWER ? Math.round(((it?.bytes ?? 0) * (files - KEEP_FEWER)) / files) : 0;

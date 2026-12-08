@@ -135,7 +135,7 @@ describe("People in the sidebar's In the pictures (board 153)", () => {
 
 /** Shows the kind To name and waits for the first group. */
 async function toName(): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: "To name 2" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "To name 2" }));
   await screen.findByRole("heading", { name: "These 4 faces look like one person" });
 }
 
@@ -144,8 +144,8 @@ describe("the Faces tab", () => {
     await opened();
     await screen.findByRole("heading", { name: "Faces" });
     expect(screen.getByText("14 faces in 14 photos")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "People 1" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "The others 2" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "People 1" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "The others 2" })).toBeTruthy();
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     expect(screen.getByText("2 confirmed faces in 2 photos; 2 suggested wait for your answer.")).toBeTruthy();
     // The root of board 163: the confirmed show beside what waits, each part with its own count.
@@ -269,6 +269,17 @@ describe("the Faces tab", () => {
     fake.faces.overview = { ...overview(), faces: 17 };
     fireEvent.click(screen.getByRole("button", { name: "Show them" }));
     await vi.waitFor(() => expect(screen.queryByText(/since this list was read/)).toBeNull());
+  });
+
+  it("names a person from the empty tab, Recognise by face on (board 172)", async () => {
+    const { api } = await opened({ ...noFacesFound(), asked: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Name a person…" }));
+    expect(screen.getByRole("button", { name: "Open the people in Tags" })).toBeTruthy();
+    fireEvent.input(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Ana Pole" } });
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("person", "Ana Pole"));
+    await vi.waitFor(() => expect(api.setTagByFace).toHaveBeenCalledWith(expect.any(Number), true));
+    await vi.waitFor(() => expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull());
   });
 
   it("says how to start before a tag asks, once a face is found by none", async () => {

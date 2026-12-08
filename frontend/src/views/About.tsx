@@ -1,6 +1,6 @@
 // The section "About and diagnostics" of the settings (board UiAbout):
-// versions, the worker, the data folder, the library's counts, "Check the
-// library" (board 44) and the recent problems, with "Copy details", "Open the log folder" and the way
+// versions, the worker, the data folder, the library's counts and the
+// recent problems, with "Copy details", "Open the log folder" and the way
 // to Settings › Storage (board 70, rule 1), then the
 // licences of what the app is built from (Licences.tsx). The rows
 // come from about.ts; the only markup written here is layout.
@@ -15,14 +15,12 @@ import { t } from "../i18n";
 import { Button, Card, Status, Heading, TabState, Table, type TableColumn, type TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TabFailed } from "./ToolTab";
-import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
-import { UpdatesPart } from "./UpdatesPart";
 
 /** The columns of the recent problems: when, what kind, what happened; nothing sorts, newest first. */
 const problemColumns = (): TableColumn<"when" | "kind" | "what">[] => [
-  { key: "when", label: t("about.problems.head.when"), width: "160px", mono: true },
-  { key: "kind", label: t("about.problems.head.kind"), width: "140px" },
+  { key: "when", label: t("about.problems.head.when"), width: "var(--column-xs)", mono: true },
+  { key: "kind", label: t("about.problems.head.kind"), width: "var(--column-word)" },
   { key: "what", label: t("about.problems.head.what"), width: "minmax(0, 1fr)" },
 ];
 
@@ -64,7 +62,6 @@ export function AboutPage(): JSX.Element {
         />
       ) : null}
       <RefusedBanner error={about.refused.value} onDismiss={about.dismiss} />
-      <UpdatesPart />
       {info ? (
         <>
           <div class="about__grid">
@@ -72,7 +69,6 @@ export function AboutPage(): JSX.Element {
               <AboutCard key={s.title} section={s} />
             ))}
           </div>
-          <LibraryCheckCard />
           <Problems problems={info.problems ?? []} />
           <LicencesCard />
         </>

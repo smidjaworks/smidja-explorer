@@ -69,7 +69,7 @@ export interface KindTableProps {
  * the last, so each choice stays near its kind (board 98, rule 9).
  */
 const kindColumns = (): readonly TableColumn<"kind" | "sidebar" | "tiles" | "viewer">[] => [
-  { key: "kind", label: t("settings.tags.head.kind"), width: "140px" },
+  { key: "kind", label: t("settings.tags.head.kind"), width: "var(--column-word)" },
   { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "minmax(200px, max-content)" },
   { key: "tiles", label: t("settings.tags.head.tiles"), width: "300px" },
   { key: "viewer", label: t("settings.tags.head.viewer"), width: "minmax(max-content, 1fr)" },

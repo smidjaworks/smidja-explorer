@@ -30,12 +30,13 @@ import {
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import * as server from "../modelserver";
-import { Banner, Button, Card, EmptyState, Facts, Heading, Progress, Status, TabState, type FactItem } from "../ui";
+import { Banner, Button, Card, Facts, Heading, Progress, Status, TabState, type FactItem } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { DescribeLibrary } from "./DescribeLibrary";
 import { ModelServer, servedLook } from "./ModelServer";
+import { ModelsNoCard } from "./ModelsNoCard";
 import { RefusedBanner } from "./RefusedBanner";
 import { TextModelHint } from "./TextModelHint";
 import { roleText, sectionStatus, sectionText } from "./modelText";
@@ -67,19 +68,21 @@ export function ModelsPage(): JSX.Element {
 function Top(): JSX.Element {
   const count = countOf(models.list());
   return (
-    <div class="models__top">
-      <div class="models__heading">
-        <Heading level={1} title={t("models.title")} count={t("models.count", count)}>
-          {t("models.lead")}
-        </Heading>
-      </div>
-      <span class="models__check">
-        <Button size="sm" onClick={() => void models.check()}>
-          {t("models.check")}
-        </Button>
-        <span class="hint">{checkedText()}</span>
-      </span>
-    </div>
+    <Heading
+      level={1}
+      title={t("models.title")}
+      count={t("models.count", count)}
+      end={
+        <span class="models__check">
+          <Button size="sm" onClick={() => void models.check()}>
+            {t("models.check")}
+          </Button>
+          <span class="hint">{checkedText()}</span>
+        </span>
+      }
+    >
+      {t("models.lead")}
+    </Heading>
   );
 }
 
@@ -109,12 +112,8 @@ export interface BodyProps {
 /** Everything under the heading: what is missing, the cards, the glance, the pack's download, and a card per purpose. */
 function Body({ st }: BodyProps): JSX.Element {
   const look = featureLook(st.features);
-  if (look === "noCard") {
-    return (
-      <EmptyState icon="lock" title={t("models.off.title")}>
-        {t("models.off.noCard")}
-      </EmptyState>
-    );
+  if (look === "noCard" || look === "noReading") {
+    return <ModelsNoCard look={look} purposes={<ServedPurposes st={st} />} />;
   }
   return (
     <>
@@ -132,6 +131,23 @@ function Body({ st }: BodyProps): JSX.Element {
     </>
   );
 }
+
+/** The purposes a model server runs (describing, meaning), offered without a card once the owner's own server is set (board 175). */
+function ServedPurposes({ st }: BodyProps): JSX.Element {
+  return (
+    <>
+      <Refused />
+      {sectionsOf(st.models)
+        .filter((s) => SERVED.includes(s.id))
+        .map((s) => (
+          <PurposeCard key={s.id} section={s} st={st} />
+        ))}
+    </>
+  );
+}
+
+/** The sections whose models run on a model server. */
+const SERVED: readonly Section["id"][] = ["describing", "meaning"];
 
 /** Why the last action was refused. */
 function Refused(): JSX.Element | null {

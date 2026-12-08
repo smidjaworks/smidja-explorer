@@ -18,11 +18,15 @@ export interface ToastProps {
   onTimeout?: () => void;
   /** Names the close button; it is drawn only with this and onClose. */
   closeLabel?: string;
+  /** Stays TOAST_LONG_MS: the undo of a step of many files, so it can be reached (board 172). */
+  long?: boolean;
 }
 
 /** How long a toast stays without an action, and with one. */
 export const TOAST_MS = 6000;
 export const TOAST_ACTION_MS = 10000;
+/** How long a toast with long stays. */
+export const TOAST_LONG_MS = 30000;
 
 /** The most actions a toast draws. */
 const MOST_ACTIONS = 2;
@@ -68,11 +72,25 @@ function useHeld(): [boolean, HoldHandlers] {
   ];
 }
 
+/** How long a toast stays: long, with an action, or without. */
+function lastsFor(long: boolean, acts: boolean): number {
+  if (long) return TOAST_LONG_MS;
+  return acts ? TOAST_ACTION_MS : TOAST_MS;
+}
+
 /** What just happened, in one line, with at most two actions and a close button. */
-export function Toast({ children, actions = [], tone, onClose, onTimeout, closeLabel }: ToastProps): JSX.Element {
+export function Toast({
+  children,
+  actions = [],
+  tone,
+  onClose,
+  onTimeout,
+  closeLabel,
+  long = false,
+}: ToastProps): JSX.Element {
   const [held, holds] = useHeld();
   const buttons = actions.slice(0, MOST_ACTIONS);
-  const lasts = tone === "danger" ? undefined : buttons.length > 0 ? TOAST_ACTION_MS : TOAST_MS;
+  const lasts = tone === "danger" ? undefined : lastsFor(long, buttons.length > 0);
   useLeave(onTimeout, lasts, held);
   return (
     <div

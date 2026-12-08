@@ -24,8 +24,9 @@ import (
 // listedGroup is a group with what the list sorts and finds it by.
 type listedGroup struct {
 	group dupes.Group
-	name  string // the name of the copy suggested to keep
-	size  int64  // the largest copy's size
+	name  string   // the name of the copy suggested to keep
+	keep  c.FileID // the copy suggested to keep
+	size  int64    // the largest copy's size
 	names []string
 	dirs  []c.DirID
 }
@@ -95,7 +96,7 @@ func listedOf(g dupes.Group, byID map[c.FileID]c.File, tags map[c.FileID][]c.Tag
 		choices = append(choices, dupes.Choice{ID: id, Size: f.Size, Created: f.CreatedAt, Owned: len(tags[id]) > 0 || f.Note != ""})
 	}
 	keep, _ := dupes.SuggestKeep(choices)
-	out.name = byID[keep].Name
+	out.name, out.keep = byID[keep].Name, keep
 	return out
 }
 

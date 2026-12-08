@@ -186,6 +186,11 @@ export const similar = table({
   favourite: { label: "action.favourite", keys: ["s"] },
 });
 
+/** The settings (board 176): Ctrl+F, or Ctrl+K as in every tool, into the search over the sections. */
+export const settings = table({
+  find: { label: "settings.search", keys: ["ctrl+f", "ctrl+k"], hint: "ctrl+f" },
+});
+
 /** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it; F1 too, Windows' key for help. */
 export const keysHelp = table({
   toggle: { label: "help.title", keys: ["?", "shift+?", "F1"] },

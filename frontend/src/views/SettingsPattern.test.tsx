@@ -12,7 +12,7 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The names of a list's rows, in order. */
 const rowNames = (list: HTMLElement): string[] =>
-  [...list.querySelectorAll(".ap-reorder__label")].map((el) => el.textContent ?? "");
+  [...list.querySelectorAll(".ap-reorder__press .ap-row__label")].map((el) => el.textContent ?? "");
 
 describe("the settings' tab (board 98)", () => {
   it("lists its sections in four groups, with no Back bar: it closes like a tab", async () => {

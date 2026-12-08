@@ -479,6 +479,25 @@ export function RemoveDialog(): JSX.Element | null {
   );
 }
 
+/** The question before the suggested copy is kept in every exact group shown (board 173): the totals, what stays, one undo. Nothing while it is not asked. */
+export function BulkDialog(): JSX.Element | null {
+  const plan = dupes.bulk.value;
+  if (!plan) return null;
+  const count = plan.copies;
+  return (
+    <Dialog
+      title={t("dupes.bulk.title", { count: plan.groups })}
+      cancel={t("dupes.ask.cancel")}
+      confirm={t("dupes.bulk.confirm", { count })}
+      onCancel={dupes.cancelBulk}
+      onConfirm={() => void dupes.confirmBulk()}
+    >
+      <p>{t("dupes.bulk.body", { count, size: formatSize(plan.bytes) })}</p>
+      {plan.left > 0 ? <p>{t("dupes.bulk.left", { count: plan.left })}</p> : null}
+    </Dialog>
+  );
+}
+
 /** The question before the copies picked go, with These to the bin or Keep only these; Cancel comes first. Nothing while it is not asked. */
 export function PickedDialog(): JSX.Element | null {
   const group = dupes.current();

@@ -7,7 +7,7 @@
 // only: what a cell looks like, and what is selected, is the caller's.
 
 import type { ComponentChildren, CSSProperties, JSX, RefObject, TargetedEvent } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   columnsOf,
   isMoveKey,
@@ -99,6 +99,8 @@ export interface SectionRowsProps<T> {
   itemRole: "listitem" | "none";
   /** The place of the item under the cursor, counted over all the sections; -1 for none. */
   cursor: number;
+  /** The grid's own id, the start of each drawn cell's. */
+  gridId: string;
 }
 
 /** The size of an element's content box, kept current as it changes. */
@@ -150,6 +152,20 @@ function drawnRanges<T>(
   });
 }
 
+/** Whether the item at a place counted over all the sections is drawn now: only a drawn cell has an id. */
+function drawnNow(layout: GridLayout, at: number, top: number, height: number, overscan: number): boolean {
+  if (at < 0) return false;
+  return layout.sections.some((box) => {
+    if (box.count === 0 || at < box.start || at >= box.start + box.count) return false;
+    const rows = rowsInView(box, top, height, overscan);
+    const local = at - box.start;
+    return local >= rows.first * box.cols && local < Math.min(box.count, rows.last * box.cols);
+  });
+}
+
+/** The id of a drawn cell: the grid names the one under the cursor by it (aria-activedescendant). */
+const cellId = (grid: string, at: number): string => `${grid}-cell-${at}`;
+
 /** One section: its heading, then the rows of it that are on screen. */
 function SectionRows<T>({
   section,
@@ -159,6 +175,7 @@ function SectionRows<T>({
   renderItem,
   itemRole,
   cursor,
+  gridId,
 }: SectionRowsProps<T>): JSX.Element {
   const start = first * box.cols;
   const placed: CSSProperties = {
@@ -186,7 +203,7 @@ function SectionRows<T>({
         {section.items.slice(start, Math.min(box.count, last * box.cols)).map((item, i) => {
           const at = box.start + start + i;
           return (
-            <div key={itemKey(item)} class={cellClass(at === cursor)} role={itemRole}>
+            <div key={itemKey(item)} id={cellId(gridId, at)} class={cellClass(at === cursor)} role={itemRole}>
               {renderItem(item, at)}
             </div>
           );
@@ -301,6 +318,18 @@ function useTellDrawn<T>(
   useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
 }
 
+/** The grid's id and the id of the cell under the cursor while it is drawn. */
+function useActiveCell(
+  layout: GridLayout,
+  cursor: number,
+  top: number,
+  height: number,
+  overscan: number,
+): { gridId: string; active: string | undefined } {
+  const gridId = useId();
+  return { gridId, active: drawnNow(layout, cursor, top, height, overscan) ? cellId(gridId, cursor) : undefined };
+}
+
 /** A grid of sections that draws only the rows on screen. */
 export function VirtualGrid<T>({
   sections,
@@ -329,12 +358,14 @@ export function VirtualGrid<T>({
   );
   useTellDrawn(drawnRanges(sections, layout, top, size.height, overscan), sections, listKey, onRange);
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
+  const { gridId, active } = useActiveCell(layout, cursor, top, size.height, overscan);
   return (
     <div
       class={ring ? "ap-vgrid ap-vgrid--ring" : "ap-vgrid"}
       ref={box}
       role={role}
       aria-label={ariaLabel}
+      aria-activedescendant={active}
       tabIndex={onMove ? 0 : undefined}
       onScroll={onScrolled}
       {...keys}
@@ -342,8 +373,7 @@ export function VirtualGrid<T>({
       <div class="ap-vgrid__spacer" style={{ height: `${layout.height}px` }}>
         {sections.map((section, i) => {
           const at = layout.sections[i];
-          if (at === undefined || at.count === 0) return null;
-          return (
+          return at === undefined || at.count === 0 ? null : (
             <SectionRows
               key={section.key}
               section={section}
@@ -353,6 +383,7 @@ export function VirtualGrid<T>({
               renderItem={renderItem}
               itemRole={role === "list" ? "listitem" : "none"}
               cursor={cursor}
+              gridId={gridId}
             />
           );
         })}

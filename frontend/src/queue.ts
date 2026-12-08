@@ -58,6 +58,7 @@ export type Heading =
   | { kind: "runNow"; untilMs: number }
   | { kind: "override"; untilMs: number }
   | { kind: "stopped"; stop: jobs.Stop }
+  | { kind: "modelsWait"; count: number }
   | { kind: "idle" };
 
 /** The heading, from the pill's own reading of the work (board 6: the pill says one reason, the queue the same with more words). */

@@ -136,7 +136,7 @@ describe("Viewer", () => {
 
   it("shows a file of the strip when it is clicked", async () => {
     const { view } = await opened();
-    const strip = view.container.querySelectorAll(".viewer__thumb");
+    const strip = view.container.querySelectorAll(".ap-strip__thumb");
     expect(strip.length).toBe(9);
     expect(strip[0]?.getAttribute("aria-current")).toBe("true");
     fireEvent.click(strip[4]!);
@@ -166,9 +166,9 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(transform()).toContain("scale(0.8, 0.8)"));
     press("f");
     await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
-    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    fireEvent.click(screen.getByRole("radio", { name: "100%" }));
     await vi.waitFor(() => expect(transform()).toContain("scale(1, 1)"));
-    expect(screen.getByRole("button", { name: "100%" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "100%" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("zooms in steps with + and −, around the pointer with Ctrl and the wheel, and pans with the wheel", async () => {

@@ -59,7 +59,7 @@ export type Act =
   | { id: "undoImport"; step: number }
   | { id: "showMetaFailures"; result: MetadataResult }
   | { id: "showSaved"; folder: string; dir: number }
-  | { id: "openSettings"; section: "files" | "about" | "privacy" }
+  | { id: "openSettings"; section: "files" | "updates" | "privacy" }
   | { id: "showSuggested"; checked: boolean };
 
 /** The buttons that need nothing from the notice. */
@@ -162,7 +162,6 @@ const DATA = [
   "thumbsRemade",
   "modelsMoved",
   "libraryAdded",
-  "libraryRemoved",
 ] as const;
 type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
@@ -180,9 +179,21 @@ const isUpdate = kindIn(UPDATES);
 /** Every other toast. */
 type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
 
+/** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
+export const BULK_STEP_FILES = 100;
+
+/** Whether a toast is the undo of a step of many files. */
+export const isBulkStep = (told: Told): boolean => told.kind === "step" && told.step.files > BULK_STEP_FILES;
+
+/** What the toast of a step made says; a step of many files adds that Ctrl+Z undoes it all. */
+function stepSaid(step: Step): Said {
+  if (step.files <= BULK_STEP_FILES) return { text: "step", step };
+  return say("toast.stepBulk", { step: within({ text: "step", step }) });
+}
+
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): Said {
-  if (told.kind === "step") return { text: "step", step: told.step };
+  if (told.kind === "step") return stepSaid(told.step);
   if (told.kind === "undone") return say("toast.undone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "redone") return say("toast.redone", { step: inside({ text: "step", step: told.step }) });
   if (told.kind === "partly") return { text: "partly", step: told.step, done: told.done, left: told.left };
@@ -325,7 +336,6 @@ function dataSentence(told: DataTold): Sentence {
   if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
   if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
   if (told.kind === "libraryAdded") return say("toast.libraryAdded");
-  if (told.kind === "libraryRemoved") return say("toast.libraryRemoved");
   return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
 
@@ -347,7 +357,7 @@ function updateSentence(told: UpdateTold): Sentence {
 function updateOffers(told: UpdateTold): Offered[] {
   if (told.kind === "updated") return [{ label: say("updates.whatsNew"), act: { id: "whatsNew" } }];
   if (told.kind === "updateNotInstalled") return [{ label: say("action.openLogFolder"), act: { id: "openLogFolder" } }];
-  return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "about" } }];
+  return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "updates" } }];
 }
 
 /** What a toast of a key that did nothing says. */
@@ -365,6 +375,11 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
+  if (told.kind === "missingKept")
+    return say("toast.missingKept", {
+      removed: within(say("toast.missingRemoved", { count: told.removed })),
+      count: told.back,
+    });
   if (told.kind === "unignored") return say("toast.unignored", { name: told.name });
   if (told.kind === "lookalikes") return lookalikesSentence(told);
   if (told.kind === "sequencesLooked") return lookedSentence(told);

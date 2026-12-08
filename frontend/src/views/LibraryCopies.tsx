@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as copies from "../copies";
 import { formatDateTime, formatShortDateTime, formatSize, t, textFor } from "../i18n";
-import { Banner, Button, Dialog, Heading, InlineError, MenuButton, SegmentedControl, Table } from "../ui";
+import { Banner, Button, Dialog, DIALOG_WIDE, Heading, InlineError, MenuButton, SegmentedControl, Table } from "../ui";
 import { copyColumns, copyRow } from "./copyText";
 import { segments } from "./segments";
 
@@ -120,7 +120,7 @@ function RestoreDialog(): JSX.Element | null {
       cancel={t("copies.dialog.cancel")}
       onConfirm={() => void copies.restore(true)}
       onCancel={copies.closeRestore}
-      width={620}
+      width={DIALOG_WIDE}
     >
       <span class="copies__dialog">
         <span>{t("copies.dialog.body")}</span>

@@ -8,14 +8,14 @@
 // question: Confirm sequence, Not a sequence, Add a picture… and Not a
 // step of this for the step shown.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { JSX } from "preact";
 import type * as api from "../api";
 import { t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as seq from "../sequences";
 import * as si from "../standin";
 import { asTurn } from "../transform";
-import { Button, GridTile, Heading, Status } from "../ui";
+import { Button, GridTile, Heading, Status, Strip } from "../ui";
 import * as v from "../viewer";
 import { plainTitle, tileType } from "./kind";
 import { tileTurn } from "./look";
@@ -95,30 +95,24 @@ function StepPicture({ step, current }: StepTileProps): JSX.Element {
   );
 }
 
-export interface StripThumbProps {
-  /** The file's name, which names the button; undefined while its row is on its way. */
-  name: string | undefined;
-  /** The file shown in the stage. */
-  current: boolean;
-  onClick: () => void;
-  children: ComponentChildren;
+export interface StepsProps {
+  sequence: api.Sequence;
+  /** The file shown. */
+  id: number;
 }
 
-/** A tile of a strip under the stage (the folder's, a sequence's): one button, named by its file, that shows it. */
-export function StripThumb({ name, current, onClick, children }: StripThumbProps): JSX.Element {
+/** The steps of a sequence on a Strip, each with its role under it; a click, or Left and Right, shows one. */
+function Steps({ sequence, id }: StepsProps): JSX.Element {
   return (
-    <button type="button" class="viewer__thumb" aria-label={name} aria-current={current} onClick={onClick}>
-      {children}
-    </button>
-  );
-}
-
-/** One step of the strip. A click shows it in the stage. */
-function StepTile({ step, current }: StepTileProps): JSX.Element {
-  return (
-    <StripThumb name={step.row.name} current={current} onClick={() => v.showFileOf(step.row.id)}>
-      <StepPicture step={step} current={current} />
-    </StripThumb>
+    <Strip
+      items={sequence.steps}
+      itemKey={(st) => st.row.id}
+      itemName={(st) => st.row.name}
+      isCurrent={(st) => st.row.id === id}
+      renderTile={(st, current) => <StepPicture step={st} current={current} />}
+      onShow={(st) => v.showFileOf(st.row.id)}
+      aria-label={t("sequence.steps")}
+    />
   );
 }
 
@@ -162,11 +156,7 @@ function Film({ sequence, id }: FilmProps): JSX.Element {
         />
         <FilmAnswers sequence={sequence} id={id} />
       </div>
-      <div class="viewer__steps">
-        {sequence.steps.map((st) => (
-          <StepTile key={st.row.id} step={st} current={st.row.id === id} />
-        ))}
-      </div>
+      <Steps sequence={sequence} id={id} />
       {suggested ? <Status detail={foundByText(sequence)}>{t("sequence.suggested")}</Status> : null}
     </div>
   );
@@ -186,11 +176,7 @@ export function SequenceStrip({ id }: SequenceStripProps): JSX.Element | null {
         {...(sequence.state === "suggested" ? { meta: t("sequence.suggested") } : {})}
         note={t("sequence.strip.note")}
       />
-      <div class="viewer__steps">
-        {sequence.steps.map((st) => (
-          <StepTile key={st.row.id} step={st} current={st.row.id === id} />
-        ))}
-      </div>
+      <Steps sequence={sequence} id={id} />
     </div>
   );
 }

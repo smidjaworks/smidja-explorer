@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import type { LibraryCheck, LibraryCopy } from "../api";
 import { errorText, formatDateTime, t } from "../i18n";
 import * as up from "../startup";
-import { Button, Dialog, InlineError, Table } from "../ui";
+import { Button, Dialog, DIALOG_WIDE, InlineError, Table } from "../ui";
 import { copyColumns, copyRow } from "./copyText";
 
 export interface CopyFailedProps {
@@ -25,7 +25,7 @@ export function CopyFailed({ check }: CopyFailedProps): JSX.Element {
       onConfirm={() => void up.keepLibrary()}
       onCancel={() => void up.quit()}
       onClose={() => undefined}
-      width={620}
+      width={DIALOG_WIDE}
     >
       <span class="startup__body">
         <span>{t("startup.restore.failed.body", { date: formatDateTime(check.restoreMs) })}</span>

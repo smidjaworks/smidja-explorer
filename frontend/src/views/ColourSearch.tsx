@@ -9,7 +9,7 @@ import * as colours from "../colours";
 import { t } from "../i18n";
 import * as field from "../searchfield";
 import { hexCode } from "../searchterms";
-import { Button, Field, Heading, Popover, Swatch, type Point } from "../ui";
+import { Button, COLUMN_LG, Field, Heading, Popover, Swatch, type Point } from "../ui";
 
 /** What a press on a swatch does, in words. */
 const pressText = (hex: string, on: boolean): string => t(on ? "colour.unpick" : "colour.pick", { hex });
@@ -109,7 +109,7 @@ function ColourPopover({ at }: ColourPopoverProps): JSX.Element {
   return (
     <Popover
       at={at}
-      width={392}
+      width={COLUMN_LG}
       title={t("colour.popover.title")}
       closeLabel={t("colour.popover.close")}
       autoFocus
@@ -146,8 +146,9 @@ export function ColourSearchButton(): JSX.Element {
         iconOnly
         pressed={library && colours.picked().length > 0}
         disabled={!library}
+        reason={t("colour.libraryOnly")}
         aria-label={t("colour.button")}
-        title={t(library ? "colour.button" : "colour.libraryOnly")}
+        title={t("colour.button")}
         onClick={toggle}
       />
       {at && library ? <ColourPopover at={at} /> : null}

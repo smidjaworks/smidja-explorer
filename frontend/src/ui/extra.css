@@ -108,3 +108,14 @@ dialog.ap-dialog--wide {
 .ap-rel__row.is-static:hover {
   background: transparent;
 }
+
+/* A pill's menu in place of its button (board 174): Pause with its lengths, the button's height and round ends. */
+.ap-pill:has(.ap-pill__menu) {
+  padding-right: 4px;
+}
+
+.ap-pill__menu .ap-btn {
+  height: 22px;
+  border-radius: 11px;
+  font-weight: 500;
+}

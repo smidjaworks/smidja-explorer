@@ -63,17 +63,22 @@ export interface TicksProps {
 function SuggestedHead({ part }: PartProps): JSX.Element {
   const count = fp.tickedIn(part).length;
   return (
-    <div class="review__head faces__head">
-      <span class="review__heading">
-        <Heading level={4} title={t("faceview.suggested")} count={formatNumber(part.total)} />
-      </span>
-      <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.confirm()}>
-        {t("review.confirmTicked", { count })}
-      </Button>
-      <Button disabled={count === 0} onClick={() => void answers.reject()}>
-        {t("review.rejectTicked", { count })}
-      </Button>
-    </div>
+    <Heading
+      level={4}
+      sticky
+      title={t("faceview.suggested")}
+      count={formatNumber(part.total)}
+      end={
+        <>
+          <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.confirm()}>
+            {t("review.confirmTicked", { count })}
+          </Button>
+          <Button disabled={count === 0} onClick={() => void answers.reject()}>
+            {t("review.rejectTicked", { count })}
+          </Button>
+        </>
+      }
+    />
   );
 }
 
@@ -91,22 +96,27 @@ function runLine(value: string): void {
 function ConfirmedHead({ part, name }: FacePartProps): JSX.Element {
   const count = fp.tickedIn(part).length;
   return (
-    <div class="review__head faces__head">
-      <span class="review__heading">
-        <Heading level={4} title={t("faceview.confirmed")} count={formatNumber(part.total)} />
-      </span>
-      <Button disabled={count === 0} onClick={() => void answers.notPerson()}>
-        {t("faceview.notPerson", { name, count })}
-      </Button>
-      <MenuButton
-        icon="menu"
-        iconOnly
-        aria-label={t("faceview.confirmedMore")}
-        items={confirmedMenu()}
-        onSelect={runLine}
-        align="end"
-      />
-    </div>
+    <Heading
+      level={4}
+      sticky
+      title={t("faceview.confirmed")}
+      count={formatNumber(part.total)}
+      end={
+        <>
+          <Button disabled={count === 0} onClick={() => void answers.notPerson()}>
+            {t("faceview.notPerson", { name, count })}
+          </Button>
+          <MenuButton
+            icon="menu"
+            iconOnly
+            aria-label={t("faceview.confirmedMore")}
+            items={confirmedMenu()}
+            onSelect={runLine}
+            align="end"
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -156,23 +166,30 @@ export function GroupHead(): JSX.Element {
   const all = answers.apartAll();
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading title={t("faceview.group.title", { count: part?.total ?? 0 })}>
-            {t("faceview.group.body", { photos: t("faceview.summary.photos", { count: photosOf(part) }) })}
-          </Heading>
-        </span>
-        <Button variant="primary" icon="tag" disabled={count === 0} onClick={() => (answers.naming.value = "faces")}>
-          {t("faceview.nameTicked", { count })}
-        </Button>
-        <Button
-          disabled={out === 0 || all}
-          {...(all ? { title: t("faceview.apart.all") } : {})}
-          onClick={() => void answers.apart()}
-        >
-          {t("faceview.apartTicked", { count: out })}
-        </Button>
-      </div>
+      <Heading
+        title={t("faceview.group.title", { count: part?.total ?? 0 })}
+        end={
+          <>
+            <Button
+              variant="primary"
+              icon="tag"
+              disabled={count === 0}
+              onClick={() => (answers.naming.value = "faces")}
+            >
+              {t("faceview.nameTicked", { count })}
+            </Button>
+            <Button
+              disabled={out === 0 || all}
+              {...(all ? { title: t("faceview.apart.all") } : {})}
+              onClick={() => void answers.apart()}
+            >
+              {t("faceview.apartTicked", { count: out })}
+            </Button>
+          </>
+        }
+      >
+        {t("faceview.group.body", { photos: t("faceview.summary.photos", { count: photosOf(part) }) })}
+      </Heading>
       {part ? (
         <Ticks part={part}>
           <span class="dupes__push faces__more">
@@ -199,17 +216,19 @@ export function GroupHead(): JSX.Element {
 export function HiddenHead(): JSX.Element {
   const part = onlyPart();
   return (
-    <div class="review__head">
-      <span class="review__heading">
-        <Heading title={t("faceview.group.title", { count: part?.total ?? 0 })}>
-          {t("faceview.group.body", { photos: t("faceview.summary.photos", { count: photosOf(part) }) })}
-        </Heading>
-      </span>
-      <Button onClick={answers.openPhotos}>{t("faceview.openPhotos")}</Button>
-      <Button variant="primary" onClick={() => void answers.showGroup()}>
-        {t("faceview.show")}
-      </Button>
-    </div>
+    <Heading
+      title={t("faceview.group.title", { count: part?.total ?? 0 })}
+      end={
+        <>
+          <Button onClick={answers.openPhotos}>{t("faceview.openPhotos")}</Button>
+          <Button variant="primary" onClick={() => void answers.showGroup()}>
+            {t("faceview.show")}
+          </Button>
+        </>
+      }
+    >
+      {t("faceview.group.body", { photos: t("faceview.summary.photos", { count: photosOf(part) }) })}
+    </Heading>
   );
 }
 
@@ -231,16 +250,25 @@ export function OtherHead({ kind }: OtherHeadProps): JSX.Element {
   const ticked = fp.tickedIn(part).length;
   return (
     <>
-      <div class="review__head">
-        <span class="review__heading">
-          <Heading title={title}>{body}</Heading>
-        </span>
-        {kind === "loose" ? (
-          <Button variant="primary" icon="tag" disabled={ticked === 0} onClick={() => (answers.naming.value = "faces")}>
-            {t("faceview.nameTicked", { count: ticked })}
-          </Button>
-        ) : null}
-      </div>
+      <Heading
+        title={title}
+        end={
+          <>
+            {kind === "loose" ? (
+              <Button
+                variant="primary"
+                icon="tag"
+                disabled={ticked === 0}
+                onClick={() => (answers.naming.value = "faces")}
+              >
+                {t("faceview.nameTicked", { count: ticked })}
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        {body}
+      </Heading>
       {kind === "loose" && part ? <Ticks part={part} /> : null}
     </>
   );

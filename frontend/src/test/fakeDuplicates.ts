@@ -4,7 +4,16 @@
 // set what the recycle bin says of each.
 
 import { vi } from "vitest";
-import type { DuplicateCopy, DuplicateGroup, DuplicatePage, DuplicateQuery, DuplicateRemoval, FileRow } from "../api";
+import type {
+  DuplicateBulk,
+  DuplicateBulkResult,
+  DuplicateCopy,
+  DuplicateGroup,
+  DuplicatePage,
+  DuplicateQuery,
+  DuplicateRemoval,
+  FileRow,
+} from "../api";
 
 /** What the fake answers, set by a test. */
 export interface DuplicateData {
@@ -122,7 +131,28 @@ export function fakeDuplicates(act: () => Promise<void>) {
       const going = (g?.copies ?? []).filter((c) => !keep.includes(c.id) && !c.kept && c.pairs.includes(mark));
       return removeAll(going.map((c) => c.id));
     }),
+    exactBulk: vi.fn(async (q: DuplicateQuery): Promise<DuplicateBulk> => planOf(q)),
+    keepSuggestedInExact: vi.fn(async (q: DuplicateQuery): Promise<DuplicateBulkResult> => {
+      await act();
+      const plan = planOf(q);
+      const going = exactGroups(q).flatMap((g) => goingOf(g));
+      removeAll(going.map((c) => c.id));
+      return { groups: plan.groups, recycled: plan.copies, bytes: plan.bytes, left: 0 };
+    }),
   };
+  /** The exact groups the query shows. */
+  const exactGroups = (q: DuplicateQuery): DuplicateGroup[] =>
+    data.groups.filter((g) => g.exact && (q.find === "" || g.copies.some((c) => c.row.name.includes(q.find))));
+  /** The copies of a group that go with its suggested copy kept: its open pairs not marked to keep. */
+  const goingOf = (g: DuplicateGroup): DuplicateCopy[] =>
+    g.copies.filter((c) => c.id !== g.keep && !c.kept && c.pairs.includes(g.keep));
+  /** What the bulk action would do for the query. */
+  function planOf(q: DuplicateQuery): DuplicateBulk {
+    const groups = exactGroups(q).filter((g) => goingOf(g).length > 0);
+    const going = groups.flatMap(goingOf);
+    const left = groups.flatMap((g) => g.copies.filter((c) => c.kept)).length;
+    return { groups: groups.length, copies: going.length, bytes: going.reduce((s, c) => s + c.row.size, 0), left };
+  }
   /** Moves the copies, as the bin answers for each, and takes those that went out of their group. */
   function removeAll(remove: readonly number[]): DuplicateRemoval[] {
     const out = remove.map((id) => {

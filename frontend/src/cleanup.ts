@@ -1,4 +1,4 @@
-// The clean-up of the thumbnails as "Data and thumbnails" shows it (board
+// The clean-up of the thumbnails as Settings › Thumbnails shows it (board
 // 7): whether it runs and what its last run did. Go runs it on its schedule
 // and says when a run starts and ends; the owner can start one at once.
 

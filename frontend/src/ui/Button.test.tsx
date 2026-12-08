@@ -87,4 +87,34 @@ describe("Button", () => {
     );
     expect(screen.getByRole("button", { name: "Remove" }).className).toBe("ap-btn ap-btn--danger ap-btn--sm");
   });
+
+  it("keeps a disabled button with a reason in the tab order and tells the reason", () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <Button disabled reason="Add this folder first" onClick={onClick}>
+        Find similar
+      </Button>,
+    );
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Find similar" });
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.title).toBe("Add this folder first");
+    const why = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+    expect(why?.textContent).toBe("Add this folder first");
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("ignores the reason while it can act", () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <Button reason="Not now" onClick={onClick}>
+        Find similar
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Find similar" });
+    expect(button.getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });

@@ -11,7 +11,17 @@ import { t } from "../i18n";
 import * as field from "../searchfield";
 import * as sz from "../sizes";
 import * as sizes from "../sizesearch";
-import { Button, Field, Heading, MenuButton, Popover, SegmentedControl, type MenuEntry, type Point } from "../ui";
+import {
+  Button,
+  COLUMN_LG,
+  Field,
+  Heading,
+  MenuButton,
+  Popover,
+  SegmentedControl,
+  type MenuEntry,
+  type Point,
+} from "../ui";
 
 /** The orientation's choices: Any, then the three. */
 type OrientationChoice = sz.Orientation | "any";
@@ -138,7 +148,7 @@ function SizePopover({ at }: SizePopoverProps): JSX.Element {
   return (
     <Popover
       at={at}
-      width={400}
+      width={COLUMN_LG}
       title={t("size.popover.title")}
       closeLabel={t("size.popover.close")}
       autoFocus
@@ -182,8 +192,9 @@ export function SizeSearchButton(): JSX.Element {
         iconOnly
         pressed={library && sizes.any()}
         disabled={!library}
+        reason={t("size.libraryOnly")}
         aria-label={t("size.button")}
-        title={t(library ? "size.button" : "size.libraryOnly")}
+        title={t("size.button")}
         onClick={toggle}
       />
       {at && library ? <SizePopover at={at} /> : null}

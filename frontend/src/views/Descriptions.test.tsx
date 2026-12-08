@@ -83,7 +83,7 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
     </>,
   );
   tabs.openDescriptions();
-  await screen.findByRole("heading", { name: /Descriptions/, level: 1 });
+  await screen.findByRole("heading", { name: /Descriptions/, level: 2 });
   return { ...app, tabs, dv: await import("../descriptionsview") };
 }
 
@@ -138,7 +138,7 @@ describe("Descriptions", () => {
 
   it("greys Meaning without the text model, saying why", async () => {
     await opened();
-    const meaning = screen.getByRole("button", { name: "Meaning" });
+    const meaning = screen.getByRole("radio", { name: "Meaning" });
     expect(meaning.hasAttribute("disabled")).toBe(true);
     expect(meaning.getAttribute("title")).toBe("Needs the text model");
   });
@@ -155,7 +155,7 @@ describe("Descriptions", () => {
       fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
     });
     const top = within(
-      screen.getByRole("heading", { name: /Descriptions/, level: 1 }).closest("section") ?? document.body,
+      screen.getByRole("heading", { name: /Descriptions/, level: 2 }).closest("section") ?? document.body,
     );
     expect(top.getByText("Search by meaning through descriptions needs the text model.")).toBeTruthy();
     fireEvent.click(top.getByRole("button", { name: "Accept and download" }));

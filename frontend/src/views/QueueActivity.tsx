@@ -10,7 +10,7 @@ import { passName, passText, passTone } from "./linesText";
 
 /** When it ended, the line's name and what it did (board 68): a plain table, newest first, nothing sorts. */
 const columns = (): readonly TableColumn<"ended" | "work" | "what">[] => [
-  { key: "ended", label: t("lines.activity.ended"), width: "72px", align: "end", mono: true },
+  { key: "ended", label: t("lines.activity.ended"), width: "var(--column-short)", align: "end", mono: true },
   { key: "work", label: t("lines.activity.work"), width: "minmax(0, 1.4fr)" },
   { key: "what", label: t("lines.activity.what"), width: "minmax(0, 2fr)" },
 ];

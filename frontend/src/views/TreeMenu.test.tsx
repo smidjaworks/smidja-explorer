@@ -1,6 +1,6 @@
 // The menu on a folder of the tree (board 26), over a fake API.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { DirNode } from "../api";
 import { startedApp } from "../test/app";
@@ -31,7 +31,13 @@ async function opened(on: DirNode) {
   const tm = await import("../treemenu");
   const { TreeMenu } = await import("./TreeMenu");
   lib.folders.value = [{ id: 1, path: "C:\\Art", files: 0, state: "watching", scanned: 0 }];
-  render(<TreeMenu />);
+  const { LeavingDialogs } = await import("./LeavingDialogs");
+  render(
+    <>
+      <TreeMenu />
+      <LeavingDialogs />
+    </>,
+  );
   tm.open({ node: on }, { x: 10, y: 10 });
   await screen.findByRole("menu");
   return { api, tm };
@@ -40,17 +46,33 @@ async function opened(on: DirNode) {
 describe("TreeMenu", () => {
   it("leaves a folder inside a library folder out, and cannot take it off the list", async () => {
     const { api, tm } = await opened(node({}));
-    expect(screen.getByRole("menuitem", { name: "Remove from library" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Exclude from the library" }));
+    expect(screen.getByRole("menuitem", { name: "Remove from library…" }).hasAttribute("disabled")).toBe(true);
+    api.libraryFileCount.mockResolvedValueOnce(12);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Exclude from the library…" }));
+    const question = await screen.findByRole("dialog", {
+      name: "Exclude “Art\\Hands” and its subfolders from the library?",
+    });
+    expect(within(question).getByText(/^Its 12 files leave search and the counts/)).toBeTruthy();
+    fireEvent.click(within(question).getByRole("button", { name: "Exclude" }));
     await vi.waitFor(() => expect(api.excludeDir).toHaveBeenCalledWith("C:\\Art\\Hands"));
     expect(tm.menu.value).toBeNull();
   });
 
   it("takes a library folder off the list, and cannot leave it out", async () => {
     const { api } = await opened(node({ id: 3, parent: 1, name: "Art", path: "C:\\Art" }));
-    expect(screen.getByRole("menuitem", { name: "Exclude from the library" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove from library" }));
+    expect(screen.getByRole("menuitem", { name: "Exclude from the library…" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove from library…" }));
+    const question = await screen.findByRole("dialog", { name: "Remove “Art” from the library?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Remove from library" }));
     await vi.waitFor(() => expect(api.removeLibraryDir).toHaveBeenCalledWith("C:\\Art"));
+  });
+
+  it("leaves out a folder with no files in the library at once", async () => {
+    const { api } = await opened(node({}));
+    api.libraryFileCount.mockResolvedValueOnce(0);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Exclude from the library…" }));
+    await vi.waitFor(() => expect(api.excludeDir).toHaveBeenCalledWith("C:\\Art\\Hands"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("looks for changes in a library folder by scanning the library", async () => {

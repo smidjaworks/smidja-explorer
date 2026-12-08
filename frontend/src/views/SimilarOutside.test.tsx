@@ -124,7 +124,7 @@ describe("the button after the search field", () => {
     const { ImageSearchButton } = await import("./ImageSearch");
     render(<ImageSearchButton />);
     const button = screen.getByRole("button", { name: "Search with an image" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("title")).toMatch(/needs the image similarity model/);
   });
 });
@@ -153,7 +153,7 @@ describe("without a supported graphics card", () => {
     const { ImageSearchButton } = await import("./ImageSearch");
     render(<ImageSearchButton />);
     const button = screen.getByRole("button", { name: "Search with an image" });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button.getAttribute("title")).toBe(
       "Find similar needs a supported NVIDIA graphics card. Models says why this one can't be used.",
     );

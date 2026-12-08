@@ -1,4 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
+import { useId } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -20,6 +21,8 @@ export interface ButtonProps {
   /** Shows and hides something, such as a licence's text: says aria-expanded. Leave out for a plain button. */
   expanded?: boolean;
   disabled?: boolean;
+  /** Why a disabled button cannot act, in words. With disabled: the button stays in the tab order (aria-disabled), a press does nothing, and the reason is its description and its tooltip. */
+  reason?: string;
   /** Default button; submit inside a form. */
   type?: "button" | "submit";
   "aria-label"?: string;
@@ -52,6 +55,21 @@ export function buttonClass({
   );
 }
 
+/** What a disabled button with a reason says: aria-disabled, the reason as its description and tooltip, no press. */
+interface Disabling {
+  disabled: boolean | undefined;
+  "aria-disabled": true | undefined;
+  "aria-describedby": string | undefined;
+  why: string | null;
+}
+
+/** How a button is disabled: natively, or with a reason kept in the tab order. */
+function disabling(disabled: boolean | undefined, reason: string | undefined, whyId: string): Disabling {
+  const why = disabled === true && reason !== undefined && reason !== "" ? reason : null;
+  if (why === null) return { disabled, "aria-disabled": undefined, "aria-describedby": undefined, why };
+  return { disabled: undefined, "aria-disabled": true, "aria-describedby": whyId, why };
+}
+
 /** Starts an action. With icon and iconOnly it is the icon button. */
 export function Button({
   variant = "quiet",
@@ -63,25 +81,33 @@ export function Button({
   pressed,
   expanded,
   disabled,
+  reason,
   type = "button",
   "aria-label": ariaLabel,
   title,
   onClick,
   children,
 }: ButtonProps): JSX.Element {
+  const whyId = `${useId()}why`;
+  const { why, ...off } = disabling(disabled, reason, whyId);
   return (
     <button
       type={type}
       class={buttonClass({ variant, size, ...(shape ? { shape } : {}), iconOnly, muted })}
-      disabled={disabled}
+      {...off}
       aria-label={ariaLabel}
       aria-pressed={pressed}
       aria-expanded={expanded}
-      title={title}
-      onClick={onClick}
+      title={why ?? title}
+      onClick={why === null ? onClick : undefined}
     >
       {icon ? <Icon name={icon} /> : null}
       {iconOnly ? null : children}
+      {why === null ? null : (
+        <span id={whyId} class="ap-btn__why" aria-hidden="true">
+          {why}
+        </span>
+      )}
     </button>
   );
 }

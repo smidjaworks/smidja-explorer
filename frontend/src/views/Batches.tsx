@@ -39,9 +39,16 @@ type Column = BatchSort | "pictures";
 
 /** Date, site, files at the right, the label or where from, as board 52 draws them, each sorting; then the first pictures. */
 const columns = (): TableColumn<Column>[] => [
-  { key: "date", label: t("batches.col.date"), width: "150px", mono: true, sortable: true },
-  { key: "site", label: t("batches.col.site"), width: "110px", sortable: true },
-  { key: "files", label: t("batches.col.files"), width: "64px", align: "end", mono: true, sortable: true },
+  { key: "date", label: t("batches.col.date"), width: "var(--column-xs)", mono: true, sortable: true },
+  { key: "site", label: t("batches.col.site"), width: "var(--column-word)", sortable: true },
+  {
+    key: "files",
+    label: t("batches.col.files"),
+    width: "var(--column-count)",
+    align: "end",
+    mono: true,
+    sortable: true,
+  },
   { key: "name", label: t("batches.col.name"), width: "minmax(0, 1fr)", sortable: true },
   { key: "pictures", label: "", width: "calc(4 * var(--thumb-xs) + 3 * var(--space-1))" },
 ];

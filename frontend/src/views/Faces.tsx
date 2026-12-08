@@ -24,6 +24,7 @@ import { Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { FacesFace } from "./FacesFace";
 import { FacesList } from "./FacesList";
 import { FacesSet } from "./FacesSet";
+import { FacesStart } from "./FacesStart";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { toolKeys } from "./takesKeys";
@@ -142,15 +143,14 @@ function Bar(): JSX.Element {
   const o = fv.overview.value;
   return (
     <div class="panel tool__bar">
-      <Heading title={t("faceview.title")} />
-      {o && o.faces > 0 ? (
-        <span class="hint">
-          {t("faceview.summary", {
-            faces: t("faceview.summary.faces", { count: o.faces }),
-            photos: t("faceview.summary.photos", { count: o.photos }),
-          })}
-        </span>
-      ) : null}
+      <Heading title={t("faceview.title")}>
+        {o && o.faces > 0
+          ? t("faceview.summary", {
+              faces: t("faceview.summary.faces", { count: o.faces }),
+              photos: t("faceview.summary.photos", { count: o.photos }),
+            })
+          : null}
+      </Heading>
       <Looking />
       {o && o.faces > 0 ? (
         <span class="dupes__push">
@@ -222,9 +222,5 @@ function emptyOf(o: api.FacesOverview): JSX.Element | null {
       </ToolState>
     );
   }
-  return (
-    <ToolState state="empty" icon="tag" title={t("faceview.off")}>
-      {t("faceview.offBody")}
-    </ToolState>
-  );
+  return <FacesStart />;
 }

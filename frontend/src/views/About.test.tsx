@@ -50,8 +50,9 @@ describe("Settings, about and diagnostics", () => {
     expect(text).toContain("Folder scan  E:\\backup: the folder cannot be read");
   });
 
-  it("checks the library on request and shows how far, then the result", async () => {
-    const { api } = await opened();
+  it("checks the library on request in Backup and transfer, and shows how far, then the result", async () => {
+    const { api } = await startedApp();
+    await openSettingsAt("Backup and transfer");
     await screen.findByText("No problems");
     expect(screen.getByText(/^Quick check /)).toBeTruthy();
     const base = await api.libraryHealth();

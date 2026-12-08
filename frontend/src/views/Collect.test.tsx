@@ -147,7 +147,7 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
       "Like this paletteShift C",
       "Show in Explorer",
     ]);
-    expect(lines[4]?.textContent).toContain("Nothing to undo");
+    expect(menu.textContent).not.toContain("Nothing to undo"); // undo is the empty area's menu's (board 169)
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Add to a collection/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "New collection…" }));
     const dialog = await screen.findByRole("dialog", { name: "New collection" });
@@ -193,7 +193,7 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     await screen.findByText("Collection · your order");
     expect(screen.getByText("2 files")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: /Search/ }).getAttribute("placeholder")).toBe("Search this collection");
-    expect(screen.getByRole("button", { name: "Your order" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Your order" }).getAttribute("aria-checked")).toBe("true");
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile__corner")).toHaveLength(2));
     const tile = firstFile(view.container);
     fireEvent.click(tile);

@@ -17,11 +17,11 @@ type Column = "what" | "asked" | "done" | "left" | "state" | "act";
 /** What, Asked, Done, Time left, State, and the button, as board 97 draws them. */
 const columns = (): TableColumn<Column>[] => [
   { key: "what", label: t("asks.col.what"), width: "minmax(0, 1.6fr)" },
-  { key: "asked", label: t("asks.col.asked"), width: "72px", align: "end", mono: true },
-  { key: "done", label: t("asks.col.done"), width: "120px", align: "end", mono: true },
-  { key: "left", label: t("asks.col.left"), width: "96px", align: "end", mono: true },
+  { key: "asked", label: t("asks.col.asked"), width: "var(--column-short)", align: "end", mono: true },
+  { key: "done", label: t("asks.col.done"), width: "var(--column-word)", align: "end", mono: true },
+  { key: "left", label: t("asks.col.left"), width: "var(--column-short)", align: "end", mono: true },
   { key: "state", label: t("asks.col.state"), width: "minmax(0, 1fr)" },
-  { key: "act", label: "", width: "84px" },
+  { key: "act", label: "", width: "var(--column-short)" },
 ];
 
 /** "412 pictures you picked", "D:\Refs\Armor and its subfolders, and new pictures", "Tagged "rim light"". */

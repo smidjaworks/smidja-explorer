@@ -79,8 +79,8 @@ describe("the tab", () => {
         .map((r) => r.getAttribute("aria-label")),
     ).toEqual(["Show the group of look20.png", "Show the group of look10.png"]);
     await screen.findByRole("heading", { name: "5 files alike" });
-    const groupOrder = screen.getByRole("group", { name: "Order of the groups" });
-    fireEvent.click(within(groupOrder).getByRole("button", { name: "Most alike first" }));
+    const groupOrder = screen.getByRole("radiogroup", { name: "Order of the groups" });
+    fireEvent.click(within(groupOrder).getByRole("radio", { name: "Most alike first" }));
     await screen.findByRole("heading", { name: "3 files alike" });
     expect(screen.getByText("named by look10.png")).toBeTruthy();
     expect(screen.getByText("95% to the named file, on average")).toBeTruthy();
@@ -280,7 +280,7 @@ describe("why each file is here (board 64)", () => {
       "97% alike to the named file. Close to the named file: each is among the other's 10 nearest at 85% or more",
     );
     expect(screen.getByRole("heading", { name: /The files/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Least alike first" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Least alike first" }));
     await vi.waitFor(() => expect(captions()[0]).toBe("79% · Through others"));
     expect(captions()[3]).toBe("Names the group");
   });

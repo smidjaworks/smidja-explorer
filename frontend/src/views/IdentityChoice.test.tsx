@@ -20,6 +20,7 @@ const front = (id: number, dir: string): MissingFile => ({
   size: 2048,
   seenMs: DAY,
   missingMs: DAY,
+  away: "",
 });
 const choices: IdentityChoice[] = [
   {
@@ -30,11 +31,12 @@ const choices: IdentityChoice[] = [
       size: 2516582,
       seenMs: 0,
       missingMs: 0,
+      away: "",
     },
     candidates: [front(501, "D:\\Refs\\Armor"), front(502, "D:\\Refs\\Old\\Armor")],
   },
   {
-    file: { id: 701, name: "back.png", dirPath: "D:\\Refs", size: 10, seenMs: 0, missingMs: 0 },
+    file: { id: 701, name: "back.png", dirPath: "D:\\Refs", size: 10, seenMs: 0, missingMs: 0, away: "" },
     candidates: [front(503, "D:\\X")],
   },
 ];

@@ -123,13 +123,13 @@ describe("the files found", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual([
-      "Show in Explorer",
-      "Find similar",
       "Tags",
+      "Find similar",
       "Add to favourites",
       "Add to a collection",
       "Write metadata files…",
       "Copy path",
+      "Show in Explorer",
       "Clear",
     ]);
     fireEvent.click(within(grid).getByTitle("far.png"), { ctrlKey: true });

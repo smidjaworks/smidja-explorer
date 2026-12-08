@@ -275,6 +275,7 @@ export const en = defineMessages({
   "sidebar.label": "Folders",
   "sidebar.loading": "Loading…",
   "sidebar.library": "Library folders",
+  "sidebar.library.none": "None yet",
   // The small menu of Library folders (board 90)
   "sidebar.library.more": "More for library folders",
   "sidebar.library.import": "Import a folder, with tags…",
@@ -461,8 +462,8 @@ export const en = defineMessages({
   "tree.collapse": "Hide the folders in {name}",
   "tree.menu.label": "Folder {name}",
   "tree.newTab": "Open in a new tab",
-  "tree.exclude": "Exclude from the library",
-  "tree.remove": "Remove from library",
+  "tree.exclude": "Exclude from the library…",
+  "tree.remove": "Remove from library…",
   "tree.lookAgain": "Look for changes now",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "tree.away.drive": "Not connected",
@@ -501,6 +502,17 @@ export const en = defineMessages({
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
+  // The first start, in place of the banner while there is no library folder (board 177)
+  "firstStart.title": "Start with a library folder",
+  "firstStart.body":
+    "A library folder is a folder of your references: the app makes thumbnails of its pictures, reads their tags and lets you search them by what they show. The files stay where they are; nothing is moved or changed.",
+  "firstStart.make": "Make {name} a library folder",
+  "firstStart.makeThis": "Make this folder a library folder",
+  "firstStart.addOther": "Add another folder…",
+  "firstStart.data": "What the app learns is kept in {path}",
+  "firstStart.change": "Change…",
+  "firstStart.dataHint":
+    "Thumbnails and the library take about 2 GB per 100,000 pictures. Change it now, before the first folder: moving it later copies everything.",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "folder.away.drive.title": "Drive {drive} is not connected.",
   "folder.away.drive.text": "Thumbnails and tags are kept. Files open again when the drive is back.",
@@ -560,6 +572,10 @@ export const en = defineMessages({
   // The selection
   "selection.label": "Selection",
   "selection.more": "More",
+  "selection.copyTo": "Copy to…",
+  "selection.moveTo": "Move to…",
+  "selection.copyTo.title": "Copy to which folder",
+  "selection.moveTo.title": "Move to which folder",
   "selection.count": { one: "{count} of {total} selected", other: "{count} of {total} selected" },
   "selection.status": { one: "{count} selected", other: "{count} selected" },
   "selection.clear": "Clear",
@@ -594,6 +610,30 @@ export const en = defineMessages({
     other: "This can't be undone. Their tags, notes and sources go with them; the files on disk are not touched.",
   },
   "missing.ask.cancel": "Cancel",
+  // The missing files by folder, and a drive or library folder only away (board 170)
+  "missing.group.gone": "Moved or deleted",
+  "missing.group.drive": "The drive {drive} is not connected",
+  "missing.group.folder": "Its library folder cannot be found",
+  "missing.away.drive": {
+    one: "Drive {drive} is not connected. Its {count} file is not missing; it comes back when the drive is plugged in.",
+    other:
+      "Drive {drive} is not connected. Its {count} files are not missing; they come back when the drive is plugged in.",
+  },
+  "missing.away.folder": {
+    one: "{folder} cannot be found. Its {count} file is not missing; it comes back when the folder is there again.",
+    other:
+      "{folder} cannot be found. Its {count} files are not missing; they come back when the folder is there again.",
+  },
+  "missing.ask.from": {
+    one: "{count} file from {folders}.",
+    other: "{count} files from {folders}.",
+  },
+  "missing.ask.away": {
+    one: "The {count} file that cannot be reached is not in this: its drive or folder is not connected, so it is not missing.",
+    other:
+      "The {count} files that cannot be reached are not in this: their drive or folder is not connected, so they are not missing.",
+  },
+  "missing.ask.confirm": { one: "Remove {count} from library", other: "Remove {count} from library" },
   "missing.status": {
     one: "{count} missing file, {chosen} selected",
     other: "{count} missing files, {chosen} selected",
@@ -605,11 +645,32 @@ export const en = defineMessages({
   "tabstate.tryAgain": "Try again",
   "tabstate.needsModel": "Download it in Models; images are found once they are read.",
   "tabstate.noCard": "Model features are off on this computer. Models says why.",
+  "tabstate.noNvidia": "Model features are off on this computer: it has no NVIDIA graphics card.",
   // Duplicates (board 12, ADR 0043): a tab of its own
   "dupes.title": "Duplicates",
-  "dupes.summary": {
-    one: "{count} group in the library folders, the same file first",
-    other: "{count} groups in the library folders, the same file first",
+  "dupes.count": { one: "{count} group", other: "{count} groups" },
+  "dupes.lead": "In the library folders, the same file first.",
+  // Keep the suggested copy in every exact group shown, at once (board 173)
+  "dupes.bulk.button": {
+    one: "Keep the suggested copy in the {count} exact group…",
+    other: "Keep the suggested copy in all {count} exact groups…",
+  },
+  "dupes.bulk.title": {
+    one: "Keep the suggested copy in {count} exact group?",
+    other: "Keep the suggested copy in {count} exact groups?",
+  },
+  "dupes.bulk.confirm": {
+    one: "Move {count} copy to the recycle bin",
+    other: "Move {count} copies to the recycle bin",
+  },
+  "dupes.bulk.body": {
+    one: "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copy goes to the recycle bin and frees {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings it back with its tags.",
+    other:
+      "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copies go to the recycle bin and free {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings them all back with their tags.",
+  },
+  "dupes.bulk.left": {
+    one: "{count} copy marked Don't remove stays.",
+    other: "{count} copies marked Don't remove stay.",
   },
   "dupes.lookAgain": "Look again",
   "dupes.groups": "Groups of copies",
@@ -802,6 +863,10 @@ export const en = defineMessages({
   "review.noneBody.noModel":
     "No tagging model is chosen yet: only what is beside and inside the files suggests tags. New ones show here as the background work reads files.",
   "review.openModels": "Open Models",
+  "review.noTagger": "No tagging model: suggestions come only from the files' own data (names, sidecars, metadata).",
+  "review.waitingCount": { one: "{count} waiting", other: "{count} waiting" },
+  "review.confirmCount": { one: "Confirm {count}", other: "Confirm {count}" },
+  "review.rejectCount": { one: "Reject {count}", other: "Reject {count}" },
   "review.none.kind": "Nothing of this kind waits for review",
   "review.groups": "Groups to review",
   // The find, the filters and the sort (board 50)
@@ -884,6 +949,13 @@ export const en = defineMessages({
   },
   "review.unticked.unsure": { one: "{count} unticked stays not sure", other: "{count} unticked stay not sure" },
   "review.manageTag": "Manage this tag",
+  // A group of a person found by face is the same queue as the person's Suggested faces (board 172, G2)
+  "review.faceQueue": {
+    one: "This {count} is the same suggestion as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+    other:
+      "These {count} are the same suggestions as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+  },
+  "review.faceQueue.action": "Answer by face",
   "review.grid": "Files of {name}",
   "review.conflict.title": "{kind}: {names}?",
   "review.conflict.body": {
@@ -1640,7 +1712,7 @@ export const en = defineMessages({
   "bar.models": "Models",
   "bar.models.stopped": "Models stopped",
   "bar.models.held": "Models held",
-  "bar.models.paused": "Models paused by you",
+  "bar.models.paused": "Models wait for you",
   "bar.worker": "Worker",
   "bar.worker.gaveUp": { one: "{count} model given up", other: "{count} models given up" },
   "bar.worker.models": { one: "{count} model loaded", other: "{count} models loaded" },
@@ -2065,6 +2137,7 @@ export const en = defineMessages({
   "help.group.descriptions": "Descriptions",
   "help.group.history": "History",
   "help.group.fileLog": "File log",
+  "help.group.settings": "Settings",
   "help.open": "Open the folder or the image",
   "help.up": "Up one folder",
   "help.backForward": "Back, forward",
@@ -2147,6 +2220,10 @@ export const en = defineMessages({
   "settings.title": "Settings",
   "settings.sections": "Sections of the settings",
   "settings.where": "Where in the settings",
+  // The search over the sections (board 176)
+  "settings.search": "Search settings",
+  "settings.search.found": { one: "{count} setting found", other: "{count} settings found" },
+  "settings.search.none": "No setting matches “{search}”",
   // The groups of the section list (board 98)
   "settings.group.library": "Library",
   "settings.group.work": "Models and work",
@@ -2155,6 +2232,8 @@ export const en = defineMessages({
   "settings.section.folders": "Folders",
   "settings.section.files": "Files",
   "settings.section.tags": "Tags",
+  "settings.section.browsing": "Browsing",
+  "settings.browsing.lead": "How a folder opens: its order, its date groups and the size of its tiles.",
   "settings.tags.lead":
     "Which tags show, kind by kind: in the sidebar's \"Tags in this view\", on the tiles, and in the viewer's panel. Tags are kept and searched whatever is chosen here.",
   "settings.tags.reset": "Back to the defaults",
@@ -2182,7 +2261,9 @@ export const en = defineMessages({
   "settings.tags.out.lead":
     'These tags are never among the most used of "Tags in this view"; a press on the cross takes one back.',
   "settings.tags.out.back": "Take {name} back among the most used",
-  "settings.section.data": "Data and thumbnails",
+  "settings.section.data": "Backup and transfer",
+  "settings.section.thumbnails": "Thumbnails",
+  "settings.section.updates": "Updates",
   "settings.section.storage": "Storage",
   "settings.section.background": "Background work",
   "settings.section.window": "Window and tray",
@@ -2483,7 +2564,23 @@ export const en = defineMessages({
   "settings.library.pick": "Choose a library folder",
   "settings.library.hint":
     "Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.",
-  "settings.library.remove": "Remove from library",
+  "settings.library.remove": "Remove from library…",
+  // The questions before a folder leaves the library (board 170)
+  "leaving.remove.title": "Remove “{name}” from the library?",
+  "leaving.remove.body": {
+    one: "The {count} file stays on disk, with its tags, notes and sources. The folder leaves the tree and its files leave search. If you add it again within 30 days, nothing is redone. After that, the thumbnails, descriptions and similarity data of its untagged files are cleared to save space.",
+    other:
+      "The {count} files stay on disk, with their tags, notes and sources. The folder leaves the tree and its files leave search. If you add it again within 30 days, nothing is redone. After that, the thumbnails, descriptions and similarity data of its untagged files are cleared to save space.",
+  },
+  "leaving.remove.confirm": "Remove from library",
+  "leaving.exclude.title": "Exclude “{name}” and its subfolders from the library?",
+  "leaving.exclude.body": {
+    one: "Its {count} file leaves search and the counts; nothing on disk changes. Include it again in Settings › Folders.",
+    other:
+      "Its {count} files leave search and the counts; nothing on disk changes. Include it again in Settings › Folders.",
+  },
+  "leaving.exclude.confirm": "Exclude",
+  "leaving.cancel": "Cancel",
   "settings.library.refused": "This folder cannot be a library folder",
   "settings.library.dismiss": "Close",
   "settings.overlap.title": "Folders overlap",
@@ -2933,8 +3030,6 @@ export const en = defineMessages({
   "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
   "toast.restoreDropped": "The library was not restored: the copy of {date} was no longer there. It opened as it was",
   "toast.libraryAdded": "Folder added to the library. Its thumbnails are made in the background",
-  "toast.libraryRemoved":
-    "Removed from the library. Nothing on disk changed; tags and notes are kept, the rest for 30 days if you add the folder back",
   "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
@@ -2959,6 +3054,10 @@ export const en = defineMessages({
   "toast.missingRemoved": {
     one: "{count} missing file removed from the library",
     other: "{count} missing files removed from the library",
+  },
+  "toast.missingKept": {
+    one: "{removed}; {count} was on disk again and kept",
+    other: "{removed}; {count} were on disk again and kept",
   },
   "toast.missingBack": {
     one: "{count} file is on disk again, so it was kept. Look again to show it in its folder",
@@ -3009,6 +3108,8 @@ export const en = defineMessages({
   "tools.menu": "Tools",
   "tools.menuLabel": "Open a tool",
   "tools.keys": "Keyboard shortcuts",
+  // The Help menu at the toolbar's end (board 178, step 1 of board 138).
+  "help.menu": "Help",
   "tabs.close": "Close {name}",
   // A pinned tab and a tab's menu (board 148).
   "tabs.pinned": "{name}, pinned",
@@ -3037,7 +3138,7 @@ export const en = defineMessages({
   "hold.manual": "waiting for you to say",
   "hold.gpu_memory": "not enough GPU memory free",
   "hold.held": "Held: {why}",
-  "hold.paused": "Paused by you",
+  "hold.paused": "Paused until you resume",
   "hold.unknown": "Held",
   "hold.past": "Running past the hold: {why}",
   "hold.pastNone": "Running past the holds",
@@ -3048,6 +3149,8 @@ export const en = defineMessages({
   "stop.stopped": "Stopped: {why}",
   "jobs.resumeAll": "Resume all",
   "jobs.withPaused": { one: "{text} · {count} kind paused", other: "{text} · {count} kinds paused" },
+  "jobs.modelsWait": { one: "Models wait for you · {count} picture", other: "Models wait for you · {count} pictures" },
+  "jobs.kindPaused": { one: "{name} paused · {count} waiting", other: "{name} paused · {count} waiting" },
   "jobs.kindsPaused": { one: "{count} kind paused by you", other: "{count} kinds paused by you" },
   "jobs.pause": "Pause",
   "jobs.resume": "Resume",
@@ -3529,6 +3632,7 @@ export const en = defineMessages({
   "toast.showThem": "Show them",
   "toast.showHistory": "Show the history",
   "toast.undone": "Undid: {step}",
+  "toast.stepBulk": "{step}. Ctrl+Z undoes it all.",
   "toast.redone": "Redid: {step}",
   "toast.added": { one: "Added {count} file to {name}", other: "Added {count} files to {name}" },
   "toast.addedAlready": {
@@ -3952,6 +4056,12 @@ export const en = defineMessages({
     one: "Kept the copies picked and moved {count} other to the recycle bin; its tags went to {name}",
     other: "Kept the copies picked and moved {count} others to the recycle bin; their tags went to {name}",
   },
+  "undo.step.library.remove": "“{name}” removed from the library. Its files stay on disk.",
+  "undo.step.library.exclude": "“{name}” excluded from the library.",
+  "undo.step.duplicates.keep_suggested": {
+    one: "Moved {count} copy to the recycle bin from {groups} exact groups",
+    other: "Moved {count} copies to the recycle bin from {groups} exact groups",
+  },
   "undo.step.duplicates.remove": {
     one: "Moved {count} copy to the recycle bin; its tags went to {name}",
     other: "Moved {count} copies to the recycle bin; their tags went to {name}",
@@ -4301,7 +4411,8 @@ export const en = defineMessages({
   "work.heading.models": "Reading the files with the models",
   "work.text.models": "Each file is read once by each model, in the background. Other programs come first.",
   "work.settings": "Settings",
-  "work.pausedUntil": "Paused until {time}",
+  "work.pausedUntil": "Paused for an hour · until {time}",
+  "work.pausedHour": "Paused for an hour",
   "work.runningNow": "Running now · {left} left",
   "work.text.game": "A full-screen program is in front. Work goes on by itself 2 minutes after it closes.",
   "work.text.battery": "Work goes on by itself when the power is back.",
@@ -4315,9 +4426,15 @@ export const en = defineMessages({
   "work.text.pausedUntil": "All background work is paused for an hour. Resume ends it early.",
   "work.text.runNow":
     "The models ignore the graphics card, your program list and the hours until the queue is empty, for up to {limit}, the run-now limit.",
-  "work.pauseAll": "Pause all",
-  "work.pauseAll.hour": "For an hour",
-  "work.pauseAll.untilResumed": "Until I resume",
+  "work.pauseAll": "Pause",
+  "work.pauseAll.label": "Pause background work",
+  "work.pauseAll.hour": "Pause for an hour",
+  "work.pauseAll.untilResumed": "Pause until I resume",
+  "work.pauseAll.manual": "Run models only when I say",
+  "work.pauseAll.manualHint": "Settings",
+  "work.modelsWait": "Models wait for you",
+  "work.text.modelsWait":
+    "Models run only when you say, as Settings › Background work is set. Run now runs them until the run-now limit.",
   "work.text.override":
     "All background work runs past the battery and a full-screen program until {time}. Stop ends it sooner.",
   "work.role.embedder:image": "Image similarity",
@@ -4351,7 +4468,8 @@ export const en = defineMessages({
   "bg.gpu.source.whole":
     "Read every 2 seconds for the whole card while the models rest. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.",
   "bg.gpu.unreadable": "The graphics card can't be read. Only the program list and the hours apply.",
-  "bg.gpu.note": '"Pause for an hour" is in the pill. The 15 % and 5 % are starting values.',
+  "bg.gpu.note":
+    '"Pause for an hour" is in the Pause menu of the pill and of the Queue. The 15 % and 5 % are starting values.',
   "bg.programs.title": "Also pause while these programs run",
   "bg.programs.hint": "For a program that needs the card but is not full screen.",
   "bg.programs.add": "Add a program",
@@ -4617,7 +4735,7 @@ export const en = defineMessages({
     one: "Keep {count} copy of the library",
     other: "Keep {count} copies of the library",
   },
-  "storage.win.copiesHow": "In Settings › Data and thumbnails",
+  "storage.win.copiesHow": "In Settings › Backup and transfer",
   "storage.win.restore": "The library before a restore",
   "storage.win.restoreHow": "Remove it here",
   "storage.action.cleanUp": "Clean up now",
@@ -4941,9 +5059,23 @@ export const en = defineMessages({
     '"Allow deleting files" is off, so the files stay where they are. Remove the folder yourself:',
   "models.removeAsk.fromList": "Remove from the list",
   "models.off.title": "Model features are off.",
+  "models.off.noCard.title": "No NVIDIA graphics card was found",
   "models.off.noCard":
-    "No NVIDIA graphics card was found. Tagging, find similar and look-alike groups need one with CUDA. Browsing, search, tags by hand and duplicates work as before.",
-  "models.off.noReading": "The graphics card could not be read. The log in the data folder says why.",
+    "Tagging, find similar, look-alike groups and faces need an NVIDIA graphics card with CUDA. Descriptions can still come from your own model server below.",
+  "models.off.noReading.title": "Could not read the graphics card",
+  "models.off.noReading": "The graphics card could not be read. The log says why.",
+  "models.nocard.table": "What works without a card",
+  "models.nocard.col.purpose": "Purpose",
+  "models.nocard.col.fare": "Without an NVIDIA card",
+  "models.nocard.row.off": "Tagging, find similar, look-alikes, faces",
+  "models.nocard.fare.off": "Off: these run on this computer's card",
+  "models.nocard.row.server": "Descriptions, tags from descriptions",
+  "models.nocard.fare.server": "Through your own model server",
+  "models.nocard.row.before": "Browsing, search by words, tags by hand, duplicates",
+  "models.nocard.fare.before": "As before",
+  "models.nocard.server.title": "Your own model server",
+  "models.nocard.server.lead":
+    "An OpenAI-style server on this computer. It describes pictures and matches tags by text; it needs no graphics card here.",
   "models.off.driver.title": "The graphics driver is too old for the GPU pack.",
   "models.off.driver.body":
     "Driver {driver} is installed; the pack needs R580 or later. Update the driver from NVIDIA, then check again. Model features are off until then.",
@@ -5504,8 +5636,8 @@ export const en = defineMessages({
   "lines.pause.title": "Keeps new work of this kind from starting until you resume it",
   "lines.resume.title": "Ends your pause: this kind of work starts again",
   "lines.startAgain": "Start again",
-  "lines.models.pause": "Pause the models",
-  "lines.models.resume": "Resume the models",
+  "lines.models.pause": "Run models only when I say",
+  "lines.models.resume": "Run models without waiting for me",
   // ---- every card always shown, nothing flickers (board 94) ----
   "lines.state.notInUse": "Not in use",
   "lines.unused.detail": "No model chosen",
@@ -6287,7 +6419,6 @@ export const en = defineMessages({
   // The app's updates (ADR 0058, board 120)
   "error.update_held": "The update waits until the running work ends.",
   "error.updates_off": "Updates are off in this build.",
-  "updates.title": "Updates",
   "updates.version": "Version {version}",
   "updates.off": "Updates are off in this build: it names no place to look for them.",
   "updates.off.title": "This build names no place to look for updates",
@@ -6485,6 +6616,7 @@ export const en = defineMessages({
   "tagman.faces.view.unclear": "Pictures where it is not clear which face is {name}",
   "tagman.faces.view.unclear.body": "Open one and say in the viewer which face it is.",
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
+  "tags.face.answer": { one: "Answer {count} suggested face", other: "Answer {count} suggested faces" },
   "tags.face.waiting": {
     one: "{count} picture waits in Review, found by face",
     other: "{count} pictures wait in Review, found by face",
@@ -6586,7 +6718,15 @@ export const en = defineMessages({
   "faceview.lookingFor.body": "{done} of {all} photos so far. Faces show here as they are found.",
   "faceview.off": "No face is looked for yet",
   "faceview.offBody":
-    "Faces are looked for in your photos once a person tag has Recognise by face on. Switch it on for someone you tagged; the faces of everyone else in those photos show here in groups.",
+    "Faces are looked for once a person is named. Name someone from a picture of them, or switch Recognise by face on for a person you tagged.",
+  // The way on from the empty Faces tab (board 172, G1)
+  "faceview.namePerson": "Name a person…",
+  "faceview.namePerson.title": "Name a person",
+  "faceview.namePerson.name": "Name",
+  "faceview.namePerson.then": "Then pick a picture of them in the viewer and say which face (P).",
+  "faceview.namePerson.make": "Name",
+  "faceview.namePerson.cancel": "Cancel",
+  "faceview.openPeople": "Open the people in Tags",
   "faceview.list": "People and groups of faces",
   "faceview.kinds": "Which faces",
   "faceview.kind.people": { one: "People {count}", other: "People {count}" },

@@ -45,8 +45,8 @@ describe("Settings › Tags", () => {
     expect((meta as HTMLInputElement).checked).toBe(false);
     fireEvent.click(table.getByRole("checkbox", { name: "Artist among the most used in the sidebar" }));
     await vi.waitFor(() => expect(show.display().artist.sidebar).toBe("off"));
-    const tiles = within(table.getByRole("group", { name: "Character on the tiles" }));
-    fireEvent.click(tiles.getByRole("button", { name: "Confirmed" }));
+    const tiles = within(table.getByRole("radiogroup", { name: "Character on the tiles" }));
+    fireEvent.click(tiles.getByRole("radio", { name: "Confirmed" }));
     await vi.waitFor(() => expect(show.display().character.tiles).toBe("confirmed"));
     expect(vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay?.["artist"]?.sidebar).toBe("off");
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));
@@ -128,7 +128,7 @@ describe("the sidebar's tags in view", () => {
     fireEvent.click(await pop.findByRole("checkbox", { name: "dusk" }));
     await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
     expect(await pop.findByRole("list", { name: "Shown first" })).toBeTruthy();
-    fireEvent.click(pop.getByRole("button", { name: "Nothing else" }));
+    fireEvent.click(pop.getByRole("radio", { name: "Nothing else" }));
     await vi.waitFor(() => expect(show.fill()).toBe("none"));
   });
 
@@ -187,8 +187,8 @@ describe("Applies to", () => {
     const { TagManager } = await import("./TagManager");
     tabs.openTags(1);
     render(<TagManager />);
-    const choice = within(await screen.findByRole("group", { name: "Applies to" }));
-    fireEvent.click(choice.getByRole("button", { name: "Images" }));
+    const choice = within(await screen.findByRole("radiogroup", { name: "Applies to" }));
+    fireEvent.click(choice.getByRole("radio", { name: "Images" }));
     await vi.waitFor(() => expect(api.setTagMedia).toHaveBeenCalledWith(1, "image"));
     const table = within(screen.getByRole("grid"));
     expect(table.getByRole("columnheader", { name: "Applies to" })).toBeTruthy();

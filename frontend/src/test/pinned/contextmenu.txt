@@ -3,10 +3,6 @@ on a file
   Find similar	Shift S
   Show in Explorer
   -
-  Nothing to undo	Ctrl Z	(off)
-  Nothing to redo	Ctrl Y	(off)
-  Show history
-  -
   Copy path	Ctrl Shift C
   Pin to sidebar	Ctrl D
   -
@@ -27,10 +23,6 @@ on two files
   Find images like these	Shift S
   Show in Explorer
   -
-  Nothing to undo	Ctrl Z	(off)
-  Nothing to redo	Ctrl Y	(off)
-  Show history
-  -
   Copy path	Ctrl Shift C
   Pin to sidebar	Ctrl D
   -
@@ -49,10 +41,6 @@ on two files
   Move to the recycle bin	Switched off in Settings	(off)
 
 on a folder
-  Nothing to undo	Ctrl Z	(off)
-  Nothing to redo	Ctrl Y	(off)
-  Show history
-  -
   Open	Enter
   Show in Explorer
   Copy path	Ctrl Shift C
@@ -65,10 +53,6 @@ on a folder
   Rename	F2
 
 on the empty part
-  Nothing to undo	Ctrl Z	(off)
-  Nothing to redo	Ctrl Y	(off)
-  Show history
-  -
   Paste	Ctrl V	(off)
   -
   Show in Explorer
@@ -78,3 +62,7 @@ on the empty part
   Write metadata files…
   -
   Look for changes now	F5
+  -
+  Nothing to undo	Ctrl Z	(off)
+  Nothing to redo	Ctrl Y	(off)
+  Show history

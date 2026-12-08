@@ -94,6 +94,26 @@ export async function removeDuplicates(keep: number, remove: readonly number[]):
   return removals(await LibraryService.RemoveDuplicates(keep, [...remove]));
 }
 
+/** What keeping the suggested copy in every exact group would do (board 173): the groups, the copies that go and their bytes, the copies marked Keep that stay. */
+export interface DuplicateBulk {
+  groups: number;
+  copies: number;
+  bytes: number;
+  left: number;
+}
+/** What it did: the groups a copy went from, the copies in the recycle bin and their bytes, the copies that stayed. */
+export interface DuplicateBulkResult {
+  groups: number;
+  recycled: number;
+  bytes: number;
+  left: number;
+}
+/** The totals the question of Keep the suggested copy in all exact groups names, for the groups the query shows. */
+export const exactBulk = (q: DuplicateQuery): Promise<DuplicateBulk> => LibraryService.ExactBulk(q);
+/** Keeps the suggested copy in every exact group the query shows and moves the others to the recycle bin; one step of undo. */
+export const keepSuggestedInExact = (q: DuplicateQuery): Promise<DuplicateBulkResult> =>
+  LibraryService.KeepSuggestedInExact(q);
+
 /** What became of each copy of a removal. */
 const removals = (res: RemoveDuplicatesResult): DuplicateRemoval[] =>
   (res.files ?? []).map((f) => ({ id: f.id, recycled: f.recycled, reason: f.reason ?? "" }));

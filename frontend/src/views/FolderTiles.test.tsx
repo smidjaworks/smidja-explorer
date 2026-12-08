@@ -48,15 +48,15 @@ describe("the expanded view", () => {
         <WindowStatus />
       </>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "With subfolders" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "With subfolders" }));
     await vi.waitFor(() => expect(s.ids.value).toHaveLength(64));
     expect(s.dirs()).toEqual([]);
     expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ recursive: true }));
-    expect(screen.getByRole("button", { name: "With subfolders" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "With subfolders" }).getAttribute("aria-checked")).toBe("true");
     await screen.findByText("64 files");
     expect(screen.queryByText(/^\d+ folders?$/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "This folder" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This folder" }));
     await vi.waitFor(() => expect(s.ids.value).toHaveLength(3));
     expect(s.dirs()).toHaveLength(2);
   });

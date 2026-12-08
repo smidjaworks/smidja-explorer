@@ -43,9 +43,10 @@ describe("the background work's pill", () => {
   it("pauses and resumes", async () => {
     const { api, fake } = await drawn();
     fake.jobs(1, { pending: 10, running: 0, failed: 0, done: 2, paused: false });
-    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause background work" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Pause until I resume" }));
     expect(api.pauseBackground).toHaveBeenCalled();
-    expect(await screen.findByText("Paused by you")).toBeTruthy();
+    expect(await screen.findByText("Paused until you resume")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(api.resumeBackground).toHaveBeenCalled();
     expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();

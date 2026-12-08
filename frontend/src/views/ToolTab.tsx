@@ -7,6 +7,8 @@
 import type { ComponentChildren, JSX } from "preact";
 import type { ApiError } from "../api";
 import { cardOff } from "../findsimilar";
+import { featureLook } from "../gpupack";
+import * as models from "../models";
 import { errorText, t } from "../i18n";
 import { openModels } from "../tabs";
 import { LoadFailed, TabState, type TabStateProps } from "../ui";
@@ -39,6 +41,12 @@ export function ToolState(props: TabStateProps): JSX.Element {
   );
 }
 
+/** Why the card is in the way, as Models says it: no NVIDIA card at all, or another reason Models gives. */
+function cardText(): string {
+  const features = models.state.value?.features;
+  return features && featureLook(features) === "noCard" ? t("tabstate.noNvidia") : t("tabstate.noCard");
+}
+
 export interface NeedsModelProps {
   /** {What} needs the image similarity model. */
   title: string;
@@ -52,12 +60,12 @@ export interface NeedsModelProps {
 
 /**
  * What a tab needs first (board 75): the image similarity model, with Open
- * Models; or, without a supported card, the card, with no button, since
- * nothing can be downloaded for it.
+ * Models; or, without a supported card, the card, with Open Models too,
+ * where it says why and what still works (board 175).
  */
 export function NeedsModel({ title, cardTitle, children, panel = true }: NeedsModelProps): JSX.Element {
   const state: TabStateProps = cardOff()
-    ? { state: "needs", title: cardTitle, children: t("tabstate.noCard") }
+    ? { state: "needs", title: cardTitle, children: cardText(), action: t("tabstate.openModels"), onAction: openModels }
     : { state: "needs", title, children, action: t("tabstate.openModels"), onAction: openModels };
   return panel ? <ToolState {...state} /> : <TabState {...state} />;
 }

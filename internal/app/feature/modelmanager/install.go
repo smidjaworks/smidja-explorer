@@ -65,13 +65,14 @@ func newRow(e models.CatalogueEntry, manifest []byte) c.InstalledModel {
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
-// installed, and any model while the features are off.
+// installed, and any model while the features are off, but one the
+// owner's own server runs.
 func (m *Manager) canDownload(ctx context.Context, e models.CatalogueEntry) error {
 	if !e.Supported() {
 		return errUnsupported(e.ID)
 	}
-	if f := m.Features(); !f.On {
-		return errFeaturesOff(f)
+	if err := m.featuresFor(e); err != nil {
+		return err
 	}
 	if m.running(e.ID) || m.isMoving() {
 		return errBusy(e.ID)
@@ -116,8 +117,8 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 	case m.running(id) || m.isMoving():
 		return errBusy(id)
 	}
-	if f := m.Features(); !f.On {
-		return errFeaturesOff(f)
+	if err := m.featuresFor(e); err != nil {
+		return err
 	}
 	if _, err := m.root(ctx); err != nil {
 		return err
@@ -424,4 +425,20 @@ func recheckable(row c.InstalledModel, server bool) bool {
 // fetchable is a catalogue's file as the downloader takes it.
 func fetchable(f models.File) fetch.File {
 	return fetch.File{Name: f.Name, URL: f.URL, Size: f.Size, SHA256: f.SHA256}
+}
+
+// featuresFor refuses an entry while the model features are off on this
+// computer, unless the owner's own server runs it: a model llama-server
+// runs needs no card here then (board 175).
+func (m *Manager) featuresFor(e models.CatalogueEntry) error {
+	f := m.Features()
+	if f.On || (e.Served() && m.ownServer()) {
+		return nil
+	}
+	return errFeaturesOff(f)
+}
+
+// ownServer says whether the owner's own model server is set.
+func (m *Manager) ownServer() bool {
+	return m.OwnServer != nil && m.OwnServer()
 }

@@ -30,7 +30,7 @@ export { Facts, type FactItem, type FactsProps } from "./Facts";
 export { Field, type FieldProps } from "./Field";
 export { Floating, type FloatingProps } from "./Floating";
 export { FolderTile, type FolderTileProps } from "./FolderTile";
-export { GridTile, type GridTileProps } from "./GridTile";
+export { GridTile, type GridTileProps, type TileTick } from "./GridTile";
 export { Heading, type HeadingLevel, type HeadingProps } from "./Heading";
 export { Icon, type IconName, type IconProps } from "./Icon";
 export { InlineError, type InlineErrorProps } from "./InlineError";
@@ -46,6 +46,7 @@ export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu }
 export { MenuButton, type MenuButtonProps } from "./MenuButton";
 export { Palette, type PaletteColour, type PaletteProps } from "./Palette";
 export { PaletteStrip, type PaletteStripProps, type StripColour } from "./PaletteStrip";
+export { Strip, type StripProps } from "./Strip";
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
 export {
   centreOf,
@@ -86,6 +87,7 @@ export {
 export { nextSort, stepTo, tableTracks, type SortColumn, type SortDir, type TableSort } from "./tableSort";
 export { TabState, TAB_LOADING_DELAY_MS, type TabStateProps } from "./TabState";
 export { useWaited, WAIT_SLOW_MS } from "./wait";
+export { COLUMN_LG, COLUMN_MD, DIALOG_WIDE } from "./widths";
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";

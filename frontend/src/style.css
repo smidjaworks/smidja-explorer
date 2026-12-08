@@ -408,6 +408,37 @@ textarea {
   padding: 0 var(--space-2);
 }
 
+/* The first start's card in place of the banner (board 177): the text, the buttons, the data folder's place. */
+.first-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.first-start p {
+  margin: 0;
+}
+
+.first-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.first-start__data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.first-start__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* The pins (board 34): a pin's name field while it is renamed. */
 .pins__rename {
   padding: var(--space-half) var(--space-1) var(--space-half) 0;
@@ -886,26 +917,9 @@ textarea {
 }
 
 .viewer__strip {
-  display: flex;
   flex: none;
-  justify-content: center;
-  gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-2);
-  overflow: hidden;
-}
-
-.viewer__thumb {
-  flex: 0 0 var(--thumb-sm);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.viewer__thumb .ap-tile {
-  width: 100%;
 }
 
 /* The sequence's strip (board 117): its heading over the steps, hidden in full screen as the folder's. */
@@ -915,13 +929,6 @@ textarea {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-}
-
-.viewer__steps {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  overflow: hidden;
 }
 
 /* The film's head (board 124): the question, then its answers, wrapping under it when narrow. */
@@ -1129,6 +1136,17 @@ textarea {
 .settings__group {
   display: flex;
   flex-direction: column;
+}
+
+/* The search over the sections, at the top of the list (board 176). */
+.settings__search {
+  padding: 0 0 var(--space-1);
+}
+
+/* The row a hit of the search opened, marked for a moment as a search marks what it found. */
+.settings__hit {
+  border-radius: var(--radius-sm);
+  background: var(--mark);
 }
 
 /* A group of a section (Settings › Viewer and Sidebar, boards 102 and 103): its level 2 heading, then its rows. */
@@ -1472,19 +1490,6 @@ textarea {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-}
-
-.queue__failures-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* The heading takes the room left, the buttons after it (board 68). */
-.queue__failures-title {
-  flex: 1 1 var(--column-md);
-  min-width: 0;
 }
 
 .queue__hint {
@@ -1946,6 +1951,28 @@ textarea {
   overflow: auto;
 }
 
+/* The empty Faces tab: the state, Open the people in Tags under it, and Name a person in place (board 172). */
+.faces__start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: auto;
+}
+
+.faces__start > .tool__state {
+  flex: none;
+  align-self: stretch;
+}
+
+.faces__name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* ---- the tag manager ---- */
 
 .tagman__search {
@@ -1980,6 +2007,12 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Delete the tag, apart from the other actions under a hairline (board 172). */
+.tagman__danger {
+  padding-top: var(--space-3);
+  border-top: var(--stroke) solid var(--line);
 }
 
 .tagman__panel {
@@ -2207,7 +2240,6 @@ textarea {
   padding: var(--space-3) var(--space-4);
 }
 
-.review__head,
 .review__ticks,
 .review__actions {
   display: flex;
@@ -2218,11 +2250,6 @@ textarea {
 
 .review__ticks {
   gap: var(--space-3);
-}
-
-.review__heading {
-  flex: 1 1 var(--column-sm);
-  min-width: 0;
 }
 
 .review__field {
@@ -2268,14 +2295,6 @@ textarea {
 
 .review__tile {
   cursor: default;
-}
-
-/* The tick sits on the picture: an unticked box gets the panel behind it, so it shows on any picture. */
-.review__over {
-  position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
-  display: flex;
 }
 
 .review__file {
@@ -2477,23 +2496,17 @@ textarea {
   gap: var(--space-4);
 }
 
-.models__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.models__heading {
-  flex: 1 1 var(--column-lg);
-  min-width: 0;
-}
-
 .models__check {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-half);
+}
+
+.models__nocard-log {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(-1 * var(--space-3));
 }
 
 .models__cards {
@@ -2908,18 +2921,6 @@ textarea {
 }
 
 /* The comparison of the taggers (board 47). */
-.compare__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.compare__heading {
-  flex: 1 1 var(--column-lg);
-  min-width: 0;
-}
-
 .compare__note {
   color: var(--mute);
 }
@@ -2972,10 +2973,6 @@ textarea {
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 }
 
-.batches__lead {
-  color: var(--mute);
-}
-
 .batches__find {
   flex: 1 1 var(--column-sm);
   min-width: 0;
@@ -3015,7 +3012,6 @@ textarea {
   padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
-.descriptions__lead,
 .descriptions__count,
 .descriptions__made {
   color: var(--mute);
@@ -3695,13 +3691,6 @@ a {
 }
 
 /* A part's head stays on top while its faces scroll under it. */
-.faces__head {
-  position: sticky;
-  top: 0;
-  z-index: var(--layer-raised);
-  background: var(--panel);
-}
-
 .faces__grid {
   display: flex;
   flex-wrap: wrap;
@@ -3726,4 +3715,16 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* The duplicates list's rows grow to the kept copy's picture (board 173). */
+.dupes__list .ap-lrow:not(.is-header) {
+  height: auto;
+  min-height: var(--row);
+  padding-block: var(--space-1);
+}
+
+.dupes__thumb {
+  display: block;
+  width: calc(2 * var(--thumb-xs));
 }

@@ -61,7 +61,7 @@ describe("Settings, the graphics card", () => {
 
   it("works only at set hours, typed as hours, and refuses half an hour", async () => {
     const { api } = await opened();
-    fireEvent.click(await screen.findByRole("button", { name: "Only at set hours" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Only at set hours" }));
     const from = await screen.findByRole("textbox", { name: "From" });
     fireEvent.input(from, { target: { value: "22:30" } });
     fireEvent.submit(from);

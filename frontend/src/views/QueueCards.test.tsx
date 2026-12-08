@@ -81,7 +81,7 @@ describe("the Queue's cards", () => {
     expect(pause.getAttribute("title")).toBe("Keeps new work of this kind from starting until you resume it");
     fireEvent.click(pause);
     expect(api.pauseKind).toHaveBeenCalledWith("lookalike");
-    await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText("Paused by you")).toBeTruthy());
+    await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText("Paused until you resume")).toBeTruthy());
     fake.lines(
       2,
       sent.map((l) => (l.kind === "lookalike" ? { ...l, sinceMs: since } : l)),
@@ -124,9 +124,9 @@ describe("the Queue's cards", () => {
     expect(within(similarity).getByText(/^since /)).toBeTruthy();
     expect(within(similarity).queryByRole("button", { name: "Pause" })).toBeNull();
     expect(within(similarity).queryByRole("button", { name: "Resume" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Pause the models" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run models only when I say" }));
     expect(api.pauseKind).toHaveBeenCalledWith("describe");
-    fireEvent.click(await screen.findByRole("button", { name: "Resume the models" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Run models without waiting for me" }));
     expect(api.resumeKind).toHaveBeenCalledWith("describe");
     fireEvent.click(within(similarity).getByRole("button", { name: "Run now" }));
     await vi.waitFor(() => expect(api.runNow).toHaveBeenCalled());
@@ -229,7 +229,7 @@ describe("the Queue's cards", () => {
     expect(
       screen.getByText("Look-alike groups waits until you resume it. Everything else is up to date."),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "1 kind paused by you" })).toBeTruthy(); // the pill
+    expect(screen.getByRole("button", { name: /^Look-alike groups paused · \d+ waiting$/ })).toBeTruthy(); // the pill names the one kind
   });
 
   it("says the four facts of the background work", async () => {

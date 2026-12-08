@@ -7,6 +7,8 @@ import { heldText, pastText, stoppedText } from "../holds";
 import * as jobs from "../jobs";
 import * as resume from "../resumenow";
 import type { IconName, Tone } from "../ui";
+import * as lines from "../queuelines";
+import { lineName } from "./linesText";
 import { leftText, roleCount } from "./workText";
 
 /** The pill's one button: its label and what a press does. */
@@ -22,6 +24,8 @@ export interface PillLook {
   icon?: IconName;
   text: string;
   action?: PillAction;
+  /** The Pause menu in place of the button (board 174): while work runs. */
+  pause?: boolean;
 }
 
 /** A state of the pill. */
@@ -37,8 +41,15 @@ const act = (label: string, run: () => unknown): PillAction => ({ label, run: ()
 
 /** The pill's words with the kinds paused one by one after them: "Working · 2 kinds paused" (board 61, rule 10). */
 export function withPaused(text: string): string {
-  const count = jobs.pausedKinds().length;
+  const count = jobs.ownPausedKinds().length;
   return count > 0 ? t("jobs.withPaused", { text, count }) : text;
+}
+
+/** The kinds paused one by one: the one kind by name with what waits for it, else how many (board 174, Q2). */
+function kindsText(count: number, only: string): string {
+  const line = only === "" ? undefined : lines.lines.value.find((l) => l.kind === only);
+  if (!line) return t("jobs.kindsPaused", { count });
+  return t("jobs.kindPaused", { name: lineName(line), count: line.pending + line.running });
 }
 
 /** The pill of the thumbnails and of the whole work. A worker that gave up has nothing paused to show: a dot, not the pause sign. On battery Run now asks first. */
@@ -58,7 +69,7 @@ function workLook(pill: WorkState): PillLook {
       return {
         tone: "ok",
         text: withPaused(t("jobs.thumbnails", { done: pill.done, total: pill.total })),
-        action: act(t("jobs.pause"), jobs.pause),
+        pause: true,
       };
   }
 }
@@ -97,14 +108,20 @@ function modelLook(pill: ModelState): PillLook {
       return {
         tone: "warn",
         icon: "pause",
-        text: t("jobs.kindsPaused", { count: pill.count }),
+        text: kindsText(pill.count, pill.only),
         action: act(t("jobs.resume"), jobs.resume),
+      };
+    case "modelsWait":
+      return {
+        tone: "idle",
+        text: t("jobs.modelsWait", { count: pill.count }),
+        action: act(t("work.runNow"), resume.runNow),
       };
     case "models":
       return {
         tone: "ok",
         text: withPaused(roleCount(pill.role, pill.done, pill.total)),
-        action: act(t("jobs.pause"), jobs.pause),
+        pause: true,
       };
   }
 }
