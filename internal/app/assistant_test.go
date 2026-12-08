@@ -9,8 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -263,5 +265,32 @@ func TestNoFaceLeavesThroughAnAssistant(t *testing.T) {
 				t.Errorf("%s names %q: %v", tool, part, out)
 			}
 		}
+	}
+}
+
+// slowSettings reads a setting slowly, as a busy disk does.
+type slowSettings struct{ c.Library }
+
+func (s slowSettings) Setting(ctx context.Context, key string) (string, bool, error) {
+	time.Sleep(5 * time.Millisecond)
+	return s.Library.Setting(ctx, key)
+}
+
+// Tools switched off at once all stay off: no change is written over
+// another read before it.
+func TestToolsSwitchedOffAtOnceAllStayOff(t *testing.T) {
+	t.Parallel()
+	r := newAssistantRig(t)
+	r.k.Lib = slowSettings{r.k.Lib}
+	svc := NewAssistantService(r.k)
+	var wg sync.WaitGroup
+	for _, tool := range mcp.Tools {
+		wg.Go(func() { must(t, svc.SetTool(tool.Name, false)) })
+	}
+	wg.Wait()
+	a, err := r.k.assistantAccess(tctx)
+	must(t, err)
+	if len(a.Off) != len(mcp.Tools) {
+		t.Errorf("%d of %d tools off: %v", len(a.Off), len(mcp.Tools), a.Off)
 	}
 }

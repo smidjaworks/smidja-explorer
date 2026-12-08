@@ -89,6 +89,18 @@ fn fitCode(f: *protocol.Fields) c_int {
     return 0;
 }
 
+/// The `std` triple: each a number above zero, which the pixels are divided by.
+fn spread(f: *protocol.Fields) [3]f32 {
+    const s = f.triple("std");
+    for (s) |x| {
+        if (!(x > 0) or !std.math.isFinite(x)) {
+            if (f.problem == null) f.problem = "std must be three numbers above zero";
+            return .{ 1, 1, 1 };
+        }
+    }
+    return s;
+}
+
 /// Reads `preprocess.image`; problems go to `f`.
 pub fn parse(f: *protocol.Fields) Image {
     const size = f.int("size", 16, 4096, null);
@@ -102,7 +114,7 @@ pub fn parse(f: *protocol.Fields) Image {
         },
         .scale = @floatCast(f.numberOr("scale", 1e-9, 1e9, 1.0 / 255.0)),
         .mean = f.triple("mean"),
-        .std = f.triple("std"),
+        .std = spread(f),
         .bgr = f.boolOr("bgr", false),
         .nhwc = f.boolOr("nhwc", false),
     };
@@ -291,4 +303,14 @@ test "bytes that are no image, and an image cut short" {
     defer t.allocator.free(file);
     try t.expectEqual(shims.decode_failed, shims.rl_prepare(file.ptr, 40, &spec, 1, &outs, &w, &h));
     shims.rl_vips_free(shims.rl_vips_error());
+}
+
+test "a spread of zero is refused, not divided by" {
+    const p = try protocol.parseLine(std.testing.allocator, "{\"id\":1,\"method\":\"hello\",\"params\":{\"size\":224,\"resize\":\"squash\",\"mean\":[0,0,0],\"std\":[1,0,1]}}");
+    const req = p.request;
+    defer req.destroy();
+    var f = protocol.Fields.init(req);
+    const img = parse(&f);
+    try std.testing.expectEqualStrings("std must be three numbers above zero", f.problem.?);
+    try std.testing.expectEqual(@as(f32, 1), img.std[1]);
 }

@@ -91,10 +91,4 @@ func (p *Points) Similarity(a, b c.FaceRef) (float32, bool) {
 }
 
 // wide is point k's vector as float32 numbers, in a new slice.
-func (p *Points) wide(k int) []float32 {
-	out := make([]float32, len(p.vecs[k]))
-	for j, h := range p.vecs[k] {
-		out[j] = vectors.Widen(h)
-	}
-	return out
-}
+func (p *Points) wide(k int) []float32 { return vectors.WidenAll(p.vecs[k]) }

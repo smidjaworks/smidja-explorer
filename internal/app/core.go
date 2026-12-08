@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -83,6 +84,9 @@ type Core struct {
 	// the scheduler (Describe).
 	textsRead hooks[[]c.FileID]
 	facesRead hooks[[]c.FileID]
+	// edits keeps each read, change and write of a stored setting whole:
+	// the UI's calls run at once, and two quick changes must both stay.
+	edits sync.Mutex
 	// Work is the files each process has in hand and has processed in
 	// this run (board 95).
 	Work *WorkLog

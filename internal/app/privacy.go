@@ -111,6 +111,8 @@ func (s *PrivacyService) kept(ctx context.Context, scope *assistantScope) (int, 
 // changeRules changes the never-send rules; the next call of an
 // assistant reads them.
 func (k *Core) changeRules(ctx context.Context, change func(r *neverSend)) error {
+	k.edits.Lock()
+	defer k.edits.Unlock()
 	r, err := k.neverSendRules(ctx)
 	if err != nil {
 		return err

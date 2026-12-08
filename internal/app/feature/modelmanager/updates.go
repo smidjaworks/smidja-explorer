@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -17,8 +16,10 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/setting"
 	"reflib/internal/models"
 	"reflib/internal/models/fetch"
+	"reflib/internal/smallfile"
 )
 
 // The catalogue's updates (ADR 0047 §16). For now they come from this
@@ -80,13 +81,9 @@ func (m *Manager) UseDataFolder(ctx context.Context, dir string) {
 
 // source is the address in use, and whether it is the owner's.
 func (m *Manager) source(ctx context.Context) (string, bool, error) {
-	text, ok, err := m.store.Setting(ctx, settingCatalogueURL)
+	addr, err := setting.Read[string](ctx, m.store, settingCatalogueURL)
 	if err != nil {
 		return "", false, err
-	}
-	var addr string
-	if ok {
-		_ = json.Unmarshal([]byte(text), &addr)
 	}
 	if addr != "" {
 		return addr, true, nil
@@ -101,11 +98,7 @@ func (m *Manager) SetCatalogueAddress(ctx context.Context, addr string) error {
 	if addr != "" && !httpsAddress(addr) {
 		return fail(api.APIInvalid, api.ReasonCatalogueAddress, "Not an https address: "+addr, map[string]string{"url": addr})
 	}
-	text, err := json.Marshal(addr)
-	if err != nil {
-		return err
-	}
-	if err := m.store.PutSetting(ctx, settingCatalogueURL, string(text)); err != nil {
+	if err := setting.Write(ctx, m.store, settingCatalogueURL, addr); err != nil {
 		return err
 	}
 	m.mu.Lock()
@@ -299,22 +292,9 @@ func (m *Manager) keep(addr string, data []byte, at time.Time) {
 	}
 	text, err := json.Marshal(catalogueCache{URL: addr, FetchedMs: at.UnixMilli(), Catalogue: data})
 	if err == nil {
-		err = replaceFile(filepath.Join(dir, cacheName), text)
+		err = smallfile.Write(dir, filepath.Join(dir, cacheName), text)
 	}
 	if err != nil {
 		log.Printf("models: keeping the fetched catalogue: %v", err)
 	}
-}
-
-// replaceFile writes a file of the app's own beside its name and renames
-// it over the old one.
-func replaceFile(path string, data []byte) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return fmt.Errorf("replacing %s: %w", path, err)
-	}
-	return nil
 }

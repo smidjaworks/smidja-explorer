@@ -73,7 +73,11 @@ type Governor struct {
 	rules  BackgroundRules // the heavy work's mode, hours and programs
 	limits limits          // the numbers of the settings
 
-	state    sync.Mutex
+	state sync.Mutex
+	// telling keeps one decision and its announcement together, so two
+	// changes are told in the order they were decided; what is told must
+	// not change the overrides again on its goroutine.
+	telling  sync.Mutex
 	sig      signals
 	gpu      gpuWatch
 	card     c.GPUUsage // the last reading, MemFreeMB -1 when none
@@ -288,6 +292,8 @@ func (g *Governor) EndPause() {
 
 // override changes the owner's overrides and decides again at once.
 func (g *Governor) override(set func(now time.Time)) {
+	g.telling.Lock()
+	defer g.telling.Unlock()
 	now := g.Clock()
 	g.state.Lock()
 	set(now)
@@ -416,6 +422,8 @@ func (g *Governor) Look(now time.Time) {
 		log.Printf("governor: %v", err)
 		return
 	}
+	g.telling.Lock()
+	defer g.telling.Unlock()
 	g.state.Lock()
 	g.observe(r, now)
 	changes := g.decide(now)

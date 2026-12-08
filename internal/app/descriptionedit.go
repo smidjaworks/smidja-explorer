@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -29,8 +28,7 @@ func ownCaptionOf(rows []c.Evidence) (c.Evidence, bool) {
 // editedOver is the owner's description shown over the model's, which
 // goes under Earlier.
 func editedOver(own c.Evidence, model api.Description) api.Description {
-	var cp c.Caption
-	_ = json.Unmarshal(own.Payload, &cp)
+	cp, _ := c.ReadCaption(own.Payload)
 	out := api.Description{
 		Text: cp.Text, Fields: []api.DescriptionField{}, MadeMs: ms(own.CreatedAt),
 		Current: true, State: model.State, Reason: model.Reason, Edited: true,

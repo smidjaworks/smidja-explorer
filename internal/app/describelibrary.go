@@ -7,6 +7,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -135,16 +136,7 @@ func (k *Core) resolveScope(ctx context.Context, scope api.DescribeScope) ([]c.F
 		files, err := k.Lib.QueryIDs(ctx, q)
 		return files, k.tagNameOf(ctx, c.TagID(scope.Tag)), err
 	}
-	return fileIDs(scope.Files), "", nil
-}
-
-// fileIDs are plain IDs as files.
-func fileIDs(ids []int64) []c.FileID {
-	out := make([]c.FileID, len(ids))
-	for i, id := range ids {
-		out[i] = c.FileID(id)
-	}
-	return out
+	return conv.Typed[c.FileID](scope.Files), "", nil
 }
 
 // Plan says what Ask would do with a scope.

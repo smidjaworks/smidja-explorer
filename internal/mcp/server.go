@@ -205,7 +205,7 @@ func (s *Server) serve(ctx context.Context, r io.ReadCloser, w io.WriteCloser, c
 		log.Printf("mcp: a session did not start: %v", err)
 		return
 	}
-	ss.open = open
+	ss.open.Store(open)
 	s.join(ss)
 	defer s.leave(ss)
 	_ = open.Wait()

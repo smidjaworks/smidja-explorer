@@ -2,6 +2,7 @@ package governor
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -96,5 +97,44 @@ func TestEachLimitOutOfItsBoundsIsRefused(t *testing.T) {
 				t.Errorf("%s at %d: %v", f.name, v, err)
 			}
 		}
+	}
+}
+
+// Two changes decided one after the other are told in that order: the
+// owner's pause decided while a look still tells its release is told last,
+// and the work stays held.
+func TestChangesAreToldInTheOrderTheyWereDecided(t *testing.T) {
+	plat := platformtest.NewFake()
+	plat.Now.OnBattery = true
+	var mu sync.Mutex
+	var told []string
+	entered, release := make(chan struct{}), make(chan struct{})
+	g := NewGovernor(plat, func() []int { return nil }, func(reason string) {
+		if reason == "" {
+			close(entered)
+			<-release
+		}
+		mu.Lock()
+		told = append(told, reason)
+		mu.Unlock()
+	})
+	g.SetPauses(Pauses{Battery: true})
+	t0 := time.Now()
+	g.Clock = func() time.Time { return t0 }
+	g.Look(t0)
+	plat.Now.OnBattery = false
+	looked := make(chan struct{})
+	go func() { g.Look(t0.Add(2 * time.Second)); close(looked) }()
+	<-entered
+	paused := make(chan struct{})
+	go func() { g.PauseFor(time.Hour); close(paused) }()
+	time.Sleep(20 * time.Millisecond)
+	close(release)
+	<-looked
+	<-paused
+	mu.Lock()
+	defer mu.Unlock()
+	if len(told) == 0 || told[len(told)-1] != api.ReasonUserPause {
+		t.Errorf("told %q; the last should be the pause", told)
 	}
 }

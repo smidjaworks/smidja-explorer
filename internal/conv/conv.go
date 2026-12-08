@@ -1,7 +1,8 @@
 // Package conv holds the small generic helpers over slices and sets that
 // the standard library lacks, shared by the stores and the app: a slice
 // mapped or keyed, IDs as plain numbers and back, a set of a slice, a page
-// of a slice or a set, and a caller's limit bounded (Limit). It imports
+// of a slice or a set, the runs of a sorted slice (Runs), and a caller's
+// limit bounded (Limit). It imports
 // nothing from this module.
 package conv
 
@@ -87,4 +88,17 @@ func PageOf[K cmp.Ordered](set map[K]bool, after K, limit int) []K {
 		out = out[:limit]
 	}
 	return out
+}
+
+// Runs hands fn each run of neighbouring items of s that share a key, in
+// order: the rows of one file in rows sorted by file.
+func Runs[T any, K comparable](s []T, key func(T) K, fn func(run []T)) {
+	for start := 0; start < len(s); {
+		end := start + 1
+		for end < len(s) && key(s[end]) == key(s[start]) {
+			end++
+		}
+		fn(s[start:end])
+		start = end
+	}
 }

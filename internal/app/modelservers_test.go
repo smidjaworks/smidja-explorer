@@ -94,6 +94,25 @@ func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
 	}
 }
 
+// A change of address stops the app's servers but not the work on them:
+// a server the card is short for still has the worker free it afterwards.
+func TestAChangedAddressLeavesTheServersWorkRunning(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	s.CanLoad = func(int) (bool, string) { return false, reasonModelMemory }
+	freed := make(chan struct{}, 4)
+	s.FreeCard = func() { freed <- struct{}{} }
+	t.Cleanup(func() { s.StopAll(context.Background()) })
+	must(t, s.SetAddress(tctx, "http://localhost:8080/v1"))
+	must(t, s.SetAddress(tctx, ""))
+	a := appServerOf(t, s, serverModel(t))
+	if err := a.Start(tctx); !errors.Is(err, errServerMemory) {
+		t.Fatalf("too little memory: %v", err)
+	}
+	waitFreed(t, freed)
+}
+
 func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
 	s := NewModelServers(memlib.New())
 	s.Program = func() (string, []string) { return filepath.Join(t.TempDir(), "llama-server.exe"), nil }

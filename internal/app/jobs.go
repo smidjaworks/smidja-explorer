@@ -97,7 +97,9 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 		return err
 	}
 	if s.core.Backlog != nil {
-		_ = s.Resume(kind) // the kind was checked: it cannot fail
+		if err := s.Resume(kind); err != nil {
+			return err // describe's resume writes the rules, which can fail
+		}
 	}
 	log.Printf("jobs: resume %q now, past a full-screen program and the battery %v", kind, overrideHolds)
 	s.core.Governor.ResumeNow(overrideHolds)

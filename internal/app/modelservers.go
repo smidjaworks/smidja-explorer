@@ -157,7 +157,7 @@ func (s *ModelServers) SetAddress(ctx context.Context, addr string) error {
 	s.mu.Lock()
 	s.own = own
 	s.mu.Unlock()
-	s.StopAll(ctx)
+	s.Reset(ctx) // not StopAll: that ends the group, and nothing would start again
 	s.tellChanged()
 	return nil
 }

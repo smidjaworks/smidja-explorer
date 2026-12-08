@@ -71,19 +71,19 @@ func TestMigrationsGoUpAndDown(t *testing.T) {
 	must(t, err)
 	defer db.Close()
 
-	ran, err := Migrate(ctx, db, path)
+	ran, err := Schema.Migrate(ctx, db, path)
 	must(t, err)
 	if len(ran) == 0 {
 		t.Fatalf("a new file got no migrations")
 	}
-	if again, err := Migrate(ctx, db, path); err != nil || len(again) != 0 {
+	if again, err := Schema.Migrate(ctx, db, path); err != nil || len(again) != 0 {
 		t.Errorf("migrating twice: %v, %v", again, err)
 	}
 	if b, _ := sqlitedb.NewestBackup(path); b != "" {
 		t.Errorf("an empty library was copied")
 	}
 
-	undone, err := Rollback(ctx, db, path)
+	undone, err := Schema.Rollback(ctx, db, path)
 	must(t, err)
 	if len(undone) != len(ran) {
 		t.Errorf("rolled back %v, applied %v", undone, ran)
@@ -96,7 +96,7 @@ func TestMigrationsGoUpAndDown(t *testing.T) {
 	if tables != 0 {
 		t.Errorf("the down scripts left %d tables", tables)
 	}
-	if _, err := Migrate(ctx, db, path); err != nil {
+	if _, err := Schema.Migrate(ctx, db, path); err != nil {
 		t.Errorf("up again after down: %v", err)
 	}
 }

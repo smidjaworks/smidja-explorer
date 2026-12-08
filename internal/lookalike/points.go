@@ -76,13 +76,7 @@ func (p *Points) Files() []c.FileID { return slices.Clone(p.files) }
 func (p *Points) Has(file c.FileID) bool { _, ok := p.at[file]; return ok }
 
 // wide is point k's vector as float32 numbers, in a new slice.
-func (p *Points) wide(k int) []float32 {
-	out := make([]float32, len(p.vecs[k]))
-	for j, h := range p.vecs[k] {
-		out[j] = vectors.Widen(h)
-	}
-	return out
-}
+func (p *Points) wide(k int) []float32 { return vectors.WidenAll(p.vecs[k]) }
 
 // Similarity is the cosine of two files' vectors; ok is false when one of
 // them is not among the points.

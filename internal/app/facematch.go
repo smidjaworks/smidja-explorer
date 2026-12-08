@@ -745,26 +745,55 @@ func (g gathered) pending(i int) bool {
 	return !g.found[i] || slices.ContainsFunc(g.pictures[i].Vectors, func(v []float32) bool { return v == nil })
 }
 
+// gave is what a gathered picture gave the examples.
+type gave int
+
+const (
+	gaveFace    gave = iota // a face among the examples
+	gaveSeveral             // several faces, none clearly the person's yet
+	gaveUnclear             // a face too unclear to use
+	gavePending             // not looked at, or a face not read yet
+	gaveNone                // no face
+)
+
+// eachGave tells what each confirmed picture gave, by its index.
+func (g gathered) eachGave(fn func(i int, what gave)) {
+	used := map[int]bool{}
+	for _, t := range g.picked.Examples {
+		used[t.Picture] = true
+	}
+	for i, why := range g.picked.Why {
+		switch {
+		case used[i]:
+			fn(i, gaveFace)
+		case why == faces.Waiting:
+			fn(i, gaveSeveral)
+		case why == faces.Unclear:
+			fn(i, gaveUnclear)
+		case g.pending(i):
+			fn(i, gavePending)
+		default:
+			fn(i, gaveNone)
+		}
+	}
+}
+
 // counts sorts the gathered pictures by what they gave.
 func (g gathered) counts() faceCounts {
 	n := faceCounts{Pictures: len(g.confirmed), Faces: len(g.picked.Examples), Negatives: len(g.negatives())}
-	gave := map[int]bool{}
-	for _, t := range g.picked.Examples {
-		gave[t.Picture] = true
-	}
-	n.Gave = len(gave)
-	for i, why := range g.picked.Why {
-		switch {
-		case gave[i]:
-		case why == faces.Waiting:
+	g.eachGave(func(_ int, what gave) {
+		switch what {
+		case gaveFace:
+			n.Gave++
+		case gaveSeveral:
 			n.Waiting++
-		case why == faces.Unclear:
+		case gaveUnclear:
 			n.Unclear++
-		case g.pending(i):
+		case gavePending:
 			n.Pending++
-		default:
+		case gaveNone:
 			n.NoFace++
 		}
-	}
+	})
 	return n
 }

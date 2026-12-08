@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"path/filepath"
 
 	"reflib/internal/app/base"
@@ -201,7 +200,6 @@ func (k *Core) placesOf(ctx context.Context, seqs []c.Sequence) (map[c.FileID]fa
 
 // captionText is the text of a caption row; empty when it does not read.
 func captionText(e c.Evidence) string {
-	var cp c.Caption
-	_ = json.Unmarshal(e.Payload, &cp)
+	cp, _ := c.ReadCaption(e.Payload)
 	return cp.Text
 }
