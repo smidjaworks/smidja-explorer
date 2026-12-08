@@ -17,7 +17,7 @@ a{color:inherit}a:hover{opacity:.8}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: {{c.bg}}; --panel: {{c.panel}}; --raised: {{c.raised}}; --line: {{c.line}}; --text: {{c.text}}; --mute: {{c.mute}}; --chip: {{c.chip}}; --warn: {{c.warn}}; --ok: {{c.ok}}; --accent: {{c.accent}}; --on: {{c.on}}; --on-accent: {{c.on}}; --danger: {{c.danger}}; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: {{c.bg}}; --panel: {{c.panel}}; --raised: {{c.raised}}; --line: {{c.line}}; --text: {{c.text}}; --mute: {{c.mute}}; --chip: {{c.chip}}; --warn: {{c.warn}}; --ok: {{c.ok}}; --accent: {{c.accent}}; --on: {{c.on}}; --on-accent: {{c.on}}; --danger: {{c.danger}}; width: 100%; min-height: 1100px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to References">References</x-import>
@@ -89,12 +89,13 @@ button{font:inherit;cursor:pointer}
 <div style="font-size: 12px; font-weight: 600; color: var(--mute)">Caption</div>
 <div style="color: var(--mute)">No caption yet. Captions are written when the local caption server is set up.</div>
 </div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" aria-label="Keys of the viewer" items="{{viewerKeys}}" style="display: block"></x-import>
 </div>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["graphite","ember","moss","plum","paper","sky"],"default":"graphite"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["graphite","ember","moss","plum","paper","sky"],"default":"graphite"},"$preview":{"width":1440,"height":1100}}'>
 class Component extends DCLogic {
 renderVals() {
 const pals = {
@@ -110,7 +111,8 @@ const accent = c.accent;
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 const ws = [50, 54, 108, 48, 72, 54, 128, 50, 58, 96, 50, 54, 108, 48, 72, 54];
 const strip = ws.map((w, i) => ({ w: w + 'px', bg: pal[(i * 3) % pal.length], state: i === 3 ? 'selected' : 'default' }));
-return { yes: true, c, accent, strip };
+const viewerKeys = [{ keys: ['Left', 'Right'], text: 'Previous and next file' }, { keys: ['F'], text: 'Fit' }, { keys: ['1'], text: '100%' }, { keys: ['.', ','], text: 'Turn right, turn left' }, { keys: ['H', 'V'], text: 'Flip' }, { keys: ['T'], text: 'Add a tag' }, { keys: ['F11'], text: 'Full screen' }, { keys: ['Esc'], text: 'Back to the grid' }];
+return { yes: true, c, accent, strip, viewerKeys };
 }
 }
 </script>

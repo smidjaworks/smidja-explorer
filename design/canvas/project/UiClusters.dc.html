@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; gap: 8px; min-height: 640px">
 <div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="840 groups · 61,204 files">Different pictures alike in what they show. Nothing here is deleted.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">alike from 85 %</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="color: var(--mute)">Grouped when 85 % alike or more</span></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" default-value="Largest first" fill="{{yes}}" aria-label="Order of the groups"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="8">
@@ -47,10 +47,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">These aren't alike</x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Field" label="Tag all 214" value="aemeath" icon="tag" style="flex: 1 1 240px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tags for all 214" placeholder="Tags for the whole group" icon="tag" style="flex: 1 1 240px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}" kind="New" title="Not a tag yet: Tag all makes it">rooftop study</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Tag all</x-import>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Tags already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="81" count="140">aemeath</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="81" count="140">aemeath</x-import></div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{tiles}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" style="display: block"></x-import></sc-for>
 </div>
@@ -79,7 +79,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tighter and looser</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Tighter: alike from 88 %. 1,120 groups, 48,310 files</x-import></div>
-<span style="color: var(--mute)">Each press moves the bar by 3 points and makes the groups again in a second or two. The bar is kept.</span>
+<span style="color: var(--mute)">Each press moves the bar by 3 points and makes the groups again in a second or two. The bar is kept. At a bound the button greys with its reason (Already the tightest: files are grouped when 97 % alike or more.); while the groups are made again, both say Making the groups again… (board 64).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -127,10 +127,10 @@ const vs = [
 const rules = [
   { n: '1', text: 'Two files join when each is among the other\'s 10 nearest and they are alike by the bar or more; a group is 3 files or more.' },
   { n: '2', text: 'Large or loose groups are split, so a chain of "each a little like the next" does not make one giant group.' },
-  { n: '3', text: 'The bar starts at 85 %; Tighter and Looser move it 3 points.' },
+  { n: '3', text: 'The bar starts at 85 %; Tighter and Looser move it 3 points, and grey at their bounds with the reason.' },
   { n: '4', text: 'A duplicates group counts once, by its kept copy.' },
   { n: '5', text: '"These aren\'t alike" hides the group; "Take out" one file. Kept by file, so a model change keeps them.' },
-  { n: '6', text: '"Tag all" adds a tag by hand to every file of the group, one step of undo.' },
+  { n: '6', text: '"Tag all" adds the tags in its field by hand to every file of the group, one step of undo; a name that is not a tag yet shows New on its chip, and Tag all makes it.' },
   { n: '7', text: 'New files join groups as they are read; the groups are made again in the background after growth by a fifth or a model change.' },
   { n: '8', text: 'Never a delete from this tab.' },
   { n: '9', text: 'The tab opens from the sidebar\'s "Look-alikes" row under To review, shown while there are groups.' },

@@ -19,14 +19,16 @@ body{margin:0}
 
 <!-- 1 Settings › Data -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Data: export and import</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Data: export, and add from an export</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Export the library</span>
 <span style="color: var(--mute)">Your tags, notes, collections and views in one file, to bring the library to another computer.</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Last: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Export…</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Add from an export</span>
 <span style="color: var(--mute)">Adds what the file holds to this library. Nothing here is removed or overwritten.</span></div>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Import…</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show the files not found</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags from an export…</x-import></div>
+<span style="color: var(--mute)">Show the files not found is there while an earlier addition left files not found, so the list is found again after its dialog closed.</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="The export is the only copy of your work outside the data folder." style="display: block">The last one is 18 days old. The copies of the library below stay in the data folder.</x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show history</x-import></div>
 </div>
@@ -58,38 +60,38 @@ body{margin:0}
 
 <!-- 5 Import: the roots -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; grid-column: span 2">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Import on another computer: where the folders are now</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import reflib-export-2026-11-30.jsonl" confirm="Import" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{header}}" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Add from an export on another computer: where the folders are now</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add from reflib-export-2026-11-30.jsonl" confirm="Add" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{header}}" style="display: block"></x-import>
 <span style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{rh}}" columns="{{rcols}}" style="display: block"></x-import><sc-for list="{{roots}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{rcols}}" style="display: block"></x-import></sc-for></span>
 <span style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Picker" label="Screenshots is now" value="Choose a folder…" mono="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Leave it out" default-checked="{{no}}"></x-import></span>
-<span style="color: var(--mute)">Files are matched by size and MD5, so a folder may have another drive or path. A folder not yet in the library is added to it when you import.</span></span></x-import>
+<span style="color: var(--mute)">Files are matched by their content, so a folder may have another drive or path. A folder not yet in the library is added to it.</span></span></x-import>
 </div>
 
 <!-- 6 Import progress -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Importing</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Importing" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="52000" max="148210" label="Reading the files first: 52,000 of 148,210" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Progress" value="0" max="148210" label="Matching: waits for the files to be read" style="display: block"></x-import><span style="color: var(--mute)">Each file's MD5 is read once before it can be matched. Stop keeps what was imported, as one step you can undo.</span></span></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Adding from an export</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Adding from an export" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="52000" max="148210" label="Reading the files first: 52,000 of 148,210" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Progress" value="0" max="148210" label="Matching: waits for the files to be read" style="display: block"></x-import><span style="color: var(--mute)">Each file is read once before it can be matched. Stop keeps what was added, as one step you can undo.</span></span></x-import>
 </div>
 
 <!-- 7 Import result -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 The result</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="148,210 files matched" confirm="Done" cancel="Show the files not found" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}" style="display: block"></x-import></span></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Imported tags and notes for 148,210 files</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added tags and notes to 148,210 files</x-import></div>
 </div>
 
 <!-- 8 Not found -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; grid-column: span 2">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 The files not found</span>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Not found" count="312 files" style="flex: 1 1 300px; display: block">In the export, but no file here has their size and MD5. Kept, so Look again can match them when the files arrive.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Look again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Not found" count="312 files" style="flex: 1 1 300px; display: block">In the export, but no file here has the same content. Kept, so Look again can match them when the files arrive.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Look again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
 <div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nh}}" columns="{{ncols}}" style="display: block"></x-import><sc-for list="{{notFound}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{ncols}}" style="display: block"></x-import></sc-for></div>
 </div>
 
 <!-- 9 Refused -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9 A file from a newer version, or not an export</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="This export was made by a newer version" confirm="Close" cancel="none" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>It is format 2; this version reads up to format 1. Nothing was imported.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Transfer\reflib-export-2027-03-02.jsonl</span></span></x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="This is not an export of the library" confirm="Close" cancel="none" style="display: block">Its first line is not the header an export starts with. Nothing was imported.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="This export was made by a newer version" confirm="Close" cancel="none" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>It is format 2; this version reads up to format 1. Nothing was added.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Transfer\reflib-export-2027-03-02.jsonl</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="This is not an export of the library" confirm="Close" cancel="none" style="display: block">Its first line is not the header an export starts with. Nothing was added.</x-import>
 </div>
 
 <!-- Rules and questions -->
@@ -142,7 +144,7 @@ const roots = [
   [n('D:\\Screenshots'), 'Not chosen', n('6,034')],
 ];
 const result = [
-  { label: 'Matched', value: '148,210 files, by size and MD5' },
+  { label: 'Matched', value: '148,210 files, by their content' },
   { label: 'Not found', value: '312 files' },
   { label: 'Changed', value: '4 files: the same path with other content; not matched' },
   { label: 'Several copies', value: '2 files: identical copies here, none at their paths; not matched' },
@@ -161,11 +163,11 @@ const notFound = [
 ];
 const rules = [
   { n: '1', text: 'One file per library, JSON Lines: a header line (format, version, app, time, the library folders as roots), then tags, ignored names, collections, views, batches, and one line per file that holds something of yours.' },
-  { n: '2', text: 'A file line has its root and path below it, size, MD5, times, note, turn, tags with "confirmed" or "rejected", collections with their place, batch, sources and origin, duplicate answers. Tags are numbered inside the file and named in their own lines.' },
+  { n: '2', text: 'A file line has its root and path below it, size, a hash of its content, times, note, turn, tags with "confirmed" or "rejected", collections with their place, batch, sources and origin, duplicate answers. Tags are numbered inside the file and named in their own lines.' },
   { n: '3', text: 'Written where you pick, by default Documents, never into a library folder. No sidecar is written beside the pictures.' },
   { n: '4', text: 'Export and import are jobs in the queue: the pill and the dialog show the progress; the pause and the governor hold them; Stop leaves no half file.' },
-  { n: '5', text: 'Import asks where each exported folder is now; the same path is offered when it exists. Folders not in the library are added; their files are read for their MD5 first.' },
-  { n: '6', text: 'A file is matched by size and MD5; among identical copies, by its path below the folder, then its name. Without an MD5 in the export (over 1 GiB), by path, size and time. The same path with other content is "Changed".' },
+  { n: '5', text: 'Import asks where each exported folder is now; the same path is offered when it exists. Folders not in the library are added; their files are read first. In the app this is "Add tags from an export…", "Adding from an export" and "Add": the word Import is kept for the import from a folder.' },
+  { n: '6', text: 'A file is matched by its content (size and hash); among identical copies, by its path below the folder, then its name. Without a hash in the export (over 1 GiB), by path, size and time. The same path with other content is "Changed".' },
   { n: '7', text: 'Import adds, never removes or overrides: a tag you set here keeps its state, a note here is kept, a collection or view of the same name with other content comes in as "(imported)". Replacing a library is the backup\'s restore, later.' },
   { n: '8', text: 'The result counts matched, not found, changed and several copies; the files not found are kept and listed, with Look again and a text file of the list.' },
   { n: '9', text: 'An import is one step of undo, however many files.' },

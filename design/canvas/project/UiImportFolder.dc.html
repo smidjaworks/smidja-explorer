@@ -50,10 +50,10 @@ body{margin:0}
 <!-- 3 Reading first -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Looking through the folder first</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through gallery-dl" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="3812" label="Reading 1,240 of 3,812 files" style="display: block"></x-import><span style="color: var(--mute)">Each file's MD5 is read to find the ones D:\Refs already has. Nothing is copied yet.</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through gallery-dl" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="3812" label="Reading 1,240 of 3,812 files" style="display: block"></x-import><span style="color: var(--mute)">Each file is read to find the ones D:\Refs already has. Nothing is copied yet.</span></span></x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the library folder is still being read</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="140210" max="148212" tone="warn" label="Waiting for D:\Refs: 140,210 of 148,212 files read" style="display: block"></x-import>
-<span style="color: var(--mute)">A file of D:\Refs without its MD5 could not be matched, so the look waits for the hasher, as the import of an export does (board 43). Stop leaves nothing behind.</span>
+<span style="color: var(--mute)">A file of D:\Refs not read yet could not be compared, so the look waits until they are read, as adding from an export does (board 43). Stop leaves nothing behind.</span>
 </div>
 
 <!-- 4 The preview -->
@@ -86,7 +86,7 @@ body{margin:0}
 <!-- 6 Already in the library: asked -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Ask me: the files already there, asked once</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="212 of these files are already in D:\Refs" confirm="Skip them" cancel="Import them too" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The same size and MD5. Imported too, each is a second copy and shows in Duplicates.</span><span style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{sameShort}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></span><span style="color: var(--mute)">And 209 more.</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="212 of these files are already in D:\Refs" confirm="Skip them" cancel="Import them too" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The same content as a file already there. Imported too, each is a second copy and shows in Duplicates.</span><span style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{sameShort}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></span><span style="color: var(--mute)">And 209 more.</span></span></x-import>
 <span style="color: var(--mute)">With Ask me, this comes once after the look, before the preview, with the whole list (Q4). With Skip them it never shows.</span>
 </div>
 
@@ -127,7 +127,7 @@ body{margin:0}
 <!-- 11 Skipped list -->
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11 The files skipped: already in D:\Refs</span>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Already in the library" count="212 files" style="flex: 1 1 300px; display: block">Not copied: D:\Refs has a file with the same size and MD5. Your tags for the import were not added to them.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add the tags to these too</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Already in the library" count="212 files" style="flex: 1 1 300px; display: block">Not copied: D:\Refs has a file with the same content. Your tags for the import were not added to them.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add the tags to these too</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
 <div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{same}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></div>
 <span style="color: var(--mute)">A row opens the file in the library. "Add the tags to these too" puts the import's tags on the files already there, as one more step of undo (Q5).</span>
 </div>
@@ -192,7 +192,7 @@ const folderMenu = [
 ];
 const plan = [
   { label: "Found", value: "3,812 files in 46 folders, 9.4 GB" },
-  { label: "Skipped", value: "212 files already in D:\\Refs, the same size and MD5" },
+  { label: "Skipped", value: "212 files already in D:\\Refs, the same content" },
   { label: "Copied", value: "3,600 files, 9.1 GB. D: has 412 GB free" },
   { label: "Into", value: "D:\\Refs\\Artists\\gallery-dl, with 46 folders made", mono: true },
   { label: "On every file", value: "Genshin Impact (series), reference" },
@@ -251,7 +251,7 @@ const failed = [
 ];
 const goCalls = [
   { label: "Levels", value: "New: FolderImportAPI.Levels(from): the subfolder names by level, with the kinds chosen last for this From (Q6)" },
- { label: "Plan", value: "New: FolderImportAPI.Plan(options) checks the places and starts the look: walks From through Files, reads each MD5, waits for the library folder's, and makes the plan: the counts, the subfolder names by level with what each becomes, and the files already there" },
+ { label: "Plan", value: "New: FolderImportAPI.Plan(options) checks the places and starts the look: walks From through Files, reads each file's content hash, waits for the library folder's, and makes the plan: the counts, the subfolder names by level with what each becomes, and the files already there" },
   { label: "Start", value: "New: FolderImportAPI.Start(plan, importSame, answers, batchLabel): the transfer engine's copy of kind import (Request.To for each file, the folders made first), held by the pause and the governor, with its clash question and failures" },
  { label: "Skipped", value: "New: FolderImportAPI.TagSkipped and SaveSkipped (Q5)" },
   { label: "Tags", value: "Added by hand as each file lands (ADR 0034); new names made by the identity rules of ADR 0049, never another name" },
@@ -263,8 +263,8 @@ const rules = [
   { n: "1", text: "Import copies: the folder imported from is never changed (ADR 0050 §9). Moving files in is the browser's Move." },
   { n: "2", text: "Into is a folder inside a library folder. From may not be inside Into or hold it. Both are chosen with the system's folder picker." },
   { n: "3", text: "The subfolders come along: From becomes a folder in Into, with its tree beneath (Q2). A folder that is there already is used, not doubled." },
-  { n: "4", text: "Before anything is copied, From is read: each file's size and MD5. The library folder's files need their MD5 first; the look waits for the hasher and says so. The MD5 read is kept for the copies." },
-  { n: "5", text: "A file whose size and MD5 the library folder imported into already has is skipped and listed, or asked about once with the whole list (Q3, Q4). Two identical files in From: the first is copied, the other skipped." },
+  { n: "4", text: "Before anything is copied, From is read: each file's size and content hash. The library folder's files need theirs first; the look waits for the hasher and says so. The hash read is kept for the copies." },
+  { n: "5", text: "A file whose content the library folder imported into already has is skipped and listed, or asked about once with the whole list (Q3, Q4). Two identical files in From: the first is copied, the other skipped." },
   { n: "6", text: "The preview counts what will be copied and skipped, the folders made, the free space, and every subfolder name with what it becomes. Nothing is written before Import." },
   { n: "7", text: "A different file under a name already there asks board 23's clash question: Skip, Keep both, Replace; Replace only with deleting switched on, the file there to the recycle bin first." },
   { n: "8", text: "The tags for every file and the tags from subfolder names are confirmed tags, added by hand (ADR 0034), as each file lands, so a stopped import leaves its copies tagged." },

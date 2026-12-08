@@ -27,7 +27,7 @@ body{margin:0}
 <!-- Summary strip: BackgroundState in words -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: another program is using the graphics card" style="flex: 1 1 560px; display: block">obs64.exe has used 34 % of it over the last 10 seconds; the models go on 2 minutes after it stays under 5 %. Everything else goes on, except the two kinds you paused.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: another program is using the graphics card" style="flex: 1 1 560px; display: block">Other programs use 34 % of the graphics card. The models go on after 2 minutes under 5 %. Everything else goes on, except the two kinds you paused.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now</x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause all" icon="pause" items="{{pauseAll}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
@@ -127,7 +127,8 @@ body{margin:0}
 </div>
 </div>
 </sc-for>
-<span style="color: var(--mute)">Each value is checked in Go against its bounds (limit_out_of_range); a value out of them is not stored and the field says the range. A changed value says so in its hint. Back to the defaults asks nothing: the defaults are written in each hint.</span>
+<span style="color: var(--mute)">Each value is checked in Go against its bounds (limit_out_of_range); a value out of them is not stored and the field says the range. A changed value says so in its hint. Back to the defaults asks nothing: the defaults are written in each hint, and a toast says so with Put back. The graphics card's help above says the limits as set, not the defaults (built 2026-12-08).</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Put back">The limits of background work are back to their defaults.</x-import></div>
 </div>
 </div>
 </div>
@@ -187,7 +188,7 @@ const groups = [
   { title: 'Models', note: 'On the graphics card, one batch of 16 at a time; one pause for all of them', action: 'Pause the models', cards: [
     card('Image similarity', 'held', 'Held: another program is using the graphics card', { detail: 'SigLIP 2 so400m', reason: 'since 12:31', count: '41,208 of 150,000', value: 41208, max: 150000, actions: [RN, F(4)] }),
     card('Tags', 'held', 'Held: another program is using the graphics card', { detail: 'PixAI tagger v0.9', reason: 'since 12:31', count: '31,960 of 150,000', value: 31960, max: 150000, actions: [RN, F(6)] }),
-    card('Photo tags', 'failed', "Stopped: the models' worker crashed too often", { detail: 'JoyTag', count: '2,140 of 8,412 photos', actions: [{ label: 'Start again' }, F(4)] }),
+    card('Photo tags', 'failed', "Stopped: the image engine crashed too often", { detail: 'JoyTag', count: '2,140 of 8,412 photos', actions: [{ label: 'Start again' }, F(4)] }),
   ] },
   { title: 'From what the models found', note: 'Starts when a model has written', action: '', cards: [
     card('Tags from your examples', 'waiting', 'Waiting for image similarity', { count: '12 tags due', actions: [P] }),
@@ -273,7 +274,7 @@ const questions = [
 const asBuilt = [
   `The pill keeps "Paused until 15:10" for Pause for an hour, and stays hidden while everything is up to date, as on board 6.`,
   `Kinds paused one by one follow the pill's own words ("Thumbnails 380 of 2,410 · 2 kinds paused"); with nothing else to say the pill reads "2 kinds paused by you", warn, with Resume (all).`,
-  `Go counts crashes per model only inside the worker's supervisor, not in JobStatus: when the worker gives up, every model card says "Stopped: the models' worker crashed too often" with Start again. A failed write or a full drive stops the cards it holds, with Try again; a damaged library has no button.`,
+  `Go counts crashes per model only inside the image engine's supervisor, not in JobStatus: when the image engine gives up, every model card says "Stopped: the image engine crashed too often" with Start again. A failed write or a full drive stops the cards it holds, with Try again; a damaged library has no button.`,
   `Run now is the strip's primary button whenever work is held, also by the battery or a full-screen program; there it asks first and on yes runs past them.`,
   `The battery question names the kind pressed in quotes: not only "Look-alike groups". The override's heading, pill and fact name the hold it runs past now, from Go (OverriddenReason), in the words of holds.ts: "Running past the hold: the computer is on battery", "Running past the hold: a full-screen program is in front"; never battery words for another hold.`,
   `Upkeep never folds: its four cards are always shown (board 94).`,

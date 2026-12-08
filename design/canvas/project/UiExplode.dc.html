@@ -34,7 +34,7 @@ body{margin:0}
 <!-- 2 Reading first -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Looking through the subfolders first</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through Shenhe's subfolders" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="640" max="1204" label="640 of 1,204 files in 38 subfolders" style="display: block"></x-import><span style="color: var(--mute)">Files with the size of one already in Shenhe are read for their MD5. Nothing is copied yet.</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through Shenhe's subfolders" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="640" max="1204" label="640 of 1,204 files in 38 subfolders" style="display: block"></x-import><span style="color: var(--mute)">Files the size of one already in Shenhe are read to compare their content. Nothing is copied yet.</span></span></x-import>
 <span style="color: var(--mute)">A few subfolders take a moment and this does not show; it shows after a second.</span>
 </div>
 
@@ -149,7 +149,7 @@ const openMenu = [
 const plan = [
   { label: "Found", value: "1,204 files in 38 subfolders, at every level" },
   { label: "Copied", value: "1,190 files, 2.0 GB" },
-  { label: "Skipped", value: "14 already in Shenhe: the same size and MD5" },
+  { label: "Skipped", value: "14 already in Shenhe: the same content" },
   { label: "Names taken", value: "212 by other files" },
   { label: "Left out", value: "2 excluded subfolders" },
 ];
@@ -173,7 +173,7 @@ const result = [
   { label: "Subfolders", value: "38, as they were" },
 ];
 const goCalls = [
-  { label: "Plan", value: "New: FileOpsAPI.CopyUpPlan(folder) walks the subfolders through Files, reads the MD5 of the files whose size one in the folder has, and answers the counts, the same files and the names taken" },
+  { label: "Plan", value: "New: FileOpsAPI.CopyUpPlan(folder) walks the subfolders through Files, reads the content hash of the files whose size one in the folder has, and answers the counts, the same files and the names taken" },
   { label: "Start", value: "New: FileOpsAPI.CopyUp(plan, when taken) hands the transfer engine one copy with a To for each file (transfer.Request.To): its progress, clash question, failures and Try again" },
   { label: "Undo", value: "One step: the undo of a copy (ADR 0046 §3)" },
   { label: "File log", value: "Every copy under one action of job.transfer (ADR 0050)" },
@@ -181,7 +181,7 @@ const goCalls = [
 const rules = [
   { n: "1", text: "Copy only, as you chose: every file in every subfolder, at every level, is copied into the folder; the subfolders and their files stay as they were (ADR 0050 §9)." },
   { n: "2", text: "The plan is read first: the files, those that are the same file as one already in the folder, and the names taken. Nothing is copied before you confirm." },
-  { n: "3", text: "The same file, the same size and MD5 as a file in the folder or as one copied earlier in the pass, is skipped and counted, never asked about." },
+  { n: "3", text: "The same file, the same content as a file in the folder or as one copied earlier in the pass, is skipped and counted, never asked about." },
   { n: "4", text: "A different file under a taken name asks board 23's clash question; the confirm dialog can answer for all ahead: Ask me, Keep both, Skip. Replace is only in the question, with deleting switched on." },
   { n: "5", text: "The files go in the order of their subfolder's path, then their name, so the numbering of Keep both is the same each time." },
   { n: "6", text: "It runs in the transfer engine: one at a time, progress, the pill, Cancel, and the list of failures." },

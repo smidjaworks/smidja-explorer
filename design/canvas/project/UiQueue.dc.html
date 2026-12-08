@@ -235,14 +235,14 @@ const actIdle = [
 const panes = [
   { c: paper, cols: workingCols,
     pill: { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: another program is using the graphics card' },
-    head: { title: 'Held: another program is using the graphics card', main: 'Run now', body: 'obs64.exe has used 34 % of it for the last 10 seconds. The models go on 2 minutes after it stays under 5 %. Thumbnails, sources, suggestions and the search index go on meanwhile.' },
-    failTotal: '23', retry: 'Retry all', failKinds, failKind: 'All 23', fails: failsAll,
+    head: { title: 'Held: another program is using the graphics card', main: 'Run now', body: 'Other programs use 34 % of the graphics card. The models go on after 2 minutes under 5 %. Thumbnails, sources, suggestions and the search index go on meanwhile.' },
+    failTotal: '23', retry: 'Try these 23 again', failKinds, failKind: 'All 23', fails: failsAll,
     failNote: 'Each line\'s failed count opens this list on that step. Files read again later (in use, away) are not failures and are not listed.',
     activity: actWorking },
   { c: graphite, cols: idleCols,
     pill: { tone: 'idle', icon: '', action: 'Pause', text: 'Up to date' },
     head: { title: 'Everything is up to date', main: 'Pause', body: 'Last finished 13:08. New and changed files are read as the scans find them; the clean-up runs again on 6 December.' },
-    failTotal: '23', retry: 'Retry these 6', failKinds, failKind: 'Tags with PixAI 6', fails: failsPixai,
+    failTotal: '23', retry: 'Try these 6 again', failKinds, failKind: 'Tags with PixAI 6', fails: failsPixai,
     failNote: 'Opened from "6 failed" on the PixAI line. Retry puts the files listed back in the queue.',
     activity: actIdle },
 ];
@@ -276,9 +276,9 @@ const apis = [
 ];
 
 const kept = [
-  { n: '1', text: 'Heavy work is held while others use the graphics card 15 % or more over 10 seconds, or the video encoder 10 %; it goes on after 2 minutes under 5 %.' },
+  { n: '1', text: 'Heavy work is held while others use the graphics card 15 % or more over 10 seconds, or the video encoder 10 %; it goes on after 2 minutes under 5 %. The numbers are those set under Limits (board 61).' },
   { n: '2', text: 'A model loads only with its memory and 1 GB more free; otherwise its line says "Held: waiting for GPU memory".' },
-  { n: '3', text: 'Models are unloaded as soon as heavy work is held (the card freed at once), and loaded again when the work goes on; the worker box says so, not the pill.' },
+  { n: '3', text: 'Models are unloaded as soon as heavy work is held (the card freed at once), and loaded again when the work goes on; the image engine box says so, not the pill.' },
   { n: '4', text: 'Run now ignores the graphics card, your program list and the hours, until the queue is empty or for 2 hours; a full-screen program and battery still hold.' },
   { n: '5', text: 'Pause for an hour holds all background work; Resume ends it early. Work stops between batches; a batch in flight finishes.' },
   { n: '6', text: 'The pill says one reason, the first that holds; the general words in the pill, the program\'s name here when the driver says which.' },
@@ -288,7 +288,7 @@ const kept = [
 ];
 
 const built = [
-  { n: 'a', text: 'The worker box (state, restarts, priority, models loaded, GPU memory) stays, under Recent activity: the board draws none, and the start-up and crash reasons have no other place.' },
+  { n: 'a', text: 'The image engine box (state, restarts, priority, models loaded, GPU memory) stays, under Recent activity: the board draws none, and the start-up and crash reasons have no other place.' },
   { n: 'b', text: 'The choice above the failures shows only while two lines or more have failures; with one, "All" says the same. Its segments are "All N", then each line\'s name and count.' },
   { n: 'c', text: 'The failures table\'s Step names the line: "Thumbnail", the model\'s name, or the line\'s name.' },
   { n: 'd', text: 'Started elsewhere also has "Comparison of the taggers" (board 47) while it runs: both taggers\' reads of the sample as x of y, which one reads now, held as any GPU work; Open goes to the comparison. While idle, the heading keeps Pause.' },

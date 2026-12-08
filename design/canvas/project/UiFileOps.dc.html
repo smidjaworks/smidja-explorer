@@ -31,15 +31,16 @@ body{margin:0}
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Copy in progress</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="62" max="140" label="Copying 62 of 140 files to Characters" style="display: block"></x-import>
 <div style="display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">1.2 GB of 2.9 GB · about 40 seconds left</span>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Cancel</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Stop</x-import></div>
 <div style="display: flex; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Show">Copying 62 of 140</x-import></div>
-<span style="color: var(--mute)">The dialog can be closed; the copy carries on and the status pill shows it.</span></div>
+<span style="color: var(--mute)">Stop ends the copy or move; the files already there stay. The dialog can be closed (Hide); the copy carries on and the status pill shows it.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file with the same name is already there</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="turnaround_front.png is already in Characters" cancel="Skip" confirm="Keep both" style="display: block">The one in the folder: 2.1 MB, 8 Nov 2026. The one arriving: 2.4 MB, today. Keeping both names the new one turnaround_front (2).png.<br>Replace sends the one in the folder to the Windows recycle bin; put it back from there if you need it.</x-import>
 <div style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}"></x-import>
 <span>Do the same for the other 5 clashes</span>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Replace</x-import></div>
-<span style="color: var(--mute)">Replace sends the file in the folder to the recycle bin first, so it is offered only when deleting files is switched on in Settings. A copy into the folder the files are already in takes the next free name without asking.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Replace</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Stop copying</x-import></div>
+<span style="color: var(--mute)">Replace sends the file in the folder to the recycle bin first, so it is offered only when deleting files is switched on in Settings. Esc skips this file only; Stop copying (Stop moving for a move) stops the rest, and the files already there stay. A copy into the folder the files are already in takes the next free name without asking.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Finished</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">140 files copied to Characters</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">3 files moved to Environments</x-import></div>

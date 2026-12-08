@@ -27,7 +27,7 @@ body{margin:0}
 
 <div style="flex: 0 0 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="840 groups · 61,204 files" style="display: block">Different pictures alike in what they show, by SigLIP 2 so400m. Nothing here is deleted.</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="color: var(--mute)">Joined at <span style="font-family: 'Geist Mono', monospace; font-size: 12px">85 %</span> alike or more</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="color: var(--mute)">Grouped when <span style="font-family: 'Geist Mono', monospace; font-size: 12px">85 %</span> alike or more</span></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" default-value="Largest first" fill="{{yes}}" aria-label="Order of the groups"></x-import>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="8">
@@ -58,14 +58,14 @@ body{margin:0}
 </div>
 <!-- Several tags, Tag all -->
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Field" label="Tags for all 214" value="full bo" icon="tag" spellcheck="{{no}}" style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">wuthering waves</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tags for all 214" value="full bo" icon="tag" spellcheck="{{no}}" style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">wuthering waves</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}" kind="New" title="Not a tag yet: Tag all makes it">rooftop study</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Tag all</x-import>
 </div>
 <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap">
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}" aria-label="Tags"></x-import>
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="81" count="140">aemeath</x-import></div>
-<span style="color: var(--mute)">Each tag typed and taken becomes a chip in the field; Backspace in an empty field takes off the last. Tag all adds every chip to every file of the group, confirmed, as one step of undo (TagAPI.AddMany). A press on a tag below puts it in the field.</span>
+<span style="color: var(--mute)">Each tag typed and taken becomes a chip in the field; a name that is not a tag yet says New before it (its tooltip: Not a tag yet: Tag all makes it), and Tag all makes it. Backspace in an empty field takes off the last. Tag all adds every chip to every file of the group, confirmed, as one step of undo (TagAPI.AddMany). A press on a tag below puts it in the field.</span>
 </div>
 </div>
 <!-- The files, each with its likeness and reason -->
@@ -99,9 +99,16 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="A group split from a larger one" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="A group taken from a larger one" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{whySplit}}" as="f" hint-placeholder-count="3"><div style="box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{f.label}}" style="display: block; margin-left: -8px"></x-import><span>{{f.value}}</span><span style="color: var(--mute)">{{f.note}}</span></div></sc-for></div>
-<span style="color: var(--mute)">LookalikeGroup.Tau above the page's: the group was too large or too loose and was split at a higher bar. Its files say "From a split group".</span>
+<span style="color: var(--mute)">LookalikeGroup.Tau above the page's: the group was too large or too loose and was split at a higher bar. Its files say "From a larger group".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tighter and Looser at their bounds" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" reason="Already the tightest: files are grouped when 97 % alike or more.">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="color: var(--mute)">Grouped when <span style="font-family: 'Geist Mono', monospace; font-size: 12px">97 %</span> alike or more</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" reason="Already the loosest: files are grouped when 70 % alike or more.">Looser</x-import><span style="color: var(--mute)">Grouped when <span style="font-family: 'Geist Mono', monospace; font-size: 12px">70 %</span> alike or more</span></div>
+<span style="color: var(--mute)">At a bound the button greys, stays in the tab order, and says why as its tooltip and description: Already the tightest (or loosest): files are grouped when 97 % alike or more. While the groups are made again both grey with Making the groups again…. The bounds come from Go with the page.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -188,24 +195,24 @@ class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Duplicates', 'Look-alikes'];
 const tones = [['#6b7f93', '#5f7386', '#788b9e'], ['#8c7767', '#7f6b5c', '#998473'], ['#5d7568', '#52695d', '#698174'], ['#7d6a85', '#705e78', '#8a7792'], ['#9a8d7b', '#8c7f6e', '#a79a88'], ['#4f5d72', '#455266', '#5a697f'], ['#85665c', '#7a5c52', '#917166'], ['#5f7c80', '#557074', '#6a878b']];
-const meta = [['214 files · 88 %', 'aemeath_fullbody_03.jpg'], ['1,940 files · 86 %', '8841_p0.jpg'], ['980 files · 87 %', 'forest_path_02.png'], ['744 files · 91 % · split', 'face_study_11.png'], ['610 files · 86 %', 'line_hands_04.png'], ['502 files · 89 %', 'city_night_wide.jpg'], ['388 files · 92 % · split', 'cosplay_set_07.jpg'], ['301 files · 85 %', 'hands_study_3.png']];
+const meta = [['214 files · 88 %', 'aemeath_fullbody_03.jpg'], ['1,940 files · 86 %', '8841_p0.jpg'], ['980 files · 87 %', 'forest_path_02.png'], ['744 files · 91 % · from a larger group', 'face_study_11.png'], ['610 files · 86 %', 'line_hands_04.png'], ['502 files · 89 %', 'city_night_wide.jpg'], ['388 files · 92 % · from a larger group', 'cosplay_set_07.jpg'], ['301 files · 85 %', 'hands_study_3.png']];
 const groups = meta.map((m, i) => ({ count: m[0], hint: m[1], thumbs: tones[i], bg: i === 0 ? 'var(--chip)' : 'transparent' }));
 const why = [
   { label: 'Made with', value: 'SigLIP 2 so400m', note: 'The image similarity model in use' },
   { label: 'How alike', value: '88 % to the named file, on average', note: 'From 85 % to 97 %' },
-  { label: 'Joined at', value: '85 % alike or more', note: 'The bar Tighter and Looser set' },
+  { label: 'Grouped from', value: '85 % alike or more', note: 'Tighter and Looser set it' },
 ];
 const whySplit = [
   { label: 'Made with', value: 'SigLIP 2 so400m', note: '' },
   { label: 'How alike', value: '91 % on average', note: 'From 88 % to 98 %' },
-  { label: 'Joined at', value: '88 % alike or more', note: 'Split from a larger group' },
+  { label: 'Grouped from', value: '88 % alike or more', note: 'Taken from a larger group' },
 ];
 const tagMenu = [{ label: 'full body', hint: '12,410', active: true }, { label: 'full body shot', hint: '214' }, { label: 'full body pose', hint: '38' }, '-', { label: 'New tag "full bo"' }];
-const R = { named: 'Names the group', close: 'Close to it', through: 'Through others', split: 'From a split group' };
+const R = { named: 'Names the group', close: 'Close to it', through: 'Through others', split: 'From a larger group' };
 const T = {
   named: 'Names the group: the file most like the others',
-  close: 'Close to the named file: each is among the other\'s 10 nearest at 85 % or more',
-  through: 'Joined through others: close to other files of the group, not to the named one',
+  close: 'Close to the named file: each is among the files most like the other, 85 % alike or more',
+  through: 'Close through others: like other files of the group more than the named one',
 };
 const files = [
   ['aemeath_fullbody_03.jpg', '100 %', 'named'], ['aemeath_ref_11.png', '97 %', 'close'], ['aemeath_ref_12.png', '96 %', 'close'],
@@ -220,19 +227,19 @@ const tiles = files.map((f, k) => ({
 const whyFile = [
   { label: 'File', value: 'street_crowd_03.jpg', mono: true },
   { label: 'Alike to the named file', value: '79 %, under the group\'s 85 %' },
-  { label: 'Why', value: 'Joined through others: it is close to other files of the group, not to aemeath_fullbody_03.jpg itself.' },
-  { label: 'Made with', value: 'SigLIP 2 so400m, joined at 85 % or more' },
+  { label: 'Why', value: 'Close through others: it is like other files of the group more than aemeath_fullbody_03.jpg itself.' },
+  { label: 'Made with', value: 'SigLIP 2 so400m, grouped when 85 % alike or more' },
 ];
 const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Why it is here', hint: 'I', active: true }, '-', 'Take out of this group'];
 const reasons = [
   { label: R.named, value: `named: ${T.named}. Always first; it cannot be taken out.` },
   { label: R.close, value: `mutual, Mutual true: ${T.close}.` },
   { label: R.through, value: `mutual, Mutual false: ${T.through}. Its likeness may be under the bar.` },
-  { label: R.split, value: 'split: kept when a larger group was split at a higher bar; the group\'s Joined at says which.' },
+  { label: R.split, value: 'split: kept when a group too large or too mixed was broken up into closer ones; the group\'s Grouped from says at what.' },
 ];
 const rules = [
-  { n: '1', text: 'Under each group\'s heading, three facts: Made with (the model\'s name, LookalikeGroup.ModelName), How alike (Alike, the mean likeness to the named file, with the lowest and highest of its files), Joined at (Tau in per cent; "Split from a larger group" when above the page\'s).' },
-  { n: '2', text: 'The list of groups says "split" after the likeness of a split group; the page says the bar it joins at beside Tighter and Looser.' },
+  { n: '1', text: 'Under each group\'s heading, three facts: Made with (the model\'s name, LookalikeGroup.ModelName), How alike (Alike, the mean likeness to the named file, with the lowest and highest of its files), Grouped from (Tau in per cent; "Taken from a larger group" when above the page\'s).' },
+  { n: '2', text: 'The list of groups says "from a larger group" after the likeness of such a group; the page says "Grouped when 85 % alike or more" beside Tighter and Looser, which grey at their bounds with the reason as their tooltip (Already the tightest, Already the loosest) and while the groups are made again (Making the groups again…).' },
   { n: '3', text: 'Each file\'s caption: its likeness to the named file in per cent, then its reason in two or three words; the named file says only "Names the group". The tooltip says the whole sentence.' },
   { n: '4', text: 'Reasons are codes from Go (named, mutual, split) and the Mutual flag; the UI words them (ADR 0030). A mutual file without Mutual is "Through others".' },
   { n: '5', text: 'Why it is here (menu, or I on a focused file) opens a Popover with the file, its likeness, its reason in a sentence and the group\'s model and bar, and the two things to do: Find similar, Take out of this group.' },
@@ -244,13 +251,13 @@ const rules = [
 const goCalls = [
   { label: 'Group', value: 'LookalikeGroup: id, size, show, others, alike, model, modelName, tau' },
   { label: 'Files', value: 'LookalikeGroupFiles(id): LookalikeMember file, similarity (-1 to 1), mutual, reason (named, mutual, split)' },
-  { label: 'Page', value: 'LookalikePage.tau: the bar of the page, for "Joined at" and to tell a split group' },
+  { label: 'Page', value: 'LookalikePage.tau: the bar of the page, for "Grouped from" and to tell a group taken from a larger one' },
   { label: 'Tags', value: 'TagAPI.AddMany(files, tags): several tags on many files, one step of undo; TagAll stays for one tag' },
   { label: 'Lowest, highest', value: 'Read from the members\' similarity in the UI; nothing new from Go' },
 ];
 const questions = [
   { n: 'Q1', text: "Likeness in per cent of the cosine (0.88 as 88 %), as the page's bar is." },
-  { n: 'Q2', text: 'The short reasons: "Names the group", "Close to it", "Through others", "From a split group".' },
+  { n: 'Q2', text: 'The short reasons: "Names the group", "Close to it", "Through others", "From a larger group".' },
   { n: 'Q3', text: 'Captions on the tiles of this tab only, always shown.' },
   { n: 'Q4', text: 'Least alike first is the second order; By name is not drawn.' },
   { n: 'Q5', text: 'A new tag name typed into the field is made by Tag all, with New tag "x" in its menu.' },

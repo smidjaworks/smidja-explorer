@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Worker',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]}))));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Image engine',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]}))));
 })();
 </script>
 </body>

@@ -49,7 +49,7 @@ body{margin:0}
 <sc-for list="{{side}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
 </div>
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Background work" style="display: block">Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Background work" style="display: block">The library&#x27;s work is done in the background: thumbnails, tags, descriptions, colours and the rest. It waits while you are busy with something else; what is on screen is always made at once.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Pause while a full-screen program is in front" checked="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Pause on battery" checked="{{yes}}"></x-import>
 <span style="color: var(--mute)">The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.</span>
@@ -69,7 +69,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not be processed, and recent activity</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">The failures' step picker gains Suggesting tags and New names, beside Descriptions. The reasons are board 85's: cut at the token limit, could not be read, refused. A server that does not answer stops all three cards, not the pictures.</span>
+<span style="color: var(--mute)">The failures' step picker gains Suggesting tags and New names, beside Descriptions. The reasons are board 85's: cut off as too long, could not be read, refused. A server that does not answer stops all three cards, not the pictures.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The alternative: lines in the Descriptions card</span>
@@ -143,7 +143,7 @@ const switchStates = [
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const failCols = [col('file', 'File', { width: 'minmax(0, 1fr)' }), col('step', 'Step', { width: '96px' }), col('reason', 'Reason', { width: 'minmax(0, 1.2fr)' })];
 const failRows = [
-  { key: 'a', cells: ['crowd_market_11.jpg', 'Suggesting tags', 'The answer was cut at the token limit'] },
+  { key: 'a', cells: ['crowd_market_11.jpg', 'Suggesting tags', 'The description ran too long and was cut off'] },
   { key: 'b', cells: ['noise_test.png', 'Suggesting tags', 'The answer could not be read'] },
   { key: 'c', cells: ['scan_0412.jpg', 'New names', 'The answer could not be read'] },
 ];
