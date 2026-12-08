@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -10,6 +11,8 @@ import (
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/platform"
 	"reflib/internal/platform/platformtest"
+
+	c "reflib/internal/contracts"
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
@@ -216,6 +219,30 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 	}
 	if v := got.Lists["pairs"]; v.Sort != "name" || v.Desc || v.Filters == nil {
 		t.Errorf("pairs: %+v", v)
+	}
+}
+
+// unreadSettings is a library whose settings cannot be read.
+type unreadSettings struct{ c.Library }
+
+func (unreadSettings) Setting(context.Context, string) (string, bool, error) {
+	return "", false, errors.New("disk I/O error")
+}
+
+// A list saved while the saved lists cannot be read is refused: writing
+// the one list then would drop all the others.
+func TestAListIsNotSavedOverListsThatCannotBeRead(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	lib, s := core.Lib, NewSettingsService(core)
+	must(t, s.SaveList("tags", api.ListView{Sort: "files"}))
+	core.Lib = unreadSettings{lib}
+	if err := s.SaveList("pairs", api.ListView{Sort: "name"}); err == nil {
+		t.Fatal("a list was saved over lists that could not be read")
+	}
+	core.Lib = lib
+	if got, err := s.get(); err != nil || got.Lists["tags"].Sort != "files" {
+		t.Errorf("the other list after the refusal: %+v, %v", got.Lists, err)
 	}
 }
 

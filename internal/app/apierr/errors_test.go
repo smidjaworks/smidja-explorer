@@ -19,6 +19,17 @@ func TestStoreOfNoErrorIsNone(t *testing.T) {
 	}
 }
 
+// An error already for the UI keeps its code and reason through Store,
+// wrapped or not: a refusal is not turned into an internal error.
+func TestStoreKeepsAnErrorForTheUI(t *testing.T) {
+	for _, in := range []error{FolderUnknown(), fmt.Errorf("put: %w", FolderUnknown())} {
+		var e *api.APIError
+		if err := Store(in, FileUnknown()); !errors.As(err, &e) || e.Reason != api.ReasonFolderUnknown {
+			t.Errorf("Store(%v) = %v", in, err)
+		}
+	}
+}
+
 // The file itself is bad only by the worker's codes for the file; a
 // request Go made wrong, or anything else, is not the file's fault.
 func TestFileFaultIsTheWorkersAnswerAboutTheFile(t *testing.T) {

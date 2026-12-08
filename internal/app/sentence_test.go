@@ -386,7 +386,7 @@ func TestTheDescriptionsTabSearchesByMeaningAsTheSearchLine(t *testing.T) {
 	s.useTextModel(t)
 	line := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
 	q := api.DescriptionQuery{Text: sentence, Meaning: true, State: api.ShowNone, Sort: api.SortBestMatch}
-	page, err := NewDescriptionsService(s.core).List(tctx, q, 0, 100)
+	page, err := NewDescriptionsService(s.core).List(tctx, q, -1, 100) // an offset before the first is the first
 	must(t, err)
 	if len(page.Rows) != len(line.IDs) {
 		t.Fatalf("the tab found %d, the search line %d", len(page.Rows), len(line.IDs))
