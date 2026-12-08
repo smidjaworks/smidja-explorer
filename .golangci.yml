@@ -115,6 +115,23 @@ linters:
         # What runs a model knows nothing of the screens or the app (ADR 0071
         # §4): the model manager, which answers the screens, is the feature
         # internal/app/feature/modelmanager.
+        # The live checks (ADR 0073): what every system shares names no
+        # system's sandbox, so another sits beside Windows' as one package;
+        # and the app never imports the tool that checks it.
+        livecheck-shared:
+          files:
+            - "**/internal/livecheck/*.go"
+          deny:
+            - pkg: reflib/internal/livecheck/winsandbox
+              desc: "internal/livecheck is what every system shares; a system's sandbox is picked by name in cmd/livecheck (ADR 0073)."
+        livecheck-tool:
+          files:
+            - "$all"
+            - "!**/internal/livecheck/**"
+            - "!**/cmd/livecheck/**"
+          deny:
+            - pkg: reflib/internal/livecheck
+              desc: "The live checks are a tool for the build, never part of the app (ADR 0073)."
         models-below:
           files:
             - "**/internal/models/**"
@@ -379,6 +396,8 @@ linters:
       - path: ^internal/sqlitedb/ # the databases, and the copy taken before a migration
         linters: [forbidigo]
       - path: ^internal/ownfiles/ # the copy of the app's own files: the databases, the build's and the tools' scratch files
+        linters: [forbidigo]
+      - path: ^internal/livecheck/ # the live checks' tool (ADR 0073): its own results folder, and the sandbox it starts and stops
         linters: [forbidigo]
       - path: ^internal/models/fetch/(download|part)\.go$ # the downloader: a file through its part, checked and renamed when whole (ADR 0047 §4, 0071)
         linters: [forbidigo]

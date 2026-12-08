@@ -1,0 +1,32 @@
+# The steps of internal/livecheck's plan (plan.go), each taken on Windows.
+# A failed step is pictured as fail-<n>.png and ends the check: the steps
+# after it would run on a screen the check no longer knows.
+
+function Invoke-OneStep($step) {
+    switch ($step.do) {
+        'wait' { [void](Find-Control $step.name $step.role $step.timeoutMs) }
+        'invoke' { Invoke-Control (Find-Control $step.name $step.role $step.timeoutMs) }
+        'type' { Set-ControlText (Find-Control $step.name $step.role $step.timeoutMs) $step.text }
+        'keys' { Send-Chords $step.keys }
+        'shot' { Save-Screen (Join-Path $Results ($step.file + '.png')) }
+        'pause' { Start-Sleep -Milliseconds $step.forMs }
+        default { throw "this driver does not know the step '$($step.do)'" }
+    }
+}
+
+function Invoke-Steps($steps) {
+    $n = 0
+    foreach ($step in $steps) {
+        $n++
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        try {
+            Invoke-OneStep $step
+            Write-StepResult $n $step $true '' $watch.ElapsedMilliseconds
+        } catch {
+            Write-StepResult $n $step $false "$_" $watch.ElapsedMilliseconds
+            Save-Screen (Join-Path $Results "fail-$n.png")
+            return $false
+        }
+    }
+    return $true
+}

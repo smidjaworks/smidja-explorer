@@ -248,6 +248,70 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 
 What still takes the foreground: a UI Automation press itself. Chromium focuses the pressed button as a user's press does, and with it brings the web view's own window (`Chrome_WidgetWin_1` of `msedgewebview2.exe`, a process of its own) to the front. Measured on 2026-12-08 with WebView2 158: it does so with no focus moved by the page at all, with that window already `WS_EX_NOACTIVATE`, and with it disabled (the focus then goes to its `Chrome_RenderWidgetHostHWND`); the system refuses the app's hand-back, and that of the check's own process, while the web view holds it. So a check that presses controls runs only while the owner is away from the machine; one that only reads (the tree, names, states, PrintWindow) never takes the foreground. The app's own window, which Wails activates as the page first loads, is handed back at once.
 
+A check that presses, types or opens a dialog belongs in the sandbox instead: [Live checks in a sandbox](#live-checks-in-a-sandbox).
+
+### Live checks in a sandbox
+
+A live check of the built app runs inside Windows Sandbox, so it never touches the owner's screen, keyboard or folders ([ADR 0073](adr/0073-live-checks-in-a-sandbox.md)). Inside, a check may press, type, send keys, click and open the system's dialogs.
+
+**Turn it on once**, in an administrator's PowerShell, then restart:
+
+```
+Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All
+```
+
+**Run a check:**
+
+```
+wails3 task livecheck CLI_ARGS="-check smoke -record"
+```
+
+The task builds the portable folder and writes a library of 300 files to `bin/livecheck/library` (`cmd/synthlib`). Then `cmd/livecheck` starts the sandbox and waits for it. The sandbox's window opens once and closes by itself at the end.
+
+| Flag                  | Does                                                                                  |
+|-----------------------|---------------------------------------------------------------------------------------|
+| `-check <name>`       | Runs `build/livecheck/checks/<name>.json` (required)                                  |
+| `-record`             | Records the sandbox's desktop into `check.mkv`, with ffmpeg from `PATH` (`winget install Gyan.FFmpeg`) |
+| `-keep`               | Leaves the sandbox open after the check, to look around in                           |
+| `-net`                | Lets the sandbox reach the network; off by default                                    |
+| `-timeout 10m`        | How long the whole check may take                                                     |
+| `-app`, `-library`, `-out` | Other folders for the app, the pictures and the results                         |
+| `-sandbox`            | The sandbox by name; `windows-sandbox` is the only one so far                         |
+
+The exit code is 0 when every step passed, 1 when one failed and 2 when the run could not be made.
+
+**The results**, in `bin/livecheck/<check>-<time>`:
+
+| File | Holds |
+|------|-------|
+| `plan.json` | The check as the driver got it |
+| `steps.jsonl` | One line per step taken |
+| `done.json` | The driver's last word |
+| `<file>.png` | One picture per `shot` |
+| `fail-<n>.png` | The screen at a failed step |
+| `logs/` | The app's logs |
+| `check.mkv` | The video, with `-record` |
+| `sandbox.wsb` | How the sandbox was started |
+
+**Write a check** as JSON: a `name` (the file's name), an `about`, and `steps`. Each step names a control by its accessible name, as the English interface text gives it (`frontend/src/i18n/en.ts`). `role` narrows the name to `button`, `tab`, `treeitem`, `listitem`, `link`, `edit`, `menuitem`, `checkbox` or `text`.
+
+| Step | Fields | Does |
+|------|--------|------|
+| `wait` | `name`, `role`, `timeout` (30 s by default) | Waits until the control is there |
+| `invoke` | `name`, `role`, `timeout` | Presses, selects or toggles it, else clicks its middle |
+| `type` | `name`, `text` | Types the text into the field, key by key |
+| `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"` | Presses the keys on the app |
+| `shot` | `file`: `a`–`z`, `0`–`9`, `-`, `_` | Saves a picture of the screen |
+| `pause` | `for`, such as `"2s"` | Waits, so the video shows what happened |
+
+Any step may also take a `label` for the report. The first failed step ends the check.
+
+**The parts**, so another system can be added beside Windows:
+- `internal/livecheck` is shared and holds no system's code: the checks, the plan, the results, the run and the `Sandbox` interface.
+- `internal/livecheck/winsandbox` writes the `.wsb` file and starts and stops Windows Sandbox.
+- `build/livecheck/windows` is the driver inside: PowerShell over UI Automation, `SendKeys`, the mouse, screenshots and ffmpeg's `gdigrab`.
+- Another system adds its own sandbox package, its driver folder and a row in `cmd/livecheck`'s `sandboxes`. A test there holds every driver to every kind of step.
+
 ### The models on scratch folders
 
 `cmd/modelrig` sets up and checks the real pack and models on generated data, with nothing downloaded and nothing timed ([ADR 0039](adr/0039-measuring-performance-on-request.md)); then `bin/smidja-explorer.exe` runs with `REFLIB_DATA` and `REFLIB_PLACES` on the scratch folders.
