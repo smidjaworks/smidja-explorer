@@ -1,7 +1,9 @@
 package sequencing
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -345,5 +347,39 @@ func TestTheSequencesTabListsEverySuggestionTheSurestFirst(t *testing.T) {
 	must(t, s.api.Confirm(page.Groups[0].Sequence.ID))
 	if n, _ := s.api.SuggestedCount(); n != 1 {
 		t.Errorf("after Confirm, %d left; want 1", n)
+	}
+}
+
+// failing is a finder whose every look fails.
+type failing struct{ err error }
+
+func (failing) Name() string { return "failing" }
+func (failing) Version() int { return 1 }
+func (f failing) Find(context.Context, []c.SequencePicture, func(a, b c.FileID) bool) ([]c.FoundSequence, error) {
+	return nil, f.err
+}
+
+// A finder's error stops the pass at its folder, and that folder and the
+// ones after it are due again: the next pass, with a finder that works,
+// looks at them without being told (docs/failure-paths.md).
+func TestAFinderErrorPutsTheFoldersDueAgain(t *testing.T) {
+	s := newSeqLib(t)
+	s.job.stale = false
+	s.images(t, map[string]int{"knight_rough.png": 0, "knight_final.png": 1})
+	boom := errors.New("boom")
+	broken := []c.SequenceFinder{sequences.Rules{}, failing{boom}}
+	s.job.finders, s.job.with = broken, sequences.Refs(broken)
+	s.job.Due([]c.DirID{s.dirID(t)})
+	if err := s.job.pass(tctx); !errors.Is(err, boom) {
+		t.Fatalf("the pass: %v, want the finder's error", err)
+	}
+	if s.of(t, "knight_rough.png") != nil {
+		t.Fatal("a folder was written from part of the finders")
+	}
+	working := []c.SequenceFinder{sequences.Rules{}}
+	s.job.finders, s.job.with = working, sequences.Refs(working)
+	must(t, s.job.pass(tctx))
+	if s.of(t, "knight_rough.png") == nil {
+		t.Error("the folder the error stopped at was not due again")
 	}
 }
