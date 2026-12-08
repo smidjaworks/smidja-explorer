@@ -6,6 +6,8 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as problem from "./problem";
+import { formatDuration, formatPercent } from "./i18n";
+import { live } from "./live";
 
 /** A limit by its JSON name. */
 export type LimitKey = keyof api.BackgroundLimits;
@@ -105,6 +107,35 @@ export const changed = (key: LimitKey): boolean => {
   const now = limits.value;
   return now !== null && now.values[key] !== now.defaults[key];
 };
+
+/** The governor's defaults, as Go builds them (governor.DefaultLimits): what the help says until the limits are read. */
+const BUILT: Readonly<Pick<api.BackgroundLimits, "gpuHoldPct" | "gpuQuietPct" | "gpuWindowSeconds" | "quietSeconds">> = {
+  gpuHoldPct: 15,
+  gpuQuietPct: 5,
+  gpuWindowSeconds: 10,
+  quietSeconds: 120,
+};
+
+/** The limits the help's sentences name, in words, as set in Settings › Background work › Limits (UX I3): the share of the card that holds the models, the share under which it is quiet, the time others' use is averaged over, and how long it must stay quiet. */
+export interface LimitWords {
+  hold: string;
+  quiet: string;
+  window: string;
+  wait: string;
+}
+
+/** The limits in force in words; the built defaults until they are read. */
+export function words(): LimitWords {
+  const v = limits.value?.values ?? BUILT;
+  return {
+    hold: formatPercent(v.gpuHoldPct / 100),
+    quiet: formatPercent(v.gpuQuietPct / 100),
+    window: formatDuration(v.gpuWindowSeconds * 1000),
+    wait: formatDuration(v.quietSeconds * 1000),
+  };
+}
+
+live("limits", { listen: () => void load(), readAgain: () => void load() });
 
 /** The run-now limit in minutes: how long "Run now" and "Resume now" last. */
 export const runNowMinutes = (): number => limits.value?.values.runNowMinutes ?? api.RUN_NOW_MINUTES;

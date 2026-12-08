@@ -6,7 +6,7 @@ lead: Aplikace na pozadí vytváří náhledy, čte zdroje a spouští modely a 
 version: 0.1.0
 minutes: 5
 screens: [boards 61, 94, 95, 108]
-translatedFrom: d5159e1a79eaaf69ca42a51070c82b762af73b654a517e5d391be0068af3b294
+translatedFrom: ecbbcaf8422952e7edfaa563d3501332ea39ebec76e1414b55df4d18e3b2cfbe
 ---
 
 # Práce na pozadí a fronta
@@ -44,7 +44,7 @@ Vaše pozastavení platí, dokud nebudete pokračovat; **Na hodinu** skončí sa
 
 Pozastavená práce čeká sama a sama také pokračuje. Souhrn a ukazatel práce říkají proč:
 
-- **v popředí je program na celou obrazovku**: hra nebo film. Práce pokračuje 2 minuty po jeho zavření.
+- **v popředí je program na celou obrazovku**: hra nebo film. Práce pokračuje chvíli po jeho zavření: 2 minuty, pokud nezměníte **Doba klidu, sekundy** v **Nastavení** › **Práce na pozadí** › **Limity**.
 - **počítač běží na baterii**: práce pokračuje, až se obnoví napájení.
 - **grafickou kartu používá jiný program**, nebo běží program z vašeho seznamu: čekají jen modely.
 - **mimo nastavené hodiny, do 08:00**: modely pracují jen v hodinách, které nastavíte.

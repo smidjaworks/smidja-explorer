@@ -5565,10 +5565,10 @@ export const cs = defineLanguage({
   "work.pausedUntil": "Pozastaveno na hodinu · do {time}",
   "work.pausedHour": "Pozastaveno na hodinu",
   "work.runningNow": "Spuštěno hned · zbývá {left}",
-  "work.text.game": "Vpředu je program na celé obrazovce. Práce bude sama pokračovat 2 minuty po jeho zavření.",
+  "work.text.game": "Vpředu je program na celé obrazovce. Práce bude sama pokračovat {wait} po jeho zavření.",
   "work.text.battery": "Práce bude sama pokračovat, až se obnoví napájení.",
-  "work.text.gpu_busy": "Ostatní programy využívají {percent} grafické karty. Modely pokračují po 2 minutách pod 5 %.",
-  "work.text.gpu_busy.unread": "Ostatní programy využívají grafickou kartu. Modely pokračují po 2 minutách pod 5 %.",
+  "work.text.gpu_busy": "Ostatní programy využívají {percent} grafické karty. Modely pokračují po {wait} pod {quiet}.",
+  "work.text.gpu_busy.unread": "Ostatní programy využívají grafickou kartu. Modely pokračují po {wait} pod {quiet}.",
   "work.text.program": "Program {name} je ve vašem seznamu programů, které pozastavují modely.",
   "work.text.schedule": "Modely pracují jen v nastavených hodinách: {from} až {to}.",
   "work.text.manual": "Na grafické kartě nic neběží, dokud nezvolíte „Spustit hned“.",
@@ -5611,15 +5611,11 @@ export const cs = defineLanguage({
   "bg.gpu.pause": "Pozastavit, když grafickou kartu používá jiný program",
   "bg.gpu.others": "Ostatní programy: nyní {percent} grafické karty · video kodér {encoder}",
   "bg.gpu.memory": "Využitá paměť: {used} GB z {total} GB · volno {free} GB",
-  "bg.gpu.source.nvml":
-    "Čteno každé 2 sekundy z ovladače NVIDIA. Pozastaví se při 15 % a více po dobu 10 sekund; pokračuje po 2 minutách pod 5 %.",
-  "bg.gpu.source.counters":
-    "Čteno každé 2 sekundy z čítačů systému Windows. Pozastaví se při 15 % a více po dobu 10 sekund; pokračuje po 2 minutách pod 5 %.",
-  "bg.gpu.source.whole":
-    "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při 15 % a více po dobu 10 sekund; pokračuje po 2 minutách pod 5 %.",
+  "bg.gpu.source.nvml": "Čteno každé 2 sekundy z ovladače NVIDIA. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
+  "bg.gpu.source.counters": "Čteno každé 2 sekundy z čítačů systému Windows. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
+  "bg.gpu.source.whole": "Čteno každé 2 sekundy pro celou kartu, zatímco modely odpočívají. Pozastaví se při {hold} a více po dobu {window}; pokračuje po {wait} pod {quiet}.",
   "bg.gpu.unreadable": "Grafickou kartu nelze přečíst. Platí jen seznam programů a hodiny.",
-  "bg.gpu.note":
-    "„Pozastavit na hodinu“ je v nabídce Pozastavit ve stavovém ukazateli i ve Frontě. Hodnoty 15 % a 5 % jsou výchozí.",
+  "bg.gpu.note": "„Pozastavit na hodinu“ je v nabídce Pozastavit ve stavovém ukazateli i ve Frontě. Hodnoty {hold} a {quiet} nastavíte v části Limity.",
   "bg.programs.title": "Pozastavit také, když běží tyto programy",
   "bg.programs.hint": "Pro program, který potřebuje kartu, ale neběží na celé obrazovce.",
   "bg.programs.add": "Přidat program",

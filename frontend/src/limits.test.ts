@@ -25,6 +25,14 @@ describe("the limits", () => {
     expect(limits.parse("")).toBeNull();
   });
 
+  it("puts the limits in force into the help's words, as set (UX I3)", async () => {
+    const { limits } = await loaded();
+    expect(limits.words()).toEqual({ hold: "15%", quiet: "5%", window: "10 s", wait: "2 min" });
+    await limits.set("gpuHoldPct", "25");
+    await limits.set("quietSeconds", "300");
+    expect(limits.words()).toMatchObject({ hold: "25%", wait: "5 min" });
+  });
+
   it("stores one limit, says it changed, and leaves the same value alone", async () => {
     const { api, fake, limits } = await loaded();
     expect(limits.changed("gpuHoldPct")).toBe(false);

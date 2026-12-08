@@ -43,7 +43,7 @@ A pause by you stays until you resume; **For an hour** ends by itself. The pill 
 
 Work that is held waits by itself and goes on by itself. The summary and the pill say why:
 
-- **a full-screen program is in front**: a game or a film. Work goes on 2 minutes after it closes.
+- **a full-screen program is in front**: a game or a film. Work goes on a while after it closes: 2 minutes, unless you change **Quiet period, seconds** in **Settings** › **Background work** › **Limits**.
 - **the computer is on battery**: work goes on when the power is back.
 - **another program is using the graphics card**, or a program on your list is running: only the models wait.
 - **outside the set hours, until 08:00**: the models work only at the hours you set.

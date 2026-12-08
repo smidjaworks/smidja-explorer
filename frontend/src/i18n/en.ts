@@ -4454,11 +4454,10 @@ export const en = defineMessages({
   "work.pausedUntil": "Paused for an hour · until {time}",
   "work.pausedHour": "Paused for an hour",
   "work.runningNow": "Running now · {left} left",
-  "work.text.game": "A full-screen program is in front. Work goes on by itself 2 minutes after it closes.",
+  "work.text.game": "A full-screen program is in front. Work goes on by itself {wait} after it closes.",
   "work.text.battery": "Work goes on by itself when the power is back.",
-  "work.text.gpu_busy":
-    "Other programs use {percent} of the graphics card. The models go on after 2 minutes under 5 %.",
-  "work.text.gpu_busy.unread": "Other programs use the graphics card. The models go on after 2 minutes under 5 %.",
+  "work.text.gpu_busy": "Other programs use {percent} of the graphics card. The models go on after {wait} under {quiet}.",
+  "work.text.gpu_busy.unread": "Other programs use the graphics card. The models go on after {wait} under {quiet}.",
   "work.text.program": "{name} is on your list of programs that hold the models.",
   "work.text.schedule": "The models work only at set hours: {from} to {to}.",
   "work.text.manual": "Nothing runs on the graphics card until you choose Run now.",
@@ -4501,15 +4500,11 @@ export const en = defineMessages({
   "bg.gpu.pause": "Pause while another program is using the graphics card",
   "bg.gpu.others": "Other programs: {percent} of the graphics card now · video encoder {encoder}",
   "bg.gpu.memory": "Memory in use: {used} GB of {total} GB · {free} GB free",
-  "bg.gpu.source.nvml":
-    "Read every 2 seconds from NVIDIA's driver. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.",
-  "bg.gpu.source.counters":
-    "Read every 2 seconds from Windows' counters. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.",
-  "bg.gpu.source.whole":
-    "Read every 2 seconds for the whole card while the models rest. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.",
+  "bg.gpu.source.nvml": "Read every 2 seconds from NVIDIA's driver. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
+  "bg.gpu.source.counters": "Read every 2 seconds from Windows' counters. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
+  "bg.gpu.source.whole": "Read every 2 seconds for the whole card while the models rest. Held at {hold} or more over {window}; goes on after {wait} under {quiet}.",
   "bg.gpu.unreadable": "The graphics card can't be read. Only the program list and the hours apply.",
-  "bg.gpu.note":
-    '"Pause for an hour" is in the Pause menu of the pill and of the Queue. The 15 % and 5 % are starting values.',
+  "bg.gpu.note": '"Pause for an hour" is in the Pause menu of the pill and of the Queue. The {hold} and {quiet} are set under Limits.',
   "bg.programs.title": "Also pause while these programs run",
   "bg.programs.hint": "For a program that needs the card but is not full screen.",
   "bg.programs.add": "Add a program",

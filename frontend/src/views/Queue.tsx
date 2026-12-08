@@ -10,6 +10,7 @@ import { useEffect, useRef } from "preact/hooks";
 import * as bg from "../bgrules";
 import { heldText, stoppedText } from "../holds";
 import { formatList, formatNumber, t, textFor } from "../i18n";
+import { words as limitWords } from "../limits";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as nav from "../queuenav";
@@ -140,7 +141,10 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "held":
       return (
         <>
-          <HeadingText title={heldText(h.reason)} text={t(`work.text.${h.reason}`)} />
+          <HeadingText
+            title={heldText(h.reason)}
+            text={h.reason === "game" ? t("work.text.game", limitWords()) : t(`work.text.${h.reason}`)}
+          />
           <RunNowButton />
           <OverrideButtons />
         </>
