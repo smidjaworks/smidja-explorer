@@ -59,7 +59,7 @@ export type Act =
   | { id: "undoImport"; step: number }
   | { id: "showMetaFailures"; result: MetadataResult }
   | { id: "showSaved"; folder: string; dir: number }
-  | { id: "openSettings"; section: "files" | "about" | "privacy" }
+  | { id: "openSettings"; section: "files" | "updates" | "privacy" }
   | { id: "showSuggested"; checked: boolean };
 
 /** The buttons that need nothing from the notice. */
@@ -345,7 +345,7 @@ function updateSentence(told: UpdateTold): Sentence {
 function updateOffers(told: UpdateTold): Offered[] {
   if (told.kind === "updated") return [{ label: say("updates.whatsNew"), act: { id: "whatsNew" } }];
   if (told.kind === "updateNotInstalled") return [{ label: say("action.openLogFolder"), act: { id: "openLogFolder" } }];
-  return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "about" } }];
+  return [{ label: say("updates.toast.details"), act: { id: "openSettings", section: "updates" } }];
 }
 
 /** What a toast of a key that did nothing says. */

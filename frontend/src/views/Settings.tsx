@@ -3,11 +3,13 @@
 // or Ctrl+W, no Back bar of its own. At the left the section list in
 // groups (Library, Models and work, Data, App), at the right the section:
 // the library folders and what is excluded from them, Files, Tags, the
-// sidebar (board 103), the viewer (board 102), Models whole (board 99) with
-// Compare the taggers as its sub-page, background work, the data folder
-// and thumbnails, storage (board 70), the window and tray (board 162), appearance, the language (board 119),
-// keyboard, and "About and diagnostics". The only markup written here is
-// layout.
+// sidebar (board 103), the viewer (board 102), Browsing, Models whole
+// (board 99) with Compare the taggers as its sub-page, background work,
+// Backup and transfer, Thumbnails, storage with the data folder (board 70),
+// the window and tray (board 162), appearance, the language (board 119),
+// keyboard, Updates and "About and diagnostics" (board 176). A search over
+// the sections at the top of the list (Ctrl+F) finds a setting by its words.
+// The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -20,6 +22,9 @@ import * as leaving from "../leaving";
 import * as lib from "../library";
 import { sortRows, type Columns } from "../listview";
 import * as set from "../settings";
+import { handle, run } from "../commands";
+import * as sf from "../settingsfind";
+import { commandFor } from "../keymap";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
 import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table, useTableSort } from "../ui";
@@ -36,22 +41,35 @@ import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { FolderOverlaps } from "./FolderOverlaps";
 import { BackgroundSection, KeyboardSection, WindowSection } from "./SettingsMore";
+import { BrowsingSection, ThumbnailsSection, UpdatesSection } from "./SettingsMoved";
+import { SettingsFound, SettingsSearchField, useMarkHit } from "./SettingsSearch";
 import { SidebarSettings } from "./SettingsSidebar";
 import { ViewerSettings } from "./SettingsViewer";
-import { OrderRows } from "./SortOrder";
 import { TagsSection } from "./TagSettings";
 import { ComparePage } from "./TaggerCompare";
 import { toolKeys } from "./takesKeys";
 import { ToolTab } from "./ToolTab";
 
-/** Alt+Left or Backspace: back from a sub-page to its section, as in a folder. */
+/** Ctrl+F (or Ctrl+K): the cursor into the search over the sections. */
+handle("settings", { find: sf.askFocus });
+
+/** Alt+Left or Backspace: back from a sub-page to its section, as in a folder; Ctrl+F into the search. */
 function backKey(event: KeyboardEvent): void {
+  if (commandFor("settings", event) === "find") {
+    event.preventDefault();
+    run("settings", "find");
+    return;
+  }
   const back = (event.altKey && event.key === "ArrowLeft") || (event.key === "Backspace" && !event.altKey);
   if (back && set.back()) event.preventDefault();
 }
 
-/** Escape closes the tab; Alt+Left and Backspace go back from a sub-page. */
-const onKey = toolKeys({ close: closeSettings, act: backKey });
+/** Escape closes the tab, or first empties the search; Alt+Left and Backspace go back from a sub-page; Ctrl+F finds, from a field too. */
+const onKey = toolKeys({
+  close: () => (sf.search.value === "" ? closeSettings() : (sf.search.value = "")),
+  act: backKey,
+  inField: (event) => commandFor("settings", event) === "find",
+});
 
 /** The settings over the browser, or nothing while they are closed. */
 export function Settings(): JSX.Element | null {
@@ -61,11 +79,12 @@ export function Settings(): JSX.Element | null {
 /** The open tab: the section list and the section. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
   useEffect(() => void Promise.all([lib.load(), ex.load(), assistants.load()]), []);
+  const markRef = useMarkHit();
   return (
     <ToolTab name="settings" onKey={onKey}>
       <div class="settings__body">
         <SectionList />
-        <div class="panel settings__content">
+        <div class="panel settings__content" ref={markRef}>
           <SectionContent />
         </div>
       </div>
@@ -77,6 +96,16 @@ function OpenSettings(): JSX.Element {
 function SectionList(): JSX.Element {
   return (
     <nav class="panel settings__sections" aria-label={t("settings.sections")}>
+      <SettingsSearchField />
+      {sf.search.value.trim() === "" ? <SectionGroups /> : <SettingsFound />}
+    </nav>
+  );
+}
+
+/** The groups of sections, each under its level 3 heading. */
+function SectionGroups(): JSX.Element {
+  return (
+    <>
       {set.groups.map((g) => (
         <div key={g.id} class="settings__group">
           <Heading level={3} title={t(`settings.group.${g.id}`)} />
@@ -93,7 +122,7 @@ function SectionList(): JSX.Element {
           ))}
         </div>
       ))}
-    </nav>
+    </>
   );
 }
 
@@ -117,11 +146,13 @@ const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
   folders: FoldersPage,
   files: Files,
   tags: TagsSection,
+  browsing: BrowsingSection,
   sidebar: SidebarSettings,
   viewer: ViewerSettings,
   models: ModelsSection,
   background: BackgroundSection,
   data: DataSection,
+  thumbnails: ThumbnailsSection,
   storage: StorageSection,
   window: WindowSection,
   appearance: Appearance,
@@ -129,6 +160,7 @@ const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
   privacy: PrivacySection,
   assistants: AssistantsSection,
   keyboard: KeyboardSection,
+  updates: UpdatesSection,
   about: AboutPage,
 };
 
@@ -272,7 +304,7 @@ function ScanState({ folder }: ScanStateProps): JSX.Element | null {
   }
 }
 
-/** The section on what the app may do to files, and the order folders follow. */
+/** The section on what the app may do to files, and the file log. */
 function Files(): JSX.Element {
   return (
     <section class="settings__section">
@@ -285,11 +317,6 @@ function Files(): JSX.Element {
       <p class="hint">{t("settings.allowDelete.off")}</p>
       <p class="hint">{t("settings.allowDelete.how")}</p>
       <FileLogSettings />
-      <Heading level={3} flush title={t("settings.defaultOrder")} />
-      <div class="settings__order">
-        <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
-      </div>
-      <p class="hint">{t("settings.defaultOrder.hint")}</p>
     </section>
   );
 }

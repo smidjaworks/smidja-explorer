@@ -275,6 +275,7 @@ export const en = defineMessages({
   "sidebar.label": "Folders",
   "sidebar.loading": "Loading…",
   "sidebar.library": "Library folders",
+  "sidebar.library.none": "None yet",
   // The small menu of Library folders (board 90)
   "sidebar.library.more": "More for library folders",
   "sidebar.library.import": "Import a folder, with tags…",
@@ -501,6 +502,17 @@ export const en = defineMessages({
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
+  // The first start, in place of the banner while there is no library folder (board 177)
+  "firstStart.title": "Start with a library folder",
+  "firstStart.body":
+    "A library folder is a folder of your references: the app makes thumbnails of its pictures, reads their tags and lets you search them by what they show. The files stay where they are; nothing is moved or changed.",
+  "firstStart.make": "Make {name} a library folder",
+  "firstStart.makeThis": "Make this folder a library folder",
+  "firstStart.addOther": "Add another folder…",
+  "firstStart.data": "What the app learns is kept in {path}",
+  "firstStart.change": "Change…",
+  "firstStart.dataHint":
+    "Thumbnails and the library take about 2 GB per 100,000 pictures. Change it now, before the first folder: moving it later copies everything.",
   // A library folder that cannot be reached, by why (api.DirNode.unreachable)
   "folder.away.drive.title": "Drive {drive} is not connected.",
   "folder.away.drive.text": "Thumbnails and tags are kept. Files open again when the drive is back.",
@@ -2089,6 +2101,7 @@ export const en = defineMessages({
   "help.group.descriptions": "Descriptions",
   "help.group.history": "History",
   "help.group.fileLog": "File log",
+  "help.group.settings": "Settings",
   "help.open": "Open the folder or the image",
   "help.up": "Up one folder",
   "help.backForward": "Back, forward",
@@ -2171,6 +2184,10 @@ export const en = defineMessages({
   "settings.title": "Settings",
   "settings.sections": "Sections of the settings",
   "settings.where": "Where in the settings",
+  // The search over the sections (board 176)
+  "settings.search": "Search settings",
+  "settings.search.found": { one: "{count} setting found", other: "{count} settings found" },
+  "settings.search.none": "No setting matches “{search}”",
   // The groups of the section list (board 98)
   "settings.group.library": "Library",
   "settings.group.work": "Models and work",
@@ -2179,6 +2196,8 @@ export const en = defineMessages({
   "settings.section.folders": "Folders",
   "settings.section.files": "Files",
   "settings.section.tags": "Tags",
+  "settings.section.browsing": "Browsing",
+  "settings.browsing.lead": "How a folder opens: its order, its date groups and the size of its tiles.",
   "settings.tags.lead":
     "Which tags show, kind by kind: in the sidebar's \"Tags in this view\", on the tiles, and in the viewer's panel. Tags are kept and searched whatever is chosen here.",
   "settings.tags.reset": "Back to the defaults",
@@ -2206,7 +2225,9 @@ export const en = defineMessages({
   "settings.tags.out.lead":
     'These tags are never among the most used of "Tags in this view"; a press on the cross takes one back.',
   "settings.tags.out.back": "Take {name} back among the most used",
-  "settings.section.data": "Data and thumbnails",
+  "settings.section.data": "Backup and transfer",
+  "settings.section.thumbnails": "Thumbnails",
+  "settings.section.updates": "Updates",
   "settings.section.storage": "Storage",
   "settings.section.background": "Background work",
   "settings.section.window": "Window and tray",
@@ -3051,6 +3072,8 @@ export const en = defineMessages({
   "tools.menu": "Tools",
   "tools.menuLabel": "Open a tool",
   "tools.keys": "Keyboard shortcuts",
+  // The Help menu at the toolbar's end (board 178, step 1 of board 138).
+  "help.menu": "Help",
   "tabs.close": "Close {name}",
   // A pinned tab and a tab's menu (board 148).
   "tabs.pinned": "{name}, pinned",
@@ -4661,7 +4684,7 @@ export const en = defineMessages({
     one: "Keep {count} copy of the library",
     other: "Keep {count} copies of the library",
   },
-  "storage.win.copiesHow": "In Settings › Data and thumbnails",
+  "storage.win.copiesHow": "In Settings › Backup and transfer",
   "storage.win.restore": "The library before a restore",
   "storage.win.restoreHow": "Remove it here",
   "storage.action.cleanUp": "Clean up now",
@@ -6331,7 +6354,6 @@ export const en = defineMessages({
   // The app's updates (ADR 0058, board 120)
   "error.update_held": "The update waits until the running work ends.",
   "error.updates_off": "Updates are off in this build.",
-  "updates.title": "Updates",
   "updates.version": "Version {version}",
   "updates.off": "Updates are off in this build: it names no place to look for them.",
   "updates.off.title": "This build names no place to look for updates",

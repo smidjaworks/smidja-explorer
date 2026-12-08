@@ -203,7 +203,7 @@ describe("what a toast offers", () => {
     expect(offersOf({ kind: "deletingOff" })[0]?.act).toEqual({ id: "openSettings", section: "files" });
     expect(offersOf({ kind: "updateCheckFailed", version: "1.2" })[0]?.act).toEqual({
       id: "openSettings",
-      section: "about",
+      section: "updates",
     });
     expect(acts({ kind: "updated", version: "1.2" })).toEqual(["whatsNew"]);
     expect(acts({ kind: "refused", step: step(), reason: "gone" })).toEqual(["openHistory"]);

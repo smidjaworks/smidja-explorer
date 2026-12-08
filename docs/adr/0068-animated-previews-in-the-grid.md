@@ -42,7 +42,7 @@ The tile's format badge, bottom left, the one a stand-in's tile has ([0056](0056
 - **One tile at a time**: the tile under the pointer, after 300 ms; while the pointer is on no animated tile, the cursor's tile (the one the keyboard moved to or a click chose). Leaving stops it, and the still is back.
 - The still stays drawn under the animation until the animation has loaded, so nothing blinks; an animation that cannot be made leaves the still, and the tile does not ask again until the folder is opened again.
 - The behaviour is the tile component's (`GridTile`: `animation`, `playing`), so it is the same wherever a tile shows a file: the grid, the cards, the results of a search. A place that draws a thumbnail without the tile (a table's small picture, the viewer's strip) does not animate.
-- **Off**: with the system's reduced motion, and with the setting "Play animations in the grid" (Settings › Data and thumbnails, with the thumbnails' size and quality; on until the owner turns it off) off. The badge stays; nothing is asked of Go.
+- **Off**: with the system's reduced motion, and with the setting "Play animations in the grid" (Settings › Thumbnails, with the thumbnails' size and quality; on until the owner turns it off) off. The badge stays; nothing is asked of Go.
 
 ### 6. Limits
 

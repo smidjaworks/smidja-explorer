@@ -1,4 +1,4 @@
-// The section "Data and thumbnails" of the settings, over a fake API: the
+// The data folder at the top of Settings › Storage, over a fake API: the
 // data folder with its size, opening and moving it, and the old folder a
 // move kept, named until the note is hidden.
 
@@ -12,14 +12,14 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 const OLD = "C:\\Users\\me\\AppData\\Local\\reflib";
 const NEW = "D:\\RefData";
 
-/** The settings open on "Data and thumbnails", the data folder as given. */
+/** The settings open on "Storage", the data folder as given. */
 async function opened(data: Partial<DataFolderInfo> = {}) {
   const { api, fake } = await startedApp();
   fake.dataFolder(data);
   const folder = await import("../datafolder");
   folder.target.value = null;
   folder.refused.value = null;
-  await openSettingsAt("Data and thumbnails");
+  await openSettingsAt("Storage");
   await screen.findByText(/ · 2/);
   return { api, fake, folder };
 }
