@@ -7,7 +7,6 @@ package instance
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"path/filepath"
 	"strings"
 
@@ -58,14 +57,3 @@ func PipeName(dataDir string) string { return ID(dataDir) }
 // in use, when the owner chose another (ADR 0017).
 const BootstrapName = "data-folder.json"
 
-// FolderIn is the data folder the bootstrap file's bytes name, or the
-// default one when they name none.
-func FolderIn(bootstrap []byte, defaultDir string) string {
-	var b struct {
-		Path string `json:"path"`
-	}
-	if json.Unmarshal(bootstrap, &b) != nil || b.Path == "" {
-		return defaultDir
-	}
-	return b.Path
-}
