@@ -2959,6 +2959,7 @@ export const cs = defineLanguage({
   "settings.excluded.names": "Vyloučené názvy",
   "settings.excluded.addName": "Přidat název nebo vzor",
   "settings.excluded.removeName": "Přestat vylučovat: {name}",
+  "settings.excluded.everything": "Tomuto názvu odpovídá každý soubor, knihovna by se vyprázdnila. Pojmenujte soubory, které vynechat, například *.tmp.",
   "settings.excluded.namesHint":
     "Hvězdička zastupuje libovolný text. Název odpovídá složkám a souborům kdekoli pod složkou knihovny.",
   "settings.excluded.ignore":

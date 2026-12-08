@@ -84,6 +84,19 @@ describe("Settings, exclusions", () => {
 });
 
 describe("Settings, Escape", () => {
+  it("refuses a name that matches every file, and says why under the field", async () => {
+    const { api } = await opened();
+    const field = screen.getByRole("textbox", { name: "Add a name or pattern" });
+    for (const name of ["*", "*.*", "**"]) {
+      fireEvent.input(field, { target: { value: name } });
+      fireEvent.submit(field);
+      expect(await screen.findByText(/matches every file/)).toBeTruthy();
+    }
+    expect(api.setExcludePatterns).not.toHaveBeenCalled();
+    fireEvent.input(field, { target: { value: "*.tmp" } });
+    expect(screen.queryByText(/matches every file/)).toBeNull();
+  });
+
   it("is the field's while it holds text, and closes the screen from an empty one", async () => {
     await opened();
     const set = await import("../settings");

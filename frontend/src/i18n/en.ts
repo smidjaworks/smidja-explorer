@@ -2514,6 +2514,7 @@ export const en = defineMessages({
   "settings.excluded.names": "Excluded names",
   "settings.excluded.addName": "Add a name or pattern",
   "settings.excluded.removeName": "Stop excluding {name}",
+  "settings.excluded.everything": "This name matches every file, so it would empty the library. Name the files to leave out, as *.tmp.",
   "settings.excluded.namesHint":
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
