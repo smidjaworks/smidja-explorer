@@ -33,20 +33,3 @@ func sigmoid(x float64) float64 {
 	e := math.Exp(x)
 	return e / (1 + e)
 }
-
-// halves widens every half once: a vector held as halves is read through
-// it, 65,536 numbers looked up rather than each one worked out.
-var halves = func() []float32 {
-	out := make([]float32, 1<<16)
-	for i := range out {
-		out[i] = vectors.FromHalf(uint16(i))
-	}
-	return out
-}()
-
-// widen writes the halves into out as float32 numbers.
-func widen(out []float32, h []uint16) {
-	for i, x := range h {
-		out[i] = halves[x]
-	}
-}

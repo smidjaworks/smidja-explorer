@@ -31,6 +31,21 @@ var halves = func() *[1 << 16]float32 {
 // Widen is a half as a float32, by the table.
 func Widen(h uint16) float32 { return halves[h] }
 
+// WidenInto writes the halves h into out, which has room for them, as
+// float32 numbers by the table.
+func WidenInto(out []float32, h []uint16) {
+	for i, x := range h {
+		out[i] = halves[x]
+	}
+}
+
+// WidenAll is the halves h as float32 numbers, in a new slice.
+func WidenAll(h []uint16) []float32 {
+	out := make([]float32, len(h))
+	WidenInto(out, h)
+	return out
+}
+
 // Dot is the dot product of stored halves with q, which has as many
 // numbers. Four sums run side by side, so the products do not wait on one
 // another.
