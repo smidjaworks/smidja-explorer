@@ -392,7 +392,7 @@ CREATE TABLE lookalike_groups (
     tau      REAL    NOT NULL DEFAULT 0,  -- the τ the group was made at, on each of its rows
     PRIMARY KEY (model_id, file_id)
 ) STRICT;
-CREATE INDEX lookalike_groups_group ON lookalike_groups (model_id, group_id);
+CREATE INDEX lookalike_groups_group ON lookalike_groups (model_id, group_id, file_id);  -- a group's members in order, from the index
 ```
 
 New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rule's examples), `PutCells`, `Cells`, `PutNeighbours`, `EachNeighbours`, `NeighboursOf(model, files)` (the lists of one group), `ReplaceGroups`, `Groups` (paged, largest first, with size and medoid), `GroupOf(file)` (with its members), and `DeleteModelData(model)` (every table, 5,000 rows a step), which takes the place of `DeleteVectors`; `DeleteFileVectors` reaches the new tables. For the repair and the sweep: `Models`, `FilesOf(model, after, limit)`, and `FileIDs`, `Space` and `Compact` as `ThumbStore` has them. `vectors.Loader` holds the active model's vectors in memory as halves, read with `EachVector` on first use; the shell lets them go when it closes the hidden window's webview (section 5).

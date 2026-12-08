@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -181,4 +182,24 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 	must(t, err)
 	t.Logf("file: %.0f MB after %d vectors of %d numbers were written (deleting leaves the pages in the file)",
 		float64(info.Size())/(1<<20), n, dim)
+}
+
+// A look-alike group's members are read from its index alone, in order,
+// never through every grouped file of the model.
+func TestAGroupsMembersAreReadFromItsIndex(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	var plan []string
+	q := groupMembers(s.DB, "m", 1).String()
+	rows, err := s.DB.QueryContext(context.Background(), "EXPLAIN QUERY PLAN "+q)
+	must(t, err)
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		must(t, rows.Scan(&id, &parent, &unused, &detail))
+		plan = append(plan, detail)
+	}
+	must(t, rows.Close())
+	if got := strings.Join(plan, "\n"); got != "SEARCH group_row USING COVERING INDEX lookalike_groups_group (model_id=? AND group_id=?)" {
+		t.Errorf("the members are read by:\n%s", got)
+	}
 }

@@ -287,19 +287,27 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 	if s.Limit <= 0 || len(s.Kinds) == 0 || len(s.Exts) == 0 {
 		return []c.FileID{}, nil
 	}
-	err := l.describeScan(s).Column("f.id").Where("f.id > ?", int64(s.After)).
-		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
+	err := l.describeDue(s).Scan(ctx, &ids)
 	return conv.Typed[c.FileID](ids), err
+}
+
+// describeDue is a page of DescribeDue: the IDs after the cursor, in order.
+func (l *Library) describeDue(s c.DescribeScan) *bun.SelectQuery {
+	return l.describeScan(s, pagedFile).Column("f.id").Where("f.id > ?", int64(s.After)).
+		Order("f.id").Limit(int64(s.Limit))
 }
 
 // describeScan are the files a describe scan reads, whatever its cursor:
 // in a library folder, on disk, of its kinds and extensions, their claim
-// settled, with what it needs and without the model's evidence.
-func (l *Library) describeScan(s c.DescribeScan) *bun.SelectQuery {
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile).
+// settled, with what it needs and without the model's evidence. A file's
+// review items are read through review_items_file: the unary + keeps
+// SQLite from reading every unresolved item, through review_items_keyed,
+// for each file. base is countedFile, or pagedFile for a page.
+func (l *Library) describeScan(s c.DescribeScan, base string) *bun.SelectQuery {
+	q := l.db.NewSelect().Model((*fileRow)(nil)).Where(base).
 		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
 		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
-		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND r.kind = ?)", s.NewNames, c.ReviewUnresolved)
+		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND +r.kind = ?)", s.NewNames, c.ReviewUnresolved)
 	if s.Producer != "" {
 		q = q.Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer)
 	}
@@ -332,7 +340,7 @@ func (l *Library) CountDescribeLeft(ctx context.Context, q c.DescribeLeft) (int,
 	if len(s.Kinds) == 0 || len(s.Exts) == 0 {
 		return 0, nil
 	}
-	sel := l.describeScan(s).Where(notFailedSQL, c.JobFailed, c.JobDescribe, s.Producer, s.Model)
+	sel := l.describeScan(s, countedFile).Where(notFailedSQL, c.JobFailed, c.JobDescribe, s.Producer, s.Model)
 	if s.Needs != "" && q.NeedsModel != "" {
 		sel = sel.Where("EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.model = ? AND n.producer = ?)", q.NeedsModel, s.Needs)
 	}
@@ -360,6 +368,7 @@ func (l *Library) CountModelJobs(ctx context.Context, producer, model string) (c
 		N     int    `bun:"n"`
 	}
 	err := l.db.NewSelect().Model((*jobRow)(nil)).Column("state").ColumnExpr("COUNT(*) AS n").
+		Where("state IN (?)", bun.List(jobStates)).
 		Where("kind = ?", c.JobDescribe).Where("producer = ?", producer).Where("model = ?", model).
 		Group("state").Scan(ctx, &rows)
 	var out c.JobCounts
