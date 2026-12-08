@@ -2710,6 +2710,7 @@ export const cs = defineLanguage({
   "delete.cancel": "Zrušit",
   "settings.title": "Nastavení",
   "settings.sections": "Oddíly nastavení",
+  "settings.savedAtOnce": "Každá volba se ukládá hned; tlačítko Uložit tu není.",
   "settings.where": "Kde v nastavení",
   "settings.search": "Hledat v nastavení",
   "settings.search.found": {
@@ -2744,8 +2745,12 @@ export const cs = defineLanguage({
   "settings.tags.sidebarOf": "{kind}: mezi nejpoužívanějšími v postranním panelu",
   "settings.tags.tilesOf": "{kind}: na dlaždicích",
   "settings.tags.viewerOf": "{kind}: v prohlížeči",
-  "settings.tags.hint":
-    "Nejpoužívanější v postranním panelu: když je zaškrtnuto, štítky daného druhu patří mezi nejpoužívanější v části „Štítky v tomto zobrazení“; štítek, který jste zvolili, se zobrazí první bez ohledu na druh. Médium má vlastní oddíl Médium. Dlaždice: Žádné nekreslí na dlaždice žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy pod obrázkem. Prohlížeč: I navržené zobrazuje návrhy k zodpovězení; Potvrzené je skryje a „Zkontrolovat tento soubor“ je stále najde.",
+  "settings.tags.hint.sidebar":
+    "Nejpoužívanější v postranním panelu: když je zaškrtnuto, štítky daného druhu patří mezi nejpoužívanější v části „Štítky v tomto zobrazení“. Štítek, který jste zvolili, se zobrazí první bez ohledu na druh; médium má vlastní oddíl.",
+  "settings.tags.hint.tiles":
+    "Dlaždice: Žádné nekreslí žádné štítky; Potvrzené kreslí potvrzené, plné; I navržené přidá navržené, čárkované. Médium se zobrazuje jako odznak, každý jiný druh jako malé čipy pod obrázkem.",
+  "settings.tags.hint.viewer":
+    "Prohlížeč: I navržené zobrazuje návrhy k zodpovězení; Potvrzené je skryje a „Zkontrolovat tento soubor“ je stále najde.",
   "settings.tags.pinned.count": {
     one: "{count} štítek",
     few: "{count} štítky",
@@ -2812,7 +2817,7 @@ export const cs = defineLanguage({
   "settings.fold.foldedAtFirst": "Zpočátku sbaleno",
   "settings.fold.label": "Jak se otevírá: {name}",
   "settings.defaults": "Obnovit výchozí",
-  "settings.viewer.lead": "Jak panel prohlížeče zobrazuje soubor. Každá volba se ukládá hned.",
+  "settings.viewer.lead": "Jak panel prohlížeče zobrazuje soubor.",
   "settings.viewer.parts": "Části panelu",
   "settings.viewer.parts.lead":
     "V pořadí, v jakém se zobrazují, každá rozbalená nebo sbalená. Sbalení v prohlížeči to změní i tady.",
@@ -2835,7 +2840,7 @@ export const cs = defineLanguage({
   "settings.viewer.note.note": "Rozbalit u souboru s poznámkou",
   "settings.viewer.note.sequence": "Obrázky v sekvenci",
   "settings.viewer.note.location": "Fotografie s polohou v souboru",
-  "settings.sidebar.lead": "Oddíly postranního panelu v pořadí, v jakém se zobrazují. Každá volba se ukládá hned.",
+  "settings.sidebar.lead": "Oddíly postranního panelu v pořadí, v jakém se zobrazují.",
   "settings.sidebar.sections": "Oddíly postranního panelu",
   "settings.sidebar.note.library": "Když je otevřená složka knihovny",
   "settings.sidebar.note.work": "Když něco čeká",
@@ -3144,7 +3149,7 @@ export const cs = defineLanguage({
   "settings.notInLibrary.col.folder": "Složka",
   "settings.notInLibrary.show": "Zobrazit znovu",
   "settings.background.hint":
-    "Náhledy složek knihovny se vytvářejí na pozadí. Práce počká, když se věnujete něčemu jinému; co je na obrazovce, se vytvoří vždy hned.",
+    "Práce knihovny se dělá na pozadí: náhledy, štítky, popisy, barvy a další. Počká, když se věnujete něčemu jinému; co je na obrazovce, se vytvoří vždy hned.",
   "settings.background.fullScreen": "Pozastavit, když je v popředí program na celou obrazovku",
   "settings.background.battery": "Pozastavit při napájení z baterie",
   "settings.background.resume":

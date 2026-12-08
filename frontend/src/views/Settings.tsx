@@ -99,6 +99,7 @@ function SectionList(): JSX.Element {
     <nav class="panel settings__sections" aria-label={t("settings.sections")}>
       <SettingsSearchField />
       {sf.search.value.trim() === "" ? <SectionGroups /> : <SettingsFound />}
+      <p class="hint">{t("settings.savedAtOnce")}</p>
     </nav>
   );
 }

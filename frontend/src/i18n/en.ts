@@ -2245,6 +2245,7 @@ export const en = defineMessages({
   // Settings
   "settings.title": "Settings",
   "settings.sections": "Sections of the settings",
+  "settings.savedAtOnce": "Each choice is saved at once; there is no Save button.",
   "settings.where": "Where in the settings",
   // The search over the sections (board 176)
   "settings.search": "Search settings",
@@ -2276,8 +2277,12 @@ export const en = defineMessages({
   "settings.tags.sidebarOf": "{kind} among the most used in the sidebar",
   "settings.tags.tilesOf": "{kind} on the tiles",
   "settings.tags.viewerOf": "{kind} in the viewer",
-  "settings.tags.hint":
-    'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
+  "settings.tags.hint.sidebar":
+    'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view". A tag you chose shows first whatever its kind; the medium has its own section.',
+  "settings.tags.hint.tiles":
+    "Tiles: None draws no tags; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture.",
+  "settings.tags.hint.viewer":
+    'Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
   "settings.tags.pinned.count": { one: "{count} tag", other: "{count} tags" },
   "settings.tags.pinned.lead":
     'These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.',
@@ -2339,7 +2344,7 @@ export const en = defineMessages({
   "settings.fold.foldedAtFirst": "Folded at first",
   "settings.fold.label": "How {name} opens",
   "settings.defaults": "Back to the defaults",
-  "settings.viewer.lead": "How the viewer's panel shows a file. Each choice is saved at once.",
+  "settings.viewer.lead": "How the viewer's panel shows a file.",
   "settings.viewer.parts": "The panel's parts",
   "settings.viewer.parts.lead":
     "In the order they show, each open or folded. A fold you make in the viewer changes it here too.",
@@ -2362,7 +2367,7 @@ export const en = defineMessages({
   "settings.viewer.note.note": "Open on a file with a note",
   "settings.viewer.note.sequence": "Pictures in a sequence",
   "settings.viewer.note.location": "Photos with a location in the file",
-  "settings.sidebar.lead": "The sections of the sidebar, in the order they show. Each choice is saved at once.",
+  "settings.sidebar.lead": "The sections of the sidebar, in the order they show.",
   "settings.sidebar.sections": "The sidebar's sections",
   "settings.sidebar.note.library": "While a library folder is open",
   "settings.sidebar.note.work": "While something waits",
@@ -2661,7 +2666,7 @@ export const en = defineMessages({
   "settings.notInLibrary.col.folder": "Folder",
   "settings.notInLibrary.show": "Show again",
   "settings.background.hint":
-    "Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.",
+    "The library's work is done in the background: thumbnails, tags, descriptions, colours and the rest. It waits while you are busy with something else; what is on screen is always made at once.",
   "settings.background.fullScreen": "Pause while a full-screen program is in front",
   "settings.background.battery": "Pause on battery",
   "settings.background.resume":
