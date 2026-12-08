@@ -1,0 +1,65 @@
+---
+id: guide.first-start
+title: The first start
+chapter: Getting started
+lead: Where the app keeps your library, how to add your first library folder, and what the app does in the background and at start-up while it gets to know your pictures.
+version: 0.1.0
+minutes: 4
+screens: [boards 14, 16, 44]
+---
+
+# The first start
+
+The first time the app opens, it shows your Pictures folder. You can browse any folder at once, with thumbnails. To tag and search your references, tell the app which folders hold them: those are your library folders.
+
+## Where your library is kept
+
+Your tags, notes, answers and thumbnails are kept in a data folder of the app's own, apart from your pictures. It starts in your user's AppData folder, as `reflib`. Your pictures are never moved into it.
+
+To keep it somewhere else, such as a faster or larger drive:
+
+1. Open **Settings**, and **Data and thumbnails**.
+2. Under **Data folder**, press **Move**.
+3. Choose an empty folder.
+4. Press **Move and restart**.
+
+The app restarts and copies everything to the new folder. The old folder is kept as it is; the app never deletes it.
+
+> **Tip**
+> An SSD is the best place for the data folder: thumbnails show faster as you scroll.
+
+## Add your first library folder
+
+1. In the sidebar, press the menu button beside **Library folders** and choose **Add a library folder…**.
+2. Choose the folder that holds your references.
+
+You can also open the folder first: a folder outside the library says **This folder is not in the library. It shows thumbnails only: no tags and no search by content.** Press **Add to library** beside it.
+
+The folder shows under **Library folders**, and a note says **Folder added to the library. Its thumbnails are made in the background**. Everything under it is part of the library, its subfolders too.
+
+## What happens in the background first
+
+The app walks the new folder and makes a thumbnail of every picture. On a large library this takes a while, so it is done in the background, in the Queue. What is on screen is always made first, so the folder you look at fills in at once.
+
+The pill in the tab strip, beside **Tools**, says how far it is, such as **Thumbnails 1,200 of 8,400**. Press **Pause** on it to stop the work for a while, and **Resume** to go on. The work also waits by itself while a full-screen program, such as a game, is in front.
+
+Suggested tags, find similar and search by meaning need models, which you download only if you want them. Until then, everything else works.
+
+## What the start-up window says
+
+Most starts open straight into your folders. Sometimes a small window shows first:
+
+- **Checking the library**: after an update, or when the app did not end properly last time, it checks the library's file before it opens it. Nothing is changed.
+- **Updating the library**: a new version brings the library up to date. A copy of it is saved first.
+- **The data folder cannot be reached**: the drive with the data folder may be unplugged. Plug it in and press **Try again**, or **Choose another data folder**.
+
+> **Note**
+> When the data folder is away, the app waits for it and does not start an empty library. Your tags and notes are in that folder.
+
+If the check finds the library's file damaged, the window says so and offers a copy saved before an update, a new library filled from your last export, or a new empty library. Nothing is deleted: the damaged file stays in the data folder.
+
+## Related
+
+- [Library folders and other folders](library-folders.md)
+- [Finding your way around](window.md)
+- [Background work and the Queue](queue.md)

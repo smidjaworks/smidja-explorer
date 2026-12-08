@@ -10,10 +10,10 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                                               | Tasks                                                                                                                                                                  | Shows                                      |
 |-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------|
-| Installing (`installing`)                             | Download and check the installer; get past SmartScreen while the installer is unsigned; choose the program folder and the components; run the portable zip instead     | Board 121; the site's Download (board 145) |
-| The first start (`first-start`)                       | Choose where the data folder goes; add the first library folder; what happens in the background first (thumbnails); what the start-up window and the library check say | Boards 14, 16, 44                          |
-| Finding your way around (`window`)                    | The tab strip and the toolbar; the sidebar's sections; the status bar and the Queue pill; Help, F1 and `?`                                                             | Boards 1, 110, 138                         |
-| Library folders and other folders (`library-folders`) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept; the data and models folders are kept apart from them (board 160) | Boards 1, 2, 19, 160; ADR 0020, 0025       |
+| Installing (`installing`, written)                             | Download and check the installer; get past SmartScreen while the installer is unsigned; choose the program folder and the components; run the portable zip instead     | Board 121; the site's Download (board 145) |
+| The first start (`first-start`, written)                       | Choose where the data folder goes; add the first library folder; what happens in the background first (thumbnails); what the start-up window and the library check say | Boards 14, 16, 44                          |
+| Finding your way around (`window`, written)                    | The tab strip and the toolbar; the sidebar's sections; the status bar and the Queue pill; Help, F1 and `?`                                                             | Boards 1, 110, 138                         |
+| Library folders and other folders (`library-folders`, written) | What a library folder gets that other folders do not; add one; leave folders out (exclusions); remove one, and what is kept; the data and models folders are kept apart from them (board 160) | Boards 1, 2, 19, 160; ADR 0020, 0025       |
 
 ## 2. Browsing
 
@@ -87,8 +87,8 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Article                         | Tasks                                                                                                                                                                                                                                      | Shows               |
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | A tour of Settings (`settings`, written) | One section each: Folders, Files, Tags, Viewer, Sidebar, Data and thumbnails, Storage, Background work, Window and tray, Appearance, Models, Privacy, Assistants, Language, Keyboard, About and diagnostics (one `h2` each; F1 in a section opens its `h2`) | Boards 7, 70, 98, 162 |
-| Language (`language`)           | Same as Windows, English or Čeština; what is translated and what never is                                                                                                                                                                  | Board 119; ADR 0030 |
-| Keyboard shortcuts (`keyboard`) | The keyboard help (`?`) and finding a key; the keys by screen                                                                                                                                                                              | Board 13            |
+| Language (`language`, written)           | Same as Windows, English or Čeština; what is translated and what never is                                                                                                                                                                  | Board 119; ADR 0030 |
+| Keyboard shortcuts (`keyboard`, written) | The keyboard help (`?`) and finding a key; the keys by screen                                                                                                                                                                              | Board 13            |
 
 ## 10. For power users
 
