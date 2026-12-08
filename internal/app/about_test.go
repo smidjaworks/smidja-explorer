@@ -26,6 +26,7 @@ func folderHolding(t *testing.T, sizes map[string]int) string {
 }
 
 func TestDiagnosticsTellTheAppAndTheDataFolder(t *testing.T) {
+	t.Parallel()
 	core, plat, _ := newCore(t)
 	plat.FreeBytes = 5 << 30
 	core.DataDir = folderHolding(t, map[string]int{
@@ -58,6 +59,7 @@ func TestDiagnosticsTellTheAppAndTheDataFolder(t *testing.T) {
 }
 
 func TestWindowsIsNamedByItsBuild(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		major, build int
 		want         string
@@ -69,6 +71,7 @@ func TestWindowsIsNamedByItsBuild(t *testing.T) {
 }
 
 func TestDiagnosticsCountTheLibraryAndListTheProblems(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	ctx := tctx
 	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
@@ -106,6 +109,7 @@ func TestDiagnosticsCountTheLibraryAndListTheProblems(t *testing.T) {
 }
 
 func TestAWorkerThatGoesAwayIsAProblem(t *testing.T) {
+	t.Parallel()
 	h := NewWorkerHost(nil, nil)
 	h.Problems = NewProblems()
 	h.report(worker.State{State: worker.StateReady})
@@ -120,6 +124,7 @@ func TestAWorkerThatGoesAwayIsAProblem(t *testing.T) {
 }
 
 func TestLicencesListTheBuildWithTheirTexts(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	got, err := NewAppService("1.2.3", nil, core).Licences()
 	if err != nil {

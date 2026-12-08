@@ -37,6 +37,7 @@ func (r *modelRig) captionJobsLeft(t *testing.T) int {
 }
 
 func TestAStartWithTheSwitchOffDescribesOnlyWhatIsAsked(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 5)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.backlogCaptions(t, r.files)
@@ -53,6 +54,7 @@ func TestAStartWithTheSwitchOffDescribesOnlyWhatIsAsked(t *testing.T) {
 }
 
 func TestATurnEndsTheJobsNobodyAskedFor(t *testing.T) {
+	t.Parallel()
 	r := offRig(t, 3)
 	r.backlogCaptions(t, r.files) // made after the start, as by a path that missed the switch
 	r.drainAsks(t)
@@ -65,6 +67,7 @@ func TestATurnEndsTheJobsNobodyAskedFor(t *testing.T) {
 }
 
 func TestSwitchingOffDropsTheWholeLibrarysJobs(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.backlogCaptions(t, r.files)
@@ -80,6 +83,7 @@ func TestSwitchingOffDropsTheWholeLibrarysJobs(t *testing.T) {
 // failed with `unrecognized token: "!"` and the estimate with an internal
 // error.
 func TestTheLibraryWalkRunsOnSQLite(t *testing.T) {
+	t.Parallel()
 	lib, err := sqlitelib.Open(tctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	must(t, err)
 	t.Cleanup(func() { _ = lib.Close() })

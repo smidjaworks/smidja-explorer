@@ -12,6 +12,7 @@ import (
 // list, each key once, left alone by Set, and back to the default when
 // saved empty.
 func TestItemOrdersAreKeptByList(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()
@@ -42,6 +43,7 @@ func TestItemOrdersAreKeptByList(t *testing.T) {
 // A list the settings do not keep, or a sort the list does not offer, is
 // refused and stores nothing.
 func TestItemOrdersAreChecked(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	for _, c := range []struct {
@@ -62,6 +64,7 @@ func TestItemOrdersAreChecked(t *testing.T) {
 // A stored order no longer offered is read as the default; at most
 // maxOrderKeys keys are kept.
 func TestStoredItemOrdersAreReadSafely(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	many := make([]string, maxOrderKeys+5)
 	for i := range many {

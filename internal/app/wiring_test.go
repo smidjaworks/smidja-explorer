@@ -15,6 +15,7 @@ import (
 // each call, never a copy of it (the order trap: seven
 // setters once copied the emitter when a job was wired).
 func TestAJobWiredBeforeTheEventsStillSendsThem(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	k := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
 	u := thumbwork.NewCleanup(lib, thumbs.NewMemory(), nil)

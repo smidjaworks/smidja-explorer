@@ -132,6 +132,7 @@ func (r *classifyRig) medium(t *testing.T, name string) c.TagID {
 // The seeded media get phrase rules, and photo's score is kept for every
 // file, low ones too: the scored mark of the photo tagger's routing.
 func TestTheMediaGetPhraseRulesAndPhotoScores(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	r.pass(t)
 	photo := r.medium(t, "photo")
@@ -152,6 +153,7 @@ func TestTheMediaGetPhraseRulesAndPhotoScores(t *testing.T) {
 // Five confirms make a centroid that finds the tag's other images; five
 // rejections more make it linear; the evidence is marked for the merge.
 func TestExamplesRefitTheRuleWhenDue(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	r.pass(t)
 	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], r.tag, c.TagConfirmed))
@@ -192,6 +194,7 @@ func TestExamplesRefitTheRuleWhenDue(t *testing.T) {
 
 // A new vector is scored against every rule without a refit.
 func TestNewVectorsAreScored(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], r.tag, c.TagConfirmed))
 	late := r.files[5]
@@ -217,6 +220,7 @@ func TestNewVectorsAreScored(t *testing.T) {
 // A description gives a tag a phrase rule; "Find images for this tag"
 // ranks the library by it and writes nothing.
 func TestADescriptionMakesAPhraseRuleAndFindsImages(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	r.pass(t)
 	const text = "a girl with long teal twin tails"
@@ -246,6 +250,7 @@ func TestADescriptionMakesAPhraseRuleAndFindsImages(t *testing.T) {
 
 // Held heavy work fits nothing; with no embedding model nothing runs.
 func TestTheClassifierWaitsForHeavyWork(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	ctx, cancel := context.WithCancel(r.ctx)
 	r.k.Held = func() bool { cancel(); return true }
@@ -270,6 +275,7 @@ func TestTheClassifierWaitsForHeavyWork(t *testing.T) {
 // the noise has photo win on some of the library before teaching too, on
 // no more after.
 func TestATaughtMediumWinsAmongTheMedia(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	phrase := modeltest.Vector("a photograph", classtest.Dim)
 	for _, f := range r.files[:tagFiles] {
@@ -311,6 +317,7 @@ func (l *rulesReads) ClassifierRules(ctx context.Context, model string) ([]c.Cla
 // The rules are read once while new vectors are scored a batch at a time,
 // and again only after a rule was written (ADR 0051).
 func TestTheRulesAreReadAgainOnlyWhenOneChanged(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	lib := &rulesReads{Library: r.lib}
 	r.k.lib = lib
@@ -341,6 +348,7 @@ func TestTheRulesAreReadAgainOnlyWhenOneChanged(t *testing.T) {
 // media's softmax, the score its condition and evidence are written at,
 // not its rule's own probability.
 func TestFindImagesForAMediumRanksByItsShare(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	phrase := modeltest.Vector("a photograph", classtest.Dim)
 	for _, f := range r.files[:tagFiles] {
@@ -387,6 +395,7 @@ func (l *quitAtDue) ClassifierDue(ctx context.Context, limit int) ([]c.Classifie
 // A quit while the rules are fitted stops the pass: no rule is written,
 // the tag stays due, and the next pass fits and scores it.
 func TestAQuitWhileFittingWritesNothing(t *testing.T) {
+	t.Parallel()
 	r := newClassifyRig(t)
 	r.pass(t)
 	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], r.tag, c.TagConfirmed))

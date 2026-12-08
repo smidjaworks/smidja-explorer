@@ -152,11 +152,14 @@ func testMakeDirListAndStat(t *testing.T, s Subject) {
 }
 
 func testListStopsWhenCancelled(t *testing.T, s Subject) {
-	for i := range 600 { // more than one chunk of the real listing
+	// A stop between two chunks of a long listing is anyos's test
+	// (TestListStopsBetweenChunksWhenCancelled), on the disk without the
+	// hundreds of committed files it would take here.
+	for i := range 3 {
 		put(t, s, filepath.Join(s.Dir, fmt.Sprintf("f%03d.txt", i)), "x")
 	}
-	if got := names(t, s, s.Dir); len(got) != 600 {
-		t.Fatalf("list: %d entries, want 600", len(got))
+	if got := names(t, s, s.Dir); len(got) != 3 {
+		t.Fatalf("list: %d entries, want 3", len(got))
 	}
 	stopped, cancel := context.WithCancel(ctx)
 	cancel()

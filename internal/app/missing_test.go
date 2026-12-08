@@ -7,6 +7,7 @@ import (
 )
 
 func TestMissingFilesAreListedAndRemovedByHand(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)

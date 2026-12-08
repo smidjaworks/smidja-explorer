@@ -39,6 +39,7 @@ func (d dl) queue(t *testing.T, m *Manager, e models.CatalogueEntry) {
 }
 
 func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -52,13 +53,16 @@ func TestDownloadsRunOneAtATimeInTheOrderAsked(t *testing.T) {
 		t.Fatalf("%d requests while the first runs, want 1", len(got))
 	}
 	d.release() // the held answer ends early: the first stops, and the second goes
-	waitFor(t, func() bool { return rowOf(t, d.lib, b.ID).State == c.ModelChecking })
+	// Gone from the queue in any state: checking passes in a moment, so a
+	// poll for it alone can come after it.
+	waitFor(t, func() bool { return rowOf(t, d.lib, b.ID).State != c.ModelQueued })
 	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != models.DetailNetwork {
 		t.Fatalf("the first download is %s (%s)", row.State, row.StateDetail)
 	}
 }
 
 func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -76,6 +80,7 @@ func TestAPauseLetsTheNextDownloadGo(t *testing.T) {
 }
 
 func TestTheQueueOutlivesARestart(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	b := d.second(t)
 	d.srv.hold = make(chan struct{})
@@ -106,6 +111,7 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 }
 
 func TestThePackGoesBeforeAnyModel(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	put := func(id string, role c.ModelRole, at int64) {

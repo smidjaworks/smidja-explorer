@@ -84,6 +84,7 @@ func (w *webRig) scratchLeft(t *testing.T) bool {
 }
 
 func TestAPictureABrowserHandsOverIsCopiedIntoTheFolder(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	pic := append(append([]byte{}, pngHead...), "the rest"...)
 	id, err := w.core.DroppedWeb(tctx, WebPicture{Name: "cat.png", Data: pic}, w.at)
@@ -107,6 +108,7 @@ func TestAPictureABrowserHandsOverIsCopiedIntoTheFolder(t *testing.T) {
 }
 
 func TestANameTakenAsksTheTransfersQuestion(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	putFiles(t, w.dir, map[string]string{"cat.png": "here before"})
 	id, err := w.core.DroppedWeb(tctx, WebPicture{Name: "cat.png", Data: pngHead}, w.at)
@@ -125,6 +127,7 @@ func TestANameTakenAsksTheTransfersQuestion(t *testing.T) {
 }
 
 func TestAnAddressAloneIsFetchedAndRecordedInTheSentList(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	address := w.serve(t, jpegHead) + "/img/sunset"
 	id, err := w.core.DroppedWeb(tctx, WebPicture{URL: address}, w.at)
@@ -142,6 +145,7 @@ func TestAnAddressAloneIsFetchedAndRecordedInTheSentList(t *testing.T) {
 }
 
 func TestThePictureOfTheHTMLIsFetchedWhenTheAddressIsAPage(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	base := w.serve(t, webpHead)
 	html := `Version:0.9` + "\r\n" + `SourceURL:` + base + "/post/1\r\n" + `<img src="/media/a.webp">`
@@ -156,6 +160,7 @@ func TestThePictureOfTheHTMLIsFetchedWhenTheAddressIsAPage(t *testing.T) {
 }
 
 func TestWithFetchingOffAnAddressAloneIsRefusedAndNothingAsked(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	address := w.serve(t, pngHead) + "/a.png"
 	must(t, w.core.Put(tctx, keyFetchDropped, false))
@@ -168,6 +173,7 @@ func TestWithFetchingOffAnAddressAloneIsRefusedAndNothingAsked(t *testing.T) {
 }
 
 func TestWhatHoldsNoPictureIsRefused(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	if _, err := w.core.DroppedWeb(tctx, WebPicture{Name: "page.html", Data: []byte("<html>")}, w.at); err == nil {
 		t.Fatal("saved what is not a picture")
@@ -178,6 +184,7 @@ func TestWhatHoldsNoPictureIsRefused(t *testing.T) {
 }
 
 func TestAnAddressThatGivesNoPictureIsRefusedAndRecorded(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	address := w.serve(t, []byte("<html>not found</html>")) + "/a.png"
 	if _, err := w.core.DroppedWeb(tctx, WebPicture{URL: address}, w.at); err == nil {
@@ -190,6 +197,7 @@ func TestAnAddressThatGivesNoPictureIsRefusedAndRecorded(t *testing.T) {
 }
 
 func TestARedirectedFetchNamesTheHostThatAnswered(t *testing.T) {
+	t.Parallel()
 	w := newWebRig(t)
 	target := w.serve(t, pngHead)
 	hop := httptest.NewServer(http.HandlerFunc(func(out http.ResponseWriter, in *http.Request) {

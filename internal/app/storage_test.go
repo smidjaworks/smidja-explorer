@@ -100,6 +100,7 @@ func itemOf(items []api.StorageItem, kind, name string) (api.StorageItem, bool) 
 }
 
 func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
+	t.Parallel()
 	core, _ := storageCore(t)
 	got, err := datafolder.NewStorageService(core.Data).Storage()
 	if err != nil {
@@ -142,6 +143,7 @@ func TestStorageMeasuresTheQuickPartAtOnce(t *testing.T) {
 }
 
 func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
+	t.Parallel()
 	core, _ := storageCore(t)
 	got, err := datafolder.NewStorageService(core.Data).Storage()
 	if err != nil {
@@ -162,6 +164,7 @@ func TestStoragePicturesAreSummedByFolderAndExtension(t *testing.T) {
 }
 
 func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
+	t.Parallel()
 	core, told := storageCore(t)
 	svc := datafolder.NewStorageService(core.Data)
 	first, err := svc.MeasureStorage()
@@ -203,6 +206,7 @@ func TestStorageSlowPartFillsInAndIsTold(t *testing.T) {
 }
 
 func TestStorageCountsExactDuplicatesBeyondOneCopy(t *testing.T) {
+	t.Parallel()
 	core, _ := storageCore(t)
 	ids, err := core.Lib.QueryIDs(tctx, c.Query{WholeLibrary: true, ShowHidden: true})
 	if err != nil {

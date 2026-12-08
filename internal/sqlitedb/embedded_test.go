@@ -42,6 +42,7 @@ func serialized(t *testing.T, stmts ...string) []byte {
 }
 
 func TestAnEmbeddedDatabaseIsReadOnlyInMemory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data := serialized(t, "CREATE TABLE t (v TEXT)", "INSERT INTO t VALUES ('kept')")
 	e, err := OpenEmbedded(ctx, data)
@@ -59,6 +60,7 @@ func TestAnEmbeddedDatabaseIsReadOnlyInMemory(t *testing.T) {
 }
 
 func TestAnEmbeddedDatabaseThatIsNotOne(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	if _, err := OpenEmbedded(ctx, nil); err == nil {
 		t.Error("no bytes opened")

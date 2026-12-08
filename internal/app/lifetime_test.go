@@ -48,6 +48,7 @@ func returnsWithin(t *testing.T, d time.Duration, what string, f func()) {
 }
 
 func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
 	core := NewCore(lib, platformtest.NewFake(), platformtest.NewFake(), aRun())
@@ -74,6 +75,7 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 }
 
 func TestQueueingAndRefillingLeaveAnAwayLibraryFolderMarked(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)

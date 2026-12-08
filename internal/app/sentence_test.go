@@ -123,6 +123,7 @@ var (
 )
 
 func TestASentenceOrdersTheFilesByTheModelsEstimate(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	res := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
 	if len(res.IDs) != 8 || len(res.Fit) != 8 {
@@ -144,6 +145,7 @@ func TestASentenceOrdersTheFilesByTheModelsEstimate(t *testing.T) {
 }
 
 func TestTheOtherTermsNarrowAndTheSentenceOrders(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	res := s.query(t, `dusk like:"`+sentence+`"`, bestMatch)
 	if len(res.IDs) != 4 || c.FileID(res.IDs[0]) != s.byName["dusk_b.png"] {
@@ -155,6 +157,7 @@ func TestTheOtherTermsNarrowAndTheSentenceOrders(t *testing.T) {
 }
 
 func TestWithoutBestMatchTheFilesFoundKeepTheViewsOrder(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	res := s.query(t, `like:"`+sentence+`"`, byName)
 	rows, err := s.core.Lib.Files(tctx, conv.Typed[c.FileID](res.IDs))
@@ -170,6 +173,7 @@ func TestWithoutBestMatchTheFilesFoundKeepTheViewsOrder(t *testing.T) {
 }
 
 func TestWithoutAModelThatReadsASentenceNothingIsSearched(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, models.Scale{})
 	res := s.query(t, `like:"`+sentence+`"`)
 	st := res.Search.Sentence
@@ -182,6 +186,7 @@ func TestWithoutAModelThatReadsASentenceNothingIsSearched(t *testing.T) {
 }
 
 func TestTheStateSaysWhetherASentenceCanBeSearchedWithEveryQuery(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	if res := s.query(t, ""); !res.Search.Sentence.Ready || res.Search.Sentence.Asked {
 		t.Errorf("a folder listed: %+v", res.Search.Sentence)
@@ -189,6 +194,7 @@ func TestTheStateSaysWhetherASentenceCanBeSearchedWithEveryQuery(t *testing.T) {
 }
 
 func TestTheSameSentenceInAnotherOrderOrScopeIsEmbeddedOnce(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	like := `like:"` + sentence + `"`
 	s.query(t, like, bestMatch, byName)
@@ -214,6 +220,7 @@ func countOf(in []api.TagInView, tag c.TagID) int {
 }
 
 func TestWithASentenceTheCountsAreOfTheFilesShown(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	lib := s.core.Lib
 	shown, unread := s.byName["knight_c.png"], s.byName["dusk_d.png"]
@@ -296,6 +303,7 @@ func (s *sentenceLib) useTextModel(t *testing.T) {
 }
 
 func TestASentenceFindsPicturesByTheirDescriptionsToo(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	s.useTextModel(t)
 	res := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
@@ -312,6 +320,7 @@ func TestASentenceFindsPicturesByTheirDescriptionsToo(t *testing.T) {
 }
 
 func TestTheDescriptionsAloneSearchASentence(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, models.Scale{}) // the image model has no calibration
 	s.useTextModel(t)
 	must(t, s.core.Lib.SetActive(tctx, c.RoleEmbedderImage, ""))
@@ -323,6 +332,7 @@ func TestTheDescriptionsAloneSearchASentence(t *testing.T) {
 }
 
 func TestEachFileFoundSaysWhichSourcesFoundItWithTheirEstimates(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	s.useTextModel(t)
 	res := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
@@ -352,6 +362,7 @@ func TestEachFileFoundSaysWhichSourcesFoundItWithTheirEstimates(t *testing.T) {
 }
 
 func TestWithTheDescriptionsAloneTheirCountIsTheOneRead(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, models.Scale{})
 	s.useTextModel(t)
 	must(t, s.core.Lib.SetActive(tctx, c.RoleEmbedderImage, ""))
@@ -370,6 +381,7 @@ func TestWithTheDescriptionsAloneTheirCountIsTheOneRead(t *testing.T) {
 // the same sentence gives the same order, by the picture and by the
 // description joined, each with the same estimate.
 func TestTheDescriptionsTabSearchesByMeaningAsTheSearchLine(t *testing.T) {
+	t.Parallel()
 	s := newSentenceLib(t, calibrate)
 	s.useTextModel(t)
 	line := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)

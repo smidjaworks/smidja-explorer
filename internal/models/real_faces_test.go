@@ -122,6 +122,7 @@ func gateFace(r c.FacesResult, path string) (c.FaceInput, bool) {
 }
 
 func TestTheGateOfTheFaceModels(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("REFLIB_TEST_FACES")
 	if dir == "" {
 		t.Skip("REFLIB_TEST_FACES is not set")
@@ -327,6 +328,7 @@ func facesFolder(t *testing.T) string {
 }
 
 func TestTheRealFaceDetectorConforms(t *testing.T) {
+	t.Parallel()
 	dir := facesFolder(t)
 	s, device := gateSupervisor(t)
 	_, run, ok := gateEntry(t, dir, "yunet-2023mar", device)
@@ -337,6 +339,7 @@ func TestTheRealFaceDetectorConforms(t *testing.T) {
 }
 
 func TestTheRealFaceRecognisersConform(t *testing.T) {
+	t.Parallel()
 	dir := facesFolder(t)
 	s, device := gateSupervisor(t)
 	for _, id := range faceModels[1:] {

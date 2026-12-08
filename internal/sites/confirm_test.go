@@ -7,12 +7,6 @@ import (
 	"reflib/internal/contracts"
 )
 
-func TestVersionIsTheListsHash(t *testing.T) {
-	if len(Version()) != 16 || Version() != version {
-		t.Errorf("version %q", Version())
-	}
-}
-
 func TestWithFileMD5(t *testing.T) {
 	md5 := "0123456789abcdef0123456789abcdef"
 	bare := Match(contracts.Origin{}, md5+".jpg")

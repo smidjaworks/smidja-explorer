@@ -34,6 +34,7 @@ func allowDelete(t *testing.T, d dl) {
 }
 
 func TestAMoveOnOneDriveRenamesTheFolders(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	old := d.file()
 	to := filepath.Join(t.TempDir(), "elsewhere")
@@ -51,6 +52,7 @@ func TestAMoveOnOneDriveRenamesTheFolders(t *testing.T) {
 
 // llama-server's folder is the app's as the other two are: a move takes it.
 func TestAMoveCarriesLlamaServer(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	writeFile(t, d.m.rootPath(context.Background()), "llama-server/b1/llama-server.exe", "ours")
 	to := filepath.Join(t.TempDir(), "elsewhere")
@@ -63,6 +65,7 @@ func TestAMoveCarriesLlamaServer(t *testing.T) {
 }
 
 func TestAMoveToAnotherDriveLeavesTheOldCopiesWhileDeletingIsOff(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	d.m.sameDrive = func(string, string) bool { return false }
 	oldDir := filepath.Join(d.m.rootPath(context.Background()), "models")
@@ -81,6 +84,7 @@ func TestAMoveToAnotherDriveLeavesTheOldCopiesWhileDeletingIsOff(t *testing.T) {
 }
 
 func TestAMoveToAnotherDriveSendsTheOldCopiesToTheBinWhileDeletingIsOn(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	allowDelete(t, d)
 	d.m.sameDrive = func(string, string) bool { return false }
@@ -99,6 +103,7 @@ func TestAMoveToAnotherDriveSendsTheOldCopiesToTheBinWhileDeletingIsOn(t *testin
 }
 
 func TestACopyThatFailsLeavesTheOldFolderInUse(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	d.m.sameDrive = func(string, string) bool { return false }
 	d.plat.FailCopy = map[string]error{"model.onnx": errors.New("the drive went away")}
@@ -110,6 +115,7 @@ func TestACopyThatFailsLeavesTheOldFolderInUse(t *testing.T) {
 }
 
 func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	ctx := context.Background()
 	root := d.m.rootPath(ctx)
@@ -136,6 +142,7 @@ func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
 // refused before the move is asked about, and by the move itself (board
 // 160).
 func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	ctx := context.Background()
 	before := d.m.rootPath(ctx)
@@ -161,6 +168,7 @@ func TestAMoveIntoOrAboveALibraryFolderIsRefused(t *testing.T) {
 }
 
 func TestAMoveWaitsForADownload(t *testing.T) {
+	t.Parallel()
 	d := downloadTest(t)
 	d.srv.hold = make(chan struct{})
 	defer close(d.srv.hold)
@@ -171,6 +179,7 @@ func TestAMoveWaitsForADownload(t *testing.T) {
 }
 
 func TestRemovingLeavesTheFilesWhileDeletingIsOff(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	out, err := d.m.Remove(context.Background(), d.e.ID)
 	if err != nil {
@@ -185,6 +194,7 @@ func TestRemovingLeavesTheFilesWhileDeletingIsOff(t *testing.T) {
 }
 
 func TestRemovingSendsOnlyTheAppsOwnFilesToTheBin(t *testing.T) {
+	t.Parallel()
 	d := installedTest(t)
 	allowDelete(t, d)
 	if err := os.WriteFile(d.file(), []byte("changed by the owner"), 0o644); err != nil {

@@ -13,6 +13,7 @@ import (
 )
 
 func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
@@ -55,6 +56,7 @@ func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
 }
 
 func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)
@@ -80,6 +82,7 @@ func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
 }
 
 func TestOpenWatchStops(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	if _, err := browse.NewNavService(core.Browser).Open(tctx, root); err != nil {
 		t.Fatal(err)
@@ -97,6 +100,7 @@ func TestOpenWatchStops(t *testing.T) {
 }
 
 func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	t.Cleanup(core.Open.Stop)
@@ -110,6 +114,7 @@ func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
 // The open folder renamed outside the app: its watch ends, and the folder
 // above it is listed again, so the tree shows the new name.
 func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond

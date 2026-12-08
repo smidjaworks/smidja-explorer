@@ -11,6 +11,7 @@ import (
 
 // A part that does not stop holds the app's end only for the limit.
 func TestWithinGivesUpOnAPartThatHangs(t *testing.T) {
+	t.Parallel()
 	release := make(chan struct{})
 	defer close(release)
 	began := time.Now()
@@ -28,6 +29,7 @@ func TestWithinGivesUpOnAPartThatHangs(t *testing.T) {
 
 // A slow stop is named in the log, a quick one is not.
 func TestTimedNamesASlowStop(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	was := log.Writer()
 	log.SetOutput(&buf)

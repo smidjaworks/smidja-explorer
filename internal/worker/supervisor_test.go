@@ -165,6 +165,7 @@ func TestStopWithinKillsABusyWorkerAfterTheGrace(t *testing.T) {
 }
 
 func TestAWorkerThatCannotBeFoundHasFailed(t *testing.T) {
+	t.Parallel()
 	var got []State
 	s := Failed(errors.New("not found"), func(st State) { got = append(got, st) })
 	if _, err := s.Thumbnail(context.Background(), c.ThumbnailParams{}); !errors.Is(err, ErrStopped) {

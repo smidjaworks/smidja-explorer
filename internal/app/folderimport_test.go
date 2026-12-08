@@ -67,6 +67,7 @@ func (r *importRig) phase(t *testing.T, phase string) api.FolderImport {
 }
 
 func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	ixy, err := NewTagService(r.core).Create("artist", "ixy")
 	must(t, err)
@@ -128,6 +129,7 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 // nothing, names its places and the tags it made in the result, and its
 // skipped files can still be given its tags.
 func TestAnImportOfFilesAllThereCanTagThem(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	from := filepath.Join(t.TempDir(), "again")
 	putFiles(t, from, map[string]string{"1.png": "png-bytes"}) // a.png of the library has it
@@ -185,6 +187,7 @@ func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
 // with their tags, are tagged at the next start; one gone since is
 // forgotten, and one whose folder cannot be listed is kept.
 func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	ref, err := NewTagService(r.core).Create("general", "reference")
 	must(t, err)
@@ -210,6 +213,7 @@ func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
 }
 
 func TestImportPlacesAreChecked(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	outside := t.TempDir()
 	if err := r.svc.Plan(api.FolderImportOptions{From: r.from, Into: outside}); reason(err) != api.ReasonImportIntoOutside {
@@ -221,6 +225,7 @@ func TestImportPlacesAreChecked(t *testing.T) {
 }
 
 func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	_, err := NewTagService(r.core).Create("series", "mori")
 	must(t, err)
@@ -246,6 +251,7 @@ func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
 }
 
 func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	r.plat.BinDir = t.TempDir()
 	allowDelete(t, r.core, true)

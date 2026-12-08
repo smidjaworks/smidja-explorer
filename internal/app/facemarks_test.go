@@ -42,6 +42,7 @@ func onlyFace(t *testing.T, tags *TagService, file c.FileID) api.FileFace {
 }
 
 func TestAFaceMarkedNotAFaceLeavesEverythingUntilTakenBack(t *testing.T) {
+	t.Parallel()
 	r, cl, one, anna := markRig(t)
 	tags := NewTagService(r.core)
 	f := onlyFace(t, tags, one[5])
@@ -71,6 +72,7 @@ func TestAFaceMarkedNotAFaceLeavesEverythingUntilTakenBack(t *testing.T) {
 }
 
 func TestNotAFaceIsAStepOfUndo(t *testing.T) {
+	t.Parallel()
 	r, _, one, _ := markRig(t)
 	tags := NewTagService(r.core)
 	f := onlyFace(t, tags, one[5])
@@ -100,6 +102,7 @@ func emptyPhoto(t *testing.T, r *modelRig) c.FileID {
 }
 
 func TestAFaceDrawnIsReadAndJoinsThePicturesFaces(t *testing.T) {
+	t.Parallel()
 	r, _, one, _ := markRig(t)
 	tags := NewTagService(r.core)
 	photo := emptyPhoto(t, r)
@@ -138,6 +141,7 @@ func TestAFaceDrawnIsReadAndJoinsThePicturesFaces(t *testing.T) {
 }
 
 func TestAFaceDrawnIsRemovedAndBroughtBackByUndo(t *testing.T) {
+	t.Parallel()
 	r, _, _, _ := markRig(t)
 	tags := NewTagService(r.core)
 	photo := emptyPhoto(t, r)
@@ -169,6 +173,7 @@ func TestAFaceDrawnIsRemovedAndBroughtBackByUndo(t *testing.T) {
 }
 
 func TestTheMarkedFacesAreReadAsDeclined(t *testing.T) {
+	t.Parallel()
 	r, _, one, _ := markRig(t)
 	tags := NewTagService(r.core)
 	must(t, tags.NotFace(int64(one[5]), onlyFace(t, tags, one[5]).Box))

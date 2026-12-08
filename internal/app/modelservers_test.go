@@ -69,6 +69,7 @@ func appServerOf(t *testing.T, s *ModelServers, m models.ServerModel) *appServer
 }
 
 func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
+	t.Parallel()
 	lib := memlib.New()
 	s := NewModelServers(lib)
 	changed := 0
@@ -165,6 +166,7 @@ func TestTheAppsEndWaitsForAServerBeingStopped(t *testing.T) {
 }
 
 func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	core.Servers = NewModelServers(core.Lib)
 	svc := NewServerService(core)
@@ -179,6 +181,7 @@ func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
 }
 
 func TestCheckServerListsTheOwnersModels(t *testing.T) {
+	t.Parallel()
 	hs := httptest.NewServer(modeltest.NewFakeServer(16))
 	t.Cleanup(hs.Close)
 	core, _, _ := newCore(t)
@@ -215,6 +218,7 @@ func patientServerService(core *Core) *ServerService {
 // A check of a server that does not answer in time says no answer, and
 // ends at the limit, not at the server's answer.
 func TestACheckThatRunsOutOfTimeSaysNoAnswer(t *testing.T) {
+	t.Parallel()
 	release := make(chan struct{})
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select { // answers only after the check gave up
@@ -242,6 +246,7 @@ func TestACheckThatRunsOutOfTimeSaysNoAnswer(t *testing.T) {
 // turn either answer into a time-out; the server counts the requests it
 // refused, so "no answer" without the key is its refusal, not a time-out.
 func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
+	t.Parallel()
 	const key = "owner-key"
 	var refused atomic.Int32
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

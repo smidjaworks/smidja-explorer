@@ -162,6 +162,7 @@ func check(t *testing.T, m *Manager) api.CatalogueCheck {
 }
 
 func TestUpdatesAreOffWithNoAddress(t *testing.T) {
+	t.Parallel()
 	proxy := newCatalogueServer(t, nil)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
@@ -201,6 +202,7 @@ func TestTheAppsAddressIsUsedUnlessTheOwnerSetsOne(t *testing.T) {
 }
 
 func TestACheckFetchesKeepsAndWorksOffline(t *testing.T) {
+	t.Parallel()
 	srv := newCatalogueServer(t, withNew(t))
 	dir := t.TempDir()
 	m, _ := updatingManager(t, srv, dir)
@@ -233,6 +235,7 @@ func TestACheckFetchesKeepsAndWorksOffline(t *testing.T) {
 }
 
 func TestTheCatalogueFetchIsToldToTheSentList(t *testing.T) {
+	t.Parallel()
 	srv := newCatalogueServer(t, withNew(t))
 	m, _ := updatingManager(t, srv, t.TempDir())
 	var s told
@@ -245,6 +248,7 @@ func TestTheCatalogueFetchIsToldToTheSentList(t *testing.T) {
 }
 
 func TestTheCatalogueIsFetchedAtMostOnceADay(t *testing.T) {
+	t.Parallel()
 	srv := newCatalogueServer(t, withNew(t))
 	m, now := updatingManager(t, srv, "")
 	check(t, m)
@@ -263,6 +267,7 @@ func TestTheCatalogueIsFetchedAtMostOnceADay(t *testing.T) {
 }
 
 func TestAFailedFetchSaysWhyAndTheOpeningTriesOnceADay(t *testing.T) {
+	t.Parallel()
 	srv := newCatalogueServer(t, nil)
 	srv.set(http.StatusNotFound, nil)
 	m, _ := updatingManager(t, srv, "")
@@ -285,6 +290,7 @@ func TestAFailedFetchSaysWhyAndTheOpeningTriesOnceADay(t *testing.T) {
 }
 
 func TestAFetchedCatalogueCannotTouchTheRuntimePack(t *testing.T) {
+	t.Parallel()
 	pack, _ := mustBuiltIn(t).Pack()
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
 		for _, e := range entries {
@@ -310,6 +316,7 @@ func TestAFetchedCatalogueCannotTouchTheRuntimePack(t *testing.T) {
 }
 
 func TestAFetchedModelHasOnlyAModelsKindsOfFile(t *testing.T) {
+	t.Parallel()
 	bad := map[string]string{"bad-dll": "onnxruntime.dll", "bad-exe": "setup.exe", "bad-up": "../model.onnx", "bad-ps": "run.ps1"}
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
 		for id, name := range bad {
@@ -340,6 +347,7 @@ func TestAFetchedModelHasOnlyAModelsKindsOfFile(t *testing.T) {
 }
 
 func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
+	t.Parallel()
 	srv := newCatalogueServer(t, fetchedJSON(t, func(entries []map[string]any) []map[string]any {
 		unknown := copyOf(t, entries, "joytag-v1", "unknown-field")
 		unknown["server_url"] = "https://example.com"
@@ -371,6 +379,7 @@ func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
 }
 
 func TestTheBuiltInCatalogueWinsUnlessTheFetchedOneIsNewer(t *testing.T) {
+	t.Parallel()
 	builtInCat := mustBuiltIn(t)
 	fetched := withNew(t)
 	same, _, err := models.ParseFetched(fetched)
@@ -397,6 +406,7 @@ func TestTheBuiltInCatalogueWinsUnlessTheFetchedOneIsNewer(t *testing.T) {
 }
 
 func TestTheFetchGoesThroughTheProxy(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var asked []string
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -433,6 +443,7 @@ func mustBuiltIn(t *testing.T) models.Catalogue {
 // the check at the time limit, and the next check is not held behind it
 // (review MW-6).
 func TestATricklingCatalogueEndsAtTheTimeLimit(t *testing.T) {
+	t.Parallel()
 	srv := &catalogueServer{}
 	srv.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

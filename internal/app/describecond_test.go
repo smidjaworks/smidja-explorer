@@ -36,6 +36,7 @@ func photoRig(t *testing.T) (*modelRig, *Classifier, c.TagID) {
 }
 
 func TestTheClassifierKicksTheSchedulerWithTheConditionsItWrote(t *testing.T) {
+	t.Parallel()
 	r, cl, photo := photoRig(t)
 	ctx := tctx
 	drainWake(r.describe)
@@ -58,6 +59,7 @@ func TestTheClassifierKicksTheSchedulerWithTheConditionsItWrote(t *testing.T) {
 }
 
 func TestAFileThatStopsBeingAPhotoLosesThePhotoTaggersEvidenceAtOnce(t *testing.T) {
+	t.Parallel()
 	r, cl, photo := photoRig(t)
 	ctx := tctx
 	r.mergeAll(t)
@@ -81,6 +83,7 @@ func TestAFileThatStopsBeingAPhotoLosesThePhotoTaggersEvidenceAtOnce(t *testing.
 }
 
 func TestTheCensusRunsWhenTheTaggersJobsRunOut(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 25)
 	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)

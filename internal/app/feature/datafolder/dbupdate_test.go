@@ -27,6 +27,7 @@ func waitFor(t *testing.T, s *StartupService, stopped func(api.UpdateProgress) b
 }
 
 func TestAnUpdateRunsEachFileAndStartsTheAppAgain(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ran := []string{}
 	restarted := make(chan struct{})
@@ -47,6 +48,7 @@ func TestAnUpdateRunsEachFileAndStartsTheAppAgain(t *testing.T) {
 }
 
 func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	lib := filepath.Join(dir, "library.db")
 	if err := os.WriteFile(lib, []byte("before"), 0o644); err != nil {
@@ -81,6 +83,7 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 }
 
 func TestADatabaseFromANewerAppIsNamedWithThisVersion(t *testing.T) {
+	t.Parallel()
 	quit := false
 	s := NewNewerService(DataFolder{}, `D:\Ref\library.db`, "library.db", "0.1.0", nil, func() {}, func() { quit = true })
 	if p := s.Problem(); p.Kind != api.StartupNewer || p.Path != `D:\Ref\library.db` || p.Version != "0.1.0" {
@@ -100,6 +103,7 @@ func TestADatabaseFromANewerAppIsNamedWithThisVersion(t *testing.T) {
 // a call to choose a folder there is refused with a code, not a crash, and
 // nothing is recorded or started.
 func TestAWindowWithoutAChoiceRefusesToChoose(t *testing.T) {
+	t.Parallel()
 	restarted := 0
 	start := func() { restarted++ }
 	services := map[string]*StartupService{

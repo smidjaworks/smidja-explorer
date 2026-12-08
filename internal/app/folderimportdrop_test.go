@@ -32,6 +32,7 @@ func (d *dropsKept) count() int {
 }
 
 func TestAFolderDroppedOnALibraryFolderOpensTheImport(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	kept := &dropsKept{}
 	r.core.UseEvents(kept.emit)
@@ -49,6 +50,7 @@ func TestAFolderDroppedOnALibraryFolderOpensTheImport(t *testing.T) {
 }
 
 func TestWhatADropOnALibraryFolderStillCopies(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	kept := &dropsKept{}
 	r.core.UseEvents(kept.emit)
@@ -74,6 +76,7 @@ func TestWhatADropOnALibraryFolderStillCopies(t *testing.T) {
 }
 
 func TestAFolderDroppedOutsideTheLibraryIsCopied(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	kept := &dropsKept{}
 	r.core.UseEvents(kept.emit)

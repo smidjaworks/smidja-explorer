@@ -12,6 +12,7 @@ import (
 // The call log turns past its limit, keeps ten files, and gives the
 // latest calls newest first, also after it is opened again.
 func TestTheCallLogTurnsAndKeepsTheLatest(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	l, err := OpenCalls(dir)
 	must(t, err)

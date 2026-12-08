@@ -12,6 +12,7 @@ import (
 // A turn is kept in the library and comes with the file's row; the file on
 // disk is not touched (ADR 0042).
 func TestATurnComesWithTheRowAndLeavesTheFileAlone(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	a := o.rows[0] // a.png

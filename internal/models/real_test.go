@@ -84,12 +84,14 @@ func siglipEntry(dir string) Entry {
 }
 
 func TestTheRealTaggerConforms(t *testing.T) {
+	t.Parallel()
 	dir := modelsFolder(t)
 	s := realSupervisor(t, dir)
 	modeltest.RunTagger(t, func() c.Tagger { return NewWorkerTagger(pixaiEntry(dir), s) })
 }
 
 func TestTheRealEmbedderConforms(t *testing.T) {
+	t.Parallel()
 	dir := modelsFolder(t)
 	s := realSupervisor(t, dir)
 	tok, err := tokenize.Open(filepath.Join(dir, "siglip2", "tokenizer.model"), 64)

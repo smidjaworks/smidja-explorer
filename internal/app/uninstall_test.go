@@ -29,6 +29,7 @@ import (
 // name the app writes there must be one it knows, or ticking "Also remove
 // the library" would leave it behind.
 func TestUninstallKnowsTheDataFolder(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	names := appDataNames(filepath.Join(dir, sqlitelib.FileName))
 	for _, n := range names {
@@ -86,6 +87,7 @@ var notInTheDataFolder = map[string]string{
 // uninstaller and Settings › Storage know it (datafiles), or it is listed
 // above as written elsewhere: the lists cannot drift from the code.
 func TestEveryFileNameTheAppDeclaresIsKnown(t *testing.T) {
+	t.Parallel()
 	sources := map[string][]string{".": ownSources(t)}
 	for _, dir := range []string{filepath.Join("..", "shell"), filepath.Join("..", "audit"), filepath.Join("..", "instance")} {
 		sources[dir] = goSources(t, dir)

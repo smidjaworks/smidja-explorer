@@ -21,6 +21,7 @@ import (
 // through the model manager's reader and the registry, exponentiated once:
 // SigLIP 2's logit_scale is 4.699 in the model's file and 109.855 here.
 func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := memlib.New()
 	mgr, err := modelmanager.NewManager(lib, platformtest.NewFake(), platformtest.NewFake(), t.TempDir(), aRun())
@@ -51,6 +52,7 @@ func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 
 // A pending model enters its role only once the manager has it as ready.
 func TestOnlyAReadyModelIsPromoted(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := memlib.New()
 	for _, id := range []string{"old", "new"} {
@@ -80,6 +82,7 @@ func TestOnlyAReadyModelIsPromoted(t *testing.T) {
 // recogniser in its role has the match by face's two rule kinds, at its
 // trust (ADR 0065 §7); one pending has none.
 func TestTheFaceModelsDataIsKeptAndTheyGetNoRules(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	lib := memlib.New()
 	infos := map[string]c.ModelInfo{}

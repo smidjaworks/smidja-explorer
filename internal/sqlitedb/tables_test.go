@@ -10,6 +10,7 @@ import (
 )
 
 func TestTableSpaceCountsIndexesAndShadowTablesWithTheirTable(t *testing.T) {
+	t.Parallel()
 	files := fstest.MapFS{
 		"migrations/20260101000001_one.tx.up.sql": {Data: []byte(`CREATE TABLE big (id INTEGER PRIMARY KEY, v TEXT NOT NULL) STRICT;
 --bun:split

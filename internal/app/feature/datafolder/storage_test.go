@@ -7,6 +7,7 @@ import (
 )
 
 func TestAnOlderMeasurementDoesNotOverwriteANewerOne(t *testing.T) {
+	t.Parallel()
 	var m storageMeter
 	old := m.start(api.Storage{MeasuredMs: 1, Measuring: true})
 	m.start(api.Storage{MeasuredMs: 2, Measuring: true})

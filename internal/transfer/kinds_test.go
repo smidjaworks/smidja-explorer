@@ -4,9 +4,11 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "x", "a.png"), "a")
 	b := r.put(filepath.Join(r.src, "x", "y", "b.png"), "bb")
@@ -38,6 +40,7 @@ func TestFoldersAreMadeFirstAndEachFileIsToldAsItLands(t *testing.T) {
 }
 
 func TestAnAnswerGivenAheadIsNeverAsked(t *testing.T) {
+	t.Parallel()
 	for _, ahead := range []Choice{KeepBoth, Skip} {
 		r := newRig(t)
 		r.put(filepath.Join(r.dest, "001.jpg"), "here")
@@ -62,6 +65,7 @@ func TestAnAnswerGivenAheadIsNeverAsked(t *testing.T) {
 }
 
 func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	one := r.put(filepath.Join(r.src, "a", "001.jpg"), "one")
 	two := r.put(filepath.Join(r.src, "b", "001.jpg"), "two")
@@ -77,6 +81,7 @@ func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
 }
 
 func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "mori", "3.png"), "new")
 	r.put(filepath.Join(r.dest, "mori", "3.png"), "old")
@@ -93,11 +98,15 @@ func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
 }
 
 func TestAHeldTransferWaitsAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	r.lib.holdFor = 2
+	r.e.holdAgain = time.Millisecond // asked again at once: the test waits on no clock
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest, Kind: KindImport})
-	held := r.wait(id, func(s State) bool { return s.Held != "" })
+	// The hold is told the moment it starts, so it is read from what the
+	// engine told, never from a poll that may come after it ended.
+	held := r.told(id, func(s State) bool { return s.Held != "" })
 	if held.Held != "game" || held.Done != 0 {
 		t.Errorf("held: %+v", held)
 	}

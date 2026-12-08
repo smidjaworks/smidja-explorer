@@ -58,6 +58,7 @@ func animURL(r api.FileRow) string {
 }
 
 func TestTheProbeSaysWhichFilesAreAnimated(t *testing.T) {
+	t.Parallel()
 	_, _, animated, still := animCore(t)
 	if animated.AnimMs != 700 {
 		t.Errorf("animated.gif plays for %d ms, want 700", animated.AnimMs)
@@ -68,6 +69,7 @@ func TestTheProbeSaysWhichFilesAreAnimated(t *testing.T) {
 }
 
 func TestAnAnimationIsMadeOnceAndThenComesFromTheCache(t *testing.T) {
+	t.Parallel()
 	core, maker, animated, _ := animCore(t)
 	h := core.Routes(http.NotFoundHandler())
 	for range 2 {
@@ -93,6 +95,7 @@ func TestAnAnimationIsMadeOnceAndThenComesFromTheCache(t *testing.T) {
 }
 
 func TestChangedThumbnailSettingsMakeTheAnimationAgain(t *testing.T) {
+	t.Parallel()
 	core, maker, animated, _ := animCore(t)
 	h := core.Routes(http.NotFoundHandler())
 	fetch(h, animURL(animated))
@@ -106,6 +109,7 @@ func TestChangedThumbnailSettingsMakeTheAnimationAgain(t *testing.T) {
 }
 
 func TestNoAnimationOfAFileThatIsNotAnimated(t *testing.T) {
+	t.Parallel()
 	core, maker, _, still := animCore(t)
 	h := core.Routes(http.NotFoundHandler())
 	if got := fetch(h, animURL(still)); got.Code != 404 {
@@ -122,6 +126,7 @@ func TestNoAnimationOfAFileThatIsNotAnimated(t *testing.T) {
 // A file the library holds as animated and the worker refuses (it changed
 // on disk, or passes a limit): the tile keeps its still.
 func TestAnAnimationTheWorkerRefusesIsNoPicture(t *testing.T) {
+	t.Parallel()
 	core, maker, _, still := animCore(t)
 	if err := core.Lib.SetDuration(tctx, c.FileID(still.ID), 500); err != nil {
 		t.Fatal(err)

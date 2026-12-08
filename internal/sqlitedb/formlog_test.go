@@ -13,6 +13,7 @@ import (
 // A value bun cannot write into SQL fails the query with SQLite's
 // `unrecognized token: "!"`; the log says what bun could not write.
 func TestAValueBunCannotWriteIsLogged(t *testing.T) {
+	t.Parallel()
 	db, err := connect(filepath.Join(t.TempDir(), "x.db"), false)
 	if err != nil {
 		t.Fatal(err)
@@ -32,6 +33,7 @@ func TestAValueBunCannotWriteIsLogged(t *testing.T) {
 }
 
 func TestFormError(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		query, want string
 		ok          bool

@@ -39,6 +39,7 @@ func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
 // A file that came back matching two missing files is listed with both,
 // and the owner's choice gives it the row chosen; the other stays missing.
 func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
@@ -83,6 +84,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 
 // "None of these" keeps the file as a new file and every candidate missing.
 func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
@@ -104,6 +106,7 @@ func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 // Of two candidates alike in name and folder name, the one that went
 // missing later takes the file, and the owner is not asked.
 func TestIdentityTakesTheFileMissingLast(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	root := t.TempDir()
 	mem := memlib.New()

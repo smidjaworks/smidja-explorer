@@ -158,6 +158,7 @@ func scriptedRig(t *testing.T) *compareRig {
 }
 
 func TestTheComparisonWaitsFor200AnsweredFiles(t *testing.T) {
+	t.Parallel()
 	r := newCompareRig(t, 210, models.Runners{})
 	r.installed(t, taggerInfo(pixaiID, 0.9), testLabels, true)
 	r.installed(t, taggerInfo(wdID, 0.9), testLabels, false)
@@ -176,6 +177,7 @@ func TestTheComparisonWaitsFor200AnsweredFiles(t *testing.T) {
 }
 
 func TestTheComparisonRefusesAWrongCandidate(t *testing.T) {
+	t.Parallel()
 	r := newCompareRig(t, 4, models.Runners{})
 	ctx := tctx
 	if err := r.cmp.Start(ctx, wdID); !hasReason(err, api.ReasonCompareNoTagger) {
@@ -201,6 +203,7 @@ func hasReason(err error, reason string) bool {
 }
 
 func TestTheReportScoresEachTaggerPerKind(t *testing.T) {
+	t.Parallel()
 	r := scriptedRig(t)
 	must(t, r.cmp.Start(tctx, wdID))
 	if st := r.finished(t); st.State != api.ComparisonIdle {
@@ -274,6 +277,7 @@ func snapshotOf(t *testing.T, r *compareRig) snapshot {
 }
 
 func TestTheComparisonWritesNothingToTheLibrary(t *testing.T) {
+	t.Parallel()
 	r := newCompareRig(t, 230, models.Runners{})
 	r.installed(t, taggerInfo(pixaiID, 0.9), testLabels, true)
 	r.installed(t, taggerInfo(wdID, 0.9), testLabels, false)
@@ -313,6 +317,7 @@ func TestTheComparisonWritesNothingToTheLibrary(t *testing.T) {
 }
 
 func TestTheComparisonIsHeldLikeAnyGPUWork(t *testing.T) {
+	t.Parallel()
 	r := scriptedRigWithFakes(t)
 	r.gov.hold()
 	must(t, r.cmp.Start(tctx, wdID))
@@ -338,6 +343,7 @@ func TestTheComparisonIsHeldLikeAnyGPUWork(t *testing.T) {
 }
 
 func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
+	t.Parallel()
 	r := scriptedRigWithFakes(t)
 	paused := true
 	r.cmp.Held = func() bool { return paused }
@@ -356,6 +362,7 @@ func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
 }
 
 func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
+	t.Parallel()
 	r := scriptedRigWithFakes(t)
 	must(t, r.cmp.Start(tctx, wdID))
 	r.finished(t)
@@ -408,6 +415,7 @@ func scriptedRigWithFakes(t *testing.T) *compareRig {
 var _ c.Tagger = scripted{}
 
 func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
+	t.Parallel()
 	r := scriptedRigWithFakes(t)
 	b := NewJobBoard(memlib.New())
 	t.Cleanup(b.Close)

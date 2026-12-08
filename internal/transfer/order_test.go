@@ -9,6 +9,7 @@ import (
 // The UI keeps the newest state of a transfer. A state made later must not
 // reach it before one made earlier, whichever goroutine made it.
 func TestChangesAreSentInTheOrderTheyWereMade(t *testing.T) {
+	t.Parallel()
 	first := make(chan struct{})
 	release := make(chan struct{})
 	var mu sync.Mutex

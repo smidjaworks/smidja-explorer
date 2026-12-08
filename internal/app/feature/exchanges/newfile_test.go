@@ -92,6 +92,7 @@ func exportedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 }
 
 func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
+	t.Parallel()
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
 	must(t, r.core.runExport(tctx, exportJob{path: path}))
@@ -108,6 +109,7 @@ func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
 }
 
 func TestTheExportRefusesAFileThere(t *testing.T) {
+	t.Parallel()
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
 	putFile(t, files, path, "mine")
@@ -121,6 +123,7 @@ func TestTheExportRefusesAFileThere(t *testing.T) {
 }
 
 func TestAFailedExportLeavesNothing(t *testing.T) {
+	t.Parallel()
 	r, files, out := exportedRig(t)
 	r.core.Files = failingFiles{files}
 	if err := r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}); err == nil {
@@ -166,6 +169,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platformtest.FakeFiles, string) {
 }
 
 func TestTheListIsSavedThroughCreateNew(t *testing.T) {
+	t.Parallel()
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
 	must(t, r.core.saveUnmatched(tctx, path))
@@ -178,6 +182,7 @@ func TestTheListIsSavedThroughCreateNew(t *testing.T) {
 }
 
 func TestSavingTheListRefusesAFileThere(t *testing.T) {
+	t.Parallel()
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
 	putFile(t, files, path, "mine")
@@ -191,6 +196,7 @@ func TestSavingTheListRefusesAFileThere(t *testing.T) {
 }
 
 func TestAListThatFailsLeavesNothing(t *testing.T) {
+	t.Parallel()
 	r, files, out := unmatchedRig(t)
 	r.core.Files = failingFiles{files}
 	if err := r.core.saveUnmatched(tctx, filepath.Join(out, "unmatched.txt")); err == nil {
@@ -207,6 +213,7 @@ func TestAListThatFailsLeavesNothing(t *testing.T) {
 // The scratch of an export is the app's own, in the data folder, and goes
 // when the export ends.
 func TestTheExportsScratchGoes(t *testing.T) {
+	t.Parallel()
 	r, _, out := exportedRig(t)
 	must(t, r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}))
 	left, err := filepath.Glob(filepath.Join(r.core.DataDir, "export-*"))

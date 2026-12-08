@@ -25,6 +25,7 @@ import (
 // thumbnails' maker's, and the route serves them; without the classifier
 // nothing can be searched with.
 func TestTheOutsideImagesUseTheClassifiersEmbedderAndTheThumbnails(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	x := filepath.Join(root, "x.png")
 	must(t, os.WriteFile(x, []byte("x"), 0o644))

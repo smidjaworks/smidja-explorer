@@ -42,6 +42,7 @@ func managed(t *testing.T, tags *TagService) map[int64]api.Tag {
 }
 
 func TestRenamingOntoATakenNameOffersTheMerge(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	ev := &events{}
 	core.UseEvents(ev.Add)
@@ -87,6 +88,7 @@ func TestRenamingOntoATakenNameOffersTheMerge(t *testing.T) {
 }
 
 func TestMergingKeepsAChoiceToKeep(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -125,6 +127,7 @@ func TestMergingKeepsAChoiceToKeep(t *testing.T) {
 }
 
 func TestAliasesAndSeries(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -178,6 +181,7 @@ func TestAliasesAndSeries(t *testing.T) {
 }
 
 func TestDeletingTagsLeavesTheFiles(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	ev := &events{}
 	core.UseEvents(ev.Add)
@@ -216,6 +220,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 }
 
 func TestDuplicatesAndNotTheSame(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	tags := NewTagService(core)
 	miku, _ := tags.AddNew(nil, "ganyu")
@@ -273,6 +278,7 @@ func noSeededTags(t *testing.T, tags *TagService) {
 }
 
 func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -294,6 +300,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 }
 
 func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	review := NewReviewService(core)
 	if _, err := review.NotATag([]string{"オリジナル", "1girl", " "}); err != nil {

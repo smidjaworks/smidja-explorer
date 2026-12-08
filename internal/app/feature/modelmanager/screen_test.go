@@ -9,6 +9,7 @@ import (
 )
 
 func TestALicenceRowNamesItsVersion(t *testing.T) {
+	t.Parallel()
 	cat, err := models.BuiltIn()
 	if err != nil {
 		t.Fatal(err)
@@ -28,6 +29,7 @@ func TestALicenceRowNamesItsVersion(t *testing.T) {
 }
 
 func TestCancellingASwitchKeepsTheActiveModel(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
 	for _, id := range []string{"a", "b"} {
@@ -51,6 +53,7 @@ func TestCancellingASwitchKeepsTheActiveModel(t *testing.T) {
 }
 
 func TestTheFolderIsShownOnlyWhenItCanBeUsed(t *testing.T) {
+	t.Parallel()
 	m, plat, _ := newTestManager(t)
 	if err := m.RevealFolder(context.Background()); err != nil || len(plat.Revealed) != 1 {
 		t.Fatalf("%v %v", err, plat.Revealed)

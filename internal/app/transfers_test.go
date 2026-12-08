@@ -88,6 +88,7 @@ func (r *transferRig) dir(t *testing.T, path string) api.DirNode {
 }
 
 func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	a := r.o.rows[0] // a.png
 	if err := r.o.lib.SetNote(a.ID, "keep"); err != nil {
@@ -113,6 +114,7 @@ func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
 }
 
 func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	if _, err := r.core.Scan.ScanDir(tctx, sub.Path); err != nil {
@@ -138,6 +140,7 @@ func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
 }
 
 func TestReplaceNeedsDeletingOnAndUsesTheBin(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	bin := t.TempDir()
 	r.plat.BinDir = bin
@@ -176,6 +179,7 @@ func TestReplaceNeedsDeletingOnAndUsesTheBin(t *testing.T) {
 }
 
 func TestADriveIsNotMoved(t *testing.T) {
+	t.Parallel()
 	r, _ := newTransferRig(t)
 	drive := r.dir(t, filepath.VolumeName(r.root)+string(filepath.Separator))
 	if _, err := r.ops.Move(nil, []int64{drive.ID}, r.o.loc.Dir.ID); reason(err) != api.ReasonNothingToMove {
@@ -193,6 +197,7 @@ func TestADriveIsNotMoved(t *testing.T) {
 }
 
 func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	outside := t.TempDir()
@@ -222,6 +227,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 }
 
 func TestDropOnNoFolderIsRefused(t *testing.T) {
+	t.Parallel()
 	r, _ := newTransferRig(t)
 	ctx := tctx
 	for name, at := range map[string]browse.DropTarget{
@@ -242,6 +248,7 @@ func TestDropOnNoFolderIsRefused(t *testing.T) {
 // A copy that replaces a file gives the arriving file a row of its own: the
 // replaced file's tags, note and thumbnails do not carry over.
 func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	ctx := tctx
 	r.plat.BinDir = t.TempDir()
@@ -318,6 +325,7 @@ func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbSto
 // A folder moved file by file, into a folder of the same name, is removed
 // from the library too: a listing of the folder it was in changes nothing.
 func TestAMergedMoveLeavesNothingForARescan(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	ctx := tctx
 	sub := r.dir(t, filepath.Join(r.root, "sub"))

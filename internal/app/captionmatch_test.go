@@ -106,6 +106,7 @@ func (r *captionRig) matched(t *testing.T, i int, model string) []c.TagID {
 }
 
 func TestCaptionMatchReadsTheTagsAndMatchesEveryDescription(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	must(t, r.k.pass(tctx))
 	stored, err := r.texts.TagVectors(tctx, textModel)
@@ -130,6 +131,7 @@ func TestCaptionMatchReadsTheTagsAndMatchesEveryDescription(t *testing.T) {
 }
 
 func TestCaptionMatchRedoesATagWhoseDescriptionChanged(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	must(t, r.k.pass(tctx))
 	before := inputsOf(r.emb)
@@ -152,6 +154,7 @@ func TestCaptionMatchRedoesATagWhoseDescriptionChanged(t *testing.T) {
 }
 
 func TestCaptionMatchMatchesTheFilesTheTextModelReads(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	must(t, r.k.pass(tctx))
 	r.describe(t, 3, "Thick fog at sea.", "")
@@ -163,6 +166,7 @@ func TestCaptionMatchMatchesTheFilesTheTextModelReads(t *testing.T) {
 }
 
 func TestCaptionMatchWaitsWithoutATextModel(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	r.k.Model = func() (CaptionModel, bool) { return CaptionModel{}, false }
 	must(t, r.k.pass(tctx))
@@ -172,6 +176,7 @@ func TestCaptionMatchWaitsWithoutATextModel(t *testing.T) {
 }
 
 func TestLikeTagsRanksTheTagsBySentence(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	must(t, r.k.pass(tctx))
 	got, err := r.k.LikeTags(tctx, tagtext.Passage("rim light", nil, ""), 5)
@@ -194,6 +199,7 @@ func inputsOf(e *modeltest.FakeEmbedder) int {
 // a batch ends at the runner's halt, before its stop comes in its turn,
 // and takes no further batch.
 func TestTheRunnersHaltEndsTheCaptionMatchInABatch(t *testing.T) {
+	t.Parallel()
 	r := newCaptionRig(t)
 	in, ended := make(chan struct{}), make(chan struct{})
 	var batches atomic.Int32

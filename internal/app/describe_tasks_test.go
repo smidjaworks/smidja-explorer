@@ -35,6 +35,7 @@ func (r *modelRig) resolvedOn(t *testing.T, file c.FileID) (c.Resolved, bool) {
 }
 
 func TestTheResolverMapsANewNameToAKnownTag(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	rim := r.putTag(t, c.TagGeneral, "rim light")
 	r.sidecarTags(t, r.files[0], c.RawTag{Text: "rim_lighting", Score: 1})
@@ -67,6 +68,7 @@ func TestTheResolverMapsANewNameToAKnownTag(t *testing.T) {
 // A name no known tag is like has nothing to choose from: it is answered
 // none without asking, and the file is not due again.
 func TestANameWithoutCandidatesIsAnsweredWithoutAsking(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	r.sidecarTags(t, r.files[0], c.RawTag{Text: "xyz", Score: 1})
 	r.mergeAll(t)
@@ -85,6 +87,7 @@ func TestANameWithoutCandidatesIsAnsweredWithoutAsking(t *testing.T) {
 
 // A name the merge leaves new later is asked about, and only it.
 func TestANewLeftoverIsAskedAboutAlone(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	r.putTag(t, c.TagGeneral, "rim light")
 	r.putTag(t, c.TagGeneral, "soft light")
@@ -111,6 +114,7 @@ func TestANewLeftoverIsAskedAboutAlone(t *testing.T) {
 // A server that does not answer holds the resolver's jobs too, without an
 // attempt, with the describe line's code (board 85).
 func TestTheResolverWaitsForTheServer(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	r.putTag(t, c.TagGeneral, "rim light")
 	r.sidecarTags(t, r.files[0], c.RawTag{Text: "rim_lighting", Score: 1})
@@ -137,6 +141,7 @@ func TestTheResolverWaitsForTheServer(t *testing.T) {
 
 // An answer the model cut fails its file alone, with its code.
 func TestAResolversCutAnswerFailsItsFileAlone(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	r.putTag(t, c.TagGeneral, "rim light")
 	r.sidecarTags(t, r.files[0], c.RawTag{Text: "rim_lighting", Score: 1})
@@ -169,6 +174,7 @@ func (r *modelRig) describedTag(t *testing.T, name, description string) c.TagID 
 // the matcher's evidence and a suggestion; a no writes nothing against
 // the tag; a changed description makes the check stale.
 func TestATagsCheckBecomesSuggestions(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	rim := r.describedTag(t, "rim light", rimDescription)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
@@ -194,6 +200,7 @@ func TestATagsCheckBecomesSuggestions(t *testing.T) {
 }
 
 func TestACheckAnsweredNoWritesNothingAgainstTheTag(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	rim := r.describedTag(t, "rim light", rimDescription)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
@@ -234,6 +241,7 @@ func (r *modelRig) classified(t *testing.T, tag c.TagID) {
 }
 
 func TestSuggestTagsPlansWithTheCountAndTheTime(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 25)
 	rim := r.describedTag(t, "rim light", rimDescription)
 	svc := NewSuggestService(r.core)
@@ -268,6 +276,7 @@ func TestSuggestTagsPlansWithTheCountAndTheTime(t *testing.T) {
 }
 
 func TestATagsPlanNeedsItsDescriptionAndTheModel(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	rim := r.describedTag(t, "rim light", rimDescription)
 	bare := r.putTag(t, c.TagGeneral, "plain")
@@ -295,6 +304,7 @@ func TestATagsPlanNeedsItsDescriptionAndTheModel(t *testing.T) {
 }
 
 func TestTheEstimateFollowsThePaceSeen(t *testing.T) {
+	t.Parallel()
 	var d Describe
 	if got := d.estimate(models.Role{}, 3); got != 3*int(checkSeconds) {
 		t.Errorf("before a check was seen: %d", got)

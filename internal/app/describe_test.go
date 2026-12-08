@@ -297,6 +297,7 @@ func (g *fakeGovernor) heavyHeld() bool            { a, _ := g.Allow(c.WorkHeavy
 var _ c.Governor = (*fakeGovernor)(nil)
 
 func TestTheBacklogWritesEvidenceUnderEachModelAndView(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 20)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
@@ -355,6 +356,7 @@ func mustTagAnswer(t *testing.T, tg *modeltest.FakeTagger, f c.FileID, path stri
 }
 
 func TestASecondTaggerWritesBesideTheFirstAndBothCount(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 5)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.install(t, taggerInfo(joyID, 0.8), c.RoleTaggerImagePhoto)
@@ -373,6 +375,7 @@ func TestASecondTaggerWritesBesideTheFirstAndBothCount(t *testing.T) {
 }
 
 func TestAHoldStopsBetweenBatches(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 20)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
@@ -429,6 +432,7 @@ func (r *modelRig) suggested(t *testing.T, file c.FileID, tag c.TagID) float64 {
 }
 
 func TestTheMergeUsesEachModelsTrust(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	portrait, err := r.lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: "portrait"})
 	must(t, err)
@@ -449,6 +453,7 @@ func TestTheMergeUsesEachModelsTrust(t *testing.T) {
 }
 
 func TestSwitchingTheActiveTaggerKeepsTheOldEvidence(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
@@ -472,6 +477,7 @@ func TestSwitchingTheActiveTaggerKeepsTheOldEvidence(t *testing.T) {
 }
 
 func TestThePhotoTaggerWaitsForTheScoreThenRuns(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	ctx := tctx
 	photo, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "photo"})
@@ -495,6 +501,7 @@ func TestThePhotoTaggerWaitsForTheScoreThenRuns(t *testing.T) {
 }
 
 func TestTheCensusGatesNewNamesEndToEnd(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 25)
 	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
@@ -545,6 +552,7 @@ func (r *modelRig) hasNewName(t *testing.T, name string) bool {
 }
 
 func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	cl := NewClassifier(r.lib, r.vecs, nil)
 	r.core.UseClassifier(cl)
@@ -570,6 +578,7 @@ func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.
 }
 
 func TestABatchTheHoldCutsShortCostsNoAttempt(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 20)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.onEmbed = r.gov.hold // the card is freed while the batch runs
@@ -602,6 +611,7 @@ func (l *evidenceWrites) PutEvidence(ctx context.Context, rows []c.Evidence) err
 
 // A batch's evidence is written in one transaction, not one per file.
 func TestABatchWritesItsEvidenceAtOnce(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, describeBatch+4)
 	lib := &evidenceWrites{Library: r.lib}
 	r.describe.lib = lib
@@ -647,6 +657,7 @@ func (l endedWrites) Release(ctx context.Context, ids []c.JobID) error {
 // The app's end during a batch whose answers came keeps them and ends
 // the jobs: none is left running, none costs an attempt (review GA-5).
 func TestTheAppsEndDuringABatchLeavesNoJobRunning(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 4)
 	r.describe.lib = endedWrites{r.lib}
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
@@ -675,6 +686,7 @@ func TestTheAppsEndDuringABatchLeavesNoJobRunning(t *testing.T) {
 // call ends with the halt, the loop ends at once, and the batch's jobs go
 // back as they were, none running, none costing an attempt.
 func TestAHaltEndsTheBatchOnTheModelAtOnce(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 4)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	asked := make(chan struct{})

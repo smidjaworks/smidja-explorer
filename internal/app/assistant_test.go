@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
-	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -96,10 +97,18 @@ func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
 
 // serveOverThePipe serves the assistant on a real local channel and
 // connects a client to it as rl does: the hello, then MCP.
+// pipes numbers the test pipes, so tests side by side never take one name.
+var pipes atomic.Int64
+
+// pipeName is a pipe name no other test of the run uses.
+func pipeName(kind string) string {
+	return fmt.Sprintf("reflib-test-%s-%d-%d", kind, os.Getpid(), pipes.Add(1))
+}
+
 func serveOverThePipe(t *testing.T, k *Core) *sdk.ClientSession {
 	t.Helper()
 	plat := platform.New()
-	name := fmt.Sprintf("reflib-test-%d", time.Now().UnixNano())
+	name := pipeName("mcp")
 	l, err := plat.ListenLocal(name)
 	must(t, err)
 	srv := mcp.NewServer(NewAssistant(k), &calls{}, "test")
@@ -148,6 +157,7 @@ func (r *assistantRig) call(t *testing.T, tool string, args map[string]any) (map
 }
 
 func TestAnAssistantSeesOnlyWhatTheRulesLetOut(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	out, code := r.call(t, "search", map[string]any{})
 	files, _ := out["files"].([]any)
@@ -169,6 +179,7 @@ func TestAnAssistantSeesOnlyWhatTheRulesLetOut(t *testing.T) {
 }
 
 func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	out, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"dogs"}})
 	if code != mcp.CodeUnknownTag || fmt.Sprint(out["closest"]) != "[dog]" {
@@ -191,6 +202,7 @@ func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
 }
 
 func TestAccessIsReadAtEveryCall(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	svc := NewAssistantService(r.k)
 	must(t, svc.SetAccess(mcp.AccessRead))
@@ -208,6 +220,7 @@ func TestAccessIsReadAtEveryCall(t *testing.T) {
 }
 
 func TestGetTagGivesTheOwnersLinks(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	cat := r.tag(t, "cat")
 	must(t, NewTagService(r.k).SetLinks(int64(cat), []api.TagLink{{URL: "https://example.com/cats", Title: "Cats"}}))
@@ -225,6 +238,7 @@ func TestGetTagGivesTheOwnersLinks(t *testing.T) {
 }
 
 func TestNoFaceLeavesThroughAnAssistant(t *testing.T) {
+	t.Parallel()
 	r := newAssistantRig(t)
 	file := r.ids["a.png"]
 	vecs := vectors.NewMemory()

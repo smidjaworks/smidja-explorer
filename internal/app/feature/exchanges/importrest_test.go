@@ -13,6 +13,7 @@ import (
 // second, or a file of anyone's of that name, keeps what it holds
 // (review 2026-12-04, B16).
 func TestTheRestOfAnImportNeverTruncatesAFileOfItsName(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	at := time.Date(2026, 12, 4, 10, 15, 0, 0, time.UTC)
 	taken := filepath.Join(dir, RestName(at))

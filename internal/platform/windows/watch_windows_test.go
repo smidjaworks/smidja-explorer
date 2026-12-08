@@ -104,6 +104,9 @@ func TestWatchOfAFolderThatIsNotThere(t *testing.T) {
 // When the changes come faster than they are taken, the watch says that it
 // lost some, instead of reporting part of them.
 func TestWatchReportsLostChanges(t *testing.T) {
+	was := watchBuffer
+	watchBuffer = 4 << 10 // a few dozen changes fill it, not thousands
+	t.Cleanup(func() { watchBuffer = was })
 	root := t.TempDir()
 	var h heard
 	hold := make(chan struct{})
@@ -121,7 +124,7 @@ func TestWatchReportsLostChanges(t *testing.T) {
 	defer stop()
 	writeFile(t, filepath.Join(root, "first.txt"))
 	time.Sleep(200 * time.Millisecond)
-	for i := range 3000 {
+	for i := range 300 {
 		writeFile(t, filepath.Join(root, "file-with-a-long-name-"+strconv.Itoa(i)+".txt"))
 	}
 	close(hold)

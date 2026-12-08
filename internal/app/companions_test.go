@@ -23,6 +23,7 @@ func putCompanions(t *testing.T, path, body string) {
 }
 
 func TestADeletedPictureTakesItsCompanionsToTheBinAndBack(t *testing.T) {
+	t.Parallel()
 	core, plat, root := newCore(t)
 	plat.BinDir = t.TempDir()
 	o := openRoot(t, core, root)
@@ -50,6 +51,7 @@ func TestADeletedPictureTakesItsCompanionsToTheBinAndBack(t *testing.T) {
 }
 
 func TestARenamedPictureRenamesItsCompanionsAndTheirRecord(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	a := filepath.Join(root, "a.png")
@@ -70,6 +72,7 @@ func TestARenamedPictureRenamesItsCompanionsAndTheirRecord(t *testing.T) {
 }
 
 func TestAMovedPicturesCompanionsGoWithItAndStayTheAppsOwn(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	a := filepath.Join(r.root, "a.png")
@@ -95,6 +98,7 @@ func TestAMovedPicturesCompanionsGoWithItAndStayTheAppsOwn(t *testing.T) {
 // with its picture: a picture copied under a free name takes its sidecar
 // under that name, and the sidecar of the picture there is left as it is.
 func TestCopyUpCarriesSidecarsUnderThePicturesName(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	folder := filepath.Join(t.TempDir(), "f")
 	putFiles(t, folder, map[string]string{
@@ -123,6 +127,7 @@ func TestCopyUpCarriesSidecarsUnderThePicturesName(t *testing.T) {
 // Import from a folder counts no sidecar as a file, carries it with its
 // picture, and puts no folder tag on it.
 func TestImportCarriesSidecarsAndTagsOnlyThePictures(t *testing.T) {
+	t.Parallel()
 	r := newImportRig(t)
 	putFiles(t, r.from, map[string]string{"mori/3.png.reflib.json": "{}"})
 	into := filepath.Join(r.root, "sub")

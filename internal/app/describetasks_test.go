@@ -26,6 +26,7 @@ func taskLineIn(t *testing.T, r *modelRig, kind string) (api.JobStatus, bool) {
 }
 
 func TestTheTaskLinesComeWithTheDescriptionModel(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	if _, ok := taskLineIn(t, r, api.JobMatch); ok {
 		t.Fatal("a Tag checks line without a description model")
@@ -47,6 +48,7 @@ func TestTheTaskLinesComeWithTheDescriptionModel(t *testing.T) {
 }
 
 func TestTagChecksNameWhatAskedAndCount(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	rim := r.describedTag(t, "rim light", rimDescription)
 	r.classified(t, rim)
@@ -72,6 +74,7 @@ func TestTagChecksNameWhatAskedAndCount(t *testing.T) {
 }
 
 func TestTheFailuresOfATaskAreNamedByItsModel(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in    string
 		kind  c.JobKind
@@ -95,6 +98,7 @@ func TestTheFailuresOfATaskAreNamedByItsModel(t *testing.T) {
 }
 
 func TestFoundFromNamesTheDescriptionModelsTwoWays(t *testing.T) {
+	t.Parallel()
 	for code, producer := range map[string]string{"matcher:m": c.ProducerMatcher, "resolver:m": c.ProducerResolver, "tagger:m": c.ProducerTagger} {
 		from, models, rules := fromFilter(code)
 		if !slices.Equal(from, []string{producer}) || !slices.Equal(models, []string{"m"}) || rules != nil {
@@ -104,6 +108,7 @@ func TestFoundFromNamesTheDescriptionModelsTwoWays(t *testing.T) {
 }
 
 func TestTheWholeLibrarySwitch(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	svc := NewSuggestService(r.core)
 	plan, err := svc.PlanLibrary()
@@ -139,6 +144,7 @@ func TestTheWholeLibrarySwitch(t *testing.T) {
 }
 
 func TestANewNamesReadingIsOfferedWithItsFiles(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	rim := r.putTag(t, c.TagGeneral, "rim light")
 	for _, f := range r.files {

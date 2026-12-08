@@ -15,6 +15,7 @@ import (
 // a photo by its score and tagged by the photo tagger, files 1 and 2 not.
 
 func TestAFolderRuleIsOneStepAndLooksAgainAtItsFiles(t *testing.T) {
+	t.Parallel()
 	r, _, _ := photoRig(t)
 	ctx := tctx
 	roles := NewRoleService(r.core)
@@ -54,6 +55,7 @@ func TestAFolderRuleIsOneStepAndLooksAgainAtItsFiles(t *testing.T) {
 }
 
 func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
+	t.Parallel()
 	r, _, _ := photoRig(t)
 	ctx := tctx
 	roles := NewRoleService(r.core)
@@ -82,6 +84,7 @@ func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
 }
 
 func TestTheModelsOnAFileSayWhyThePhotoTaggerReadItOrNot(t *testing.T) {
+	t.Parallel()
 	r, _, photo := photoRig(t)
 	ctx := tctx
 	roles := NewRoleService(r.core)
@@ -121,6 +124,7 @@ func TestTheModelsOnAFileSayWhyThePhotoTaggerReadItOrNot(t *testing.T) {
 }
 
 func TestThePhotoTaggerIsListedWithoutAModel(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	got, err := NewRoleService(r.core).FileModels(int64(r.files[0]))

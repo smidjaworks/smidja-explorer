@@ -77,6 +77,7 @@ func (gt *govTest) want(what, light, heavy string) {
 }
 
 func TestOtherProgramsUseOfTheCardHoldsOnlyHeavyWorkAndFreesTheCard(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.wait(20 * time.Second)
 	gt.want("a quiet card", "", "")
@@ -104,6 +105,7 @@ func TestOtherProgramsUseOfTheCardHoldsOnlyHeavyWorkAndFreesTheCard(t *testing.T
 }
 
 func TestTheEncoderHoldsAtALowerShare(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.use(gamePID, 2, 10)
 	gt.wait(gpuWindow + governorEvery)
@@ -111,6 +113,7 @@ func TestTheEncoderHoldsAtALowerShare(t *testing.T) {
 }
 
 func TestTheAppsOwnProcessesAreNotOtherPrograms(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.use(appPID, 40, 0)
 	gt.use(webViewPID, 60, 20) // the owner scrolls
@@ -127,6 +130,7 @@ func TestTheAppsOwnProcessesAreNotOtherPrograms(t *testing.T) {
 }
 
 func TestRunNowIgnoresTheCardUntilItEnds(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.use(gamePID, 50, 0)
 	gt.wait(gpuWindow + governorEvery)
@@ -150,6 +154,7 @@ func TestRunNowIgnoresTheCardUntilItEnds(t *testing.T) {
 }
 
 func TestPauseForAnHourHoldsEverything(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.g.PauseFor(time.Hour)
 	gt.want("paused", api.ReasonUserPause, api.ReasonUserPause)
@@ -166,6 +171,7 @@ func TestPauseForAnHourHoldsEverything(t *testing.T) {
 }
 
 func TestSetHoursAcrossMidnight(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.g.SetRules(BackgroundRules{Mode: ModeScheduled, Hours: [2]int{22, 6}})
 	steps := []struct {
@@ -186,6 +192,7 @@ func TestSetHoursAcrossMidnight(t *testing.T) {
 }
 
 func TestAListedProgramAndOnlyWhenISay(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.plat.Programs = []string{"explorer.exe", "game.exe"}
 	gt.g.SetRules(BackgroundRules{Mode: ModeAuto, Hours: [2]int{1, 7}, Programs: []string{"Other", "Game.EXE"}})
@@ -202,6 +209,7 @@ func TestAListedProgramAndOnlyWhenISay(t *testing.T) {
 }
 
 func TestAModelLoadsOnlyWithItsMemoryAndAGigabyteFree(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	if ok, _ := gt.g.CanLoad(1000); !ok {
 		t.Error("before any reading the memory is not known, and a model may load")
@@ -216,6 +224,7 @@ func TestAModelLoadsOnlyWithItsMemoryAndAGigabyteFree(t *testing.T) {
 }
 
 func TestACardReadAsAWholeIsReadWhileTheWorkerIdles(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.plat.GPU = &c.GPUUsage{Source: c.GPUFromWhole, WholePct: 60, OthersPct: -1, MemFreeMB: -1}
 	busy := true
@@ -236,6 +245,7 @@ func TestACardReadAsAWholeIsReadWhileTheWorkerIdles(t *testing.T) {
 }
 
 func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
+	t.Parallel()
 	gt := newGovTest(t)
 	gt.plat.GPU = nil
 	gt.wait(time.Minute)
@@ -243,6 +253,7 @@ func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
 }
 
 func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	if r, err := storedBackgroundRules(ctx, core.Lib); err != nil || !r.Equal(DefaultBackgroundRules) {

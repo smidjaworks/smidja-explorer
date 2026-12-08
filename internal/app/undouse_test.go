@@ -17,6 +17,7 @@ import (
 func newUndo(core *Core) *undo.UndoService { return undo.NewUndoService(core.Undoing) }
 
 func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	var told []audit.ReadLevel
 	core.UseFileLog(audit.NewLog(t.TempDir()), func(l audit.ReadLevel) { told = append(told, l) }, nil)
@@ -41,6 +42,7 @@ func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
 }
 
 func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
+	t.Parallel()
 	core, plat, _ := newCore(t)
 	core.DataDir = t.TempDir()
 	logs := datafolder.LogDir(core.DataDir)
@@ -62,6 +64,7 @@ func TestShowTheFileLogSelectsTheNewestFile(t *testing.T) {
 }
 
 func TestAChangeTheFileLogRefusedSaysSo(t *testing.T) {
+	t.Parallel()
 	if reason(trashError(c.ErrAuditUnwritten)) != api.ReasonAuditUnwritten {
 		t.Error("trash")
 	}

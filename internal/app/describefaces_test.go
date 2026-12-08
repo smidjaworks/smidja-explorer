@@ -146,6 +146,7 @@ func faceLine(t *testing.T, r *modelRig, role c.ModelRole) api.JobStatus {
 }
 
 func TestNoFaceIsLookedForUntilATagAsks(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 12, 6)
 	r.drain(t)
 	if got := r.looked(t); len(got) != 0 {
@@ -164,6 +165,7 @@ func TestNoFaceIsLookedForUntilATagAsks(t *testing.T) {
 }
 
 func TestThePhotosAndTheExamplesAreLookedAtAndTheirFacesRead(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 12, 6)
 	drawing := r.files[9]
 	r.person(t, "Mira Hoshi", drawing)
@@ -222,6 +224,7 @@ func (r *modelRig) checkFaceRows(t *testing.T, f c.FileID, faces int) {
 }
 
 func TestSwitchingTheLastTagOffStopsTheWorkAndKeepsWhatWasMade(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 8, 4)
 	tag := r.person(t, "Mira Hoshi")
 	r.drain(t)
@@ -253,6 +256,7 @@ func TestSwitchingTheLastTagOffStopsTheWorkAndKeepsWhatWasMade(t *testing.T) {
 }
 
 func TestAPictureThatCannotBeDecodedFailsForGoodAndTheOthersStand(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 6, 6)
 	r.person(t, "Mira Hoshi")
 	bad := r.files[2]
@@ -278,6 +282,7 @@ func TestAPictureThatCannotBeDecodedFailsForGoodAndTheOthersStand(t *testing.T) 
 }
 
 func TestAWorkerThatExitsMidDetectLosesNoPicture(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 5, 5)
 	r.person(t, "Mira Hoshi")
 	r.detectErr = worker.ErrStopped
@@ -312,6 +317,7 @@ func TestAWorkerThatExitsMidDetectLosesNoPicture(t *testing.T) {
 }
 
 func TestFacesFoundAgainTakeTheirVectorsAndTheRecognisersRows(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 4, 4)
 	r.person(t, "Mira Hoshi")
 	r.drain(t)
@@ -339,6 +345,7 @@ func TestFacesFoundAgainTakeTheirVectorsAndTheRecognisersRows(t *testing.T) {
 }
 
 func TestANewRecogniserReadsTheFacesBeforeItTakesTheRole(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 6, 6)
 	r.person(t, "Mira Hoshi")
 	r.drain(t)
@@ -365,6 +372,7 @@ func TestANewRecogniserReadsTheFacesBeforeItTakesTheRole(t *testing.T) {
 }
 
 func TestTheRepairComparesTheFaceModelsMarkers(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 6, 6)
 	r.person(t, "Mira Hoshi")
 	r.drain(t)
@@ -419,6 +427,7 @@ func lineOfModel(t *testing.T, r *modelRig, model string) api.JobStatus {
 // one in it made no vector; else it stays pending, its line waiting for a
 // tag, until one asks and it has read the faces (ADR 0065 §5).
 func TestARecogniserChosenWhileNoTagAsks(t *testing.T) {
+	t.Parallel()
 	r := faceRig(t, 6, 6)
 	choose := func(id string) {
 		t.Helper()

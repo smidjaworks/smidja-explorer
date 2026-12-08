@@ -35,6 +35,7 @@ func laidOut(withSecond bool) sqlitedb.Schema {
 }
 
 func TestANewFileGetsItsPageSizeAndStaysInWAL(t *testing.T) {
+	t.Parallel()
 	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "new.db"), laidOut(true))
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestANewFileGetsItsPageSizeAndStaysInWAL(t *testing.T) {
 }
 
 func TestAFileWithRowsIsRebuiltAtThePageSizeAndKeepsThem(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	db, err := sqlitedb.Open(ctx, path, schema(false, false))
 	if err != nil {
@@ -75,6 +77,7 @@ func TestAFileWithRowsIsRebuiltAtThePageSizeAndKeepsThem(t *testing.T) {
 }
 
 func TestAPageSizeSQLiteWouldIgnoreIsAnError(t *testing.T) {
+	t.Parallel()
 	s := schema(false, false)
 	s.PageSize = 3000
 	if db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "bad.db"), s); err == nil {
@@ -84,5 +87,6 @@ func TestAPageSizeSQLiteWouldIgnoreIsAnError(t *testing.T) {
 }
 
 func TestEverySchemaRuleWithALayout(t *testing.T) {
+	t.Parallel()
 	dbtest.Run(t, laidOut(true), "one", "two")
 }

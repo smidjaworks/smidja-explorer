@@ -11,6 +11,7 @@ import (
 // A store's writer does not copy the log into the file, the checkpointer
 // does; Close stops it and leaves the whole file, with no log beside it.
 func TestTheLogIsCopiedInTheBackgroundAndCloseLeavesTheWholeFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "store.db")
 	schema := Schema{Dir: "migrations", Files: fstest.MapFS{

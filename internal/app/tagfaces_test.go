@@ -11,6 +11,7 @@ import (
 // Recognise by face (ADR 0065 §6): one step, on a person only, and
 // nothing written when it is already so.
 func TestOnlyAPersonIsRecognisedByFace(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -60,6 +61,7 @@ func TestOnlyAPersonIsRecognisedByFace(t *testing.T) {
 // The owner's answer for a face (board 147): yes confirms the tag on the
 // file in the same step, no leaves the file's tags as they are.
 func TestAnAnswerForAFaceIsOneStep(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags, undo := NewTagService(core), newUndo(core)
@@ -115,6 +117,7 @@ func TestAnAnswerForAFaceIsOneStep(t *testing.T) {
 }
 
 func TestAnAnswerForAFaceIsRefused(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -160,6 +163,7 @@ func unkick(l *jobLoop) {
 // An undo or a redo of an answer for a face, or of the switch, has the tag
 // fitted again at once, as the change itself does (ADR 0065 §7).
 func TestUndoOfAFaceAnswerOrTheSwitchFitsTheTagAgainAtOnce(t *testing.T) {
+	t.Parallel()
 	r, cl := matchRig(t, 40)
 	tags, undo := NewTagService(r.core), newUndo(r.core)
 	examples := r.oneFace(t, 6)

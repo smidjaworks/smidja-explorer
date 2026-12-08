@@ -17,6 +17,7 @@ import (
 // waiting for the 20-file gate.
 
 func TestATaggersNewCharacterComesWithItsSeriesAndItsModel(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.labelRows(t, pixaiID, r.files, []int32{2}, []uint16{800}) // hatsune_miku
@@ -55,6 +56,7 @@ func TestATaggersNewCharacterComesWithItsSeriesAndItsModel(t *testing.T) {
 }
 
 func TestTheClassifiersEvidenceNamesItsRuleAndExamples(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 1)
 	ctx := tctx
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
@@ -86,6 +88,7 @@ func TestTheClassifiersEvidenceNamesItsRuleAndExamples(t *testing.T) {
 }
 
 func TestTheGeneralNamesUnderTheGateAreCountedAsWaiting(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 3)
 	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
@@ -112,6 +115,7 @@ func TestTheGeneralNamesUnderTheGateAreCountedAsWaiting(t *testing.T) {
 // Found from names each tagger and the image model's two rules, and keeps
 // the groups of each (board 60).
 func TestFoundFromSplitsTheTaggersAndTheRules(t *testing.T) {
+	t.Parallel()
 	r := newModelRig(t, 2)
 	ctx := tctx
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)

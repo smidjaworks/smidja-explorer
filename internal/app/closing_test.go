@@ -39,6 +39,7 @@ func requestsTo(core *Core) *[]string {
 }
 
 func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	var life lifeLog
@@ -68,6 +69,7 @@ func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T)
 }
 
 func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, _, _ := newCore(t)
 	var life lifeLog
@@ -90,6 +92,7 @@ func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
 }
 
 func TestACloseWithNoUIListeningHidesTheWindow(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
@@ -100,6 +103,7 @@ func TestACloseWithNoUIListeningHidesTheWindow(t *testing.T) {
 }
 
 func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	var life lifeLog
 	life.use(r.core)
@@ -139,6 +143,7 @@ func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
 }
 
 func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
@@ -161,6 +166,7 @@ func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 }
 
 func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	if err := set.SetStartWithWindows(true); err == nil {
@@ -197,6 +203,7 @@ func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 }
 
 func TestAnUnknownCloseActionStoresTheDefault(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
 	got, err := set.get()

@@ -122,6 +122,9 @@ type rig struct {
 	disk *platformtest.Fake
 	lib  *fakeLib
 	e    *Engine
+
+	mu   sync.Mutex
+	sent []State // every state the engine told, in order
 }
 
 func newRig(t *testing.T) *rig {
@@ -133,7 +136,11 @@ func newRig(t *testing.T) *rig {
 	for _, d := range []string{r.src, r.dest, r.lib.bin} {
 		must(t, os.MkdirAll(d, 0o755))
 	}
-	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(State) {})
+	r.e = New(r.disk, c.NewRun(time.Now()), r.lib, func(s State) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.sent = append(r.sent, s)
+	})
 	t.Cleanup(r.e.Close)
 	return r
 }
@@ -162,6 +169,26 @@ func (r *rig) read(path string) string {
 }
 
 // wait waits until the transfer's state passes the test.
+// told waits until the engine has told a state of the transfer that ok
+// takes, however briefly it lasted: a state a poll of States could miss.
+func (r *rig) told(id int64, ok func(State) bool) State {
+	r.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		r.mu.Lock()
+		for _, s := range r.sent {
+			if s.ID == id && ok(s) {
+				r.mu.Unlock()
+				return s
+			}
+		}
+		r.mu.Unlock()
+		time.Sleep(5 * time.Millisecond)
+	}
+	r.t.Fatalf("transfer %d was never told so: %+v", id, r.e.States())
+	return State{}
+}
+
 func (r *rig) wait(id int64, ok func(State) bool) State {
 	r.t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
@@ -205,6 +232,7 @@ func names(t *testing.T, dir string) string {
 }
 
 func TestCopyFilesAndAFolder(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	r.put(filepath.Join(r.src, "set", "b.png"), "bb")
@@ -239,6 +267,7 @@ func TestCopyFilesAndAFolder(t *testing.T) {
 }
 
 func TestACopyIntoItsOwnFolderTakesAFreeName(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.dest, "a.png"), "a")
 	set := filepath.Join(r.dest, "set.v2")
@@ -254,6 +283,7 @@ func TestACopyIntoItsOwnFolderTakesAFreeName(t *testing.T) {
 }
 
 func TestAClashAsksAndKeepBothForAll(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new a")
 	b := r.put(filepath.Join(r.src, "b.png"), "new b")
@@ -273,6 +303,7 @@ func TestAClashAsksAndKeepBothForAll(t *testing.T) {
 }
 
 func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	r.put(filepath.Join(r.dest, "a.png"), "old")
@@ -298,6 +329,7 @@ func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
 // here; a junction or another spelling in use): Replace would send the
 // source to the recycle bin, so it is refused.
 func TestReplaceRefusesTheFileItself(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "mine")
 	if err := os.Link(a, filepath.Join(r.dest, "a.png")); err != nil {
@@ -319,6 +351,7 @@ func TestReplaceRefusesTheFileItself(t *testing.T) {
 }
 
 func TestSkipLeavesTheFileThere(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	r.put(filepath.Join(r.dest, "a.png"), "old")
@@ -332,6 +365,7 @@ func TestSkipLeavesTheFileThere(t *testing.T) {
 }
 
 func TestMoveAFolderByOneRename(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
@@ -351,6 +385,7 @@ func TestMoveAFolderByOneRename(t *testing.T) {
 }
 
 func TestMoveIntoAFolderOfTheSameNameMerges(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	b := r.put(filepath.Join(set, "b.png"), "b")
@@ -373,6 +408,7 @@ func TestMoveIntoAFolderOfTheSameNameMerges(t *testing.T) {
 }
 
 func TestAMoveLeavesAFolderThatStillHoldsAFile(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
@@ -390,6 +426,7 @@ func TestAMoveLeavesAFolderThatStillHoldsAFile(t *testing.T) {
 }
 
 func TestIntoItselfFails(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	set := filepath.Join(r.src, "set")
 	r.put(filepath.Join(set, "b.png"), "b")
@@ -406,6 +443,7 @@ func TestIntoItselfFails(t *testing.T) {
 }
 
 func TestFailuresAreListedAndTriedAgain(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	held := r.put(filepath.Join(r.src, "held.png"), "h")
@@ -425,6 +463,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 }
 
 func TestCancelWhileAskingStops(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
 	b := r.put(filepath.Join(r.src, "b.png"), "b")
@@ -450,6 +489,7 @@ func exists(path string) bool {
 // Every call of a run names one actor: the request's, or a new action of
 // the transfer job (ADR 0050).
 func TestARunNamesItsActor(t *testing.T) {
+	t.Parallel()
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "a")
 	r.wait(r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest}), ended)

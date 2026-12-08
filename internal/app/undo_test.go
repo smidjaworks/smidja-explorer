@@ -18,6 +18,7 @@ import (
 // through the review is one step, and undoing it and doing it again gives
 // back every row of the tags as it was, value for value, on SQLite.
 func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
+	t.Parallel()
 	r := newMergeRig(t)
 	r.run(t)
 	var all []int64
@@ -104,6 +105,7 @@ func differing(a, b [][]any) int {
 // TestUndoRefusesAStepChangedSince: a tag taken off by hand after a
 // confirm makes the confirm's undo blocked, and nothing changes.
 func TestUndoRefusesAStepChangedSince(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
@@ -129,6 +131,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 }
 
 func TestUndoARenameAndANewFolder(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ops, undo := browse.NewFileOpsService(core.Browser), newUndo(core)
@@ -158,6 +161,7 @@ func TestUndoARenameAndANewFolder(t *testing.T) {
 }
 
 func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	if _, err := browse.NewFileOpsService(core.Browser).Rename(o.rows[0].ID, "z.png"); err != nil {
@@ -174,6 +178,7 @@ func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
 }
 
 func TestUndoADeleteTakesTheFileOutOfTheBin(t *testing.T) {
+	t.Parallel()
 	ctx := tctx
 	core, plat, root := newCore(t)
 	plat.BinDir = t.TempDir()
@@ -205,6 +210,7 @@ func TestUndoADeleteTakesTheFileOutOfTheBin(t *testing.T) {
 }
 
 func TestUndoACopyAndAMove(t *testing.T) {
+	t.Parallel()
 	r, wait := newTransferRig(t)
 	r.plat.BinDir = t.TempDir()
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
@@ -248,6 +254,7 @@ func mustTurn(t *testing.T, turn func() (api.UndoResult, error), want string) ap
 }
 
 func TestAViewAndACollectionAreSteps(t *testing.T) {
+	t.Parallel()
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	ev := &events{}

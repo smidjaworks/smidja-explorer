@@ -118,6 +118,7 @@ func eventuallyLong(t *testing.T, what string, ok func() bool) {
 }
 
 func TestTheHostTellsEachChangeOfTheWorker(t *testing.T) {
+	t.Parallel()
 	h := NewWorkerHost(nil, io.Discard)
 	told := 0
 	h.Changed = func() { told++ }

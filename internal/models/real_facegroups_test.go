@@ -168,6 +168,7 @@ func groupMajority(faces []groupFace, g c.FaceGroup) (who string, most int) {
 }
 
 func TestTheFaceGroupsWithTheRealModels(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("REFLIB_TEST_FACES")
 	if dir == "" {
 		t.Skip("REFLIB_TEST_FACES is not set")

@@ -95,6 +95,7 @@ func pageOf(t *testing.T, svc *FacesService, set api.FaceSet) []api.FaceRef {
 }
 
 func TestTheFacesViewListsEachFaceInOneSet(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	got := v.overview(t)
 	if got.State != api.FacesViewReady || got.Faces != 9 || got.Photos != 9 || !got.Asked {
@@ -125,6 +126,7 @@ func TestTheFacesViewListsEachFaceInOneSet(t *testing.T) {
 }
 
 func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	bea, err := v.svc.Name(refsOf(v.ring[0]), 0, "Bea")
 	must(t, err)
@@ -154,6 +156,7 @@ func TestNamingAGroupMakesAPersonAndTheGroupLeaves(t *testing.T) {
 }
 
 func TestNotTheSamePersonTakesAFaceOutOfItsGroup(t *testing.T) {
+	t.Parallel()
 	v := newFaceView(t)
 	rep := v.overview(t).Groups[0].Group
 	members := pageOf(t, v.svc, api.FaceSet{Kind: api.FaceSetGroup, Group: rep})

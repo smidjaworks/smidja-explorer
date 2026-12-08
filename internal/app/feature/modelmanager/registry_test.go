@@ -11,6 +11,7 @@ import (
 )
 
 func TestTheManagersReaderGivesTheEntryItsConditionAndItsScale(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	joy, _ := m.Catalogue().Entry("joytag-v1")
 	manifest, _ := json.Marshal(joy)
@@ -48,6 +49,7 @@ func TestTheManagersReaderGivesTheEntryItsConditionAndItsScale(t *testing.T) {
 // The detector's condition and both models' parts reach the registry
 // through the manager's reader, as JoyTag's condition does.
 func TestTheReaderGivesTheFaceModelsTheirParts(t *testing.T) {
+	t.Parallel()
 	m, _, _ := newTestManager(t)
 	read := func(id string, role c.ModelRole) models.Installed {
 		e, _ := m.Catalogue().Entry(id)
@@ -81,6 +83,7 @@ func TestTheReaderGivesTheFaceModelsTheirParts(t *testing.T) {
 // A second recogniser waits as pending until its vectors are made, as a
 // second image model does; a detector takes its role at once.
 func TestARecogniserWaitsAsPendingAndADetectorDoesNot(t *testing.T) {
+	t.Parallel()
 	m, _, lib := newTestManager(t)
 	ctx := t.Context()
 	for id, role := range map[string]c.ModelRole{

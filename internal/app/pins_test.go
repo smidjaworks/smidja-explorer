@@ -61,6 +61,7 @@ func (r *pinRig) list(t *testing.T) api.PinList {
 }
 
 func TestAPinFollowsARenameInTheApp(t *testing.T) {
+	t.Parallel()
 	r := newPinRig(t)
 	tree, err := r.pins.PinDir(r.dirID(t, "A/tree"), 0)
 	if err != nil || tree.Icon != "folder" || tree.Tint != api.TintInk || tree.Name != "tree" {
@@ -84,6 +85,7 @@ func TestAPinFollowsARenameInTheApp(t *testing.T) {
 }
 
 func TestAPinWhoseFolderIsGone(t *testing.T) {
+	t.Parallel()
 	r := newPinRig(t)
 	pin, err := r.pins.PinDir(r.dirID(t, "outside"), 0)
 	if err != nil {
@@ -111,6 +113,7 @@ func TestAPinWhoseFolderIsGone(t *testing.T) {
 }
 
 func TestChangingPins(t *testing.T) {
+	t.Parallel()
 	r := newPinRig(t)
 	if r.list(t).Used {
 		t.Fatal("used before the first pin")
@@ -153,6 +156,7 @@ func TestChangingPins(t *testing.T) {
 }
 
 func TestDroppedFromExplorerOntoThePins(t *testing.T) {
+	t.Parallel()
 	r := newPinRig(t)
 	if _, err := r.pins.PinDir(r.dirID(t, "A"), 0); err != nil {
 		t.Fatal(err)
@@ -172,6 +176,7 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 }
 
 func TestTheFoldsAreRemembered(t *testing.T) {
+	t.Parallel()
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	if got, err := s.get(); err != nil || got.Folded == nil || len(got.Folded) != 0 {

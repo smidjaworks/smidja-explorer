@@ -13,9 +13,22 @@ import (
 // Tests are a suite's tests by name, each given a fresh subject.
 type Tests[S any] map[string]func(t *testing.T, s S)
 
-// Run runs every test of the parts, in order of name, each on a subject of
-// its own from open. A name given twice fails the suite.
+// Run runs every test of the parts, in order of name and side by side, each
+// on a subject of its own from open. A name given twice fails the suite.
 func Run[S any](t *testing.T, open func(t *testing.T) S, parts ...Tests[S]) {
+	t.Helper()
+	run(t, true, open, parts)
+}
+
+// RunInOrder is Run one test after another, for a suite that looks at what
+// the whole process holds (its goroutines), which tests side by side would
+// change under it.
+func RunInOrder[S any](t *testing.T, open func(t *testing.T) S, parts ...Tests[S]) {
+	t.Helper()
+	run(t, false, open, parts)
+}
+
+func run[S any](t *testing.T, parallel bool, open func(t *testing.T) S, parts []Tests[S]) {
 	t.Helper()
 	all := Tests[S]{}
 	for _, part := range parts {
@@ -27,6 +40,11 @@ func Run[S any](t *testing.T, open func(t *testing.T) S, parts ...Tests[S]) {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(all)) {
-		t.Run(name, func(t *testing.T) { all[name](t, open(t)) })
+		t.Run(name, func(t *testing.T) {
+			if parallel {
+				t.Parallel()
+			}
+			all[name](t, open(t))
+		})
 	}
 }
