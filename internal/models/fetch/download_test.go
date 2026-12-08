@@ -109,3 +109,27 @@ func TestARequestTellsWhatItGot(t *testing.T) {
 		}
 	}
 }
+
+// HashFile and HashReader give one file's SHA-256 alike, the known one of
+// the empty file and of "abc", with the size.
+func TestHashFileAndHashReaderAgree(t *testing.T) {
+	for text, want := range map[string]string{
+		"":    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+		"abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+	} {
+		path := filepath.Join(t.TempDir(), "f")
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		sum, n, err := HashFile(path)
+		if err != nil || sum != want || n != int64(len(text)) {
+			t.Errorf("HashFile(%q) = %s, %d, %v", text, sum, n, err)
+		}
+		if sum, n, err = HashReader(bytes.NewReader([]byte(text))); err != nil || sum != want || n != int64(len(text)) {
+			t.Errorf("HashReader(%q) = %s, %d, %v", text, sum, n, err)
+		}
+	}
+	if _, _, err := HashFile(filepath.Join(t.TempDir(), "none")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a missing file: %v", err)
+	}
+}
