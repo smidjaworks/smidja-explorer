@@ -91,6 +91,26 @@ type DuplicateRemoval struct {
 	Reason string `json:"reason,omitempty"`
 }
 
+// DuplicateBulk is what keeping the suggested copy in every exact group
+// the query shows would do (board 173): the groups with a copy to go, the
+// copies that go and their bytes, and the copies marked Keep that stay.
+type DuplicateBulk struct {
+	Groups int   `json:"groups"`
+	Copies int   `json:"copies"`
+	Bytes  int64 `json:"bytes"`
+	Left   int   `json:"left"`
+}
+
+// DuplicateBulkResult is what KeepSuggestedInExact did: the groups a copy
+// went from, the copies in the recycle bin and their bytes, and the copies
+// that stayed (refused by the bin, changed on disk).
+type DuplicateBulkResult struct {
+	Groups   int   `json:"groups"`
+	Recycled int   `json:"recycled"`
+	Bytes    int64 `json:"bytes"`
+	Left     int   `json:"left"`
+}
+
 // RemoveDuplicatesResult is a DuplicateRemoval for each copy, in the order
 // asked.
 type RemoveDuplicatesResult struct {
@@ -165,4 +185,14 @@ type DuplicatesAPI interface {
 	// one step of undo: undone, they come back from the recycle bin with
 	// their tags, note, batch and collections.
 	RemoveDuplicates(keep int64, remove []int64) (RemoveDuplicatesResult, error)
+	// ExactBulk is what KeepSuggestedInExact would do for the query: the
+	// totals its question names (board 173).
+	ExactBulk(ctx context.Context, q DuplicateQuery) (DuplicateBulk, error)
+	// KeepSuggestedInExact keeps the suggested copy (DuplicateGroup.Keep)
+	// in every exact group the query shows, whatever its kind, and moves
+	// the other copies that are open pairs of it to the recycle bin, as
+	// RemoveDuplicates; copies marked Keep stay. Near groups never take
+	// part. One step of undo for them all. Fails as a whole while deleting
+	// is off.
+	KeepSuggestedInExact(q DuplicateQuery) (DuplicateBulkResult, error)
 }

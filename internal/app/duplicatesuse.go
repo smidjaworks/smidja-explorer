@@ -73,6 +73,17 @@ func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.Remov
 	return s.core.Duplicates.RemoveDuplicates(keep, remove)
 }
 
+// ExactBulk is what KeepSuggestedInExact would do for the query.
+func (s *LibraryService) ExactBulk(ctx context.Context, q api.DuplicateQuery) (api.DuplicateBulk, error) {
+	return s.core.Duplicates.ExactBulk(ctx, q)
+}
+
+// KeepSuggestedInExact keeps the suggested copy in every exact group the
+// query shows and moves the others to the recycle bin, in one step of undo.
+func (s *LibraryService) KeepSuggestedInExact(q api.DuplicateQuery) (api.DuplicateBulkResult, error) {
+	return s.core.Duplicates.KeepSuggestedInExact(q)
+}
+
 // KeepCopy answers "keep all" for every pair the copy has in its group.
 func (s *LibraryService) KeepCopy(id int64) error { return s.core.Duplicates.KeepCopy(id) }
 

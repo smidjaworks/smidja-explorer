@@ -658,11 +658,38 @@ export const cs = defineLanguage({
   "tabstate.needsModel": "Stáhněte jej v sekci Modely; obrázky se najdou, jakmile budou přečteny.",
   "tabstate.noCard": "Funkce modelů jsou na tomto počítači vypnuté. Důvod najdete v sekci Modely.",
   "dupes.title": "Duplikáty",
-  "dupes.summary": {
-    one: "{count} skupina ve složkách knihovny, nejprve stejné soubory",
-    few: "{count} skupiny ve složkách knihovny, nejprve stejné soubory",
-    many: "{count} skupiny ve složkách knihovny, nejprve stejné soubory",
-    other: "{count} skupin ve složkách knihovny, nejprve stejné soubory",
+  "dupes.count": { one: "{count} skupina", few: "{count} skupiny", many: "{count} skupiny", other: "{count} skupin" },
+  "dupes.lead": "Ve složkách knihovny, nejprve stejné soubory.",
+  "dupes.bulk.button": {
+    one: "Ponechat navrženou kopii v {count} skupině stejných souborů…",
+    few: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+    many: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+    other: "Ponechat navrženou kopii ve všech {count} skupinách stejných souborů…",
+  },
+  "dupes.bulk.title": {
+    one: "Ponechat navrženou kopii v {count} skupině stejných souborů?",
+    few: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+    many: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+    other: "Ponechat navrženou kopii v {count} skupinách stejných souborů?",
+  },
+  "dupes.bulk.confirm": {
+    one: "Přesunout {count} kopii do koše",
+    few: "Přesunout {count} kopie do koše",
+    many: "Přesunout {count} kopie do koše",
+    other: "Přesunout {count} kopií do koše",
+  },
+  "dupes.bulk.body": {
+    one: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) ji vrátí i se štítky.",
+    few: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjdou do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+    many: "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} další kopie půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+    other:
+      "V každé skupině zůstane navržená kopie a převezme štítky, poznámky a zdroje ostatních; {count} dalších kopií půjde do koše a uvolní {size}. Skupiny, ke kterým jste se už vyjádřili, i kopie označené Neodstraňovat zůstanou, jak jsou. Jeden krok: Vrátit zpět (Ctrl+Z) je všechny vrátí i se štítky.",
+  },
+  "dupes.bulk.left": {
+    one: "{count} kopie označená Neodstraňovat zůstane.",
+    few: "{count} kopie označené Neodstraňovat zůstanou.",
+    many: "{count} kopie označené Neodstraňovat zůstane.",
+    other: "{count} kopií označených Neodstraňovat zůstane.",
   },
   "dupes.lookAgain": "Hledat znovu",
   "dupes.groups": "Skupiny kopií",
@@ -4275,6 +4302,7 @@ export const cs = defineLanguage({
   "toast.showThem": "Zobrazit je",
   "toast.showHistory": "Zobrazit historii",
   "toast.undone": "Vráceno zpět: {step}",
+  "toast.stepBulk": "{step}. Ctrl+Z vše vrátí zpět.",
   "toast.redone": "Provedeno znovu: {step}",
   "toast.added": {
     one: "Do kolekce {name} přidán {count} soubor",
@@ -4851,6 +4879,12 @@ export const cs = defineLanguage({
     few: "Ponechány vybrané kopie a {count} další přesunuty do koše; jejich štítky přešly na soubor {name}",
     many: "Ponechány vybrané kopie a {count} další přesunuto do koše; jejich štítky přešly na soubor {name}",
     other: "Ponechány vybrané kopie a {count} dalších přesunuto do koše; jejich štítky přešly na soubor {name}",
+  },
+  "undo.step.duplicates.keep_suggested": {
+    one: "{count} kopie přesunuta do koše ze skupin stejných souborů: {groups}",
+    few: "{count} kopie přesunuty do koše ze skupin stejných souborů: {groups}",
+    many: "{count} kopie přesunuto do koše ze skupin stejných souborů: {groups}",
+    other: "{count} kopií přesunuto do koše ze skupin stejných souborů: {groups}",
   },
   "undo.step.duplicates.remove": {
     one: "{count} kopie přesunuta do koše; její štítky přešly na soubor {name}",

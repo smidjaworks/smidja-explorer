@@ -607,9 +607,29 @@ export const en = defineMessages({
   "tabstate.noCard": "Model features are off on this computer. Models says why.",
   // Duplicates (board 12, ADR 0043): a tab of its own
   "dupes.title": "Duplicates",
-  "dupes.summary": {
-    one: "{count} group in the library folders, the same file first",
-    other: "{count} groups in the library folders, the same file first",
+  "dupes.count": { one: "{count} group", other: "{count} groups" },
+  "dupes.lead": "In the library folders, the same file first.",
+  // Keep the suggested copy in every exact group shown, at once (board 173)
+  "dupes.bulk.button": {
+    one: "Keep the suggested copy in the {count} exact group…",
+    other: "Keep the suggested copy in all {count} exact groups…",
+  },
+  "dupes.bulk.title": {
+    one: "Keep the suggested copy in {count} exact group?",
+    other: "Keep the suggested copy in {count} exact groups?",
+  },
+  "dupes.bulk.confirm": {
+    one: "Move {count} copy to the recycle bin",
+    other: "Move {count} copies to the recycle bin",
+  },
+  "dupes.bulk.body": {
+    one: "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copy goes to the recycle bin and frees {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings it back with its tags.",
+    other:
+      "In each group the suggested copy stays and takes the others’ tags, notes and sources; the {count} other copies go to the recycle bin and free {size}. Groups you have answered, and copies marked Don't remove too, are left as they are. One step: Undo (Ctrl+Z) brings them all back with their tags.",
+  },
+  "dupes.bulk.left": {
+    one: "{count} copy marked Don't remove stays.",
+    other: "{count} copies marked Don't remove stay.",
   },
   "dupes.lookAgain": "Look again",
   "dupes.groups": "Groups of copies",
@@ -3529,6 +3549,7 @@ export const en = defineMessages({
   "toast.showThem": "Show them",
   "toast.showHistory": "Show the history",
   "toast.undone": "Undid: {step}",
+  "toast.stepBulk": "{step}. Ctrl+Z undoes it all.",
   "toast.redone": "Redid: {step}",
   "toast.added": { one: "Added {count} file to {name}", other: "Added {count} files to {name}" },
   "toast.addedAlready": {
@@ -3951,6 +3972,10 @@ export const en = defineMessages({
   "undo.step.duplicates.keep_only": {
     one: "Kept the copies picked and moved {count} other to the recycle bin; its tags went to {name}",
     other: "Kept the copies picked and moved {count} others to the recycle bin; their tags went to {name}",
+  },
+  "undo.step.duplicates.keep_suggested": {
+    one: "Moved {count} copy to the recycle bin from {groups} exact groups",
+    other: "Moved {count} copies to the recycle bin from {groups} exact groups",
   },
   "undo.step.duplicates.remove": {
     one: "Moved {count} copy to the recycle bin; its tags went to {name}",
