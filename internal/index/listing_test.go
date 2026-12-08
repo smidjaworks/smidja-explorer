@@ -15,6 +15,15 @@ import (
 )
 
 // many makes a folder of n empty files.
+// shortChunks makes listChunk small for one test, so a long folder is a
+// few dozen files on the disk and not thousands.
+func shortChunks(t *testing.T) {
+	t.Helper()
+	was := listChunk
+	listChunk = 16
+	t.Cleanup(func() { listChunk = was })
+}
+
 func many(t *testing.T, n int) string {
 	t.Helper()
 	root := t.TempDir()
@@ -27,6 +36,7 @@ func many(t *testing.T, n int) string {
 }
 
 func TestALongListingSaysHowFarItIs(t *testing.T) {
+	shortChunks(t)
 	root := many(t, listChunk+5)
 	lib := memlib.New()
 	var told []int
@@ -62,6 +72,7 @@ func TestALongListingSaysHowFarItIs(t *testing.T) {
 }
 
 func TestALongListingStopsBetweenTwoParts(t *testing.T) {
+	shortChunks(t)
 	root := many(t, 2*listChunk+1)
 	ctx, cancel := context.WithCancel(bg)
 	defer cancel()

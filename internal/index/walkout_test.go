@@ -53,6 +53,7 @@ func TestWalkOutLeavesOutTheFoldersItIsToldTo(t *testing.T) {
 }
 
 func TestWalkOutCountsUpInsideALongFolder(t *testing.T) {
+	shortChunks(t)
 	root := t.TempDir()
 	emptyFiles(t, root, 2*listChunk+10)
 	var seen []int
@@ -68,6 +69,7 @@ func TestWalkOutCountsUpInsideALongFolder(t *testing.T) {
 }
 
 func TestWalkOutStoppedKeepsWhatItFound(t *testing.T) {
+	shortChunks(t)
 	ctx, cancel := context.WithCancel(bg)
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")

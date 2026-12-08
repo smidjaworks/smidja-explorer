@@ -18,8 +18,9 @@ import (
 )
 
 // listChunk is how many files of one folder ScanDir writes at a time, so a
-// long listing can say how far it is and be stopped between two parts.
-const listChunk = 2000
+// long listing can say how far it is and be stopped between two parts. A
+// variable only so a test can make a long folder of a few dozen files.
+var listChunk = 2000
 
 // Scanner lists folders into a FileStore.
 type Scanner struct {

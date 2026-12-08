@@ -22,7 +22,8 @@ import (
 
 // watchBuffer is what the system fills between two reads. When more changes
 // come than it holds, the read reports none and the root is walked again.
-const watchBuffer = 64 << 10
+// A variable only so a test can fill a smaller one.
+var watchBuffer = 64 << 10
 
 // watchCheck is how often a quiet watch checks that its root is still the
 // folder it opened: a root that is renamed or moved away is reported only

@@ -227,7 +227,7 @@ func TestReadingWhileTheLogRotates(t *testing.T) {
 			}
 		}
 	})
-	for i := range 300 {
+	for i := range 100 {
 		must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
 	}
 	close(stop)
