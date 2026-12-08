@@ -7,7 +7,7 @@
 // folder (ADR 0047 §4), so it is never emptied. The zip holds only the files
 // this run wrote.
 //
-//	go run ./cmd/portable   bin/ into bin/portable/reflib and bin/portable/reflib-portable.zip
+//	go run ./cmd/portable   bin/ into bin/portable/smidja-explorer and bin/portable/smidja-explorer-portable.zip
 //
 // It also writes bin/portable/installer-files.nsh, the same files for the
 // installer (build/windows/nsis, ADR 0058): the macros that put them in
@@ -24,16 +24,21 @@ import (
 	"regexp"
 	"strings"
 
+	"reflib/internal/instance"
 	"reflib/internal/notices"
 	"reflib/internal/ownfiles"
+	"reflib/internal/platform/program"
 )
 
 // shipped are the files of the folder, from the checkout.
-var shipped = []string{"bin/reflib.exe", "bin/rl.exe", "bin/rlworker.exe", "bin/libvips-42.dll", "LICENSE", "THIRD-PARTY-NOTICES.md"}
+var shipped = []string{
+	"bin/" + instance.Program, "bin/" + instance.RL, "bin/" + program.File("rlworker"),
+	"bin/libvips-42.dll", "LICENSE", "THIRD-PARTY-NOTICES.md",
+}
 
 func main() {
 	root := flag.String("root", ".", "the checkout")
-	name := flag.String("name", "reflib", "the name of the folder and of the zip")
+	name := flag.String("name", instance.AppName, "the name of the folder and of the zip")
 	flag.Parse()
 	if err := run(*root, *name); err != nil {
 		fmt.Fprintln(os.Stderr, "portable:", err)

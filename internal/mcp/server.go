@@ -196,7 +196,7 @@ type readCloser struct {
 // serve runs one MCP session until the client leaves or ctx ends.
 func (s *Server) serve(ctx context.Context, r io.ReadCloser, w io.WriteCloser, client string) {
 	ss := &session{srv: s, lib: s.lib, hello: clientName(client), since: s.Now()}
-	ss.server = sdk.NewServer(&sdk.Implementation{Name: instance.Name, Version: s.version}, &sdk.ServerOptions{
+	ss.server = sdk.NewServer(&sdk.Implementation{Name: instance.AppName, Version: s.version}, &sdk.ServerOptions{
 		Instructions: instructions,
 	})
 	ss.addTools()

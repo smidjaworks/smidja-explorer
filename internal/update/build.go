@@ -31,7 +31,7 @@ var (
 
 // UserAgent is what every request says it is: the app's name, no version
 // and nothing about the computer (board 120, D14). GitHub's API needs one.
-const UserAgent = "reflib"
+const UserAgent = "smidja-explorer"
 
 // errKey is a public key that is not 32 bytes in base64 or hex.
 var errKey = errors.New("the update key is not an Ed25519 public key")

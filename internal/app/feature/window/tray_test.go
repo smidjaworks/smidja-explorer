@@ -11,8 +11,8 @@ import (
 
 // englishTray is the text the UI sends in English.
 var englishTray = api.TrayText{
-	Locale: "en", Title: "Reference library",
-	Open: "Open Reference library", ShowFailed: "Show what failed",
+	Locale: "en", Title: "smidja explorer",
+	Open: "Open smidja explorer", ShowFailed: "Show what failed",
 	Pause: "Pause background work", Resume: "Resume background work", Quit: "Quit",
 	Lines: map[string]map[string]string{
 		api.TrayIdle:            {"other": "Up to date"},
@@ -103,7 +103,7 @@ func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.
 	tray.SetText(englishTray)
 	tray.Note(api.EvJobsProgress, backlogAt(1204, 0))
 	v := tray.View()
-	if !v.Ready || v.Icon != TrayIconWorking || v.Tooltip != "Reference library\nMaking thumbnails · 1,204 left" || v.ShowFailed || v.Paused {
+	if !v.Ready || v.Icon != TrayIconWorking || v.Tooltip != "smidja explorer\nMaking thumbnails · 1,204 left" || v.ShowFailed || v.Paused {
 		t.Fatalf("working: %+v", v)
 	}
 	tray.Note(api.EvBackgroundState, api.BackgroundState{Reason: api.ReasonUserPause})
@@ -138,7 +138,7 @@ func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.
 func TestTheTrayTextIsKeptForTheNextStart(t *testing.T) {
 	ctx := apptest.Ctx
 	w := &Window{Base: &base.Base{Lib: memlib.New()}, Tray: &Tray{}}
-	if err := w.SetTray(ctx, api.TrayText{Title: "Reference library"}); apptest.Reason(err) != api.ReasonTrayText {
+	if err := w.SetTray(ctx, api.TrayText{Title: "smidja explorer"}); apptest.Reason(err) != api.ReasonTrayText {
 		t.Fatalf("no menu: %v", err)
 	}
 	if err := w.SetTray(ctx, englishTray); err != nil {

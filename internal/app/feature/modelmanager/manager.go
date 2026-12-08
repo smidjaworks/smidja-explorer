@@ -58,7 +58,7 @@ type Manager struct {
 	checkMu sync.Mutex // one fetch of the catalogue at a time
 	dataDir string     // where the fetched catalogue is kept; "" keeps none
 
-	// ProgramDir is the folder of reflib.exe, where the default models
+	// ProgramDir is the folder of smidja-explorer.exe, where the default models
 	// folder is.
 	ProgramDir string
 	// Runtime is the running worker's supervisor; nil, or a nil result,

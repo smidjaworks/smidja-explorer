@@ -25,11 +25,11 @@ type Package struct {
 	Name, Version, Licence, Dir string
 }
 
-// GoModules lists the modules `go list` finds in the app, cmd/reflib, as
+// GoModules lists the modules `go list` finds in the app, cmd/smidja-explorer, as
 // the build makes it: for 64-bit Windows, with the production tag.
 func GoModules(root string) ([]Module, error) {
 	cmd := exec.Command("go", "list", "-tags", "production", "-deps",
-		"-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}", "./cmd/reflib")
+		"-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}", "./cmd/smidja-explorer")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	out, err := cmd.Output()

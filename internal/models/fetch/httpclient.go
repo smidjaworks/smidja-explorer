@@ -23,4 +23,4 @@ func ExternalClient(plat c.Platform) *http.Client {
 }
 
 // UserAgent names no one: no version, no ID.
-const UserAgent = "reflib"
+const UserAgent = "smidja-explorer"

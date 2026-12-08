@@ -14,7 +14,7 @@
 //	modelrig badpack -data <folder> -out <folder>
 //
 // images writes photo-like images and near copies of them into -out.
-// install prepares the data folder for bin/reflib.exe: -lib marked as a
+// install prepares the data folder for bin/smidja-explorer.exe: -lib marked as a
 // library folder, -models as the models folder, the pack and the three
 // models installed from -from and checked, SigLIP 2 as the embedder, PixAI
 // as the tagger, JoyTag as the photo tagger, and -hold on the governor's

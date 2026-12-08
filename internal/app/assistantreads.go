@@ -60,7 +60,7 @@ func (a *Assistant) Info(ctx context.Context) (mcp.LibraryInfo, error) {
 		return mcp.LibraryInfo{}, err
 	}
 	info := mcp.LibraryInfo{
-		App: instance.Name, Version: a.k.Version, Shape: mcp.Shape, Access: access.Level, Tools: toolsOn(access),
+		App: instance.AppName, Version: a.k.Version, Shape: mcp.Shape, Access: access.Level, Tools: toolsOn(access),
 		Limits:   mcp.Limits{Page: mcp.PageMax, Thumbnail: mcp.ThumbnailMax},
 		Folders:  []mcp.FolderCount{},
 		TagKinds: conv.Map(c.TagKinds, func(t c.TagType) string { return string(t) }),

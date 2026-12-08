@@ -90,17 +90,17 @@ func hello(w io.Writer, r *bufio.Reader, client string, errs io.Writer) int {
 	}
 	var a instance.Answer
 	if err := instance.ReadLine(r, &a); err != nil {
-		_, _ = fmt.Fprintf(errs, "rl: reflib did not answer: %v\n", err)
+		_, _ = fmt.Fprintf(errs, "rl: smidja explorer did not answer: %v\n", err)
 		return exitFailed
 	}
 	switch {
 	case a.OK:
 		return exitOK
 	case a.Code == instance.CodeOff:
-		_, _ = fmt.Fprintln(errs, "rl: assistants are off in reflib. Turn them on in Settings › Assistants (MCP).")
+		_, _ = fmt.Fprintln(errs, "rl: assistants are off in smidja explorer. Turn them on in Settings › Assistants (MCP).")
 		return exitOff
 	}
-	_, _ = fmt.Fprintf(errs, "rl: reflib refused the session: %s\n", a.Code)
+	_, _ = fmt.Fprintf(errs, "rl: smidja explorer refused the session: %s\n", a.Code)
 	return exitFailed
 }
 

@@ -47,7 +47,7 @@ type releaseServer struct {
 	assets *httptest.Server
 }
 
-const testInstaller = "reflib-0.2.0-amd64-installer.exe"
+const testInstaller = "smidja-explorer-0.2.0-amd64-installer.exe"
 
 func newReleaseServer(t *testing.T) *releaseServer {
 	t.Helper()
