@@ -25,8 +25,6 @@ type stderrLog struct {
 // workerName names the worker's lines in the log.
 const workerName = "worker"
 
-func newStderrLog(w io.Writer) *stderrLog { return newNamedLog(w, workerName) }
-
 // newNamedLog is a stderrLog of another program the app starts.
 func newNamedLog(w io.Writer, name string) *stderrLog {
 	return &stderrLog{out: log.New(w, "", log.LstdFlags|log.Lmicroseconds), name: name}
