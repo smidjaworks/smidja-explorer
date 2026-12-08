@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1330" width="2000" height="1330" role="img" aria-label="Twenty-seven parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, take each image's palette, merge the evidence into tag suggestions and review items, keep the search index and the counts in step, and clear out what is no longer needed. Below them the model work: a line per model on the worker or llama-server, the census, the classifier and the tags matched against the descriptions, the look-alike groups and the sequences, the repair of the vector files and the downloads. At the bottom the upkeep: the stand-in sweep at start, the library check, the scheduled copies of library.db, the metadata files, the export and import and the copies and moves the owner asks for, and the daily update check. Each has a number in the order the shell stops it.">
-<title>Reference library: Background work</title>
+<title>smidja explorer: Background work</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}

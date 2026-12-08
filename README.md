@@ -1,4 +1,4 @@
-# Reference library
+# smidja explorer
 
 **A fast Windows file explorer built around a library of reference images.**
 
@@ -48,7 +48,7 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 
 ```powershell
 wails3 build        # worker, bindings, UI and app into bin/
-.\bin\reflib.exe
+.\bin\smidja-explorer.exe
 wails3 dev          # development, with hot reload of the UI
 ```
 
@@ -58,7 +58,7 @@ wails3 dev          # development, with hot reload of the UI
 | `wails3 task test:full`                       | The same with the long scale tests of the thumbnail and vector stores                                                                                                                  |
 | `wails3 task lint`                            | The Go linters, the UI format check and the type check                                                                                                                                 |
 | `wails3 task fmt`                             | Formats Go and UI code                                                                                                                                                                 |
-| `wails3 task portable`                        | Builds, then makes `bin/portable/reflib/` and its zip, with the licences                                                                                                               |
+| `wails3 task portable`                        | Builds, then makes `bin/portable/smidja-explorer/` and its zip, with the licences                                                                                                               |
 | `wails3 task db:status`                       | The library file's migrations, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the others                                                                           |
 | `wails3 task synthlib`, `wails3 task measure` | The synthetic library and the measured targets ([docs/measured-targets.md](docs/measured-targets.md)); on request only ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)) |
 

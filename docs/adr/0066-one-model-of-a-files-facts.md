@@ -41,7 +41,7 @@ The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` re
 - **Each format kept its own reads**: what C19 found; a fact reached one format and not the others.
 - **The JSON sidecar dropped once XMP exists** (the review's question): kept. It is the app's own lossless format (series, `by`, the sequence's state, previous and next), read by scripts and a later import; XMP is what other tools read. Both are views of one model, so they cannot drift.
 - **The model in `internal/contracts`**: it is no contract between implementations, and the views (`exchange`, `xmp`) and the shape's view are its only users; a package of its own keeps contracts to interfaces and shared structs.
-- **A namespace URI under a domain**: none is owned, and the app's name is not chosen; a URI naming a domain someone else may register later could be theirs.
+- **A namespace URI under a domain**: none is owned, and the namespace must not change with the app's name; a URI naming a domain someone else may register later could be theirs.
 
 ## Consequences
 

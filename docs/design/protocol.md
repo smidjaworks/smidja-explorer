@@ -1,6 +1,6 @@
 # Worker protocol, version 2
 
-The wire format between the app (`reflib.exe`, Go) and the worker (`rlworker.exe`, Zig): JSON lines over stdin and stdout ([ADR 0006](../adr/0006-worker-protocol.md)). In order of authority, the protocol is this document (meaning and rules), [schema.json](protocol/schema.json) (the exact shape of every message) and the [golden transcripts](protocol/golden) (which both sides must pass). The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go), the Zig types hand-written in `protocol.zig` ([worker.md](../worker.md)); nothing is generated.
+The wire format between the app (`smidja-explorer.exe`, Go) and the worker (`rlworker.exe`, Zig): JSON lines over stdin and stdout ([ADR 0006](../adr/0006-worker-protocol.md)). In order of authority, the protocol is this document (meaning and rules), [schema.json](protocol/schema.json) (the exact shape of every message) and the [golden transcripts](protocol/golden) (which both sides must pass). The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go), the Zig types hand-written in `protocol.zig` ([worker.md](../worker.md)); nothing is generated.
 
 ## Transport
 

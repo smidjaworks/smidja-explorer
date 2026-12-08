@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 880" width="1500" height="880" role="img" aria-label="Three builds produce the app, with the UI inside it, the console program rl.exe and the worker; the portable folder holds them, and the NSIS installer is made from it with its helper rlsetup.exe; libvips arrives as prebuilt DLLs; the GPU runtime, models and llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
-<title>Reference library: dependencies and build</title>
+<title>smidja explorer: dependencies and build</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
@@ -86,7 +86,7 @@ text{fill:#e7ebf3}
 <text x="460" y="421" class="t" text-anchor="middle">rl.exe</text>
 <text x="460" y="439" class="s" text-anchor="middle">console program</text>
 <rect x="555" y="390" width="220" height="70" rx="6" class="node"/>
-<text x="665" y="421" class="t" text-anchor="middle">reflib.exe</text>
+<text x="665" y="421" class="t" text-anchor="middle">smidja-explorer.exe</text>
 <text x="665" y="439" class="s" text-anchor="middle">app, UI inside</text>
 <rect x="815" y="390" width="220" height="70" rx="6" class="node"/>
 <text x="925" y="421" class="t" text-anchor="middle">rlworker.exe</text>
