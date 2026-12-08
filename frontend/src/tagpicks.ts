@@ -10,6 +10,7 @@ import * as problem from "./problem";
 import * as tm from "./tagmanager";
 import { menuState } from "./menus";
 import { normal } from "./tagging";
+import { compareText } from "./i18n";
 
 /** The tags picked together, by ID; empty while one tag is chosen. */
 export const picked = signal<ReadonlySet<number>>(new Set());
@@ -57,7 +58,7 @@ export function pickedTags(
 ): api.Tag[] {
   const list = tags.filter((t) => ids.has(t.id));
   if (list.length < 2) return [];
-  return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return list.sort((a, b) => b.count - a.count || compareText(a.name, b.name));
 }
 
 /** The tag kept: the one asked for, else the one on most files. */

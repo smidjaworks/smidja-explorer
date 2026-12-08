@@ -9,6 +9,7 @@ import { latest } from "./latest";
 import * as problem from "./problem";
 import { tagById } from "./tagging";
 import type { Point, ReorderItem } from "./ui";
+import { compareText } from "./i18n";
 
 /** The most links a tag keeps (Go's contracts.MaxTagLinks). */
 export const MAX_LINKS = 10;
@@ -29,7 +30,7 @@ export const OFTEN = 20;
 export function undescribed(tags: readonly api.Tag[]): api.Tag[] {
   return tags
     .filter((t) => describes(t.type) && t.count >= OFTEN && t.description.trim() === "")
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    .sort((a, b) => b.count - a.count || compareText(a.name, b.name));
 }
 
 /** A description's first sentence, for a tooltip: up to its first full stop, question or exclamation mark followed by a space, or the whole of its first line. */

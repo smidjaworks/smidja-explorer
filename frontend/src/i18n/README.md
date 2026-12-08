@@ -9,7 +9,7 @@ Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-int
 | `message.ts`     | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
 | `catalogue.ts`   | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                    |
 | `language.ts`    | The active language (a signal), `setLanguage`, `languages`, the choices and `languageOf` (a choice and Windows's language to a language)       |
-| `format.ts`      | Dates, numbers and sizes through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language                             |
+| `format.ts`      | Dates, numbers, sizes and the order of names through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language; `compareText` sorts names as the app's language does |
 | `index.ts`       | What views import: `t`, `textFor`, `errorText`, `namesAndMore`, the formats and the language                                                   |
 | `unused.test.ts` | Fails on a key of `en.ts` that no code reads; a family built in a way it cannot see goes in its commented list                                 |
 
@@ -17,7 +17,7 @@ Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-int
 
 1. No string a user reads is typed into a view or a component: views call `t(key, values)`; `ui/` components take text through props.
 2. A message is a whole sentence with named values (`{path}`). Never join pieces or add a word to a translated text.
-3. Counts go through plural forms (`{ one: "{count} file", other: "{count} files" }`); numbers, dates, sizes and lists through `format.ts` (`formatList`, never `join(", ")`); the first names of a longer list through `namesAndMore`.
+3. Counts go through plural forms (`{ one: "{count} file", other: "{count} files" }`); numbers, dates, sizes and lists through `format.ts` (`formatList`, never `join(", ")`), names put in order by `compareText`, never a bare `localeCompare`; the first names of a longer list through `namesAndMore`.
 4. Call `t` while drawing, not at module level, or the text will not follow the language.
 5. What the user owns (file and folder names, tags, notes) is shown as it is. English text is sentence case.
 6. Where a few words are set in several sentences, they are one family and each sentence around them is a message of its own with a named value: why work is held or stopped is `hold.<code>` and `stop.<code>` (Go's reason codes), set in `hold.held` ("Held: {why}"), `stop.stopped`, a line of Recent activity or a fact of the Queue, all through `holds.ts`.

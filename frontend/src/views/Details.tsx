@@ -9,7 +9,7 @@
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow, FitSource, SortKey } from "../api";
-import { formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
+import { compareText, formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } from "../searching";
 import * as person from "../personsearch";
@@ -178,7 +178,7 @@ export function tagNames(r: FileRow): string {
       return tag ? shownTagName(tag) : "";
     })
     .filter((n) => n !== "");
-  return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
+  return t("tags.list", { names: formatList(names.sort(compareText)) });
 }
 
 /** A file's size in pixels as shown, width first; empty while not known (board 114). */
