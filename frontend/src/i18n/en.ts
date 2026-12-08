@@ -350,6 +350,8 @@ export const en = defineMessages({
   // Sites and batches (board 36, ADR 0043): in the sidebar of a library folder
   "sources.sites": "Sites",
   "sources.batches": "Batches",
+  "sources.sites.outside": "Open a library folder to see the sites its files came from.",
+  "sources.batches.outside": "Open a library folder to see its batches.",
   "sources.site.unknown": "Not known",
   "sources.batch.row": "{when} · {site}",
   "sources.batch.rowNoSite": "{when}",
@@ -394,7 +396,7 @@ export const en = defineMessages({
   "batches.reading": "Reading the batches",
   "batches.failed": "The batches could not be read.",
   "batches.none.title": "No batches yet",
-  "batches.none.body": "Files that come into a library folder together, from a download or a copy, make a batch.",
+  "batches.none.body": "Files that come into a library folder close together, from a download or a copy, make a batch; a pause of 10 minutes or more starts the next.",
   "batches.nomatch.find": 'No batch matches "{find}"',
   "batches.nomatch.filters": "No batch matches the filters",
   "batches.nomatch.body": "The find looks at labels, the folders of batches with no label, and sites.",

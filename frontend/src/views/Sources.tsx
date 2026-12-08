@@ -51,10 +51,26 @@ function UnknownSite(): JSX.Element | null {
   );
 }
 
-/** The sites files of the library came from, while the open folder is in the library (ADR 0043); nothing while none is known. */
+/** The section's muted line while the open folder is outside the library (UX H12): the rows filter its folders only. */
+function OutsideLibrary({ text }: OutsideLibraryProps): JSX.Element {
+  return <span class="hint sidebar__tagsnone">{text}</span>;
+}
+
+export interface OutsideLibraryProps {
+  text: string;
+}
+
+/** The sites files of the library came from, while the open folder is in the library (ADR 0043); a muted line outside it; nothing while none is known. */
 export function SitesGroup(): JSX.Element | null {
   const list = src.sites.value;
-  if (!src.applies() || list.length === 0) return null;
+  if (list.length === 0) return null;
+  if (!src.applies()) {
+    return (
+      <SidebarSection heading="sites" title={t("sources.sites")}>
+        <OutsideLibrary text={t("sources.sites.outside")} />
+      </SidebarSection>
+    );
+  }
   const known = sitesInOrder(list);
   const keys = known.map((k) => k.site);
   return (
@@ -102,10 +118,17 @@ function AllBatches(): JSX.Element {
   );
 }
 
-/** The latest batches, newest first, then "All batches", while the open folder is in the library; nothing while there is none. */
+/** The latest batches, newest first, then "All batches", while the open folder is in the library; a muted line outside it; nothing while there is none. */
 export function BatchesGroup(): JSX.Element | null {
   const list = src.batches.value;
-  if (!src.applies() || list.length === 0) return null;
+  if (list.length === 0) return null;
+  if (!src.applies()) {
+    return (
+      <SidebarSection heading="batches" title={t("sources.batches")}>
+        <OutsideLibrary text={t("sources.batches.outside")} />
+      </SidebarSection>
+    );
+  }
   return (
     <SidebarSection heading="batches" title={t("sources.batches")}>
       {list.map((b) => (
