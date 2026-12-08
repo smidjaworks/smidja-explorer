@@ -160,8 +160,8 @@ func captionParts(evidence []c.Evidence) Document {
 		if e.Producer != c.ProducerCaptioner || e.Kind != c.EvidenceCaption {
 			continue
 		}
-		var cp c.Caption
-		if json.Unmarshal(e.Payload, &cp) != nil {
+		cp, ok := c.ReadCaption(e.Payload)
+		if !ok {
 			continue
 		}
 		d = d.add(ColCaption, FieldDescribed, cp.Text)
@@ -183,8 +183,7 @@ func ownCaption(evidence []c.Evidence) (c.Caption, bool) {
 		if e.Producer != c.ProducerManual || e.Kind != c.EvidenceOwnCaption {
 			continue
 		}
-		var cp c.Caption
-		if json.Unmarshal(e.Payload, &cp) == nil && cp.Text != "" {
+		if cp, ok := c.ReadCaption(e.Payload); ok && cp.Text != "" {
 			return cp, true
 		}
 	}

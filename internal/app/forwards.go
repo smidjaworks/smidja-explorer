@@ -149,8 +149,8 @@ const (
 	backlogRetry  = job.Retry
 	progressEvery = job.ProgressEvery
 
-	jobAnimSweep  = job.KindAnimSweep
-	jobOwnerRuns  = job.KindOwnerRuns
+	jobAnimSweep = job.KindAnimSweep
+	jobOwnerRuns = job.KindOwnerRuns
 )
 
 var (
@@ -159,14 +159,14 @@ var (
 	// NewProblems makes an empty list of problems.
 	NewProblems = job.NewProblems
 
-	newLoop       = job.NewLoop
-	newJobRunner  = job.NewJobRunner
-	newOwnerRuns  = job.NewOwnerRuns
-	heavyHeld     = job.HeavyHeld
-	turn          = job.Turn
-	sleep         = job.Sleep
-	embedderBusy  = job.EmbedderBusy
-	retryReason   = job.RetryReason
+	newLoop      = job.NewLoop
+	newJobRunner = job.NewJobRunner
+	newOwnerRuns = job.NewOwnerRuns
+	heavyHeld    = job.HeavyHeld
+	turn         = job.Turn
+	sleep        = job.Sleep
+	embedderBusy = job.EmbedderBusy
+	retryReason  = job.RetryReason
 )
 
 // The work log's, which the backlog and describe tell what they hand

@@ -247,8 +247,10 @@ func resolvedOf(rows []c.Evidence, model string) c.Resolved {
 func captionsOf(rows []c.Evidence) []c.Caption {
 	var out []c.Caption
 	for _, e := range rows {
-		var cp c.Caption
-		if e.Kind == c.EvidenceCaption && json.Unmarshal(e.Payload, &cp) == nil && cp.Text != "" {
+		if e.Kind != c.EvidenceCaption {
+			continue
+		}
+		if cp, ok := c.ReadCaption(e.Payload); ok && cp.Text != "" {
 			out = append(out, cp)
 		}
 	}
