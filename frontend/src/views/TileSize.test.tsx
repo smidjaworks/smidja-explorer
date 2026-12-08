@@ -28,7 +28,7 @@ async function started() {
 }
 
 const slider = (): HTMLInputElement => {
-  const input = screen.getByRole("slider", { name: "Size" });
+  const input = screen.getByRole("slider", { name: "Tile size" });
   if (!(input instanceof HTMLInputElement)) throw new Error("not an input");
   return input;
 };
@@ -76,11 +76,11 @@ describe("The size slider", () => {
     await started();
     const viewmode = await import("../viewmode");
     viewmode.setView("list");
-    await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Size" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Tile size" })).toBeNull());
     viewmode.setView("details");
-    await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Size" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("slider", { name: "Tile size" })).toBeNull());
     viewmode.setView("grid");
-    await screen.findByRole("slider", { name: "Size" });
+    await screen.findByRole("slider", { name: "Tile size" });
   });
 });
 

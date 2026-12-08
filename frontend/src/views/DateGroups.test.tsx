@@ -91,21 +91,21 @@ describe("date groups", () => {
   it("go with a sort by name, and the switch with them", async () => {
     await started();
     const sorting = await import("../sorting");
-    expect(screen.getByRole("switch", { name: "Groups" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Group by date" })).toBeTruthy();
     sorting.setSort("name");
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull());
-    expect(screen.queryByRole("switch", { name: "Groups" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Group by date" })).toBeNull();
     expect(screen.getByText("Files")).toBeTruthy();
   });
 
   it("go when the switch is turned off, which is stored for every folder", async () => {
     const { api } = await started();
-    const groups = screen.getByRole("switch", { name: "Groups" });
+    const groups = screen.getByRole("switch", { name: "Group by date" });
     expect(groups.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(groups);
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull());
     expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ dateGroups: false }));
-    expect(screen.getByRole("switch", { name: "Groups" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("switch", { name: "Group by date" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("stand as rows between the files in the details view", async () => {
