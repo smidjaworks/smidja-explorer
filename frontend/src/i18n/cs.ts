@@ -3002,6 +3002,9 @@ export const cs = defineLanguage({
   "startup.updateFailed.title": "Databázi se nepodařilo aktualizovat",
   "startup.updateFailed.body":
     "Soubor {file} se nepodařilo aktualizovat, proto byla vrácena kopie uložená před aktualizací. Aplikace se nespustí. Co se pokazilo:",
+  "startup.updateFailed.bodyNotBack":
+    "Soubor {file} se nepodařilo aktualizovat a kopii uloženou před aktualizací se nepodařilo vrátit. Aplikace se nespustí. Co se pokazilo:",
+  "startup.updateFailed.bodyNoCopy": "Soubor {file} se nepodařilo aktualizovat. Aplikace se nespustí. Co se pokazilo:",
   "startup.updateFailed.log": "Protokol je v této složce:",
   "startup.unreachable.title": "Datová složka není dostupná",
   "startup.unreachable.body":
@@ -3021,6 +3024,8 @@ export const cs = defineLanguage({
   "startup.restore.body": "Zvolili jste kopii ze dne {date}. Před použitím se zkontroluje. Nic se neodstraní.",
   "startup.restore.failed.title": "Kopii nelze použít",
   "startup.restore.failed.body": "Kopie ze dne {date} neprošla kontrolou, proto knihovna zůstala beze změny.",
+  "startup.restore.failed.notPlaced":
+    "Kopie ze dne {date} prošla kontrolou, ale nepodařilo se ji dát na místo knihovny, proto knihovna zůstala beze změny. Co se pokazilo:",
   "startup.restore.failed.keep": "Otevřít knihovnu v původním stavu",
   "startup.restore.failed.another": "Vybrat jinou kopii",
   "startup.restore.failed.use": "Obnovit z této kopie",

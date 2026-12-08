@@ -2526,6 +2526,9 @@ export const en = defineMessages({
   "startup.updateFailed.title": "The database could not be updated",
   "startup.updateFailed.body":
     "{file} could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyNotBack":
+    "{file} could not be updated, and the copy saved before the update could not be put back. The app does not start. What went wrong:",
+  "startup.updateFailed.bodyNoCopy": "{file} could not be updated. The app does not start. What went wrong:",
   "startup.updateFailed.log": "The log is in this folder:",
   "startup.unreachable.title": "The data folder cannot be reached",
   "startup.unreachable.body":
@@ -2545,6 +2548,8 @@ export const en = defineMessages({
   "startup.restore.body": "You chose the copy of {date}. It is checked before it is used. Nothing is deleted.",
   "startup.restore.failed.title": "The copy could not be used",
   "startup.restore.failed.body": "The copy of {date} failed its check, so the library was not changed.",
+  "startup.restore.failed.notPlaced":
+    "The copy of {date} passed its check but could not be put in the library's place, so the library was not changed. What went wrong:",
   "startup.restore.failed.keep": "Open the library as it was",
   "startup.restore.failed.another": "Choose another copy",
   "startup.restore.failed.use": "Restore this copy",
