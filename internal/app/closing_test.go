@@ -154,6 +154,26 @@ func TestQuitAsksWhileACopyRunsAndNotOtherwise(t *testing.T) {
 	}
 }
 
+func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	var life lifeLog
+	life.use(core)
+	if core.Window.Exchanging == nil || core.Window.Exchanging() {
+		t.Fatal("the window is not handed the exchanges' run, or one runs at the start")
+	}
+	core.Window.Exchanging = func() bool { return true }
+	if err := NewAppService("", nil, core).Quit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := life.take(); !slices.Equal(got, []string{"show"}) {
+		t.Fatalf("while an export runs: %v", got)
+	}
+	if got := core.TakeRequests(); !slices.Equal(got, []string{api.AskQuit}) {
+		t.Fatalf("the question kept for Boot: %v", got)
+	}
+}
+
 func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	t.Parallel()
 	core, _, _ := newCore(t)

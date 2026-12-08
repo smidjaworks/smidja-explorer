@@ -3975,6 +3975,13 @@ export const cs = defineLanguage({
   "quitting.copy.body":
     "Kopírování skončí po aktuálním souboru. Již zkopírované soubory zůstanou; zbytek se nezkopíruje.",
   "quitting.move.body": "Přesouvání skončí po aktuálním souboru. Již přesunuté soubory zůstanou; zbytek se nepřesune.",
+  "quitting.export.title": "Ukončit, zatímco se knihovna exportuje (hotovo {percent})?",
+  "quitting.export.body": "Export se zastaví a nezanechá žádný soubor. Exportovat můžete znovu po dalším spuštění.",
+  "quitting.import.title": "Ukončit, zatímco se přidávají štítky z exportu (hotovo {percent})?",
+  "quitting.import.body":
+    "Přidávání se zastaví. Co už bylo přidáno, zůstane jako jeden krok, který lze vrátit zpět; pro zbytek přidejte z exportu znovu.",
+  "quitting.metadata.title": "Ukončit, zatímco se zapisují soubory metadat (hotovo {percent})?",
+  "quitting.metadata.body": "Zápis se zastaví. Již zapsané soubory zůstanou; zbytek se nezapíše.",
   "quitting.keep": "Nechat běžet",
   "quitting.quit": "Ukončit",
   "stop.disk_full.title": "Datová jednotka je plná.",

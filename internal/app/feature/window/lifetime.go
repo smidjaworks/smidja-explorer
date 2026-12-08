@@ -101,10 +101,11 @@ func (k *Window) WindowClosing(ctx context.Context) {
 }
 
 // RequestQuit ends the app, as Quit in the tray's menu or Ctrl+Q: at once,
-// or, while a copy or move runs, after the UI has asked. Background work
+// or, while a copy or move, an export, an addition from one or a writing of
+// metadata files runs, after the UI has asked. The other background work
 // needs no question: it goes on where it stopped next time.
 func (k *Window) RequestQuit() {
-	if k.transferRuns() {
+	if k.transferRuns() || (k.Exchanging != nil && k.Exchanging()) {
 		k.Lifetime.ShowWindow()
 		k.Request(api.AskQuit)
 		return

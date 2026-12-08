@@ -3231,6 +3231,13 @@ export const en = defineMessages({
   "quitting.copy.body":
     "The copy stops after the file it is on. The files already copied stay; the rest are not copied.",
   "quitting.move.body": "The move stops after the file it is on. The files already moved stay; the rest are not moved.",
+  "quitting.export.title": "Quit while the library is being exported ({percent} done)?",
+  "quitting.export.body": "The export stops and leaves no file. You can export again after the next start.",
+  "quitting.import.title": "Quit while tags are being added from an export ({percent} done)?",
+  "quitting.import.body":
+    "Adding stops. What was added so far stays, as one step you can undo; add from the export again for the rest.",
+  "quitting.metadata.title": "Quit while metadata files are being written ({percent} done)?",
+  "quitting.metadata.body": "The writing stops. The files already written stay; the rest are not written.",
   "quitting.keep": "Keep running",
   "quitting.quit": "Quit",
 

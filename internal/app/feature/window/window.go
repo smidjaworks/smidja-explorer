@@ -16,4 +16,8 @@ type Window struct {
 	Lifetime Lifetime
 	// Autostart starts the app with Windows, in the tray. The shell sets it.
 	Autostart Autostart
+	// Exchanging says whether an export, an addition from one or a writing
+	// of metadata files runs: Quit asks first then, as for a copy. The
+	// assembly hands it; nil is none.
+	Exchanging func() bool
 }

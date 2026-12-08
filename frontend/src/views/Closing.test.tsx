@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { transferOf } from "../test/fakeApi";
+import { exchangeOf } from "../test/fakeExchange";
 import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -87,6 +88,20 @@ describe("quitting while a copy runs", () => {
     fake.ask("ask_quit");
     fireEvent.click(await screen.findByRole("button", { name: "Quit" }));
     await vi.waitFor(() => expect(api.quitNow).toHaveBeenCalled());
+  });
+
+  it("names an export that runs and how far it is", async () => {
+    const { api, fake } = await drawn();
+    const ex = await import("../exchange");
+    ex.take(exchangeOf({ id: 4, rev: 1, kind: "export", state: "writing", done: 50, total: 200 }));
+    fake.ask("ask_quit");
+    expect(
+      await screen.findByRole("dialog", { name: "Quit while the library is being exported (25% done)?" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/The export stops and leaves no file/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep running" }));
+    expect(api.quitNow).not.toHaveBeenCalled();
+    ex.now.value = null;
   });
 
   it("quits without a question when the copy ended before it was asked", async () => {
