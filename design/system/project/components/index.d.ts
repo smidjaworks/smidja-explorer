@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions' | 'help' | 'menu' | 'external';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'restore' | 'dimensions' | 'help' | 'menu' | 'external';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -427,7 +427,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions, help, menu, external. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, restore, dimensions, help, menu, external. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -1368,10 +1368,14 @@ export interface TitleBarProps {
   minimiseLabel?: string;
   /** Names the maximise button. Default Maximise. */
   maximiseLabel?: string;
+  /** The window is maximised: the middle button is Restore, its face the restore icon (two boxes), named by restoreLabel. The screen passes the window's state and changes it on every maximise and restore, by the button, a double click on the caption or Windows' snap. */
+  maximised?: boolean;
+  /** Names the middle button while maximised. Default Restore. */
+  restoreLabel?: string;
   /** Names the close button. Default Close. */
   closeLabel?: string;
   onMinimise?: () => void;
-  /** Maximise, or restore a maximised window. */
+  /** Maximise, or restore a maximised window (with maximised). */
   onMaximise?: () => void;
   onClose?: () => void;
   /** Draws a button under the pointer, for a still board: close turns danger. */
