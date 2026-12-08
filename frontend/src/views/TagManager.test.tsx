@@ -123,10 +123,10 @@ describe("the tag manager", () => {
     expect(api.removeTagAlias).toHaveBeenCalledWith(1, "rim lighting");
   });
 
-  it("deletes a tag at once, without asking", async () => {
+  it("deletes a tag at once, without asking, its button saying from how many files", async () => {
     const { api } = await opened();
     fireEvent.click(row("rim light"));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete the tag" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Delete the tag from d+ files?$/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.deleteTag).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim lite", "tmp"]));

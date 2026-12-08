@@ -191,7 +191,7 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
           {t("tagman.showFiles")}
         </Button>
         <Button size="sm" variant="quiet" onClick={() => void tm.remove(tag)}>
-          {t("tagman.delete")}
+          {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
         </Button>
       </div>
       {tm.choosingTarget.value ? (

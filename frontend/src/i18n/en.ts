@@ -1351,6 +1351,7 @@ export const en = defineMessages({
   "tagman.mergeTarget": "The tag to merge into",
   "tagman.showFiles": "Show its files",
   "tagman.delete": "Delete the tag",
+  "tagman.deleteFrom": { one: "Delete the tag from {count} file", other: "Delete the tag from {count} files" },
   "tagman.nameTaken": 'A {kind} tag "{name}" exists already.',
   "tagman.mergeIntoIt": "Merge into it",
   "tagman.deleteEmpty": "Delete them all",

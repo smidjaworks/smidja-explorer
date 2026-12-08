@@ -1664,6 +1664,12 @@ export const cs = defineLanguage({
   "tagman.mergeTarget": "Štítek, do kterého sloučit",
   "tagman.showFiles": "Zobrazit jeho soubory",
   "tagman.delete": "Odstranit štítek",
+  "tagman.deleteFrom": {
+    one: "Odstranit štítek z {count} souboru",
+    few: "Odstranit štítek z {count} souborů",
+    many: "Odstranit štítek z {count} souboru",
+    other: "Odstranit štítek z {count} souborů",
+  },
   "tagman.nameTaken": "Štítek „{name}“ (druh {kind}) už existuje.",
   "tagman.mergeIntoIt": "Sloučit do něj",
   "tagman.deleteEmpty": "Odstranit všechny",

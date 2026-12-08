@@ -404,7 +404,7 @@ export interface EmptyActionsProps {
   count: number;
 }
 
-/** Over the tags on no file: "Delete them all", asked first. */
+/** Over the tags on no file: "Delete them all", not asked first: its toast has Undo (ADR 0046 §9). */
 function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
   return (
     <div class="tagman__actions">
