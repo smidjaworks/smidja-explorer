@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions: updating, going back and removing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Extensions: the update review over the list, then the extension's page at Version -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="192 Updating, going back and removing: the update review, its refusals, an older version, Go back, Remove, Export as a file and Update waiting. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+
+<!-- 1 The list (board 189), the update review open over it -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 source-lookup-0.2.0.smidja-extension opened (From a file…, dropped or double-clicked): the update review over the list</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="flex: 1 1 240px"></x-import>
+<span>Extensions on</span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Installed" count="7" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItems}}" aria-label="Add an extension"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="all" aria-label="Which extensions"></x-import>
+<span style="flex: 1 1 auto"></span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="more" icon-only="{{yes}}" items="{{moreItems}}" aria-label="More" align="end"></x-import>
+</div>
+<div style="opacity: 0.45; display: flex"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" sort="{{listSort}}" sticky="{{yes}}" style="display: flex"></x-import></div>
+<div style="display: flex; justify-content: center; padding: 24px 0; border-radius: 8px; background: var(--chip)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Update Source lookup to 0.2.0?" confirm="Update" cancel="Cancel" width="{{reviewWidth}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="color: var(--mute)">source-lookup-0.2.0.smidja-extension · 0.1.0 is installed. Only what changed is shown; what you granted to 0.1.0 stays granted.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown"></x-import><span>Signed by the same key as before</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It asks for one more permission" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" items="{{newPerms}}" aria-label="New permissions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It says it also contacts" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{newHosts}}"></x-import>
+<span style="color: var(--mute)">The command it starts is unchanged: node server.mjs --port {port}, with Node 22.11.0 (Node 18 or later).</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Changes since 0.1.0" meta="From CHANGELOG.md" flush="{{yes}}"></x-import>
+<sc-for list="{{changelog}}" as="c" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">{{c.version}} <span style="font-weight: 400; color: var(--mute)">{{c.date}}</span></span><sc-for list="{{c.items}}" as="i" hint-placeholder-count="3"><span>· {{i.text}}</span></sc-for></div></sc-for>
+</div>
+</div>
+</div>
+</x-import>
+</div>
+</div>
+
+<!-- 2 The extension's page (board 191), its Version part -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 After the update: Source lookup's page (board 191), its Version part, with Remove at the foot</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="24"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Source lookup" meta="smidja · 0.2.0" style="flex: 1 1 240px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On"></x-import>
+</div>
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Version" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{versionFacts}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="rotate-left">Go back to 0.1.0</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="download">Export as a file…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="refresh" disabled="{{yes}}" reason="Later, with the catalogue: now an update comes as a file">Check for an update</x-import>
+</div>
+</div>
+<div style="max-width: 820px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Remove" style="display: block">Its files in the data folder go. You choose whether the 214 sources it found stay.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="danger" icon="trash">Remove Source lookup…</x-import>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- States, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Signed by someone else: refused</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="This isn't an update of your Source lookup" confirm="Remove and install as new…" cancel="Close" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="refused" detail="R2WD 8HNC 4QJE 7ZLA" mono="{{yes}}" title="Signed by another key than the installed version"></x-import>
+<span>Your 0.1.0 was signed by K7QX 2MFA 9D3B 41PT. This 0.2.0 is signed by another key, so it may not be from the same publisher.</span>
+<span style="color: var(--mute)">To use it anyway, remove Source lookup and install this file as a new extension: you review all it asks, as for any new one.</span>
+</div>
+</x-import>
+<span style="color: var(--mute)">Nothing is unpacked. The button opens Remove (below), then the full review of a new install (board 190) with this file.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not signed, when the installed one was: refused</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="This isn't an update of your Source lookup" confirm="Remove and install as new…" cancel="Close" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="unsigned" title="Nothing is known of who made it"></x-import>
+<span>Your 0.1.0 was signed by K7QX 2MFA 9D3B 41PT. This 0.2.0 is not signed, so nothing says it is from the same publisher.</span>
+<span style="color: var(--mute)">To use it anyway, remove Source lookup and install this file as a new extension.</span>
+</div>
+</x-import>
+<span style="color: var(--mute)">An installed one that was not signed takes a signed update: the key is then remembered (trust on first use).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An older version: allowed, said</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Source lookup 0.1.0?" confirm="Install 0.1.0" cancel="Cancel" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">This is older than the installed 0.2.0.</x-import>
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}"></x-import>
+<span style="color: var(--mute)">It uses nothing new. The 214 sources it found stay; 0.2.0 is kept as the previous version.</span>
+</div>
+</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Go back to 0.1.0</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Go back to Source lookup 0.1.0?" confirm="Go back" cancel="Cancel" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goBack}}"></x-import>
+</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Source lookup is back at 0.1.0</x-import></div>
+<span style="color: var(--mute)">A running call ends first. When 0.1.0 needs a permission 0.2.0 lacks, the dialog lists it with its Checkbox (PermissionList).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Remove: keep or remove what it found</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove Source lookup?" confirm="Remove" cancel="Cancel" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span>Its files go from extensions\source-lookup\ (0.2.0 and 0.1.0) and it stops. Your pictures and their tags are not touched.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The 214 sources it found" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep them,Remove them" default-value="Keep them" fill="{{yes}}" aria-label="The sources it found"></x-import>
+<span style="color: var(--mute)">Kept, they stay in each picture's Sources as found by Source lookup. Sources you chose with Use this source are yours and stay either way.</span>
+</div>
+</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Source lookup removed; its 214 sources kept</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Export as a file</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{exportSteps}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Show in Explorer">Saved source-lookup-0.2.0.smidja-extension</x-import>
+</x-import>
+<span style="color: var(--mute)">The same package that was installed: its files.sha256 and signature as received, so it installs on another computer with the same TrustMark.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Update waiting: in the list row (board 189)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{waitRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">rule-engine-0.4.0.smidja-extension was opened and its review closed with Cancel: the checked package is kept, 0.3.2 runs on. Review in the row's menu, or on the page, opens the review again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Update waiting: on the page (board 191)</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="Rule engine 0.4.0 is waiting for you to review it." action="Review" style="display: block">Opened 2026-12-08 from rule-engine-0.4.0.smidja-extension. 0.3.2 runs until you update.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Forget 0.4.0</x-import></div>
+<span style="color: var(--mute)">Forget deletes the kept package; the file the owner opened is not touched. When Update is pressed while a call runs, the swap waits for that call to end (Update busy meanwhile); no state of its own.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The new permission left unticked</span>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" items="{{newPermsOff}}" aria-label="New permissions"></x-import>
+<span style="color: var(--mute)">Update stays possible. 0.2.0 runs without tags.add: its write of the artist tag is refused with denied, logged, and its toast names the permission (board 193).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; distribution §3, §4)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const FP = 'K7QX 2MFA 9D3B 41PT';
+const trustLine = {
+  unsigned: 'Nothing is known of who made it.',
+  signed: 'The same publisher as before; who that is, unknown.',
+  verified: 'The key belongs to a publisher the catalogue checked.',
+  reviewed: 'This version was checked by the catalogue.',
+  refused: 'An update signed by another key than the installed one: refused.',
+};
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail, mono: level === 'signed', title: trustLine[level] }) });
+const status = (tone, label, detail, icon) => ({ text: mk('Status', { tone, detail, icon }, label) });
+// The list as board 189 draws it
+const addItems = [{ label: 'From a file…', value: 'file' }, { label: 'By address…', value: 'address' }];
+const moreItems = [{ label: 'Developer mode', value: 'dev', toggle: true, checked: false }, '-', { label: 'Show the extensions folder', value: 'folder' }, { label: 'Show the log in Explorer', value: 'log' }];
+const filters = [{ value: 'all', label: 'All' }, { value: 'on', label: 'On' }, { value: 'attention', label: 'Needs attention' }];
+const listCols = [
+  { key: 'name', label: 'Extension', width: 'minmax(0, 1.3fr)', sortable: true },
+  { key: 'publisher', label: 'Publisher', width: 'minmax(0, 0.9fr)' },
+  { key: 'version', label: 'Version', width: '12ch', mono: true },
+  { key: 'trust', label: 'Trust', width: 'minmax(0, 1.5fr)' },
+  { key: 'state', label: 'State', width: 'minmax(0, 1.7fr)' },
+];
+const listSort = { key: 'name', dir: 'ascending' };
+const ext = [
+  { key: 'dead-links', icon: 'external', name: 'Dead links', publisher: 'linkrot', version: '0.4.1', trust: ['unsigned'], state: ['danger', 'Switched off after 3 failures', 'today 11:40'], tone: 'danger' },
+  { key: 'gesture-timer', icon: 'brush', name: 'Gesture timer', publisher: 'quickpose', version: '1.0.2', trust: ['signed', 'M2RW 8JQE 5TZC 7HVN'], state: ['warn', 'Changed on disk', 'off until you look again'], tone: 'warn' },
+  { key: 'own-tagger', icon: 'tag', name: 'Own tagger', publisher: 'From a folder', version: '0.0.3', trust: ['unsigned', 'a folder'], state: ['warn', 'Needs something', 'pip install onnxruntime-gpu'] },
+  { key: 'rule-engine', icon: 'layers', name: 'Rule engine', publisher: 'smidja', version: '0.3.2', trust: ['signed', FP], state: ['warn', 'Update waiting', '0.4.0, to review', 'download'] },
+  { key: 'similarity-map', icon: 'find-similar', name: 'Similarity map', publisher: 'smidja', version: '0.2.0', trust: ['signed', FP], state: ['idle', 'Off'] },
+  { key: 'source-lookup', icon: 'search', name: 'Source lookup', publisher: 'smidja', version: '0.1.0', trust: ['signed', FP], state: ['ok', 'On', 'running, 46 calls today'] },
+  { key: 'wayback', icon: 'bookmark', name: 'Wayback', publisher: 'archive-tools', version: '1.1.0', trust: ['unsigned', 'by address'], state: ['warn', 'Not reachable', '127.0.0.1:8730'] },
+];
+const listRow = (e) => ({ key: e.key, tone: e.tone, cells: [{ text: named(e.icon, e.name) }, e.publisher, n(e.version), trust(e.trust[0], e.trust[1]), status(e.state[0], e.state[1], e.state[2], e.state[3])] });
+// The section list as built (settings.ts), Extensions after Assistants (MCP)
+const row = (label, current) => ({ label, current: !!current });
+const rail = [
+  { title: 'Library', rows: [row('Folders'), row('Files'), row('Tags'), row('Browsing'), row('Sidebar'), row('Viewer')] },
+  { title: 'Models and work', rows: [row('Models'), row('Background work')] },
+  { title: 'Data', rows: [row('Backup and transfer'), row('Thumbnails'), row('Storage')] },
+  { title: 'App', rows: [row('Window and tray'), row('Appearance'), row('Language'), row('Privacy'), row('Assistants (MCP)'), row('Extensions', true), row('Keyboard'), row('Updates'), row('About and diagnostics')] },
+];
+const listRows = ext.map(listRow);
+const waitRows = ext.filter((e) => e.key === 'rule-engine').map(listRow);
+const reviewWidth = 820;
+const newPerms = [
+  { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: true, added: true },
+];
+const newPermsOff = [
+  { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: false, added: true },
+];
+const newHosts = [
+  { label: 'danbooru.donmai.us', value: 'New, as the extension says. The app cannot see what a tool sends.', mono: true },
+  { label: 'saucenao.com', value: 'As before', mono: true },
+];
+const changelog = [
+  { version: '0.2.0', date: '2026-12-07', items: [{ text: 'Use this source can add the artist as a tag, when the library has that tag (asks for tags.add).' }, { text: 'Looks up on Danbooru too, after SauceNAO.' }, { text: 'One lookup per picture a day; looking up again within the day shows the last answer.' }] },
+  { version: '0.1.1', date: '2026-11-28', items: [{ text: 'A match without a title no longer fails the view.' }] },
+];
+const versionFacts = [
+  { label: 'Installed', value: '0.2.0, since 2026-12-09 10:41, from source-lookup-0.2.0.smidja-extension' },
+  { label: 'Previous', value: '0.1.0, kept until the next update' },
+  { label: 'Folder', value: 'extensions\\source-lookup\\0.2.0', mono: true },
+  { label: 'SHA-256', value: '9f1c 44ab 0e7d 52c3 · files.sha256 of the package', mono: true },
+  { label: 'Updates', value: 'Come as a file: open it, drop it on the window or double-click it. Checking for one comes later, with the catalogue.' },
+];
+const goBack = [
+  { label: 'Comes back', value: '0.1.0, kept since the update on 2026-12-09' },
+  { label: 'Stays aside', value: '0.2.0, as the previous version: you can update to it again from here' },
+  { label: 'Permissions', value: 'Unchanged. tags.add stays granted; 0.1.0 does not use it' },
+  { label: 'What it found', value: 'Stays: 214 sources. Those 0.2.0 found are marked by their version' },
+];
+const exportSteps = [
+  { label: '1', value: 'Export as a file… on the page, or in the row\'s menu in the list' },
+  { label: '2', value: 'The app\'s own Save dialog, opened by Go as Export does; the name offered is source-lookup-0.2.0.smidja-extension' },
+  { label: '3', value: 'Saved: the toast, with Show in Explorer' },
+];
+const goCalls = [
+  { label: 'Read', value: 'ExtensionAPI.OpenFile and ReadPackage(path), as board 190: check the zip (paths inside it, 256 MiB, every file in files.sha256 and nothing else), the manifest for this app and profile, the signature; answers a review: case (new, update, same, older, refused), what changed, the key against the one remembered, the runtime found. A review id names the checked package' },
+  { label: 'Update', value: 'ExtensionAPI.Install(review id, granted, switchOn), as board 190: unpacks to extensions\\<id>\\<version>\\, swaps it in once calls in flight end, keeps the old folder as previous and deletes the one before it. Refuses if the package changed on disk since it was read. Cancel keeps a checked update aside (update_waiting); ExtensionAPI.Forget(id) deletes it' },
+  { label: 'Go back', value: 'ExtensionAPI.GoBack(id): swaps the active and the previous folders; asks only for permissions the older one needs and lacks' },
+  { label: 'Remove', value: 'ExtensionAPI.Remove(id, keepResults): stops it, deletes its version folders (the app\'s own files, os.RemoveAll allowed there in .golangci.yml), deletes its row and, when asked, its extension_results' },
+  { label: 'Export', value: 'ExtensionAPI.Export(id): Go opens the Save dialog and writes the package again from the active folder, META as received; answers the path for the toast; Files.Reveal for Show in Explorer' },
+  { label: 'Events', value: 'extension.changed with the row (version, previous, state as a code: on, off, update_waiting, …), so the list and the page follow' },
+];
+const rules = [
+  { n: '1', text: 'An update always goes through this review; nothing is updated without it, also when the file is double-clicked.' },
+  { n: '2', text: 'The review shows only what changed: new permissions (PermissionList, marked New, ticked as the profile says), new hosts, a changed command or runtime, and the changelog entries after the installed version.' },
+  { n: '3', text: 'What does not change is said in one line each (the command, the runtime); nothing changed in a part means the part is left out.' },
+  { n: '4', text: 'Permissions already granted stay granted; one taken back stays taken back.' },
+  { n: '5', text: 'Trust on first use: the key of the first install is remembered. Another key, or none when there was one, is refused; the only way on is Remove, then a new install with its full review.' },
+  { n: '6', text: 'An older version installs after the review with the warn Banner "This is older than the installed <version>"; its results stay.' },
+  { n: '7', text: 'One previous version is kept, for Go back; the version before it is deleted at an update.' },
+  { n: '8', text: 'Cancel in the review puts the update aside: the checked package is kept, the row and the page say Update waiting, and Review opens it again; Forget deletes it. A running call ends before any swap.' },
+  { n: '9', text: 'Remove asks once: keep or remove what it found (Keep by default). It never touches the owner\'s files or tags; sources the owner chose are the owner\'s.' },
+  { n: '10', text: 'Export writes the installed package as it came, signature included, through the app\'s own Save dialog, and says where in a toast with Show in Explorer.' },
+  { n: '11', text: 'Versions are compared as dotted numbers (0.10.0 after 0.9.2); a version that is not, such as build-77, is shown as Replace 0.1.0 with build-77?, without older or newer.' },
+  { n: '12', text: 'A refusal names what is wrong in one line and installs nothing.' },
+];
+const questions = [
+  { n: 'D1', text: 'The update review shows only what changed, with what stays said in one line each. Recommended: yes, as distribution §4: the owner agreed to the rest already; showing it all again hides the one new thing.' },
+  { n: 'D2', text: 'Signed by someone else: a button "Remove and install as new…" in the refusal, or only words? Recommended: the button, which opens Remove and then the full new-install review (board 190): nothing is skipped, and the owner is not left to find the way.' },
+  { n: 'D3', text: 'An older version: allowed with a warn line, rather than refused. Recommended: allowed, as distribution §4; going back by hand is the owner\'s right, and its results stay.' },
+  { n: 'D4', text: 'Remove: Keep or Remove what it found, as a SegmentedControl in the dialog, Keep by default. Recommended: yes; keeping costs little and the owner may remove later from the page\'s Results.' },
+  { n: 'D5', text: 'Update waiting, as board 189 has it: Cancel in the review keeps the checked package aside, with Review and Forget on the page. Recommended: yes; the owner can read the changelog and come back without finding the file again.' },
+  { n: 'D6', text: 'Update pressed during a call: the swap waits for the call to end, with Update busy, rather than cancelling the call. Recommended: wait; a Find source of 50 files is the owner\'s work under way.' },
+  { n: 'D7', text: 'Versions compared as dotted numbers; any other string shown as Replace, without older or newer. Recommended: yes, as the manifest lets a version be any string.' },
+];
+return { yes: true, no: false, rail, addItems, moreItems, filters, listCols, listSort, listRows, waitRows, reviewWidth, newPerms, newPermsOff, newHosts, changelog, versionFacts, goBack, exportSteps, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

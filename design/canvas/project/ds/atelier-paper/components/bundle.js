@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -98,7 +98,15 @@
     // page's menu, an arrow out of a box a page that opens outside the app.
     help: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M6.4 6.4a1.7 1.7 0 1 1 2.4 1.5c-.5.3-.8.6-.8 1.2v.3M8 11.3v.01' }]],
     menu: [['path', { d: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11' }]],
-    external: [['path', { d: 'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4' }]]
+    external: [['path', { d: 'M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4' }]],
+    // Extensions (boards 189 to 200): a puzzle piece for an extension, a shield and a key for who made it, a turn
+    // of arrows for refresh, three dots for a frame's menu, a prompt for a command it starts.
+    extension: [['path', { d: 'M3 5.5h2.2a1.3 1.3 0 1 1 2.6 0H10v2.2a1.3 1.3 0 1 1 0 2.6V13H7.8a1.3 1.3 0 1 0-2.6 0H3V10.3a1.3 1.3 0 1 0 0-2.6z' }]],
+    shield: [['path', { d: 'M8 2 13 4v3.5c0 3-2.2 5.3-5 6.5-2.8-1.2-5-3.5-5-6.5V4z' }], ['path', { d: 'm5.8 8 1.6 1.6L10.4 6.6' }]],
+    key: [['circle', { cx: 5.5, cy: 10.5, r: 2.5 }], ['path', { d: 'M7.3 8.7 13 3M11 5l1.5 1.5M9.5 6.5 11 8' }]],
+    refresh: [['path', { d: 'M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3' }]],
+    more: [['circle', { cx: 3.5, cy: 8, r: 0.6, fill: 'currentColor' }], ['circle', { cx: 8, cy: 8, r: 0.6, fill: 'currentColor' }], ['circle', { cx: 12.5, cy: 8, r: 0.6, fill: 'currentColor' }]],
+    terminal: [['rect', { x: 2, y: 3, width: 12, height: 10, rx: 1.5 }], ['path', { d: 'm4.5 6.5 2 1.5-2 1.5M8 10h3' }]]
   };
 
   function Icon(p) {
@@ -119,12 +127,12 @@
     return h('button', {
       type: p.type || 'button', disabled: why ? undefined : p.disabled, 'aria-disabled': why ? true : undefined,
       'aria-describedby': why ? whyId : undefined,
-      onClick: why ? function (e) { e.preventDefault(); } : p.onClick, 'aria-label': p['aria-label'], title: why || p.title,
-      'aria-pressed': p.pressed === undefined ? undefined : !!p.pressed,
+      onClick: why || p.busy ? function (e) { e.preventDefault(); } : p.onClick, 'aria-label': p['aria-label'], title: why || p.title,
+      'aria-pressed': p.pressed === undefined ? undefined : !!p.pressed, 'aria-busy': p.busy || undefined,
       'aria-expanded': p.expanded === undefined ? undefined : !!p.expanded,
       className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
-        p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
-    }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children, why ? h('span', { id: whyId, className: 'ap-btn__why' }, why) : null);
+        p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.busy && 'is-busy', p.focused && 'ap-focus', p.className)
+    }, p.busy ? h('span', { className: 'ap-btn__busy', 'aria-hidden': true }) : (p.icon ? h(Icon, { name: p.icon }) : null), p.iconOnly ? null : p.children, why ? h('span', { id: whyId, className: 'ap-btn__why' }, why) : null);
   }
 
   function SegmentedControl(p) {
@@ -401,7 +409,7 @@
             id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', 'aria-label': t.pinned ? pinnedName(t.label) : undefined,
             title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); },
             onKeyDown: function (e) { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) menuAt(t, e, middle(e.currentTarget)); }
-          }, t.pinned ? h(Icon, { name: 'pin', size: 12, className: 'ap-tab__pin' }) : null, t.label),
+          }, t.pinned ? h(Icon, { name: 'pin', size: 12, className: 'ap-tab__pin' }) : null, t.icon ? h(Icon, { name: t.icon, size: 12, className: 'ap-tab__icon' }) : null, t.label),
           t.pinned ? null : h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
@@ -957,7 +965,7 @@
       return function () { clearTimeout(timer); };
     }, [p.onTimeout, lasts, held[0]]);
     return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status', onMouseEnter: function () { held[1](true); }, onMouseLeave: function () { held[1](false); } },
-      h('span', { className: 'ap-toast__text' }, p.children),
+      h('span', { className: 'ap-toast__text' }, p.children, has(p.from) ? h('span', { className: 'ap-toast__from' }, ' · ' + p.from) : null),
       actions.map(function (a, i) {
         return h('button', { key: i, type: 'button', className: 'ap-toast__action', title: a.title, onClick: a.onClick }, a.label,
           (Array.isArray(a.keys) ? a.keys : []).map(function (k) { return h('span', { key: k, className: 'ap-toast__key', 'aria-hidden': true }, k); }));
@@ -977,8 +985,9 @@
       h('span', { className: 'ap-dialog__title' }, p.title),
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
+        has(p.from) ? h('span', { className: 'ap-dialog__from' }, p.from) : null,
         p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
-        p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, onClick: p.onConfirm }, p.confirm) : null));
+        p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, busy: p.confirmBusy, onClick: p.onConfirm }, p.confirm) : null));
   }
 
   function EmptyState(p) {
@@ -1784,6 +1793,245 @@
       h('span', { className: 'ap-trydemo__count', 'aria-live': 'polite' }, res.hits && !res.hits.length && has(p.emptyText) ? p.emptyText : count));
   }
 
+
+  // Extensions (boards 189 to 200) -----------------------------------------------------------------------------------
+
+  // The app's frame around an extension's view, the same in every place: a head with the extension's icon, the place's
+  // title, the view's title in mute and a menu; under it the blocks, or one of the frame's states in their place.
+  var FRAME_STATES = {
+    loading: null,
+    failed: { icon: 'alert', tone: 'danger' },
+    unreachable: { icon: 'alert', tone: 'warn' },
+    needs: { icon: 'info', tone: 'warn' },
+    off: { icon: 'pause', tone: 'idle' }
+  };
+  function BlockFrame(p) {
+    var state = p.state || 'ready';
+    var level = Number(p.level) === 2 ? 2 : 3;
+    var st = FRAME_STATES[state];
+    var fold = p.open !== undefined || p.defaultOpen !== undefined || !!p.onToggle;
+    var openSt = useValue(p.open, p.defaultOpen, p.onToggle);
+    var open = !fold || !!openSt[0];
+    var head = h('div', { className: 'ap-bframe__head' },
+      fold ? h('button', { type: 'button', className: 'ap-bframe__fold ap-ring', 'aria-expanded': open, onClick: function () { openSt[1](!open); } },
+        h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h(Icon, { name: p.icon || 'extension' }),
+        h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
+          !open && has(p.summary) ? h('span', { className: 'ap-bframe__view' }, p.summary) : (has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null)))
+      : h(Icon, { name: p.icon || 'extension' }),
+      fold ? null : h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
+        has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null),
+      state === 'loading' && p.children ? h('span', { className: 'ap-bframe__wait', 'aria-live': 'polite' }, p.loadingLabel || 'Loading') : null,
+      p.menu === false ? null : h(MenuButton, { iconOnly: true, icon: 'more', size: 'xs', variant: 'plain', align: 'end', 'aria-label': p.menuLabel || 'More', items: p.menu || ['Refresh', 'Open log', 'Settings of this extension'], onSelect: p.onMenu }));
+    var body;
+    if (!open) body = null;
+    else if (state === 'ready' || (state === 'loading' && p.children)) {
+      body = h('div', { className: cx('ap-bframe__body', state === 'loading' && 'is-waiting') }, p.children);
+    } else if (state === 'loading') {
+      body = h('div', { className: 'ap-bframe__body' }, h('div', { className: 'ap-bframe__skeleton', 'aria-label': p.loadingLabel || 'Loading' }, h('span'), h('span'), h('span')));
+    } else {
+      body = h('div', { className: cx('ap-bframe__state', 'ap-bframe__state--' + st.tone) },
+        h(Icon, { name: st.icon }),
+        h('div', { className: 'ap-bframe__statetext' },
+          h('span', { className: 'ap-bframe__statetitle' }, p.stateTitle),
+          has(p.reason) ? h('span', { className: 'ap-bframe__reason' }, p.reason) : null,
+          p.needs ? h(Snippet, { 'aria-label': p.stateTitle, copied: p.copied }, p.needs) : null),
+        has(p.action) ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
+    }
+    return h('section', { className: cx('ap-bframe', p.panel && 'ap-bframe--panel', p.className), 'aria-label': p['aria-label'] || p.title, 'aria-busy': state === 'loading' || undefined }, head, body,
+      open && has(p.from) ? h('span', { className: 'ap-bframe__from' }, p.from) : null);
+  }
+
+  // A picture an extension made, with places on it to press: rectangles and polygons in the picture's own pixels,
+  // scaled with it. Each hotspot is a button in reading order; a hotspot naming a file shows its preview.
+  function ImageMap(p) {
+    var w = parseFloat(p.width) || 640, ht = parseFloat(p.height) || 400;
+    var spots = Array.isArray(p.hotspots) ? p.hotspots : [];
+    var hover = useValue(p.hovered, null, null);
+    function shape(s, i) {
+      var c = s.coords || [];
+      var on = hover[0] === i || p.focused === i;
+      var common = { key: i, className: cx('ap-imap__spot', on && 'is-on', p.focused === i && 'is-focus'), tabIndex: 0, role: 'button', 'aria-label': s.label,
+        onMouseEnter: function () { hover[1](i); }, onMouseLeave: function () { hover[1](null); }, onFocus: function () { hover[1](i); }, onBlur: function () { hover[1](null); },
+        onClick: function () { if (p.onHotspot) p.onHotspot(i); }, onKeyDown: function (e) { if ((e.key === 'Enter' || e.key === ' ') && p.onHotspot) { e.preventDefault(); p.onHotspot(i); } } };
+      if (s.shape === 'poly') {
+        var pts = [];
+        for (var k = 0; k + 1 < c.length; k += 2) pts.push(c[k] + ',' + c[k + 1]);
+        return h('polygon', Object.assign({ points: pts.join(' ') }, common));
+      }
+      return h('rect', Object.assign({ x: c[0], y: c[1], width: c[2] - c[0], height: c[3] - c[1], rx: 2 }, common));
+    }
+    var tip = null;
+    var at = has(p.hovered) ? p.hovered : (has(p.focused) ? p.focused : hover[0]);
+    if (at !== null && at !== undefined && spots[at]) {
+      var s = spots[at], c = s.coords || [0, 0];
+      var xs = [], ys = [];
+      for (var k = 0; k + 1 < c.length; k += 2) { xs.push(c[k]); ys.push(c[k + 1]); }
+      var left = Math.min.apply(null, xs) / w * 100, top = Math.max.apply(null, ys) / ht * 100;
+      tip = h('div', { className: 'ap-imap__tip', style: { left: left + '%', top: 'calc(' + top + '% + 6px)' } },
+        s.preview ? h('div', { className: 'ap-imap__preview', style: { background: s.preview } }) : null,
+        h('span', null, s.label));
+    }
+    return h('figure', { className: cx('ap-imap', p.className) },
+      h('div', { className: 'ap-imap__stage', style: { aspectRatio: w + ' / ' + ht } },
+        p.src ? h('img', { src: p.src, alt: p.alt || '', className: 'ap-imap__img' }) : h('div', { className: 'ap-imap__img', role: 'img', 'aria-label': p.alt, style: { background: p.tone || 'var(--raised, #f2f2f2)' } }, p.children),
+        h('svg', { className: 'ap-imap__layer', viewBox: '0 0 ' + w + ' ' + ht, preserveAspectRatio: 'none' }, spots.map(shape)),
+        tip),
+      has(p.caption) ? h('figcaption', { className: 'ap-imap__caption' }, p.caption) : null);
+  }
+
+  // A chart from an extension's numbers, in the system's colours: bar, line, scatter or heatmap. The first series is
+  // in `accent`, the others in the chart palette; Show as table gives the same numbers as a Table.
+  var CHART_COLOURS = ['var(--chart-1, #151515)', 'var(--chart-2, #3f6fb5)', 'var(--chart-3, #c07a1e)', 'var(--chart-4, #2f8a5b)', 'var(--chart-5, #9b4f96)', 'var(--chart-6, #6b7f93)'];
+  function useWidth(ref, fallback) {
+    var s = useState(fallback);
+    React.useEffect(function () {
+      if (!ref.current || typeof ResizeObserver === 'undefined') return undefined;
+      var ro = new ResizeObserver(function (e) { var w = Math.round(e[0].contentRect.width); if (w) s[1](w); });
+      ro.observe(ref.current);
+      return function () { ro.disconnect(); };
+    }, []);
+    return s[0];
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var m = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / m;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * m;
+  }
+  function chartMarks(kind, series, W, H, pad, focus) {
+    var cats = [];
+    series.forEach(function (s) { (s.points || []).forEach(function (pt) { if (cats.indexOf(String(pt.x)) < 0) cats.push(String(pt.x)); }); });
+    var numeric = kind === 'scatter';
+    var xs = [], ys = [];
+    series.forEach(function (s) { (s.points || []).forEach(function (pt) { xs.push(+pt.x); ys.push(+pt.y); }); });
+    var ymax = niceMax(Math.max.apply(null, ys.concat([0])));
+    var xmin = numeric ? Math.min.apply(null, xs) : 0, xmax = numeric ? Math.max.apply(null, xs) : 1;
+    var iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    function X(pt, si) {
+      if (numeric) return pad.l + (xmax === xmin ? iw / 2 : (pt.x - xmin) / (xmax - xmin) * iw);
+      var band = iw / Math.max(cats.length, 1);
+      var i = cats.indexOf(String(pt.x));
+      if (kind === 'bar') { var bw = band * 0.7 / series.length; return pad.l + band * i + band * 0.15 + bw * si; }
+      return pad.l + band * i + band / 2;
+    }
+    function Y(v) { return pad.t + ih - (v / ymax) * ih; }
+    var out = [];
+    for (var g = 0; g <= 4; g++) {
+      var gy = pad.t + ih * g / 4;
+      out.push(h('line', { key: 'g' + g, x1: pad.l, x2: W - pad.r, y1: gy, y2: gy, className: g === 4 ? 'ap-chart__axis' : 'ap-chart__grid' }));
+      out.push(h('text', { key: 'gt' + g, x: pad.l - 6, y: gy + 4, className: 'ap-chart__tick', textAnchor: 'end' }, String(Math.round(ymax * (4 - g) / 4 * 100) / 100)));
+    }
+    var step = Math.ceil(cats.length / Math.max(1, Math.floor(iw / 56)));
+    if (!numeric) cats.forEach(function (c, i) {
+      if (i % step) return;
+      var band = iw / cats.length;
+      out.push(h('text', { key: 'x' + i, x: pad.l + band * i + band / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, c));
+    });
+    series.forEach(function (s, si) {
+      var col = CHART_COLOURS[si % CHART_COLOURS.length];
+      var pts = s.points || [];
+      if (kind === 'line') {
+        out.push(h('polyline', { key: 'l' + si, points: pts.map(function (pt) { return X(pt, si) + ',' + Y(pt.y); }).join(' '), fill: 'none', stroke: col, strokeWidth: 2, strokeLinejoin: 'round' }));
+      }
+      pts.forEach(function (pt, pi) {
+        var on = focus && focus.series === si && focus.point === pi;
+        if (kind === 'bar') {
+          var band = iw / Math.max(cats.length, 1), bw = band * 0.7 / series.length;
+          out.push(h('rect', { key: 'b' + si + '-' + pi, x: X(pt, si), y: Y(pt.y), width: Math.max(bw - 1, 1), height: pad.t + ih - Y(pt.y), fill: col, className: cx('ap-chart__mark', on && 'is-focus'), tabIndex: 0, 'aria-label': (pt.label || (pt.x + ': ' + pt.y)) }));
+        } else {
+          out.push(h('circle', { key: 'p' + si + '-' + pi, cx: X(pt, si), cy: Y(pt.y), r: on ? 5 : kind === 'line' ? 3 : 4, fill: col, className: cx('ap-chart__mark', on && 'is-focus'), tabIndex: 0, 'aria-label': (pt.label || (pt.x + ': ' + pt.y)) }));
+        }
+        if (on) out.push(h('text', { key: 'v', x: X(pt, si) + (kind === 'bar' ? 0 : 8), y: Y(pt.y) - 8, className: 'ap-chart__value' }, pt.label || String(pt.y)));
+      });
+    });
+    return out;
+  }
+  function heatMarks(cells, W, H, pad) {
+    var rows = [], cols = [], max = 0;
+    cells.forEach(function (c) { if (rows.indexOf(c.y) < 0) rows.push(c.y); if (cols.indexOf(c.x) < 0) cols.push(c.x); max = Math.max(max, c.v); });
+    var cw = (W - pad.l - pad.r) / cols.length, ch = (H - pad.t - pad.b) / rows.length;
+    var out = cells.map(function (c, i) {
+      return h('rect', { key: i, x: pad.l + cols.indexOf(c.x) * cw + 1, y: pad.t + rows.indexOf(c.y) * ch + 1, width: cw - 2, height: ch - 2, rx: 2, fill: 'var(--chart-1, #151515)', fillOpacity: max ? 0.08 + 0.92 * c.v / max : 0, className: 'ap-chart__mark', tabIndex: 0, 'aria-label': c.x + ', ' + c.y + ': ' + c.v });
+    });
+    rows.forEach(function (r, i) { out.push(h('text', { key: 'r' + i, x: pad.l - 6, y: pad.t + i * ch + ch / 2 + 4, className: 'ap-chart__tick', textAnchor: 'end' }, r)); });
+    cols.forEach(function (c, i) { out.push(h('text', { key: 'c' + i, x: pad.l + i * cw + cw / 2, y: H - pad.b + 16, className: 'ap-chart__tick', textAnchor: 'middle' }, c)); });
+    return out;
+  }
+  function Chart(p) {
+    var ref = React.useRef(null);
+    var W = useWidth(ref, parseFloat(p.width) || 560);
+    var H = parseFloat(p.height) || 240;
+    var kind = p.kind || 'bar';
+    var series = Array.isArray(p.series) ? p.series : [];
+    var table = useValue(p.asTable, false, p.onTable);
+    var pad = { l: 44, r: 16, t: 12, b: 28 };
+    var legend = series.length > 1 ? h('div', { className: 'ap-chart__legend' }, series.map(function (s, i) {
+      return h('span', { key: i, className: 'ap-chart__key' }, h('i', { style: { background: CHART_COLOURS[i % CHART_COLOURS.length] } }), s.name);
+    })) : null;
+    var body;
+    if (table[0]) {
+      var rows = [];
+      series.forEach(function (s) { (s.points || []).forEach(function (pt, i) { rows.push({ key: s.name + i, cells: [s.name, String(pt.x), String(pt.y)] }); }); });
+      if (kind === 'heatmap') rows = (p.cells || []).map(function (c, i) { return { key: i, cells: [String(c.y), String(c.x), String(c.v)] }; });
+      body = h(Table, { columns: [{ key: 's', label: kind === 'heatmap' ? (p.yLabel || 'Row') : 'Series' }, { key: 'x', label: p.xLabel || 'x' }, { key: 'y', label: kind === 'heatmap' ? 'Value' : (p.yLabel || 'y'), align: 'end' }], rows: rows, maxHeight: H, 'aria-label': p['aria-label'] });
+    } else {
+      body = h('svg', { className: 'ap-chart__svg', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': p['aria-label'] },
+        kind === 'heatmap' ? heatMarks(p.cells || [], W, H, { l: 12 + 7 * (p.cells || []).reduce(function (m, c) { return Math.max(m, String(c.y).length); }, 0), r: 8, t: 8, b: 24 }) : chartMarks(kind, series, W, H, pad, p.focus));
+    }
+    return h('figure', { className: cx('ap-chart', p.className) },
+      h('div', { className: 'ap-chart__head' }, has(p.title) ? h('span', { className: 'ap-chart__title' }, p.title) : h('span'), legend,
+        h(Button, { size: 'xs', variant: 'plain', pressed: !!table[0], onClick: function () { table[1](!table[0]); } }, p.tableLabel || 'Show as table')),
+      h('div', { ref: ref, className: 'ap-chart__plot' }, body),
+      has(p.yLabel) && !table[0] && kind !== 'heatmap' ? h('span', { className: 'ap-chart__axislabel' }, p.yLabel) : null);
+  }
+
+  // The frame around an extension's own canvas component: the one place a picture is not the system's. A fine edge,
+  // the extension's name in the corner while the pointer is over it, the focus inside; Escape gives the focus back.
+  function CanvasFrame(p) {
+    return h('div', { className: cx('ap-canvas', p.focused && 'is-focus', p.hovered && 'is-hover', p.className), style: { height: parseFloat(p.height) || 320 } },
+      h('div', { className: 'ap-canvas__content' }, p.children),
+      has(p.from) ? h('span', { className: 'ap-canvas__from' }, h(Icon, { name: 'extension', size: 12 }), p.from) : null,
+      p.focused && has(p.escapeHint) ? h('span', { className: 'ap-canvas__hint' }, p.escapeHint) : null,
+      p.resizing ? h('span', { className: 'ap-canvas__limit' }) : null);
+  }
+
+  // What an extension asks for, each permission a Checkbox with the line that says what it gives or allows, its name in
+  // mono; a write (a change the extension may make) carries the warn mark. Grouped by kind, as the screen hands them.
+  function PermissionList(p) {
+    var groups = Array.isArray(p.groups) ? p.groups : [{ items: p.items || [] }];
+    return h('div', { className: cx('ap-perms', p.className), role: 'group', 'aria-label': p['aria-label'] }, groups.map(function (g, gi) {
+      return h('div', { key: gi, className: 'ap-perms__group' },
+        has(g.title) ? h('span', { className: 'ap-perms__title' }, g.title) : null,
+        (g.items || []).map(function (it) {
+          var write = it.kind === 'write';
+          return h('div', { key: it.id, className: cx('ap-perms__row', it.added && 'is-added') },
+            p.readOnly ? h(Icon, { name: it.granted === false ? 'close' : 'check', className: 'ap-perms__mark' })
+              : h(Checkbox, { checked: it.granted !== false, disabled: it.always, 'aria-label': it.label, onChange: function (v) { if (p.onChange) p.onChange(it.id, v); } }),
+            h('div', { className: 'ap-perms__text' },
+              h('span', { className: 'ap-perms__label' }, write ? h(Icon, { name: 'pencil', size: 12, className: 'ap-perms__write' }) : null, it.label,
+                it.added ? h('span', { className: 'ap-perms__new' }, p.newLabel || 'New') : null),
+              has(it.line) ? h('span', { className: 'ap-perms__line' }, it.line) : null),
+            h('span', { className: 'ap-perms__id ap-mono' }, it.id));
+        }));
+    }));
+  }
+
+  // How much is known of who made an extension, the one mark wherever it is named: Not signed, Signed (by a key
+  // trusted on first use), Verified publisher, Reviewed. A level is shown, never a judgement of the tool.
+  var TRUST = {
+    unsigned: { icon: 'alert', label: 'Not signed' },
+    signed: { icon: 'key', label: 'Signed' },
+    verified: { icon: 'shield', label: 'Verified publisher' },
+    reviewed: { icon: 'check', label: 'Reviewed' },
+    refused: { icon: 'close', label: 'Signed by someone else' }
+  };
+  function TrustMark(p) {
+    var t = TRUST[p.level] || TRUST.unsigned;
+    return h('span', { className: cx('ap-trust', 'ap-trust--' + (p.level || 'unsigned'), p.className), title: p.title },
+      h(Icon, { name: t.icon, size: 12 }), h('span', null, p.label || t.label),
+      has(p.detail) ? h('span', { className: 'ap-trust__detail' + (p.mono ? ' ap-mono' : '') }, p.detail) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1795,6 +2043,7 @@
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
-    Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo
+    Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark
   };
 })();

@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'restore' | 'dimensions' | 'help' | 'menu' | 'external';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'restore' | 'dimensions' | 'help' | 'menu' | 'external' | 'extension' | 'shield' | 'key' | 'refresh' | 'more' | 'terminal';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -37,6 +37,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /** Why it cannot act now, for a disabled button whose reason matters (Find similar outside the library, Like this palette with no palette yet): the tooltip, and the button's description (aria-describedby) a screen reader reads on focus. The look stays the disabled look (board 179). */
   reason?: string;
+  /** Its press is under way (an extension's action waiting for its reply): a small turning ring in place of the icon, the label kept, aria-busy, presses ignored; the look stays the button's, not the disabled look. The rest of the screen stays usable (board 198). */
+  busy?: boolean;
   /** Words in mute, for an action that leads nowhere now but is not disabled. */
   muted?: boolean;
   /** Default button; submit inside a form. */
@@ -204,10 +206,12 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. pinned draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
-  items?: (string | {value, label, pinned?, hovered?, focused?, over?})[];
+  /** The tabs, left to right. icon draws a 12px icon before the label, for a tab whose kind is not the app's own: an extension's tool tab carries the extension's icon (board 197). A plain string is both value and label; give values when two tabs may share a title. pinned draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
+  items?: (string | {value, label, icon?, pinned?, hovered?, focused?, over?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
+  /** The tab active at first when value is left out; default the first. */
+  defaultValue?: string;
   onChange?: (value: string) => void;
   /** The close button of a tab, and a middle click on it. Never called for a pinned tab. */
   onClose?: (value: string) => void;
@@ -429,7 +433,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, restore, dimensions, help, menu, external. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, restore, dimensions, help, menu, external, extension, shield, key, refresh, more, terminal. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -466,12 +470,16 @@ export interface DialogProps {
   confirm?: string;
   /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
   confirmDisabled?: boolean;
+  /** The primary button's press is under way (Button busy): an extension's dialog waiting for its reply (board 198). */
+  confirmBusy?: boolean;
   /** Default Cancel; none hides it. */
   cancel?: string | 'none';
   onConfirm?: () => void;
   onCancel?: () => void;
   /** Called on Escape. */
   onClose?: () => void;
+  /** A dialog an extension opened: From Source lookup at the start of the foot, in mute. */
+  from?: string;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups, such as the folder import (board 116), at measure (820px), its groups in two columns of at least column-md that stack under narrow. */
   width?: number;
 }
@@ -788,6 +796,8 @@ export interface ToastProps {
   closable?: boolean;
   /** Names the close button. Default Close. */
   closeLabel?: string;
+  /** An extension's toast: From Source lookup, after the text in a quieter tone, so the owner knows whose words they are. */
+  from?: string;
   /** Stays 30 s (TOAST_LONG_MS) in place of 6 or 10: the undo of a step of many files, such as a bulk answer in Duplicates or Review, so it can be reached (board 172). */
   long?: boolean;
 }
@@ -1472,3 +1482,145 @@ export interface TryDemoProps {
   'aria-label'?: string;
 }
 export declare function TryDemo(props: TryDemoProps): JSX.Element;
+
+export interface BlockFrameProps {
+  /** The place's title, from the extension's manifest: Source lookup. */
+  title?: string;
+  /** The view's own title, in mute after the place's: 3 matches. */
+  viewTitle?: string;
+  /** The extension's icon, from its manifest. Default extension. */
+  icon?: IconName;
+  /** 3 in a panel (the viewer's info panel), 2 in a tool tab. Default 3. */
+  level?: 2 | 3;
+  /** Default ready. loading with children keeps the last view under a dimmed body; without, three bars. */
+  state?: 'ready' | 'loading' | 'failed' | 'unreachable' | 'needs' | 'off';
+  /** The state's line: Source lookup could not answer, Not reachable, Needs something to run, Switched off. */
+  stateTitle?: string;
+  /** Under it in mute: the reason, the extension's own message. */
+  reason?: string;
+  /** With needs: what to run, as a Snippet to copy (pip install "pillow>=10"). */
+  needs?: string;
+  /** The state's one button: Try again, Start again, Switch on. */
+  action?: string;
+  onAction?: () => void;
+  /** The head's menu. Default Refresh, Open log, Settings of this extension; false hides it. */
+  menu?: Menu items | false;
+  onMenu?: (value: string) => void;
+  /** Under the body in mute: From Source lookup, in a dialog or where the title is not the extension's name. */
+  from?: string;
+  /** Draws it as a raised panel with its own edge, for a tool tab. */
+  panel?: boolean;
+  /** The view's blocks, drawn by the system's components. */
+  children?: ReactNode;
+  /** Default Loading. */
+  loadingLabel?: string;
+  /** Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with aria-expanded; folded, only the head is drawn and the view is not asked for. */
+  open?: boolean;
+  /** Folds, open or folded at first, keeping its own state. */
+  defaultOpen?: boolean;
+  onToggle?: (open: boolean) => void;
+  /** While folded, in mute after the title in place of the view's title: 3 matches, Not asked yet. */
+  summary?: string;
+}
+export declare function BlockFrame(props: BlockFrameProps): JSX.Element;
+
+export interface ImageMapProps {
+  /** The picture the extension made, from the app's route. */
+  src?: string;
+  /** Required by the block: what the picture shows. */
+  alt?: string;
+  /** The picture's own width in pixels: the hotspots' coordinates are in these. */
+  width?: number;
+  /** The picture's own height in pixels. */
+  height?: number;
+  /** Places to press: rect [x1, y1, x2, y2], poly [x, y, …]. preview, for a board, the colour of the file's preview shown on hover. */
+  hotspots?: {shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[];
+  /** For a board: the hotspot under the pointer. */
+  hovered?: number;
+  /** For a board: the hotspot with the focus ring. */
+  focused?: number;
+  /** A press, Enter or Space on a hotspot. */
+  onHotspot?: (index: number) => void;
+  /** For a board without a picture: the stage's colour. */
+  tone?: string;
+  /** Under the picture in mute. */
+  caption?: string;
+  /** For a board without a picture: drawn on the stage. */
+  children?: ReactNode;
+}
+export declare function ImageMap(props: ImageMapProps): JSX.Element;
+
+export interface ChartProps {
+  /** Default bar. */
+  kind?: 'bar' | 'line' | 'scatter' | 'heatmap';
+  /** At most 10 series. The first in chart-1 (accent), the others in chart-2 to chart-6. */
+  series?: {name: string, points: {x: string | number, y: number, label?: string}[]}[];
+  /** A heatmap's cells, shaded by v in chart-1. */
+  cells?: {x: string, y: string, v: number}[];
+  /** Above, in label weight. */
+  title?: string;
+  /** Names the x axis in the table. */
+  xLabel?: string;
+  /** Names the y axis, under the chart and in the table. */
+  yLabel?: string;
+  /** Default 240. */
+  height?: number;
+  /** The width before it is measured; it then fills its place. */
+  width?: number;
+  /** For a board: the point with the focus, its value drawn beside it. */
+  focus?: {series: number, point: number};
+  /** Shows the numbers as a Table; the head's button turns it. */
+  asTable?: boolean;
+  onTable?: (table: boolean) => void;
+  /** Default Show as table. */
+  tableLabel?: string;
+  /** What the chart shows, for screen readers. */
+  'aria-label'?: string;
+}
+export declare function Chart(props: ChartProps): JSX.Element;
+
+export interface CanvasFrameProps {
+  /** On a board, a picture of the extension's component; in the app, its sandboxed iframe. */
+  children?: ReactNode;
+  /** The component's height in px, 40 to 2,000. Default 320. */
+  height?: number;
+  /** The extension's name, shown in the corner while the pointer is over it. */
+  from?: string;
+  /** For a board: the pointer over it. */
+  hovered?: boolean;
+  /** The focus is inside: the ring on its edge. */
+  focused?: boolean;
+  /** While focused, bottom left: Esc gives the focus back. */
+  escapeHint?: string;
+  /** For a board: the component asked past the place's limit; a warn line at the foot. */
+  resizing?: boolean;
+}
+export declare function CanvasFrame(props: CanvasFrameProps): JSX.Element;
+
+export interface PermissionListProps {
+  /** Grouped: What it is given, What it may change, Where it shows, What it hears. */
+  groups?: {title?: string, items: Permission[]}[];
+  /** Ungrouped. A Permission is {id, label, line?, kind?, granted?, always?, added?}; kind is give, write, place or event. */
+  items?: Permission[];
+  /** A check or a cross in place of each Checkbox, for a list to read (the extension's Overview). */
+  readOnly?: boolean;
+  onChange?: (id: string, granted: boolean) => void;
+  /** The mark of a permission an update adds. Default New. */
+  newLabel?: string;
+  'aria-label'?: string;
+}
+export declare function PermissionList(props: PermissionListProps): JSX.Element;
+
+export interface TrustMarkProps {
+  /** Default unsigned. */
+  level?: 'unsigned' | 'signed' | 'verified' | 'reviewed' | 'refused';
+  /** After the level in mute: the key's fingerprint, the publisher's name, the version reviewed. */
+  detail?: string;
+  /** The detail in mono, for a fingerprint. */
+  mono?: boolean;
+  /** Replaces the level's word, for another language. */
+  label?: string;
+  /** Tooltip: what the level means, in one line. */
+  title?: string;
+}
+export declare function TrustMark(props: TrustMarkProps): JSX.Element;

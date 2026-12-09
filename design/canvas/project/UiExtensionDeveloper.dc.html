@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions: developer mode</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Extensions with developer mode on; Own tagger's page with the live log and Check -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="194 Developer mode: a folder, reload, the log and Check, for the owner who writes extensions. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+
+<!-- 1 The list in developer mode -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 The list (board 189) on an author's computer, Developer mode on: More with the toggle, Add with From a folder…, two extensions from their folders</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="flex: 1 1 240px"></x-import>
+<span>Extensions on</span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Installed" count="4" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItemsDev}}" aria-label="Add an extension"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="all" aria-label="Which extensions"></x-import>
+<span style="flex: 1 1 auto"></span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="more" icon-only="{{yes}}" items="{{moreItems}}" aria-label="More" align="end"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--mute)">More, with Developer mode ticked</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{moreItems}}" aria-label="More"></x-import></div>
+<div style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--mute)">Add, in developer mode</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{addItemsDev}}" aria-label="Add an extension"></x-import></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" sort="{{listSort}}" sticky="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Open log">Source lookup reloaded: extension.json changed</x-import>
+</x-import>
+</div>
+
+<!-- 2 Own tagger's page: the live log and Check -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Own tagger's page (board 191) in developer mode: its Activity part with the log following, and Check</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Icon" name="tag" size="24"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Own tagger" meta="From a folder · 0.0.3" style="flex: 1 1 240px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="unsigned"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">J:\code\own-tagger</span><span style="font-size: 12px; color: var(--mute)">From a folder: left where it is, reloaded when extension.json or its program changes; server.py runs with Python 3.12</span></div><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="refresh">Reload</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder">Show in Explorer</x-import></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Log" meta="Following new lines" style="display: block">Its calls from logs\extensions.jsonl and what its program writes, logs\extensions\own-tagger.log, as they come.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="pause">Pause</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Warnings and errors" default-value="All" aria-label="Levels"></x-import>
+<span style="flex: 1 1 auto"></span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder">Open in Explorer</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Log" columns="{{logCols}}" rows="{{logRows}}" sticky="{{yes}}" max-height="{{logHeight}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Check" meta="Last run 14:36, 9 of 11 passed" style="display: block">Calls it as the app would, against made-up files only; nothing it answers is written to your library.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" icon="check">Check again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger" detail="1 failed, 1 skipped">Not passed</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Check" columns="{{checkCols}}" rows="{{checkRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- States, the command line, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Developer mode off: the default</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{addItems}}" aria-label="Add an extension"></x-import>
+<span style="color: var(--mute)">Add holds From a file… and By address…, as board 189. Extensions already added from a folder or by address stay and run; their row keeps its path or address, without Reload and without the live log.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a folder…: the folder chosen</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add Own tagger from J:\code\own-tagger?" confirm="Review" cancel="Cancel" style="display: block">
+<span style="color: var(--mute)">It stays in this folder and reloads when extension.json or its program changes. The review that follows is the one of a new install (board 190).</span>
+</x-import>
+<span style="color: var(--mute)">The folder comes from the system's folder dialog, opened by Go. The folder must hold extension.json or extension.explorer.json.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Reload: when the change asks for more, or breaks it</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Review">Source lookup reloaded; it asks for tags.add</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" action="Open log" closable="{{yes}}">Source lookup not reloaded: extension.json, permissions[7] "tags.ad" is not a permission</x-import></div>
+<span style="color: var(--mute)">Asks for more runs with the old grant (board 193). A broken change keeps the last good one running; the next save tries again. A change to server.mjs restarts the program.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The log paused</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="play" pressed="{{yes}}">Resume</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="since 14:36:02">Paused, 38 new lines</x-import></div>
+<span style="color: var(--mute)">Paused, the table stays still for reading; new lines are counted and come in at Resume. Scrolling up also holds it; back at the end it follows again. The page keeps the last 500 lines.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">By address…: Test, and what it answered</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension by address" confirm="Review" cancel="Cancel" width="{{addrWidth}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="color: var(--mute)">For a tool you run yourself, in WSL, Docker or as a service. Nothing is installed; the app calls it at this address.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="http://127.0.0.1:7341" hint="Only this computer: 127.0.0.1, ::1 or localhost, with a port" spellcheck="{{no}}" style="flex: 1 1 260px"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="md">Test</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="GET /extension in 38 ms">It answered</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{answered}}"></x-import>
+</div>
+</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">By address: not this computer</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="http://192.168.1.20:7341" error="Only addresses on this computer: 127.0.0.1, ::1 or localhost" spellcheck="{{no}}"></x-import>
+<span style="color: var(--mute)">Checked as it is typed, and again on every call (the name resolved again). Test and Review stay off.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">By address: Test with no answer, or not an extension</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Test again">Nothing answered at http://127.0.0.1:7341 (connection refused). Is the tool running?</x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError">It answered, but not with a manifest: protocol is missing.</x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError">It is not running: Needs pillow>=10. pip install "pillow>=10"</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">At a terminal: rl, the owner's command-line tool</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Check a folder or an address, as Check does" style="display: flex">{{snipCheck}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Make a key, once" style="display: flex">{{snipKeygen}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Pack and sign" style="display: flex">{{snipPack}}</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The key's fingerprint, and where it shows</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keyFacts}}"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown"></x-import></div>
+<span style="color: var(--mute)">The fingerprint is ed25519: and the first 16 bytes of the public key's SHA-256 in base32, shown in groups of four, the same everywhere it shows.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; distribution §5, hooks §9)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const FP = 'K7QX 2MFA 9D3B 41PT';
+const trustLine = {
+  unsigned: 'Nothing is known of who made it.',
+  signed: 'The same publisher as before; who that is, unknown.',
+};
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail, mono: level === 'signed', title: trustLine[level] }) });
+const status = (tone, label, detail, icon) => ({ text: mk('Status', { tone, detail, icon }, label) });
+// The list as board 189 draws it, on an author's computer
+const addItems = [{ label: 'From a file…', value: 'file' }, { label: 'By address…', value: 'address' }];
+const addItemsDev = [{ label: 'From a file…', value: 'file' }, { label: 'From a folder…', value: 'folder', hint: 'Developer mode' }, { label: 'By address…', value: 'address' }];
+const moreItems = [{ label: 'Developer mode', value: 'dev', toggle: true, checked: true }, '-', { label: 'Show the extensions folder', value: 'folder' }, { label: 'Show the log in Explorer', value: 'log' }];
+const filters = [{ value: 'all', label: 'All' }, { value: 'on', label: 'On' }, { value: 'attention', label: 'Needs attention' }];
+const listCols = [
+  { key: 'name', label: 'Extension', width: 'minmax(0, 1.3fr)', sortable: true },
+  { key: 'publisher', label: 'Publisher', width: 'minmax(0, 0.9fr)' },
+  { key: 'version', label: 'Version', width: '12ch', mono: true },
+  { key: 'trust', label: 'Trust', width: 'minmax(0, 1.5fr)' },
+  { key: 'state', label: 'State', width: 'minmax(0, 1.7fr)' },
+];
+const listSort = { key: 'name', dir: 'ascending' };
+const ext = [
+  { key: 'own-tagger', icon: 'tag', name: 'Own tagger', publisher: 'From a folder', version: '0.0.3', trust: ['unsigned', 'a folder'], state: ['ok', 'On', 'J:\\\\code\\\\own-tagger'] },
+  { key: 'similarity-map', icon: 'find-similar', name: 'Similarity map', publisher: 'smidja', version: '0.2.0', trust: ['signed', FP], state: ['idle', 'Off'] },
+  { key: 'source-lookup', icon: 'search', name: 'Source lookup', publisher: 'From a folder', version: '0.2.0', trust: ['unsigned', 'a folder'], state: ['ok', 'On', 'J:\\\\code\\\\source-lookup, reloaded 14:35', 'refresh'] },
+  { key: 'wayback', icon: 'bookmark', name: 'Wayback', publisher: 'archive-tools', version: '1.1.0', trust: ['unsigned', 'by address'], state: ['ok', 'On', '127.0.0.1:8730'] },
+];
+const listRows = ext.map((e) => ({ key: e.key, cells: [{ text: named(e.icon, e.name) }, e.publisher, n(e.version), trust(e.trust[0], e.trust[1]), status(e.state[0], e.state[1], e.state[2], e.state[3])] }));
+const row = (label, current) => ({ label, current: !!current });
+const rail = [
+  { title: 'Library', rows: [row('Folders'), row('Files'), row('Tags'), row('Browsing'), row('Sidebar'), row('Viewer')] },
+  { title: 'Models and work', rows: [row('Models'), row('Background work')] },
+  { title: 'Data', rows: [row('Backup and transfer'), row('Thumbnails'), row('Storage')] },
+  { title: 'App', rows: [row('Window and tray'), row('Appearance'), row('Language'), row('Privacy'), row('Assistants (MCP)'), row('Extensions', true), row('Keyboard'), row('Updates'), row('About and diagnostics')] },
+];
+const logCols = [
+  { key: 'time', label: 'Time', width: '13ch', mono: true },
+  { key: 'level', label: 'Level', width: '8ch' },
+  { key: 'hook', label: 'Hook point', width: 'minmax(0, 0.7fr)', mono: true },
+  { key: 'call', label: 'Call', width: '10ch', mono: true },
+  { key: 'msg', label: 'Message', width: 'minmax(0, 2.4fr)' },
+];
+const line = (key, time, level, hook, callId, msg, tone) => ({ key, tone, cells: [n(time), tone ? { text: level, tone } : level, n(hook), n(callId), msg] });
+const logRows = [
+  line('l1', '14:36:12.418', 'info', 'files.added', '7c2e…41', 'Batch seq 412: 12 new files in Refs\\armour\\2026-12'),
+  line('l2', '14:36:12.902', 'info', '—', '7c2e…41', 'model ran on 12 files in 2.1 s (CUDA)'),
+  line('l3', '14:36:13.004', 'info', 'files.added', '7c2e…41', 'Answered 204 in 2 310 ms; tagged 3 of 12 through rl: armour (2), horse (1)'),
+  line('l4', '14:36:20.117', 'warn', '—', '—', 'label "helmet_closed" is not a tag of the library; skipped', 'warn'),
+  line('l5', '14:36:31.540', 'info', 'view', 'a91f…07', 'settings place "model": 9 blocks, 12 KiB, 61 ms'),
+  line('l6', '14:36:40.003', 'error', 'action', 'b3d0…5c', 'Answered internal: KeyError: \'threshold\' (server.py:88)', 'danger'),
+  line('l7', '14:36:40.006', 'info', '—', '—', 'Failures in the last minute: 1 of 3'),
+];
+const logHeight = 280;
+const checkCols = [
+  { key: 'check', label: 'Check', width: 'minmax(0, 0.9fr)' },
+  { key: 'result', label: 'Result', width: '10ch' },
+  { key: 'msg', label: 'Message', width: 'minmax(0, 2.4fr)' },
+  { key: 'ms', label: 'ms', width: '7ch', align: 'end', mono: true },
+];
+const ok = { text: 'Passed', tone: 'ok' };
+const bad = { text: 'Failed', tone: 'danger' };
+const skip = { text: 'Skipped' };
+const chk = (key, name, result, msg, ms, tone) => ({ key, tone, cells: [name, result, msg, n(ms)] });
+const checkRows = [
+  chk('k1', 'Handshake', ok, 'Manifest valid for explorer profile 1; id own-tagger; texts resolve in en and cs; every hook point named answers', '41'),
+  chk('k2', 'files.command', ok, 'Answered in time with a valid reply: tags.add for 3 of 5 made-up files', '210'),
+  chk('k3', 'view', ok, 'Settings place "model": a valid view', '58'),
+  chk('k4', 'action', ok, 'set-threshold answered with a view and a toast', '73'),
+  chk('k5', 'A bad request', ok, 'data without its fields answered invalid', '12'),
+  chk('k6', 'An unknown hook point', ok, 'hooks/no.such.hook answered unsupported', '9'),
+  chk('k7', 'The key', skip, 'The manifest does not say checksKey', '—'),
+  chk('k8', 'Retry', ok, 'files.command twice with call id 5e10…c2 gave the same answer', '388'),
+  chk('k9', 'Views', bad, 'The view of action set-threshold left out 1 block: blocks[4] type "gallery" is not a block', '—', 'danger'),
+  chk('k10', 'Events: a batch', ok, 'files.added seq 1 answered 204', '30'),
+  chk('k11', 'Events: a reset and a gap', ok, 'reset answered 204; seq 3 after 1 answered 204', '44'),
+];
+const addrWidth = 560;
+const answered = [
+  { label: 'Name', value: 'Wayback' },
+  { label: 'Version', value: '0.3.0 · protocol 1 · explorer profile 1', mono: false },
+  { label: 'Hook points', value: 'view, action, files.command', mono: true },
+  { label: 'Asks for', value: 'file.facts, file.sources, ui.viewer, ui.command', mono: true },
+  { label: 'Says it contacts', value: 'web.archive.org', mono: true },
+];
+const snipCheck = 'rl extension check J:\\code\\own-tagger\n\nHandshake            passed   41 ms\nfiles.command        passed  210 ms\n…\nViews                FAILED  action set-threshold: blocks[4] type "gallery" is not a block\n9 of 11 passed, 1 failed, 1 skipped';
+const snipKeygen = 'rl extension keygen --out J:\\keys\\smidja.key\n\nWrote J:\\keys\\smidja.key (keep it; anyone with it signs as you)\nPublic key ed25519:K7QX 2MFA 9D3B 41PT';
+const snipPack = 'rl extension pack J:\\code\\source-lookup --key J:\\keys\\smidja.key\n\nWrote source-lookup-0.2.0.smidja-extension\n14 files, 38 KB, signed by K7QX 2MFA 9D3B 41PT';
+const keyFacts = [
+  { label: 'Fingerprint', value: 'ed25519:K7QX 2MFA 9D3B 41PT', mono: true },
+  { label: 'Key file', value: 'J:\\keys\\smidja.key: yours to keep; the app never reads it, only rl extension pack', mono: false },
+  { label: 'Shown', value: 'In the review (board 190), the list and the page as Signed with the fingerprint; in an update as Signed by the same key as before (board 192)' },
+];
+const goCalls = [
+  { label: 'Mode', value: 'SettingsAPI gains extensions.developer (off by default); Add\'s menu and the page\'s Reload, Log and Check follow it' },
+  { label: 'Folder', value: 'ExtensionAPI.PickFolder: the system\'s folder dialog from Go; ExtensionAPI.ReadFolder(path) answers the same review as a package. A watcher on the folder reloads after 500 ms of quiet' },
+  { label: 'Address', value: 'ExtensionAPI.TestAddress(address): loopback checked (serve.OwnServer\'s check, shared), GET /extension in 3 s, redirects refused; answers the manifest\'s facts or a code' },
+  { label: 'Log', value: 'ExtensionAPI.Log(id, after): lines of extensions.jsonl and the tool\'s log merged by time; extension.log events carry new lines while the page is open' },
+  { label: 'Check', value: 'ExtensionAPI.Check(id): runs internal/extensions/conformance, the same code as rl extension check, against generated files; results as codes and data. Writes are checked against the grant, never made' },
+  { label: 'rl', value: 'extension check, keygen and pack are rows of internal/capabilities/capabilities.json for rl, not for MCP' },
+];
+const rules = [
+  { n: '1', text: 'Developer mode is a toggle in the list\'s More menu (board 189), off by default, kept in library.db\'s settings.' },
+  { n: '2', text: 'On, Add gains From a folder… between From a file… and By address…, marked Developer mode; By address… is there either way (board 189).' },
+  { n: '3', text: 'An extension from a folder says From a folder in its row and page, with its path in mono; one by address shows its address.' },
+  { n: '4', text: 'A folder\'s extension reloads when extension.json or its program changes, after 500 ms of quiet; the toast names the file that changed.' },
+  { n: '5', text: 'A reload that asks for more runs with the old grant; one that breaks keeps the last good one running, with a danger toast naming the fault.' },
+  { n: '6', text: 'A folder\'s hashes are not held against it: a reload replaces the changed-on-disk notice of board 193.' },
+  { n: '7', text: 'The log follows new lines while the page is open; Pause, or scrolling up, holds it; Open in Explorer selects logs\\extensions\\<id>.log.' },
+  { n: '8', text: 'Check runs the conformance check of hooks §9 against made-up files and never writes to the library; each check is a row with Passed, Failed or Skipped and why.' },
+  { n: '9', text: 'By address takes only 127.0.0.1, ::1 or localhost with a port; Test shows what it answered before Review.' },
+  { n: '10', text: 'The review after a folder or an address is the one of a new install (board 190): the command, the hosts and the permissions.' },
+  { n: '11', text: 'rl extension check, keygen and pack are the same code at a terminal; the board shows each as a Snippet.' },
+  { n: '12', text: 'Turning developer mode off removes no extension; folders stop reloading and the log stops following.' },
+];
+const questions = [
+  { n: 'D1', text: 'Developer mode as a checked item in the list\'s menu rather than a Switch in the section. Recommended: the menu, as distribution §5: few owners need it, and it should not draw the eye.' },
+  { n: 'D2', text: 'Reload by itself on a change, with a toast, rather than offering Reload. Recommended: by itself, after 500 ms of quiet; Reload stays on the page for a change the watcher missed.' },
+  { n: 'D3', text: 'The live log on the extension\'s page (Activity) rather than a tab of its own. Recommended: the page; a tool tab for the log can come when more than one extension is written at once.' },
+  { n: 'D4', text: 'Check on the page in developer mode only, or always? Recommended: developer mode only; for others a failing check would read as a verdict on someone else\'s tool.' },
+  { n: 'D5', text: 'From a folder needs developer mode; By address stays in Add for everyone, as board 189 draws it (the brief had both behind developer mode). Recommended: as board 189: a tool run in WSL or Docker is not only an author\'s, and its review is the same.' },
+  { n: 'D6', text: 'The log keeps the last 500 lines on the page; the files keep the rest. Recommended: yes.' },
+];
+return { yes: true, no: false, rail, addItems, addItemsDev, moreItems, filters, listCols, listSort, listRows, logCols, logRows, logHeight, checkCols, checkRows, addrWidth, answered, snipCheck, snipKeygen, snipPack, keyFacts, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

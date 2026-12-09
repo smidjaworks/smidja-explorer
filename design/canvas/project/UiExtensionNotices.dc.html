@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions: when an extension fails, changes or asks for more</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Extensions filtered to Needs attention, each notice's row; the switched-off page and its toast -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="193 When an extension fails, changes or asks for more: every notice where it shows, what it says, its actions and what the app does meanwhile; the failure causes. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" count="{{r.count}}" alert="{{r.alert}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+
+<!-- 1 The list (board 189), Needs attention -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 The list (board 189) on Needs attention: each row's State is a notice; the cards on the right draw each where it shows</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="flex: 1 1 240px"></x-import>
+<span>Extensions on</span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Installed" count="7" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItems}}" aria-label="Add an extension"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="attention" aria-label="Which extensions"></x-import>
+<span style="flex: 1 1 auto"></span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="more" icon-only="{{yes}}" items="{{moreItems}}" aria-label="More" align="end"></x-import>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="attention" aria-label="Show"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" sort="{{listSort}}" sticky="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Each row's State says the notice in a few words, as board 189; opening the row shows the notice on its page with its actions. The sidebar's Extensions row counts them, as an alert.</span>
+</div>
+
+<!-- 2 The page of the switched-off extension, and the toast -->
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Switched off after three failures in a minute: the Banner on Dead links' page (board 191) and the Toast wherever the owner is</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Icon" name="external" size="24"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Dead links" meta="linkrot · 0.4.1" style="flex: 1 1 240px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="unsigned" title="Nothing is known of who made it."></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="On"></x-import>
+</div>
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Dead links was switched off after 3 failures in a minute." action="Switch on again" style="display: block">Today at 11:40. Timed out after 5 s twice, then answered internal: "web.archive.org answered 503". Its command and its part in the viewer wait until you switch it on.</x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="file">Open log</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Latest calls" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Latest calls" columns="{{callCols}}" rows="{{calls}}" style="display: flex"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{offActions}}" closable="{{yes}}">Dead links was switched off after 3 failures</x-import>
+</x-import>
+<span style="color: var(--mute)">The Toast shows once, where the owner is; a failure's toast stays until closed. Switch on again counts afresh; three more failures in a minute switch it off again.</span>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Every notice, the causes, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switched off: the viewer's part</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Dead links" icon="external" state="off" state-title="Dead links is switched off" reason="After 3 failures in a minute, today at 11:40" action="Switch on" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nOff}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Changed on disk</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Gesture timer changed on disk." action="Review" style="display: block">bin\gesture-timer.exe is not the program you agreed to on 2026-12-02. It is off until you look again.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Review">Gesture timer changed on disk and was switched off</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nChanged}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asks for more</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="Wayback asks for more." action="Review" style="display: block">It now asks for file.path. It runs with what you granted until you review.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" items="{{askedMore}}" aria-label="What it asks for now"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nMore}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Needs a newer smidja explorer</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Source lookup 0.2.0 needs a newer smidja explorer" confirm="Open Updates" cancel="Close" style="display: block">It is made for version 2 of the explorer's extensions; this smidja explorer knows version 1. Update the app, then open the file again. Nothing was installed.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nNewer}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A runtime missing after Node was updated: the viewer's part</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" state="needs" state-title="Needs something to run" reason="Needs Node 18 or later. node was not found on PATH; it was C:\Program Files\nodejs\node.exe 22.11.0 until 2026-12-08." action="Try again" style="display: block"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="external">Get Node</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder">Set the path to Node…</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nRuntime}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not reachable: an address extension</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Wayback" icon="bookmark" state="unreachable" state-title="Not reachable" reason="Nothing answered at http://127.0.0.1:8730 (connection refused). Wayback is a tool you start yourself." action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nUnreachable}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Start without extensions: at the next start</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="smidja explorer ended during a call to Source lookup" confirm="Start without extensions" cancel="Start as usual" style="display: block">
+<span>It was finding a source for horse_study_031.jpg, yesterday at 22:14. Start without extensions to be safe; you can switch them on again in Settings › Extensions.</span>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nCrash}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">All extensions off: the switch for all</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Switch" label="Extensions on"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="All extensions are off." action="Switch on" style="display: block">Since 09:12, by rl extensions off. Nothing is started or called.</x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" state="off" state-title="Extensions are switched off" action="Switch on" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nAll}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Revoked by the catalogue (later)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Comes with the catalogue, distribution §8">Later</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The catalogue revoked Tag translator 1.4.2: a stolen key." action="Remove…" style="display: block">It was switched off. 1.4.1 was signed by the publisher's earlier key and is not revoked.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="rotate-left">Go back to 1.4.1</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nRevoked}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A call that failed, not yet three: where it was made</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" state="failed" state-title="Source lookup could not answer" reason="Took longer than 60 s." action="Try again" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" action="Try again" closable="{{yes}}">Find source online failed for 3 of 50 files: Source lookup took longer than 60 s</x-import></div>
+<span style="color: var(--mute)">The place shows the frame's Failed state; a command's failures go in its Queue line and one toast at the end. Each counts one failure.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A write refused: denied</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Permissions">Couldn't add the tag artist:kato: Source lookup may not add tags (tags.add)</x-import></div>
+<span style="color: var(--mute)">The app's own refusal of a write in a reply, never a failure of the tool. The rest of the reply is made; Permissions opens the page's Permissions part.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The tool's program ended</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" state="unreachable" state-title="Not reachable" reason="Its program ended (exit code 1). The last lines are in its log." action="Start again" style="display: block"></x-import>
+<span style="color: var(--mute)">A tool the app starts: Start again. Three exits in a minute switch it off, as three failures do; the notice says "ended 3 times".</span>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Why a call failed, and what the owner sees (logs\extensions.jsonl has every one)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Failure causes" columns="{{causeCols}}" rows="{{causes}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; trust §3, extensions.md §13)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const FP = 'K7QX 2MFA 9D3B 41PT';
+const trustLine = {
+  unsigned: 'Nothing is known of who made it.',
+  signed: 'The same publisher as before; who that is, unknown.',
+  verified: 'The key belongs to a publisher the catalogue checked.',
+  reviewed: 'This version was checked by the catalogue.',
+  refused: 'An update signed by another key than the installed one: refused.',
+};
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail, mono: level === 'signed', title: trustLine[level] }) });
+const status = (tone, label, detail, icon) => ({ text: mk('Status', { tone, detail, icon }, label) });
+// The list as board 189 draws it
+const addItems = [{ label: 'From a file…', value: 'file' }, { label: 'By address…', value: 'address' }];
+const moreItems = [{ label: 'Developer mode', value: 'dev', toggle: true, checked: false }, '-', { label: 'Show the extensions folder', value: 'folder' }, { label: 'Show the log in Explorer', value: 'log' }];
+const filters = [{ value: 'all', label: 'All' }, { value: 'on', label: 'On' }, { value: 'attention', label: 'Needs attention' }];
+const listCols = [
+  { key: 'name', label: 'Extension', width: 'minmax(0, 1.3fr)', sortable: true },
+  { key: 'publisher', label: 'Publisher', width: 'minmax(0, 0.9fr)' },
+  { key: 'version', label: 'Version', width: '12ch', mono: true },
+  { key: 'trust', label: 'Trust', width: 'minmax(0, 1.5fr)' },
+  { key: 'state', label: 'State', width: 'minmax(0, 1.7fr)' },
+];
+const listSort = { key: 'name', dir: 'ascending' };
+const ext = [
+  { key: 'dead-links', icon: 'external', name: 'Dead links', publisher: 'linkrot', version: '0.4.1', trust: ['unsigned'], state: ['danger', 'Switched off after 3 failures', 'today 11:40'], tone: 'danger' },
+  { key: 'gesture-timer', icon: 'brush', name: 'Gesture timer', publisher: 'quickpose', version: '1.0.2', trust: ['signed', 'M2RW 8JQE 5TZC 7HVN'], state: ['warn', 'Changed on disk', 'off until you look again'], tone: 'warn' },
+  { key: 'own-tagger', icon: 'tag', name: 'Own tagger', publisher: 'From a folder', version: '0.0.3', trust: ['unsigned', 'a folder'], state: ['warn', 'Needs something', 'pip install onnxruntime-gpu'] },
+  { key: 'rule-engine', icon: 'layers', name: 'Rule engine', publisher: 'smidja', version: '0.3.2', trust: ['signed', FP], state: ['warn', 'Update waiting', '0.4.0, to review', 'download'] },
+  { key: 'similarity-map', icon: 'find-similar', name: 'Similarity map', publisher: 'smidja', version: '0.2.0', trust: ['signed', FP], state: ['idle', 'Off'] },
+  { key: 'source-lookup', icon: 'search', name: 'Source lookup', publisher: 'smidja', version: '0.1.0', trust: ['signed', FP], state: ['ok', 'On', 'running, 46 calls today'] },
+  { key: 'wayback', icon: 'bookmark', name: 'Wayback', publisher: 'archive-tools', version: '1.1.0', trust: ['unsigned', 'by address'], state: ['warn', 'Not reachable', '127.0.0.1:8730'] },
+];
+const listRow = (e) => ({ key: e.key, tone: e.tone, cells: [{ text: named(e.icon, e.name) }, e.publisher, n(e.version), trust(e.trust[0], e.trust[1]), status(e.state[0], e.state[1], e.state[2], e.state[3])] });
+const n = (text) => ({ text, mono: true });
+const row = (label, current, alert, count) => ({ label, current: !!current, alert: !!alert, count });
+const rail = [
+  { title: 'Library', rows: [row('Folders'), row('Files'), row('Tags'), row('Browsing'), row('Sidebar'), row('Viewer')] },
+  { title: 'Models and work', rows: [row('Models'), row('Background work')] },
+  { title: 'Data', rows: [row('Backup and transfer'), row('Thumbnails'), row('Storage')] },
+  { title: 'App', rows: [row('Window and tray'), row('Appearance'), row('Language'), row('Privacy'), row('Assistants (MCP)'), row('Extensions', true, true, '5'), row('Keyboard'), row('Updates'), row('About and diagnostics')] },
+];
+const listRows = ext.filter((e) => e.state[0] !== 'ok' && e.state[0] !== 'idle').map(listRow);
+const callCols = [
+  { key: 'time', label: 'Time', width: '64px', mono: true },
+  { key: 'hook', label: 'Hook point', width: 'minmax(0, 0.8fr)', mono: true },
+  { key: 'file', label: 'File', width: 'minmax(0, 1fr)', mono: true },
+  { key: 'result', label: 'Result', width: 'minmax(0, 1.4fr)' },
+  { key: 'ms', label: 'ms', width: '8ch', align: 'end', mono: true },
+];
+const call = (key, time, hook, file, result, ms, tone) => ({ key, tone, cells: [n(time), n(hook), n(file), tone ? { text: result, tone } : result, n(ms)] });
+const calls = [
+  call('c1', '11:40:02', 'action', 'horse_study_031.jpg', 'Answered internal: web.archive.org answered 503', '1 204', 'danger'),
+  call('c2', '11:39:51', 'view', 'armour_plate_07.jpg', 'Timed out after 5 s', '5 000', 'danger'),
+  call('c3', '11:39:20', 'view', 'figure_pose_112.png', 'Timed out after 5 s', '5 000', 'danger'),
+  call('c4', '11:31:12', 'view', 'landscape_dusk_04.jpg', '2 of 3 source links answer', '812'),
+];
+const offActions = [{ label: 'Switch on again' }, { label: 'Open log' }];
+const nOff = [
+  { label: 'Where', value: 'The list row, a Banner on its page, one Toast, its part in the viewer' },
+  { label: 'Actions', value: 'Switch on again; Open log (logs\\extensions\\dead-links.log)' },
+  { label: 'Meanwhile', value: 'Nothing is called; its program is stopped; its command leaves the menus; what it wrote stays' },
+];
+const nChanged = [
+  { label: 'Where', value: 'The list row, a Banner on its page, a Toast when found (at start, or when it was to start)' },
+  { label: 'Says', value: 'Which file changed: the manifest or the program (for Node and Python, any file of its folder)' },
+  { label: 'Actions', value: 'Review: the review of board 190 with the changed files and, when the manifest changed, what it asks now' },
+  { label: 'Meanwhile', value: 'Off: nothing starts until the owner agrees again. A folder\'s extension in developer mode reloads instead (board 194)' },
+];
+const askedMore = [
+  { id: 'file.path', label: 'The full path', line: 'The full path and a file:/// address; the tool reads the file itself', kind: 'give', granted: false, added: true },
+];
+const nMore = [
+  { label: 'Where', value: 'The list row and a Banner on its page; no toast' },
+  { label: 'When', value: 'A served manifest (by address, or a folder reloaded) asks a permission not granted' },
+  { label: 'Actions', value: 'Review: tick it or not, then Save' },
+  { label: 'Meanwhile', value: 'Runs with the old grant; file.path is left out of every request' },
+];
+const nNewer = [
+  { label: 'Where', value: 'In place of the review, when the file is opened (as board 190); for an address or a folder, its row says Needs a newer smidja explorer' },
+  { label: 'Actions', value: 'Open Updates (Settings › Updates); Close' },
+  { label: 'Meanwhile', value: 'Nothing is installed; an installed 0.1.0 runs on' },
+];
+const nRuntime = [
+  { label: 'Where', value: 'The list row (Needs something: Node 18 or later), its places in the frame\'s Needs state, its page' },
+  { label: 'Actions', value: 'Get Node (nodejs.org, from the app\'s own table of runtimes); Set the path to Node…; Try again' },
+  { label: 'Meanwhile', value: 'Not started; its calls fail at once with the same reason, not counted toward the switch-off' },
+];
+const nUnreachable = [
+  { label: 'Where', value: 'The list row, its places, its page; no toast for background calls' },
+  { label: 'Actions', value: 'Try again; a tool the app starts has Start again' },
+  { label: 'Meanwhile', value: 'Background calls try every 60 s, then every 10 minutes; events pile up to 2,000 changes, then a reset. Not counted toward the switch-off' },
+];
+const nCrash = [
+  { label: 'Where', value: 'The next start, before the window shows the library' },
+  { label: 'Start without extensions', value: 'The switch for all goes off; the named one\'s page says it was being called' },
+  { label: 'Start as usual', value: 'Everything as it was; the cancelled call is logged as cancelled' },
+  { label: 'Meanwhile', value: 'No extension starts until the owner answers' },
+];
+const nAll = [
+  { label: 'Where', value: 'The list\'s Banner, every place in its Off state; no toast' },
+  { label: 'Actions', value: 'Switch on (the switch for all); each extension keeps its own on or off' },
+  { label: 'Meanwhile', value: 'Nothing started or called; commands and the Queue lines go; events are not kept' },
+];
+const nRevoked = [
+  { label: 'Where', value: 'The list row (Revoked), a Banner on its page, one Toast when the catalogue is read' },
+  { label: 'Actions', value: 'Remove…; Go back to 1.4.1 when the previous version is not revoked' },
+  { label: 'Meanwhile', value: 'Off, and it cannot be switched on while the version is revoked' },
+];
+const causeCols = [
+  { key: 'cause', label: 'Cause', width: 'minmax(0, 0.8fr)' },
+  { key: 'when', label: 'When', width: 'minmax(0, 1.4fr)' },
+  { key: 'counts', label: 'Counts toward switch-off', width: '18ch' },
+  { key: 'sees', label: 'The owner sees', width: 'minmax(0, 2fr)' },
+];
+const cause = (key, c, when, counts, sees, tone) => ({ key, tone, cells: [c, when, counts ? { text: 'Yes', tone: 'danger' } : 'No', sees] });
+const causes = [
+  cause('refused', 'Refused', 'The connection was refused, or connecting timed out', false, 'Not reachable, with Try again (Start again for a tool the app starts)'),
+  cause('timeout', 'Timed out', 'No answer in the hook point\'s time: view 5 s, action 15 s, source.find 60 s a file, events 10 s, files.command 10 minutes', true, '"Source lookup could not answer" with "Took longer than 60 s", Try again', 'warn'),
+  cause('large', 'Too large', 'The reply past 256 KiB, or 8 MiB with an image or a canvas', true, '"… could not answer" with "Its answer was too large: 412 KiB, at most 256 KiB"', 'warn'),
+  cause('json', 'Not JSON', 'The body is not JSON, or the status is not 200 (204 for an event)', true, '"… could not answer" with "Its answer was not JSON"', 'warn'),
+  cause('invalid', 'Invalid', 'Neither ok nor error, or not valid against the schema', true, '"… could not answer" with the first fault: "blocks[3]: label is missing"', 'warn'),
+  cause('c-invalid', 'Error: invalid', 'The tool did not understand the request', true, '"… could not answer" with the tool\'s message as it is', 'warn'),
+  cause('c-internal', 'Error: internal', 'The tool failed', true, '"… could not answer" with the tool\'s message', 'warn'),
+  cause('c-notfound', 'Error: not_found', 'Nothing for this file or action', false, 'The tool\'s message in the place, as an answer: "No match found"'),
+  cause('c-unavail', 'Error: unavailable', 'The tool\'s own service is down', false, 'Its message and Try again; background calls retry after retryAfter'),
+  cause('c-rate', 'Error: rate_limited', 'Too many calls', false, 'Its message; the next background call waits retryAfter seconds, at most an hour'),
+  cause('c-unsup', 'Error: unsupported', 'The hook point is not served', false, '"Source lookup doesn\'t offer this"; the hook point is dropped until the manifest is read again'),
+  cause('exit', 'Ended', 'The program the app started exited', true, 'Not reachable with Start again; the last lines in its log', 'warn'),
+  cause('denied', 'Denied (the app\'s)', 'A write in the reply that the grant does not allow', false, 'A toast naming the permission, with Permissions'),
+  cause('left', 'A block left out', 'An unknown block, a missing label, a file outside the library', false, 'The view drawn without it; the log names what was left out'),
+];
+const goCalls = [
+  { label: 'State', value: 'ExtensionAPI.List: each row\'s state (on, off, switched off, changed, asks for more, needs, not reachable, update waiting, revoked) with its reason as a code and data, never a sentence' },
+  { label: 'Health', value: 'The client counts failures per extension in a sliding minute; at three it switches it off and records why; Switch on again clears the count' },
+  { label: 'Hashes', value: 'Checked when it would start and at the app\'s start: the manifest and the program (every file for Node and Python); a change turns it off with the files named' },
+  { label: 'Crash', value: 'A marker file names the extension and call in flight; removed when the call ends. At start, a marker left means the app ended during it: ExtensionAPI.CrashNotice' },
+  { label: 'Events', value: 'extension.changed with the row; extension.notice for a toast (switched off, changed on disk), once per change of state' },
+  { label: 'Log', value: 'logs\\extensions.jsonl, one line per call with its code; logs\\extensions\\<id>.log for the tool\'s own output; Open log reveals it' },
+];
+const rules = [
+  { n: '1', text: 'Every notice shows on the list row and on the extension\'s page; a toast only for what happened by itself (switched off, changed on disk, revoked), once.' },
+  { n: '2', text: 'Each notice has one or two actions, the first the one that mends it: Switch on again, Review, Try again, Start again, Open Updates, Remove.' },
+  { n: '3', text: 'A place keeps the frame\'s state (Off, Needs, Not reachable, Failed) where the view was; it never just goes quiet.' },
+  { n: '4', text: 'Three failures, or three exits, within a minute switch an extension off; Not reachable, not_found, unavailable, rate_limited, unsupported and denied never count.' },
+  { n: '5', text: 'A changed manifest or program turns the extension off until the owner reviews it; a folder in developer mode reloads instead.' },
+  { n: '6', text: 'Asks for more never stops an extension: it runs with the old grant until the owner reviews.' },
+  { n: '7', text: 'A runtime missing is said with the runtime and version needed, and the download page from the app\'s own table, never the manifest\'s.' },
+  { n: '8', text: 'After the app ended during a call, the next start asks before any extension starts, naming the extension and the file.' },
+  { n: '9', text: 'The switch for all overrides each extension\'s own switch and keeps them; rl extensions off sets the same switch.' },
+  { n: '10', text: 'The words of a notice are the app\'s; the tool\'s message is shown as it is, in mute, after them.' },
+  { n: '11', text: 'Every failure is a line in logs\\extensions.jsonl with its code; the page\'s Latest calls shows the last 20.' },
+  { n: '12', text: 'The sidebar\'s Extensions row carries the alert dot while any extension needs attention.' },
+];
+const questions = [
+  { n: 'D1', text: 'After the switch-off by failures, does its part in the viewer stay, in the frame\'s Off state? Recommended: yes, until switched on or off by hand, so the owner who used it sees why it is gone.' },
+  { n: 'D2', text: 'Start without extensions: switch all off, or only the one named? Recommended: all, by the switch for all, as IntelliJ does: the call named may not be the cause, and one switch brings them back.' },
+  { n: 'D3', text: 'Toasts only for what happened by itself (switched off, changed on disk, revoked); Not reachable and Needs show in place, with no toast. Recommended: yes; a tool not running is not news, and background retries would repeat it.' },
+  { n: 'D4', text: 'Asks for more runs with the old grant until reviewed, rather than switching off. Recommended: yes, as trust §2: the grant is checked at every call, so nothing new is given.' },
+  { n: 'D5', text: 'A runtime missing offers Set the path to Node… beside Get Node. Recommended: yes; an update of Node often moves it off PATH.' },
+  { n: 'D6', text: 'The sidebar\'s alert dot on Extensions while any needs attention. Recommended: yes; a notice found while the owner is elsewhere in Settings is otherwise missed.' },
+  { n: 'D7', text: 'Revoked (later): off and not switchable on while revoked. Recommended: yes; Remove or Go back are the ways out, as distribution §8.' },
+];
+return { yes: true, no: false, rail, addItems, moreItems, filters, listCols, listSort, listRows, callCols, calls, offActions, nOff, nChanged, askedMore, nMore, nNewer, nRuntime, nUnreachable, nCrash, nAll, nRevoked, causeCols, causes, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

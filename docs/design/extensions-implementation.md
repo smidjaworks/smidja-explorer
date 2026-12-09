@@ -17,6 +17,7 @@ Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint
 9. [Stage 7: kits, in smidja-extensions](#9-stage-7-kits-in-smidja-extensions)
 10. [Stage 8: more runtimes](#10-stage-8-more-runtimes)
 11. [Stage 9: profile 2](#11-stage-9-profile-2)
+    - [Stage 10: the catalogue (later)](#11a-stage-10-the-catalogue-later)
 12. [Order, parallel work and the critical path](#12-order-parallel-work-and-the-critical-path)
 13. [What runs through every step](#13-what-runs-through-every-step)
 14. [Risks](#14-risks)
@@ -28,7 +29,7 @@ Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint
 |---|---|---|---|---|
 | 0 | Decisions, the design system's new components, the boards | 4 | — | The design agreed |
 | 1 | Pure Go: schema, manifest, client, fake, runtimes, stores | 7 | 2,600 to 3,300 | Nothing visible; everything after stands on it |
-| 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions | 6 | 2,300 to 2,900 | **M1**: Find source online through the owner's own tool |
+| 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions, packages and versions | 7 | 2,900 to 3,700 | **M1**: Find source online through the owner's own tool |
 | 3 | `files.command`, writes, events, the background line, the menus | 6 | 1,400 to 1,900 | **M2**: a rule engine tags new files |
 | 4 | Blocks checked in Go, the renderer, places, actions | 7 | 2,600 to 3,400 | **M3**: panels in the viewer, tabs, dialogs |
 | 5 | `image` with hotspots, `chart` | 3 | 900 to 1,400 | **M4**: maps and charts |
@@ -36,8 +37,9 @@ Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint
 | 7 | Kits for authors (in smidja-extensions) | 4 | 900 to 1,400 | Extensions written in a few lines |
 | 8 | `docker`, `uv` | 2 | 300 to 600 | Tools in containers |
 | 9 | Profile 2: `tags.suggest`, `file.preview`, `tag.view`, `faces.view`, `files.create` | 5 | 1,800 to 2,600 | The later use cases |
+| 10 | The catalogue: browse, verified levels, updates, revocation (later, a direction) | 4 | 2,000 to 3,000 | Extensions found and kept current in the app |
 
-Stages 1 to 6 are about 11,000 to 14,700 lines; with stages 7 and 8, about 12,200 to 16,700. The design's estimate (8,700 to 11,100) counted phases 1 to 8 without the stores' shared tests, the conformance check's own tests and the interface tests; this plan counts them.
+Stages 1 to 6 are about 11,600 to 15,500 lines; with stages 7 and 8, about 12,200 to 16,700. The design's estimate (8,700 to 11,100) counted phases 1 to 8 without the stores' shared tests, the conformance check's own tests and the interface tests; this plan counts them.
 
 Each milestone is usable alone: the owner may stop after any of them.
 
@@ -63,7 +65,7 @@ No code. Nothing in stage 1 starts before 0.1 and 0.2.
 
 ### 0.3 The design system's new components
 
-In Claude Design, on the design system "Atelier Paper", page Components, then synced to `design/system/project/`:
+Done on branch `design/extensions`: BlockFrame, ImageMap, Chart, CanvasFrame, PermissionList and TrustMark, `from` on Toast and Dialog, the chart tokens `chart-1` to `chart-6`, six icons. In Claude Design, on the design system "Atelier Paper", page Components, then synced to `design/system/project/`:
 
 | Component | States to draw |
 |---|---|
@@ -78,7 +80,7 @@ In Claude Design, on the design system "Atelier Paper", page Components, then sy
 
 ### 0.4 The boards
 
-On the design canvas, a new page **Extensions**, from the components of 0.3 only:
+On the design canvas, a new page **Extensions**, boards 189 to 200, from the components of 0.3 only (drawn on branch `design/extensions`, to agree):
 
 1. Settings › Extensions: the list; Add (folder, archive, address) with the notice, the command it starts, the declared hosts and the permissions; an extension's page (permissions, scope, the background line, the log, runtimes found).
 2. Extensions › in the context menu and the command palette; an `ask` dialog; the Queue line with progress.
@@ -197,7 +199,19 @@ The first milestone, **M1**: the owner adds the sample, agrees to its command, a
 
 **Tests**: Vitest for each view and the state module. The app run on generated folders with `cmd/extfake`, looked at against the boards. **About 900 lines.**
 
-### 2.6 The live check
+### 2.6 Packages and versions
+
+From smidja-extensions' `docs/distribution.md`:
+
+- `rl extension pack <folder> [--key]` writes `META/files.sha256` and the signature; `rl extension keygen` makes an Ed25519 key pair and shows its fingerprint.
+- Reading a package: every file listed with its hash and nothing more, the signature verified, the key remembered on first install and required of every update (`crypto/ed25519`, no dependency).
+- Versions side by side in `extensions/<id>/<version>/`; the previous one kept for Go back; Remove deletes the app's own folders only.
+- The ways in: the file chooser, a drop on the window, and a double-click (the installer registers `.smidja-extension`, the file reaches the running app through `internal/instance`'s pipe).
+- The review before installing (board 190) and the update review (board 192); Export as a file.
+
+**Tests**: a package with a missing, an extra and a changed file; a signature by another key refused; a downgrade; Go back and Remove; the double-click through the pipe. **About 600 lines.**
+
+### 2.7 The live check
 
 - `wails3 task livecheck` gains a check `extensions`: generated folders, the sample added from its folder, the consent given by UI Automation, Find source on a file, the claim in the viewer, the line in Sent. No system dialog (the folder is given by `REFLIB_PLACES` and the check's own path field).
 
@@ -365,22 +379,26 @@ Each a design step in smidja-extensions first (the profile's version 2, its sche
 | 9.4 | `faces.view` | A part in a face group's panel | 300 to 400 |
 | 9.5 | `files.create` | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700 |
 
+## 11a. Stage 10: the catalogue (later)
+
+A direction, not scheduled (board 200; smidja-extensions' `docs/distribution.md` §6 to §8): the signed index read only when the owner opens Browse or checks for updates; Browse and a catalogue page; Updates; the minimum level setting; revocation switching a version off. Needs the family's service, its key and review first.
+
 ## 12. Order, parallel work and the critical path
 
 ```
 0.1 ─ 0.2 ─┬─ 1.1 ─┬─ 1.2 ─┐
            │       ├─ 1.4 ─┼─ 2.1 ─ 2.2 ─ 2.3 ─┬─ 2.4
-           │       ├─ 1.5 ─┤                    ├─ 2.5 ─ 2.6 (M1)
+           │       ├─ 1.5 ─┤                    ├─ 2.5 ─ 2.6 ─ 2.7 (M1)
            │       ├─ 1.6 ─┘                    │
            ├─ 1.3 ─┘   1.7 ─────────────────────┘
            └─ 0.3 ─ 0.4 (boards; needed by 2.5)
-2.6 ─┬─ 3.1 ─ 3.2 ─ 3.3 ─ 3.4 ─ 3.5 (M2)
+2.7 ─┬─ 3.1 ─ 3.2 ─ 3.3 ─ 3.4 ─ 3.5 (M2)
      └─ 4.1 ─ 4.2 ─ 4.3 ─ 4.4 ─ 4.5 ─ 4.6 ─ 4.7 (M3) ─┬─ 5.1 ─ 5.2 ─ 5.3 (M4)
                                                         └─ 6.1 ─ 6.2 ─ 6.3 (M5)
 7.x after 4.7 (the kit's block builders need the blocks settled); 8.x after 2.2; 9.x after M3
 ```
 
-- **The critical path** to M1: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6.
+- **The critical path** to M1: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7.
 - **In parallel**: after 1.1, the steps 1.2 to 1.7 in separate worktrees (one agent each, as the owner allows); 0.3 and 0.4 beside stage 1; stages 3 and 4 beside each other after M1, as they touch different packages (3 the feature and `commands.ts`, 4 `blocks` and `ui/blocks`), meeting at 3.1's `ask` and 4.4.
 - **A merge conflict** is resolved in the step's worktree, never in the main checkout.
 

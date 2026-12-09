@@ -80,8 +80,8 @@ wails3 task db:status | db:new CLI_ARGS=<name> | db:rollback   migrations; CLI_A
 
 The artifacts (sources in brackets):
 
-- Design canvas, every screen, boards 1 to 188 and Start here, on fourteen pages by flow (Browse, Viewer, Search, Tags and review, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, App, Guide and site, Components, Earlier versions, Exploration): https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M (`design/canvas/project/`)
-- Design system "Atelier Paper", tokens, 71 components and 60 icons: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW (`design/system/project/`)
+- Design canvas, every screen, boards 1 to 200 and Start here, on fifteen pages by flow (Browse, Viewer, Search, Tags and review, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, Extensions, App, Guide and site, Components, Earlier versions, Exploration): https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M (`design/canvas/project/`)
+- Design system "Atelier Paper", tokens, 77 components and 66 icons: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW (`design/system/project/`)
 - Architecture diagrams, ten on one page: https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 (`design/diagram-page.html`, `docs/diagrams/`)
 
 ### Documents

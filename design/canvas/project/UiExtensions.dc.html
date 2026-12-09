@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>189 Extensions in Settings: the list, Add, the switch for all</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Extensions: seven extensions, developer mode on -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="189 Settings › Extensions: the list of installed extensions, Add, the filters and the switch for all. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" count="{{s.count}}" alert="{{s.alert}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block">Programs on this computer that add to the app: a part in the viewer, a command, a tab of their own. Each runs as you, is given only what you allow, and starts only after you have seen the command it runs.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; align-self: stretch; max-width: 820px"><span style="flex: 1 1 240px">Extensions on <span style="color: var(--mute)">Off stops them all at once: their programs are ended, calls under way are cancelled, their parts and commands go. What they found stays.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Installed" count="7" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItemsDev}}" aria-label="Add an extension"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="all" aria-label="Which extensions"></x-import>
+<span style="flex: 1 1 auto"></span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="more" icon-only="{{yes}}" items="{{moreItems}}" aria-label="More" align="end"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" sort="{{listSort}}" hovered="source-lookup" sticky="{{yes}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 480px; color: var(--mute); max-width: 820px">What an extension sends to the internet the app cannot see; the services it names are as the extension says. Every file a call names is in that file's Sent, given to the extension (board 106).</span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy</x-import></div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- States, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The first time: nothing added yet</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 120px">Extensions on</span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="extension" title="No extensions yet" action="Add from a file…">An extension is a program that runs as you. Add only ones you trust.</x-import>
+<span style="color: var(--mute)">No filters and no Add menu until the first one is in: the one way shown is a file, the way most owners get one. A file dropped on the window does the same (3).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. All switched off by the switch for all</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 120px">Extensions on</span><x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Extensions on"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Switch on" style="display: block">Extensions are off. None runs; their parts, commands and background lines are gone until you switch them on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{offCols}}" rows="{{offRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Each row keeps its own switch underneath: switching all on again brings back those that were on. The same as rl extensions off (10).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. A file dropped on the window</span>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Add extension" how="You see what it asks for before anything is installed" style="display: block"><div style="height: 170px; border-radius: 8px; background: var(--raised)"></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.DragHint" what="Add extension" how="source-lookup-0.1.0.smidja-extension" style="display: block"></x-import>
+<span style="color: var(--mute)">Any open tab, Settings or not: a .smidja-extension held over the window takes the veil. Over a folder (a tile, a row, the sidebar) the folder's own drop wins and the file is copied as any file (D7). Let go: the review, board 190.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Narrow: the section under 720 px</span>
+<div style="width: 300px; max-width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Installed" count="7" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" size="sm" items="{{addItemsDev}}"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" default-value="attention" aria-label="Which extensions"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{narrowCols}}" rows="{{narrowRows}}" style="display: flex"></x-import>
+</div>
+<span style="color: var(--mute)">Publisher, Version and Trust drop out; the name and the state stay. The page (board 191) says the rest. Here Needs attention is chosen: five rows.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 230px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Add, open: developer mode on</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItemsDev}}" default-open="{{yes}}" aria-label="Add an extension"></x-import></div>
+<span style="color: var(--mute); margin-top: 110px">From a file… opens the app's own chooser filtered to .smidja-extension. From a folder… leaves it where it is and reloads it when it changes. By address… registers a tool run elsewhere (WSL, Docker); nothing is installed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 230px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Add, open: developer mode off (the default)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItems}}" default-open="{{yes}}" aria-label="Add an extension"></x-import></div>
+<span style="color: var(--mute); margin-top: 80px">From a folder… is not there at all, not greyed: it is an author's way in. An extension added from a folder earlier stays listed, Not signed, and keeps working.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 230px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. More: developer mode and the files</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="more" icon-only="{{yes}}" items="{{moreItems}}" default-open="{{yes}}" aria-label="More"></x-import></div>
+<span style="color: var(--mute); margin-top: 110px">Developer mode: From a folder… appears, a folder's extension reloads when it changes, its log follows live, and its page gains Check (the conformance check). The folder is extensions\ in the data folder; the log is logs\extensions.jsonl.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. A row's menu (right click, the menu key)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="Source lookup"></x-import></div>
+<span style="color: var(--mute)">A click or Enter opens the extension's page (board 191). Switch off and on is here and on the page; the list has no switch per row (D3). Remove asks, as the page's Remove does.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. A row's state, one Status, in the order they win</span>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="7"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 0 0 290px"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" icon="{{s.icon}}" detail="{{s.detail}}">{{s.label}}</x-import></span><span style="flex: 1 1 240px; color: var(--mute)">{{s.line}}</span></div></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Trust, one TrustMark, its tooltip the line beside it</span>
+<sc-for list="{{trusts}}" as="t" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 0 0 290px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{t.level}}" detail="{{t.detail}}" mono="{{t.mono}}" title="{{t.line}}"></x-import></span><span style="flex: 1 1 240px; color: var(--mute)">{{t.line}}</span></div></sc-for>
+<span style="color: var(--mute)">Verified publisher and Reviewed come only with the catalogue, later; a file shows Not signed or Signed. A level says who made it, never that it is good.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. The switch for all from the command line</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="rl" style="display: flex">{{rlText}}</x-import>
+<span style="color: var(--mute)">rl extensions off works while the window is closed or will not start: the next start opens with them off and this section shows 2.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. Alternative: cards (not recommended, D2)</span>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Source lookup" note="0.1.0" actions="{{cardActs}}" style="display: flex"><span style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Looks pictures up on SauceNAO and suggests their post and artist.</span><span style="display: flex; flex-wrap: wrap; gap: 12px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">On</x-import></span></span></x-import>
+<span style="color: var(--mute)">Three cards fill the panel where the table shows seven rows; the about line is on the page anyway.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; design §12, §16; distribution §1, §5)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const n = (text) => ({ text, mono: true });
+const FP = 'K7QX 2MFA 9D3B 41PT';
+const trustLine = {
+  unsigned: 'Nothing is known of who made it.',
+  signed: 'The same publisher as before; who that is, unknown.',
+  verified: 'The key belongs to a publisher the catalogue checked.',
+  reviewed: 'This version was checked by the catalogue.',
+  refused: 'An update signed by another key than the installed one: refused.',
+};
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail, mono: level === 'signed', title: trustLine[level] }) });
+const status = (tone, label, detail, icon) => ({ text: mk('Status', { tone, detail, icon }, label) });
+const sections = [
+  { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Browsing' }, { label: 'Sidebar' }, { label: 'Viewer' }] },
+  { title: 'Models and work', rows: [{ label: 'Models' }, { label: 'Background work' }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer' }, { label: 'Thumbnails' }, { label: 'Storage' }] },
+  { title: 'App', rows: [{ label: 'Window and tray' }, { label: 'Appearance' }, { label: 'Language' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Extensions', current: true, count: '5', alert: true }, { label: 'Keyboard' }, { label: 'Updates' }, { label: 'About and diagnostics' }] },
+];
+const addItems = [{ label: 'From a file…', value: 'file' }, { label: 'By address…', value: 'address' }];
+const addItemsDev = [{ label: 'From a file…', value: 'file' }, { label: 'From a folder…', value: 'folder', hint: 'Developer mode' }, { label: 'By address…', value: 'address' }];
+const moreItems = [{ label: 'Developer mode', value: 'dev', toggle: true, checked: true }, '-', { label: 'Show the extensions folder', value: 'folder' }, { label: 'Show the log in Explorer', value: 'log' }];
+const filters = [{ value: 'all', label: 'All' }, { value: 'on', label: 'On' }, { value: 'attention', label: 'Needs attention' }];
+const listCols = [
+  { key: 'name', label: 'Extension', width: 'minmax(0, 1.3fr)', sortable: true },
+  { key: 'publisher', label: 'Publisher', width: 'minmax(0, 0.9fr)' },
+  { key: 'version', label: 'Version', width: '12ch', mono: true },
+  { key: 'trust', label: 'Trust', width: 'minmax(0, 1.5fr)' },
+  { key: 'state', label: 'State', width: 'minmax(0, 1.7fr)' },
+];
+const listSort = { key: 'name', dir: 'ascending' };
+const ext = [
+  { key: 'dead-links', icon: 'external', name: 'Dead links', publisher: 'linkrot', version: '0.4.1', trust: ['unsigned'], state: ['danger', 'Switched off after 3 failures', 'today 11:40'], tone: 'danger' },
+  { key: 'gesture-timer', icon: 'brush', name: 'Gesture timer', publisher: 'quickpose', version: '1.0.2', trust: ['signed', 'M2RW 8JQE 5TZC 7HVN'], state: ['warn', 'Changed on disk', 'off until you look again'], tone: 'warn' },
+  { key: 'own-tagger', icon: 'tag', name: 'Own tagger', publisher: 'From a folder', version: '0.0.3', trust: ['unsigned', 'a folder'], state: ['warn', 'Needs something', 'pip install onnxruntime-gpu'] },
+  { key: 'rule-engine', icon: 'layers', name: 'Rule engine', publisher: 'smidja', version: '0.3.2', trust: ['signed', FP], state: ['warn', 'Update waiting', '0.4.0, to review', 'download'] },
+  { key: 'similarity-map', icon: 'find-similar', name: 'Similarity map', publisher: 'smidja', version: '0.2.0', trust: ['signed', FP], state: ['idle', 'Off'] },
+  { key: 'source-lookup', icon: 'search', name: 'Source lookup', publisher: 'smidja', version: '0.1.0', trust: ['signed', FP], state: ['ok', 'On', 'running, 46 calls today'] },
+  { key: 'wayback', icon: 'bookmark', name: 'Wayback', publisher: 'archive-tools', version: '1.1.0', trust: ['unsigned', 'by address'], state: ['warn', 'Not reachable', '127.0.0.1:8730'] },
+];
+const listRows = ext.map((e) => ({ key: e.key, tone: e.tone, cells: [{ text: named(e.icon, e.name) }, e.publisher, n(e.version), trust(e.trust[0], e.trust[1]), status(e.state[0], e.state[1], e.state[2], e.state[3])] }));
+const offCols = [
+  { key: 'name', label: 'Extension', width: 'minmax(0, 1fr)' },
+  { key: 'state', label: 'State', width: 'minmax(0, 1fr)' },
+];
+const offRows = ext.slice(3, 7).map((e) => ({ key: e.key, muted: true, cells: [{ text: named(e.icon, e.name) }, status('idle', 'Off', 'all are off')] }));
+const narrowCols = offCols;
+const narrowRows = ext.filter((e) => e.state[0] !== 'ok' && e.state[0] !== 'idle').map((e) => ({ key: e.key, tone: e.tone, cells: [{ text: named(e.icon, e.name) }, status(e.state[0], e.state[1])] }));
+const rowMenu = [{ label: 'Open', value: 'open', active: true }, { label: 'Switch off', value: 'off' }, '-', { label: 'Show the log in Explorer', value: 'log' }, { label: 'What it was given', value: 'sent' }, { label: 'Export as a file…', value: 'export' }, '-', { label: 'Remove…', value: 'remove', danger: true }];
+const states = [
+  { tone: 'danger', label: 'Switched off after 3 failures', detail: 'today 11:40', line: 'Three failed calls or exits within a minute. Off until you switch it on again; the page says the last reason.' },
+  { tone: 'warn', label: 'Changed on disk', detail: 'off until you look again', line: 'Its manifest or a program file no longer matches the SHA-256 kept at install. Review shows what changed.' },
+  { tone: 'warn', label: 'Needs something', detail: 'pip install onnxruntime-gpu', line: 'The runtime is missing (Needs Node 18 or later), a program is not on PATH, or the tool said what it lacks.' },
+  { tone: 'warn', label: 'Not reachable', detail: '127.0.0.1:8730', line: 'On, but not answering. Shown calls fail with Start again or Try again; background calls wait. Not counted as failures.' },
+  { tone: 'warn', icon: 'download', label: 'Update waiting', detail: '0.4.0, to review', line: 'A newer file was opened and its review put aside. The installed version keeps working meanwhile.' },
+  { tone: 'ok', label: 'On', detail: 'running, 46 calls today', line: 'Switched on and well. Running or idle: an idle tool is started at its next call.' },
+  { tone: 'idle', label: 'Off', detail: '', line: 'Switched off by you; with the switch for all off every row says Off, all are off.' },
+];
+const trusts = [
+  { level: 'unsigned', detail: '', mono: false, line: trustLine.unsigned },
+  { level: 'signed', detail: FP, mono: true, line: trustLine.signed + ' The key is smidja\'s.' },
+  { level: 'verified', detail: 'smidja', mono: false, line: trustLine.verified + ' Later.' },
+  { level: 'reviewed', detail: '0.1.0', mono: false, line: trustLine.reviewed + ' Later.' },
+  { level: 'refused', detail: '', mono: false, line: trustLine.refused },
+];
+const rlText = 'rl extensions off\nrl extensions on\nrl extensions list';
+const cardActs = [mk('Button', { key: 'o', size: 'sm' }, 'Open'), mk('Button', { key: 's', size: 'sm', variant: 'plain' }, 'Switch off')];
+const goCalls = [
+  { label: 'List', value: 'ExtensionAPI.List: per extension its id, name, icon, publisher, version, form (archive, folder, address), trust level and fingerprint, enabled, and the state as a code: on, off, needs, failed_off, changed, update_waiting, unreachable. Counts per filter. The words are the UI\'s' },
+  { label: 'Switch for all', value: 'ExtensionAPI.SetAllEnabled: kept in library.db\'s settings as extensions.enabled; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. rl extensions off writes the same setting' },
+  { label: 'One', value: 'ExtensionAPI.SetEnabled(id, on): the row\'s menu and the page' },
+  { label: 'Add', value: 'ExtensionAPI.OpenFile: Go shows the file chooser (filtered, contracts.Desktop) and returns a review (board 190); AddFolder in developer mode only; AddAddress checks loopback and reads GET /extension' },
+  { label: 'Drop', value: 'The window\'s file drop hands a .smidja-extension path to ExtensionAPI.Review; any other file goes to the target under the pointer as now' },
+  { label: 'Events', value: 'extension.changed with the list\'s rows when a state changes: a switch, a failure, a tool that answers again, a file changed on disk' },
+  { label: 'Files', value: 'ExtensionAPI.RevealFolder: extensions\\ in the data folder; RevealLog: logs\\extensions.jsonl (both named in internal/datafiles)' },
+];
+const rules = [
+  { n: '1', text: 'Settings › App › Extensions, after Assistants (MCP): both say what programs outside the app may reach.' },
+  { n: '2', text: 'The section starts with what an extension is in one sentence, then Extensions on, the switch for all: on by default, but every extension is added off.' },
+  { n: '3', text: 'Add is one MenuButton: From a file…, From a folder… only in developer mode, By address…. Every way leads to the review (board 190); nothing is installed without it.' },
+  { n: '4', text: 'The list is one Table: the extension\'s icon and name, publisher, version, a TrustMark, a Status. Sorted by name; a row with a failure has the danger bar, a changed one the warn bar.' },
+  { n: '5', text: 'Filters: All, On (switched on, however it is doing) and Needs attention (every state but On and Off). The sidebar row counts Needs attention, as an alert.' },
+  { n: '6', text: 'A click or Enter opens the extension\'s page (board 191); the row\'s menu has Open, Switch on or off, the log, What it was given, Export as a file… and Remove….' },
+  { n: '7', text: 'While the switch for all is off, a Banner says so with Switch on, and every row says Off; each keeps its own switch for when they come back.' },
+  { n: '8', text: 'A .smidja-extension dropped anywhere on the window but on a folder opens the review; the veil says Add extension.' },
+  { n: '9', text: 'Under the list, one line says what the app cannot see of a tool\'s own traffic, with Open Privacy.' },
+  { n: '10', text: 'Developer mode is a toggle in the section\'s More menu, off by default, beside Show the extensions folder and Show the log in Explorer.' },
+];
+const questions = [
+  { n: 'D1', text: 'Where: a section of its own in Settings › App after Assistants (MCP), rather than a tab or a part of Privacy. Recommended: its own section; an extension is managed like an assistant, and Privacy keeps the never-send rules it links to.' },
+  { n: 'D2', text: 'The list: a Table, or a Card per extension (12). Recommended: the Table; seven rows fit where three cards would, it sorts, and the about text is on the page.' },
+  { n: 'D3', text: 'What a row shows: icon and name, publisher, version, trust, state; no switch in the row. Recommended: yes; switching is in the row\'s menu and on the page, so a click on a row only ever opens it.' },
+  { n: 'D4', text: 'Does the switch for all also stop tools already running? Recommended: yes, at once; calls under way are cancelled and logged as cancelled, as when the app quits. Off that left a tool running would not be off.' },
+  { n: 'D5', text: 'The switch for all on by default, every new extension added off. Recommended: yes; the review\'s Switch on after installing is the one way an extension starts on.' },
+  { n: 'D6', text: 'Needs attention counts Update waiting too. Recommended: yes; the owner put a review aside and should find it again here.' },
+  { n: 'D7', text: 'A file dropped on a folder: copied as a file, or always the review? Recommended: the folder\'s drop wins, so a .smidja-extension can be kept in the library like any file; elsewhere on the window, the review.' },
+  { n: 'D8', text: 'Developer mode as a toggle in the More menu rather than a row of its own. Recommended: yes; it is for authors, and the menu keeps the section short for everyone else.' },
+];
+return { yes: true, no: false, sections, addItems, addItemsDev, moreItems, filters, listCols, listRows, listSort, offCols, offRows, narrowCols, narrowRows, rowMenu, states, trusts, rlText, cardActs, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

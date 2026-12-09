@@ -52,6 +52,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-btn.is-muted{color:$mute}
 .ap-btn[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
 .ap-btn:disabled,.ap-btn[aria-disabled=true]{background:$raised;color:$line;cursor:default}
+.ap-btn__busy{flex:none;width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent;animation:ap-spin 0.8s linear infinite}
+@keyframes ap-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ap-btn__busy{animation:none;border-right-color:currentColor;opacity:.6}}
+.ap-btn.is-busy{cursor:progress}
+.ap-tab__icon{flex:none;margin-right:6px;color:$mute}
 .ap-btn__why{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:$rmd;background:$raised}
@@ -781,6 +786,87 @@ button.ap-facebox{cursor:pointer}
 .ap-trydemo__cell.is-out{opacity:$cut}
 .ap-trydemo__count{min-height:20px;color:$mute;font-family:$mono;font-size:12px}
 @media (prefers-reduced-motion:reduce){.ap-reveal.is-armed{opacity:1;transform:none;transition:none}.ap-tilewall__row{animation:none}.ap-showcase__fill{animation:none}.ap-showcase__slide,.ap-story__slide,.ap-story__step,.ap-trydemo__cell{transition:none}}
+.ap-bframe{display:flex;flex-direction:column;gap:$stwo;min-width:0}
+.ap-bframe--panel{padding:$sthree;border-radius:$rlg;background:$panel;box-shadow:0 0 0 1px $line}
+.ap-bframe__head{display:flex;align-items:center;gap:$stwo;min-height:$ctlsm;color:$text}
+.ap-bframe__fold{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:$stwo;padding:0;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ap-bframe__title{flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-bframe__title--l2{font-size:15px;line-height:22px}
+.ap-bframe__view{margin-left:$stwo;font-weight:400;color:$mute}
+.ap-bframe__wait{color:$mute;font-size:12px}
+.ap-bframe__body{display:flex;flex-direction:column;gap:$sthree;min-width:0}
+.ap-bframe__body.is-waiting{opacity:$cut}
+.ap-bframe__skeleton{display:flex;flex-direction:column;gap:$stwo}
+.ap-bframe__skeleton span{display:block;height:12px;border-radius:$rsm;background:$raised}
+.ap-bframe__skeleton span:nth-child(2){width:80%}
+.ap-bframe__skeleton span:nth-child(3){width:55%}
+.ap-bframe__state{display:flex;align-items:flex-start;gap:$sthree;padding:$sthree;border-radius:$rmd;background:$raised}
+.ap-bframe__state--danger>.ap-icon{color:$danger}
+.ap-bframe__state--warn>.ap-icon{color:$warn}
+.ap-bframe__state--idle>.ap-icon{color:$mute}
+.ap-bframe__statetext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:$sone}
+.ap-bframe__statetitle{font-weight:600}
+.ap-bframe__reason{color:$mute}
+.ap-bframe__from{color:$mute;font-size:12px}
+
+.ap-imap{margin:0;display:flex;flex-direction:column;gap:$stwo;min-width:0}
+.ap-imap__stage{position:relative;width:100%;border-radius:$rmd;overflow:visible}
+.ap-imap__img{position:absolute;inset:0;width:100%;height:100%;border-radius:$rmd;object-fit:contain;overflow:hidden}
+.ap-imap__layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ap-imap__spot{fill:transparent;stroke:$panel;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer;outline:0}
+.ap-imap__spot.is-on{fill:rgba(255,255,255,0.18);stroke:$accent;stroke-width:2}
+.ap-imap__spot.is-focus{stroke:$accent;stroke-width:3}
+.ap-imap__tip{position:absolute;z-index:$lfloat;display:flex;flex-direction:column;gap:$sone;max-width:220px;padding:$stwo;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;pointer-events:none}
+.ap-imap__preview{width:120px;height:90px;border-radius:$rsm}
+.ap-imap__caption{color:$mute;font-size:12px}
+
+.ap-chart{margin:0;display:flex;flex-direction:column;gap:$stwo;min-width:0}
+.ap-chart__head{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo $sthree}
+.ap-chart__title{flex:1 1 auto;font-weight:600}
+.ap-chart__legend{display:flex;flex-wrap:wrap;gap:$sthree;color:$mute;font-size:12px}
+.ap-chart__key{display:inline-flex;align-items:center;gap:6px}
+.ap-chart__key i{display:block;width:10px;height:10px;border-radius:2px}
+.ap-chart__plot{width:100%;min-width:0;overflow:hidden}
+.ap-chart__svg{display:block}
+.ap-chart__grid{stroke:$line;stroke-width:1;stroke-dasharray:2 3}
+.ap-chart__axis{stroke:$mute;stroke-width:1}
+.ap-chart__tick{fill:$mute;font-size:11px;font-family:$mono}
+.ap-chart__value{fill:$text;font-size:12px;font-weight:600;paint-order:stroke;stroke:$panel;stroke-width:4px}
+.ap-chart__mark{outline:0;cursor:pointer}
+.ap-chart__mark.is-focus,.ap-chart__mark:focus-visible{stroke:$panel;stroke-width:2}
+.ap-chart__axislabel{color:$mute;font-size:12px}
+
+.ap-canvas{position:relative;border-radius:$rmd;box-shadow:0 0 0 1px $line;overflow:hidden;background:$panel}
+.ap-canvas.is-focus{box-shadow:$ring}
+.ap-canvas__content{position:absolute;inset:0;overflow:hidden}
+.ap-canvas__from{position:absolute;right:$stwo;bottom:$stwo;display:none;align-items:center;gap:$sone;padding:2px 6px;border-radius:$rsm;background:$panel;color:$mute;font-size:11px;box-shadow:0 0 0 1px $line}
+.ap-canvas.is-hover .ap-canvas__from,.ap-canvas:hover .ap-canvas__from{display:inline-flex}
+.ap-canvas__hint{position:absolute;left:$stwo;bottom:$stwo;padding:2px 6px;border-radius:$rsm;background:$accent;color:$on;font-size:11px}
+.ap-canvas__limit{position:absolute;left:0;right:0;bottom:0;height:3px;background:$warn}
+
+.ap-perms{display:flex;flex-direction:column;gap:$sthree;min-width:0}
+.ap-perms__group{display:flex;flex-direction:column;gap:$sone}
+.ap-perms__title{font-size:12px;font-weight:600;color:$mute}
+.ap-perms__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:$stwo $sthree;padding:6px $stwo;border-radius:$rsm}
+.ap-perms__row.is-added{background:$raised;box-shadow:inset 3px 0 0 $warn}
+.ap-perms__mark{margin-top:2px;color:$mute}
+.ap-perms__text{display:flex;flex-direction:column;min-width:0}
+.ap-perms__label{display:inline-flex;align-items:center;gap:6px}
+.ap-perms__write{color:$warn}
+.ap-perms__new{padding:0 6px;border-radius:$pill;background:$warn;color:$on;font-size:11px;font-weight:600;line-height:16px}
+.ap-perms__line{color:$mute}
+.ap-perms__id{color:$mute;white-space:nowrap}
+
+.ap-trust{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0 8px;height:22px;border-radius:$pill;background:$raised;color:$mute;font-size:12px;white-space:nowrap}
+.ap-trust--signed{color:$text}
+.ap-trust--verified,.ap-trust--reviewed{background:$chip;color:$text;font-weight:600}
+.ap-trust--reviewed .ap-icon{color:$ok}
+.ap-trust--unsigned .ap-icon{color:$warn}
+.ap-trust--refused{color:$danger;font-weight:600;box-shadow:inset 0 0 0 1px $danger;background:transparent}
+.ap-trust__detail{font-weight:400;color:$mute;overflow:hidden;text-overflow:ellipsis}
+
+.ap-toast__from{opacity:.7;font-size:12px}
+.ap-dialog__from{margin-right:auto;align-self:center;color:$mute;font-size:12px}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -791,7 +877,8 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
-              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'restore', 'dimensions', 'help', 'menu', 'external']
+              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'restore', 'dimensions', 'help', 'menu', 'external',
+              'extension', 'shield', 'key', 'refresh', 'more', 'terminal']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -813,6 +900,7 @@ add("Button", "Actions", 170, [
     ("expanded", "boolean", "A button that shows and hides something, such as LicenceBlock's `Read the licence`: says `aria-expanded`, `true` while it is shown. No change to the look. Leave out for a plain button."),
     ("disabled", "boolean", "Cannot act now. With `reason`, it stays in the tab order (`aria-disabled`, presses ignored) so the keyboard reaches the reason; without one it is natively disabled and skipped."),
     ("reason", "string", "Why it cannot act now, for a `disabled` button whose reason matters (Find similar outside the library, Like this palette with no palette yet): the tooltip, and the button's description (`aria-describedby`) a screen reader reads on focus. The look stays the disabled look (board 179)."),
+    ("busy", "boolean", "Its press is under way (an extension's action waiting for its reply): a small turning ring in place of the icon, the label kept, `aria-busy`, presses ignored; the look stays the button's, not the disabled look. The rest of the screen stays usable (board 198)."),
     ("muted", "boolean", "Words in `mute`, for an action that leads nowhere now but is not disabled."),
     ("type", "'button' | 'submit'", "Default `button`; `submit` inside a form."),
     ("title", "string", "Tooltip."),
@@ -934,8 +1022,9 @@ add("RelationList", "Content", 320, [
 
 
 add("Tabs", "Navigation", 130, [
-    ("items", "(string | {value, label, pinned?, hovered?, focused?, over?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `pinned` draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it."),
+    ("items", "(string | {value, label, icon?, pinned?, hovered?, focused?, over?})[]", "The tabs, left to right. `icon` draws a 12px icon before the label, for a tab whose kind is not the app's own: an extension's tool tab carries the extension's icon (board 197). A plain string is both value and label; give values when two tabs may share a title. `pinned` draws the pin before the name and leaves the close button out; the screen keeps the pinned tabs first (board 148). `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it."),
     ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
+    ("defaultValue", "string", "The tab active at first when `value` is left out; default the first."),
     ("onChange", "(value: string) => void", ""),
     ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it. Never called for a pinned tab."),
     ("closeLabel", "string | ((label: string) => string)", "Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`."),
@@ -1110,10 +1199,12 @@ add("Dialog", "Feedback", 190, [
     ("children", "ReactNode", "One line on what is kept or lost."),
     ("confirm", "string", "Label of the primary button, named after what it does."),
     ("confirmDisabled", "boolean", "Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer."),
+    ("confirmBusy", "boolean", "The primary button's press is under way (Button `busy`): an extension's dialog waiting for its reply (board 198)."),
     ("cancel", "string | 'none'", "Default `Cancel`; `none` hides it."),
     ("onConfirm", "() => void", ""),
     ("onCancel", "() => void", ""),
     ("onClose", "() => void", "Called on Escape."),
+    ("from", "string", "A dialog an extension opened: `From Source lookup` at the start of the foot, in `mute`."),
     ("width", "number", "Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in `text`; and for a form of several groups, such as the folder import (board 116), at `measure` (820px), its groups in two columns of at least `column-md` that stack under `narrow`."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
@@ -1377,6 +1468,7 @@ add("Toast", "Feedback", 150, [
     ("onTimeout", "() => void", "Called when it leaves by itself: after 6 s, or 10 s with an action, or 30 s with `long`, counted again once the pointer leaves it. Never for a `danger` toast."),
     ("closable", "boolean", "For a board only: draws the close button without `onClose`."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
+    ("from", "string", "An extension's toast: `From Source lookup`, after the text in a quieter tone, so the owner knows whose words they are."),
     ("long", "boolean", "Stays 30 s (`TOAST_LONG_MS`) in place of 6 or 10: the undo of a step of many files, such as a bulk answer in Duplicates or Review, so it can be reached (board 172)."),
 ], """col(h(A.Toast,{action:'Undo'},'Moved 4 files to the recycle bin'),h(A.Toast,{actions:[{label:'Undo',keys:['Ctrl','Z'],title:'Undo (Ctrl Z)'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
@@ -2005,6 +2097,121 @@ add("TryDemo", "Inputs", 520, [
      "With `autoplay` it runs the samples in turn once in view, 3.6 s apart, and stops for good when the visitor types or presses a chip. Under reduced motion nothing types itself and nothing slides: the field fills and the grid answers at once.",
      "Without script the site draws the grid still, with the samples as words, and links to the guide's article on searching."])
 
+# Extensions (boards 189 to 200)
+add("BlockFrame", "Content", 520, [
+    ("title", "string", "The place's title, from the extension's manifest: `Source lookup`."),
+    ("viewTitle", "string", "The view's own title, in `mute` after the place's: `3 matches`."),
+    ("icon", "IconName", "The extension's icon, from its manifest. Default `extension`."),
+    ("level", "2 | 3", "3 in a panel (the viewer's info panel), 2 in a tool tab. Default 3."),
+    ("state", "'ready' | 'loading' | 'failed' | 'unreachable' | 'needs' | 'off'", "Default `ready`. `loading` with children keeps the last view under a dimmed body; without, three bars."),
+    ("stateTitle", "string", "The state's line: `Source lookup could not answer`, `Not reachable`, `Needs something to run`, `Switched off`."),
+    ("reason", "string", "Under it in `mute`: the reason, the extension's own message."),
+    ("needs", "string", "With `needs`: what to run, as a Snippet to copy (`pip install \"pillow>=10\"`)."),
+    ("action", "string", "The state's one button: `Try again`, `Start again`, `Switch on`."),
+    ("onAction", "() => void", ""),
+    ("menu", "Menu items | false", "The head's menu. Default Refresh, Open log, Settings of this extension; `false` hides it."),
+    ("onMenu", "(value: string) => void", ""),
+    ("from", "string", "Under the body in `mute`: `From Source lookup`, in a dialog or where the title is not the extension's name."),
+    ("panel", "boolean", "Draws it as a raised panel with its own edge, for a tool tab."),
+    ("children", "ReactNode", "The view's blocks, drawn by the system's components."),
+    ("loadingLabel", "string", "Default `Loading`."),
+    ("open", "boolean", "Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with `aria-expanded`; folded, only the head is drawn and the view is not asked for."),
+    ("defaultOpen", "boolean", "Folds, open or folded at first, keeping its own state."),
+    ("onToggle", "(open: boolean) => void", ""),
+    ("summary", "string", "While folded, in `mute` after the title in place of the view's title: `3 matches`, `Not asked yet`."),
+], """col(h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',defaultOpen:false,summary:'Not asked yet'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',viewTitle:'3 matches'},h(A.PropertyList,{items:[{label:'Pixiv',value:'92% · artwork 11872345'},{label:'Danbooru',value:'88% · post 6120012'}]}),h('div',{style:{display:'flex',gap:8}},h(A.Button,{size:'sm',variant:'primary'},'Use this source'),h(A.Button,{size:'sm'},'Not this one')))),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'failed',stateTitle:'Source lookup could not answer',reason:'Timed out after 60 s',action:'Try again'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'needs',stateTitle:'Needs something to run',reason:'Python package pillow 10 or later',needs:'pip install "pillow>=10"'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'loading'})))""",
+    "The app's frame around an extension's view, the same in every place: the head, then the blocks or one of the frame's states.",
+    ["Head: the extension's icon, the place's title in `label` weight (level 3) or `title` size (level 2), the view's title after it in `mute`, and an `xs` MenuButton with Refresh, Open log, Settings of this extension.",
+     "Body: the view's blocks one under another, `space-3` apart, each drawn by its own component of the system; the frame never styles them.",
+     "States in place of the body, each on `raised`: Loading (after `wait-slow`, three bars; a refresh keeps the last view dimmed), Failed (`danger` icon, the reason, Try again), Not reachable (`warn`, Start again or Try again), Needs something (`warn`, the extension's message and each command as a Snippet), Off (`idle`, Switch on).",
+     "In the viewer's info panel it folds like every other part (`defaultOpen`, `onToggle`): folded at first, nothing is asked of the extension until it is opened, and its `summary` says what it holds.",
+     "A place in a panel is flat on the panel; a tool tab's view takes `panel` to stand as its own surface.",
+     "Every press inside waits with its own control busy; the frame itself is never disabled.",
+     "The words of the frame and its states are the app's; the title, the view's title, the reason and the blocks are the extension's, shown as they are."])
+
+add("ImageMap", "Content", 380, [
+    ("src", "string", "The picture the extension made, from the app's route."),
+    ("alt", "string", "Required by the block: what the picture shows."),
+    ("width", "number", "The picture's own width in pixels: the hotspots' coordinates are in these."),
+    ("height", "number", "The picture's own height in pixels."),
+    ("hotspots", "{shape: 'rect' | 'poly', coords: number[], label: string, preview?: string}[]", "Places to press: `rect` `[x1, y1, x2, y2]`, `poly` `[x, y, …]`. `preview`, for a board, the colour of the file's preview shown on hover."),
+    ("hovered", "number", "For a board: the hotspot under the pointer."),
+    ("focused", "number", "For a board: the hotspot with the focus ring."),
+    ("onHotspot", "(index: number) => void", "A press, Enter or Space on a hotspot."),
+    ("tone", "string", "For a board without a picture: the stage's colour."),
+    ("caption", "string", "Under the picture in `mute`."),
+    ("children", "ReactNode", "For a board without a picture: drawn on the stage."),
+], """h('div',{style:{width:520}},h(A.ImageMap,{width:520,height:300,tone:'linear-gradient(135deg,#d9cbb4,#8c7767)',alt:'Similarity map of 240 files',hovered:1,caption:'240 files by look; each cluster opens its files',hotspots:[{shape:'rect',coords:[40,40,180,140],label:'Armour, 38 files',preview:'#6b7f93'},{shape:'poly',coords:[260,60,400,40,440,160,300,190],label:'Horses, 22 files',preview:'#8c7767'},{shape:'rect',coords:[120,180,260,270],label:'Sketches, 41 files'}]}))""",
+    "A picture an extension made, with places on it to press, scaled with the picture.",
+    ["The picture fills the place's width and keeps its shape; hotspots scale with it, in the picture's own pixels.",
+     "At rest a hotspot is a fine `panel` edge; under the pointer it takes an `accent` edge and a light veil, and a tooltip names it, with the file's preview when it names a file.",
+     "Each hotspot is a button in reading order (top to bottom, then left to right): Tab goes through them, Enter or Space presses, the focus is a 3px `accent` edge on its shape.",
+     "Never a picture from an outside address: the app serves the extension's bytes from its own route."])
+
+add("Chart", "Content", 640, [
+    ("kind", "'bar' | 'line' | 'scatter' | 'heatmap'", "Default `bar`."),
+    ("series", "{name: string, points: {x: string | number, y: number, label?: string}[]}[]", "At most 10 series. The first in `chart-1` (`accent`), the others in `chart-2` to `chart-6`."),
+    ("cells", "{x: string, y: string, v: number}[]", "A heatmap's cells, shaded by `v` in `chart-1`."),
+    ("title", "string", "Above, in `label` weight."),
+    ("xLabel", "string", "Names the x axis in the table."),
+    ("yLabel", "string", "Names the y axis, under the chart and in the table."),
+    ("height", "number", "Default 240."),
+    ("width", "number", "The width before it is measured; it then fills its place."),
+    ("focus", "{series: number, point: number}", "For a board: the point with the focus, its value drawn beside it."),
+    ("asTable", "boolean", "Shows the numbers as a Table; the head's button turns it."),
+    ("onTable", "(table: boolean) => void", ""),
+    ("tableLabel", "string", "Default `Show as table`."),
+    ("aria-label", "string", "What the chart shows, for screen readers."),
+], """col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])})))""",
+    "A chart from an extension's numbers, in the system's colours: bar, line, scatter or heatmap, with Show as table.",
+    ["Marks from the chart palette, `chart-1` (the `accent`) to `chart-6`, checked for contrast in both themes; the first series leads, others quieter. A heatmap shades one colour by value.",
+     "Fine dashed gridlines in `line`, the axis in `mute`, ticks in mono 11; ticks drop as the place narrows (one every 56 px at most).",
+     "A legend in the head when there is more than one series; values are drawn only on the point with the focus or under the pointer.",
+     "Every mark is focusable in order and names its value; Show as table gives the same numbers as a Table, for reading and copying.",
+     "A point naming a file opens it; one with an action sends it. No animation."])
+
+add("CanvasFrame", "Content", 300, [
+    ("children", "ReactNode", "On a board, a picture of the extension's component; in the app, its sandboxed iframe."),
+    ("height", "number", "The component's height in px, 40 to 2,000. Default 320."),
+    ("from", "string", "The extension's name, shown in the corner while the pointer is over it."),
+    ("hovered", "boolean", "For a board: the pointer over it."),
+    ("focused", "boolean", "The focus is inside: the `ring` on its edge."),
+    ("escapeHint", "string", "While focused, bottom left: `Esc gives the focus back`."),
+    ("resizing", "boolean", "For a board: the component asked past the place's limit; a `warn` line at the foot."),
+], """row(h('div',{style:{width:300}},h(A.CanvasFrame,{height:180,from:'Gesture timer',hovered:true},h('div',{style:{position:'absolute',inset:0,background:'#2f3a44',color:'#fff',display:'grid',placeItems:'center',fontSize:40,fontFamily:'Geist Mono'}},'0:28'))),h('div',{style:{width:300}},h(A.CanvasFrame,{height:180,from:'Gesture timer',focused:true,escapeHint:'Esc gives the focus back'},h('div',{style:{position:'absolute',inset:0,background:'#e9e4dc',display:'grid',placeItems:'center'}},'Compare'))))""",
+    "The frame around an extension's own canvas component: the one place a picture is not drawn by the system.",
+    ["A fine `line` edge and `radius-md` round content the system did not draw; nothing of the app sits on it but the corner name.",
+     "The extension's name in the bottom right corner while the pointer is over it, so the owner always knows whose it is.",
+     "The focus inside rings the frame; keys stay in it until Escape, which gives the focus back to the place (said bottom left while focused).",
+     "It grows only to the place's limit; past it, a `warn` line at the foot and the component scrolls in itself."])
+
+add("PermissionList", "Inputs", 420, [
+    ("groups", "{title?: string, items: Permission[]}[]", "Grouped: What it is given, What it may change, Where it shows, What it hears."),
+    ("items", "Permission[]", "Ungrouped. A Permission is `{id, label, line?, kind?, granted?, always?, added?}`; `kind` is `give`, `write`, `place` or `event`."),
+    ("readOnly", "boolean", "A check or a cross in place of each Checkbox, for a list to read (the extension's Overview)."),
+    ("onChange", "(id: string, granted: boolean) => void", ""),
+    ("newLabel", "string", "The mark of a permission an update adds. Default `New`."),
+    ("aria-label", "string", ""),
+], """h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'Permissions',groups:[{title:'What it is given',items:[{id:'file.thumbnail',label:'Thumbnails',line:'A 256 px picture of each file it is called for'},{id:'file.md5',label:'Checksums',line:'The MD5 of each file, to look it up'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Where a file came from, as a step you can undo',kind:'write'},{id:'tags.add',label:'Add tags',line:'Tags on the files it is called for',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer',kind:'place',always:true}]}]}))""",
+    "What an extension asks for: each permission ticked or not, with what it gives or allows, its name in mono.",
+    ["Each row: a Checkbox, the label, the line in `mute` under it, the permission's name in mono at the end.",
+     "A write (what the extension may change in the library) carries the pencil in `warn` before its label, so changes stand apart from what is only read.",
+     "A permission an update adds is on `raised` with a `warn` bar and a `New` pill: the update review shows only what changed.",
+     "Ticked by default as the profile says; always given ones are disabled and ticked. `readOnly` shows the grant as checks and crosses.",
+     "Groups in the order: What it is given, What it may change, Where it shows, What it hears."])
+
+add("TrustMark", "Content", 150, [
+    ("level", "'unsigned' | 'signed' | 'verified' | 'reviewed' | 'refused'", "Default `unsigned`."),
+    ("detail", "string", "After the level in `mute`: the key's fingerprint, the publisher's name, the version reviewed."),
+    ("mono", "boolean", "The detail in mono, for a fingerprint."),
+    ("label", "string", "Replaces the level's word, for another language."),
+    ("title", "string", "Tooltip: what the level means, in one line."),
+], """row(h(A.TrustMark,{level:'unsigned'}),h(A.TrustMark,{level:'signed',detail:'K7QX 2MFA 9D3B',mono:true}),h(A.TrustMark,{level:'verified',detail:'smidja'}),h(A.TrustMark,{level:'reviewed',detail:'0.3.0'}),h(A.TrustMark,{level:'refused'}))""",
+    "How much is known of who made an extension: the one mark wherever an extension is named.",
+    ["Not signed (`warn` alert icon on `raised`), Signed (a key, the fingerprint in mono), Verified publisher (a shield, on `chip`), Reviewed (a check in `ok`, on `chip`), Signed by someone else (`danger` outline, an update refused).",
+     "A level says who made the tool, never that it is good: its tooltip says what the level means in one line.",
+     "Shown in the extensions list, the review before an install, the extension's page and the catalogue later."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -2070,14 +2277,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Seventy-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Seventy-seven coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
-| Inputs | Field, Picker, IconPicker, Slider, Chip |
+| Inputs | Field, Picker, IconPicker, Slider, Chip, PermissionList |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -2096,7 +2303,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """
