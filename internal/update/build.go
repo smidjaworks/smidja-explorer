@@ -3,6 +3,11 @@
 // the build names, sends the app's name and nothing else, and trusts a
 // file only when its SHA-256 is in the release's SHA256SUMS and that list
 // is signed with the owner's Ed25519 key built into the app.
+//
+// The build values ReleasesURL and PublicKey turn it on, empty is off; the
+// newest release is read through Source (GitHub, or a test's server). The
+// download, the dialogs' state and the install are
+// internal/app/feature/updates; the shell's updates.go starts the installer.
 package update
 
 import (

@@ -8,6 +8,10 @@
 // checks, the plan the driver reads, the results, the run. A system adds a
 // Sandbox in its own package (winsandbox) and a driver in its own folder of
 // build/livecheck; depguard keeps this package from importing either.
+//
+// build/livecheck/checks holds the checks; build/livecheck/windows the
+// driver, PowerShell over UI Automation, keys, mouse, screenshots and
+// ffmpeg's video. cmd/livecheck picks a sandbox by name from its table.
 package livecheck
 
 import (

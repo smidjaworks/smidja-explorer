@@ -3,6 +3,14 @@
 // design system's own stylesheet. It reads through fs.FS and returns the files; cmd/site writes them. Every
 // link is relative, so the same files work under any address (GitHub Pages' <user>.github.io/<repo>, a
 // domain later).
+//
+// Its sources in site/: site.json, the name and the release;
+// text/<lang>.json, the site's sentences; pages/<lang>/, Download and
+// Privacy in Markdown; img/<lang>/, the screenshots of the demo library;
+// credits.json; assets/, the layout's site.css and site.js. Its tests hold
+// the two languages, the outline and every link in step. cmd/site writes the
+// files into bin/site (wails3 task site; -serve to look at it) and wails3
+// task site:pages into the local gh-pages worktree, never pushing.
 package site
 
 import (

@@ -350,7 +350,6 @@ linters:
         - name: exported
           disabled: true # the contracts carry their own doc comments; not every exported name needs one
         - name: package-comments
-          disabled: true
         - name: unused-parameter
           disabled: true # interface implementations ignore parameters by design
   exclusions:

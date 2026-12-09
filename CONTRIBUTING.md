@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up and how a change gets in. The rules the code follows, the map of the repository and the design links are in [AGENTS.md](AGENTS.md); where the two files differ, AGENTS.md is right.
+How to set up and how a change gets in. The rules the code follows, the map of the repository and the design links are in [AGENTS.md](AGENTS.md), with the guides of [internal/app](internal/app/AGENTS.md) and [frontend](frontend/AGENTS.md) and each package's doc comment; where the two files differ, AGENTS.md is right.
 
 ## Set up
 

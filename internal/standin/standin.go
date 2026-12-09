@@ -6,6 +6,16 @@
 // depth are bounded, since the files are untrusted and are parsed in the
 // app's process. It imports nothing from this module but
 // internal/sqlitedb, which opens the database a .clip file embeds.
+//
+// The registry is For, Extensions and Extract, which catches a panic. Beside
+// the bounded reader are the JPEG splice (orientation as EXIF, the Adobe RGB
+// profile in profiles/, CC0), the TIFF walker and the encoder of a stand-in
+// drawn in Go (encode.go). The adapters: camera raw (Raw: TIFF-based makes,
+// CR3, RAF); PSD and PSB (PSD: the merged image decoded row by row and
+// box-sampled, merged.go, colour.go, else the thumbnail resource); Clip
+// Studio Paint (Clip: the CanvasPreview of its SQLite chunk through
+// sqlitedb.OpenEmbedded). Every adapter is fuzzed. The stand-in files and
+// their sweep per adapter version are internal/app/feature/thumbwork.
 package standin
 
 import (

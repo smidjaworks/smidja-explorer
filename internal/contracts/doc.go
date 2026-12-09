@@ -11,6 +11,11 @@
 //
 // with storage, jobs, the worker protocol, models, capture and policy after.
 // The matching decisions are in docs/adr.
+//
+// The wide stores are cut into the parts their readers take (FileLookup of
+// FileStore; TagNames and TagAnswers of TagStore). Run is one run of the
+// app, which gives the file log's action IDs (internal/shell/gateway.go, ADR
+// 0050 §1); the shell makes it, and it is never kept in a package variable.
 package contracts
 
 // Identity

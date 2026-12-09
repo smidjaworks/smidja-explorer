@@ -2,6 +2,13 @@
 // is opened and how its schema is changed (ADR 0029, 0031). library.db,
 // thumbs.db and vectors.db each have a store package of their own, with
 // their own migration files; they all open and migrate through this one.
+//
+// Four files open through it: library.db, thumbs.db, vectors.db and
+// textvectors.db. OpenEmbedded (embedded.go) opens a database a file of the
+// owner's carries (.clip's) from its bytes in memory, read only and
+// defensive (ADR 0056). The copies of library.db and the restore of one are
+// backup.go and restore.go; dbcopy names them and keeps restore.json, the
+// restore waiting for the next start (board 122).
 package sqlitedb
 
 import (

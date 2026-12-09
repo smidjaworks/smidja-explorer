@@ -6,6 +6,10 @@
 // capabilities.json, embedded and checked when the package loads; the
 // MCP server and rl are each held to it by a test and refuse anything it
 // does not give them. Standard library only.
+//
+// Each operation also has a line about it. Tests hold internal/mcp's tools
+// and cmd/rl's commands to the list, and the app refuses a command not given
+// to rl.
 package capabilities
 
 import (

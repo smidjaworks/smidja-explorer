@@ -107,7 +107,7 @@ Each step its own worktree, branch and merge, with the cut checks of [0069](0069
 | 1 (done) | Loosen, in `package models`; 0069 §5 and §7 edited to point here | nothing between packages; about 12 files edited | none | 45 min |
 | 2 (done) | `serve` | 5 files and the loopback half of `httpclient.go`, 1,300 lines; `servers_test.go`, 617 | 7 files of `internal/app`, the manager's `check_served.go` and `manager.go` | 45 to 60 min |
 | 3 (done) | `fetch` | 3 files and the external half, 520 lines; the fetcher's three cases of `download_test.go` and `part_test`, 160 lines of tests | `feature/updates` (3 files), `shell.go`, `updates.go`, the manager | 45 to 60 min |
-| 4 (done) | `modelmanager` | 17 files, 3,300 lines; 11 test files, about 2,600 | `shell.go`, `gateway.go`, `cmd/modelrig` (3 files), `modelroles_manager_test.go`, the two UI modules, `.golangci.yml`, AGENTS.md's table, the paths in `docs/` (52 mentions in 17 files) | 75 to 90 min |
+| 4 (done) | `modelmanager` | 17 files, 3,300 lines; 11 test files, about 2,600 | `shell.go`, `gateway.go`, `cmd/modelrig` (3 files), `modelroles_manager_test.go`, the two UI modules, `.golangci.yml`, the package docs, the paths in `docs/` (52 mentions in 17 files) | 75 to 90 min |
 
 About 3.5 to 4.5 hours. Steps 2 and 3 are independent of each other; step 4 needs both. Each step is worth having alone: after step 3 the downloader imports nothing of the root, and if step 4 is never made, `models` still imports `api` but nothing else changes.
 

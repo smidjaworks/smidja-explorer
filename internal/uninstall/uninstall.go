@@ -5,6 +5,9 @@
 // and never touches a library folder: those are not in either folder.
 // ADR 0033 is about the owner's files; these are the app's, and they are
 // deleted for good, after the uninstaller asked once more.
+//
+// The models folder's names are models.KnownFiles. A test in internal/app
+// keeps its names in step with the app's.
 package uninstall
 
 import (

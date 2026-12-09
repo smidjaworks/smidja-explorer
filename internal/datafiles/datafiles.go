@@ -6,6 +6,10 @@
 // app's that holds a file it does not name is left as it is.
 //
 // Standard library only, besides dbcopy's names of the library's copies.
+//
+// The kinds: the databases, every copy, the small files, the scratch files,
+// the logs, and the files of updates, standins and webview. A test in
+// internal/app fails on a constant naming a file this list does not know.
 package datafiles
 
 import (
