@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: every feature, what is in it now, what is tried out and what is planned</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's ask of 2026-12-09: one table of the features, what is in the version now, what is being tried out and what is planned, to compare at a glance. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn from docs/plan.md and the ADRs; nothing built yet. The statuses and the graphics-card column to be checked against the code before the page is built (D3, D4)" style="display: flex">To agree</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: every feature in one table, grouped as the guide's chapters; its status, and whether it works without an NVIDIA card (D1 to D5)</span>
+<div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import>
+<div style="padding: 64px 24px 48px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">What smidja explorer does today, what you can try that is still being tested, and what is planned. No dates: a planned feature comes when it is ready.</x-import>
+<div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" value="all" aria-label="Show" style="display: inline-flex"></x-import>
+<div style="display: flex; gap: 16px; flex-wrap: wrap"><sc-for list="{{legend}}" as="g" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{g.tone}}" detail="{{g.detail}}" style="display: flex">{{g.label}}</x-import></sc-for></div>
+</div>
+<div style="box-sizing: border-box; padding: 8px 16px 16px; border-radius: 10px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Features" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it won't do" style="display: block">Decided, so you don't have to wait for them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" rows="{{yes}}" items="{{notDoing}}" style="display: block"></x-import>
+</div>
+</div></div>
+<x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
+</div></div>
+
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Planned chosen: only those rows, still in their groups; an empty group goes (D6)</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filters}}" value="planned" aria-label="Show" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Features" columns="{{cols}}" rows="{{plannedRows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. At 390 px: one feature a row, its status beside the name, the rest under it (D7)</span>
+<div lang="en" style="width: 390px; box-sizing: border-box; padding: 24px 16px; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Features" style="display: block">What it does today, what you can try and what is planned.</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{filtersShort}}" value="all" fill="{{yes}}" aria-label="Show" style="display: flex"></x-import>
+<sc-for list="{{narrow}}" as="n" hint-placeholder-count="2"><div style="box-sizing: border-box; padding: 4px 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{n.group}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Facts" rows="{{yes}}" items="{{n.items}}" style="display: block"></x-import></div></sc-for>
+</div></div>
+
+<div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Where each row comes from, so the page says only what is true (D3, D8)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Sources of the statuses" columns="{{srcCols}}" rows="{{srcRows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3400}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper, R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const now = () => el('Status', { tone: 'ok' }, 'In 0.1.0');
+const trying = () => el('Status', { tone: 'warn' }, 'Experimental');
+const planned = () => el('Status', { tone: 'mute' }, 'Planned');
+const S = { now, trying, planned };
+const data = [
+  ['Browsing', [
+    ['Folders, tabs and pinned places', 'Any folder on your PC, in tabs, with a folder tree and pins', 'now', 'Works'],
+    ['Grid, cards, list and details', 'Four views, the tile size on a slider', 'now', 'Works'],
+    ['The viewer', 'Zoom, turn, full screen, the picture\'s facts beside it', 'now', 'Works'],
+    ['Animated pictures in the grid', 'They play where you browse', 'now', 'Works'],
+    ['Photoshop, Clip Studio Paint and camera raw', 'Their previews, without opening the program; some file variants not checked yet', 'trying', 'Works'],
+    ['Compare picked pictures side by side', 'Two or more next to each other', 'planned', '—'],
+    ['Video and more animated formats', 'Video, APNG, animated AVIF and JPEG XL', 'planned', '—'],
+  ]],
+  ['Tags and review', [
+    ['Tags by hand and the tag manager', 'Your own tags, merged, renamed and grouped by kind', 'now', 'Works'],
+    ['Suggested tags, answered in Review', 'Models suggest; you accept or reject with Y and N', 'now', 'Needs the card'],
+    ['Tags learned from your examples', 'Tag a few pictures and it suggests the tag for others like them', 'now', 'Needs the card'],
+    ['Recognising a person by face', 'Name a face once and it finds that person again', 'now', 'Needs the card'],
+  ]],
+  ['Searching', [
+    ['Words, tags, sites and batches', 'Names, tags and text in the files, with minus to leave out', 'now', 'Works'],
+    ['Colour and size', 'A colour, a palette, a width, a ratio', 'now', 'Works'],
+    ['A whole sentence', '"a knight on a horse at dusk" finds pictures by what they show', 'now', 'Needs the card'],
+    ['Find similar', 'From any picture, or one from outside the library', 'now', 'Needs the card'],
+    ['Find similar by descriptions too', 'Pictures alike in what they show, not only how they look', 'planned', '—'],
+    ['Search by place, a map of the library', 'For photos whose files say where they were taken', 'planned', '—'],
+  ]],
+  ['Sorting out', [
+    ['Duplicates', 'Exact copies and the same picture saved again, with which to keep', 'now', 'Works'],
+    ['Look-alike groups', 'Pictures that are nearly the same, grouped', 'now', 'Needs the card'],
+    ['Sequences', 'The steps of one drawing, from sketch to final, found and kept in order', 'now', 'Works'],
+  ]],
+  ['Descriptions', [
+    ['Descriptions by a local model', 'A sentence or two about every picture, searchable, written on your PC', 'trying', 'Needs the card'],
+  ]],
+  ['Keeping things safe', [
+    ['Undo, the file log and the recycle bin', 'Every change can be undone; deleting goes to the recycle bin', 'now', 'Works'],
+    ['Copies of the library and export', 'Scheduled copies, a restore, and an export of your work', 'now', 'Works'],
+  ]],
+  ['For power users', [
+    ['rl, the command line', 'Search, read and tag from a terminal', 'now', 'Works'],
+    ['Assistants (MCP)', 'Let a program such as Claude Desktop read and tag what you allow', 'trying', 'Works'],
+    ['Extensions', 'Your own tools, called by the app, their panels drawn in it', 'planned', '—'],
+  ]],
+  ['The app itself', [
+    ['English and Czech', 'The whole app and this guide in both', 'now', 'Works'],
+    ['Updates', 'Checked when you ask, or once a day if you choose', 'now', 'Works'],
+    ['The guide inside the app', 'F1 opens the article for the screen you are on', 'planned', '—'],
+    ['A signed installer', 'No SmartScreen warning when you install', 'planned', '—'],
+    ['Linux', 'Later; Windows comes first', 'planned', '—'],
+  ]],
+];
+const row = (g, f, i) => ({ key: g + i, group: { key: g, title: g }, cells: [f[0], { text: f[1] }, { text: S[f[2]]() }, { text: f[3], tone: f[3] === 'Works' ? 'ok' : undefined }] });
+const rows = [].concat(...data.map(([g, fs]) => fs.map((f, i) => row(g, f, i))));
+const plannedRows = [].concat(...data.map(([g, fs]) => fs.map((f, i) => [f, i]).filter(([f]) => f[2] === 'planned').map(([f, i]) => row(g, f, i))));
+const narrow = data.slice(0, 2).map(([g, fs]) => ({ group: g, items: fs.slice(0, 4).map((f) => ({ label: f[0], value: S[f[2]](), note: f[1] + (f[3] === 'Needs the card' ? '. Needs an NVIDIA card.' : '.') })) }));
+const cols = [
+  { key: 'feature', label: 'Feature', width: 'minmax(0, 3fr)' },
+  { key: 'what', label: 'What it does', width: 'minmax(0, 4fr)' },
+  { key: 'status', label: 'Status', width: '140px' },
+  { key: 'card', label: 'Without an NVIDIA card', width: '180px' },
+];
+const notDoing = [
+  { label: 'A Mac version', value: 'Windows first; Linux later, macOS not at all.' },
+  { label: 'Usage tracking or crash reports', value: 'Nothing about you or your library is ever sent. The log stays on your PC.' },
+  { label: 'Finding a picture\'s source online', value: 'No reverse image search: your pictures are never uploaded anywhere.' },
+  { label: 'Downloading from websites', value: 'No downloader built in. Drag pictures in from your browser instead.' },
+];
+const srcCols = [
+  { key: 'status', label: 'Status', width: '140px' },
+  { key: 'means', label: 'Means', width: 'minmax(0, 2fr)' },
+  { key: 'from', label: 'Taken from', width: 'minmax(0, 2fr)' },
+];
+const srcRows = [
+  ['In 0.1.0', 'In the version you download, described in the guide', 'Built (docs/plan.md, Done), with a guide article'],
+  ['Experimental', 'In the version, works, still being tested; may change', 'Built, but the owner\'s check is open (plan, Waiting on the owner)'],
+  ['Planned', 'Decided and wanted, no date', 'An open item in docs/plan.md, or a Proposed ADR'],
+  ['Won\'t do', 'Decided against', 'docs/plan.md, Not doing'],
+].map((c, i) => ({ key: 's' + i, cells: c }));
+const filters = [ { value: 'all', label: 'All' }, { value: 'now', label: 'In 0.1.0' }, { value: 'trying', label: 'Experimental' }, { value: 'planned', label: 'Planned' } ];
+const filtersShort = [ { value: 'all', label: 'All' }, { value: 'now', label: 'Now' }, { value: 'trying', label: 'Trying' }, { value: 'planned', label: 'Planned' } ];
+const legend = [
+  { tone: 'ok', label: 'In 0.1.0', detail: 'in the version you download' },
+  { tone: 'warn', label: 'Experimental', detail: 'works, still being tested' },
+  { tone: 'mute', label: 'Planned', detail: 'decided, no date' },
+];
+const decide = [
+  { n: 'D1', text: 'Where does it go?', rec: 'a page of its own, Features, in the header between Screenshots and Guide, linked from the home page\'s cards; board 144\'s features page stays parked (it waits for most guide chapters), this table takes its place.' },
+  { n: 'D2', text: 'The statuses?', rec: 'three, as a Status each: In 0.1.0 (ok), Experimental (warn: in the version, works, still being tested, may change), Planned (mute: decided, no date). Never a date or a version for a planned row.' },
+  { n: 'D3', text: 'Which are Experimental?', rec: 'those built whose check is still open: Photoshop, Clip Studio and raw (file variants not verified), descriptions (the Done-when check open), assistants (MCP). The owner confirms the list before the page is built.' },
+  { n: 'D4', text: 'What does the table compare?', rec: 'the status, and whether each feature works without an NVIDIA card: the one difference a visitor\'s own PC makes (ADR 0007, 0047: no CPU fallback for the models). Checked against the code before the page is built.' },
+  { n: 'D5', text: 'Compare with other apps?', rec: 'no: claims about other programs go stale and invite argument; the page compares the app\'s own features and the two setups. Say if you want a column for another program anyway.' },
+  { n: 'D6', text: 'Filtering?', rec: 'a SegmentedControl, All first; a choice hides the other rows, keeping their groups, and drops an empty group. Without script the control is hidden and every row shows.' },
+  { n: 'D7', text: 'A narrow page?', rec: 'under 640 px the table becomes Facts rows per group: the name, its Status, the line about it under them with "Needs an NVIDIA card." where it does.' },
+  { n: 'D8', text: 'Kept true how?', rec: 'the rows in site/text/<language>.json with a status each; a test holds every Planned row to an open item in docs/plan.md by a short id, and every In 0.1.0 row to a guide article, so the page cannot run ahead of the plan.' },
+];
+const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer' });
+const links = [ { label: 'Screenshots' }, { label: 'Features', current: true }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const footAbout = 'A file explorer and reference library for artists, running on your own Windows PC.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Features', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art\'s Open Access collection (CC0). Nothing you keep in the app leaves your computer.';
+return { yes: true, wordmark, links, footAbout, footCols, footNote,
+  filters, filtersShort, legend, cols, rows, plannedRows, narrow, notDoing, srcCols, srcRows, decide };
+}
+}
+</script>
+</body>
+</html>
