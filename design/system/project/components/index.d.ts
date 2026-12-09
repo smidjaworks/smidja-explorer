@@ -1448,7 +1448,7 @@ export interface ScrollStoryProps {
   side?: 'start' | 'end';
   /** For a still board: the step shown, the others' words in mute. Leave out on a page: the step in the middle of the view. */
   current?: number;
-  /** Each step's height, the scroll it takes. Default story-step (70vh); a board gives px. */
+  /** Each step's height, the scroll it takes. Default the frame's height and 48px; a board gives px. */
   stepHeight?: string;
   /** A column of FeatureBlocks, each with its own figure, whatever the width: a narrow board. */
   stacked?: boolean;
@@ -1598,12 +1598,29 @@ export interface CanvasFrameProps {
 export declare function CanvasFrame(props: CanvasFrameProps): JSX.Element;
 
 export interface PermissionListProps {
-  /** Grouped: What it is given, What it may change, Where it shows, What it hears. */
-  groups?: {title?: string, items: Permission[]}[];
-  /** Ungrouped. A Permission is {id, label, line?, kind?, granted?, always?, added?}; kind is give, write, place or event. */
+  /** Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. open sets a group's fold at first in a long list. */
+  groups?: {title?: string, items: Permission[], open?: boolean}[];
+  /** Ungrouped, never folded. A Permission is {id, label, line?, kind?, granted?, always?, added?, warn?}; kind is give, write, place or event; warn marks one the profile asks with a warning (paths, the files themselves, the place). */
   items?: Permission[];
+  /** One line over the list, from the screen: how many are asked, how many may change the library, how many are off, how many are new. Give it whenever the list folds. */
+  summary?: string;
+  /** More rows than this and the groups fold. Default 12. */
+  foldAt?: number;
+  /** With it, a long list has a search Field over it (the placeholder), matching label, name and line; groups with a match open while it is typed in. */
+  findLabel?: string;
+  /** Said when nothing matches. Default No permission matches. */
+  noneLabel?: string;
+  /** Text in the find field at first, for a board. */
+  defaultQuery?: string;
+  /** A group's count at the right in a long list. Default n of m given. */
+  givenLabel?: (given: number, of: number) => string;
+  /** The group tick's name, before the group's title. Default All of. */
+  allLabel?: string;
+  /** The button under an open group's rows that need a decision, showing the rest. Default Show the other n. */
+  moreLabel?: (n: number) => string;
   /** A check or a cross in place of each Checkbox, for a list to read (the extension's Overview). */
   readOnly?: boolean;
+  /** Called once per permission, also for each one a group tick changes. */
   onChange?: (id: string, granted: boolean) => void;
   /** The mark of a permission an update adds. Default New. */
   newLabel?: string;
