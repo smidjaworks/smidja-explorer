@@ -856,6 +856,21 @@ button.ap-facebox{cursor:pointer}
 .ap-perms__new{padding:0 6px;border-radius:$pill;background:$warn;color:$on;font-size:11px;font-weight:600;line-height:16px}
 .ap-perms__line{color:$mute}
 .ap-perms__id{color:$mute;white-space:nowrap}
+.ap-perms__summary{color:$text}
+.ap-perms__none{color:$mute;padding:6px $stwo}
+.ap-perms--long{gap:0}
+.ap-perms--long>.ap-field{margin-bottom:$stwo}
+.ap-perms--long>.ap-perms__summary{margin-bottom:$stwo}
+.ap-perms__group--fold{gap:0;border-top:1px solid $line}
+.ap-perms__group--fold:last-child{border-bottom:1px solid $line}
+.ap-perms__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:$stwo $sthree;min-height:36px;padding:2px $stwo}
+.ap-perms__head .ap-perms__mark{width:16px}
+.ap-perms__fold{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-width:0;min-height:$ctlsm;margin-left:-6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;cursor:pointer}
+.ap-perms__fold:hover{background:$raised}
+.ap-perms__fold .ap-perms__title{font-size:13px;color:$text}
+.ap-perms__given{color:$mute;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ap-perms__rows{display:flex;flex-direction:column;gap:$sone;padding:0 0 $stwo}
+.ap-perms__more{padding:0 $stwo 0 calc($stwo + 16px + $sthree);margin-left:-8px}
 
 .ap-trust{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0 8px;height:22px;border-radius:$pill;background:$raised;color:$mute;font-size:12px;white-space:nowrap}
 .ap-trust--signed{color:$text}
@@ -2185,20 +2200,29 @@ add("CanvasFrame", "Content", 300, [
      "The focus inside rings the frame; keys stay in it until Escape, which gives the focus back to the place (said bottom left while focused).",
      "It grows only to the place's limit; past it, a `warn` line at the foot and the component scrolls in itself."])
 
-add("PermissionList", "Inputs", 420, [
-    ("groups", "{title?: string, items: Permission[]}[]", "Grouped: What it is given, What it may change, Where it shows, What it hears."),
-    ("items", "Permission[]", "Ungrouped. A Permission is `{id, label, line?, kind?, granted?, always?, added?}`; `kind` is `give`, `write`, `place` or `event`."),
+add("PermissionList", "Inputs", 980, [
+    ("groups", "{title?: string, items: Permission[], open?: boolean}[]", "Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. `open` sets a group's fold at first in a long list."),
+    ("items", "Permission[]", "Ungrouped, never folded. A Permission is `{id, label, line?, kind?, granted?, always?, added?, warn?}`; `kind` is `give`, `write`, `place` or `event`; `warn` marks one the profile asks with a warning (paths, the files themselves, the place)."),
+    ("summary", "string", "One line over the list, from the screen: how many are asked, how many may change the library, how many are off, how many are new. Give it whenever the list folds."),
+    ("foldAt", "number", "More rows than this and the groups fold. Default 12."),
+    ("findLabel", "string", "With it, a long list has a search Field over it (the placeholder), matching label, name and line; groups with a match open while it is typed in."),
+    ("noneLabel", "string", "Said when nothing matches. Default `No permission matches`."),
+    ("defaultQuery", "string", "Text in the find field at first, for a board."),
+    ("givenLabel", "(given: number, of: number) => string", "A group's count at the right in a long list. Default `n of m given`."),
+    ("allLabel", "string", "The group tick's name, before the group's title. Default `All of`."),
+    ("moreLabel", "(n: number) => string", "The button under an open group's rows that need a decision, showing the rest. Default `Show the other n`."),
     ("readOnly", "boolean", "A check or a cross in place of each Checkbox, for a list to read (the extension's Overview)."),
-    ("onChange", "(id: string, granted: boolean) => void", ""),
+    ("onChange", "(id: string, granted: boolean) => void", "Called once per permission, also for each one a group tick changes."),
     ("newLabel", "string", "The mark of a permission an update adds. Default `New`."),
     ("aria-label", "string", ""),
-], """h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'Permissions',groups:[{title:'What it is given',items:[{id:'file.thumbnail',label:'Thumbnails',line:'A 256 px picture of each file it is called for'},{id:'file.md5',label:'Checksums',line:'The MD5 of each file, to look it up'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Where a file came from, as a step you can undo',kind:'write'},{id:'tags.add',label:'Add tags',line:'Tags on the files it is called for',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer',kind:'place',always:true}]}]}))""",
-    "What an extension asks for: each permission ticked or not, with what it gives or allows, its name in mono.",
+], """col(h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'Permissions',groups:[{title:'What it is given',items:[{id:'file.thumbnail',label:'Thumbnails',line:'A 256 px picture of each file it is called for'},{id:'file.md5',label:'Checksums',line:'The MD5 of each file, to look it up'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Where a file came from, as a step you can undo',kind:'write'},{id:'tags.add',label:'Add tags',line:'Tags on the files it is called for',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer',kind:'place',always:true}]}]})),h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'What Source lookup asks for',summary:'21 asked: 3 may change your library, 3 are off until you tick them, 1 is new.',findLabel:'Find a permission',groups:[{title:'What it is given',items:[{id:'file.facts',label:'The facts of each file',line:'Name, kind, size, dates, tags',always:true},{id:'file.md5',label:'Checksums',line:'The MD5 of each file'},{id:'file.sources',label:'Sources',line:'Where each file came from'},{id:'file.metadata',label:'Metadata',line:'EXIF, XMP, IPTC, without the place'},{id:'file.location',label:'Location',line:'The position and place names',granted:false,warn:true},{id:'file.description',label:'Descriptions',line:'What the local model wrote'},{id:'file.note',label:'Notes',line:'Your note on each file'},{id:'file.thumbnail',label:'Thumbnails',line:'A 512 px picture of each file'},{id:'file.preview',label:'Previews',line:'Up to 2048 px, made for it'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false,warn:true},{id:'file.bytes',label:'The files themselves',line:'The original, one file a call',granted:false,warn:true}]},{title:'What it may read',items:[{id:'library.read',label:'Search the library',line:'Search, tags, similar pictures, details'}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Kept as results you can remove',kind:'write'},{id:'tags.add',label:'Add tags',line:'One step you can undo',kind:'write'},{id:'tags.remove',label:'Remove tags',line:'One step you can undo',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer'},{id:'ui.tab',label:'A tool tab'},{id:'ui.command',label:'Commands in the menus'},{id:'ui.settings',label:'Its settings'}]},{title:'What it hears',items:[{id:'events.files',label:'Files added and changed'},{id:'events.tags',label:'Tags changed'}]}]})))""",
+    "What an extension asks for: each permission ticked or not, with what it gives or allows, its name in mono; a long list folds into groups.",
     ["Each row: a Checkbox, the label, the line in `mute` under it, the permission's name in mono at the end.",
-     "A write (what the extension may change in the library) carries the pencil in `warn` before its label, so changes stand apart from what is only read.",
-     "A permission an update adds is on `raised` with a `warn` bar and a `New` pill: the update review shows only what changed.",
-     "Ticked by default as the profile says; always given ones are disabled and ticked. `readOnly` shows the grant as checks and crosses.",
-     "Groups in the order: What it is given, What it may change, Where it shows, What it hears."])
+     "A write (what the extension may change in the library) carries the pencil in `warn` before its label; one asked with a warning carries the alert; a permission an update adds is on `raised` with a `warn` bar and a `New` pill.",
+     "Up to `foldAt` rows (12) the list shows whole. Past it each group is one row between hairlines: its tick for all (ticked, mixed or not), the title as a fold, `n of m given` at the right. A group opens by itself when it holds a write, a warned or a new permission, and shows only those rows, with `Show the other n` under them: what needs a decision is in sight, the routine rest is one line or one button away.",
+     "A long list has the `summary` over it, and a search Field with `findLabel`; while it is typed in, only matching rows show, in their groups, open.",
+     "Ticked by default as the profile says; always given ones are disabled and ticked, and a group's tick leaves them alone. `readOnly` shows the grant as checks and crosses.",
+     "Groups in the order: What it is given, What it may read, What it may change, Where it shows, What it hears. The update review lists only what changed (`items`), so it never folds."])
 
 add("TrustMark", "Content", 150, [
     ("level", "'unsigned' | 'signed' | 'verified' | 'reviewed' | 'refused'", "Default `unsigned`."),

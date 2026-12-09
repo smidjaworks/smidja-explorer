@@ -821,6 +821,21 @@ button.ap-facebox{cursor:pointer}
 .ap-perms__new{padding:0 6px;border-radius:var(--radius-pill, 999px);background:var(--warn, #8a5a00);color:var(--on-accent, var(--on, #ffffff));font-size:11px;font-weight:600;line-height:16px}
 .ap-perms__line{color:var(--mute, #5a5a5a)}
 .ap-perms__id{color:var(--mute, #5a5a5a);white-space:nowrap}
+.ap-perms__summary{color:var(--text, #151515)}
+.ap-perms__none{color:var(--mute, #5a5a5a);padding:6px var(--space-2, 8px)}
+.ap-perms--long{gap:0}
+.ap-perms--long>.ap-field{margin-bottom:var(--space-2, 8px)}
+.ap-perms--long>.ap-perms__summary{margin-bottom:var(--space-2, 8px)}
+.ap-perms__group--fold{gap:0;border-top:1px solid var(--line, #c4c4c4)}
+.ap-perms__group--fold:last-child{border-bottom:1px solid var(--line, #c4c4c4)}
+.ap-perms__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-2, 8px) var(--space-3, 12px);min-height:36px;padding:2px var(--space-2, 8px)}
+.ap-perms__head .ap-perms__mark{width:16px}
+.ap-perms__fold{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-width:0;min-height:var(--control-sm, 28px);margin-left:-6px;padding:0 8px 0 6px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;cursor:pointer}
+.ap-perms__fold:hover{background:var(--raised, #f2f2f2)}
+.ap-perms__fold .ap-perms__title{font-size:13px;color:var(--text, #151515)}
+.ap-perms__given{color:var(--mute, #5a5a5a);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ap-perms__rows{display:flex;flex-direction:column;gap:var(--space-1, 4px);padding:0 0 var(--space-2, 8px)}
+.ap-perms__more{padding:0 var(--space-2, 8px) 0 calc(var(--space-2, 8px) + 16px + var(--space-3, 12px));margin-left:-8px}
 
 .ap-trust{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0 8px;height:22px;border-radius:var(--radius-pill, 999px);background:var(--raised, #f2f2f2);color:var(--mute, #5a5a5a);font-size:12px;white-space:nowrap}
 .ap-trust--signed{color:var(--text, #151515)}

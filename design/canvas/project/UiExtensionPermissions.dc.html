@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>201 Many permissions: a summary, groups folded, find</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The review of an extension that asks for 58 permissions -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="201 What it asks for when it asks for a lot: a summary line, the groups folded to one line each, the rows that need a decision open, a find field. Boards 190, 191 and 192 keep their short lists. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; margin-top: -8px; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; justify-content: center; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Library toolkit?" confirm="Install" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
+
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Icon" name="extension" size="{{iconSize}}"></x-import><span style="flex: 1 1 200px; min-width: 0"><span style="display: block; font-weight: 600">Library toolkit</span><span style="color: var(--mute)">pixelworks · 2.3.0</span></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="7F3A 21C9" mono="{{yes}}"></x-import></span>
+<span>Rules, reports and clean-ups over the whole library: renames tags by your rules, finds notes that disagree with tags, keeps collections in step with folders.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
+
+<span style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 24px; align-items: start">
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it asks for" count="58" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" summary="{{summary}}" find-label="Find a permission" aria-label="What Library toolkit asks for" style="display: block"></x-import>
+<span style="color: var(--mute)">Untick what you do not want to give; it then gets less, or its write is refused. You can change this on its page later.</span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it starts" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\library-toolkit\2.3.0" style="display: flex">{{command}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="needs 3.11 or later">Python 3.12.7 found</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Services it says it contacts" flush="{{yes}}"></x-import>
+<span style="color: var(--mute)">None.</span>
+</span>
+</span>
+
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Switch on after installing"></x-import>
+</span></x-import>
+</div>
+</div>
+
+<!-- States, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Finding one: tag typed</span>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" summary="{{summary}}" find-label="Find a permission" default-query="tag" aria-label="What Library toolkit asks for" style="display: block"></x-import>
+<span style="color: var(--mute)">Only the rows whose label, name or line match, in their groups, open; the counts at the right stay the group's whole. Nothing matching: No permission matches.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. On its page, to read (board 191)</span>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{permsGiven}}" summary="{{summaryGiven}}" find-label="Find a permission" read-only="{{yes}}" aria-label="What Library toolkit is given" style="display: block"></x-import>
+<span style="color: var(--mute)">Read only, checks and crosses. A group with a write or a warned permission opens on its rows that need a decision; the rest show their count, n of m given. Change permissions… on the page makes the list tickable.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Short lists stay as they are</span>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{permsShort}}" aria-label="What Source lookup asks for" style="display: block"></x-import>
+<span style="color: var(--mute)">Up to 12 rows the list shows whole, with no summary, fold or find: Source lookup (board 190) asks for 9. The update review (board 192) lists only what changed and never folds.</span>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (PermissionList; ADR 0072; trust §2)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+// [id, label, line, flags]: always, off, warn, write, new
+const groups = [
+  ['What it is given', [
+    ['file.facts', 'The facts of each file', 'Name, kind, size, dates, tags', 'always'],
+    ['file.md5', 'Checksums', 'The MD5 of each file', ''],
+    ['file.sources', 'Sources', 'Where each file came from', ''],
+    ['file.metadata', 'Metadata', 'EXIF, XMP, IPTC, without the place', ''],
+    ['file.location', 'Location', 'The position and place names', 'off warn'],
+    ['file.description', 'Descriptions', 'What the local model wrote', ''],
+    ['file.note', 'Notes', 'Your note on each file', ''],
+    ['file.thumbnail', 'Thumbnails', 'A 512 px picture of each file', ''],
+    ['file.preview', 'Previews', 'Up to 2048 px, made for it', ''],
+    ['file.path', 'Paths on disk', 'Where each file is on this computer', 'off warn'],
+    ['file.bytes', 'The files themselves', 'The original, one file a call', 'off warn'],
+    ['file.faces', 'Faces and names', 'The boxes and the people named in them', 'off warn'],
+    ['file.palette', 'Palettes', 'The colours of each picture', ''],
+    ['file.similar', 'Similar pictures', 'The nearest few by look', ''],
+    ['file.sequence', 'Sequences', 'The sequence a file belongs to', ''],
+    ['file.history', 'History', 'The steps that changed the file\'s tags', ''],
+  ]],
+  ['What it may read', [
+    ['library.read', 'Search the library', 'Search, similar pictures, details', ''],
+    ['library.tags', 'The tag list', 'Every tag, its kind and its count', ''],
+    ['library.folders', 'Library folders', 'Their names and counts, not their paths', ''],
+    ['library.people', 'People', 'The names given to faces', 'off warn'],
+    ['library.palettes', 'Saved palettes', '', ''],
+    ['library.sequences', 'Sequences', 'Every sequence and its files', ''],
+    ['library.duplicates', 'Duplicates', 'The groups of copies found', ''],
+    ['library.queue', 'The Queue', 'What is running and waiting', ''],
+    ['library.settings', 'Some settings', 'The language and the theme', ''],
+    ['library.log', 'The file log', 'What was moved, renamed or trashed', ''],
+  ]],
+  ['What it may change', [
+    ['sources.claim', 'Add sources', 'Kept as results you can remove', 'write'],
+    ['tags.add', 'Add tags', 'One step you can undo', 'write'],
+    ['tags.remove', 'Remove tags', 'One step you can undo', 'write'],
+    ['tags.rename', 'Rename tags', 'Across the library, one step you can undo', 'write new'],
+    ['notes.write', 'Write notes', 'Your note on a file, one step you can undo', 'write'],
+    ['ratings.write', 'Set ratings', 'One step you can undo', 'write'],
+    ['collections.add', 'Add to collections', 'One step you can undo', 'write'],
+    ['files.create', 'Create files', 'A new file beside the original, never over one', 'write off warn'],
+  ]],
+  ['Where it shows', [
+    ['ui.viewer', 'A part of the viewer', '', ''], ['ui.tab', 'A tool tab', '', ''], ['ui.command', 'Commands in the menus', '', ''],
+    ['ui.settings', 'Its settings', '', ''], ['ui.dialog', 'Dialogs after a command', '', ''], ['ui.panel.tags', 'A part of the tag panel', '', ''],
+    ['ui.panel.faces', 'A part of a person\'s panel', '', ''], ['ui.status', 'A line in the status bar', '', ''], ['ui.menu.folder', 'A folder\'s menu', '', ''],
+    ['ui.menu.tag', 'A tag\'s menu', '', ''], ['ui.search', 'Suggestions in search', '', ''], ['ui.toast', 'Messages', '', ''],
+  ]],
+  ['What it hears', [
+    ['events.files', 'Files added and changed', '', ''], ['events.tags', 'Tags changed', '', ''], ['events.folders', 'Folders added and removed', '', ''],
+    ['events.notes', 'Notes changed', '', ''], ['events.faces', 'Faces named', '', 'off'], ['events.search', 'Searches run', '', 'off'],
+    ['events.selection', 'The selection', '', 'off'], ['events.view', 'The file shown', '', ''], ['events.queue', 'Queue work done', '', ''],
+    ['events.start', 'The app started and stopped', '', ''], ['events.settings', 'Settings changed', '', ''], ['events.sources', 'Sources settled', '', ''],
+  ]],
+];
+const item = ([id, label, line, f]) => {
+  const it = { id, label };
+  if (line) it.line = line;
+  if (f.includes('always')) it.always = true;
+  if (f.includes('off')) it.granted = false;
+  if (f.includes('warn')) it.warn = true;
+  if (f.includes('write')) it.kind = 'write';
+  if (f.includes('new')) it.added = true;
+  return it;
+};
+const perms = groups.map(([title, items]) => ({ title, items: items.map(item) }));
+const permsGiven = perms.map((g) => ({ title: g.title, items: g.items.map((it) => ({ ...it, added: false })) }));
+const summary = '58 asked: 8 may change your library, 9 are off until you tick them, 1 is new.';
+const summaryGiven = '49 of 58 given: 8 may change your library.';
+const permsShort = [
+  { title: 'What it is given', items: [
+    { id: 'file.facts', label: 'The facts of each file', line: 'Name, kind, size, dates, tags', always: true },
+    { id: 'file.md5', label: 'Checksums', line: 'The MD5 of each file, to look it up' },
+    { id: 'file.thumbnail', label: 'Thumbnails', line: 'A 512 px picture of each file' },
+    { id: 'file.path', label: 'Paths on disk', line: 'Where each file is on this computer', granted: false, warn: true },
+  ] },
+  { title: 'What it may change', items: [
+    { id: 'sources.claim', label: 'Add sources', line: 'Kept as results you can remove', kind: 'write' },
+    { id: 'tags.add', label: 'Add tags', line: 'One step you can undo', kind: 'write' },
+  ] },
+  { title: 'Where it shows', items: [
+    { id: 'ui.viewer', label: 'A part of the viewer' },
+    { id: 'ui.command', label: 'Commands in the menus' },
+  ] },
+  { title: 'What it hears', items: [{ id: 'events.files', label: 'Files added and changed' }] },
+];
+const command = 'py -3 -m library_toolkit --serve';
+const rules = [
+  { n: '1', text: 'One PermissionList everywhere permissions are shown: the review (190, 201), the page (191), the update (192), the catalogue (200). Past 12 rows it folds; up to 12 it is the whole list, as before.' },
+  { n: '2', text: 'Folded, a group is one row between hairlines: its tick for all (ticked, mixed or not; the always given left alone), the title as a fold, n of m given at the right.' },
+  { n: '3', text: 'A group opens by itself when it holds a write, a permission asked with a warning (paths, the files themselves, the place, faces) or a new one, and shows only those rows, with Show the other n under them. What needs a decision is in sight; the routine rest is a line or a button away.' },
+  { n: '4', text: 'Over a long list, one summary line the screen writes from the counts: how many are asked, how many may change the library, how many are off, how many are new.' },
+  { n: '5', text: 'A find field over a long list matches label, name and line; groups with a match open while it holds text.' },
+  { n: '6', text: 'Ticking a group gives or takes every permission in it at once; each still reaches Go one by one (onChange per permission), and the grant is checked at every call as before.' },
+  { n: '7', text: 'Keys: Tab reaches the group tick, then the fold; Enter or Space opens and folds. The fold says aria-expanded; the group tick is named All of <group>.' },
+];
+const questions = [
+  { n: 'D1', text: 'Fold past 12 rows. Recommended: 12; a list that long still fits the review without scrolling (board 190 asks for 9), and past it the groups read faster than the rows.' },
+  { n: 'D2', text: 'An open group shows only the rows that need a decision, with Show the other n. Recommended: yes; 16 permissions given by default are read as one line, the 4 that are off or warned as rows.' },
+  { n: 'D3', text: 'A tick for a whole group. Recommended: yes, mixed while some are ticked; Where it shows and What it hears are all or nothing for most owners.' },
+  { n: 'D4', text: 'The find field only past 12 rows. Recommended: yes; under that it is noise.' },
+  { n: 'D5', text: 'A profile keeps a group to at most 16 permissions; past that it splits into named groups (Files: pictures; Files: places and people) rather than one long group. Recommended: yes, as a rule of the family\'s profiles.' },
+  { n: 'D6', text: 'The extension may say why it asks for a permission (a reason per permission in its manifest), drawn as the row\'s line in place of the profile\'s. Recommended: later, with the catalogue; the profile\'s line is the app\'s words and cannot mislead.' },
+];
+return { yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, permsGiven, permsShort, summary, summaryGiven, command, rules, questions };
+}
+}
+</script>
+</body>
+</html>

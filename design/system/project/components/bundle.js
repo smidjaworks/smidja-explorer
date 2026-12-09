@@ -1997,23 +1997,67 @@
 
   // What an extension asks for, each permission a Checkbox with the line that says what it gives or allows, its name in
   // mono; a write (a change the extension may make) carries the warn mark. Grouped by kind, as the screen hands them.
+  // What an extension asks for. Short lists show whole; a long one (more rows than foldAt) folds its groups:
+  // a group with a write, a warning or a new permission opens, the rest show "n of m given" and a tick for all.
+  function permRow(p, it) {
+    var write = it.kind === 'write';
+    return h('div', { key: it.id, className: cx('ap-perms__row', it.added && 'is-added') },
+      p.readOnly ? h(Icon, { name: it.granted === false ? 'close' : 'check', className: 'ap-perms__mark' })
+        : h(Checkbox, { checked: it.granted !== false, disabled: it.always, 'aria-label': it.label, onChange: function (v) { if (p.onChange) p.onChange(it.id, v); } }),
+      h('div', { className: 'ap-perms__text' },
+        h('span', { className: 'ap-perms__label' },
+          write ? h(Icon, { name: 'pencil', size: 12, className: 'ap-perms__write' }) : it.warn ? h(Icon, { name: 'alert', size: 12, className: 'ap-perms__write' }) : null,
+          it.label, it.added ? h('span', { className: 'ap-perms__new' }, p.newLabel || 'New') : null),
+        has(it.line) ? h('span', { className: 'ap-perms__line' }, it.line) : null),
+      h('span', { className: 'ap-perms__id ap-mono' }, it.id));
+  }
+  function permMatch(it, q) {
+    return !q || [it.label, it.id, it.line].some(function (t) { return has(t) && String(t).toLowerCase().indexOf(q) >= 0; });
+  }
+  // An open group of a long list shows the rows that need a decision (writes, warned, new) and a button for the rest.
+  function permShown(p, shown, key, every) {
+    var some = !p.query && !every[0] && key.length > 0 && key.length < shown.length;
+    var rows = (some ? key : shown).map(function (it) { return permRow(p, it); });
+    if (!some) return rows;
+    var n = shown.length - key.length;
+    return rows.concat(h('div', { key: '_more', className: 'ap-perms__more' },
+      h(Button, { variant: 'plain', size: 'sm', onClick: function () { every[1](true); } }, p.moreLabel ? p.moreLabel(n) : 'Show the other ' + n)));
+  }
+  function PermGroup(p) {
+    var g = p.group, items = g.items || [];
+    var key = items.filter(function (it) { return it.kind === 'write' || it.warn || it.added; });
+    var st = useState(g.open !== undefined ? g.open : (!p.long || key.length > 0));
+    var every = useState(false);
+    var open = p.query ? true : st[0];
+    var given = items.filter(function (it) { return it.granted !== false; }).length;
+    var free = items.filter(function (it) { return !it.always; });
+    var all = free.length && free.every(function (it) { return it.granted !== false; });
+    var none = free.every(function (it) { return it.granted === false; });
+    var shown = items.filter(function (it) { return permMatch(it, p.query); });
+    if (p.query && !shown.length) return null;
+    if (!p.long) return h('div', { className: 'ap-perms__group' }, has(g.title) ? h('span', { className: 'ap-perms__title' }, g.title) : null, shown.map(function (it) { return permRow(p, it); }));
+    return h('div', { className: cx('ap-perms__group', 'ap-perms__group--fold', open && 'is-open') },
+      h('div', { className: 'ap-perms__head' },
+        p.readOnly || !free.length ? h('span', { className: 'ap-perms__mark' }) : h(Checkbox, { checked: all ? true : none ? false : 'mixed', 'aria-label': (p.allLabel || 'All of') + ' ' + g.title,
+          onChange: function (v) { if (p.onChange) free.forEach(function (it) { p.onChange(it.id, v); }); } }),
+        h('button', { type: 'button', className: 'ap-perms__fold ap-ring', 'aria-expanded': open, onClick: function () { st[1](!open); } },
+          h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h('span', { className: 'ap-perms__title' }, g.title)),
+        h('span', { className: 'ap-perms__given' }, p.givenLabel ? p.givenLabel(given, items.length) : given + ' of ' + items.length + ' given')),
+      open ? h('div', { className: 'ap-perms__rows' }, permShown(p, shown, key, every)) : null);
+  }
   function PermissionList(p) {
     var groups = Array.isArray(p.groups) ? p.groups : [{ items: p.items || [] }];
-    return h('div', { className: cx('ap-perms', p.className), role: 'group', 'aria-label': p['aria-label'] }, groups.map(function (g, gi) {
-      return h('div', { key: gi, className: 'ap-perms__group' },
-        has(g.title) ? h('span', { className: 'ap-perms__title' }, g.title) : null,
-        (g.items || []).map(function (it) {
-          var write = it.kind === 'write';
-          return h('div', { key: it.id, className: cx('ap-perms__row', it.added && 'is-added') },
-            p.readOnly ? h(Icon, { name: it.granted === false ? 'close' : 'check', className: 'ap-perms__mark' })
-              : h(Checkbox, { checked: it.granted !== false, disabled: it.always, 'aria-label': it.label, onChange: function (v) { if (p.onChange) p.onChange(it.id, v); } }),
-            h('div', { className: 'ap-perms__text' },
-              h('span', { className: 'ap-perms__label' }, write ? h(Icon, { name: 'pencil', size: 12, className: 'ap-perms__write' }) : null, it.label,
-                it.added ? h('span', { className: 'ap-perms__new' }, p.newLabel || 'New') : null),
-              has(it.line) ? h('span', { className: 'ap-perms__line' }, it.line) : null),
-            h('span', { className: 'ap-perms__id ap-mono' }, it.id));
-        }));
-    }));
+    var total = groups.reduce(function (n, g) { return n + (g.items || []).length; }, 0);
+    var long = Array.isArray(p.groups) && total > (p.foldAt || 12);
+    var q = useState(p.defaultQuery || '');
+    var query = long && p.findLabel ? q[0].trim().toLowerCase() : '';
+    var rows = groups.map(function (g, gi) { return h(PermGroup, { key: g.title || gi, group: g, long: long, query: query, readOnly: p.readOnly, onChange: p.onChange, newLabel: p.newLabel, givenLabel: p.givenLabel, allLabel: p.allLabel, moreLabel: p.moreLabel }); });
+    var found = query ? groups.reduce(function (n, g) { return n + (g.items || []).filter(function (it) { return permMatch(it, query); }).length; }, 0) : -1;
+    return h('div', { className: cx('ap-perms', long && 'ap-perms--long', p.className), role: 'group', 'aria-label': p['aria-label'] },
+      has(p.summary) ? h('div', { className: 'ap-perms__summary' }, p.summary) : null,
+      long && p.findLabel ? h(Field, { search: true, placeholder: p.findLabel, value: q[0], onChange: q[1] }) : null,
+      found === 0 ? h('span', { className: 'ap-perms__none' }, p.noneLabel || 'No permission matches') : null,
+      rows);
   }
 
   // How much is known of who made an extension, the one mark wherever it is named: Not signed, Signed (by a key
