@@ -54,11 +54,11 @@ The manifest asks, the owner grants all, some or none when adding it, and Go che
 |-----------------|----------------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------------------------------|
 | `source.find`   | On demand (Find source on picked files); a background line per extension, off by default | Claims: site, post, artist, confidence | Kept in `extension_results`; read into the sources as producer `extension`      |
 | `files.command` | The owner picks Extensions › *command* on a selection, a folder or the app            | A toast, tags, a search to open, a view | Tags as one step of undo named after the extension                             |
-| `files.added`, `files.changed`, `tags.changed` | After the change, batched, at most every 2 seconds              | Nothing                              | —                                                                               |
+| Events: `files.added`, `files.changed`, `files.moved`, `files.removed`, `tags.changed`, `vocabulary.changed` | After the change has committed, batched at most every 2 seconds, numbered so a tool sees a gap | Nothing | —; a tool reads what it needs through `rl` |
 | `view`, `action` | A place of the extension is shown; a button, form or hotspot is used                 | A view, or one of the action's replies | Drawn from the design system ([Blocks](#blocks-the-app-draws-the-tool-gives-data)) |
 | `canvas.call`   | A canvas component asks its tool through the bridge                                   | Any JSON for the component            | Handed to the component                                                         |
 
-Later, by the same pattern: `tags.suggest` (raw tags as evidence for the merge) and `file.preview` (a stand-in image for a format the worker does not read).
+Later, by the same pattern: `tags.suggest` (raw tags as evidence for the merge) and `file.preview` (a stand-in image for a format the worker does not read), and the places `tag.view` and `faces.view`. Each hook point is designed in [the hook points](../design/extensions/hooks.md). No hook point lets a tool hold back or change a file operation or the owner's write: a tool reacts after, by an event, and may answer with a write of its own.
 
 The payloads are the public JSON shape ([0062](0062-the-public-json-shape.md)): a file, its tags, its sources, a selection. Paths are relative to the library folder as for MCP; everything more is sent only as the extension's permissions allow. A command may name a hook point (`"hook": "source.find"`), which the app then runs on the picked files with its own Queue line.
 

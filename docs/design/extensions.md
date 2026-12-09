@@ -66,7 +66,7 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
 |---|---|
 | **Extension** | One registered tool: an ID, a name, an address on loopback, switched on or off |
 | **Manifest** | What the tool says of itself at `GET /extension` ([§5.3](#53-the-handshake)) |
-| **Hook point** | A fixed moment the app calls the tool: `source.find`, `files.command`, the events, `view`, `action` ([§6](#6-hook-points)) |
+| **Hook point** | A fixed moment the app calls the tool: `source.find`, `files.command`, the six events, `view`, `action`, `canvas.call` ([§6](#6-hook-points), [hooks](extensions/hooks.md)) |
 | **Call** | One request to one hook point and its reply |
 | **Place** | Where an extension's interface shows: the viewer's panel, a tab, a dialog, its settings page ([§7](#7-places)) |
 | **View** | What the tool asks the app to show in a place: a list of blocks ([§8](#8-views-and-blocks)) |
@@ -286,9 +286,9 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `name`, `about` | `{"en": …, "cs"?: …}` or `"%key%"` ([§4.1](#41-the-manifest-file-and-its-three-forms)); shown as the owner's names are |
 | `homepage` | Optional, `https://` |
 | `hooks` | The hook points served |
-| `events` | The events it wants (a subset of `files.added`, `files.changed`, `tags.changed`) |
-| `commands` | `[{"id", "scope": "files" \| "folder" \| "app", "label": {en, cs}, "max"?, "hook"?}]`: `max` is the most files a call takes (at most 500); `hook` names a hook point the app runs on the picked files instead of `files.command` (`source.find`) |
-| `places` | `[{"id", "in": "viewer" \| "tab" \| "settings", "title": {en, cs}, "kinds"?}]`: `kinds` limits a viewer part to file kinds (`image`, …) |
+| `events` | The events it wants (a subset of `files.added`, `files.changed`, `files.moved`, `files.removed`, `tags.changed`, `vocabulary.changed`) |
+| `commands` | `[{"id", "scope": "files" \| "folder" \| "app", "label": {en, cs}, "max"?, "hook"?, "ask"?}]`: `max` is the most files a call takes (at most 500); `hook` names a hook point the app runs on the picked files instead of `files.command` (`source.find`); `ask` a `form` shown before the call |
+| `places` | `[{"id", "in": "viewer" \| "tab" \| "settings", "title": {en, cs}, "kinds"?, "wantsPreview"?}]`: `kinds` limits a viewer part to file kinds (`image`, …); `wantsPreview` gives the viewer's file its 2,048 px preview |
 | `sourceFind` | `{"onDemand": true, "background": bool, "perMinute": n}`, when `source.find` is served |
 | `icon` | An icon of the design system, by name |
 | `permissions` | What it asks for ([§4.2](#42-permissions)) |
@@ -298,6 +298,7 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `needs` | `{"programs": [name]}`: programs it calls, which the app finds on `PATH` |
 | `address` | Where it listens, when the app does not start it |
 | `concurrency` | Calls at once, 1 to 4; default 1 |
+| `checksKey` | The tool refuses a wrong `X-Smidja-Key`; `rl extension check` tests it |
 
 ### 5.4 The caller's key
 
@@ -315,97 +316,33 @@ When an extension is registered, the app makes a random key and shows it on the 
 | `view` | 5 s (the place shows the loading state from 300 ms) |
 | `action` | 15 s |
 | `source.find` | 60 s a file |
-| `files.command` | 10 minutes; the Queue line shows it working and Cancel closes the connection |
+| `files.command` | 10 minutes; the Queue line shows it working (with the tool's progress when it streams it, [hooks §3.4](extensions/hooks.md#34-the-calls-life)) and Cancel closes the connection |
 | Events | 10 s |
 
 Headers sent: `Content-Type: application/json`, `User-Agent: smidja-explorer/<version>`, `X-Smidja-Key`, `X-Smidja-Call: <call id>`.
 
 ### 5.6 Retries and order
 
-- **Background calls** (events, the background `source.find` line): retried after 2 s, 10 s, 60 s, then given up and logged; the same `call.id`.
+- **Background calls** (events, the background `source.find` line): retried after 2 s, 10 s, 60 s, then given up and logged; the same `call.id`. A dropped batch of events makes the next one a `reset` ([hooks §7.3](extensions/hooks.md#73-delivery)).
 - **Calls the owner made** (a command, Find source, a view, an action): never retried by the app; the failure is shown with Try again.
 - **Order**: events go in order per extension, one batch at a time. Other calls may overlap up to `concurrency`.
 
 ## 6. Hook points
 
-Each hook point: when, the request's `data`, the reply's `ok`, what the app writes, undo, the Queue.
+**Each hook point is designed in detail in [extensions/hooks.md](extensions/hooks.md)**: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, Sent, timing, retries, order, failures and what `rl extension check` tests. In short:
 
-### 6.1 `source.find`
+| Hook point | When | Sends | Reply | Into |
+|---|---|---|---|---|
+| `source.find` | Find source online, an action's `run`, the background line | One given file a call | Claims | `extension_results`, the sources and the merge ([§11](#11-results-and-the-pipeline)) |
+| `files.command` | A command on files, a folder or the app, after its optional `ask` form | Given files, the folder, the search line | Toast, tags, open, a view, claims | One step of undo |
+| `files.added`, `files.changed`, `files.moved`, `files.removed` | A file seen, changed, moved or renamed, sent to the recycle bin or gone | Refs and paths, batched every 2 s, numbered by `seq` | 204 | — |
+| `tags.changed`, `vocabulary.changed` | A file's tags changed; a tag made, renamed, merged or removed | What was added and removed; the tag and its new name | 204 | — |
+| `view` | A place shown, refreshed, Try again, the viewer's file changed | The place, its file or files, aim, state, width, theme | A view ([§8](#8-views-and-blocks)) | — |
+| `action` | A press in a view | Its values, the place's files, state | View or patch or close, and writes ([§9](#9-actions)) | One step of undo |
+| `canvas.call` | A component's `smidja.tool` | Its payload and the place's files | Any JSON | The component |
+| Later: `tags.suggest`, `file.preview`, `tag.view`, `faces.view` | The tagging pass; a file of a kind the app cannot draw; a tag's or a face group's panel | A given file; a tag; a group | Raw tags; an image; a view | Evidence; a stand-in; a place |
 
-**When**: a command whose manifest names `"hook": "source.find"` on picked files (Find source online), an action's `run` reply ([§9](#9-actions)), the viewer's Sources part; and, when the manifest says `background` and the owner switches it on, a background line over files with no settled site, newest first, at most `perMinute`. Never in the sources pass itself: the pass reads what was found ([§11](#11-results-and-the-pipeline)).
-
-**Request `data`**:
-
-| Field | Permission | Meaning |
-|---|---|---|
-| `file` | `file.facts` (always) | The public `File` (relative path, name, kind, size, dates, width, height, tags) |
-| `md5` | `file.md5` | Lower-case hex, when read |
-| `origin` | `file.sources` | `{"host", "referrer"}` as Windows recorded them at download; empty when none |
-| `sources` | `file.sources` | The public `Sources` as the app has settled them |
-| `fullPath`, `fileURL` | `file.path` | The full path and its `file:///` address |
-| `thumbnail` | `file.thumbnail` | `{"mime", "width", "height", "data"}`, at most 512 px |
-| `preview` | `file.preview` | The same, at most 2048 px |
-| `sidecars` | `file.sources` | The sidecar files' parsed facts |
-| `metadata`, `location` | `file.metadata`, `file.location` | The viewer's metadata parts; the place |
-
-**Reply `ok`**: `{"claims": [Claim], "note"?}`, where a claim is:
-
-| Field | Meaning |
-|---|---|
-| `site` | A site ID of the app's site list (`pixiv`, `danbooru`, …) or empty |
-| `postURL` | The post's address; the site is found from it when `site` is empty |
-| `mediaURL`, `artist` | Optional |
-| `names` | Optional raw tags with roles, as a sidecar's (`{"name", "role"?: "artist" \| "character" \| "series" \| "general"}`) |
-| `confidence` | 0 to 1 |
-| `title` | Optional, a line shown with the claim |
-
-No claims is an answer too (`"claims": []`): the app keeps it, so the file is not asked again for this version.
-
-**Writes**: one row of `extension_results` per file; the file marked due for a read of its sources. **Undo**: none needed; a result is evidence, not a tag; the owner's acceptance of a suggested artist is the owner's step as ever. **Queue**: the extension's line, "Finding sources: 3 of 20".
-
-### 6.2 `files.command`
-
-**When**: the owner picks Extensions › *name* › *command* from the context menu of a selection (`scope: files`), a folder (`folder`), or the command palette (`app`). The menu entry is disabled past `max` files, with its reason.
-
-**Request `data`**: `{"command": "<id>", "scope", "files": [File], "folder"?: Folder, "search"?: "<the view's search line>"}`, each file with what the permissions give.
-
-**Reply `ok`**: any of `toast` (`{"text"}`), `tags` (`{"add": [{"refs", "names"}], "remove": [{"refs", "names"}]}`), `open` (`{"search"}` or `{"file": ref}`), `view` (shown in a dialog, [§7](#7-places)).
-
-**Writes**: tags only, by name; a name the library does not have is refused with the closest names, as for MCP ([0028](../adr/0028-command-line-and-mcp-server.md)), and shown in the toast; **one step of undo** named "<extension>: <command>"; counts marked. **Queue**: the line shows the command while it runs; Cancel.
-
-### 6.3 Events: `files.added`, `files.changed`, `tags.changed`
-
-**When**: after the change commits, batched per extension at most every 2 seconds (the `event.IDHub` pattern); a batch past 2,000 files is sent as `reset: true` with no refs. Held while the app is paused, released after.
-
-**Request `data`**: `{"event", "refs": [int], "reset": bool}`. The tool reads what it needs through `rl --json`.
-
-**Reply**: HTTP 204 or `ok: {}`.
-
-**Loop guard**: a change made by this extension's own reply, or by `rl` during its call (the call ID is carried to `rl` in `SMIDJA_CALL`, [§21](#21-decisions-left-to-the-owner)), is not sent back to it.
-
-### 6.4 `view` and `action`
-
-**When**: a place is shown ([§7](#7-places)); an action is used ([§9](#9-actions)).
-
-**`view` request `data`**: `{"place": "<id>", "file"?: File, "files"?: [File], "aim"?: string, "state"?: string}`: the file shown for a viewer part, the picked files for a dialog, the tab's aim, and the opaque `state` the last view of this place carried.
-
-**`view` reply `ok`**: a View ([§8](#8-views-and-blocks)).
-
-### 6.5 `canvas.call`
-
-**When**: a canvas component calls `smidja.tool(name, payload)` ([§10.3](#103-canvas)).
-
-**Request `data`**: `{"component", "name", "payload", "files"}`: the component, the name the tool gives its call, the component's payload as it is, and the place's files (with what the permissions give, recorded in Sent).
-
-**Reply `ok`**: any JSON, handed to the component as the call's value. 60 seconds; at most 8 calls of one component at once.
-
-### 6.6 Later hook points
-
-| Hook point | Request | Reply | Into |
-|---|---|---|---|
-| `tags.suggest` | A file, with what the permissions give | Raw tags with confidence and kind if known | Evidence `raw_tags`, producer `extension`, merged by trust the owner sets per extension |
-| `file.preview` | A file of an extension the manifest names, its full path | An image (PNG or JPEG) | A stand-in ([0056](../adr/0056-stand-in-images-for-more-formats.md)); its version is the extension's |
-| `tag.view`, `faces.view` | A tag; a face group | A View | A tag's panel; the Faces view's group panel |
+Every hook point that names files gives each as one **given file**: the public `File` and the parts the permissions grant ([hooks §3.1](extensions/hooks.md#31-the-given-file)). Nothing waits on a tool before a file operation or a write of the owner's ([hooks §13](extensions/hooks.md#13-what-is-not-a-hook-point-and-why)).
 
 ## 7. Places
 
@@ -521,7 +458,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | From the component | Effect | Permission |
 |---|---|---|
 | `{"type": "call", "id", "op", "args"}` | The app's API: `file.thumbnail` and `file.preview` (a Blob), `file.detail`, `search`, `similar`, `tags.list`, `tags.add`, `tags.remove`, `sources.claim`; the operations of `internal/capabilities` under a new surface `extension` | The operation's |
-| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([§6.5](#65-canvascall)); the reply comes back | — |
+| `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)); the reply comes back | — |
 | `{"type": "action", "id", "values"?}` | Sent as an action of the place; its reply applies, and its `data` comes back | — |
 | `{"type": "open", "file": ref}` | Opens the viewer on a library file | — |
 | `{"type": "resize", "height"}` | Within the place's limit | — |
@@ -745,7 +682,7 @@ Each its own branch and merge; sizes are lines with tests.
 |---|---|---|---|---|
 | 0 | Design | The boards and the design-system components of [§16](#16-interface-and-design) agreed; ADR 0072 accepted and 0032, 0012, 0016, 0028 edited | — | The owner agrees |
 | 1 | Hooks and the source lookup | `internal/extensions` (the schema embedded, the manifest, `locales`, permissions), `call`, `exttest`, the three forms, the runtimes `exe`, `node`, `python` and `command` with their checks, starting a tool, `rl extension check`, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 4,000 to 5,000 | Find source on generated files against the fake fills Sources and Sent |
-| 2 | Commands and events | `files.command`, the events, the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 800 to 1,200 | A rule-engine example tags new files |
+| 2 | Commands and events | `files.command` with `ask` and streamed progress, the six events with `seq`, `reset` and the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 1,100 to 1,600 | A rule-engine example tags new files |
 | 3 | Blocks and places | `blocks`, the frame and its states, the renderer of the eighteen blocks of [the components](extensions/components.md) other than the pictures, the viewer part, the tab kind, the dialog, the settings page, actions, patches and `errors` | 2,400 to 3,200 | The source lookup's viewer part as on board 3 |
 | 4 | Image with hotspots | The block, its route, the sniffing | 300 to 500 | A similarity map opens files |
 | 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
@@ -753,7 +690,7 @@ Each its own branch and merge; sizes are lines with tests.
 | 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, `say` over `locales/`, the dependency check, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
 | 8 | More runtimes | `docker`, then `uv` | 300 to 600 | A tagging server in a container answers `files.command` |
 
-About 8,400 to 10,700 lines in all with the kits and the later runtimes.
+About 8,700 to 11,100 lines in all with the kits and the later runtimes.
 
 ## 21. Decisions left to the owner
 
@@ -768,6 +705,8 @@ About 8,400 to 10,700 lines in all with the kits and the later runtimes.
 | Does the app install a tool's packages or a runtime? | Never: it checks and says what is missing | Network, a changing environment and failures far from the app; the tool reports its own packages |
 | Is Docker a runtime in phase 1? | No, phase 8 | Docker Desktop is heavy on Windows; the tools the owner writes first are an `exe`, Node or Python |
 | `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
+| May a tool hold back or change a file operation or the owner's write (a "before" hook)? | Never | A move, a rename or a trip to the recycle bin would wait on a program the app cannot see; a tool reacts after, by an event ([hooks §13](extensions/hooks.md#13-what-is-not-a-hook-point-and-why)) |
+| Are events kept across a quit, to be sent at the next start? | No: the first batch after a start is a `reset` when any were dropped | A queue on disk for each extension buys little over a tool reading again through `rl` |
 | May a canvas reach the network (`canvas.network`)? | Never | Its requests would leave no record; the bridge's `tool` reaches any service through the tool |
 | Does `rl` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
 

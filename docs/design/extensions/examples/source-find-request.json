@@ -1,6 +1,10 @@
 {
   "protocol": 1,
-  "app": { "name": "smidja explorer", "version": "0.9.0", "shape": 1 },
+  "app": {
+    "name": "smidja explorer",
+    "version": "0.9.0",
+    "shape": 1
+  },
   "call": {
     "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11",
     "hook": "source.find",
@@ -20,16 +24,22 @@
       "modified": "2026-11-30T18:05:00Z",
       "width": 1920,
       "height": 1080,
-      "tags": ["cat", "sketch"]
+      "tags": [
+        "cat",
+        "sketch"
+      ],
+      "md5": "9e107d9d372bb6826bd81d3542a419d6",
+      "origin": {},
+      "sources": {
+        "posts": []
+      },
+      "thumbnail": {
+        "mime": "image/jpeg",
+        "width": 512,
+        "height": 288,
+        "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2w=="
+      }
     },
-    "md5": "9e107d9d372bb6826bd81d3542a419d6",
-    "origin": { "host": "", "referrer": "" },
-    "sources": { "posts": [] },
-    "thumbnail": {
-      "mime": "image/jpeg",
-      "width": 512,
-      "height": 288,
-      "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2w=="
-    }
+    "reason": "asked"
   }
 }

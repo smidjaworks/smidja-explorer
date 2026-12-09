@@ -149,17 +149,49 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <p>The scope is every library folder or those you pick; the never-send rules of Settings › Privacy apply unless you turn them off for that extension.</p>
 
 <h2 id="hooks">Hook points</h2>
+<p>A hook point is a fixed moment the app calls your tool. Every one of them is designed in detail in <code>docs/design/extensions/hooks.md</code>: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, timing, retries and what <code>rl extension check</code> tests.</p>
 <div class="xp-table"><table>
-<thead><tr><th>Hook point</th><th>When the app calls</th><th>The tool answers</th><th>Time</th></tr></thead>
+<thead><tr><th>Hook point</th><th>When the app calls</th><th>Who waits</th><th>The tool answers</th><th>Time</th></tr></thead>
 <tbody>
-<tr><td><code>source.find</code></td><td>A command names it, an action asks for it, or a background line runs</td><td>Claims: post, site, artist, confidence</td><td>60 s</td></tr>
-<tr><td><code>files.command</code></td><td>You pick one of its commands on files, a folder or the app</td><td>A toast, tags, a view in a dialog</td><td>10 min</td></tr>
-<tr><td><code>files.added</code>, <code>files.changed</code>, <code>tags.changed</code></td><td>Something happened in the library; IDs at most every 2 s</td><td>Nothing; it may act through its own calls</td><td>10 s</td></tr>
-<tr><td><code>view</code></td><td>One of its places is shown</td><td>A view: blocks</td><td>5 s</td></tr>
-<tr><td><code>action</code></td><td>A button, form, list row, chip or hotspot is used</td><td>A view, a patch, close, a toast, writes, <code>run</code></td><td>15 s</td></tr>
-<tr><td><code>canvas.call</code></td><td>A canvas component asks its tool</td><td>Any JSON for the component</td><td>60 s</td></tr>
+<tr><td><code>source.find</code></td><td>Find source online, an action's <code>run</code>, or the background line; one file a call</td><td>You, or no one</td><td>Claims: post, site, artist, confidence</td><td>60 s</td></tr>
+<tr><td><code>files.command</code></td><td>You pick one of its commands on files, a folder or the app, after its optional <code>ask</code> form</td><td>You, in the Queue</td><td>A toast, tags, a search or file to open, a view in a dialog, claims</td><td>10 min</td></tr>
+<tr><td><code>files.added</code><br><code>files.changed</code><br><code>files.moved</code><br><code>files.removed</code></td><td>A file seen, changed, moved or renamed, sent to the recycle bin or gone</td><td>No one</td><td>Nothing (204)</td><td>10 s</td></tr>
+<tr><td><code>tags.changed</code><br><code>vocabulary.changed</code></td><td>A file's tags changed; a tag made, renamed, merged or removed</td><td>No one</td><td>Nothing (204)</td><td>10 s</td></tr>
+<tr><td><code>view</code></td><td>One of its places is shown, refreshed or tried again</td><td>You</td><td>A view: blocks</td><td>5 s</td></tr>
+<tr><td><code>action</code></td><td>A button, form, row, chip, swatch, hotspot or chart point is used</td><td>You</td><td>A view, a patch, close, a toast, writes, <code>run</code>, field errors</td><td>15 s</td></tr>
+<tr><td><code>canvas.call</code></td><td>A canvas component asks its tool</td><td>The component</td><td>Any JSON for the component</td><td>60 s</td></tr>
+<tr><td>Later:<br><code>tags.suggest</code><br><code>file.preview</code><br><code>tag.view</code><br><code>faces.view</code></td><td>The tagging pass; a file the app cannot draw; a tag's or face group's panel</td><td>No one; the viewer; you</td><td>Raw tags; an image; a view</td><td>—</td></tr>
 </tbody></table></div>
-<p>Each call is <code>{protocol, app, call, language, data}</code> with the caller's key in <code>X-Smidja-Key</code>; each answer <code>{protocol, ok}</code> or <code>{protocol, error: {code, message}}</code>. Background calls are retried; three failures within a minute switch the extension off with a notice.</p>
+<p>Each call is <code>{protocol, app, call, language, data}</code> with the caller's key in <code>X-Smidja-Key</code>; each answer <code>{protocol, ok}</code> or <code>{protocol, error: {code, message}}</code>. A long call may stream its progress as lines of <code>{"progress": {done, total, text}}</code> before the answer; the Queue line shows it.</p>
+<h3>Asked, background, shown</h3>
+<div class="xp-table"><table>
+<thead><tr><th></th><th>Asked</th><th>Background</th><th>Shown</th></tr></thead>
+<tbody>
+<tr><td>Hook points</td><td><code>files.command</code>, <code>source.find</code> on demand</td><td>The events, <code>source.find</code>'s background line</td><td><code>view</code>, <code>action</code>, <code>canvas.call</code></td></tr>
+<tr><td>Retried by the app</td><td>Never: Try again</td><td>After 2 s, 10 s and 60 s, with the same call ID</td><td>Never: Try again</td></tr>
+<tr><td>While the app is paused</td><td>Runs</td><td>Held, then resumed in order</td><td>Runs</td></tr>
+<tr><td>Cancel</td><td>Cancel in the Queue</td><td>The pause, or switching it off</td><td>Leaving the place</td></tr>
+</tbody></table></div>
+<p>Three failures within a minute, of any kind, switch the extension off with a notice.</p>
+<h3>The given file</h3>
+<p>Every hook point that names files gives each the same way: the public file of <code>rl --json</code>, and the parts you were granted. A part not granted is left out; a file the privacy rules hold back comes as its <code>ref</code> with <code>"held": true</code>.</p>
+<div class="xp-table"><table>
+<thead><tr><th>Permission</th><th>Fields</th></tr></thead>
+<tbody>
+<tr><td><code>file.facts</code>, always</td><td><code>ref</code>, <code>path</code>, <code>name</code>, <code>folder</code>, <code>kind</code>, <code>size</code>, <code>added</code>, <code>modified</code>, <code>width</code>, <code>height</code>, <code>tags</code></td></tr>
+<tr><td><code>file.md5</code></td><td><code>md5</code></td></tr>
+<tr><td><code>file.sources</code></td><td><code>origin</code>, <code>sources</code>, <code>sidecars</code></td></tr>
+<tr><td><code>file.metadata</code><br><code>file.location</code></td><td><code>metadata</code>; <code>location</code></td></tr>
+<tr><td><code>file.description</code><br><code>file.note</code></td><td><code>description</code>; <code>note</code></td></tr>
+<tr><td><code>file.thumbnail</code><br><code>file.preview</code></td><td><code>thumbnail</code> (512 px); <code>preview</code> (2,048 px, only where a hook point says)</td></tr>
+<tr><td><code>file.path</code></td><td><code>fullPath</code>, <code>fileURL</code></td></tr>
+</tbody></table></div>
+<h3>Events</h3>
+<p>Batched at most every 2 seconds, after the change has committed, one batch at a time and in order. <code>seq</code> counts each batch, so a gap tells your tool it missed one; <code>reset</code> stands for more than 2,000 changes or batches dropped: read again what you need through <code>rl</code>. Your tool's own writes are not sent back to it.</p>
+<div class="ap-snippet"><span class="ap-snippet__label">An event</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">{ "event": "tags.changed", "seq": 118, "reset": false, "by": "owner",
+  "changes": [{ "ref": 42, "added": ["sleeping"], "removed": [] }] }</pre></div></div>
+<h3>What is not a hook point</h3>
+<p>No hook point holds back or changes a file operation or your own write: moving, renaming or sending a file to the recycle bin waits for no tool, and a tag you write is written. A tool reacts after, by an event, and may answer with a write of its own. Search stays the app's; a tool's results reach it by opening a search or showing files.</p>
 
 <h2 id="components">Components</h2>
 <p>A view is a list of blocks: twenty-one, in seven groups (text, facts and states, the library's things, lists, input, grouping, pictures). Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app would draw it, beside the JSON that makes it; every field, default, limit, state and key is in <code>docs/design/extensions/components.md</code>. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
@@ -320,7 +352,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <footer class="ap-site-foot">
 <div class="ap-site-foot__cols">
 <div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
-<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/schema.json</li><li>docs/design/extensions/sample/</li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>docs/design/extensions/schema.json</li><li>docs/design/extensions/sample/</li></ul></div>
 </div>
 <div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
 </footer>
