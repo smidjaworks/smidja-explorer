@@ -51,6 +51,10 @@
 
 {{define "heading2"}}<div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.Title}}</h2></div>{{if .Body}}<p class="ap-heading__body">{{.Body}}</p>{{end}}</div>{{end}}
 
-{{define "figure"}}<figure class="ap-figure"><a class="ap-figure__frame site-shot" href="{{.Src}}" data-caption="{{if .Caption}}{{.Caption}}{{else}}{{.Alt}}{{end}}"><img src="{{.Src}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy"></a>{{if .Caption}}<figcaption class="ap-figure__caption">{{.Caption}}</figcaption>{{end}}</figure>{{end}}
+{{define "figure"}}<figure class="ap-figure"><a class="ap-figure__frame site-shot" href="{{.Src}}" data-caption="{{if .Caption}}{{.Caption}}{{else}}{{.Alt}}{{end}}"><img src="{{.Src}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy">{{template "marks" .}}</a>{{if .Caption}}<figcaption class="ap-figure__caption">{{.Caption}}</figcaption>{{end}}</figure>{{end}}
+
+{{define "stillfigure"}}<figure class="ap-figure"><div class="ap-figure__frame"><img src="{{.Src}}" alt="" width="{{.Width}}" height="{{.Height}}" loading="lazy">{{template "marks" .}}</div></figure>{{end}}
+
+{{define "marks"}}{{range .Marks}}<span class="ap-figure__mark" style="left: {{.X}}%; top: {{.Y}}%" aria-hidden="true">{{.N}}</span>{{end}}{{end}}
 
 {{define "search"}}<form class="ap-field" role="search"{{if .Action}} action="{{.Action}}"{{end}} method="get"><label class="ap-field__main"><span class="ap-field__well ap-field__well--search{{if .Large}} ap-field__well--lg{{end}}">{{.Icon}}<input class="ap-field__input" type="search" name="q"{{if .Large}} id="site-search"{{end}} placeholder="{{.Label}}" aria-label="{{.Label}}" autocomplete="off"></span></label></form>{{end}}

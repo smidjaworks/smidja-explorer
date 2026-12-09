@@ -1,0 +1,759 @@
+{
+  "tiles": [
+    {
+      "id": "d0",
+      "file": "img/demo/00-armor-for-man-and-horse-with-v-ls-colonn_141444.jpg",
+      "from": "Armor/armor-for-man-and-horse-with-v-ls-colonn_141444.jpg",
+      "title": "Armor for Man and Horse with Völs-Colonna Arms",
+      "width": 160,
+      "height": 240,
+      "words": ["armor", "arms", "man", "horse", "völs", "colonna"],
+      "palette": [
+        {
+          "hex": "#54493c",
+          "share": 308
+        },
+        {
+          "hex": "#2f241c",
+          "share": 299
+        },
+        {
+          "hex": "#7c6b58",
+          "share": 200
+        },
+        {
+          "hex": "#9e8a74",
+          "share": 129
+        },
+        {
+          "hex": "#c1b2a1",
+          "share": 64
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "file": "img/demo/01-cuirassier-s-armor_170162.jpg",
+      "from": "Armor/cuirassier-s-armor_170162.jpg",
+      "title": "Cuirassier's Armor",
+      "width": 176,
+      "height": 240,
+      "words": ["armor", "arms", "cuirassier"],
+      "palette": [
+        {
+          "hex": "#292929",
+          "share": 358
+        },
+        {
+          "hex": "#4d4c4c",
+          "share": 244
+        },
+        {
+          "hex": "#706f6f",
+          "share": 195
+        },
+        {
+          "hex": "#919191",
+          "share": 180
+        },
+        {
+          "hex": "#c5c5c5",
+          "share": 23
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "file": "img/demo/02-pikeman-s-armor_104704.jpg",
+      "from": "Armor/pikeman-s-armor_104704.jpg",
+      "title": "Pikeman’s Armor",
+      "width": 173,
+      "height": 240,
+      "words": ["armor", "arms", "pikeman"],
+      "palette": [
+        {
+          "hex": "#767676",
+          "share": 274
+        },
+        {
+          "hex": "#212222",
+          "share": 272
+        },
+        {
+          "hex": "#959595",
+          "share": 180
+        },
+        {
+          "hex": "#494a4b",
+          "share": 172
+        },
+        {
+          "hex": "#c2c2c2",
+          "share": 102
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "file": "img/demo/03-elements-from-a-partial-suit-of-armor_104711.jpg",
+      "from": "Armor/elements-from-a-partial-suit-of-armor_104711.jpg",
+      "title": "Elements from a Partial Suit of Armor",
+      "width": 175,
+      "height": 240,
+      "words": ["armor", "arms", "elements", "partial", "suit"],
+      "palette": [
+        {
+          "hex": "#848485",
+          "share": 341
+        },
+        {
+          "hex": "#1e1e1e",
+          "share": 242
+        },
+        {
+          "hex": "#68686a",
+          "share": 193
+        },
+        {
+          "hex": "#414243",
+          "share": 175
+        },
+        {
+          "hex": "#d0d1d6",
+          "share": 49
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "file": "img/demo/04-the-race-track-death-on-a-pale-horse_110180.jpg",
+      "from": "Horses/the-race-track-death-on-a-pale-horse_110180.jpg",
+      "title": "The Race Track (Death on a Pale Horse)",
+      "width": 303,
+      "height": 240,
+      "words": ["horse", "painting", "race", "track", "death", "pale"],
+      "palette": [
+        {
+          "hex": "#1f160d",
+          "share": 452
+        },
+        {
+          "hex": "#312916",
+          "share": 265
+        },
+        {
+          "hex": "#64582d",
+          "share": 112
+        },
+        {
+          "hex": "#4f4420",
+          "share": 101
+        },
+        {
+          "hex": "#796c3d",
+          "share": 70
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "file": "img/demo/05-horse-stable_114776.jpg",
+      "from": "Horses/horse-stable_114776.jpg",
+      "title": "Horse Stable",
+      "width": 263,
+      "height": 240,
+      "words": ["horse", "painting", "stable"],
+      "palette": [
+        {
+          "hex": "#92754b",
+          "share": 437
+        },
+        {
+          "hex": "#463b30",
+          "share": 222
+        },
+        {
+          "hex": "#715c42",
+          "share": 220
+        },
+        {
+          "hex": "#171718",
+          "share": 64
+        },
+        {
+          "hex": "#b5a486",
+          "share": 55
+        }
+      ]
+    },
+    {
+      "id": "d6",
+      "file": "img/demo/06-horse-stable_114778.jpg",
+      "from": "Horses/horse-stable_114778.jpg",
+      "title": "Horse Stable",
+      "width": 536,
+      "height": 240,
+      "words": ["horse", "painting", "stable"],
+      "palette": [
+        {
+          "hex": "#8e704a",
+          "share": 370
+        },
+        {
+          "hex": "#49392d",
+          "share": 213
+        },
+        {
+          "hex": "#705a42",
+          "share": 181
+        },
+        {
+          "hex": "#a28358",
+          "share": 164
+        },
+        {
+          "hex": "#151615",
+          "share": 72
+        }
+      ]
+    },
+    {
+      "id": "d7",
+      "file": "img/demo/07-horse-race-at-the-kamo-shrine_148857.jpg",
+      "from": "Horses/horse-race-at-the-kamo-shrine_148857.jpg",
+      "title": "Horse Race at the Kamo Shrine",
+      "width": 253,
+      "height": 240,
+      "words": ["horse", "painting", "race", "kamo", "shrine"],
+      "palette": [
+        {
+          "hex": "#b39052",
+          "share": 322
+        },
+        {
+          "hex": "#494330",
+          "share": 317
+        },
+        {
+          "hex": "#7c6645",
+          "share": 221
+        },
+        {
+          "hex": "#e0c27a",
+          "share": 123
+        },
+        {
+          "hex": "#000000",
+          "share": 17
+        }
+      ]
+    },
+    {
+      "id": "d8",
+      "file": "img/demo/08-portrait-of-a-woman_124089.jpg",
+      "from": "Portraits/portrait-of-a-woman_124089.jpg",
+      "title": "Portrait of a Woman",
+      "width": 196,
+      "height": 240,
+      "words": ["portrait", "painting", "woman"],
+      "palette": [
+        {
+          "hex": "#0e0f02",
+          "share": 345
+        },
+        {
+          "hex": "#271c0b",
+          "share": 277
+        },
+        {
+          "hex": "#53504d",
+          "share": 264
+        },
+        {
+          "hex": "#bdac9a",
+          "share": 74
+        },
+        {
+          "hex": "#90735b",
+          "share": 40
+        }
+      ]
+    },
+    {
+      "id": "d9",
+      "file": "img/demo/09-portrait-of-tieleman-roosterman_160885.jpg",
+      "from": "Portraits/portrait-of-tieleman-roosterman_160885.jpg",
+      "title": "Portrait of Tieleman Roosterman",
+      "width": 178,
+      "height": 240,
+      "words": ["portrait", "painting", "tieleman", "roosterman"],
+      "palette": [
+        {
+          "hex": "#0a0a09",
+          "share": 481
+        },
+        {
+          "hex": "#25221a",
+          "share": 209
+        },
+        {
+          "hex": "#413822",
+          "share": 157
+        },
+        {
+          "hex": "#594b30",
+          "share": 102
+        },
+        {
+          "hex": "#9a9581",
+          "share": 50
+        }
+      ]
+    },
+    {
+      "id": "d10",
+      "file": "img/demo/10-portrait-of-dora-wheeler_102578.jpg",
+      "from": "Portraits/portrait-of-dora-wheeler_102578.jpg",
+      "title": "Portrait of Dora Wheeler",
+      "width": 252,
+      "height": 240,
+      "words": ["portrait", "painting", "dora", "wheeler"],
+      "palette": [
+        {
+          "hex": "#433226",
+          "share": 321
+        },
+        {
+          "hex": "#d8b66d",
+          "share": 253
+        },
+        {
+          "hex": "#c19f5d",
+          "share": 187
+        },
+        {
+          "hex": "#4f584f",
+          "share": 142
+        },
+        {
+          "hex": "#7d7c61",
+          "share": 96
+        }
+      ]
+    },
+    {
+      "id": "d11",
+      "file": "img/demo/11-portrait-of-a-man-possibly-girolamo-rosa_127571.jpg",
+      "from": "Portraits/portrait-of-a-man-possibly-girolamo-rosa_127571.jpg",
+      "title": "Portrait of a Man, Possibly Girolamo Rosati",
+      "width": 221,
+      "height": 240,
+      "words": ["portrait", "painting", "man", "possibly", "girolamo", "rosati"],
+      "palette": [
+        {
+          "hex": "#1d1715",
+          "share": 469
+        },
+        {
+          "hex": "#3a4749",
+          "share": 213
+        },
+        {
+          "hex": "#326b7b",
+          "share": 163
+        },
+        {
+          "hex": "#808075",
+          "share": 102
+        },
+        {
+          "hex": "#abb0a5",
+          "share": 52
+        }
+      ]
+    },
+    {
+      "id": "d12",
+      "file": "img/demo/12-virgin-and-child-in-a-landscape_147016.jpg",
+      "from": "Landscapes/virgin-and-child-in-a-landscape_147016.jpg",
+      "title": "Virgin and Child in a Landscape",
+      "width": 209,
+      "height": 240,
+      "words": ["landscape", "painting", "virgin", "child"],
+      "palette": [
+        {
+          "hex": "#2e2b2a",
+          "share": 384
+        },
+        {
+          "hex": "#584a3b",
+          "share": 266
+        },
+        {
+          "hex": "#7e6b51",
+          "share": 205
+        },
+        {
+          "hex": "#ab916e",
+          "share": 107
+        },
+        {
+          "hex": "#d5b88f",
+          "share": 38
+        }
+      ]
+    },
+    {
+      "id": "d13",
+      "file": "img/demo/13-rocky-wooded-landscape-with-a-dell-and-w_152006.jpg",
+      "from": "Landscapes/rocky-wooded-landscape-with-a-dell-and-w_152006.jpg",
+      "title": "Rocky, Wooded Landscape with a Dell and Weir",
+      "width": 313,
+      "height": 240,
+      "words": ["landscape", "painting", "rocky", "wooded", "dell", "weir"],
+      "palette": [
+        {
+          "hex": "#aaa694",
+          "share": 255
+        },
+        {
+          "hex": "#373027",
+          "share": 247
+        },
+        {
+          "hex": "#4d4434",
+          "share": 235
+        },
+        {
+          "hex": "#675e47",
+          "share": 151
+        },
+        {
+          "hex": "#85816b",
+          "share": 112
+        }
+      ]
+    },
+    {
+      "id": "d14",
+      "file": "img/demo/14-prater-landscape_151298.jpg",
+      "from": "Landscapes/prater-landscape_151298.jpg",
+      "title": "Prater Landscape",
+      "width": 297,
+      "height": 240,
+      "words": ["landscape", "painting", "prater"],
+      "palette": [
+        {
+          "hex": "#c3c0a6",
+          "share": 248
+        },
+        {
+          "hex": "#445029",
+          "share": 240
+        },
+        {
+          "hex": "#24371f",
+          "share": 232
+        },
+        {
+          "hex": "#6a6d3a",
+          "share": 165
+        },
+        {
+          "hex": "#9d9550",
+          "share": 115
+        }
+      ]
+    },
+    {
+      "id": "d15",
+      "file": "img/demo/15-vale-of-kashmir_171296.jpg",
+      "from": "Landscapes/vale-of-kashmir_171296.jpg",
+      "title": "Vale of Kashmir",
+      "width": 439,
+      "height": 240,
+      "words": ["landscape", "painting", "vale", "kashmir"],
+      "palette": [
+        {
+          "hex": "#251e16",
+          "share": 303
+        },
+        {
+          "hex": "#bebdaf",
+          "share": 239
+        },
+        {
+          "hex": "#4f3d26",
+          "share": 209
+        },
+        {
+          "hex": "#96a19b",
+          "share": 151
+        },
+        {
+          "hex": "#7d7260",
+          "share": 98
+        }
+      ]
+    },
+    {
+      "id": "d16",
+      "file": "img/demo/16-study-for-the-romancer-le-conteur_110060.jpg",
+      "from": "Studies/study-for-the-romancer-le-conteur_110060.jpg",
+      "title": "Study for \"The Romancer\" (Le Conteur)",
+      "width": 188,
+      "height": 240,
+      "words": ["study", "drawing", "romancer", "conteur"],
+      "palette": [
+        {
+          "hex": "#c1a98c",
+          "share": 571
+        },
+        {
+          "hex": "#be9979",
+          "share": 254
+        },
+        {
+          "hex": "#b6815e",
+          "share": 100
+        },
+        {
+          "hex": "#dcd6bf",
+          "share": 44
+        },
+        {
+          "hex": "#a56345",
+          "share": 32
+        }
+      ]
+    },
+    {
+      "id": "d17",
+      "file": "img/demo/17-study-for-the-hireling-shepherd_153206.jpg",
+      "from": "Studies/study-for-the-hireling-shepherd_153206.jpg",
+      "title": "Study for \"The Hireling Shepherd\"",
+      "width": 380,
+      "height": 240,
+      "words": ["study", "drawing", "hireling", "shepherd"],
+      "palette": [
+        {
+          "hex": "#ded9d0",
+          "share": 710
+        },
+        {
+          "hex": "#d0cbbe",
+          "share": 184
+        },
+        {
+          "hex": "#bfbaad",
+          "share": 78
+        },
+        {
+          "hex": "#a6a295",
+          "share": 28
+        }
+      ]
+    },
+    {
+      "id": "d18",
+      "file": "img/demo/18-study-of-hands_162888.jpg",
+      "from": "Studies/study-of-hands_162888.jpg",
+      "title": "Study of Hands",
+      "width": 182,
+      "height": 240,
+      "words": ["study", "drawing", "hands"],
+      "palette": [
+        {
+          "hex": "#f1dcbf",
+          "share": 430
+        },
+        {
+          "hex": "#e9d0b2",
+          "share": 286
+        },
+        {
+          "hex": "#d9c1a3",
+          "share": 158
+        },
+        {
+          "hex": "#c5af98",
+          "share": 80
+        },
+        {
+          "hex": "#a69785",
+          "share": 46
+        }
+      ]
+    },
+    {
+      "id": "d19",
+      "file": "img/demo/19-study-of-a-nude-woman-seated-looking-to_136822.jpg",
+      "from": "Studies/study-of-a-nude-woman-seated-looking-to_136822.jpg",
+      "title": "Study of a Nude Woman, Seated Looking to the Right (recto) Study of a Male Nude (verso)",
+      "width": 344,
+      "height": 240,
+      "words": ["study", "drawing", "nude", "woman", "seated", "looking", "right", "recto", "male", "verso"],
+      "palette": [
+        {
+          "hex": "#808b8b",
+          "share": 347
+        },
+        {
+          "hex": "#697577",
+          "share": 275
+        },
+        {
+          "hex": "#555c5e",
+          "share": 194
+        },
+        {
+          "hex": "#adaeab",
+          "share": 111
+        },
+        {
+          "hex": "#424443",
+          "share": 74
+        }
+      ]
+    },
+    {
+      "id": "d20",
+      "file": "img/demo/20-spring-flowers_130391.jpg",
+      "from": "Flowers/spring-flowers_130391.jpg",
+      "title": "Spring Flowers",
+      "width": 182,
+      "height": 240,
+      "words": ["flower", "painting", "spring", "flowers"],
+      "palette": [
+        {
+          "hex": "#30271a",
+          "share": 344
+        },
+        {
+          "hex": "#1b140e",
+          "share": 334
+        },
+        {
+          "hex": "#534434",
+          "share": 169
+        },
+        {
+          "hex": "#75695c",
+          "share": 94
+        },
+        {
+          "hex": "#9f948b",
+          "share": 60
+        }
+      ]
+    },
+    {
+      "id": "d21",
+      "file": "img/demo/21-flowers-in-a-glass_136207.jpg",
+      "from": "Flowers/flowers-in-a-glass_136207.jpg",
+      "title": "Flowers in a Glass",
+      "width": 200,
+      "height": 240,
+      "words": ["flower", "painting", "flowers", "glass"],
+      "palette": [
+        {
+          "hex": "#1e1a16",
+          "share": 462
+        },
+        {
+          "hex": "#40362e",
+          "share": 229
+        },
+        {
+          "hex": "#65554b",
+          "share": 149
+        },
+        {
+          "hex": "#908377",
+          "share": 105
+        },
+        {
+          "hex": "#b1aa9b",
+          "share": 54
+        }
+      ]
+    },
+    {
+      "id": "d22",
+      "file": "img/demo/22-street-advertising_455642.jpg",
+      "from": "Photos/street-advertising_455642.jpg",
+      "title": "Street Advertising",
+      "width": 186,
+      "height": 240,
+      "words": ["photo", "photograph", "street", "advertising"],
+      "palette": [
+        {
+          "hex": "#2b1a19",
+          "share": 290
+        },
+        {
+          "hex": "#4a3833",
+          "share": 190
+        },
+        {
+          "hex": "#a29086",
+          "share": 179
+        },
+        {
+          "hex": "#d2c6b7",
+          "share": 175
+        },
+        {
+          "hex": "#746059",
+          "share": 166
+        }
+      ]
+    },
+    {
+      "id": "d23",
+      "file": "img/demo/23-a-commercial-street-in-guangzhou_523594.jpg",
+      "from": "Photos/a-commercial-street-in-guangzhou_523594.jpg",
+      "title": "A Commercial Street in Guangzhou",
+      "width": 174,
+      "height": 240,
+      "words": ["photo", "photograph", "commercial", "street", "guangzhou"],
+      "palette": [
+        {
+          "hex": "#c2bbad",
+          "share": 273
+        },
+        {
+          "hex": "#422b24",
+          "share": 214
+        },
+        {
+          "hex": "#5f473c",
+          "share": 206
+        },
+        {
+          "hex": "#806b5c",
+          "share": 172
+        },
+        {
+          "hex": "#a49180",
+          "share": 135
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "query": "tag:armor"
+    },
+    {
+      "query": "horse -race"
+    },
+    {
+      "query": "portrait"
+    },
+    {
+      "query": "#f1dcbf",
+      "swatch": "#f1dcbf"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Build and dependencies
 
-Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [dependencies.svg](diagrams/dependencies.svg). The app is smidja explorer, its program `smidja-explorer.exe` ([ADR 0064](adr/0064-user-guide-and-product-site.md)); the data folder `reflib`, the `REFLIB_*` variables, the files beside the pictures (`.reflib.json`, the XMP namespace), `rl.exe`, `rlworker.exe` and the Go module `reflib` keep the earlier working name, so existing libraries go on working. Built: the app, `rl.exe`, the worker with libvips and the ONNX Runtime shim, the GPU pack and the models' catalogue, the portable folder, the installer's script (not yet compiled: NSIS is not on the development machine). Items marked *(verify)* are still to be tested. The repository's layout is in [AGENTS.md](../AGENTS.md#where-things-are).
+Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [dependencies.svg](diagrams/dependencies.svg). The app is smidja explorer, its program `smidja-explorer.exe` ([ADR 0064](adr/0064-user-guide-and-product-site.md)); the data folder `reflib`, the `REFLIB_*` variables, the files beside the pictures (`.reflib.json`, the XMP namespace), `rl.exe`, `rlworker.exe` and the Go module `reflib` keep the earlier working name, so existing libraries go on working. Built: the app, `rl.exe`, the worker with libvips and the ONNX Runtime shim, the GPU pack and the models' catalogue, the portable folder, the installer's script (not yet compiled: NSIS is not on the development machine). Items marked *(verify)* are still to be tested. The repository's layout is in [AGENTS.md](../AGENTS.md#where-things-are) and the packages' doc comments.
 
 ## Summary
 
@@ -202,7 +202,9 @@ site/text/<lang>.json     every sentence of the site's own pages
 site/pages/<lang>/*.md    Download and Privacy, in the guide's Markdown
 site/img/<lang>/          the screenshots, the English one where a language has none
 site/credits.json         the demo library's pictures, shown on Picture credits
-site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search)
+site/demo.json            the home page's wall and search to try: 24 pictures of the demo library, their words and palettes (cmd/sitedemo), and the searches offered (by hand)
+site/img/demo/            their thumbnails, 240 pixels high (cmd/sitedemo)
+site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, and v2's movements: boards 185 to 188)
 docs/guide/               the articles; only those written in both languages are published
 ```
 
@@ -214,6 +216,8 @@ git push origin gh-pages
 ```
 
 and, the first time, the repository's Settings › Pages › Build and deployment: Deploy from a branch, `gh-pages`, `/ (root)`. The address is `<user>.github.io/<repo>`; a domain later is a `CNAME` file in `site/` with its name and the same setting's Custom domain.
+
+`go run ./cmd/sitedemo` writes `site/demo.json` and `site/img/demo/` again: it takes the first pictures of each folder of the demo library as `site/credits.json` lists them, reads each one's record from the Cleveland Museum of Art's Open Access API (`openaccess-api.clevelandart.org`), keeps only a CC0 one, makes its thumbnail and its palette as the app does (`internal/palette`), and keeps the searches already in `demo.json`. It is run by hand when the demo changes; the site's build makes no request. A test holds each search to finding some of the pictures and not all.
 
 The screenshots are the app itself, run on a demo library made for them and never on the owner's folders: public-domain works of the Cleveland Museum of Art's Open Access collection (CC0), with `REFLIB_DATA` a scratch data folder, `REFLIB_PLACES` the demo library and `REFLIB_BACKGROUND=1` ([running the app on test folders only](#running-the-app-on-test-folders-only)), at a window of 1,440 by 900, saved as JPEG.
 

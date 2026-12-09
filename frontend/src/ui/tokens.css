@@ -91,9 +91,18 @@
   --row: 32px;
   --rail: 228px;
   --tile: 168px;
+  --reveal-rise: 16px;
+  --story-step: 70vh;
+  --story-top: 96px;
   --opacity-cut: 0.45;
   --motion-quick: 120ms ease-out;
   --wait-slow: 150ms;
+  --motion-reveal: 360ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-stagger: 60ms;
+  --motion-crossfade: 400ms ease-in-out;
+  --motion-turn: 6s;
+  --motion-drift: 120s;
+  --motion-type: 40ms;
   --layer-raised: 1;
   --layer-edit: 2;
   --layer-drop: 4;

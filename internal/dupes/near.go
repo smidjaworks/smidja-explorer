@@ -1,6 +1,11 @@
 // Package dupes finds the duplicates among the library's files (ADR 0043):
 // exact ones by size and MD5, near ones by the perceptual hash of
 // internal/phash. It reads nothing itself; the app hands it the hashes.
+//
+// Near ones are within NearDistance bits, found by multi-index hashing on
+// four 16-bit bands. Finder keeps the groups between calls, so an answer
+// groups again only its part; it also suggests the copy to keep. The list,
+// the answers and the removals are internal/app/feature/duplicates.
 package dupes
 
 import "math/bits"

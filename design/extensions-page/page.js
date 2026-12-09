@@ -29,26 +29,93 @@
 
   // ---- The sample's manifest (docs/design/extensions/sample/source-lookup/extension.json) --------
   const MANIFEST = {
-    protocol: [1],
-    id: "source-lookup",
-    version: "0.1.0",
-    name: { en: "Source lookup", cs: "Hledání zdroje" },
-    about: {
-      en: "Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.",
-      cs: "Vyhledá obrázky na SauceNAO a navrhne jejich příspěvek a autora. Bez klíče API odpovídá vymyšlenými shodami, na vyzkoušení.",
-    },
-    icon: "search",
-    permissions: ["file.facts", "file.md5", "file.sources", "file.thumbnail", "sources.claim", "ui.viewer", "ui.command"],
-    declaresHosts: ["saucenao.com"],
-    hooks: ["source.find", "view", "action", "canvas.call"],
-    commands: [
-      { id: "find-source", scope: "files", label: { en: "Find source online", cs: "Najít zdroj online" }, max: 50, hook: "source.find" },
+    "$schema": "https://smidja.app/schema/extension-1.json",
+    "protocol": [
+      1
     ],
-    places: [{ id: "source", in: "viewer", title: { en: "Source lookup", cs: "Hledání zdroje" }, kinds: ["image"] }],
-    components: [{ id: "compare", entry: "ui/compare/index.html", height: 420 }],
-    sourceFind: { onDemand: true, background: false, perMinute: 6 },
-    concurrency: 1,
-    run: { command: "node", args: ["server.mjs"], idleAfterMinutes: 10 },
+    "id": "source-lookup",
+    "version": "0.1.0",
+    "name": "%name%",
+    "about": "%about%",
+    "icon": "search",
+    "permissions": [
+      "file.facts",
+      "file.md5",
+      "file.sources",
+      "file.thumbnail",
+      "sources.claim",
+      "ui.viewer",
+      "ui.command"
+    ],
+    "declaresHosts": [
+      "saucenao.com"
+    ],
+    "hooks": [
+      "source.find",
+      "view",
+      "action",
+      "canvas.call"
+    ],
+    "commands": [
+      {
+        "id": "find-source",
+        "scope": "files",
+        "label": "%command.find-source%",
+        "max": 50,
+        "hook": "source.find"
+      }
+    ],
+    "places": [
+      {
+        "id": "source",
+        "in": "viewer",
+        "title": "%place.source%",
+        "kinds": [
+          "image"
+        ]
+      }
+    ],
+    "components": [
+      {
+        "id": "compare",
+        "entry": "ui/compare/index.html",
+        "height": 420
+      }
+    ],
+    "sourceFind": {
+      "onDemand": true,
+      "background": false,
+      "perMinute": 6
+    },
+    "concurrency": 1,
+    "run": {
+      "runtime": "node",
+      "requires": ">=18",
+      "entry": "server.mjs",
+      "args": [
+        "--port",
+        "{port}"
+      ],
+      "idleAfterMinutes": 10
+    }
+  };
+  const LOCALE_EN = {
+    "name": "Source lookup",
+    "about": "Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.",
+    "command.find-source": "Find source online",
+    "place.source": "Source lookup",
+    "view.none": "Not looked up yet",
+    "view.demo": "Without an API key the matches are made up.",
+    "view.sends": "Looking up sends this picture's thumbnail to SauceNAO.",
+    "view.find": "Find source",
+    "view.again": "Look up again",
+    "view.found": "{n} possible sources.",
+    "view.use": "Use this source",
+    "view.compare": "Compare",
+    "view.back": "Back to the matches",
+    "view.saved": "Source saved: {title}.",
+    "view.gone": "That match is gone; look it up again.",
+    "view.unknown": "Unknown action."
   };
 
   const PERMISSIONS = [
@@ -81,7 +148,7 @@
 
   // ---- The renderer: one function per block type -----------------------------------------------
   const button = (a, place) => {
-    const v = a.variant === "primary" ? " ap-btn--primary" : a.variant === "danger" ? " ap-btn--danger" : "";
+    const v = { primary: " ap-btn--primary", danger: " ap-btn--danger", plain: " ap-btn--plain" }[a.variant] ?? "";
     return `<button type="button" class="ap-btn ap-btn--sm${v}" data-action="${esc(a.id)}"${place}>${esc(a.label)}</button>`;
   };
   const inline = (s) =>
@@ -116,12 +183,18 @@
       case "switch":
         return `<button type="button" class="ap-switch" role="switch" aria-checked="${!!f.value}" data-toggle><span class="ap-switch__track"><span class="ap-switch__knob"></span></span><span>${esc(f.label)}</span></button>`;
       case "slider":
-        return `<label class="ap-slider"><span>${esc(f.label)}</span><input type="range" min="${esc(f.min ?? 0)}" max="${esc(f.max ?? 100)}" step="${esc(f.step ?? 1)}" value="${esc(f.value ?? 0)}"></label>`;
+        return `<label class="ap-slider"><span>${esc(f.label)}${f.unit ? ` · ${esc(f.value ?? "")} ${esc(f.unit)}` : ""}</span><input type="range" min="${esc(f.min ?? 0)}" max="${esc(f.max ?? 100)}" step="${esc(f.step ?? 1)}" value="${esc(f.value ?? 0)}"></label>`;
       case "select":
       case "folder": {
         const shown = f.kind === "folder" ? f.value ?? "" : (f.options ?? []).find((o) => o.value === f.value)?.label ?? "";
         return `<div class="ap-field"><span class="ap-field__label">${esc(f.label)}</span><button type="button" class="ap-picker">${f.kind === "folder" ? icon(ICONS.folder) : ""}<span class="ap-picker__value">${esc(shown)}</span>${icon(ICONS.chevron)}</button></div>`;
       }
+      case "segmented":
+        return `<div class="ap-field">${label}<div class="ap-seg" role="radiogroup">${(f.options ?? []).map((o) => `<button type="button" role="radio" aria-checked="${o.value === f.value}">${esc(o.label)}</button>`).join("")}</div></div>`;
+      case "textarea":
+        return `<div class="ap-field"><label class="ap-field__main">${label}<span class="ap-field__well"><textarea class="ap-field__input" rows="${esc(f.rows ?? 3)}">${esc(f.value ?? "")}</textarea></span></label></div>`;
+      case "file":
+        return `<div class="ap-field">${label}<button type="button" class="ap-picker"><span class="ap-picker__value">${esc(FILES[f.value] ?? "Choose a file")}</span>${icon(ICONS.chevron)}</button></div>`;
       case "tag":
         return `<div class="ap-field">${label}<span class="xp-tags">${(f.value ?? []).map((n) => `<span class="ap-chip">${esc(n)}</span>`).join("")}</span></div>`;
       default:
@@ -144,10 +217,55 @@
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(b.title ?? "")}"><path class="axis" d="M${L} ${H - B}H${W}"/><text x="0" y="14">${esc(max)}</text>${rects}</svg>`;
   };
 
+  const statusOf = (s) => {
+    const k = { success: " ap-status--ok", warning: " ap-status--warn", error: " ap-status--danger", idle: " ap-status--idle" }[s.tone] ?? "";
+    return `<span class="ap-status${k}"><i></i><span>${esc(s.text)}</span>${s.detail ? `<span class="ap-status__detail">${esc(s.detail)}</span>` : ""}${s.action ? button({ variant: "plain", ...s.action }, "") : ""}</span>`;
+  };
+  const cell = (col, v) => {
+    if (v == null) return "";
+    if (col.kind === "file") return `<span style="display:inline-flex;gap:8px;align-items:center"><span class="ap-tile__img" style="width:28px;height:20px;border-radius:3px;background:${tone(v)}"></span>${esc(FILES[v] ?? v)}</span>`;
+    if (col.kind === "status") return statusOf(v);
+    if (col.kind === "tags") return v.map((n) => `<span class="ap-chip">${esc(n)}</span>`).join(" ");
+    if (col.kind === "date") return esc(new Date(v).toLocaleDateString("en-GB"));
+    return esc(typeof v === "object" ? v.text ?? v.value : v);
+  };
+  const tableTracks = (cols) => cols.map((c) => ({ short: "56px", word: "72px", sm: "minmax(0,1fr)", md: "minmax(0,1.5fr)" })[c.width] ?? "minmax(0,1fr)").join(" ");
+
   const RENDER = {
     heading: (b) =>
-      `<div class="ap-heading ${b.level === 2 ? "ap-heading--l3" : "ap-heading--l1"}"><div class="ap-heading__line"><span class="ap-heading__title">${esc(b.text)}</span></div></div>`,
+      `<div class="ap-heading ${b.level === 2 ? "ap-heading--l3" : "ap-heading--l1"}"><div class="ap-heading__line"><span class="ap-heading__title">${esc(b.text)}</span>${b.count ? `<span class="ap-heading__count">${esc(b.count)}</span>` : ""}</div></div>`,
     text: (b) => (b.markdown ? markdown(b.text) : `<p style="margin:0">${esc(b.text)}</p>`),
+    snippet: (b) =>
+      `<div class="ap-field">${b.label ? `<span class="ap-field__label">${esc(b.label)}</span>` : ""}<div class="ap-snippet"><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">${esc(b.text)}</pre></div></div></div>`,
+    facts: (b) =>
+      `<dl class="ap-facts" style="grid-template-columns:repeat(${Math.min(b.columns ?? 3, b.items.length)},minmax(0,1fr))">${b.items
+        .map((i) => {
+          const k = { success: " ap-fact__value--ok", warning: " ap-fact__value--warn", error: " ap-fact__value--danger" }[i.tone] ?? "";
+          return `<div class="ap-fact"><dt>${esc(i.label)}</dt><dd class="${k.trim()}">${esc(i.value)}</dd>${i.note ? `<dd class="ap-fact__note">${esc(i.note)}</dd>` : ""}</div>`;
+        })
+        .join("")}</dl>`,
+    status: (b) => statusOf(b),
+    swatches: (b) => {
+      const sw = b.colours
+        .map((c) => `<button type="button" class="ap-swatch${b.size === "sm" ? " ap-swatch--sm" : ""} is-pressable"${b.action ? ` data-action="${esc(b.action)}" data-value="${esc(c.hex)}"` : ""}><span class="ap-swatch__colour" style="background:${esc(c.hex)}"></span><span class="ap-swatch__text"><span class="ap-swatch__label">${esc(c.hex)}</span>${c.share != null ? `<span class="ap-swatch__share">${Math.round(c.share * 100)} %</span>` : ""}</span></button>`)
+        .join("");
+      const strip = b.strip ? `<div class="ap-strip">${b.colours.map((c) => `<span class="ap-strip__band" style="background:${esc(c.hex)};flex-grow:${c.share ?? 1}"></span>`).join("")}</div>` : "";
+      return `<div style="display:flex;flex-direction:column;gap:8px">${strip}<div class="xp-tags">${sw}</div></div>`;
+    },
+    table: (b) => {
+      const tracks = tableTracks(b.columns);
+      const head = b.columns
+        .map((c) => `<span role="columnheader"${b.sortBy?.column === c.id ? ` aria-sort="${b.sortBy.descending ? "descending" : "ascending"}"` : ""}${c.align === "end" ? ' style="text-align:end"' : ""}>${esc(c.label)}</span>`)
+        .join("");
+      const rows = b.rows
+        .map((r) => `<div class="ap-lrow" role="row" style="grid-template-columns:${tracks}">${b.columns.map((c) => `<span role="cell"${c.align === "end" ? ' style="text-align:end"' : ""}>${cell(c, r.cells[c.id])}</span>`).join("")}</div>`)
+        .join("");
+      return `<div class="ap-table" role="table"><div class="ap-lrow is-header" role="row" style="grid-template-columns:${tracks}">${head}</div>${rows}</div>`;
+    },
+    section: (b) =>
+      `<details class="ap-disclosure${b.open === false ? "" : " is-open"}"${b.open === false ? "" : " open"}><summary class="ap-disclosure__head" style="list-style:none;cursor:pointer">${icon(ICONS.chevron, 14)}<span class="ap-disclosure__title">${esc(b.title)}</span>${b.count ? `<span class="ap-heading__count">${esc(b.count)}</span>` : ""}</summary><div class="ap-disclosure__body">${renderBlocks(b.blocks)}</div></details>`,
+    card: (b) =>
+      `<section class="ap-card">${b.title ? `<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><span class="ap-heading__title">${esc(b.title)}</span>${b.note ? `<span class="ap-heading__meta">${esc(b.note)}</span>` : ""}</div></div>` : ""}${renderBlocks(b.blocks)}${b.actions ? `<div class="ap-card__actions">${b.actions.map((a) => button(a, "")).join("")}</div>` : ""}</section>`,
     fields: (b) =>
       `<dl class="ap-props">${b.items
         .map(
@@ -174,20 +292,20 @@
       `<div class="xp-list">${b.items
         .map(
           (i) =>
-            `<div class="xp-list__row"><span class="xp-list__text"><span class="xp-list__title">${esc(i.title)}</span>${i.detail ? `<span class="xp-list__detail">${esc(i.detail)}</span>` : ""}</span><span class="xp-actions">${(i.actions ?? []).map((a) => button(a, ` data-item="${esc(i.id)}"`)).join("")}</span></div>`,
+            `<div class="xp-list__row"><span class="xp-list__text"><span class="xp-list__title">${esc(i.title)}</span>${i.detail ? `<span class="xp-list__detail">${esc(i.detail)}</span>` : ""}</span>${i.status ? statusOf(i.status) : ""}<span class="xp-actions">${(i.actions ?? []).map((a) => button(a, ` data-item="${esc(i.id)}"`)).join("")}</span></div>`,
         )
         .join("")}</div>`,
-    form: (b) => `<form class="xp-form" data-form="${esc(b.id)}">${b.fields.map(field).join("")}${button(b.submit, "")}</form>`,
-    actions: (b) => `<div class="xp-actions">${b.items.map((a) => button(a, "")).join("")}</div>`,
+    form: (b) => `<form class="xp-form" data-form="${esc(b.id)}">${b.fields.map(field).join("")}${b.submit || b.cancel ? `<div class="xp-actions">${b.submit ? button(b.submit, "") : ""}${b.cancel ? button(b.cancel, "") : ""}</div>` : ""}</form>`,
+    actions: (b) => `<div class="xp-actions"${b.align === "end" ? ' style="justify-content:flex-end"' : ""}>${b.items.map((a) => button(a, "")).join("")}</div>`,
     notice: (b) => {
       const t = { warning: " ap-banner--warn", error: " ap-banner--danger" }[b.tone] ?? "";
       const ic = b.tone === "warning" || b.tone === "error" ? ICONS.alert : b.tone === "success" ? ICONS.check : ICONS.info;
-      return `<div class="ap-banner${t}" role="status">${icon(ic)}<span class="ap-banner__text">${esc(b.text)}</span></div>`;
+      return `<div class="ap-banner${t}" role="status">${icon(ic)}<span class="ap-banner__text">${esc(b.text)}</span>${b.action ? button(b.action, "") : ""}</div>`;
     },
     progress: (b) =>
-      `<div class="ap-progress"><div class="ap-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="${esc(b.value ?? "")}"><i style="width:${b.value == null ? 30 : Math.round(b.value * 100)}%"></i></div>${b.text ? `<span class="ap-progress__label">${esc(b.text)}</span>` : ""}</div>`,
+      `<div class="ap-progress"><div class="ap-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="${esc(b.value ?? "")}"><i style="width:${b.value == null ? 30 : Math.round(b.value * 100)}%"></i></div>${b.text ? `<span class="ap-progress__label">${esc(b.text)}</span>` : ""}${b.cancel ? button({ variant: "plain", ...b.cancel }, "") : ""}</div>`,
     empty: (b) =>
-      `<div class="ap-empty">${icon(ICONS.search, 20)}<span class="ap-empty__title">${esc(b.title)}</span>${b.text ? `<span class="ap-empty__body">${esc(b.text)}</span>` : ""}</div>`,
+      `<div class="ap-empty">${icon(ICONS.search, 20)}<span class="ap-empty__title">${esc(b.title)}</span>${b.text ? `<span class="ap-empty__body">${esc(b.text)}</span>` : ""}${b.action ? button(b.action, "") : ""}</div>`,
     image: (b) => {
       const spots = (b.hotspots ?? [])
         .map((h) => {
@@ -213,59 +331,24 @@
 
   // ---- The catalogue ---------------------------------------------------------------------------
   const CATALOGUE = [
-    { type: "heading", by: "Heading", vary: "level 1 or 2", block: { type: "heading", text: "Possible sources", level: 1 } },
-    {
-      type: "text",
-      by: "the article's type",
-      vary: "markdown: bold, italic, code, lists, https links; no images, no HTML",
-      block: { type: "text", markdown: true, text: "Found on **pixiv** and *danbooru*.\n- The best match is `91 %`.\n- [See the post](https://www.pixiv.net/)" },
-    },
-    {
-      type: "fields",
-      by: "PropertyList",
-      vary: "copy adds the system's Copy",
-      block: { type: "fields", items: [{ label: "Artist", value: "example_artist" }, { label: "Post", value: "pixiv 9789035", copy: true }, { label: "Found", value: "8 December 2026" }] },
-    },
-    { type: "files", by: "GridTile", vary: "size small or medium; files outside the library are left out", block: { type: "files", refs: [101, 102, 103, 104, 105, 106], size: "small" } },
-    { type: "tags", by: "Chip", vary: "action makes each chip an action, its name the value", block: { type: "tags", names: ["cat", "sleeping", "watercolour"], action: "add-tag" } },
-    {
-      type: "list",
-      by: "ListRow",
-      vary: "file puts its thumbnail first; up to 3 actions a row",
-      block: {
-        type: "list",
-        id: "matches",
-        items: [
-          { id: "m1", title: "Sleeping cat study", detail: "example_artist · 91 %", actions: [{ id: "use", label: "Use", variant: "primary" }] },
-          { id: "m2", title: "danbooru post 4720011", detail: "other_artist · 64 %", actions: [{ id: "use", label: "Use" }] },
-        ],
-      },
-    },
-    {
-      type: "form",
-      by: "Field, Checkbox, Switch, Slider, Picker, the tag field and the folder picker",
-      vary: "kinds text, number, select, checkbox, switch, slider, tag, folder; required, min, max, step, checked in Go",
-      block: {
-        type: "form",
-        id: "lookup",
-        fields: [
-          { name: "service", kind: "select", label: "Service", value: "sauce", options: [{ value: "sauce", label: "SauceNAO" }, { value: "iqdb", label: "IQDB" }] },
-          { name: "min", kind: "slider", label: "Least similarity", min: 50, max: 100, value: 80 },
-          { name: "all", kind: "switch", label: "Look up the whole folder", value: false },
-          { name: "tags", kind: "tag", label: "Tag what is found with", value: ["to check"] },
-        ],
-        submit: { id: "search", label: "Look up", variant: "primary" },
-      },
-    },
-    {
-      type: "actions",
-      by: "Button",
-      vary: "variant primary (one a view), secondary or danger; confirm asks first",
-      block: { type: "actions", items: [{ id: "find", label: "Find source", variant: "primary" }, { id: "again", label: "Look up again" }, { id: "forget", label: "Forget what was found", variant: "danger", confirm: "Forget the matches of this picture?" }] },
-    },
-    { type: "notice", by: "Banner", vary: "tone info, success, warning or error", block: { type: "notice", tone: "warning", text: "SauceNAO's daily limit is reached; the rest wait until tomorrow." } },
-    { type: "progress", by: "Progress", vary: "value 0 to 1, or null while unknown; use with the view's refresh", block: { type: "progress", value: 0.42, text: "21 of 50 pictures looked up" } },
-    { type: "empty", by: "EmptyState", vary: "title and a line", block: { type: "empty", title: "Not looked up yet", text: "Without an API key the matches are made up." } },
+    { type: "heading", by: "Heading", vary: "level 1 or 2, set by the place; a count at its end", block: {"type": "heading", "text": "Possible sources", "count": "2"} },
+    { type: "text", by: "the article's type", vary: "markdown: bold, italic, code, lists, https links; muted for a note", block: {"type": "text", "markdown": true, "text": "Found on **pixiv**.\n- The best match is `91 %`.\n- [See the post](https://www.pixiv.net/artworks/9789035)"} },
+    { type: "snippet", by: "Snippet", vary: "a label over it; Copy that says Copied", block: {"type": "snippet", "label": "Post address", "text": "https://www.pixiv.net/artworks/9789035"} },
+    { type: "fields", by: "PropertyList", vary: "copy, mono, link; long values clamped with Show all", block: {"type": "fields", "items": [{"label": "Artist", "value": "example_artist"}, {"label": "Post", "value": "9789035", "mono": true, "copy": true, "link": "https://www.pixiv.net/artworks/9789035"}]} },
+    { type: "facts", by: "Facts", vary: "1 to 4 columns, fewer where narrow; a tone per value", block: {"type": "facts", "items": [{"label": "Looked up", "value": "1,204"}, {"label": "Found", "value": "887", "note": "74 %"}, {"label": "Failed", "value": "12", "tone": "warning"}]} },
+    { type: "status", by: "Status", vary: "tone info, success, warning, error or idle; a detail and one small action", block: {"type": "status", "tone": "success", "text": "Signed in", "detail": "as example_artist"} },
+    { type: "notice", by: "Banner", vary: "tone info, success, warning or error; one action; at most three a view", block: {"type": "notice", "tone": "warning", "text": "SauceNAO's daily limit is reached; the rest wait until tomorrow.", "action": {"id": "limits", "label": "See the limits", "variant": "plain"}} },
+    { type: "progress", by: "Progress", vary: "value 0 to 1, or null while unknown; Stop beside it", block: {"type": "progress", "value": 0.42, "text": "21 of 50 pictures looked up", "cancel": {"id": "stop", "label": "Stop"}} },
+    { type: "empty", by: "EmptyState", vary: "an icon, a line and one action", block: {"type": "empty", "title": "Not looked up yet", "text": "Without an API key the matches are made up.", "action": {"id": "find", "label": "Find source", "variant": "primary"}} },
+    { type: "files", by: "GridTile", vary: "size small or medium; select many ticks tiles; files outside the library are left out", block: {"type": "files", "refs": [101, 102, 103], "size": "medium"} },
+    { type: "tags", by: "Chip", vary: "a library tag shows as its tag; confidence; action makes each chip a press", block: {"type": "tags", "names": ["cat", "sleeping", "watercolour"], "confidence": [0.94, 0.81, 0.62], "action": "add-tag"} },
+    { type: "swatches", by: "Swatch and Palette", vary: "strip draws the shares as one bar; action makes each swatch a press", block: {"type": "swatches", "strip": true, "colours": [{"hex": "#6b7f93", "share": 0.52}, {"hex": "#8c7767", "share": 0.31}, {"hex": "#e9e4dc", "share": 0.17}]} },
+    { type: "list", by: "ListRow", vary: "a file's thumbnail or an icon first; a status; up to 3 actions a row", block: {"type": "list", "id": "matches", "items": [{"id": "m1", "title": "Sleeping cat study", "detail": "example_artist · 91 %", "actions": [{"id": "use", "label": "Use this source", "variant": "primary"}, {"id": "compare", "label": "Compare"}]}]} },
+    { type: "table", by: "Table", vary: "column kinds text, number, date, file, tags, status; the app sorts; ticks and a row menu", block: {"type": "table", "id": "found", "columns": [{"id": "file", "label": "Picture", "kind": "file", "width": "sm"}, {"id": "site", "label": "Site", "width": "word"}, {"id": "score", "label": "Similarity", "kind": "number", "align": "end", "width": "short"}], "rows": [{"id": "r1", "cells": {"file": 101, "site": "pixiv", "score": {"value": 0.91, "text": "91 %"}}}], "sortBy": {"column": "score", "descending": true}, "menu": [{"id": "use", "label": "Use this source"}]} },
+    { type: "form", by: "Field, MenuButton, SegmentedControl, Checkbox, Switch, Slider, the tag field, Picker", vary: "eleven kinds; required, min, max, step, maxLength, pattern; checked in Go", block: {"type": "form", "id": "lookup", "fields": [{"name": "service", "kind": "segmented", "label": "Service", "value": "sauce", "options": [{"value": "sauce", "label": "SauceNAO"}, {"value": "iqdb", "label": "IQDB"}]}, {"name": "min", "kind": "slider", "label": "Least similarity", "min": 50, "max": 100, "step": 5, "unit": "%", "value": 80}, {"name": "tags", "kind": "tag", "label": "Tag what is found with", "value": ["to check"]}], "submit": {"id": "search", "label": "Look up", "variant": "primary"}} },
+    { type: "actions", by: "Button", vary: "variants primary, secondary, danger, plain; icon; confirm asks first; More past what fits", block: {"type": "actions", "items": [{"id": "find", "label": "Find source", "variant": "primary", "icon": "search"}, {"id": "forget", "label": "Forget what was found", "variant": "danger", "confirm": {"text": "Forget the matches of this picture?", "confirmLabel": "Forget"}}]} },
+    { type: "section", by: "Disclosure", vary: "a fold kept by id; one level deep", block: {"type": "section", "id": "more", "title": "Other matches", "count": "4", "open": false, "blocks": [{"type": "list", "items": [{"id": "m3", "title": "twitter post", "detail": "38 %"}]}]} },
+    { type: "card", by: "Card", vary: "a title and note, its blocks, up to 3 actions at its foot", block: {"type": "card", "title": "pixiv", "note": "91 %", "blocks": [{"type": "fields", "items": [{"label": "Artist", "value": "example_artist"}]}], "actions": [{"id": "use", "label": "Use this source", "variant": "primary"}]} },
     {
       type: "image",
       by: "the image block (new)",
@@ -315,7 +398,7 @@
 
   // ---- The rails and the tables made from data -------------------------------------------------
   const SECTIONS = [
-    ["Extensions", [["overview", "How it fits"], ["define", "Defining an extension"], ["permissions", "Permissions"], ["hooks", "Hook points"]]],
+    ["Extensions", [["overview", "How it fits"], ["define", "Defining an extension"], ["runtimes", "Runtimes and checks"], ["schema", "The schema"], ["permissions", "Permissions"], ["hooks", "Hook points"]]],
     ["Components", [["components", "Blocks"], ["actions", "Actions and replies"], ["changing", "Changing and adding"], ["bridge", "Canvas and the bridge"]]],
     ["Sample", [["sample", "Source lookup"], ["sample-server", "The tool"], ["plan", "The plan"], ["open", "Left to decide"]]],
   ];
@@ -325,6 +408,7 @@
   ).join("");
   for (const el of document.querySelectorAll("[data-rail]")) el.innerHTML = rail;
   document.querySelector('[data-json="manifest"]').innerHTML = json(MANIFEST);
+  document.querySelector('[data-json="locale-en"]').innerHTML = json(LOCALE_EN);
   document.querySelector("[data-permissions]").innerHTML = PERMISSIONS.map(
     ([p, what, when]) => `<tr><td><code>${esc(p)}</code></td><td>${esc(what)}</td><td>${esc(when)}</td></tr>`,
   ).join("");

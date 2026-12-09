@@ -5,6 +5,11 @@
 // case, its runs of CJK characters written as pairs: IndexForm),
 // so what Go finds is what SQLite finds. It is pure: the stores and
 // the indexer feed it.
+//
+// The syntax: words, phrases, arm*, tag: and the kind keys (TagKind, the one
+// table of them, also read by the UI's tag field), site:, batch:, kind: and
+// minus; a typed line becomes one FTS5 match value and query filters.
+// terms.go holds IndexForm, Terms, Match and RankMatch.
 package search
 
 import (

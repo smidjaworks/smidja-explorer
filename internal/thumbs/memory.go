@@ -1,5 +1,8 @@
 // Package thumbs holds the ThumbStore implementations. Memory is the one for
 // tests; sqlitethumbs is thumbs.db; thumbtest is the tests both must pass.
+//
+// Memory also holds the two capped caches, the viewer's previews and the
+// tiles' animations (ADR 0068).
 package thumbs
 
 import (

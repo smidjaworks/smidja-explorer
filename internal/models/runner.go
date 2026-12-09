@@ -5,6 +5,16 @@
 // layout and the registry, the scheduler's view of the roles. The model
 // servers are serve, the downloader fetch, and the model manager is the
 // feature internal/app/feature/modelmanager (ADR 0071).
+//
+// The face runners WorkerFaceDetector and WorkerFaceRecogniser, the entry's
+// faces part, their roles apart in the registry (FaceDetector,
+// FaceRecogniser, FaceRoles) and the known answers on a public-domain
+// portrait the model manager checks them with are faces.go and
+// knownanswer.go (ADR 0065 §2). The catalogue's licence texts are
+// licences.go, the folder's layout and names layout.go, the registry's
+// reader ReadInstalled, the state details' codes details.go; CatalogueURL;
+// the entry's server part. The root makes no request and starts no program
+// (depguard models-root). modeltest also holds the fake llama-server.
 package models
 
 import (

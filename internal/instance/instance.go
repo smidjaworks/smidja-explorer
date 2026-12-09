@@ -2,6 +2,12 @@
 // the local channel (the named pipe) are named after its data folder, so
 // rl finds the app that keeps that folder (ADR 0028). Standard library
 // only, so rl holds no database code.
+//
+// It also holds the hello on the pipe (with the installer's quit); the app's
+// names (Title, smidja explorer; AppName, its program smidja-explorer.exe;
+// Name, still reflib, the lock's and the pipe's, so a new build finds a copy
+// of an earlier one, ADR 0064) and the program names; and the data folder
+// found as the app finds it (FindFolders).
 package instance
 
 import (

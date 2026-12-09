@@ -2,6 +2,8 @@
 // description (ADR 0036, board 111): a tag's passage, which the text model
 // embeds, the phrases its words are found by, and the ranking of the tags'
 // vectors against a description's. It is pure.
+//
+// The job is internal/app/captionmatch*.go.
 package tagtext
 
 import (

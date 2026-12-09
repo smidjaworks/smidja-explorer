@@ -9,6 +9,9 @@
 // of theirs is never written over. What the app added is listed in its
 // own namespace, so writing the file again takes back only that. Pure: it
 // reads and writes bytes, never a file.
+//
+// The app's namespace is http://reflib.invalid/ns/1.0/. Golden files,
+// fuzzed. The job is internal/app/feature/metafiles/metafilesxmp.go.
 package xmp
 
 import (

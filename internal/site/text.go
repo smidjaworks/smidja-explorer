@@ -74,8 +74,6 @@ type HomeText struct {
 	Heading      string        `json:"heading"`
 	Lead         string        `json:"lead"`
 	Points       []string      `json:"points"`
-	Shot         string        `json:"shot"`
-	ShotAlt      string        `json:"shotAlt"`
 	ReadGuide    string        `json:"readGuide"`
 	Why          string        `json:"why"`
 	Cards        []CardText    `json:"cards"`
@@ -87,12 +85,37 @@ type HomeText struct {
 	TryTitle     string        `json:"tryTitle"`
 	TryLead      string        `json:"tryLead"`
 	TryMore      string        `json:"tryMore"`
+	// The v2's parts (boards 185 to 187): the showcase's screens, the credit under the wall, the story's name and
+	// the search to try.
+	ShowLabel       string     `json:"showLabel"`
+	Show            []ShowText `json:"show"`
+	PicturesCredit  string     `json:"picturesCredit"`
+	StoryLabel      string     `json:"storyLabel"`
+	DemoTitle       string     `json:"demoTitle"`
+	DemoLead        string     `json:"demoLead"`
+	DemoLabel       string     `json:"demoLabel"`
+	DemoPlaceholder string     `json:"demoPlaceholder"`
+	DemoSamples     string     `json:"demoSamples"`
+	DemoCount       string     `json:"demoCount"`
+	DemoAll         string     `json:"demoAll"`
+	DemoEmpty       string     `json:"demoEmpty"`
+	DemoCredit      string     `json:"demoCredit"`
 }
 
-// CardText is one level 2 Card: a title and its lead.
+// ShowText is one screen of the hero's Showcase: its tab's word and icon, its screenshot and alt text.
+type ShowText struct {
+	Label string `json:"label"`
+	Icon  string `json:"icon"`
+	Shot  string `json:"shot"`
+	Alt   string `json:"alt"`
+}
+
+// CardText is one level 2 Card: a title and its lead. Count, where the lead has {count}, is the number put
+// there, formatted for the language, that counts up once in view (board 186, D6).
 type CardText struct {
 	Title string `json:"title"`
 	Lead  string `json:"lead"`
+	Count int    `json:"count,omitempty"`
 }
 
 // FeatureText is one FeatureBlock of the home page, its screenshot by file name in site/img/<language>/.
@@ -103,6 +126,9 @@ type FeatureText struct {
 	Points []string `json:"points"`
 	Shot   string   `json:"shot"`
 	Alt    string   `json:"alt"`
+	// Mark is where on the screenshot the numbered mark points at what the words name, in percent across and
+	// down (board 185, D4); none is no mark.
+	Mark []int `json:"mark,omitempty"`
 }
 
 // FactText is one of the Facts: a label over its value, a note under it.

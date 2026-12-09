@@ -361,11 +361,3 @@
     transform: translate(-50%, 8px);
   }
 }
-
-.xp-table td:last-child {
-  white-space: nowrap;
-}
-
-.xp-table td:nth-child(2):last-child {
-  white-space: normal;
-}

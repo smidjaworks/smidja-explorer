@@ -12,6 +12,10 @@
 // calibrated by Platt scaling; a linear rule's are a logistic regression's,
 // calibrated the same way. A medium's example rule has its phrase folded
 // in (rivalry): its weights are the examples' and the phrase's together.
+//
+// Also: the media's softmax; a text model's scale fitted on the owner's
+// answers (FitScale, board 134); a picture scored by its best face, with
+// evidence that names the face's box (faces.go, ADR 0065 §7).
 package classify
 
 import (

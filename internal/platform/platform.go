@@ -20,6 +20,15 @@
 // (native_<system>.go, as native_windows.go); other.go's build tag then
 // leaves that system out. The conformance it must pass is filestest, run
 // here over NewFiles (files_test.go), and native_test.go.
+//
+// Desktop is the window's side: the owner of the system's questions and the
+// files dragged in from the file manager. The depguard rules: one-door (only
+// this package imports windows) and system (only windows imports
+// golang.org/x/sys/windows and go-ole). anyos has Disk, the reads of Files,
+// and System; program also has the installer's ending and how running
+// programs' names are compared, one table by system; platformtest's Fake is
+// both on the real disk, FakeFiles is in memory with every call recorded
+// with its actor, and depguard keeps them out of the app.
 package platform
 
 import (
