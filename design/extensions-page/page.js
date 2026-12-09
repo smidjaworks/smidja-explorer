@@ -29,26 +29,93 @@
 
   // ---- The sample's manifest (docs/design/extensions/sample/source-lookup/extension.json) --------
   const MANIFEST = {
-    protocol: [1],
-    id: "source-lookup",
-    version: "0.1.0",
-    name: { en: "Source lookup", cs: "Hledání zdroje" },
-    about: {
-      en: "Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.",
-      cs: "Vyhledá obrázky na SauceNAO a navrhne jejich příspěvek a autora. Bez klíče API odpovídá vymyšlenými shodami, na vyzkoušení.",
-    },
-    icon: "search",
-    permissions: ["file.facts", "file.md5", "file.sources", "file.thumbnail", "sources.claim", "ui.viewer", "ui.command"],
-    declaresHosts: ["saucenao.com"],
-    hooks: ["source.find", "view", "action", "canvas.call"],
-    commands: [
-      { id: "find-source", scope: "files", label: { en: "Find source online", cs: "Najít zdroj online" }, max: 50, hook: "source.find" },
+    "$schema": "https://smidja.app/schema/extension-1.json",
+    "protocol": [
+      1
     ],
-    places: [{ id: "source", in: "viewer", title: { en: "Source lookup", cs: "Hledání zdroje" }, kinds: ["image"] }],
-    components: [{ id: "compare", entry: "ui/compare/index.html", height: 420 }],
-    sourceFind: { onDemand: true, background: false, perMinute: 6 },
-    concurrency: 1,
-    run: { command: "node", args: ["server.mjs"], idleAfterMinutes: 10 },
+    "id": "source-lookup",
+    "version": "0.1.0",
+    "name": "%name%",
+    "about": "%about%",
+    "icon": "search",
+    "permissions": [
+      "file.facts",
+      "file.md5",
+      "file.sources",
+      "file.thumbnail",
+      "sources.claim",
+      "ui.viewer",
+      "ui.command"
+    ],
+    "declaresHosts": [
+      "saucenao.com"
+    ],
+    "hooks": [
+      "source.find",
+      "view",
+      "action",
+      "canvas.call"
+    ],
+    "commands": [
+      {
+        "id": "find-source",
+        "scope": "files",
+        "label": "%command.find-source%",
+        "max": 50,
+        "hook": "source.find"
+      }
+    ],
+    "places": [
+      {
+        "id": "source",
+        "in": "viewer",
+        "title": "%place.source%",
+        "kinds": [
+          "image"
+        ]
+      }
+    ],
+    "components": [
+      {
+        "id": "compare",
+        "entry": "ui/compare/index.html",
+        "height": 420
+      }
+    ],
+    "sourceFind": {
+      "onDemand": true,
+      "background": false,
+      "perMinute": 6
+    },
+    "concurrency": 1,
+    "run": {
+      "runtime": "node",
+      "requires": ">=18",
+      "entry": "server.mjs",
+      "args": [
+        "--port",
+        "{port}"
+      ],
+      "idleAfterMinutes": 10
+    }
+  };
+  const LOCALE_EN = {
+    "name": "Source lookup",
+    "about": "Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.",
+    "command.find-source": "Find source online",
+    "place.source": "Source lookup",
+    "view.none": "Not looked up yet",
+    "view.demo": "Without an API key the matches are made up.",
+    "view.sends": "Looking up sends this picture's thumbnail to SauceNAO.",
+    "view.find": "Find source",
+    "view.again": "Look up again",
+    "view.found": "{n} possible sources.",
+    "view.use": "Use this source",
+    "view.compare": "Compare",
+    "view.back": "Back to the matches",
+    "view.saved": "Source saved: {title}.",
+    "view.gone": "That match is gone; look it up again.",
+    "view.unknown": "Unknown action."
   };
 
   const PERMISSIONS = [
@@ -315,7 +382,7 @@
 
   // ---- The rails and the tables made from data -------------------------------------------------
   const SECTIONS = [
-    ["Extensions", [["overview", "How it fits"], ["define", "Defining an extension"], ["permissions", "Permissions"], ["hooks", "Hook points"]]],
+    ["Extensions", [["overview", "How it fits"], ["define", "Defining an extension"], ["runtimes", "Runtimes and checks"], ["schema", "The schema"], ["permissions", "Permissions"], ["hooks", "Hook points"]]],
     ["Components", [["components", "Blocks"], ["actions", "Actions and replies"], ["changing", "Changing and adding"], ["bridge", "Canvas and the bridge"]]],
     ["Sample", [["sample", "Source lookup"], ["sample-server", "The tool"], ["plan", "The plan"], ["open", "Left to decide"]]],
   ];
@@ -325,6 +392,7 @@
   ).join("");
   for (const el of document.querySelectorAll("[data-rail]")) el.innerHTML = rail;
   document.querySelector('[data-json="manifest"]').innerHTML = json(MANIFEST);
+  document.querySelector('[data-json="locale-en"]').innerHTML = json(LOCALE_EN);
   document.querySelector("[data-permissions]").innerHTML = PERMISSIONS.map(
     ([p, what, when]) => `<tr><td><code>${esc(p)}</code></td><td>${esc(what)}</td><td>${esc(when)}</td></tr>`,
   ).join("");

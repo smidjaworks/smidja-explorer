@@ -2,27 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://reflib.invalid/extensions/1/schema.json",
   "title": "smidja explorer extensions, protocol version 1",
-  "description": "The messages between the app and an extension, and between a canvas component and the app (docs/design/extensions.md). Proposed, not built.",
+  "description": "The extension's manifest (extension.json), its locales files and the messages between the app and an extension, and between a canvas component and the app (docs/design/extensions.md). Proposed, not built. Published per protocol version as https://smidja.app/schema/extension-<protocol>.json.",
   "$defs": {
     "text": {
       "type": "string",
       "maxLength": 500
     },
     "localised": {
-      "type": "object",
-      "required": [
-        "en",
-        "cs"
-      ],
-      "properties": {
-        "en": {
-          "$ref": "#/$defs/text"
+      "oneOf": [
+        {
+          "$ref": "#/$defs/localisedPair"
         },
-        "cs": {
-          "$ref": "#/$defs/text"
+        {
+          "type": "string",
+          "pattern": "^%[a-z0-9][a-z0-9._-]{0,79}%$",
+          "description": "A key in locales/<language>.json"
         }
-      },
-      "additionalProperties": false
+      ]
     },
     "id": {
       "type": "string",
@@ -227,30 +223,7 @@
           "pattern": "^http://(127\\.0\\.0\\.1|\\[::1\\]|localhost):[0-9]{1,5}(/.*)?$"
         },
         "run": {
-          "type": "object",
-          "required": [
-            "command"
-          ],
-          "properties": {
-            "command": {
-              "type": "string",
-              "maxLength": 260
-            },
-            "args": {
-              "type": "array",
-              "maxItems": 40,
-              "items": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            },
-            "idleAfterMinutes": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1440
-            }
-          },
-          "additionalProperties": false
+          "$ref": "#/$defs/run"
         },
         "components": {
           "type": "array",
@@ -277,6 +250,25 @@
             },
             "additionalProperties": false
           }
+        },
+        "$schema": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "needs": {
+          "type": "object",
+          "properties": {
+            "programs": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,60}$"
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -390,6 +382,26 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 3600
+            },
+            "needs": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "required": [
+                  "what"
+                ],
+                "properties": {
+                  "what": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "how": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
             }
           },
           "additionalProperties": false
@@ -1527,6 +1539,197 @@
         }
       },
       "additionalProperties": false
+    },
+    "localisedPair": {
+      "type": "object",
+      "required": [
+        "en"
+      ],
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/text"
+        },
+        "cs": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "locales": {
+      "description": "locales/<language>.json: flat keys and plain text",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "versionRange": {
+      "type": "string",
+      "pattern": "^(>=|<|>|<=)?[0-9]+(\\.[0-9]+){0,2}( (<|<=)[0-9]+(\\.[0-9]+){0,2})?$"
+    },
+    "relPath": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$",
+      "maxLength": 260
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "runtime"
+      ],
+      "properties": {
+        "runtime": {
+          "enum": [
+            "exe",
+            "node",
+            "python",
+            "docker",
+            "command"
+          ]
+        },
+        "entry": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/relPath"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "windows-amd64",
+                  "windows-arm64",
+                  "linux-amd64",
+                  "linux-arm64"
+                ]
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/relPath"
+              },
+              "minProperties": 1
+            }
+          ]
+        },
+        "requires": {
+          "$ref": "#/$defs/versionRange"
+        },
+        "image": {
+          "type": "string",
+          "pattern": "^[a-z0-9./_:-]+@sha256:[a-f0-9]{64}$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "command": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "args": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "idleAfterMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "runtime": {
+                "const": "exe"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "entry"
+            ],
+            "properties": {
+              "requires": false,
+              "image": false,
+              "port": false,
+              "command": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "runtime": {
+                "enum": [
+                  "node",
+                  "python"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "entry"
+            ],
+            "properties": {
+              "entry": {
+                "$ref": "#/$defs/relPath"
+              },
+              "image": false,
+              "port": false,
+              "command": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "runtime": {
+                "const": "docker"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "image",
+              "port"
+            ],
+            "properties": {
+              "entry": false,
+              "requires": false,
+              "command": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "runtime": {
+                "const": "command"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command"
+            ],
+            "properties": {
+              "entry": false,
+              "requires": false,
+              "image": false,
+              "port": false
+            }
+          }
+        }
+      ]
     }
   }
 }
