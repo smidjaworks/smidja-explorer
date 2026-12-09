@@ -237,6 +237,7 @@ YuNet, a small and fast face detector from OpenCV's model zoo, trained on photos
 | GPU memory       | about 300 MB, estimated                                                                                         |
 | Download         | 232,589 bytes in 1 files                                                                                        |
 | Folder           | `models/yunet-2023mar` in the models folder                                                                     |
+| Face steps       | `whole/1+tiles/1(6,0.25,16)`, then `score/1(0.7)` ([ADR 0074](adr/0074-the-face-pipeline.md))                   |
 | Model card       | [github.com/…/face_detection_yunet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) |
 | Sizes and hashes | Hashed from a download, and equal to the host's records                                                         |
 
@@ -263,6 +264,7 @@ SFace, a face recognition model from OpenCV's model zoo, trained on photos of re
 | GPU memory       | about 400 MB, estimated                                                                                             |
 | Download         | 38.7 MB (38,696,353 bytes) in 1 files                                                                               |
 | Folder           | `models/sface-2021dec` in the models folder                                                                         |
+| Face steps       | `aligned/1` ([ADR 0074](adr/0074-the-face-pipeline.md))                                                             |
 | Model card       | [github.com/…/face_recognition_sface](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) |
 | Sizes and hashes | Hashed from a download, and equal to the host's records                                                             |
 
@@ -287,6 +289,7 @@ AuraFace, fal's open face recognition model, a ResNet-100 trained on photos of r
 | GPU memory       | about 1,200 MB, estimated                                                |
 | Download         | 260.7 MB (260,694,151 bytes) in 1 files                                  |
 | Folder           | `models/auraface-v1` in the models folder                                |
+| Face steps       | `aligned/1` ([ADR 0074](adr/0074-the-face-pipeline.md))                  |
 | Model card       | [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) |
 | Sizes and hashes | Hashed from a download, and equal to the host's records                  |
 

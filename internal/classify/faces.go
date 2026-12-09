@@ -10,7 +10,6 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/merge"
-	"reflib/internal/vectors"
 )
 
 // The match by face (ADR 0065 §7): a tag's rule fitted by FitFace on the
@@ -26,8 +25,8 @@ var FaceKinds = []c.RuleKind{c.RuleCentroid, c.RuleLinear}
 // with each and kept apart from Version, the picture classifier's: rules
 // of another version are fitted again. 3 scores a face by the
 // recogniser's own calibration and no longer by Platt scaling against the
-// library's other faces.
-const FaceVersion = 3
+// library's other faces; 4 may give a rule several centres.
+const FaceVersion = 4
 
 // RejectedCeiling is the most a face the owner rejected scores under the
 // tag's linear rule: well under ExampleFloor, so faces much like it fall
@@ -41,7 +40,10 @@ const RejectedCeiling = 0.3
 // embedding model's: nothing is fitted against the library's other
 // faces, so the score does not move with how many the library has.
 //
-//   - The centroid's vector is the examples' normalised mean.
+//   - The centroid's vector is the examples' normalised mean; with
+//     f.Centres, the examples split into clumps of different looks give a
+//     centre each, held one after another in the weights, and a face is
+//     scored by its nearest (FaceScore, ADR 0074 §2).
 //   - The linear rule's, from negatives enough, is the vector nearest
 //     that mean under which no negative scores more than RejectedCeiling
 //     (vetoed): the centroid, less what the rejected faces share with it.
@@ -56,16 +58,20 @@ func FitFace(ctx context.Context, f Fitting, ex Examples) (c.ClassifierRule, boo
 	if len(ex.Positives) < MinPositives || !f.Scale.Calibrated() {
 		return c.ClassifierRule{}, false, nil
 	}
-	centre, ok := vectors.Mean(ex.Positives)
+	centres, ok := centresOf(ex.Positives, f.Centres)
 	rule := c.ClassifierRule{
-		Tag: f.Tag, Model: f.Model, Kind: c.RuleCentroid, Weights: centre, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
+		Tag: f.Tag, Model: f.Model, Kind: c.RuleCentroid, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
 		CalibA: f.Scale.Logit, CalibB: f.Scale.Bias, Version: FaceVersion, FittedAt: f.At,
 	}
 	if ok && linearReady(len(ex.Positives), len(ex.Negatives)) {
 		// The cosine at which the calibration gives the ceiling.
 		most := (logit(RejectedCeiling) - f.Scale.Bias) / f.Scale.Logit
-		rule.Kind, rule.Weights = c.RuleLinear, vetoed(centre, ex.Negatives, most)
+		rule.Kind = c.RuleLinear
+		for i, ce := range centres {
+			centres[i] = vetoed(ce, ex.Negatives, most)
+		}
 	}
+	rule.Weights = slices.Concat(centres...)
 	return rule, ok, nil
 }
 
@@ -167,14 +173,35 @@ func ScanFaces(ctx context.Context, views FaceViews, rules []c.ClassifierRule) (
 func bestFace(r c.ClassifierRule, faces []c.ViewVector) (FaceHit, bool) {
 	best := FaceHit{Hit: Hit{Tag: r.Tag, Kind: r.Kind, P: -1}}
 	for _, f := range faces {
-		if f.View.Kind != c.ViewFace || len(f.Vec) != len(r.Weights) {
+		if f.View.Kind != c.ViewFace || !centresFit(r, f.Vec) {
 			continue
 		}
-		if p := Score(r, f.Vec); p > best.P || (p == best.P && f.View.Index < best.Face) {
+		if p := FaceScore(r, f.Vec); p > best.P || (p == best.P && f.View.Index < best.Face) {
 			best.P, best.Face = p, f.View.Index
 		}
 	}
 	return best, best.P >= Floor(r.Kind)
+}
+
+// FaceScore is a face's probability under a rule on faces: that of the
+// rule's centre the face is nearest. A rule of several centres holds
+// them one after another in its weights (ADR 0074 §2); a face whose
+// vector does not fit them scores 0.
+func FaceScore(r c.ClassifierRule, v []float32) float64 {
+	if !centresFit(r, v) {
+		return 0
+	}
+	best := math.Inf(-1)
+	for at := 0; at < len(r.Weights); at += len(v) {
+		best = max(best, r.CalibA*(dot(r.Weights[at:at+len(v)], v)+r.Bias)+r.CalibB)
+	}
+	return sigmoid(best)
+}
+
+// centresFit says whether the rule's weights are whole centres of the
+// face's vector's length.
+func centresFit(r c.ClassifierRule, v []float32) bool {
+	return len(v) > 0 && len(r.Weights) >= len(v) && len(r.Weights)%len(v) == 0
 }
 
 // ChangedFaces lists, by ID, the files whose hits differ between two

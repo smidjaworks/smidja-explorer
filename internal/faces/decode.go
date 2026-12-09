@@ -1,8 +1,15 @@
 // Package faces is the Go part of recognising a person by face (ADR 0065
-// §4): a detector's outputs read into boxes, overlapping boxes dropped,
-// the boxes placed in the picture, the faces that count, and the matrix
-// that sets a face straight for the recogniser. Pure; the outputs are a
-// model's, so no length or number in them is trusted.
+// §4, ADR 0074): a detector's outputs read into boxes (decode.go), the
+// boxes placed in the picture (place.go), the matrix that sets a face
+// straight for the recogniser (align.go), the faces the owner drew or
+// marked (drawn.go) and a tag's example faces (examples.go). The
+// pipeline's steps, each named and versioned and chosen by a catalogue
+// entry (steps.go): the views a detector looks through, whole, tiles and
+// turns, and a box placed back from its view (views.go); the filters,
+// score and shape, and the views a face is embedded through, aligned and
+// mirrored (filters.go); a picture's detection over its views, joined and
+// filtered (detection.go). Pure; the outputs are a model's, so no length
+// or number in them is trusted.
 package faces
 
 import (

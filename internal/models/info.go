@@ -37,6 +37,9 @@ func (e CatalogueEntry) Info(dir string, labels []c.Label) c.ModelInfo {
 	if e.Server != nil {
 		info.PromptVersion = e.Server.PromptVersion
 	}
+	if e.Faces != nil {
+		info.Steps = e.Faces.Steps()
+	}
 	if len(e.Licences) > 0 {
 		l := e.Licences[0]
 		info.Licence = c.Licence{

@@ -145,6 +145,9 @@ func (p *page) facts(e models.CatalogueEntry) {
 	}
 	p.line("| Download | %s in %d files |", size(e.Size()), len(e.Files))
 	p.line("| Folder | `%s` in the models folder |", e.Folder())
+	if e.Faces != nil && e.Faces.Steps() != "" {
+		p.line("| Face steps | %s ([ADR 0074](adr/0074-the-face-pipeline.md)) |", faceSteps(e.Faces.Steps()))
+	}
 	label := "Model card"
 	if e.Kind == models.KindRuntime {
 		label = "Home page"
@@ -152,6 +155,18 @@ func (p *page) facts(e models.CatalogueEntry) {
 	p.line("| %s | %s |", label, link(e.Homepage))
 	p.line("| Sizes and hashes | %s |", verified(e))
 	p.line("")
+}
+
+// faceSteps are a face model's steps, its parts apart: a table's cell
+// cannot hold the bar between them.
+func faceSteps(steps string) string {
+	var parts []string
+	for _, part := range strings.Split(steps, "|") {
+		if part != "" {
+			parts = append(parts, "`"+part+"`")
+		}
+	}
+	return strings.Join(parts, ", then ")
 }
 
 // roles names an entry's roles, marking the one it is the default for.

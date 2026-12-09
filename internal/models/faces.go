@@ -37,6 +37,65 @@ type FaceSpec struct {
 	Template [][2]float64 `json:"template,omitempty"`
 	Match    *FaceMatch   `json:"match,omitempty"`
 	Group    *FaceGroup   `json:"group,omitempty"`
+	// The pipeline's steps (ADR 0074): a detector's views and filters, a
+	// recogniser's embed views and the centres of its match. None is
+	// today's one look, the score at Least, the face as it is set
+	// straight, and one centre.
+	Views   []faces.StepSpec `json:"views,omitempty"`
+	Filters []faces.StepSpec `json:"filters,omitempty"`
+	Embed   []faces.StepSpec `json:"embed,omitempty"`
+	Centres *FaceCentres     `json:"centres,omitempty"`
+}
+
+// FaceCentres is when a person's example faces are split into several
+// centres for the match (ADR 0074 §2): from From examples, at most Most
+// centres, each of at least Least faces, and only where the examples of
+// two centres are less alike than Apart, as a cosine.
+type FaceCentres struct {
+	From  int     `json:"from"`
+	Most  int     `json:"most"`
+	Least int     `json:"least"`
+	Apart float64 `json:"apart"`
+}
+
+// detection is the detector's part of the pipeline, its steps read from
+// the spec.
+func (s FaceSpec) detection() (faces.Detection, error) {
+	views, err := faces.Planners(s.Views)
+	if err != nil {
+		return faces.Detection{}, err
+	}
+	filters, err := faces.Filters(s.Filters, s.Least)
+	if err != nil {
+		return faces.Detection{}, err
+	}
+	return faces.Detection{Views: views, Filters: filters, Overlap: s.Overlap, Most: mostFaces}, nil
+}
+
+// embedViews are the recogniser's views of a face.
+func (s FaceSpec) embedViews() ([]faces.EmbedView, error) { return faces.EmbedViews(s.Embed) }
+
+// Steps names a face model's steps (ADR 0074 §4): a detector's views and
+// filters, a recogniser's embed views and centres; "" for neither. Work
+// made with other steps is made again.
+func (s FaceSpec) Steps() string {
+	if s.Detects() {
+		d, _ := s.detection()
+		return d.Signature()
+	}
+	if s.Recognises() {
+		views, _ := s.embedViews()
+		return faces.Signature(views) + "|" + s.Centres.key()
+	}
+	return ""
+}
+
+// key names the centres' settings; "" for one centre.
+func (fc *FaceCentres) key() string {
+	if fc == nil {
+		return ""
+	}
+	return fmt.Sprintf("centres/1(%d,%d,%d,%g)", fc.From, fc.Most, fc.Least, fc.Apart)
 }
 
 // FaceGroup is a recogniser's own number for the groups of unnamed faces:
@@ -79,14 +138,31 @@ func (m *FaceMatch) whole() bool {
 // mostFaces is how many faces of one picture a detector's answer keeps.
 const mostFaces = 64
 
-// Detects says whether the spec is a detector's, whole.
+// Detects says whether the spec is a detector's, whole, its steps known.
 func (s FaceSpec) Detects() bool {
-	return len(s.Strides) > 0 && s.Cls != "" && s.Obj != "" && s.Box != "" && s.Points != "" &&
-		s.Least > 0 && s.Least < 1 && s.Overlap > 0 && s.Overlap < 1
+	if len(s.Strides) == 0 || s.Cls == "" || s.Obj == "" || s.Box == "" || s.Points == "" ||
+		!(s.Least > 0 && s.Least < 1) || !(s.Overlap > 0 && s.Overlap < 1) {
+		return false
+	}
+	_, err := s.detection()
+	return err == nil
 }
 
-// Recognises says whether the spec is a recogniser's, whole.
-func (s FaceSpec) Recognises() bool { return len(s.Template) == c.FacePoints && s.Match.whole() }
+// Recognises says whether the spec is a recogniser's, whole, its steps
+// known.
+func (s FaceSpec) Recognises() bool {
+	if len(s.Template) != c.FacePoints || !s.Match.whole() || !s.Centres.valid() {
+		return false
+	}
+	_, err := s.embedViews()
+	return err == nil
+}
+
+// valid says whether the centres can be split by: room for two clumps
+// among From examples; none is valid.
+func (fc *FaceCentres) valid() bool {
+	return fc == nil || (fc.Most >= 2 && fc.Least >= 1 && fc.From >= 2*fc.Least && fc.Apart > 0 && fc.Apart < 1)
+}
 
 // outputs are the names of the outputs a detector's layout reads, for
 // load_model: nothing else is sent back.
@@ -117,13 +193,20 @@ func (s FaceSpec) template() faces.Template {
 type WorkerFaceDetector struct {
 	entry Entry
 	w     Worker
+	det   faces.Detection
 }
 
 var _ c.FaceDetector = (*WorkerFaceDetector)(nil)
 
 // NewWorkerFaceDetector is the detector of an entry, answered by w.
+// An entry's steps were checked when it was read (Detects); steps it does
+// not know are today's one look.
 func NewWorkerFaceDetector(e Entry, w Worker) *WorkerFaceDetector {
-	return &WorkerFaceDetector{entry: e, w: w}
+	det, err := e.Faces.detection()
+	if err != nil {
+		det, _ = FaceSpec{Least: e.Faces.Least, Overlap: e.Faces.Overlap}.detection()
+	}
+	return &WorkerFaceDetector{entry: e, w: w, det: det}
 }
 
 func (d *WorkerFaceDetector) Info() c.ModelInfo { return d.entry.Info }
@@ -149,17 +232,33 @@ func (d *WorkerFaceDetector) one(ctx context.Context, in c.Input) (found, error)
 	if in.View.Ref.Kind != c.ViewImage || !d.entry.Info.Reads(c.ViewImage) {
 		return found{}, InputError(in, "%s reads images only", d.entry.Info.ID)
 	}
-	r, err := d.w.Detect(ctx, c.DetectParams{
-		Model: d.entry.Load.Model, Input: c.InputParams{Kind: c.InputImage, Path: in.View.ImagePath}, Encoding: c.EncodingF16,
-	})
+	size := d.entry.Load.Preprocess[c.InputImage].Size
+	list, width, height, err := d.det.Detect(ctx, size, d.look(in.View.ImagePath))
 	if err != nil {
 		return found{}, err
 	}
-	list, err := d.read(r)
-	if err != nil {
-		return found{}, AnswerError("detect: %v", err)
+	return found{width: width, height: height, faces: list}, nil
+}
+
+// look is one look through a view of the picture at path (ADR 0074 §2):
+// the model's own fit of it, or a warp of it, the boxes placed back in the
+// picture, those an inner edge of the view cuts left out.
+func (d *WorkerFaceDetector) look(path string) faces.Look {
+	return func(ctx context.Context, v faces.View) ([]c.Face, int, int, error) {
+		in := c.InputParams{Kind: c.InputImage, Path: path}
+		if !v.Fit {
+			in = c.InputParams{Kind: c.InputWarp, Path: path, Matrix: v.M[:]}
+		}
+		r, err := d.w.Detect(ctx, c.DetectParams{Model: d.entry.Load.Model, Input: in, Encoding: c.EncodingF16})
+		if err != nil {
+			return nil, 0, 0, err
+		}
+		list, err := d.read(r, v)
+		if err != nil {
+			return nil, 0, 0, AnswerError("detect: %v", err)
+		}
+		return list, r.Width, r.Height, nil
 	}
-	return found{width: r.Width, height: r.Height, faces: list}, nil
 }
 
 // DetectIn runs the detector on the square round a box drawn (ADR 0065
@@ -214,23 +313,37 @@ func (d *WorkerFaceDetector) boxes(r c.DetectReply, least float64) ([]faces.Box,
 	return faces.Decode(outs, spec.layout(size), least)
 }
 
-// read turns the worker's reply into the picture's faces, best first.
-func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
+// read turns the worker's reply for a view into the picture's faces, best
+// first: read from the lowest score the filters keep, the overlaps of a
+// better box dropped, and placed in the picture.
+func (d *WorkerFaceDetector) read(r c.DetectReply, v faces.View) ([]c.Face, error) {
 	if r.Width <= 0 || r.Height <= 0 {
 		return nil, fmt.Errorf("a picture of %d by %d", r.Width, r.Height)
 	}
 	spec, size := d.entry.Faces, d.entry.Load.Preprocess[c.InputImage].Size
-	boxes, err := d.boxes(r, spec.Least)
+	boxes, err := d.boxes(r, faces.LeastScore(d.det.Filters, spec.Least))
 	if err != nil {
 		return nil, err
 	}
 	var list []c.Face
 	for _, b := range faces.Keep(boxes, spec.Overlap, mostFaces) {
-		if f, ok := faces.Place(b, size, r.Width, r.Height); ok {
+		if f, ok := place(b, v, size, r.Width, r.Height); ok {
 			list = append(list, f)
 		}
 	}
 	return list, nil
+}
+
+// place puts a box of a view's input in the picture; ok is false for one
+// outside it or cut by an inner edge of the view.
+func place(b faces.Box, v faces.View, size, width, height int) (c.Face, bool) {
+	if v.Fit {
+		return faces.Place(b, size, width, height)
+	}
+	if v.Cut(b, size) {
+		return c.Face{}, false
+	}
+	return faces.PlaceBy(b, v.M, width, height)
 }
 
 // WorkerFaceRecogniser is a face recogniser the worker runs: SFace,
@@ -238,13 +351,20 @@ func (d *WorkerFaceDetector) read(r c.DetectReply) ([]c.Face, error) {
 type WorkerFaceRecogniser struct {
 	entry Entry
 	w     Worker
+	views []faces.EmbedView
 }
 
 var _ c.FaceRecogniser = (*WorkerFaceRecogniser)(nil)
 
 // NewWorkerFaceRecogniser is the recogniser of an entry, answered by w.
+// An entry's steps were checked when it was read (Recognises); views it
+// does not know are the face as it is set straight.
 func NewWorkerFaceRecogniser(e Entry, w Worker) *WorkerFaceRecogniser {
-	return &WorkerFaceRecogniser{entry: e, w: w}
+	views, err := e.Faces.embedViews()
+	if err != nil {
+		views = []faces.EmbedView{faces.Aligned{}}
+	}
+	return &WorkerFaceRecogniser{entry: e, w: w, views: views}
 }
 
 func (r *WorkerFaceRecogniser) Info() c.ModelInfo { return r.entry.Info }
@@ -260,13 +380,36 @@ func (r *WorkerFaceRecogniser) Embed(ctx context.Context, in []c.FaceInput) ([]c
 	}), nil
 }
 
+// one reads a face through each of the recogniser's views and joins
+// their vectors: their mean, of unit length (ADR 0074 §2).
 func (r *WorkerFaceRecogniser) one(ctx context.Context, in c.FaceInput) ([]float32, error) {
 	m, err := faces.Align(in.Face, in.Width, in.Height, r.entry.Faces.template())
 	if errors.Is(err, faces.ErrNoMatrix) {
 		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "a face whose points cannot be set straight"}
 	}
+	size := r.entry.Load.Preprocess[c.InputImage].Size
+	vecs := make([][]float32, 0, len(r.views))
+	for _, v := range r.views {
+		vec, err := r.embed(ctx, in.ImagePath, v.Of(m, size))
+		if err != nil {
+			return nil, err
+		}
+		vecs = append(vecs, vec)
+	}
+	if len(vecs) == 1 {
+		return vecs[0], nil
+	}
+	joined, ok := vectors.Mean(vecs)
+	if !ok {
+		return nil, AnswerError("embed: the views' vectors have no mean")
+	}
+	return joined, nil
+}
+
+// embed is the recogniser's vector of the picture at path warped by m.
+func (r *WorkerFaceRecogniser) embed(ctx context.Context, path string, m faces.Matrix) ([]float32, error) {
 	reply, err := r.w.Embed(ctx, c.EmbedParams{
-		Model: r.entry.Load.Model, Input: c.InputParams{Kind: c.InputWarp, Path: in.ImagePath, Matrix: m[:]}, Encoding: c.EncodingF16,
+		Model: r.entry.Load.Model, Input: c.InputParams{Kind: c.InputWarp, Path: path, Matrix: m[:]}, Encoding: c.EncodingF16,
 	})
 	if err != nil {
 		return nil, err
