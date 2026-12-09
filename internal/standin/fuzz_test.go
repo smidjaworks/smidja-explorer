@@ -98,7 +98,12 @@ func FuzzFinish(f *testing.F) {
 		if adobe {
 			profile = adobeRGB
 		}
-		out := finish(data, orient, profile)
+		out := finish(bytes.Clone(data), orient, profile)
+		roomy := make([]byte, headerRoom+len(data))
+		copy(roomy[headerRoom:], data)
+		if !bytes.Equal(finishIn(roomy, headerRoom, orient, profile), out) {
+			t.Fatal("the header written in place differs from the one copied")
+		}
 		_, scan, ok := header(data)
 		if !ok {
 			if !bytes.Equal(out, data) {

@@ -28,12 +28,34 @@ func (s *source) read(off, n, limit int64) []byte {
 		return nil
 	}
 	buf := make([]byte, n)
-	got, err := s.r.ReadAt(buf, off)
-	if int64(got) == n {
+	if s.fill(buf, off) {
 		return buf
+	}
+	return nil
+}
+
+// fill reads buf whole from off; a read error is kept as the source's.
+func (s *source) fill(buf []byte, off int64) bool {
+	got, err := s.r.ReadAt(buf, off)
+	if got == len(buf) {
+		return true
 	}
 	if err != nil && !errors.Is(err, io.EOF) && s.err == nil {
 		s.err = err
+	}
+	return false
+}
+
+// readRoom is read with room free bytes before what is read, for a header
+// to grow into: the buffer is returned whole, what was read starts at
+// room.
+func (s *source) readRoom(off, n, limit int64, room int) []byte {
+	if off < 0 || n < 0 || n > limit || off > s.size || n > s.size-off {
+		return nil
+	}
+	buf := make([]byte, int64(room)+n)
+	if s.fill(buf[room:], off) {
+		return buf
 	}
 	return nil
 }
