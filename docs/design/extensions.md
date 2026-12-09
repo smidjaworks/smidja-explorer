@@ -676,7 +676,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-Each its own branch and merge; sizes are lines with tests.
+Each its own branch and merge; sizes are lines with tests. The steps, their order and what shows each done: [extensions-implementation.md](extensions-implementation.md).
 
 | # | Phase | Holds | Size | Done when |
 |---|---|---|---|---|
