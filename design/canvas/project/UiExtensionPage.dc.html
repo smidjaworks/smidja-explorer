@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>191 An extension's page: overview, permissions, activity, results, version</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Extensions › Source lookup: the top of the page -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="191 An extension's page in Settings › Extensions: what it is, what it is given and where, its own settings, what it did, what it found, its versions. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" count="{{s.count}}" alert="{{s.alert}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; align-self: stretch">
+<x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="{{iconSize}}"></x-import>
+<span style="flex: 1 1 240px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Source lookup" meta="smidja · 0.1.0" style="display: block"></x-import></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove…</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown."></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="running since 14:02, 46 calls today">On</x-import></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Overview" style="display: block">Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{overviewFacts}}" columns="4" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 16px 20px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Article" kicker="README.md" title="Source lookup, a sample extension" style="display: block; max-width: 680px">
+<p>Every part of an extension in one: the manifest, the hook points, a part in the viewer made of blocks, a command, and a component of its own that uses the bridge.</p>
+<h2>What it does</h2>
+<ul>
+<li><strong>Find source online</strong> on picked files: each is looked up with its thumbnail, and the best match comes back as a claim. The merge may then suggest the artist.</li>
+<li><strong>The viewer's part</strong> Source lookup: the matches for the file shown, each with Use this source and Compare.</li>
+<li><strong>Compare</strong>: the picture and the match side by side, or one over the other with an opacity slider.</li>
+</ul>
+<p>With <code>SAUCENAO_KEY</code> set in the environment it asks SauceNAO, which receives the thumbnail; without it the matches are made up from the file's MD5, and nothing is sent anywhere.</p>
+</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Changelog" summary="0.1.0, 2 Dec 2026" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{changelog}}" style="display: block"></x-import>
+</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Permissions and scope" style="display: block">What it is given and where it may show. A change counts from its next call.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" aria-label="What Source lookup is given" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Which files <span style="color: var(--mute)">A file outside is never given or named.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every library folder,Chosen folders" default-value="Every library folder" aria-label="Which files"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Apply Privacy's never-send rules <span style="color: var(--mute)">3 folders and 2 tags. A file they hold back is given as its number alone, marked held, so the tool can say why it has nothing.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Apply Privacy's never-send rules"></x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it starts" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\source-lookup\0.1.0" style="display: flex">{{command}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{runFacts}}" style="display: block"></x-import>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- The same page, scrolled down -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 4px 4px 0">The same page, scrolled down (the sidebar and the tabs as at the left)</span>
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Its settings" style="display: block">Drawn by the app from what Source lookup sends; the words in the frame are the extension's.</x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" view-title="Settings" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">Without an API key the matches are made up. Set SAUCENAO_KEY in your environment for real ones.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In a terminal, then start the app again" style="display: flex">setx SAUCENAO_KEY "your key"</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 200px">Service</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="SauceNAO,IQDB" default-value="SauceNAO" aria-label="Service"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Minimum similarity" value="70" min="40" max="95" value-text="70 percent" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Save</x-import></div>
+</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Activity" action="Show log in Explorer" style="display: block">Each call is a line of logs\extensions.jsonl; what the tool writes itself is in logs\extensions\source-lookup.log. The latest 20 calls.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{activityFacts}}" columns="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Latest calls of Source lookup" columns="{{callCols}}" rows="{{calls}}" sticky="{{yes}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">What it was given</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Show the tool's log in Explorer</x-import></div>
+<span style="color: var(--mute); max-width: 820px">What it was given opens Privacy › Sent with given to Source lookup chosen: each file a call named, and what of it, by permission (board 106).</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Results" style="display: block">What it found is evidence, kept apart from your own: a file's sources may take it, never over a source you set.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{resultFacts}}" columns="4" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show the 198 files</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="danger" size="sm">Remove all found by it…</x-import></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Version" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{versionFacts}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Go back to 0.0.9</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Install an update from a file…</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Export as a file…</x-import></div>
+<span style="color: var(--mute)">Checking for an update comes with the catalogue, later; until then an update is a file, reviewed as board 190 shows, with only what changed.</span>
+</div>
+
+</div>
+</div>
+
+<!-- States, the Go side, rules, decisions -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Needs something: the tool says what (Own tagger)</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="since 09:12">Needs something</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Check again" title="Own tagger needs something to run." style="display: block">onnxruntime-gpu is not installed for Python 3.12.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="Run in a terminal" style="display: flex">{{pipText}}</x-import>
+<span style="color: var(--mute)">Under the head, in place of nothing. The message and each command are the tool's, from GET /extension answering unavailable; the app never runs pip itself.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Needs something: the runtime missing</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="node was not found on PATH">Needs Node 18 or later</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="external">Get Node.js</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Or where node.exe is" placeholder="C:\Program Files\nodejs\node.exe" spellcheck="{{no}}" hint="Kept for every extension that runs on Node" style="display: block"></x-import>
+<span style="color: var(--mute)">The switch stays off and disabled until the runtime is found; found but too old says the version found.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Switched off after failures</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger" detail="today 11:40">Switched off after 3 failures</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Switch on again" title="Switched off after 3 failures within a minute." style="display: block">The last: source.find timed out after 30 s on armour_study_014.jpg.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Show log in Explorer</x-import></div>
+<span style="color: var(--mute)">The head's switch is off. Activity shows the three failed calls with the danger bar.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not reachable</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="no answer on 127.0.0.1:51874">Not reachable</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Start again" style="display: block">Source lookup was started but does not answer. The viewer's part says Not reachable; background calls try again every minute, then every 10 minutes.</x-import>
+<span style="color: var(--mute)">Not counted as a failure. For a tool by address, Try again in place of Start again: the app did not start it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Changed on disk</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="off until you look again">Changed on disk</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Review" title="Its files changed since you agreed." style="display: block">server.mjs no longer matches what was installed.</x-import>
+<span style="color: var(--mute)">Review shows the review of board 190 for the folder as it is now: the command, and any permission it now asks for marked New.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Its settings while it is off, or failing</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" state="off" state-title="Source lookup is switched off" action="Switch on" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" state="failed" state-title="Source lookup could not answer" reason="The settings view timed out after 10 s." action="Try again" style="display: block"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Scope: chosen folders</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every library folder,Chosen folders" default-value="Chosen folders" aria-label="Which files"></x-import></div>
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{f.on}}" label="{{f.name}}" style="flex: 1 1 auto"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{f.count}}</span></div></sc-for>
+<span style="color: var(--mute)">The library folders and their first level. A folder added to the library later is outside until ticked.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Activity before the first call</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Latest calls of Source lookup" columns="{{callCols}}" rows="{{noRows}}" empty="{{noCalls}}" style="display: flex"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Remove</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove Source lookup?" confirm="Remove" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>Its folders in extensions\source-lookup are deleted; they are the app's, not yours. Its permissions and settings go with it.</span><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Also remove the 214 sources it found"></x-import></span></x-import></div>
+<span style="color: var(--mute)">Unticked: what it found stays as evidence named Source lookup, as after switching it off.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Go back</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Go back to 0.0.9?" confirm="Go back to 0.0.9" cancel="Cancel" style="display: block">0.0.9 asks for nothing 0.1.0 lacks. What 0.1.0 found stays, and its folder is kept, so you can return to it the same way.</x-import></div>
+<span style="color: var(--mute)">When the older one needs a permission the newer lacks, the dialog lists it as a PermissionList to tick, marked New.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. Remove all found by it</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove the 214 sources Source lookup found?" confirm="Remove 214 sources" cancel="Cancel" style="display: block">The 41 files that took one read their sources again. Sources you set stay. It may find them again when asked.</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. While all extensions are off</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Open Extensions" style="display: block">Extensions are off. Source lookup keeps its own switch for when they come back.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" disabled="{{yes}}" label="On"></x-import>
+<span style="color: var(--mute)">Everything else on the page can still be changed.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; design §12, §13; distribution §4, §5; views §2)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const sections = [
+  { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Browsing' }, { label: 'Sidebar' }, { label: 'Viewer' }] },
+  { title: 'Models and work', rows: [{ label: 'Models' }, { label: 'Background work' }] },
+  { title: 'Data', rows: [{ label: 'Backup and transfer' }, { label: 'Thumbnails' }, { label: 'Storage' }] },
+  { title: 'App', rows: [{ label: 'Window and tray' }, { label: 'Appearance' }, { label: 'Language' }, { label: 'Privacy' }, { label: 'Assistants (MCP)' }, { label: 'Extensions', current: true, count: '5', alert: true }, { label: 'Keyboard' }, { label: 'Updates' }, { label: 'About and diagnostics' }] },
+];
+const overviewFacts = [
+  { label: 'Publisher', value: 'smidja', note: 'signed, K7QX 2MFA 9D3B 41PT' },
+  { label: 'Licence', value: 'MIT' },
+  { label: 'Repository', value: 'github.com/smidja/extensions' },
+  { label: 'Contacts', value: 'saucenao.com', note: 'as the extension says' },
+];
+const changelog = [
+  { label: '0.1.0', value: '2 Dec 2026. Compare: the picture and the match side by side or one over the other. Czech words.' },
+  { label: '0.0.9', value: '18 Nov 2026. The first: Find source online and the viewer\'s part.' },
+];
+const perms = [
+  { title: 'What it is given', items: [
+    { id: 'file.facts', label: 'The file\'s facts', line: 'Path from the library folder, name, kind, size, dates, width, height, tags', kind: 'give', granted: true, always: true },
+    { id: 'file.md5', label: 'Its MD5', line: 'The file\'s MD5, when it has been read', kind: 'give', granted: false },
+    { id: 'file.sources', label: 'Where it came from', line: 'The origin Windows recorded, the settled sources, the sidecars\' facts', kind: 'give', granted: true },
+    { id: 'file.thumbnail', label: 'Its thumbnail', line: 'The stored thumbnail, at most 512 px', kind: 'give', granted: true },
+  ] },
+  { title: 'What it may change', items: [
+    { id: 'sources.claim', label: 'Suggest sources', line: 'Source claims, kept as its results; the sources of a file may take them', kind: 'write', granted: true },
+  ] },
+  { title: 'Where it shows', items: [
+    { id: 'ui.viewer', label: 'A part in the viewer', line: 'Source lookup, in the viewer\'s info panel, for images', kind: 'place', granted: true },
+    { id: 'ui.command', label: 'A command', line: 'Find source online, in the menus, the command palette and keys', kind: 'place', granted: true },
+  ] },
+];
+const command = '"C:\\Program Files\\nodejs\\node.exe" server.mjs --port {port}';
+const runFacts = [
+  { label: 'Runtime', value: 'Node 22.11.0, needs 18 or later' },
+  { label: 'Agreed', value: '2 Dec 2026. A change to the command or a file switches it off until you look again.' },
+  { label: 'Now', value: 'Running since 14:02, 46 MB; stopped after 10 minutes without a call' },
+  { label: 'Limits', value: 'At most 1 GiB of memory and 16 processes, all ended with it' },
+];
+const activityFacts = [
+  { label: 'Calls today', value: '46', mono: true },
+  { label: 'Failed today', value: '1', mono: true, tone: 'danger' },
+  { label: 'Files given today', value: '38', mono: true },
+  { label: 'Usual time', value: '840 ms', mono: true },
+];
+const callCols = [
+  { key: 'time', label: 'Time', width: '64px', mono: true },
+  { key: 'hook', label: 'Hook point', width: 'minmax(0, 1fr)', mono: true },
+  { key: 'files', label: 'Files', width: '8ch', align: 'end', mono: true },
+  { key: 'result', label: 'Result', width: 'minmax(0, 1.6fr)' },
+  { key: 'ms', label: 'ms', width: '8ch', align: 'end', mono: true },
+];
+const call = (key, time, hook, files, result, ms, tone) => ({ key, tone, cells: [n(time), n(hook), { text: files, mono: true, align: 'end' }, tone ? { text: result, tone } : result, { text: ms, mono: true, align: 'end' }] });
+const calls = [
+  call('c1', '14:09', 'source.find', '1', '3 claims: danbooru.donmai.us, pixiv.net', '912'),
+  call('c2', '14:09', 'view', '1', 'Viewer part, 3 matches', '38'),
+  call('c3', '14:08', 'action', '1', 'Use this source: pixiv.net', '24'),
+  call('c4', '14:02', 'source.find', '20', 'Find source online: 17 found, 3 none', '15,480'),
+  call('c5', '11:52', 'source.find', '1', 'No match', '1,204'),
+  call('c6', '11:40', 'source.find', '1', 'Timed out after 30 s', '30,000', 'danger'),
+  call('c7', '11:38', 'source.find', '1', 'Held: never sent, given as its number', '4', 'warn'),
+  call('c8', '11:31', 'canvas.call', '1', 'Compare: file.thumbnail', '61'),
+];
+const noRows = [];
+const noCalls = { title: 'No calls yet', body: 'Calls show here once Source lookup is used: Find source online, or its part in the viewer.' };
+const resultFacts = [
+  { label: 'Sources found', value: '214', note: 'on 198 files', mono: true },
+  { label: 'Taken by a file', value: '41', note: 'its sources settled on one', mono: true },
+  { label: 'Nothing found', value: '87', note: 'files, not asked again', mono: true },
+  { label: 'Last found', value: '14:09', mono: true },
+];
+const versionFacts = [
+  { label: 'Installed', value: '0.1.0, on 2 Dec 2026, from source-lookup-0.1.0.smidja-extension' },
+  { label: 'Previous', value: '0.0.9, kept in extensions\\source-lookup\\0.0.9\\ until the next update', mono: false },
+  { label: 'Signed by', value: 'K7QX 2MFA 9D3B 41PT, the key it was first installed with; an update signed by another is refused', mono: false },
+];
+const pipText = 'py -3 -m pip install "onnxruntime-gpu>=1.20"';
+const folders = [
+  { name: 'Refs', count: '96,412', on: false },
+  { name: 'Refs\\armour', count: '3,214', on: true },
+  { name: 'Refs\\horses', count: '1,877', on: true },
+  { name: 'Refs\\figure and pose', count: '12,940', on: false },
+  { name: 'Downloads', count: '8,305', on: true },
+];
+const goCalls = [
+  { label: 'Page', value: 'ExtensionAPI.Page(id): the manifest\'s name, about, icon, publisher, licence, repository, hosts; trust and fingerprint; README.md and CHANGELOG.md as text (the UI renders them with its markdown, no HTML); state code; the command, runtime found, agreed date, process facts' },
+  { label: 'Switch, remove', value: 'SetEnabled(id, on); Remove(id, removeResults): deletes extensions\\<id>\\ through the app\'s own files, the extensions row, and the extension_results rows when asked' },
+  { label: 'Grant, scope', value: 'SetGrant(id, permission, on); SetScope(id, all or folder ids); SetNeverSend(id, on). Checked on every call; a change counts from the next' },
+  { label: 'Its settings', value: 'The settings place: view and action through the extension\'s host as any place; only the blocks a settings place allows' },
+  { label: 'Activity', value: 'Calls(id): the latest 20 lines of logs\\extensions.jsonl for it, with counts for today; RevealLog(id) on extensions.jsonl or logs\\extensions\\<id>.log' },
+  { label: 'Results', value: 'Results(id): counts from extension_results; ForgetResults(id) deletes its rows and marks the files due for a read of their sources (area sites)' },
+  { label: 'Version', value: 'GoBack(id): swaps the version folders, asks only for permissions missing; InstallFile(id) opens the chooser and the update review; Export(id): a save chooser, then the installed folder packed with its files.sha256 and signature as installed' },
+  { label: 'Events', value: 'extension.changed(id) on a state change, a failure, a call (Activity follows while the page is open)' },
+];
+const rules = [
+  { n: '1', text: 'The page opens from a row of the list and replaces it in the section; a plain Extensions button with the left arrow goes back.' },
+  { n: '2', text: 'The head: the icon, the name with publisher and version, the switch On, Remove…; under it the TrustMark and the Status of the list.' },
+  { n: '3', text: 'One scrolling page in the order Overview, Permissions and scope, Its settings, Activity, Results, Version, each under a level 2 Heading, as every Settings section.' },
+  { n: '4', text: 'Overview: the about line, Facts (publisher, licence, repository, the hosts as the extension says), the README as an Article, the changelog folded.' },
+  { n: '5', text: 'Permissions and scope: the PermissionList editable; Which files, every library folder or chosen ones; Apply Privacy\'s never-send rules, on by default; then the command it starts as agreed.' },
+  { n: '6', text: 'Its settings: the extension\'s settings place in a BlockFrame at level 2, only when it declares one; its words are its own, the frame\'s are the app\'s.' },
+  { n: '7', text: 'Activity: Facts for today, then the latest 20 calls in a Table, failures with the danger bar, held files with warn; What it was given opens Privacy › Sent for it.' },
+  { n: '8', text: 'Results: counts of what it found, Show the files, and Remove all found by it… after a dialog with the count.' },
+  { n: '9', text: 'Version: installed and previous, Go back, Install an update from a file…, Export as a file…; one previous version is kept.' },
+  { n: '10', text: 'A state that needs the owner (needs something, switched off after failures, not reachable, changed on disk) shows as a Banner under the head with its one action.' },
+  { n: '11', text: 'Remove deletes only the app\'s own folders of the extension; what it found stays unless the owner ticks to remove it.' },
+];
+const questions = [
+  { n: 'D1', text: 'Back to the list: a plain Button Extensions with the left arrow, rather than Breadcrumbs. Recommended: the button; Breadcrumbs is the folder path, with its Library badge, and Settings has no path elsewhere.' },
+  { n: 'D2', text: 'Sections on one scrolling page, or Tabs for Overview, Permissions, Settings, Activity, Results, Version. Recommended: sections; every Settings section scrolls with level 2 headings, and Tabs is the window\'s own strip.' },
+  { n: 'D3', text: 'The README rendered as an Article, open, in the Overview; the changelog folded. Recommended: yes; the README is what the author wants read first.' },
+  { n: 'D4', text: 'Apply Privacy\'s never-send rules per extension, on by default. Recommended: on (design §21); turning it off is the owner\'s choice for a tool that never leaves the machine.' },
+  { n: 'D5', text: 'Scope: every library folder by default, chosen folders as the other choice. Recommended: every folder; most tools are for the whole library.' },
+  { n: 'D6', text: 'Where node.exe or Python is, when not on PATH: set once per runtime for every extension, or per extension. Recommended: per runtime; the Field shows only while one is missing.' },
+  { n: 'D7', text: 'Remove keeps what it found unless ticked. Recommended: kept; sources it found may already have settled files, and removing them is its own button.' },
+  { n: 'D8', text: 'One previous version kept, until the next update. Recommended: yes; enough to go back after a bad update, and no growing folder.' },
+  { n: 'D9', text: 'Export as a file packs the installed folder with its files.sha256 and signature as installed, so it verifies on another machine; refused while it is Changed on disk. Recommended: yes.' },
+  { n: 'D10', text: 'Its settings place drawn below the app\'s own rows, in the BlockFrame, rather than mixed among them. Recommended: yes (views §2); the owner sees where the app ends and the extension begins.' },
+];
+return { yes: true, no: false, iconSize: 24, sections, overviewFacts, changelog, perms, command, runFacts, activityFacts, callCols, calls, noRows, noCalls, resultFacts, versionFacts, pipText, folders, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

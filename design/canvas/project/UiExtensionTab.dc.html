@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>197 A tool tab of an extension: a map, a chart, a table</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Extensions at work, 3 of 3: a tool tab (tab kind extension) holding an extension's view: Similarity map's clusters, Batch timeline's chart -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="A tool tab that holds an extension's view: opened from Tools or Extensions ›, its blocks drawn by the system's ImageMap, Facts, Chart, Table, Disclosure and Buttons, in the frame's states. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+
+<!-- 1. Similarity map in its tab -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. The tab Similarity map, a group's hotspot under the pointer, its files below</span>
+<div style="display: flex; align-items: center; gap: 4px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabsMap}}" value="ext:similarity-map:map" fit="shrink" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tools</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block; max-width: 1180px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" hovered="{{one}}" caption="Placed by the image model's vectors: near is alike. A group opens its pictures below; a dot opens its picture." style="display: block">
+<sc-for list="{{blobs}}" as="b" hint-placeholder-count="9"><div style="position: absolute; left: {{b.x}}; top: {{b.y}}; width: {{b.w}}; height: {{b.h}}; border-radius: 50%; background: {{b.c}}; opacity: 0.55"></div></sc-for>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="armour, plate and mail" count="412" default-open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="armour, plate and mail" columns="{{fileCols}}" rows="{{fileRows}}" sort="{{fileSort}}" default-chosen="f2" style="display: flex"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Not placed" count="38" summary="No image vector yet" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Open the group in a tab</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Add a tag to the group…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="refresh">Make the map again</x-import>
+</div>
+</div>
+</x-import>
+</div>
+<span style="color: var(--mute); padding: 0 4px; max-width: 1200px">The view's blocks, top to bottom: facts, image with hotspots, a section with a table (a ref column, a tags column, a number), a section folded, actions. The map is a picture the tool made and sent; the app serves it from /ext/similarity-map/image/&lt;token&gt;. Open the group in a tab is the reply open with a search; Add a tag to the group… asks first, as a command does (board 195).</span>
+</div>
+
+<!-- 2. Batch timeline in its tab -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">2. The tab Batch timeline: a chart of two series, a point with the focus</span>
+<div style="display: flex; align-items: center; gap: 4px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabsTime}}" value="ext:batch-timeline:year" fit="shrink" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tools</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" view-title="2026" icon="layers" level="2" panel="{{yes}}" style="display: block; max-width: 820px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{timeFacts}}" columns="3" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Chart" kind="bar" title="Files added each month" x-label="Month" y-label="Files" series="{{series}}" focus="{{chartFocus}}" height="280" aria-label="Files added each month of 2026, downloaded and imported" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="The largest batches" count="5" default-open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The largest batches" columns="{{batchCols}}" rows="{{batchRows}}" sort="{{batchSort}}" style="display: flex"></x-import>
+</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="2025,2026" default-value="2026" aria-label="Year"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Open November's files</x-import>
+</div>
+</div>
+</x-import>
+</div>
+<span style="color: var(--mute); padding: 0 4px; max-width: 820px">A tab is as wide as measure (820 px) for an extension's view, as for the app's own pages; the Similarity map asks for the tab's width with its picture, which scales. The legend is in the chart's head with two series; values show only on the point with the focus or under the pointer.</span>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Opened from Tools: Extensions › with each tab place</span>
+<div style="display: flex; justify-content: flex-end"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{toolsMenu}}" aria-label="Open a tool" style="display: block; width: 300px"></x-import></div>
+<span style="color: var(--mute)">Tools ends with Extensions › before Settings (board 130): one line per tab place, by place title; the same lines are on the extension's page in Settings. Opening one again goes to its tab.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The tab's menu</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tabMenu}}" aria-label="Similarity map" style="display: block; width: 300px"></x-import>
+<span style="color: var(--mute)">As every tab's (board 148). A tab of an extension keeps its aim (the folder Refs here) across a restart, as a folder's tab keeps its folder; pinning keeps it too.</span>
+</div>
+</div>
+</div>
+
+<!-- States -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. A hotspot with the keyboard's focus</span>
+<x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" focused="{{three}}" style="display: block">
+<sc-for list="{{blobs}}" as="b" hint-placeholder-count="9"><div style="position: absolute; left: {{b.x}}; top: {{b.y}}; width: {{b.w}}; height: {{b.h}}; border-radius: 50%; background: {{b.c}}; opacity: 0.55"></div></sc-for>
+</x-import>
+<span style="color: var(--mute)">Tab goes through the hotspots in reading order, top to bottom, then left to right; the focus is the 3 px accent edge on the shape and the tooltip names it. Enter opens the group; a hotspot naming one file shows its preview and Enter opens the viewer.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Show as table on the chart</span>
+<x-import component-from-global-scope="AtelierPaper.Chart" kind="bar" title="Files added each month" x-label="Month" y-label="Files" series="{{seriesShort}}" as-table="{{yes}}" aria-label="Files added each month of 2026, downloaded and imported" style="display: block"></x-import>
+<span style="color: var(--mute)">The same numbers as a Table, for reading and copying; the head's button turns it back to Show as chart. Kept per block while the view's id stays.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. A refresh keeps the view</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" state="loading" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="2" style="display: block"></x-import>
+</x-import>
+<span style="color: var(--mute)">Make the map again, Refresh in the frame's menu, or the view's own refresh: the last view stays, dimmed, with Loading in the head; the sections' folds, the table's sort and its chosen row are kept when the new view has the same id.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. A view too large: blocks left out, logged</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open log">Similarity map sent more than a view may hold: 37 blocks were left out.</x-import>
+</div>
+</x-import>
+<span style="color: var(--mute)">Past 200 blocks the rest are left out; past 256 KiB the whole view is refused and the frame shows Failed. The log names each block left out (blocks[214]). The line is the app's, last in the view.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The tab while the extension is switched off</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabsOff}}" value="ext:similarity-map:map" aria-label="Open tabs"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="off" state-title="Similarity map is switched off" reason="Switched off in Settings › Extensions." action="Switch on" style="display: block"></x-import>
+<span style="color: var(--mute)">The tab stays with its title and aim; switching on draws the view again. A removed extension's tab closes, with a toast.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Not reachable, and failed</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="unreachable" state-title="Not reachable" reason="Nothing answers at 127.0.0.1:7820. Start the tool, then try again." action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="failed" state-title="Batch timeline could not answer" reason="Took longer than 5 seconds." action="Try again" style="display: block"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. First open: no last view</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="loading" style="display: block"></x-import>
+<span style="color: var(--mute)">Three bars past wait-slow; never an empty state before the first answer.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. A hotspot that names a file, under the pointer</span>
+<x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The group armour, plate and mail, closer" width="600" height="320" tone="#efede8" hotspots="{{fileSpots}}" hovered="{{zero}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The tooltip shows the file's thumbnail, the app's own, and its name; Enter or a click opens the viewer on it, as a tile does.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the core's places, image and chart)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3400}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const span = (style, ...kids) => (R ? R.createElement('span', { style }, ...kids) : null);
+const tabsMap = [{ value: 'refs', label: 'Refs' }, { value: 'armour', label: 'Armour' }, { value: 'ext:similarity-map:map', label: 'Similarity map', icon: 'extension' }];
+const tabsTime = [{ value: 'refs', label: 'Refs' }, { value: 'ext:similarity-map:map', label: 'Similarity map', icon: 'extension' }, { value: 'ext:batch-timeline:year', label: 'Batch timeline', icon: 'extension' }];
+const tabsOff = [{ value: 'refs', label: 'Refs' }, { value: 'ext:similarity-map:map', label: 'Similarity map', icon: 'extension' }];
+const mapFacts = [
+  { label: 'Pictures', value: '2,412', mono: true },
+  { label: 'Groups', value: '9', mono: true },
+  { label: 'Not placed', value: '38', mono: true, note: 'No image vector yet', tone: 'warn' },
+  { label: 'Made', value: 'Today 14:20' },
+];
+const spots = [
+  { shape: 'poly', coords: [80, 90, 300, 60, 360, 200, 220, 280, 70, 220], label: 'figure, pose: 520 pictures', preview: '#8c7767' },
+  { shape: 'poly', coords: [420, 120, 640, 90, 700, 260, 560, 330, 430, 270], label: 'armour, plate and mail: 412 pictures', preview: '#6b7f93' },
+  { shape: 'poly', coords: [780, 70, 1010, 80, 1080, 230, 900, 290, 770, 200], label: 'horse: 288 pictures', preview: '#85665c' },
+  { shape: 'poly', coords: [120, 360, 330, 340, 380, 520, 210, 580, 90, 480], label: 'landscape, castle: 351 pictures', preview: '#5d7568' },
+  { shape: 'poly', coords: [470, 400, 660, 380, 700, 540, 540, 590, 450, 520], label: 'hands, gesture: 236 pictures', preview: '#9a8d7b' },
+  { shape: 'poly', coords: [800, 360, 1060, 350, 1110, 520, 930, 590, 790, 500], label: 'weapons, swords: 197 pictures', preview: '#4f5d72' },
+];
+const blobs = [
+  { x: '8%', y: '12%', w: '22%', h: '30%', c: '#8c7767' },
+  { x: '36%', y: '16%', w: '22%', h: '32%', c: '#6b7f93' },
+  { x: '65%', y: '12%', w: '22%', h: '30%', c: '#85665c' },
+  { x: '9%', y: '56%', w: '22%', h: '30%', c: '#5d7568' },
+  { x: '39%', y: '61%', w: '18%', h: '27%', c: '#9a8d7b' },
+  { x: '67%', y: '56%', w: '24%', h: '32%', c: '#4f5d72' },
+  { x: '28%', y: '44%', w: '4%', h: '7%', c: '#7d6a85' },
+  { x: '58%', y: '47%', w: '5%', h: '8%', c: '#5f7c80' },
+  { x: '90%', y: '40%', w: '4%', h: '7%', c: '#7d6a85' },
+];
+const fileSpots = [
+  { shape: 'rect', coords: [180, 100, 230, 150], label: 'knight_armour_study_07.jpg', preview: '#6f7a84' },
+  { shape: 'rect', coords: [300, 160, 350, 210], label: 'gothic_plate_back.jpg', preview: '#5f6b76' },
+];
+const tags = (...names) => (R ? R.createElement('span', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px' } }, ...names.map((n) => mk('Chip', { key: n }, n))) : names.join(', '));
+const ref = (name, tone) => span({ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 },
+  R ? R.createElement('span', { style: { flex: '0 0 22px' } }, mk('GridTile', { height: 28, tone })) : null,
+  name);
+const fileCols = [
+  { key: 'file', label: 'Picture', width: 'minmax(0, 1.4fr)', sortable: true },
+  { key: 'tags', label: 'Tags', width: 'minmax(0, 2fr)' },
+  { key: 'near', label: 'Nearness', width: '10ch', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const fileRow = (key, name, tone, tagNames, near) => ({ key, cells: [{ text: ref(name, tone) }, { text: tags(...tagNames) }, { text: near, mono: true, align: 'end' }] });
+const fileRows = [
+  fileRow('f1', 'gothic_plate_back.jpg', '#5f6b76', ['armour', 'figure', 'back view'], '0.94'),
+  fileRow('f2', 'knight_armour_study_07.jpg', '#6f7a84', ['armour', 'knight', 'front view'], '0.92'),
+  fileRow('f3', 'chainmail_detail.jpg', '#5f7c80', ['armour', 'chainmail'], '0.88'),
+  fileRow('f4', 'figure_armour_front.jpg', '#6b7f93', ['armour', 'figure', 'pose'], '0.86'),
+  fileRow('f5', 'pauldron_sketch.png', '#9a8d7b', ['armour', 'sketch'], '0.81'),
+  fileRow('f6', 'horse_barding_01.jpg', '#85665c', ['armour', 'horse'], '0.74'),
+];
+const fileSort = { key: 'near', dir: 'descending' };
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const down = [212, 340, 188, 402, 296, 510, 244, 318, 466, 390, 884, 141];
+const imp = [40, 0, 620, 12, 85, 0, 230, 0, 54, 310, 96, 0];
+const series = [
+  { name: 'Downloaded', points: months.map((x, i) => ({ x, y: down[i] })) },
+  { name: 'Imported', points: months.map((x, i) => ({ x, y: imp[i] })) },
+];
+const seriesShort = [
+  { name: 'Downloaded', points: months.slice(8).map((x, i) => ({ x, y: down[i + 8] })) },
+  { name: 'Imported', points: months.slice(8).map((x, i) => ({ x, y: imp[i + 8] })) },
+];
+const chartFocus = { series: 0, point: 10 };
+const timeFacts = [
+  { label: 'Added this year', value: '6,028', mono: true },
+  { label: 'Batches', value: '214', mono: true },
+  { label: 'Busiest month', value: 'November', note: '980 files' },
+];
+const batchCols = [
+  { key: 'when', label: 'When', width: '22ch', sortable: true },
+  { key: 'site', label: 'From', width: 'minmax(0, 1fr)' },
+  { key: 'files', label: 'Files', width: '8ch', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const b = (key, when, site, files) => ({ key, cells: [when, site, { text: files, mono: true, align: 'end' }] });
+const batchRows = [
+  b('b1', '29 Nov, 15:05 – 15:16', 'Twitter/X', '312'),
+  b('b2', '14 Mar, 20:40 – 21:02', 'Imported from E:\\old-refs', '298'),
+  b('b3', '2 Oct, 09:12 – 09:30', 'pixiv', '187'),
+  b('b4', '21 Jun, 18:00 – 18:44', 'Danbooru', '163'),
+  b('b5', '7 Sep, 22:10 – 22:31', 'ArtStation', '140'),
+];
+const batchSort = { key: 'files', dir: 'descending' };
+const toolsMenu = [
+  { label: 'Review', hint: 'Ctrl Shift R' },
+  { label: 'Descriptions', hint: 'Ctrl Shift D' },
+  { label: 'Tag manager', hint: 'Ctrl Shift T' },
+  { label: 'Duplicates', hint: 'Ctrl Shift U' },
+  { label: 'Batches' },
+  '-',
+  { label: 'Queue', hint: 'Ctrl J' },
+  { label: 'History', hint: 'Ctrl H' },
+  '-',
+  { label: 'Extensions', open: true, items: [{ label: 'Batch timeline', hint: 'Batch timeline' }, { label: 'Similarity map', hint: 'Similarity map', active: true }, { label: 'Gesture timer', hint: 'Gesture timer' }, '-', { label: 'Manage extensions…' }] },
+  { label: 'Models' },
+  { label: 'Settings', hint: 'Ctrl ,' },
+];
+const tabMenu = [
+  { label: 'Pin tab' },
+  { label: 'Refresh' },
+  { label: 'Open log' },
+  { label: 'Settings of this extension' },
+  '-',
+  { label: 'Close tab', hint: 'Ctrl W' },
+  { label: 'Close other tabs' },
+];
+const goCalls = [
+  { label: 'Places', value: 'ExtensionService.Places("tab"): each extension\'s tab places with title and icon, for Tools › Extensions › and the extension\'s page; tabs.ts opens a tab of kind extension, its id "ext:<extension>:<place>", its aim (here the folder Refs) kept with the tab' },
+  { label: 'View', value: 'ExtensionService.View(extension, place, aim, state): called when the tab shows and on refresh (at least every 5 s while shown, if the view asks); Go checks the view: 200 blocks, 256 KiB, pictures sniffed and served from /ext/<id>/image/<token>, hotspots in bounds, refs in the extension\'s folders' },
+  { label: 'Left out', value: 'What the checks leave out is logged per block (blocks[214], too_many_blocks) in logs\\extensions\\<id>.log and named to the screen as a count, the reason code view_trimmed' },
+  { label: 'Action', value: 'ExtensionService.Action: a hotspot sends {spot}, a chart\'s point {series, x, y}, a row {item}; a ref opens the viewer without a call; open {search} opens a tab of files' },
+  { label: 'Events', value: 'extensions.changed: off draws the Off state in the tab, on draws the view again; removed closes the tab' },
+];
+const rules = [
+  { n: '1', text: 'A tab place opens a tool tab of kind extension, titled with the place\'s title; from Tools › Extensions › or the extension\'s page, never a second tab of the same place and aim.' },
+  { n: '2', text: 'The view stands in a BlockFrame at level 2 with its own edge (panel), at most measure (820 px) wide unless it holds a picture or a table that asks for the tab\'s width.' },
+  { n: '3', text: 'Each block is drawn by its component: facts by Facts, image by ImageMap, chart by Chart, table by Table, section by Disclosure at level 2, actions by Buttons, one primary.' },
+  { n: '4', text: 'A hotspot is a button: Tab in reading order, Enter or a click; one naming a file shows the app\'s thumbnail in its tooltip and opens the viewer.' },
+  { n: '5', text: 'A chart\'s first series is accent, the second chart-2; Show as table gives the same numbers; every point is reached by the keys and read as "<series>, <x>: <y>".' },
+  { n: '6', text: 'A ref cell is the file\'s thumbnail and name and opens the viewer; a tags cell is chips, drawn as the library\'s tags.' },
+  { n: '7', text: 'A refresh keeps the last view dimmed until the new one comes; folds, sort, chosen row and scroll stay when the view\'s id is the same.' },
+  { n: '8', text: 'What the app leaves out of a view is said in one warn Banner of its own, last, with Open log; never silently.' },
+  { n: '9', text: 'The tab of an extension switched off stays, in the Off state with Switch on; a removed extension\'s tabs close.' },
+  { n: '10', text: 'The tab keeps its aim and its pin across a restart, as the app\'s own tool tabs do.' },
+];
+const decisions = [
+  { n: 'D1', text: 'The extension\'s icon in its tab: Tabs has no icon on a tab today.', rec: 'Tabs gains icon on an item, drawn before the label as the pin is. Added to the design system with this board; the tabs here carry it.' },
+  { n: 'D2', text: 'Where tab places are opened from: Tools › Extensions ›, the extension\'s page, or a pin in the sidebar?', rec: 'Tools › Extensions › and the extension\'s page; pinning the tab is the way to keep one at hand.' },
+  { n: 'D3', text: 'The width of an extension\'s view in a tab.', rec: 'measure (820 px), as the core says, widened to the tab for a view whose first block is an image or a table; never wider than the app\'s own tool pages.' },
+  { n: 'D4', text: 'A view past the limits: refuse it whole, or draw what fits and say so?', rec: 'draw the first 200 blocks with the app\'s Banner naming the count and Open log; refuse only past 256 KiB, as Failed.' },
+  { n: 'D5', text: 'The tab of an extension that is switched off: closed, or kept in its Off state?', rec: 'kept with Switch on, so a pinned tab survives a switch-off; closed only when the extension is removed.' },
+  { n: 'D6', text: 'A map\'s groups shown as blobs drawn by the tool, or dots the app draws from numbers (a chart of kind scatter)?', rec: 'the tool\'s picture with hotspots for a map like this, which needs its own look; scatter for plain numbers.' },
+];
+return { yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

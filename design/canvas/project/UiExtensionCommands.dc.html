@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>195 An extension's commands: menus, asking first, the Queue</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Extensions at work, 1 of 3: an extension's commands in the menus and the palette, a form asked first, the Queue line, the result and its undo -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="An extension's commands: where they are offered, the form a command asks first, its line in the Queue, the result as one step of Undo, a write refused. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+
+<!-- 1. The browser, 12 files selected, their menu with Extensions › open -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. Twelve files selected in D:\Refs\Armour; their menu, Extensions › open</span>
+<div style="padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="armour" fit="shrink" aria-label="Open tabs"></x-import></div>
+<div style="position: relative; min-height: 940px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Armour" meta="D:\Refs\Armour" count="148" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24"><div style="flex: 0 0 150px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="190" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import></div></sc-for>
+</div>
+<div style="position: absolute; left: 330px; top: 150px; width: 300px">
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{menu}}" aria-label="12 files" style="display: block"></x-import>
+</div>
+</div>
+<span style="color: var(--mute); padding: 0 4px; max-width: 1200px">The app's own lines first, as the menu is built today (board 71); Extensions › after them, before the recycle bin. Inside: one line per command, extensions by name, each line's hint the extension's name; Manage extensions… last, after a rule, opens Settings › Extensions (board 189).</span>
+</div>
+
+<!-- 2 and 3. The palette, and a command that asks first -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; padding-top: 28px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 520px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The command palette, Ctrl Shift P, "tag" typed</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" aria-label="Run a command" width="520" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="tag" aria-label="Run a command" placeholder="Run a command" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{palette}}" aria-label="Commands" style="display: block"></x-import>
+</div>
+</x-import>
+<span style="color: var(--mute)">Every command of the registry that the selection allows, the app's and the extensions', found by its words; an extension's line has the extension's name in its hint, then its key when the owner bound one. Enter runs the active line on the selection, as the menu would.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Translate tags asks first: the extension's form in a Dialog</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Translate tags of 12 files" confirm="Translate" from="From Tag translator" width="620" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="color: var(--mute)">Tag translator is given the 12 files' names, sizes and tags. What it adds is one step of Undo.</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Translate from</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Japanese,Chinese,Korean,Any" default-value="Japanese" aria-label="Translate from"></x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Least sure to add" min="50" max="100" value="80" value-text="80%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Never translate" placeholder="Add a tag" icon="plus" hint="Tags the library has." style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip">original character</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Take the original tags off" default-checked="{{yes}}"></x-import>
+</div>
+</x-import>
+<span style="color: var(--mute)">The form is the command's ask in its manifest, drawn by the system's Field, SegmentedControl, Slider and Switch. Go checks the values against the form before the call; the title is the command's label and the count, the button the form's own label; From Tag translator in the foot says whose form it is.</span>
+</div>
+
+</div>
+
+<!-- States, the Go side, rules, decisions -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. In the Queue while they run: the Extensions group, a line per command run</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Extensions" count="3" style="display: block"></x-import>
+<sc-for list="{{jobs}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block">{{c.body}}</x-import></sc-for>
+<span style="color: var(--mute)">The count is the tool's own progress text when it streams one (Dead links: 12 of 50 files), else the app's count of calls (Source lookup sends one file a call). Cancel closes the connection; an answer that comes after is dropped, and nothing is half written.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Done: the tool's words, From, Undo</span>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{undoAction}}" from="From Tag translator" long="{{yes}}">Translated 31 tags on 12 files: 甲冑 to armour, 騎士 to knight, …</x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{undoStep}}"></x-import>
+<span style="color: var(--mute)">The tags are written before the toast, as one step named after the extension and its command. The toast stays 30 s, as every undo of many files. A reply with no text of its own gets the app's words, without From: Tag translator added 31 tags to 12 files.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. A write refused: the app says so, not the extension</span>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" action="Open its settings">Tag translator may not remove tags: the 9 original tags stay on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" closable="{{yes}}" action="Show the names">3 names the library does not have were left out.</x-import>
+</x-import>
+<span style="color: var(--mute)">What was allowed is written (the 31 tags added, with its own toast and Undo); what was not is named here. Refused: a permission not granted (tags.remove), a name the library lacks (with the closest names), a file the call did not give.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Disabled, each with its reason</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{disabledMenu}}" aria-label="Extensions" style="display: block; width: 320px"></x-import>
+<span style="color: var(--mute)">On 120 files. The reason takes the place of the extension's name in the hint; the tooltip says both. A line is never hidden for a reason the owner can change.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The answer's errors under the form's fields</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Never translate" placeholder="Add a tag" icon="plus" error="Tag translator: 落書き has no translation to leave out." style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip">落書き</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError">Tag translator could not answer: the call took longer than 10 minutes.</x-import>
+<span style="color: var(--mute)">A reply with errors keeps the Dialog open and every value typed. A failed call keeps it open too, with the reason and Translate to try again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Cancelled, and failed</span>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Toast" closable="{{yes}}">Translate tags was cancelled; nothing was written.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" action="Open log">Source lookup stopped after 3 of 20 files: it did not answer.</x-import>
+</x-import>
+<span style="color: var(--mute)">The app's words, without From. A failure stays until closed; Open log opens logs\extensions\source-lookup.log.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. The key help: the Extensions group</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Keyboard" cancel="Close" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Extensions" style="display: block; margin-left: -8px"></x-import>
+<sc-for list="{{extKeys}}" as="k" hint-placeholder-count="2"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>{{k.what}}</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">{{k.key}}</x-import></div></sc-for>
+</div>
+</x-import>
+<span style="color: var(--mute)">After the app's groups (board 13). A key is the owner's, bound on the extension's page in Settings › Extensions; an extension cannot claim one. The group is left out while no key is bound.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. A folder's menu: commands of scope folder</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Armour" style="display: block; width: 300px"></x-import>
+<span style="color: var(--mute)">On a folder of the tree. The tool is given the folder (its path inside the library folder and its count), not its files, and reads them through rl.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the profile's files.command)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = [{ value: 'refs', label: 'Refs' }, { value: 'armour', label: 'Armour' }, { value: 'queue', label: 'Queue' }];
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#5f7c80', '#85665c', '#9a8d7b', '#5d7568', '#4f5d72'];
+const names = ['knight_armour_study_07.jpg', 'plate_gauntlet_02.jpg', 'helm_side_view.png', 'chainmail_detail.jpg', 'horse_barding_01.jpg', 'pose_lunge_armour.jpg', 'gothic_plate_back.jpg', 'pauldron_sketch.png', 'knight_on_horse_03.jpg', 'tournament_helm.jpg', 'figure_armour_front.jpg', 'figure_armour_back.jpg', 'sabaton_ref.jpg', 'brigandine_02.jpg', 'landscape_castle.jpg', 'armour_rust_study.jpg', 'pose_guard_sword.jpg', 'visor_closeup.jpg', 'knight_kneeling.jpg', 'armour_layers.png', 'horse_head_armour.jpg', 'figure_walk_cycle.png', 'greaves_front.jpg', 'banner_bearer.jpg'];
+const tiles = names.map((name, i) => ({ name, tone: tones[i % tones.length], state: i >= 4 && i < 16 ? 'selected' : 'default' }));
+const extensions = [
+  { label: 'Check source links', hint: 'Dead links', title: 'Check source links, from Dead links' },
+  { label: 'Find source online', hint: 'Source lookup', title: 'Find source online, from Source lookup' },
+  { label: 'Translate tags…', hint: 'Tag translator', title: 'Translate tags, from Tag translator', active: true },
+  '-',
+  { label: 'Manage extensions…' },
+];
+const menu = [
+  { label: 'Open', hint: 'Enter' },
+  { label: 'Find images like these', hint: 'Shift S' },
+  { label: 'Show in Explorer' },
+  '-',
+  { label: 'Copy path', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Cut', hint: 'Ctrl X' },
+  { label: 'Copy', hint: 'Ctrl C' },
+  '-',
+  { label: 'Tags', hint: 'T' },
+  { label: 'Add to favourites', hint: 'S' },
+  { label: 'Add to a collection', items: [{ label: 'New collection…' }] },
+  { label: 'Make a sequence' },
+  { label: 'Suggest tags' },
+  { label: 'Describe now' },
+  { label: 'Write metadata files…' },
+  '-',
+  { label: 'Extensions', items: extensions, open: true },
+  '-',
+  { label: 'Move to the recycle bin', hint: 'Delete', danger: true },
+];
+const palette = [
+  { label: 'Tags', hint: 'T' },
+  { label: 'Suggest tags' },
+  { label: 'Tag manager', hint: 'Ctrl Shift T' },
+  { label: 'Translate tags…', hint: 'Tag translator · Ctrl Alt T', title: 'Translate tags, from Tag translator', active: true },
+  { label: 'Write metadata files…' },
+];
+const jobs = [
+  { name: 'Tag translator: Translate tags', state: 'working', status: 'Working', reason: 'since 14:21', count: '5 of 12 files', value: 5, max: 12, now: 'Reading the tags of knight_on_horse_03.jpg', actions: [{ label: 'Cancel' }], body: '' },
+  { name: 'Dead links: Check source links', state: 'working', status: 'Working', reason: 'since 14:18', count: '12 of 50 files', value: 12, max: 50, now: 'From Dead links: asking pixiv.net', actions: [{ label: 'Cancel' }], body: '' },
+  { name: 'Source lookup: Find source online', state: 'failed', status: 'Stopped: Source lookup did not answer', reason: '14:09', count: '3 of 20 files', value: '', max: '', now: '', actions: [{ label: 'Try again' }, { label: 'Open log', variant: 'plain' }], body: 'The 17 files left were not sent. Source lookup is Not reachable; it is started again on Try again.' },
+];
+const undoAction = [{ label: 'Undo', keys: ['Ctrl', 'Z'], title: 'Undo (Ctrl Z)' }];
+const undoStep = [
+  { label: 'In History', value: 'Tag translator: Translate tags · 31 tags on 12 files' },
+  { label: 'Undo', value: 'Takes the 31 tags off, whoever runs it: the toast, Ctrl Z or History' },
+];
+const disabledMenu = [
+  { label: 'Check source links', hint: 'Takes at most 50 files', disabled: true, title: 'Dead links: takes at most 50 files; 120 are selected' },
+  { label: 'Find source online', hint: 'Not reachable', disabled: true, title: 'Source lookup is not reachable: Settings › Extensions › Source lookup' },
+  { label: 'Translate tags…', hint: 'Already running', disabled: true, title: 'Tag translator is translating these files: the Queue' },
+  { label: 'Run the rules', hint: 'Switched off', disabled: true, title: 'Rule engine is switched off: Settings › Extensions' },
+  '-',
+  { label: 'Manage extensions…' },
+];
+const extKeys = [
+  { what: 'Translate tags (Tag translator)', key: 'Ctrl Alt T' },
+  { what: 'Find source online (Source lookup)', key: 'Ctrl Alt F' },
+];
+const folderMenu = [
+  { label: 'New tab' },
+  { label: 'Show in Explorer' },
+  { label: 'Copy path' },
+  { label: 'Pin to sidebar' },
+  '-',
+  { label: 'Import a folder here…' },
+  { label: 'Look for sequences' },
+  '-',
+  { label: 'Extensions', items: [{ label: 'Check source links', hint: 'Dead links' }, { label: 'Run the rules', hint: 'Rule engine' }, '-', { label: 'Manage extensions…' }], open: true },
+];
+const goCalls = [
+  { label: 'Entries', value: 'ExtensionService.Commands(scope, files): each added extension\'s commands for files, folder or app, with its name, label, key, ask form and, when it cannot run now, a reason code: off, unreachable, too_many, running, not_granted. The menus, the palette and the key help read the one list' },
+  { label: 'Run', value: 'ExtensionService.Run(extension, command, files or folder, values): Go checks the scope, max, that each file is in the extension\'s folders and not held back by the never-send rules, and the values against the command\'s ask form; returns the job line\'s id, or the reason code' },
+  { label: 'Queue', value: 'The job extensions, one line per run, named "<extension>: <command>"; the tool\'s streamed progress is the line\'s count and now; Cancel closes the connection (ExtensionService.Cancel(line))' },
+  { label: 'Writes', value: 'A reply\'s tags are checked (names the library has, files the call gave, tags.add and tags.remove granted), the allowed ones written as one undo step "<extension>: <command>" with its areas marked (ADR 0051), then the refusals sent as codes: denied, unknown_tag with the closest names, not_given' },
+  { label: 'Events', value: 'extensions.changed (added, on or off, reachable or not) refreshes the entries; job lines as every job; extension.toast {text, from, step} for the reply\'s toast and its Undo' },
+  { label: 'Keys', value: 'The owner\'s binding kept with the extension\'s row; keymap.ts reads it; a key the app already uses is refused where it is bound' },
+  { label: 'Log', value: 'Each call a line of logs\\extensions.jsonl and of logs\\extensions\\<id>.log: command, files, result code, milliseconds' },
+];
+const rules = [
+  { n: '1', text: 'An extension\'s command is only ever under Extensions ›: never at the top of a menu, never among the app\'s own lines.' },
+  { n: '2', text: 'Extensions › comes after the app\'s own lines and before the recycle bin; it is there while any added extension has a command of the menu\'s scope: files on a selection, folder on a folder of the tree.' },
+  { n: '3', text: 'Inside it: extensions by name, A to Z, each one\'s commands in its manifest\'s order; the hint is the extension\'s name; Manage extensions… last, after a rule.' },
+  { n: '4', text: 'A command that cannot run now stays, disabled, its reason in the hint: Switched off, Not reachable, Takes at most 50 files, Already running.' },
+  { n: '5', text: 'The palette lists the app\'s commands and the extensions\' together; an extension\'s line has its name and the owner\'s key in its hint.' },
+  { n: '6', text: 'A command with ask opens a Dialog first: the command\'s label and the count as its title, the form\'s fields by the system\'s components, the form\'s button, From <extension> in the foot; it ends with … in the menus.' },
+  { n: '7', text: 'Each run is one Queue line, "<extension>: <command>", with Cancel; the same command on the same files is not run twice at once.' },
+  { n: '8', text: 'Tags a reply writes are one step of Undo, named "<extension>: <command>"; the toast has Undo (Ctrl Z) and stays 30 s.' },
+  { n: '9', text: 'Words the extension sent carry From <extension>; the app\'s words never do. Refusals, cancelling and failures are the app\'s.' },
+  { n: '10', text: 'A key for a command is bound by the owner only, from Ctrl Alt and a letter or digit the app does not use; it shows in the palette and in the key help\'s Extensions group.' },
+];
+const decisions = [
+  { n: 'D1', text: 'One flat Extensions › with the extension\'s name as each line\'s hint, or a submenu per extension (Extensions › Source lookup › Find source online)?', rec: 'flat, one level fewer, while it holds at most 12 lines; past 12, a submenu per extension, as the profile writes it.' },
+  { n: 'D2', text: 'A command palette (Ctrl Shift P): the app has none, and board 130 D1 chose a menu for the tools.', rec: 'yes, made of Popover, a search Field and Menu, no new component, listing every command of the registry on the selection: with extensions the commands are no longer few. If agreed, it is drawn on the Components page before it is built.' },
+  { n: 'D3', text: 'Keys for an extension\'s commands: none, one the manifest asks for, or one the owner binds?', rec: 'the owner binds it on the extension\'s page, from Ctrl Alt and a letter or digit; a manifest cannot claim a key, so no extension takes one of the app\'s.' },
+  { n: 'D4', text: 'The result\'s toast: the tool\'s words or the app\'s?', rec: 'the tool\'s toast text with From <extension>, Undo added by the app when the reply wrote; without a text of its own, the app\'s "Tag translator added 31 tags to 12 files".' },
+  { n: 'D5', text: 'A reply asks for a write that is partly refused: write the rest, or nothing?', rec: 'write what is allowed, as MCP does (ADR 0028), and name each refusal in a danger toast of the app\'s.' },
+  { n: 'D6', text: 'The commands of an extension that is off or not reachable: hidden, or disabled with the reason?', rec: 'disabled with the reason, so the owner finds where they went; removed only with the extension.' },
+  { n: 'D7', text: 'Where extensions\' lines sit in the Queue.', rec: 'a group of their own, Extensions, after the app\'s kinds of work, each line a JobCard as every kind.' },
+];
+return { yes: true, tabs, tiles, menu, palette, jobs, undoAction, undoStep, disabledMenu, extKeys, folderMenu, goCalls, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

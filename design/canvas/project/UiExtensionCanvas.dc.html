@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions at work: an extension's own component, the canvas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 199 An extension's own component: the gesture timer in a tool tab, Source lookup's Compare in the viewer -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 199, Extensions at work: an extension's own component in the canvas frame, its states, and what the bridge lets it ask. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings,Gesture timer" value="Gesture timer"></x-import>
+</div>
+
+<div style="margin-top: -8px; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" view-title="pose, 30 seconds, 20 pictures" icon="brush" level="{{two}}" panel="{{yes}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h640}}" from="Gesture timer" focused="{{yes}}" escape-hint="Esc gives the focus back" style="display: block">
+<div style="position: absolute; inset: 0; background: #17191c; color: #e9e6df; display: flex; gap: 0; font-family: Georgia, 'Times New Roman', serif">
+<div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative">
+<div style="height: 100%; aspect-ratio: 3 / 4; border-radius: 2px; background: linear-gradient(160deg, #c9b9a2 0%, #a48f74 55%, #6f604f 100%); display: flex; align-items: flex-end; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 300 400" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke="#2c241c" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"><circle cx="168" cy="70" r="26" fill="#2c241c"/><path d="M160 98 L140 200 L150 260"/><path d="M150 120 L98 170 L70 150"/><path d="M152 122 L210 140 L246 108"/><path d="M140 200 L96 270 L60 360"/><path d="M144 206 L200 270 L214 370"/></g></svg>
+</div>
+<span style="position: absolute; left: 24px; bottom: 8px; font-family: 'Geist Mono', monospace; font-size: 11px; color: #8d8a83">Refs/poses/run_014.jpg</span>
+</div>
+<div style="flex: 0 0 260px; box-sizing: border-box; padding: 28px 24px; border-left: 1px solid #2c3035; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #8d8a83">Pose · 7 of 20</span>
+<span style="font-size: 88px; line-height: 1; font-variant-numeric: tabular-nums">0:28</span>
+<div style="height: 4px; border-radius: 2px; background: #2c3035"><div style="width: 7%; height: 100%; border-radius: 2px; background: #e0a45a"></div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="padding: 8px 18px; border-radius: 999px; border: 1px solid #e9e6df; font-size: 14px">Pause</span>
+<span style="padding: 8px 18px; border-radius: 999px; border: 1px solid #4a4f56; font-size: 14px; color: #c8c4bc">Skip</span>
+</div>
+<span style="padding: 8px 18px; align-self: flex-start; border-radius: 999px; background: #e0a45a; color: #17191c; font-size: 14px">End the session</span>
+<span style="margin-top: auto; font-size: 12px; color: #8d8a83; line-height: 18px">Space pauses · Right skips · Left goes back</span>
+</div>
+</div>
+</x-import>
+<span style="color: var(--mute)">Drawn by the extension: its dark ground, its type, its round controls. The picture comes from the library through the bridge (file.preview, 2,048 px). The frame, its edge, the corner name, the ring and the hint are the app's.</span>
+</div>
+</x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="In the viewer's part: Source lookup's Compare" style="display: block">The same frame in a panel place: Compare answers with a view holding a canvas of the component compare (420 px, from its manifest) and the system's buttons under it.</x-import>
+</div>
+<div style="display: flex; gap: 8px; min-height: 900px">
+<div style="flex: 1 1 auto; border-radius: 10px; background: var(--mark); display: flex; align-items: center; justify-content: center; position: relative">
+<div style="width: 420px; height: 560px; border-radius: 2px; background: linear-gradient(170deg, #8b8f95 0%, #5d6269 50%, #3c4046 100%)"></div>
+<span style="position: absolute; left: 16px; top: 12px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Refs/armour/knight_study_03.jpg · 2400 × 3200</span>
+</div>
+<div style="flex: 0 0 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{p.title}}" summary="{{p.summary}}" default-open="{{no}}" flush="{{yes}}" style="display: block"></x-import></sc-for>
+<div style="padding-top: 8px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="Compare" icon="search" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h420}}" from="Source lookup" hovered="{{yes}}" style="display: block">
+<div style="position: absolute; inset: 0; background: #efece6; display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box; font-family: 'Trebuchet MS', sans-serif; color: #3a352d">
+<div style="flex: 1; display: flex; gap: 6px; min-height: 0">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><div style="flex: 1; border-radius: 4px; background: linear-gradient(170deg, #8b8f95 0%, #5d6269 50%, #3c4046 100%)"></div><span style="font-size: 11px">Yours</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><div style="flex: 1; border-radius: 4px; background: linear-gradient(170deg, #9a9ea4 0%, #666b72 50%, #42464c 100%)"></div><span style="font-size: 11px">pixiv 9789035 · 91 %</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11px"><span>Zoom</span><div style="flex: 1; height: 2px; background: #b9b2a6; position: relative"><div style="position: absolute; left: 40%; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: #c0612b"></div></div><span>2×</span></div>
+</div>
+</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Use this source</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Back to the matches</x-import></div>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+<span style="padding: 0 4px; color: var(--mute)">The pointer is over the frame: its corner names Source lookup. The two pictures come through the bridge (file.preview for yours, the tool's canvas.call for the match, fetched by the tool from pixiv); the zoom moves both at once, inside the component.</span>
+</div>
+
+<!-- The frame's states, the bridge, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">At rest</span>
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h180}}" from="Gesture timer" style="display: block"><div style="position: absolute; inset: 0; background: #17191c; color: #e9e6df; display: grid; place-items: center; font-family: Georgia, serif; font-size: 44px">0:28</div></x-import>
+<span style="color: var(--mute)">The fine edge and the rounded corners; nothing of the app on it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Hovered: the corner name</span>
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h180}}" from="Gesture timer" hovered="{{yes}}" style="display: block"><div style="position: absolute; inset: 0; background: #17191c; color: #e9e6df; display: grid; place-items: center; font-family: Georgia, serif; font-size: 44px">0:28</div></x-import>
+<span style="color: var(--mute)">The extension's name, bottom right, while the pointer is over it and while it has the focus: the owner always knows whose it is.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Focused: the ring, and Esc</span>
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h180}}" from="Gesture timer" focused="{{yes}}" escape-hint="Esc gives the focus back" style="display: block"><div style="position: absolute; inset: 0; background: #17191c; color: #e9e6df; display: grid; place-items: center; font-family: Georgia, serif; font-size: 44px">0:28</div></x-import>
+<span style="color: var(--mute)">Tab or a click moves the focus in; keys stay inside (Space, the arrows) until Esc gives it back to the place. Esc is never the component's.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Grown past the limit</span>
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h180}}" from="Source lookup" resizing="{{yes}}" style="display: block"><div style="position: absolute; inset: 0; background: #efece6; display: flex; gap: 6px; padding: 10px; box-sizing: border-box"><div style="flex: 1; border-radius: 4px; background: #6b7077"></div><div style="flex: 1; border-radius: 4px; background: #7a7f86"></div></div></x-import>
+<span style="color: var(--mute)">Asked resize to 980 px in the viewer's part, whose limit is 720: the frame stops at 720, the warn line at its foot, the component scrolls in itself. Logged once.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A call refused</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Open its permissions" style="display: block">Gesture timer may not add tags.</x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">call tags.add → reply {"error": "denied"}</span>
+<span style="color: var(--mute)">The app's words, so no From line. tags.add is not among Gesture timer's permissions; the component gets denied and goes on. At most one such toast per extension a minute; each refusal logged.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Loading</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" view-title="pose, 30 seconds" icon="brush" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h120}}" style="display: block"></x-import>
+<span style="color: var(--mute)">First the view (the frame's three bars, after 150 ms); then the component's frame at its block's height, empty on the panel until it draws. No spinner of the app's inside it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component cannot be served</span>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" icon="brush" state="failed" state-title="Gesture timer could not answer" reason="Its component timer is missing: ui/timer/index.html" action="Try again" style="display: block"></x-import>
+<span style="color: var(--mute)">An entry not in the folder, an inline html over 1 MiB, a component the manifest does not list. Counted as a failure.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component's own toast</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Show the pictures" from="From Gesture timer" style="display: block">Session done: 20 pictures, 10 minutes.</x-import>
+<span style="color: var(--mute)">smidja.toast: the app's toast with the extension's words and From Gesture timer after them.</span>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The bridge" style="display: block">The component's only way out: messages to the app, which checks each against the extension's permissions and logs it as a hook call.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) 64px minmax(0, 1fr); align-items: stretch; gap: 0">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px dashed var(--line); display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">The component</span><span style="color: var(--mute)">iframe sandbox="allow-scripts", no allow-same-origin: an opaque origin. Served from /ext/gesture-timer/component/timer/. The app's tokens as CSS variables, then its own styles.</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--mute); font-size: 12px"><span>postMessage</span><span style="font-family: 'Geist Mono', monospace">⇄</span></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">The app's page</span><span style="color: var(--mute)">Checks event.source is the frame; at most 8 calls in flight, about 20 a second; checks the permission; hands the call to Go.</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--mute); font-size: 12px"><span>binding</span><span style="font-family: 'Geist Mono', monospace">⇄</span></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Go</span><span style="color: var(--mute)">The operation as rl offers it under the surface extension of capabilities.json; or the tool's canvas.call over loopback. One line in logs\extensions.jsonl; files named go into Privacy › Sent.</span></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it may ask" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What a component may ask" columns="{{askCols}}" rows="{{askRows}}" wrap="{{yes}}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it never can" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{never}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it is told" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{told}}"></x-import>
+</div>
+</div>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the canvas and the bridge; components §9)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="11"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() {
+const m = (text) => ({ text, mono: true });
+const parts = [
+  { title: "Details", summary: "JPEG · 2400 × 3200 · 3.1 MB" },
+  { title: "Tags", summary: "armour, knight, figure" },
+  { title: "Sources", summary: "1 recorded" },
+  { title: "Palette", summary: "5 colours" },
+];
+const askCols = [
+  { key: "ask", label: "The kit's call", width: "minmax(0, 1.1fr)", mono: true },
+  { key: "gives", label: "What comes back", width: "minmax(0, 1.6fr)" },
+  { key: "needs", label: "Permission", width: "minmax(0, 0.9fr)", mono: true },
+];
+const ask = (key, a, gives, needs) => ({ key, cells: [m(a), gives, m(needs)] });
+const askRows = [
+  ask("a1", "call file.thumbnail", "The stored thumbnail, 512 px, as a Blob", "file.thumbnail"),
+  ask("a2", "call file.preview", "A preview up to 2,048 px, as a Blob", "file.preview"),
+  ask("a3", "call file.detail", "A file's facts, tags, description and palette", "library.read"),
+  ask("a4", "call search", "Files matching a search, as refs and facts", "library.read"),
+  ask("a5", "call similar", "Files that look like one, as refs", "library.read"),
+  ask("a6", "call tags.list", "The library's tag names", "library.read"),
+  ask("a7", "call tags.add, tags.remove", "A change of tags, one step of undo", "tags.add, tags.remove"),
+  ask("a8", "call sources.claim", "A source claim kept for a file", "sources.claim"),
+  ask("a9", "open", "The viewer on a file of the library, by ref", "none"),
+  ask("a10", "resize", "Another height, within the place's limit", "none"),
+  ask("a11", "toast", "The app's toast, From the extension", "none"),
+  ask("a12", "tool", "Its own tool's canvas.call; the reply comes back (the tool may reach any service)", "none"),
+  ask("a13", "action", "An action of the place; its reply applies, its data comes back", "none"),
+];
+const never = [
+  { label: "The network", value: "connect-src 'none': no fetch, no socket, no picture from an address. It asks its tool, which leaves a record." },
+  { label: "The app's page", value: "An opaque origin: not the app's DOM, its bindings, its keys outside the frame, or another extension's frame." },
+  { label: "Storage", value: "No cookies, local storage or IndexedDB of the app's; what it must keep goes through its tool." },
+  { label: "The owner's files", value: "Only by ref through the calls above, never a path or the bytes." },
+];
+const told = [
+  { label: "data", value: "On load, and on an action's data reply", mono: false },
+  { label: "theme", value: "light or dark, on load and when it changes", mono: false },
+  { label: "selection", value: "The picked files changed", mono: false },
+  { label: "item.changed", value: "The place's file changed (the viewer moved on)", mono: false },
+];
+const goCalls = [
+  { label: "Serve", value: "/ext/<id>/component/<component>/ from the extension's version folder (extensions\\gesture-timer\\0.2.0\\ui\\timer\\), with the CSP and the token stylesheet; an inline html from /ext/<id>/canvas/<token>/, gone with the view" },
+  { label: "Call", value: "ExtensionsAPI.Bridge(ctx, extension, place, op, args): checks the grant at the call, runs the operation of capabilities.json's surface extension, returns {value} or {error: denied | not_found | limit | invalid}" },
+  { label: "Tool", value: "ExtensionsAPI.CanvasCall(ctx, extension, name, payload): POST /hooks/canvas.call to the tool, its reply handed back" },
+  { label: "Record", value: "Each call a line in logs\\extensions.jsonl (hook point bridge.<op>); each file given into Privacy › Sent as given to the extension; a write one step of undo named <extension>: <op>" },
+  { label: "Limits", value: "8 calls in flight, about 20 a second, a Blob at most 2,048 px; past them {error: limit}" },
+];
+const rules = [
+  { n: "1", text: "The canvas is the one place a picture is not drawn by the system; the CanvasFrame around it always is." },
+  { n: "2", text: "The component may look like the app (the tokens are there) or not, as the gesture timer does; the frame's edge marks where the app ends." },
+  { n: "3", text: "The extension's name shows in the corner while the pointer is over the frame or the focus is in it." },
+  { n: "4", text: "The focus inside rings the frame; keys stay in it; Esc always gives the focus back to the place, and the hint says so bottom left." },
+  { n: "5", text: "Height from the block (40 to 2,000 px); resize only within the place's limit: a tool tab 2,000 px, the viewer's part 720 px. Past it, the warn line and the component scrolls itself." },
+  { n: "6", text: "Every call is checked against the grant at the moment of the call; a refused one answers denied, is logged, and the app's toast names what was refused." },
+  { n: "7", text: "The component reaches no network, no page of the app's and no storage; what it needs from outside it asks its own tool." },
+  { n: "8", text: "Pictures come only as Blobs through file.thumbnail and file.preview; never a path, never the original." },
+  { n: "9", text: "A toast it asks for carries From <extension>; a toast about it in the app's words does not." },
+  { n: "10", text: "Loading: the frame's three bars while the view comes, then the frame at the block's height, empty until the component draws." },
+  { n: "11", text: "The canvas sits inside the BlockFrame of its place; the frame's states (failed, not reachable, off) replace it whole." },
+];
+const questions = [
+  { n: "D1", text: "The place's limits: a tool tab 2,000 px, the viewer's part 720 px. Recommended: yes; the part shares the panel with Details, Tags and Sources, and 720 keeps one of them in view on a 1080 screen." },
+  { n: "D2", text: "May a component look unlike the app (its own ground, type and controls)? Recommended: yes. It is the one exception and the frame marks it; the tokens are offered so most will look like the app." },
+  { n: "D3", text: "A refused call: the app's toast with Open its permissions, at most one per extension a minute. Recommended: yes; silence would hide a missing grant, a toast per call would flood." },
+  { n: "D4", text: "Esc always the app's, even when a component wants it (to leave a mode). Recommended: yes; one key that always gets the owner out." },
+  { n: "D5", text: "May a component ask for the window's full screen (the gesture timer would like it)? Recommended: no; the owner uses the app's own full screen (F11), and the tab fills it." },
+  { n: "D6", text: "Is the corner name shown while focused as well as on hover? Recommended: yes, so a keyboard user knows whose keys these are." },
+  { n: "D7", text: "A call in flight when the place closes (the viewer moves on): dropped, its reply never handed. Recommended: yes; writes already made stay, as one step of undo." },
+];
+return { yes: true, no: false, two: 2, h120: 120, h180: 180, h420: 420, h640: 640, parts, askCols, askRows, never, told, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

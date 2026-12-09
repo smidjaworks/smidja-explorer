@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>190 Adding an extension from a file: the review</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The review of source-lookup-0.1.0.smidja-extension, over Settings › Extensions -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="190 The review shown before anything is installed: what the extension is, who signed it, what it asks for, the command it starts, the services it names. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; margin-top: -8px; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; justify-content: center; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Source lookup?" confirm="Install" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
+
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="{{iconSize}}"></x-import><span style="flex: 1 1 200px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Source lookup" meta="smidja · 0.1.0" style="display: block"></x-import></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown."></x-import></span>
+<span>Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
+
+<span style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 24px; align-items: start">
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it asks for" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" aria-label="What Source lookup asks for" style="display: block"></x-import>
+<span style="color: var(--mute)">Untick what you do not want to give; it then gets less, or its write is refused. You can change this on its page later.</span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it starts" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\source-lookup\0.1.0" style="display: flex">{{command}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="needs 18 or later">Node 22.11.0 found</x-import>
+<span style="color: var(--mute)">Started when first needed, without a window; stopped after 10 minutes without a call. At most 1 GiB of memory and 16 processes.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Services it says it contacts" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{hosts}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Size and files" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Its files" count="9" summary="all match their checksums" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{files}}" style="display: block"></x-import>
+</x-import>
+</span>
+</span>
+
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Switch on after installing"></x-import>
+</span></x-import>
+</div>
+</div>
+
+<!-- States, the ways in, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Not signed</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="unsigned" title="Nothing is known of who made it."></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Not signed." style="display: block">Nothing says who made this file, and a later version from anyone would look the same to the app. Install it only if you trust where you got it.</x-import>
+<span style="color: var(--mute)">In place of the info line under the head. Install stays the primary button: a level is shown, never enforced (D4).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The runtime missing</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\source-lookup\0.1.0" style="display: flex">{{commandBare}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="node was not found on PATH">Needs Node 18 or later</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="external">Get Node.js</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Switch" disabled="{{yes}}" label="Switch on after installing"></x-import>
+<span style="color: var(--mute)">Install still works; it stays off and the list says Needs something until node is found. The link is nodejs.org/en/download, from the app's own table of runtimes, never from the manifest. Found but too old: Node 16.20.2 found, needs 18 or later.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Not for this app: refused</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="This extension is not for smidja explorer" cancel="Close" style="display: block">This is an extension for smidja studio, the app its manifest names. Nothing was installed.</x-import></div>
+<span style="color: var(--mute)">The other app's name is the manifest's app, as the family names it; an unknown id is shown as it is: an extension for vellum.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Needs a newer smidja explorer: refused</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Source lookup 0.3.0 needs a newer smidja explorer" confirm="Open Updates" cancel="Close" style="display: block">It is made for version 2 of the explorer's extensions; this smidja explorer knows version 1. Update the app, then open the file again. Nothing was installed.</x-import></div>
+<span style="color: var(--mute)">From the manifest's profile and protocol lists. Open Updates opens Settings › Updates.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The archive damaged: refused</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="This file cannot be installed" cancel="Close" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.InlineError">3 files do not match their checksums: server.mjs, ui/compare/index.html, locales/cs.json.</x-import><span>Nothing was installed. Get the file again from where it came from.</span></span></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{refusals}}" style="display: block"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Already installed, the same version</span>
+<div style="display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Source lookup 0.1.0 is already installed" confirm="Install again" cancel="Cancel" style="display: block">Install again replaces its files with these, for a folder that was damaged. Its permissions, its settings and what it found stay.</x-import></div>
+<span style="color: var(--mute)">A lower version: the full review with a warn Banner, This is older than the installed 0.1.0; its data stays. A higher one is the update review, which shows only what changed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Opening by double-click</span>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{explorerHead}}" columns="{{explorerCols}}" style="display: block"></x-import>
+<sc-for list="{{explorer}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{explorerCols}}" style="display: block"></x-import></sc-for>
+<span style="color: var(--mute)">The installer registers .smidja-extension. A double-click in Windows Explorer starts the app, or brings the running one out of the tray to the front through its single-instance pipe, with this review over the tab that was open. A second file while a review is open waits behind it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Installed</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="6" max="9" label="Unpacking Source lookup: 6 of 9 files" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Open">Source lookup is installed. It is off</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Open">Source lookup is installed and on</x-import></div>
+<span style="color: var(--mute)">The progress shows in the dialog's place only past wait-slow; most files unpack at once. Open goes to its page (board 191).</span>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Three ways in, all to this review</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px; min-height: 170px"><span style="font-weight: 600">Add › From a file…</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" size="sm" items="{{addItems}}" default-open="{{yes}}" aria-label="Add an extension"></x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">Dropped on the window</span><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Add extension" style="display: block"><div style="height: 120px; border-radius: 8px; background: var(--raised)"></div></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">A double-click in Windows Explorer</span><sc-for list="{{explorer}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{explorerCols}}" style="display: block"></x-import></sc-for></div>
+</div>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; distribution §1 to §4; trust §3; manifest §4, §5)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const perms = [
+  { title: 'What it is given', items: [
+    { id: 'file.facts', label: 'The file\'s facts', line: 'Path from the library folder, name, kind, size, dates, width, height, tags', kind: 'give', granted: true, always: true },
+    { id: 'file.md5', label: 'Its MD5', line: 'The file\'s MD5, when it has been read', kind: 'give', granted: true },
+    { id: 'file.sources', label: 'Where it came from', line: 'The origin Windows recorded, the settled sources, the sidecars\' facts', kind: 'give', granted: true },
+    { id: 'file.thumbnail', label: 'Its thumbnail', line: 'The stored thumbnail, at most 512 px', kind: 'give', granted: true },
+  ] },
+  { title: 'What it may change', items: [
+    { id: 'sources.claim', label: 'Suggest sources', line: 'Source claims, kept as its results; the sources of a file may take them', kind: 'write', granted: true },
+  ] },
+  { title: 'Where it shows', items: [
+    { id: 'ui.viewer', label: 'A part in the viewer', line: 'Source lookup, in the viewer\'s info panel, for images', kind: 'place', granted: true },
+    { id: 'ui.command', label: 'A command', line: 'Find source online, in the menus, the command palette and keys', kind: 'place', granted: true },
+  ] },
+];
+const command = '"C:\\Program Files\\nodejs\\node.exe" server.mjs --port {port}';
+const commandBare = 'node server.mjs --port {port}';
+const hosts = [
+  { label: 'saucenao.com', value: 'As the extension says: what a tool sends the app cannot see. Looking up sends a picture\'s thumbnail there.' },
+];
+const facts = [
+  { label: 'File', value: 'source-lookup-0.1.0.smidja-extension, 31 KB', mono: false },
+  { label: 'Installed to', value: 'extensions\\source-lookup\\0.1.0\\', mono: true },
+  { label: 'Licence', value: 'MIT' },
+  { label: 'Repository', value: 'https://github.com/smidja/extensions', mono: true },
+];
+const files = [
+  { label: 'extension.json', value: '1.4 KB', mono: true },
+  { label: 'server.mjs', value: '9.8 KB', mono: true },
+  { label: 'ui/compare/index.html', value: '6.1 KB', mono: true },
+  { label: 'locales/en.json', value: '0.9 KB', mono: true },
+  { label: 'locales/cs.json', value: '1.0 KB', mono: true },
+  { label: 'README.md', value: '1.6 KB', mono: true },
+  { label: 'CHANGELOG.md', value: '0.6 KB', mono: true },
+  { label: 'LICENSE', value: '1.1 KB', mono: true },
+  { label: 'META/files.sha256', value: '0.7 KB', mono: true },
+];
+const refusals = [
+  { label: 'Paths', value: 'A path leaves the archive (.., a drive, a link)' },
+  { label: 'Listed', value: 'A file is not in files.sha256, or one listed is missing' },
+  { label: 'Size', value: 'Past 256 MiB, or too many files' },
+  { label: 'Signature', value: 'It does not verify: refused, never shown as Not signed' },
+  { label: 'Manifest', value: 'Not valid for this app: the first mistake, as the schema says it' },
+];
+const explorerCols = 'minmax(0, 1fr) 70px';
+const explorerHead = ['Name', 'Size'];
+const explorer = [
+  { cells: [n('rule-engine-0.4.0.smidja-extension'), n('48 KB')], selected: false },
+  { cells: [n('source-lookup-0.1.0.smidja-extension'), n('31 KB')], selected: true },
+  { cells: [n('pose-ref-sheet.png'), n('2.1 MB')], selected: false },
+];
+const addItems = [{ label: 'From a file…', value: 'file', active: true }, { label: 'By address…', value: 'address' }];
+const goCalls = [
+  { label: 'Review', value: 'ExtensionAPI.Review(path): Go opens the zip, checks paths, size, files.sha256 and the signature, validates the manifest with explorer-1.json and checks the runtime; returns a review id and a DTO: name, about, icon, publisher, version, trust and fingerprint, permissions as the profile groups them, the command as it would run, the runtime found, the hosts, size, files' },
+  { label: 'Verdicts', value: 'Codes, not words: ok, unsigned, runtime_missing (runtime, requires, found), not_for_app (app), needs_newer_app (profile), damaged (files), refused_path, too_large, bad_signature, invalid_manifest (first error), already_installed, older (installed)' },
+  { label: 'Install', value: 'ExtensionAPI.Install(review id, granted, switchOn): unpacks to extensions\\<id>\\<version>\\ through the app\'s own files (not the owner\'s), keeps the SHA-256s, the key as first seen and the grant; library.db\'s extensions row, its own migration' },
+  { label: 'Ways in', value: 'From a file: ExtensionAPI.OpenFile (the chooser in contracts.Desktop). A drop: the window\'s file drop. A double-click: the installer\'s file association starts smidja-explorer.exe with the path; internal/instance hands it to the running app over the pipe, which comes to the front and emits extension.review' },
+  { label: 'Runtimes', value: 'internal/platform finds node, py -3, docker; the app\'s table of runtimes holds each one\'s version command and download page' },
+];
+const rules = [
+  { n: '1', text: 'Nothing is installed or run without this review; every way in (Add › From a file…, a drop, a double-click) opens it.' },
+  { n: '2', text: 'A wide Dialog at measure (820 px), its groups in two columns that stack under narrow: what it asks for at the left; what it starts, the services, size and files at the right.' },
+  { n: '3', text: 'The head: the manifest\'s icon, the name, publisher and version, the TrustMark with the fingerprint. Then the about text, then the line: An extension is a program that runs as you. Add only ones you trust.' },
+  { n: '4', text: 'What it asks for: a PermissionList grouped as the profile says, ticked as the profile\'s defaults, file.facts always given; the owner may untick any other.' },
+  { n: '5', text: 'What it starts: the exact command as a Snippet, with the runtime\'s full path as found, and a Status for the runtime check.' },
+  { n: '6', text: 'Services it says it contacts: each declared host, marked as the extension says; the app cannot see a tool\'s own traffic.' },
+  { n: '7', text: 'Switch on after installing: off by default; disabled while the runtime is missing.' },
+  { n: '8', text: 'Refused, with no Install: not for this app, needing a newer app, a damaged archive, a path outside it, a signature that does not verify. Each says nothing was installed.' },
+  { n: '9', text: 'Not signed and a missing runtime warn but do not refuse: the owner may install anything they trust.' },
+  { n: '10', text: 'After Install, a Toast says it is installed and whether it is on, with Open to its page.' },
+];
+const questions = [
+  { n: 'D1', text: 'The notice An extension is a program that runs as you on every review, or only on the first add? Recommended: every review; it is one line, and each review is a new consent to a new program.' },
+  { n: 'D2', text: 'Permissions untickable in the review, ticked as the profile\'s defaults. Recommended: yes; a tool must work with less, and its page changes them later.' },
+  { n: 'D3', text: 'Switch on after installing, off by default. Recommended: off; installing and running are two decisions, and the list shows it waiting.' },
+  { n: 'D4', text: 'Not signed: installable with a warn Banner. Recommended: yes; requiring Verified publisher or Reviewed is a setting that comes with the catalogue, off by default.' },
+  { n: 'D5', text: 'Runtime missing: installable, stays off, with the download page from the app\'s own table. Recommended: yes; the owner can install Node afterwards and switch it on.' },
+  { n: 'D6', text: 'A damaged archive is refused with no way past. Recommended: yes; a file that does not match its own list cannot be trusted to be what was reviewed.' },
+  { n: 'D7', text: 'A double-click brings the app to the front, out of the tray, with the review over the open tab. Recommended: yes; never a window of its own.' },
+  { n: 'D8', text: 'Its files: a folded Disclosure with the nine files and their sizes, the checksum result in its summary. Recommended: yes; the count and the result are enough for most, the list is there for the careful.' },
+];
+return { yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, command, commandBare, hosts, facts, files, refusals, explorerCols, explorerHead, explorer, addItems, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

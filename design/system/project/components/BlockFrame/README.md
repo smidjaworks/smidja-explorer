@@ -1,0 +1,36 @@
+The app's frame around an extension's view, the same in every place: the head, then the blocks or one of the frame's states.
+
+- Head: the extension's icon, the place's title in `label` weight (level 3) or `title` size (level 2), the view's title after it in `mute`, and an `xs` MenuButton with Refresh, Open log, Settings of this extension.
+- Body: the view's blocks one under another, `space-3` apart, each drawn by its own component of the system; the frame never styles them.
+- States in place of the body, each on `raised`: Loading (after `wait-slow`, three bars; a refresh keeps the last view dimmed), Failed (`danger` icon, the reason, Try again), Not reachable (`warn`, Start again or Try again), Needs something (`warn`, the extension's message and each command as a Snippet), Off (`idle`, Switch on).
+- In the viewer's info panel it folds like every other part (`defaultOpen`, `onToggle`): folded at first, nothing is asked of the extension until it is opened, and its `summary` says what it holds.
+- A place in a panel is flat on the panel; a tool tab's view takes `panel` to stand as its own surface.
+- Every press inside waits with its own control busy; the frame itself is never disabled.
+- The words of the frame and its states are the app's; the title, the view's title, the reason and the blocks are the extension's, shown as they are.
+
+## Props
+
+| Prop           | Type                                                                    | Notes                                                                                                                                                                          |
+|----------------|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`        | `string`                                                                | The place's title, from the extension's manifest: `Source lookup`.                                                                                                             |
+| `viewTitle`    | `string`                                                                | The view's own title, in `mute` after the place's: `3 matches`.                                                                                                                |
+| `icon`         | `IconName`                                                              | The extension's icon, from its manifest. Default `extension`.                                                                                                                  |
+| `level`        | `2 \| 3`                                                                | 3 in a panel (the viewer's info panel), 2 in a tool tab. Default 3.                                                                                                            |
+| `state`        | `'ready' \| 'loading' \| 'failed' \| 'unreachable' \| 'needs' \| 'off'` | Default `ready`. `loading` with children keeps the last view under a dimmed body; without, three bars.                                                                         |
+| `stateTitle`   | `string`                                                                | The state's line: `Source lookup could not answer`, `Not reachable`, `Needs something to run`, `Switched off`.                                                                 |
+| `reason`       | `string`                                                                | Under it in `mute`: the reason, the extension's own message.                                                                                                                   |
+| `needs`        | `string`                                                                | With `needs`: what to run, as a Snippet to copy (`pip install "pillow>=10"`).                                                                                                  |
+| `action`       | `string`                                                                | The state's one button: `Try again`, `Start again`, `Switch on`.                                                                                                               |
+| `onAction`     | `() => void`                                                            |                                                                                                                                                                                |
+| `menu`         | `Menu items \| false`                                                   | The head's menu. Default Refresh, Open log, Settings of this extension; `false` hides it.                                                                                      |
+| `onMenu`       | `(value: string) => void`                                               |                                                                                                                                                                                |
+| `from`         | `string`                                                                | Under the body in `mute`: `From Source lookup`, in a dialog or where the title is not the extension's name.                                                                    |
+| `panel`        | `boolean`                                                               | Draws it as a raised panel with its own edge, for a tool tab.                                                                                                                  |
+| `children`     | `ReactNode`                                                             | The view's blocks, drawn by the system's components.                                                                                                                           |
+| `loadingLabel` | `string`                                                                | Default `Loading`.                                                                                                                                                             |
+| `open`         | `boolean`                                                               | Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with `aria-expanded`; folded, only the head is drawn and the view is not asked for. |
+| `defaultOpen`  | `boolean`                                                               | Folds, open or folded at first, keeping its own state.                                                                                                                         |
+| `onToggle`     | `(open: boolean) => void`                                               |                                                                                                                                                                                |
+| `summary`      | `string`                                                                | While folded, in `mute` after the title in place of the view's title: `3 matches`, `Not asked yet`.                                                                            |
+
+Mount it as `AtelierPaper.BlockFrame`.

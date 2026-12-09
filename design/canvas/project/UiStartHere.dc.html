@@ -24,7 +24,7 @@ body{margin:0}
 
 <!-- One card per page, in the canvas's order -->
 <div style="column-count: 4; column-gap: 8px">
-<sc-for list="{{pages}}" as="p" hint-placeholder-count="14">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="15">
 <div style="break-inside: avoid; margin-bottom: 8px">
 <x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" note="{{p.note}}" style="display: flex">
 <sc-for list="{{p.flows}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column">
@@ -1833,6 +1833,160 @@ const pages = [
         "align": "end"
        },
        "Settings: a search over every section, Backup and transfer together, Updates on their own"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Extensions",
+  "lead": "The owner's own tools: managing them as files, their places in the app, and a catalogue later (ADR 0072, proposed; boards to agree).",
+  "note": "12",
+  "flows": [
+   {
+    "name": "Managing extensions",
+    "rows": [
+     {
+      "key": "UiExtensions",
+      "cells": [
+       {
+        "text": "189",
+        "mono": true,
+        "align": "end"
+       },
+       "Extensions in Settings: the list, Add, the switch for all"
+      ]
+     },
+     {
+      "key": "UiExtensionAdd",
+      "cells": [
+       {
+        "text": "190",
+        "mono": true,
+        "align": "end"
+       },
+       "Adding an extension from a file: the review"
+      ]
+     },
+     {
+      "key": "UiExtensionPage",
+      "cells": [
+       {
+        "text": "191",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's page: overview, permissions, activity, results, version"
+      ]
+     },
+     {
+      "key": "UiExtensionUpdate",
+      "cells": [
+       {
+        "text": "192",
+        "mono": true,
+        "align": "end"
+       },
+       "Updating, going back and removing"
+      ]
+     },
+     {
+      "key": "UiExtensionNotices",
+      "cells": [
+       {
+        "text": "193",
+        "mono": true,
+        "align": "end"
+       },
+       "When an extension fails, changes or asks for more"
+      ]
+     },
+     {
+      "key": "UiExtensionDeveloper",
+      "cells": [
+       {
+        "text": "194",
+        "mono": true,
+        "align": "end"
+       },
+       "Developer mode: a folder, reload, the log and Check"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Extensions at work",
+    "rows": [
+     {
+      "key": "UiExtensionCommands",
+      "cells": [
+       {
+        "text": "195",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's commands: menus, asking first, the Queue"
+      ]
+     },
+     {
+      "key": "UiExtensionViewer",
+      "cells": [
+       {
+        "text": "196",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's part in the viewer: the source lookup"
+      ]
+     },
+     {
+      "key": "UiExtensionTab",
+      "cells": [
+       {
+        "text": "197",
+        "mono": true,
+        "align": "end"
+       },
+       "A tool tab of an extension: a map, a chart, a table"
+      ]
+     },
+     {
+      "key": "UiExtensionDialog",
+      "cells": [
+       {
+        "text": "198",
+        "mono": true,
+        "align": "end"
+       },
+       "A view in a dialog: forms, field errors, patches"
+      ]
+     },
+     {
+      "key": "UiExtensionCanvas",
+      "cells": [
+       {
+        "text": "199",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's own component: the canvas"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Later: the catalogue",
+    "rows": [
+     {
+      "key": "UiExtensionCatalogue",
+      "cells": [
+       {
+        "text": "200",
+        "mono": true,
+        "align": "end"
+       },
+       "Later: a catalogue of verified extensions"
       ]
      }
     ]

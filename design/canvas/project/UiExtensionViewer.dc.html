@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>196 An extension's part in the viewer: the source lookup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Extensions at work, 2 of 3: Source lookup's place in the viewer's info panel, the claim in Source, the Sent record, and the frame's states -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="An extension's part in the viewer's info panel: Source lookup finds the picture's post, the owner picks one, Source shows it as found by Source lookup, Sent says what was given. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+
+<!-- 1. The viewer, after Use this source -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">1. The viewer after Use this source: the part open with its matches, Source and Sent as they now read</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Armour">Armour</x-import>
+<span style="font-weight: 600">knight_armour_study_07.jpg</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5 of 148</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" title="Add to favourites (S)">Favourite</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift S)">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="palette">Like this palette</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import>
+</div>
+</div>
+<div style="display: flex; gap: 8px; align-items: stretch">
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="flex: 1; min-height: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 980px; aspect-ratio: 0.72; border-radius: 4px; overflow: hidden; background: #5f6b76"><div style="position: absolute; left: 30%; right: 30%; bottom: 0; height: 64%; border-radius: 40% 40% 0 0; background: #b9c2c9"></div>
+<div style="position: absolute; left: 40%; right: 40%; bottom: 60%; aspect-ratio: 0.9; border-radius: 45% 45% 30% 30%; background: #d3d9de"></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+</div>
+<div style="flex: 0 0 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.8 MB · 2,480 × 3,440" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="PNG text" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver plate armour, seen from the front." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="pixiv · 75%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{claimFacts}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="other" label="Found by Source lookup" detail="0.1.0" score="75%" title="Source lookup 0.1.0 found this today at 14:12; an extension's claim counts at most 75%"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Ask again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Forget what was found</x-import></div>
+</div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="4 tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Collections" summary="In no collection" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Colours" summary="5 colours" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="pixiv, kurogane_ink">Source saved</x-import>
+<sc-for list="{{matches}}" as="m" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{m.site}}" note="{{m.note}}" actions="{{m.actions}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
+<div style="width: 72px"><x-import component-from-global-scope="AtelierPaper.ImageMap" alt="{{m.alt}}" width="72" height="100" tone="{{m.tone}}" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{m.tone2}}" detail="{{m.how}}">{{m.status}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{m.facts}}"></x-import>
+</div></x-import></sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Look up again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import></div>
+</div>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sent" summary="2 times" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sent}}"></x-import></x-import>
+<div style="margin-top: auto"><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys"></x-import></div>
+</div>
+</div>
+</div>
+
+<!-- 2. The part through its life -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; padding-top: 28px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Folded, as it starts: nothing is sent</span>
+<div style="width: 332px; display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" default-open="{{no}}" summary="Not looked up yet" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">BlockFrame folds as every part does (board 102), keeping its icon and menu when folded. The summary is the last view's title for this file, or Not looked up yet; the tool is called only once the part is open.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Open, before a lookup</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Not looked up yet" action="Find source online">Looking up sends this picture's thumbnail to SauceNAO.</x-import>
+</div>
+</x-import></div>
+<span style="color: var(--mute)">The view's blocks: an empty block with its action. Opening the part called view, which gave the file's facts; Find source online runs source.find (the reply run), which gives the thumbnail and the MD5, then the part is shown again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The matches, before one is chosen</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="pixiv" note="91%" actions="{{busyActions}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
+<div style="width: 72px"><x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The match on pixiv: a knight in plate armour" width="72" height="100" tone="#6f7a84" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="91% alike">Likely</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{firstFacts}}"></x-import>
+</div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other matches" count="2" style="display: block"></x-import>
+</div>
+</x-import></div>
+<span style="color: var(--mute)">Use this source pressed: it waits, disabled, the rest of the view stays usable. The reply keeps the claim (sources.claim) and patches the view; Source reads it again. Not this one sends its own action; the tool drops the match.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Loading: a refresh keeps the last view, dimmed</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" state="loading" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="pixiv, kurogane_ink">Source saved</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other matches" count="2" style="display: block"></x-import>
+</div>
+</x-import></div>
+<span style="color: var(--mute)">Shown only past wait-slow (150 ms). A first view of a file has no last view: three bars in its place.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Failed</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="failed" state-title="Source lookup could not answer" reason="SauceNAO's daily limit is reached." action="Try again" style="display: block"></x-import></div>
+<span style="color: var(--mute)">A call that failed, timed out or answered what the app could not read. The reason is the tool's message, or the app's: Took longer than 5 seconds. Three failures in a minute switch the extension off.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Not reachable</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="unreachable" state-title="Not reachable" reason="server.mjs ended on its own at 14:30. Its log says why." action="Start again" style="display: block"></x-import></div>
+<span style="color: var(--mute)">Start again for a tool the app starts (node server.mjs); Try again for one at an address the owner runs. Not counted as a failure.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Needs something to run</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="needs" state-title="Needs something to run" reason="Node 18 or later. Node 16.20.2 was found." needs="winget install OpenJS.NodeJS.LTS" action="Try again" style="display: block"></x-import></div>
+<span style="color: var(--mute)">The app checks and says; it never installs. The command to copy is the runtime table's, or the tool's own how from the handshake.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Switched off</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="off" state-title="Source lookup is switched off" reason="Switched off after three failures in a minute, at 14:31." action="Switch on" style="display: block"></x-import></div>
+<span style="color: var(--mute)">With every extension off (Settings › Extensions › Extensions on), no extension's part is drawn at all.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. A block this app does not know</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn">This extension needs a newer smidja explorer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other matches" count="2" style="display: block"></x-import>
+</div>
+</x-import></div>
+<span style="color: var(--mute)">In the unknown block's place; the blocks around it are drawn; the log names it (blocks[1], type "timeline").</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. A file the privacy rules hold back</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="shield" title="Not given to Source lookup" action="Open Privacy">Your privacy rules hold this file back: it is under D:\Refs\_inbox\private.</x-import>
+</x-import></div>
+<span style="color: var(--mute)">The app's own words in the frame (D4); the tool is not called for this file, and Find source online is disabled on it with the same reason.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. The frame's menu, and Forget what was found</span>
+<div style="display: flex; justify-content: flex-end; width: 332px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{frameMenu}}" aria-label="Source lookup" style="display: block; width: 240px"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Forget what Source lookup found for this file?" confirm="Forget" style="display: block">The claim leaves Source and the file's sources are read again. Nothing else changes.</x-import>
+</div>
+
+</div>
+
+<!-- The Go side, rules, decisions -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; the profile's viewer place and source.find)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decisions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const row = (...kids) => (R ? R.createElement(R.Fragment, null, ...kids) : null);
+const cardActions = (primary) => row(
+  mk('Button', { size: 'sm', variant: primary ? 'primary' : 'quiet', key: 'use' }, 'Use this source'),
+  mk('Button', { size: 'sm', variant: 'plain', key: 'not' }, 'Not this one'),
+);
+const chosenActions = row(mk('Button', { size: 'sm', icon: 'check', pressed: true, key: 'used' }, 'Used'));
+const busyActions = row(
+  mk('Button', { size: 'sm', variant: 'primary', disabled: true, title: 'Waiting for Source lookup', key: 'use' }, 'Use this source'),
+  mk('Button', { size: 'sm', variant: 'plain', key: 'not' }, 'Not this one'),
+);
+const claimFacts = [
+  { label: 'Site', value: 'pixiv' },
+  { label: 'Post', value: 'https://www.pixiv.net/artworks/118204551', mono: true },
+  { label: 'Artist', value: 'kurogane_ink' },
+  { label: 'How sure', value: '75%' },
+  { label: 'Found from', value: 'Source lookup' },
+];
+const firstFacts = [
+  { label: 'Artist', value: 'kurogane_ink' },
+  { label: 'Post', value: 'pixiv.net/artworks/118204551', mono: true },
+];
+const matches = [
+  { site: 'pixiv', note: '91%', tone: '#6f7a84', tone2: 'ok', status: 'Likely', how: '91% alike', alt: 'The match on pixiv: a knight in plate armour', actions: chosenActions,
+    facts: [{ label: 'Artist', value: 'kurogane_ink' }, { label: 'Post', value: 'pixiv.net/artworks/118204551', mono: true }, { label: 'Title', value: 'Knight study, silver plate' }] },
+  { site: 'Danbooru', note: '84%', tone: '#737d86', tone2: 'ok', status: 'Likely', how: '84% alike', alt: 'The match on Danbooru: the same knight, cropped', actions: cardActions(false),
+    facts: [{ label: 'Artist', value: 'kurogane_ink' }, { label: 'Post', value: 'danbooru.donmai.us/posts/7712093', mono: true }] },
+  { site: 'Twitter/X', note: '38%', tone: '#8a8178', tone2: 'idle', status: 'Unlikely', how: '38% alike', alt: 'The match on Twitter/X: another knight on a horse', actions: cardActions(false),
+    facts: [{ label: 'Post', value: 'x.com/ironsketch/status/1866…', mono: true }] },
+];
+const sent = [
+  { label: 'Source lookup · today 14:12', value: 'Given to Source lookup: thumbnail, MD5, the file\'s facts and sources' },
+  { label: 'Claude Desktop · 3 Dec 18:40', value: 'Sent: tags, description' },
+];
+const keys = [
+  { keys: ['Left', 'Right'], text: 'Previous and next' },
+  { keys: ['T'], text: 'Add a tag' },
+  { keys: ['Esc'], text: 'Back to the folder' },
+];
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+const goCalls = [
+  { label: 'Places', value: 'ExtensionService.Places("viewer", kind): the extensions switched on with a viewer place for the file\'s kind, each with its title, icon and state (ready, unreachable, needs, off); the panel adds one part per place' },
+  { label: 'View', value: 'ExtensionService.View(extension, place, file, state): called while the part is open, on opening it and when the file changes; Go gives the file with the parts granted, checks the view (internal/extensions/blocks: types, limits, refs, labels, pictures sniffed) and hands back the blocks, an unknown type as the notice code newer_app' },
+  { label: 'Action', value: 'ExtensionService.Action(extension, place, view, action, values, state): the reply\'s claims kept in extension_results, its run (source.find) made on the file, then its view or patch; a reply after the file changed is dropped' },
+  { label: 'Claims', value: 'A kept claim marks the file due for a read of its sources; the sources pass adds it as producer extension, model source-lookup@0.1.0, its confidence capped at 0.75; ViewerSource reads Found from and the producer for its SourceChip. Forget: ExtensionService.Forget(extension, file)' },
+  { label: 'Sent', value: 'Every call that named the file is a row of sent_log, producer extension, host source-lookup, what [facts, thumbnail, md5, sources]; the viewer\'s Sent reads them with the assistants\' rows' },
+  { label: 'Held', value: 'A file the never-send rules hold back: Places marks it held; View and Find source online are not called for it' },
+  { label: 'Events', value: 'extensions.changed redraws the frame\'s state; sources.changed after a claim redraws Source; the part\'s fold kept in Panel, as every part\'s' },
+];
+const rules = [
+  { n: '1', text: 'An extension\'s viewer place is one more part of the panel, drawn only for the kinds it names (Source lookup: images), titled with the place\'s title.' },
+  { n: '2', text: 'Its parts come after the app\'s own and before Sent; the owner moves them as any part (board 102).' },
+  { n: '3', text: 'Folded at first, as the other parts; nothing is asked of the tool, and nothing given, until the owner opens it. Its fold is kept.' },
+  { n: '4', text: 'The head is the frame\'s: the extension\'s icon, the place\'s title, the view\'s title in mute, the menu Refresh, Open log, Settings of this extension.' },
+  { n: '5', text: 'The blocks are the tool\'s, in its words, each drawn by the system\'s component; the frame\'s words and its states are the app\'s.' },
+  { n: '6', text: 'A picture in a view is the bytes the tool sent, served from the app\'s route, never fetched from an address; one narrower than the part is drawn at its own width.' },
+  { n: '7', text: 'Use this source keeps the claim: Source then names it with a SourceChip, Found by Source lookup, its score capped at 75%, with Ask again and Forget what was found.' },
+  { n: '8', text: 'Every call that gave the file something is a row of Sent: "Given to Source lookup", what was given, when.' },
+  { n: '9', text: 'A held file is never given: the frame says so in the app\'s words, with Open Privacy.' },
+  { n: '10', text: 'A block the app does not know becomes the notice "This extension needs a newer smidja explorer"; the rest is drawn and the log names what was left out.' },
+];
+const decisions = [
+  { n: 'D1', text: 'The part\'s fold: BlockFrame gains open, defaultOpen, onToggle and summary as Disclosure has them (a change to the system before it is built), or the part is a Disclosure with the frame inside it, two heads?', rec: 'BlockFrame gains the fold, so an extension\'s part folds as every part does and keeps its icon and menu when folded. Added to the design system with this board (open, defaultOpen, onToggle, summary).' },
+  { n: 'D2', text: 'Where an extension\'s part sits in the panel.', rec: 'after the app\'s parts, before Sent, and movable as any part.' },
+  { n: 'D3', text: 'Open or folded at first?', rec: 'folded, as the profile says: the tool is called only once the owner opens it, so browsing pictures sends nothing.' },
+  { n: 'D4', text: 'A file held back by the never-send rules: call the tool with held: true and show its view, or the app\'s own line without a call?', rec: 'the app\'s line, no call: the words about privacy are the app\'s; held: true stays for commands over many files.' },
+  { n: 'D5', text: 'The viewer\'s part Sent to assistants also lists what extensions were given.', rec: 'rename it Sent, one list for both; an extension\'s row says Given to <extension>.' },
+  { n: 'D6', text: 'A match\'s picture: a small image block in its card, or only through Compare (the extension\'s canvas)?', rec: 'a small image in the card, the tool fetching it and sending its bytes; Compare stays for side by side.' },
+  { n: 'D7', text: 'After Use this source, does the frame keep the matches?', rec: 'yes, as the tool\'s patch draws them, the chosen one marked Used; Source above shows the claim at once.' },
+];
+return { yes: true, no: false, claimFacts, firstFacts, matches, busyActions, sent, keys, frameMenu, goCalls, rules, decisions };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions at work: a view in a dialog</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 198 A view in a dialog: Rule engine's New rule, opened by the reply of a command -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 198, Extensions at work: a view in a dialog after a command; its form, the field errors, a patch, close. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Refs"></x-import>
+</div>
+
+<div style="margin-top: -8px; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--mark); display: flex; flex-direction: column; align-items: center; gap: 12px">
+<span style="align-self: flex-start; color: var(--mute)">Refs › anatomy, 38 picked. Extensions › Rule engine › New rule… answered with a view: the app opens it in a dialog over the window.</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" cancel="Cancel" from="From Rule engine" width="{{w620}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px">
+<span style="color: var(--mute)">Tags pictures as they arrive. The rule runs in Rule engine, on this computer.</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Anatomy folder" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--mute)">What it looks at</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="In a folder,Has tags,From a site" default-value="In a folder" aria-label="What it looks at"></x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--mute)">Folder</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Refs/anatomy" mono="{{yes}}" fill="{{yes}}" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Opens the app's folder chooser, held to the folders Rule engine may see.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Include its subfolders"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Add these tags" icon="plus" placeholder="Add a tag" hint="Tags your library has. A new name is not made here." style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}" remove-label="Remove anatomy">anatomy</x-import><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}" remove-label="Remove figure">figure</x-import></x-import>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Slider" label="Only pictures at least" value="{{px800}}" min="{{zero}}" max="{{px4000}}" step="{{px100}}" value-text="800 pixels on the long side" style="flex: 1 1 auto"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">800 px</span></div>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Also tag the 1,284 files already in the folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Check the rule to see what it would tag before you save it.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check the rule</x-import></div>
+</div>
+</x-import>
+<span style="align-self: flex-start; color: var(--mute)">The view's blocks, top to bottom: text, form "rule" (text, segmented, folder, checkbox, tag, slider, checkbox), notice "preview", actions (Check the rule), actions align end (Cancel, Save rule) forming the foot. Width dialog-wide, 620 px; its headings drawn at level 3.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The round trip" style="display: block">Each press is an action to the tool; its reply changes the dialog. The steps in order, each with the reply that made it.</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The press: Save rule waits</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" confirm-busy="{{yes}}" cancel="Cancel" from="From Rule engine" width="{{w620}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Anatomy folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Add these tags" icon="plus" placeholder="Add a tag" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}">anatomy</x-import><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}">figure</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Save rule">Waiting for Rule engine</x-import>
+</div>
+</x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">action save-rule · values {rule.name, rule.watch, rule.folder, rule.subfolders, rule.tags, rule.min, rule.existing} · refs 38 · state</span>
+<span style="color: var(--mute)">Go checks every value first (kinds, ranges, the tags are the library's, the folder is in scope); only then is the action sent. The pressed control is busy (Button busy: a turning ring, the label kept); every field stays usable; a second press of Save rule sends nothing.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. The reply errors: shown under the fields</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" cancel="Cancel" from="From Rule engine" width="{{w620}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Anatomy folder" error="A rule named Anatomy folder already exists." style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--mute)">Folder</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Refs/anatomy" mono="{{yes}}" fill="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.InlineError">Another rule already watches Refs/anatomy: Old anatomy.</x-import></div>
+</div>
+</x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">ok · errors {"rule.name": "A rule named…", "rule.folder": "Another rule…"}</span>
+<span style="color: var(--mute)">A text field shows Field's own error; a field drawn without one (a folder, a segmented choice, a slider) gets an InlineError under it. Everything typed stays. The focus moves to the first field with an error; Save rule is ready again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Check the rule: a patch replaces one block</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" cancel="Cancel" from="From Rule engine" width="{{w620}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Anatomy, figure studies" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Add these tags" icon="plus" placeholder="Add a tag" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}">anatomy</x-import><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}">figure</x-import><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{noop}}">pose</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{preview}}" columns="{{three}}"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check the rule</x-import></div>
+</div>
+</x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">ok · patch [{"id": "preview", "block": {"type": "facts", …}}]</span>
+<span style="color: var(--mute)">The notice "preview" becomes facts. The name typed after the errors, the third tag and every other value stay as the owner left them, with the scroll and the focus; the error lines clear once their field is changed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Save rule again: tags written, then close and a toast</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo" from="From Rule engine" style="display: block">Rule saved: Anatomy, figure studies. 931 files tagged.</x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">ok · tags {"add": [{"refs": [931], "names": ["anatomy", "figure", "pose"]}]} · close · toast {"text": "Rule saved: …"}</span>
+<span style="color: var(--mute)">The writes are made first, as one step of undo named "Rule engine: Save rule"; then the dialog closes and the toast says the extension's words with From Rule engine. Undo takes the 931 files' tags back; the rule itself is the tool's to keep or forget.</span>
+</div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another dialog: Tag translator's Review translations, 38 pictures picked</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Review translations" confirm="Add 5 tags" cancel="Cancel" from="From Tag translator" width="{{w620}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+<span style="color: var(--mute)">6 raw names in the sidecars of 38 pictures. 5 found in your dictionary.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Translations" columns="{{trCols}}" rows="{{trRows}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Skip pictures that already carry the tag"></x-import>
+</div>
+</x-import>
+<span style="color: var(--mute)">A table block with a tags column (drawn as Chips) and a status column, a form of one checkbox, the foot from actions align end. Add 5 tags replies tags and close; a name the library lacks is refused by Go with the closest names, and that row's status says so.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The settings place, small: Settings › Extensions › Rule engine, under the app's own rows</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Rule engine" meta="smidja · 0.3.0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{appRows}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Rule engine" view-title="Its own settings" level="{{two}}" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="last run 14:02, 12 files tagged">12 rules</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Rules file" value="C:\Users\you\rules\smidja-rules.py" spellcheck="{{no}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Run the rules again on files a rule changed"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">New rule…</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">measure-text wide (680 px); only heading, text, fields, form, actions, notice, status, snippet and section are drawn here, any other block as a notice and logged. New rule… opens the dialog above.</span>
+</div>
+
+</div>
+</div>
+
+<!-- States, what a patch keeps, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Go's own check: nothing is sent</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="" error="Fill this in." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Least similarity, %" value="120" error="Enter a number from 50 to 100." style="display: block"></x-import>
+<span style="color: var(--mute)">Required, kinds, min, max, step, maxLength, pattern, an option's membership; a tag the library lacks (without create); a folder outside the extension's scope. The app's words, from its own translations.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The action failed or timed out</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again">Rule engine could not answer. It took longer than 10 s.</x-import>
+<span style="color: var(--mute)">Over the dialog's foot. The dialog stays with every value; Try again sends the same action. One failure counted; logged with the reason.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The answer did not fit</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Open log">The extension's answer did not fit its view.</x-import>
+<span style="color: var(--mute)">A patch naming an id the view lacks, view with patch or close in one reply, an invalid block. The view stays as it was; the reason is in logs\extensions\rule-engine.log.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not reachable while open</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Start again">Rule engine is not reachable.</x-import>
+<span style="color: var(--mute)">The tool stopped answering. Start again for a tool the app starts, Try again for one the owner runs; the values wait. Not counted toward the switch-off.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switched off while open</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open log" style="display: block">Rule engine was switched off after three failures in a minute. Nothing more is sent.</x-import>
+<span style="color: var(--mute)">Top of the dialog's body; its buttons but Cancel disabled; the values shown until the owner closes it. Also when the owner switches all extensions off.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A refused write in a reply</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" closable="{{yes}}" style="display: block">Rule engine may not take tags off. 0 of 12 files changed.</x-import>
+<span style="color: var(--mute)">A reply's tags without the grant (tags.remove not given) is refused whole; the app's words, no from. The dialog closes or stays as the reply said.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Cancel and Escape</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" cancel="Cancel" from="From Rule engine" style="display: block">The tool is not asked; nothing it holds changes.</x-import>
+<span style="color: var(--mute)">Close at once and send nothing, even while an action waits (its reply is then dropped and logged). The focus goes back to where the command was started.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A replaced view: the same id</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule: what it would tag" confirm="Save rule" cancel="Back" from="From Rule engine" style="display: block">A reply view with id "new-rule" again keeps the scroll and the folds; a new id starts the dialog over.</x-import>
+<span style="color: var(--mute)">The title follows the view's title; the form's values go only with a block whose id and field names stay the same.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What each reply keeps</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What each reply keeps" columns="{{keepCols}}" rows="{{keepRows}}" wrap="{{yes}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; views §5, §6; components §7, §10)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const m = (text) => ({ text, mono: true });
+const preview = [
+  { label: "Would tag", value: "1,284", mono: true, note: "in Refs/anatomy and below" },
+  { label: "Have the tags already", value: "312", mono: true },
+  { label: "Too small", value: "41", mono: true, note: "under 800 px" },
+];
+const trCols = [
+  { key: "raw", label: "Raw name", width: "minmax(0, 1fr)" },
+  { key: "found", label: "Your tag", width: "minmax(0, 1fr)" },
+  { key: "files", label: "Files", width: "7ch", align: "end", mono: true },
+  { key: "state", label: "", width: "minmax(0, 1fr)" },
+];
+const tr = (key, raw, found, files, state, tone) => ({ key, cells: [raw, found, m(files), tone ? { text: state, tone } : state] });
+const trRows = [
+  tr("t1", "甲冑", "armour", "14", "Add"),
+  tr("t2", "馬", "horse", "9", "Add"),
+  tr("t3", "立ち絵", "standing pose", "22", "Add"),
+  tr("t4", "風景", "landscape", "6", "Add"),
+  tr("t5", "後ろ姿", "from behind", "11", "Add"),
+  tr("t6", "練習", "", "3", "Not in the dictionary", "warn"),
+];
+const appRows = [
+  { label: "State", value: "On · Python 3.12 · started 09:41" },
+  { label: "Permissions", value: "4 of 4 given: file.facts, events.files, events.tags, tags.add" },
+  { label: "Scope", value: "2 library folders: Refs, Studies" },
+  { label: "Log", value: "logs\\extensions\\rule-engine.log", mono: true },
+];
+const keepCols = [
+  { key: "reply", label: "Reply", width: "12ch", mono: true },
+  { key: "changes", label: "What changes", width: "minmax(0, 1fr)" },
+  { key: "kept", label: "What is kept", width: "minmax(0, 1.4fr)" },
+];
+const keep = (key, reply, changes, kept) => ({ key, cells: [m(reply), changes, kept] });
+const keepRows = [
+  keep("k1", "errors", "The error lines under the fields named", "Everything, the typed values above all; the first field in error takes the focus"),
+  keep("k2", "patch", "The blocks named, each replaced whole", "Form values, folds, a table's sort and chosen row, the scroll and the focus; a patched form keeps its values only while its id and its fields' names stay"),
+  keep("k3", "view", "The whole view and the dialog's title", "The scroll when the new view's id is the old one's; sections' folds by id; nothing else"),
+  keep("k4", "close", "The dialog closes", "Nothing; the focus goes back where the command was started"),
+  keep("k5", "tags", "Written first, one step of undo", "The view, unless the reply also changes it"),
+  keep("k6", "toast", "The app's toast, From Rule engine", "Everything"),
+];
+const goCalls = [
+  { label: "Open", value: "The reply to files.command (or to an action of a tab or the viewer's part) holds view: Go sends extension.dialog {extension, view, refs} and the window opens the Dialog with from set; the view is in hand, so a dialog has no loading state" },
+  { label: "Press", value: "ExtensionsAPI.Act(ctx, extension, place \"dialog\", view, action, values, refs, state): Go checks the values against the form's fields, then sends POST /hooks/action; 10 s by default; cancelled when the dialog closes" },
+  { label: "Reply", value: "Go checks it (one of view, patch, close; ids known; blocks valid), makes the writes as one undo step \"<extension>: <action label>\", then returns {view | patch | close, errors, toast} for the dialog to apply" },
+  { label: "Record", value: "One line in logs\\extensions.jsonl per action; each file the action named into Privacy › Sent as given to Rule engine, by the permission used" },
+  { label: "Events", value: "extension.changed when the extension is switched off or stops answering, so an open dialog shows its state" },
+];
+const rules = [
+  { n: "1", text: "A dialog opens only from a reply's view; it is never declared in the manifest. Its title is the view's title, its foot carries From <extension> in mute at the start." },
+  { n: "2", text: "Width dialog-wide (620 px); headings drawn at level 3; the blocks top to bottom, space-3 apart, each drawn by its own component." },
+  { n: "3", text: "The last actions block with align end forms the foot: its primary as the confirm, its quiet one as Cancel. Any other items of it stay as a row at the end of the body." },
+  { n: "4", text: "The extension's tag field is the app's tag field: a Field with the tags as Chips, the library's names only, a new one only with create and made only by the reply's tags." },
+  { n: "5", text: "A folder field is a Picker opening the app's folder chooser held to the extension's scope; a file field the app's file chooser of the library, never the system's dialog." },
+  { n: "6", text: "Go checks every value before an action leaves; a failed check shows the app's words under the field and nothing is sent." },
+  { n: "7", text: "While an action waits, only the pressed control is busy and disabled; the fields stay usable; a second press of it sends nothing." },
+  { n: "8", text: "errors are shown under the fields they name, by Field's error or, for a control without one, an InlineError under it; they clear when the field changes." },
+  { n: "9", text: "A patch replaces only the blocks named; form values, folds, sort, chosen row, scroll and focus stay. An unknown id fails the reply and the view stays." },
+  { n: "10", text: "Writes are made before the view changes or the dialog closes, as one step of undo named after the extension and the action." },
+  { n: "11", text: "Cancel and Escape close at once and send nothing; a reply arriving after is dropped and logged." },
+  { n: "12", text: "The settings place sits under the app's rows on the extension's page, at measure-text, with the reduced block set; its words are the extension's, the rows above the app's." },
+];
+const questions = [
+  { n: "D1", text: "Does a dialog view draw BlockFrame's head as well? Recommended: no. The Dialog's title is the view's title and its foot names the extension; a second head would say the same twice." },
+  { n: "D2", text: "Do Cancel and Escape tell the tool? Recommended: no. A dialog's state comes back with each action, so the tool keeps nothing to undo; a tool that wants to know adds its own Cancel item, which is then an action." },
+  { n: "D3", text: "Button gains a busy look for a control whose action waits: a turning ring in place of its icon, the label kept, aria-busy, presses ignored; Dialog passes it as confirmBusy. Recommended: yes; added to the design system with this board, and used here." },
+  { n: "D4", text: "Errors for a control without its own error line: an InlineError under it. Recommended: yes, rather than giving Picker, SegmentedControl and Slider an error prop each." },
+  { n: "D5", text: "More than two end items in a dialog's actions: the rest stay as a row in the body. Recommended: yes; the foot keeps the app's one pattern of Cancel then the action." },
+  { n: "D6", text: "Timeout of an action in a dialog: 10 s, as other actions. Recommended: yes; a tool needing longer answers at once and reports through a toast or a tab." },
+  { n: "D7", text: "The undo step's name: \"<extension>: <the pressed control's label>\", as Rule engine: Save rule. Recommended: yes." },
+];
+return { yes: true, no: false, noop: () => {}, w620: 620, zero: 0, two: 2, three: 3, px100: 100, px800: 800, px4000: 4000, preview, trCols, trRows, appRows, keepCols, keepRows, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

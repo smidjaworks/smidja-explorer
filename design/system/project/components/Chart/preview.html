@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=640 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:560}},h(A.Chart,{kind:'bar',title:'Files added a month',yLabel:'Files',focus:{series:0,point:4},series:[{name:'Added',points:[{x:'Jul',y:420},{x:'Aug',y:610},{x:'Sep',y:380},{x:'Oct',y:900},{x:'Nov',y:1240},{x:'Dec',y:520}]},{name:'Tagged',points:[{x:'Jul',y:300},{x:'Aug',y:540},{x:'Sep',y:350},{x:'Oct',y:610},{x:'Nov',y:980},{x:'Dec',y:400}]}]})),h('div',{style:{width:560}},h(A.Chart,{kind:'heatmap',title:'When you collect',height:180,cells:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].reduce(function(a,d,i){return a.concat(['Morning','Afternoon','Evening'].map(function(t,j){return {x:d,y:t,v:(i*7+j*5)%11};}));},[])}))));
+})();
+</script>
+</body>
+</html>

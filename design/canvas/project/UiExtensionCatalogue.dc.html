@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Later: a catalogue of verified extensions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 200 Later: Settings › Extensions › Browse, and a catalogue page -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Board 200, Later: the catalogue. A direction for later, not to build now: what the package and the signature leave room for (distribution §6 to §8). ADR 0072, proposed" style="display: flex">Later: a direction</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block">Programs of your own that add to smidja explorer. An extension is a program that runs as you. Add only ones you trust.</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Installed,Browse,Updates" default-value="Browse" aria-label="Extensions"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" placeholder="Search extensions" aria-label="Search extensions" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{f.on}}">{{f.label}}</x-import></sc-for>
+<span style="flex: 1"></span>
+<span style="color: var(--mute)">From extensions.smidja.app, read 14:20. 34 extensions for smidja explorer.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.Card" title="{{c.name}}" note="{{c.kind}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Icon" name="{{c.icon}}" size="{{i20}}"></x-import><span style="color: var(--mute)">{{c.publisher}}</span></div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{c.level}}" detail="{{c.detail}}" mono="{{c.mono}}"></x-import><span>{{c.line}}</span><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{c.variant}}">{{c.button}}</x-import><span style="color: var(--mute)">{{c.state}}</span></div></div></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">No install counts, ratings or prices. A card's level is its newest version's; Installed is found by comparing the index with this computer's list, here.</span>
+</div>
+
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A catalogue page: Browse › Tag translator (the sidebar as above)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Browse</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<div style="flex: 1 1 480px; display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tag translator" meta="Kana Works · 1.2.0" style="display: block">Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep. Pick pictures, run Translate tags, and accept what it found.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="reviewed" detail="1.2.0, 2026-11-28" title="This version was checked by the catalogue."></x-import><x-import component-from-global-scope="AtelierPaper.TrustMark" level="verified" detail="Kana Works, github.com/kanaworks" title="The key belongs to an identity the catalogue checked."></x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="download">Install 1.2.0</x-import><span style="color: var(--mute)">2.1 MB · opens the review first</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Its views" style="display: block">Pictures the publisher sent with the package, drawn as the app draws them.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Tag translator" view-title="Review translations" menu="{{no}}" from="A dialog, after Translate tags" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Translations" columns="{{trCols}}" rows="{{trRows}}"></x-import>
+</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Tag translator" view-title="Its own settings" menu="{{no}}" from="On its page in Settings" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Dictionary" value="dictionary.tsv · 4,812 names" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Suggest an alias when a name is close"></x-import>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it asks for" style="display: block">You choose at the review; this is what it asks.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{permsRead}}" read-only="{{yes}}" aria-label="What Tag translator asks for"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it needs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{needs}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Versions" style="display: block">Each version has its own level.</x-import>
+<sc-for list="{{versions}}" as="v" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line)"><span style="flex: 0 0 64px; font-family: 'Geist Mono', monospace; font-size: 12px">{{v.version}}</span><span style="flex: 0 0 96px; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{v.date}}</span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{v.level}}"></x-import><span style="flex: 1 1 160px; color: var(--mute)">{{v.note}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Install, updates, the minimum level, the levels, revoked, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Install: the review of board 190, with the catalogue's level and checks</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Install Tag translator 1.2.0?" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="reviewed" detail="1.2.0, 2026-11-28"></x-import><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="Q3MV 8TZA 1KCE 77RD" mono="{{yes}}"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{review}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{permsGrant}}" aria-label="What Tag translator may have"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Switch on now"></x-import>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Install</x-import></div>
+<span style="color: var(--mute)">Everything of board 190 stays; the catalogue adds the level, and Go has checked the package's SHA-256 against the signed index and its signature against the publisher's key before this shows.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Updates</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Updates" count="3" action="Update all" style="display: block">Checked 14:20, when you opened this page.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Updates" columns="{{updCols}}" rows="{{updRows}}" wrap="{{yes}}"></x-import>
+<span style="color: var(--mute)">Update all opens one review holding every change: only what is new (permissions, hosts, a command, a runtime, the changelog since the installed version); permissions already given stay. Nothing updates without it.</span>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Check for extension updates once a day"></x-import>
+<span style="color: var(--mute)">Off until you switch it on, as the app's own updates. While off, the catalogue is read only when you open Browse or Updates.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The least level to install</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Install only extensions that are at least</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Any,Signed,Verified publisher,Reviewed" default-value="Any" aria-label="Install only extensions that are at least"></x-import></div>
+<span style="color: var(--mute)">For a computer others use. Any is the default: a level is shown, never enforced, and a file is yours to judge. Applies to files too, and to updates.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">Dead links 0.9.0 is only Signed. This computer installs extensions that are at least Reviewed; change it in Settings › Extensions.</x-import>
+<span style="color: var(--mute)">The review, when the setting is Reviewed: Install is not offered. Installed extensions below the level keep running.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The levels: what each means and how it is earned</span>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line)"><div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{l.level}}"></x-import></div><span>{{l.means}}</span><span style="color: var(--mute)">{{l.how}}</span></div></sc-for>
+<span style="color: var(--mute)">A level says who made the tool and what was checked, never that it is good.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Revoked</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Wayback 0.4.1 was revoked." action="Go back to 0.4.0" style="display: block">The catalogue gives the reason: its signing key was stolen. It is switched off; what it found stays until you remove it.</x-import>
+<span style="color: var(--mute)">On the list's row and on its page, after any read of the index. Remove is on its page. Without the catalogue nothing is revoked.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The catalogue cannot be reached</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="cloud" title="The catalogue could not be reached" action="Try again">Installed extensions work as before. A file can still be added from Installed › Add.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The index fails its signature</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="shield" title="The catalogue's answer was not signed by it">Nothing from it is shown or used. This is logged; try again later.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="No extension matches pixiv likes" action="Clear the search">Searched names, publishers and what they do, in the index read 14:20.</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (later)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules for the direction (distribution §6 to §9)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
+class Component extends DCLogic {
+renderVals() {
+const m = (text) => ({ text, mono: true });
+const sections = [
+  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Browsing" }, { label: "Sidebar" }, { label: "Viewer" }] },
+  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
+  { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
+  { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
+];
+const filters = [
+  { label: "All", on: true }, { label: "Sources", on: false }, { label: "Tags", on: false }, { label: "Views", on: false }, { label: "Study tools", on: false },
+];
+const card = (name, kind, icon, publisher, level, detail, mono, line, button, variant, state) => ({ name, kind, icon, publisher, level, detail, mono, line, button, variant, state });
+const cards = [
+  card("Source lookup", "Sources", "search", "smidja", "reviewed", "0.2.0", false, "Looks pictures up on SauceNAO and suggests their post and artist.", "Update", "quiet", "0.1.0 installed"),
+  card("Rule engine", "Tags", "tag", "smidja", "reviewed", "0.3.0", false, "Tags pictures by your own rules as they arrive.", "Open", "plain", "Installed"),
+  card("Tag translator", "Tags", "book", "Kana Works", "reviewed", "1.2.0", false, "Turns Japanese, Chinese and Korean raw tags into your tag names.", "Install", "primary", ""),
+  card("Gesture timer", "Study tools", "brush", "Linework Studio", "verified", "Linework Studio", false, "Shows pictures one after another for gesture drawing.", "Install", "primary", ""),
+  card("Similarity map", "Views", "layers", "mapmaker", "signed", "R2HD 6YQN 0XWE 5CJ8", true, "Lays the library out by likeness on one map.", "Install", "primary", ""),
+  card("Dead links", "Sources", "external", "oddments", "signed", "M4TB 9PLV 2GSA 3NWF", true, "Checks that recorded source links still answer.", "Install", "primary", ""),
+];
+const trCols = [
+  { key: "raw", label: "Raw name", width: "minmax(0, 1fr)" },
+  { key: "found", label: "Your tag", width: "minmax(0, 1fr)" },
+  { key: "files", label: "Files", width: "6ch", align: "end", mono: true },
+];
+const trRows = [
+  { key: "t1", cells: ["甲冑", "armour", m("14")] },
+  { key: "t2", cells: ["馬", "horse", m("9")] },
+  { key: "t3", cells: ["立ち絵", "standing pose", m("22")] },
+];
+const P = (id, label, line, kind, granted, always) => ({ id, label, line, kind, granted, always });
+const permsRead = [
+  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder down, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where the file came from", "The recorded origin, the settled sources, the sidecars' facts", "give", true)] },
+  { title: "What it may change", items: [P("tags.add", "Add tags", "Tags your library has; one step of undo", "write", true)] },
+  { title: "Where it shows", items: [P("ui.command", "Commands", "In the menus, the command palette and keys", "place", true), P("ui.settings", "Its own settings", "On its page in Settings", "place", true)] },
+];
+const permsGrant = permsRead;
+const needs = [
+  { label: "Runtime", value: "Python 3.11 or later; nothing beyond its standard library" },
+  { label: "Command", value: "python server.py --port {port}", mono: true },
+  { label: "Hosts it declares", value: "None, as the extension says" },
+  { label: "Licence", value: "MIT" },
+  { label: "Source", value: "https://github.com/kanaworks/tag-translator", mono: true },
+];
+const versions = [
+  { version: "1.2.0", date: "2026-11-28", level: "reviewed", note: "Aliases suggested for close names" },
+  { version: "1.1.2", date: "2026-10-03", level: "reviewed", note: "Korean names" },
+  { version: "1.1.0", date: "2026-09-12", level: "verified", note: "Not reviewed: asked for nothing new" },
+  { version: "1.0.0", date: "2026-07-30", level: "signed", note: "Before the publisher was verified" },
+];
+const review = [
+  { label: "From", value: "The catalogue; the package from github.com/kanaworks, its SHA-256 the index's" },
+  { label: "Command", value: "python server.py --port {port}", mono: true },
+  { label: "Runtime", value: "Python 3.12.7 found, 3.11 or later asked" },
+  { label: "Hosts it declares", value: "None, as the extension says" },
+  { label: "Installed to", value: "extensions\\tag-translator\\1.2.0\\", mono: true },
+];
+const updCols = [
+  { key: "name", label: "Extension", width: "minmax(0, 1fr)" },
+  { key: "from", label: "Installed", width: "8ch", mono: true },
+  { key: "to", label: "New", width: "8ch", mono: true },
+  { key: "level", label: "Level", width: "minmax(0, 0.9fr)" },
+  { key: "what", label: "What changes", width: "minmax(0, 1.6fr)" },
+];
+const upd = (key, name, from, to, level, what, tone) => ({ key, cells: [name, m(from), m(to), level, tone ? { text: what, tone } : what] });
+const updRows = [
+  upd("u1", "Source lookup", "0.1.0", "0.2.0", "Reviewed", "Asks for 1 more: file.preview", "warn"),
+  upd("u2", "Gesture timer", "0.2.0", "0.2.1", "Verified publisher", "Fixes: Skip on the last picture"),
+  upd("u3", "Similarity map", "1.4.0", "1.4.2", "Signed", "Nothing new asked; a faster map"),
+];
+const levels = [
+  { level: "unsigned", means: "Nothing is known of who made it.", how: "No signature. Not listed in the catalogue; a file only." },
+  { level: "signed", means: "The same publisher as before; who that is, unknown.", how: "A signature by a key, trusted on first use; the least a listed extension has." },
+  { level: "verified", means: "The key belongs to an identity the catalogue checked.", how: "The catalogue: the key registered, a GitHub account or a domain (a DNS record) proved." },
+  { level: "reviewed", means: "This version was checked by the catalogue.", how: "Per version: the schema and the conformance check pass; built from its tagged source where it has an exe; run in a sandbox on generated data, contacting only its declared hosts; a person reads the code of a version asking for a write, file.path or file.bytes; no known malware." },
+  { level: "refused", means: "An update signed by another key than the first.", how: "Never installed as an update; remove the extension and install it as new to trust the other key." },
+];
+const goCalls = [
+  { label: "Index", value: "CatalogueAPI.Index(ctx): GET https://extensions.smidja.app/explorer/index.json, only on Browse, Updates or the daily check; its signature checked with the catalogue's key the app carries; kept in the data folder for the session" },
+  { label: "Browse", value: "CatalogueAPI.Search(query, kind): over the index on this computer; installed ones marked by comparing with the list here" },
+  { label: "Install", value: "CatalogueAPI.Fetch(name, version): the package from the publisher's address, its SHA-256 against the index, the signature against the publisher's key; then ExtensionsAPI.Review, as a file" },
+  { label: "Revoke", value: "Each read of the index: an installed revoked version or key is switched off and a notice is raised with the reason" },
+  { label: "Least level", value: "extensions.minLevel (any, signed, verified, reviewed) in library.db's settings; Go refuses an install or update below it, from a file too" },
+];
+const rules = [
+  { n: "1", text: "Later, not now: files stay the way in; the catalogue comes without changing the package or the signature." },
+  { n: "2", text: "The app reaches the catalogue only when the owner opens Browse or Updates, or switches on the daily check (off by default)." },
+  { n: "3", text: "The request is a plain read of the index: nothing of the library, no list of what is installed, no number naming this computer." },
+  { n: "4", text: "Nothing is paid, no account is made in the app, no install counts or ratings are shown." },
+  { n: "5", text: "Install from the catalogue is the same review as a file (board 190), with the level and the catalogue's checks added." },
+  { n: "6", text: "Every extension in the catalogue is at least Signed; each version carries its own level, shown by TrustMark wherever it is named." },
+  { n: "7", text: "A level is shown, never enforced, unless the owner sets the least level; Any is the default." },
+  { n: "8", text: "A revoked version is switched off at the next read of the index with the reason; Go back and Remove are offered; its results stay." },
+  { n: "9", text: "An index whose signature fails is not used at all." },
+  { n: "10", text: "Pictures of an extension's views are drawn in BlockFrames from the publisher's view files, never screenshots that could show what the app would not." },
+];
+const questions = [
+  { n: "D1", text: "Build a catalogue at all? Recommended: not now. This board only fixes the direction, so files, signatures and levels fit it when it comes." },
+  { n: "D2", text: "When may the app reach it? Recommended: only when the owner opens Browse or Updates, or has switched on the daily check, off by default like the app's own updates." },
+  { n: "D3", text: "What is sent? Recommended: nothing but the request for the index; the installed list is compared on this computer, so the catalogue never learns what the owner has." },
+  { n: "D4", text: "Payment? Recommended: none. No paid extensions, no accounts in the app; a publisher links to its own page if it wants support." },
+  { n: "D5", text: "Where Browse lives: Settings › Extensions beside Installed and Updates, or a tab of its own. Recommended: Settings; finding a tool is managing the app, not daily work." },
+  { n: "D6", text: "Must a listed extension be signed? Recommended: yes, at least Signed; Not signed stays for files only." },
+  { n: "D7", text: "The least level to install: Any by default, and it covers files and updates too. Recommended: yes; a machine others use sets it once." },
+  { n: "D8", text: "A revoked version: switched off at once with the reason, not removed. Recommended: yes; removing is the owner's step, and its results are theirs to keep." },
+  { n: "D9", text: "Install counts and ratings: none. Recommended: yes; popularity says nothing about safety, and counting would need the app to report installs." },
+];
+return { yes: true, no: false, i20: 20, sections, filters, cards, trCols, trRows, permsRead, permsGrant, needs, versions, review, updCols, updRows, levels, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
