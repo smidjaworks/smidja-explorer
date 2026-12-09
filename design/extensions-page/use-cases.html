@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extension use cases</title>
+<meta name="claude:search" content="A companion reference page, in the style of a product's online guide, listing twenty-five ideas for extensions to a desktop picture library and how each would be built: the hook points it uses, the permissions it asks for, its manifest, the steps it goes through and a live preview of its panel. Also called a use-case catalogue or an extension cookbook.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ui/fonts.css">
+<link rel="stylesheet" href="assets/ui/tokens.css">
+<link rel="stylesheet" href="assets/ui/components.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="xp">
+<a class="site-skip" href="#main">Skip to the content</a>
+<header class="ap-site-head">
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#overview">Overview</a><a class="ap-site-head__link" href="#g-sources">Sources</a><a class="ap-site-head__link" href="#g-study">Study</a><a class="ap-site-head__link" href="#not">Limits</a><a class="ap-site-head__link" href="https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv">The design</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
+</header>
+<main id="main">
+<div class="site-guide" id="top">
+<nav class="site-rail site-rail--nav" aria-label="Contents">
+<details class="site-folded"><summary class="ap-row"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span class="ap-row__label">Contents</span></summary><div class="site-chapter" data-rail></div></details>
+<div class="site-rail__full"><div class="site-chapter" data-rail></div></div>
+</nav>
+<div class="site-paper">
+<article class="ap-article">
+<header class="ap-article__head"><span class="ap-article__kicker">Extensions · use cases</span><h1 class="ap-article__title">What extensions could do, and how each is built</h1><p class="ap-article__lead">Twenty-five ideas gathered while the extension system was designed, each worked out against it: the hook points it would use, the permissions it would ask for, its manifest, what happens step by step, and its panel drawn as the app would draw it. Most fit the hook points designed now; a few need one that is planned for later, and three would be better built into the app.</p><span class="ap-article__meta">9 December 2026 · the design in <a href="https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv">Extensions for smidja explorer</a> · docs/design/extensions/</span></header>
+<div class="ap-article__body">
+<h2 id="overview">All the ideas</h2>
+<div data-counts></div>
+<div data-overview></div>
+<h2 id="how">How to read a case</h2>
+<p>Each case says what it does for you, where it shows (a part of the viewer, a tool tab, a dialog after a command, a settings page, or nowhere when it works on events), the runtime its tool would be written for, the first phase of the app's plan that makes it possible, and roughly how large the tool would be. The steps follow one use from your press to what the app writes. Beside them, the panel as the app would draw it from the tool's answer, and the manifest that declares it; every manifest here passes the published schema, apart from the hook points marked as not yet in the protocol.</p>
+<p>Phases: 1 is <code>source.find</code> on demand; 2 commands, events and the background source line; 3 views and blocks; 4 images with hotspots; 5 charts; 6 canvas components. Later hook points are <code>tags.suggest</code>, <code>file.preview</code>, <code>tag.view</code> and <code>faces.view</code>, and the permission <code>files.create</code>.</p>
+<div data-cases></div>
+<h2 id="not">What cannot be an extension</h2>
+<p>Some ideas come up again and again and are refused by design. Each has a way that does work.</p>
+<div class="xp-table"><table class="stack"><thead><tr><th>Asked for</th><th>Why not</th><th>Instead</th></tr></thead><tbody data-not></tbody></table></div>
+</div>
+</article>
+</div>
+</div>
+</main>
+<div class="site-band">
+<footer class="ap-site-foot">
+<div class="ap-site-foot__cols">
+<div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>docs/design/extensions/schema.json</li><li>docs/design/extensions/sample/</li></ul></div>
+</div>
+<div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
+</footer>
+</div>
+<script src="blocks.js"></script>
+<script src="use-cases.js"></script>
+</body>
+</html>
