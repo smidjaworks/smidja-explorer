@@ -1,11 +1,14 @@
 # Extensions: the implementation plan
 
-How extensions get built, step by step, from the owner accepting the design to the kits and the later hook points. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the sample). This plan says **what to build, in what order, and how each step is shown to be done**. It does not change the design.
+How extensions get built, step by step, from the owner accepting the design to the kits, the later hook points and the marketplace. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the sample, the distribution). The marketplace these extensions are later listed in is the `smidja-marketplace` repository, one service for every smidja product and kind of item (its contract: `docs/openapi.yaml` there). This plan says **what to build, in what order, and how each step is shown to be done**. It does not change the design.
 
-Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, as every change here. A step that changes the interface runs the app on generated folders and is looked at. Sizes are lines including tests.
+**State (2026-12-09)**: final. The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
+
+Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, as every change here. A step that changes the interface runs the app on generated folders and is looked at against its boards. Sizes are lines including tests.
 
 ## Contents
 
+0. [Starting on 2026-12-10](#0-starting-on-2026-12-10)
 1. [The shape of it](#1-the-shape-of-it)
 2. [Stage 0: decisions and design](#2-stage-0-decisions-and-design)
 3. [Stage 1: foundations](#3-stage-1-foundations)
@@ -17,17 +20,38 @@ Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint
 9. [Stage 7: kits, in smidja-extensions](#9-stage-7-kits-in-smidja-extensions)
 10. [Stage 8: more runtimes](#10-stage-8-more-runtimes)
 11. [Stage 9: profile 2](#11-stage-9-profile-2)
-    - [Stage 10: the catalogue (later)](#11a-stage-10-the-catalogue-later)
+    - [Stage 10: the marketplace](#11a-stage-10-the-marketplace)
 12. [Order, parallel work and the critical path](#12-order-parallel-work-and-the-critical-path)
 13. [What runs through every step](#13-what-runs-through-every-step)
 14. [Risks](#14-risks)
-15. [Questions for the owner before stage 1](#15-questions-for-the-owner-before-stage-1)
+15. [Questions for the owner before stage 1](#15-questions-for-the-owner)
+
+## 0. Starting on 2026-12-10
+
+The first week, to stage 1 done. Every step is a worktree under `.claude/worktrees/<name>` on the branch named; parallel steps run in separate worktrees and merge one at a time, each after `fmt`, `lint`, `build` and `test`.
+
+| Day | Step | Branch (worktree) | Done when |
+|---|---|---|---|
+| 1 | **0.1** The decisions recorded: ADR 0072 Accepted, the edits to 0032, 0012, 0016, 0028; the table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) answered with its recommendations; the phase "Ext" scheduled in `docs/phases.md` and `docs/plan.md` | `docs/extensions-accept` (`ext-accept`) | Merged; nothing else starts before it |
+| 1 | **0.2** The shared names taken from smidja-extensions; the schema and examples copied with `SOURCE`; `wails3 task ext:sync` and its test | `feat/ext-sync` (`ext-sync`) | The sync test passes against `../smidja-extensions` |
+| 1 | **1.3** The loopback check shared with `internal/models/serve` | `refactor/loopback` (`loopback`) | The serve tests pass unchanged |
+| 1 | **1.7** The stores: migration, contracts, `sqlitelib`, `memlib`, `libtest` | `feat/ext-stores` (`ext-stores`) | The shared suite passes on both |
+| 2 | **1.1** Schema and types (after 0.2) | `feat/ext-schema` (`ext-schema`) | Every example passes, every negative case fails with its path |
+| 2–3 | **1.2** Manifest, permissions, the package container | `feat/ext-manifest` (`ext-manifest`) | The shared package vectors give the marketplace's verdicts |
+| 2–3 | **1.4** The client | `feat/ext-client` (`ext-client`) | Every limit tested against `httptest` |
+| 3 | **1.5** The fake and the conformance check | `feat/ext-fake` (`ext-fake`) | The check passes the fake and fails each broken one |
+| 3–4 | **1.6** Runtimes and the platform's process start | `feat/ext-runtimes` (`ext-runtimes`) | A test program runs and ends in a job object |
+| 5 | Stage 1 review: `go doc` of the new packages, the package docs, `docs/plan.md` | on `main` | Stage 1 complete; stage 2 starts |
+
+0.1, 0.2, 1.3 and 1.7 are independent of each other and run in parallel on day 1 (1.7 needs only the contracts, 1.3 only `internal/models/serve`). 1.1 needs 0.2's copies; 1.2, 1.4, 1.5 and 1.6 need 1.1's types.
+
+**What the owner is asked, and when**: nothing for stage 1. The decisions of 0.1 take the recommended answers (the owner's rule: go with the recommendation, ask only real trade-offs); each is listed with the step it first matters to, so a change of mind is cheap until then. The one open question with a cost, the UI types generator (§15), matters first at 4.2.
 
 ## 1. The shape of it
 
 | Stage | Holds | Steps | Size | The owner gets |
 |---|---|---|---|---|
-| 0 | Decisions, the design system's new components, the boards | 4 | — | The design agreed |
+| 0 | Decisions, the shared names and schema, the design system's new components, the boards | 4 | 200 | The design agreed (0.3, 0.4 done) |
 | 1 | Pure Go: schema, manifest, client, fake, runtimes, stores | 7 | 2,600 to 3,300 | Nothing visible; everything after stands on it |
 | 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions, packages and versions | 7 | 2,900 to 3,700 | **M1**: Find source online through the owner's own tool |
 | 3 | `files.command`, writes, events, the background line, the menus | 6 | 1,400 to 1,900 | **M2**: a rule engine tags new files |
@@ -37,7 +61,7 @@ Each step is one branch and one merge into `main`, with `wails3 task fmt`, `lint
 | 7 | Kits for authors (in smidja-extensions) | 4 | 900 to 1,400 | Extensions written in a few lines |
 | 8 | `docker`, `uv` | 2 | 300 to 600 | Tools in containers |
 | 9 | Profile 2: `tags.suggest`, `file.preview`, `tag.view`, `faces.view`, `files.create` | 5 | 1,800 to 2,600 | The later use cases |
-| 10 | The catalogue: browse, verified levels, updates, revocation (later, a direction) | 4 | 2,000 to 3,000 | Extensions found and kept current in the app |
+| 10 | The marketplace: its documents read and verified, Browse, an item's page, Install, Updates, revocation, a minimum level | 5 | 2,000 to 2,800 | Extensions found and kept current in the app |
 
 Stages 1 to 6 are about 11,600 to 15,500 lines; with stages 7 and 8, about 12,200 to 16,700. The design's estimate (8,700 to 11,100) counted phases 1 to 8 without the stores' shared tests, the conformance check's own tests and the interface tests; this plan counts them.
 
@@ -49,23 +73,41 @@ No code. Nothing in stage 1 starts before 0.1 and 0.2.
 
 ### 0.1 The decisions
 
-- ADR 0072 from Proposed to Accepted; ADR 0032, 0012, 0016 and 0028 edited for what it changes (an extension as a producer of claims, loopback tools beside the model servers, `rl extension check`).
-- The table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) answered (each has a recommendation).
-- The three questions of [§15](#15-questions-for-the-owner-before-stage-1) answered.
+- ADR 0072 from Proposed to Accepted (the owner's go-ahead of 2026-12-09 to start building); ADR 0032, 0012, 0016 and 0028 edited for what it changes (an extension as a producer of claims, loopback tools beside the model servers, `rl extension check`).
+- The table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) answered with its recommendations, each with the step it first matters to:
 
-**Done when** the owner agrees; the ADR row in `docs/adr/README.md` says Accepted.
+| Decision (recommended answer) | First matters at |
+|---|---|
+| The never-send rules apply, with a switch per extension | 2.3 |
+| `file.bytes` up to 256 MiB, one file a call | 2.3 |
+| The app keeps no secrets of an extension | 2.5 |
+| The background `source.find` line in stage 3, not 2 | 3.4 |
+| No picture from an address in an image block | 5.1 |
+| The app starts a tool after the owner saw the command | 2.2 |
+| The app never installs a package or a runtime | 1.6 |
+| Docker in stage 8 | 8.1 |
+| `files.create` after its boards (stage 9) | 9.5 |
+| No "before" hook, ever | — |
+| Events not kept across a quit; a `reset` after a gap | 3.3 |
+| A canvas never reaches the network | 6.2 |
+| `rl` carries the call ID | 3.3 |
+
+- The questions of [§15](#15-questions-for-the-owner): the first is settled (the library is already a test dependency); the others take their recommendations and matter first at 1.1 and 4.2.
+
+**Done when** merged: the ADR row in `docs/adr/README.md` says Accepted, `docs/phases.md` schedules the phase.
 
 ### 0.2 One design, two places
 
 - `docs/design/extensions.md` and `docs/design/extensions/` take the shared names of smidja-extensions (`docs/differences.md` there): `app` and `profile` in the manifest, the envelope's `app` object, `ref` and `refs`, `item.changed`.
 - The schema, the examples and the use-case views are **copied** from smidja-extensions into `internal/extensions/schema/` (embedded) and `internal/extensions/testdata/`, with the commit they came from in `internal/extensions/schema/SOURCE`; a task `wails3 task ext:sync` copies them again from `../smidja-extensions`, and a test fails when the copies differ from the files `SOURCE` names, if that folder is present.
 - `docs/design/extensions/` keeps the app's own parts (the code map, the stores, the phases) and points to smidja-extensions for the protocol.
+- **Shared package vectors**: smidja-extensions gains `testdata/packages/`, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal: a changed file, an extra file, a path climbing out, a case twin, a CRLF list, a bad signature, a manifest per app that disagree), each with the verdict expected (`verdicts.json`). The marketplace's tests and this app's (1.2) run the same files, so the two never disagree on a package. Copied here with the schema.
 
-**Done when** the copies are in, the sync task works, the old schema and examples here are gone or point there. About 200 lines of task and test.
+**Done when** the copies are in, the sync task works, the old schema and examples here are gone or point there. About 200 lines of task and test, and the vectors in smidja-extensions.
 
 ### 0.3 The design system's new components
 
-Done on branch `design/extensions`: BlockFrame, ImageMap, Chart, CanvasFrame, PermissionList and TrustMark, `from` on Toast and Dialog, the chart tokens `chart-1` to `chart-6`, six icons. In Claude Design, on the design system "Atelier Paper", page Components, then synced to `design/system/project/`:
+**Done and agreed (2026-12-09)**: BlockFrame, ImageMap, Chart, CanvasFrame, PermissionList (with its long-list mode: a summary, folded groups, find) and TrustMark, `from` on Toast and Dialog, the chart tokens `chart-1` to `chart-6`, six icons. On the design system "Atelier Paper", page Components, synced to `design/system/project/`:
 
 | Component | States to draw |
 |---|---|
@@ -73,23 +115,30 @@ Done on branch `design/extensions`: BlockFrame, ImageMap, Chart, CanvasFrame, Pe
 | Image with hotspots | Rest, hover, focus ring, a ref hotspot's preview, the zoom; keyboard order |
 | Chart | Bar, line, scatter, heatmap; the categorical palette checked in both themes; hover and focus of a point; Show as table |
 | Canvas frame | The edge, the corner name on hover, the focus inside, the resize limit |
-| Permission list | A permission with its line, ticked or not, a warning look for writes |
+| Permission list | A permission with its line, ticked or not, a warning look for writes; past 12 rows a summary, groups folded with a tick for all, find |
 | Attribution | "From <extension>" in a toast and in a dialog's foot |
 
-**Done when** each is on the system's page with its states, light and dark, and agreed.
+Each is on the system's page with its states, light and dark.
 
 ### 0.4 The boards
 
-On the design canvas, a new page **Extensions**, boards 189 to 200, from the components of 0.3 only (drawn on branch `design/extensions`, to agree):
+**Done and agreed (2026-12-09)**: on the design canvas, page **Extensions**, boards 189 to 201, from the components of 0.3 only. Each interface step names the boards it builds:
 
-1. Settings › Extensions: the list; Add (folder, archive, address) with the notice, the command it starts, the declared hosts and the permissions; an extension's page (permissions, scope, the background line, the log, runtimes found).
-2. Extensions › in the context menu and the command palette; an `ask` dialog; the Queue line with progress.
-3. The viewer's part: the source lookup (Find source, the matches, Use this source); the claim in Sources, "found by"; the line in Sent.
-4. A tool tab with a view (the similarity map) and with a canvas (the gesture timer).
-5. A dialog view after a command.
-6. The notices: switched off after failures, changed on disk, asks for more, needs a newer app, start without extensions.
-
-**Done when** the owner agrees the boards. 0.3 and 0.4 may run beside stage 1: stage 1 has no interface.
+| Board | Shows | Built at |
+|---|---|---|
+| 189 | Extensions in Settings: the list, Add, the switch for all | 2.5 |
+| 190 | Adding an extension from a file: the review | 2.6 |
+| 191 | An extension's page: overview, permissions, activity, results, version | 2.5, 2.6 |
+| 192 | Updating, going back and removing | 2.6 |
+| 193 | When an extension fails, changes or asks for more | 2.1, 2.2, 2.5 |
+| 194 | Developer mode: a folder, reload, the log and Check | 2.4, 2.5 |
+| 201 | Many permissions: a summary, groups folded, find | 2.5, 2.6 |
+| 195 | An extension's commands: menus, asking first, the Queue | 3.1, 4.4 |
+| 196 | An extension's part in the viewer: the source lookup | 2.5, 4.7 |
+| 197 | A tool tab of an extension: a map, a chart, a table | 4.6, 5.3 |
+| 198 | A view in a dialog: forms, field errors, patches | 4.4, 4.6 |
+| 199 | An extension's own component: the canvas | 6.2 |
+| 200 | Later: a catalogue of verified extensions | 10.3 (new boards first) |
 
 ## 3. Stage 1: foundations
 
@@ -97,7 +146,7 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 
 ### 1.1 `internal/extensions`: the schema and the types
 
-- The schema embedded (`schema/explorer-1.json` from 0.2) and a validator over it; the JSON Schema library chosen in [§15](#15-questions-for-the-owner-before-stage-1).
+- The schema embedded (`schema/explorer-1.json` from 0.2) and a validator over it with `github.com/santhosh-tekuri/jsonschema/v6`, already in `go.mod` for the worker protocol's tests; its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md` change from "Go tests only" to the app.
 - The types of the envelope, the manifest, the errors and their codes, the given file and the claims, as plain structs; a request built and a reply read through one generic `Decode[T](def string, b []byte) (T, []Problem)`: validated, then unmarshalled.
 - The versions: `Protocol = 1`, `Profile = 1`, and the choice of the highest shared version.
 - Depguard: `internal/extensions` is pure (no `net`, no `os`).
@@ -110,9 +159,10 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 - The checks a schema cannot make (smidja-extensions, `docs/core/manifest.md` §6): a command's `hook` is served, `ui.<kind>` and `ui.command` asked, the entries and `locales/en.json` exist, a served manifest asks for nothing more than the file.
 - The permissions: the profile's table as data (what each gives, its default, always given), the grant and its check `Allowed(grant, permission) bool`.
 - Hashes: the manifest's and the program's SHA-256; for `node` and `python`, every file of the folder.
-- The archive: `.smidja-extension` unpacked with every path checked to stay inside the folder (no `..`, no absolute paths, no links), a size cap.
+- The package: `.smidja-extension` checked as the family's container, by the same rules as smidja-marketplace's `internal/container` (paths relative with `/`, no `.` `..` or empty part, no `\` `:` or NUL, no case twins, no links; limits of 256 MiB, 5,000 entries, 1 GiB unpacked; `META/files.sha256` sorted, LF, complete, every hash matching; `META/signature` over it). The code is ported from there (both MIT, standard library only) into `internal/extensions/pack`, then unpacked with every path checked to stay inside the folder.
+- The key and the fingerprint as the family has them: Ed25519, `ed25519:` and the first 16 bytes of the SHA-256 in lower-case base32 without padding, shown in groups of four.
 
-**Tests**: fuzzing of the manifest and the locales; the archive's bad paths; each check's failure. **About 600 lines.**
+**Tests**: fuzzing of the manifest, the locales and the package reader; the shared package vectors of 0.2 give the expected verdicts; each check's failure. **About 650 lines.**
 
 ### 1.3 The loopback check, shared
 
@@ -192,7 +242,7 @@ The first milestone, **M1**: the owner adds the sample, agrees to its command, a
 
 ### 2.5 Settings › Extensions and the viewer's sources
 
-- From boards 1 and 3 of 0.4: the list; Add with the notice, the command, the hosts and the permissions; the extension's page; Test; the log; runtimes found.
+- From boards 189, 191, 193, 194, 196 and 201: the list; Add with the notice, the command, the hosts and the permissions (folded past 12, board 201); the extension's page; Test; the log; runtimes found; developer mode.
 - Find source online in the viewer and the context menu; "found by <extension>" on a claim in Sources; Sent showing "given to".
 - `frontend/src/api/extensions.ts` alone calls the service; `frontend/src/extensions.ts` holds the state; text in `frontend/src/i18n` in English and Czech.
 - The guide's chapter `docs/guide/{en,cs}/extensions.md`.
@@ -207,9 +257,9 @@ From smidja-extensions' `docs/distribution.md`:
 - Reading a package: every file listed with its hash and nothing more, the signature verified, the key remembered on first install and required of every update (`crypto/ed25519`, no dependency).
 - Versions side by side in `extensions/<id>/<version>/`; the previous one kept for Go back; Remove deletes the app's own folders only.
 - The ways in: the file chooser, a drop on the window, and a double-click (the installer registers `.smidja-extension`, the file reaches the running app through `internal/instance`'s pipe).
-- The review before installing (board 190) and the update review (board 192); Export as a file.
+- The review before installing (board 190) and the update review (board 192), the permissions as board 201 when long; Export as a file.
 
-**Tests**: a package with a missing, an extra and a changed file; a signature by another key refused; a downgrade; Go back and Remove; the double-click through the pipe. **About 600 lines.**
+**Tests**: the shared package vectors (0.2); a signature by another key refused on update; a downgrade; Go back and Remove; the double-click through the pipe. **About 600 lines.**
 
 ### 2.7 The live check
 
@@ -225,7 +275,7 @@ From smidja-extensions' `docs/distribution.md`:
 
 - Commands from manifests in a scope `extension` of `commands.ts`, added while running, labelled with the manifest's words; "Extensions ›" in the context menu; the palette; key help.
 - The call with the picked files (scope `files`, `folder`, `app`, the manifest's `max`); a Queue line with the streamed progress; Cancel closes the connection.
-- `ask` waits for the form block (4.4): until then a command with `ask` is shown disabled with "Needs a newer smidja explorer".
+- `ask` waits for the form block (4.4): until then a command with `ask` is shown disabled with "Needs a newer smidja explorer". Board 195.
 
 **Tests**: the scope's entries appear and go with the extension; progress lines; cancel. **About 450 lines.**
 
@@ -270,7 +320,7 @@ From smidja-extensions' `docs/distribution.md`:
 
 ### 4.2 The frame and the text blocks
 
-- `frontend/src/ui/blocks/`: types generated from the schema at build time (a dev dependency, [§15](#15-questions-for-the-owner-before-stage-1)); the frame and its states (0.3); `heading`, `text`, `snippet`, `fields`, `facts`, `status`, `notice`, `progress`, `empty`.
+- `frontend/src/ui/blocks/`: types generated from the schema at build time (a dev dependency, [§15](#15-questions-for-the-owner)); the frame and its states (0.3); `heading`, `text`, `snippet`, `fields`, `facts`, `status`, `notice`, `progress`, `empty`.
 
 **Tests**: each block's Vitest (labels, keys, both themes' classes). **About 600 lines.**
 
@@ -379,27 +429,38 @@ Each a design step in smidja-extensions first (the profile's version 2, its sche
 | 9.4 | `faces.view` | A part in a face group's panel | 300 to 400 |
 | 9.5 | `files.create` | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700 |
 
-## 11a. Stage 10: the catalogue (later)
+## 11a. Stage 10: the marketplace
 
-A direction, not scheduled (board 200; smidja-extensions' `docs/distribution.md` §6 to §8): the signed index read only when the owner opens Browse or checks for updates; Browse and a catalogue page; Updates; the minimum level setting; revocation switching a version off. Needs the family's service, its key and review first.
+The service exists in its first phase: `smidja-marketplace`, one marketplace for every smidja product and kind of item, its contract in `docs/openapi.yaml` there and its documents in `docs/formats.md`. For explorer, the product is `explorer` and the kind `extension`; themes or tag sets would be further kinds, each needing its own reader here first. Development runs against a local marketplace on generated packages; the owners reach the public one when it is hosted (the marketplace's phase 5).
+
+| # | Step | Holds | Size |
+|---|---|---|---|
+| 10.1 | `internal/extensions/market` (pure) | The catalogue and the index read and verified as the marketplace's `formats.md` §4 says: the marketplace's key built in, the product, the expiry, the serial never lower than the last one kept, each index's SHA-256 against the catalogue; ported from its `index.VerifyCatalog` and `index.VerifyIndex`, with documents it signed as golden files | 400 to 500 |
+| 10.2 | Reaching it | Through one client beside `internal/models/fetch`, only when the owner opens Browse or checks for updates (off until switched on, as the app's own updates); the request names nothing of the library or of what is installed; the last serials kept in settings; every request in Privacy › Sent | 300 to 400 |
+| 10.3 | Browse, an item's page, Install, Updates | Boards first, from board 200 (the direction agreed); Install downloads, checks the SHA-256 and size against the index, then the same package check and review as a file (2.6) | 900 to 1,200 |
+| 10.4 | Levels and revocation | The level of each version (Signed, Verified publisher, Reviewed) through TrustMark wherever an extension is named; the minimum level setting (off); a revoked version or key switches the installed one off with the reason, Remove or Go back offered | 300 to 400 |
+| 10.5 | The live check | A local marketplace (`marketplace -config`) with generated packages: browse, install, an update, a revocation | 100 to 200 |
+
+**Before 10.1**: the marketplace's decisions Q1 to Q6 (its `docs/plan.md`), and the marketplace's key made and built into the app. **Q3** changes 2.6: an update signed by another key of the same publisher, when the index lists that key as the publisher's, is accepted with "Signed by a new key of <publisher>".
 
 ## 12. Order, parallel work and the critical path
 
 ```
-0.1 ─ 0.2 ─┬─ 1.1 ─┬─ 1.2 ─┐
-           │       ├─ 1.4 ─┼─ 2.1 ─ 2.2 ─ 2.3 ─┬─ 2.4
-           │       ├─ 1.5 ─┤                    ├─ 2.5 ─ 2.6 ─ 2.7 (M1)
-           │       ├─ 1.6 ─┘                    │
-           ├─ 1.3 ─┘   1.7 ─────────────────────┘
-           └─ 0.3 ─ 0.4 (boards; needed by 2.5)
+0.1 ─ 0.2 ─── 1.1 ─┬─ 1.2 ─┐
+1.3 (day 1) ───────┤        │
+                   ├─ 1.4 ─┼─ 2.1 ─ 2.2 ─ 2.3 ─┬─ 2.4
+                   ├─ 1.5 ─┤                    ├─ 2.5 ─ 2.6 ─ 2.7 (M1)
+                   ├─ 1.6 ─┘                    │
+1.7 (day 1) ───────────────────────────────────┘
+0.3, 0.4: done (boards 189 to 201 agreed)
 2.7 ─┬─ 3.1 ─ 3.2 ─ 3.3 ─ 3.4 ─ 3.5 (M2)
      └─ 4.1 ─ 4.2 ─ 4.3 ─ 4.4 ─ 4.5 ─ 4.6 ─ 4.7 (M3) ─┬─ 5.1 ─ 5.2 ─ 5.3 (M4)
                                                         └─ 6.1 ─ 6.2 ─ 6.3 (M5)
-7.x after 4.7 (the kit's block builders need the blocks settled); 8.x after 2.2; 9.x after M3
+7.x after 4.7 (the kit's block builders need the blocks settled); 8.x after 2.2; 9.x after M3; 10.x after M1 and the marketplace's decisions
 ```
 
-- **The critical path** to M1: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7.
-- **In parallel**: after 1.1, the steps 1.2 to 1.7 in separate worktrees (one agent each, as the owner allows); 0.3 and 0.4 beside stage 1; stages 3 and 4 beside each other after M1, as they touch different packages (3 the feature and `commands.ts`, 4 `blocks` and `ui/blocks`), meeting at 3.1's `ask` and 4.4.
+- **The critical path** to M1: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7: about three weeks at one step a day or two.
+- **In parallel**: 1.3 and 1.7 from day 1; after 1.1, the steps 1.2, 1.4, 1.5 and 1.6 in separate worktrees (one agent each, as the owner allows); stages 3 and 4 beside each other after M1, as they touch different packages (3 the feature and `commands.ts`, 4 `blocks` and `ui/blocks`), meeting at 3.1's `ask` and 4.4.
 - **A merge conflict** is resolved in the step's worktree, never in the main checkout.
 
 ## 13. What runs through every step
@@ -424,13 +485,15 @@ A direction, not scheduled (board 200; smidja-extensions' `docs/distribution.md`
 | The renderer's size grows past the components' limits | 4.x | One component a block, as the linter limits require; shared parts in `ui/blocks/parts` |
 | WebView2's iframe sandbox differs from Chrome's | 6.2 | A live check that a canvas cannot fetch, cannot reach `window.parent`, and cannot read storage |
 | The two repositories drift | 0.2 on | The sync test; the differences file |
+| The app and the marketplace disagree on a package | 1.2, 2.6, 10.3 | The shared package vectors run in both; the container code ported, not rewritten |
+| The marketplace's documents change shape | 10.1 | Their `format` field; the app refuses a format it does not know and says the app needs updating |
 
-## 15. Questions for the owner before stage 1
+## 15. Questions for the owner
 
 | Question | Recommended | Why |
 |---|---|---|
-| Which JSON Schema library in Go? | `github.com/santhosh-tekuri/jsonschema/v6` (Apache-2.0, draft 2020-12, no cgo) | One schema file for authors and the app; Apache-2.0 ships with MIT code (a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md`). The other way is hand-written checks, a second description to keep in step |
+| Which JSON Schema library in Go? | **Settled**: `github.com/santhosh-tekuri/jsonschema/v6` (Apache-2.0, draft 2020-12, no cgo), already in `go.mod` for the worker's tests; 1.1 moves its rows from tests to the app | One schema file for authors and the app |
 | How does the schema reach the app? | Copied, with the source commit and a sync task (0.2) | The app builds without the other repository; the sync test catches drift |
-| UI types from the schema? | Generated at build time by `json-schema-to-typescript` (MIT, a dev dependency) | The renderer stays strictly typed against the one schema |
+| UI types from the schema? (matters at 4.2) | Generated at build time by `json-schema-to-typescript` (MIT, a dev dependency) | The renderer stays strictly typed against the one schema |
 
-And the table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner), each with its recommendation.
+The table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) is answered in 0.1. The marketplace's own questions (its `docs/plan.md`, Q1 to Q6) matter at stage 10.
