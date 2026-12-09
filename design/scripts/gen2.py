@@ -764,10 +764,10 @@ button.ap-facebox{cursor:pointer}
 .ap-story{display:grid;grid-template-columns:minmax(0, 5fr) minmax(0, 7fr);gap:48px;align-items:start}
 .ap-story--start .ap-story__stage{order:-1}
 .ap-story__steps{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.ap-story__step{display:flex;align-items:center;min-height:$storystep;color:$mute;transition:color $mreveal}
+.ap-story__step{display:flex;align-items:center;min-height:calc(var(--story-frame, $storystep) + 48px);color:$mute;transition:color $mreveal}
 .ap-story__step.is-current{color:$text}
 .ap-story__step .ap-feature__figure{display:none}
-.ap-story__stage{position:sticky;top:$storytop;display:grid;min-width:0}
+.ap-story__stage{position:sticky;top:max($storytop, calc(50vh - var(--story-frame, 100vh) / 2));display:grid;min-width:0}
 .ap-story--stacked{grid-template-columns:minmax(0, 1fr)}
 .ap-story--stacked .ap-story__stage{display:none}
 .ap-story--stacked .ap-story__step{min-height:0;padding:$sixx 0;color:$text}
@@ -1975,13 +1975,13 @@ add("ScrollStory", "Content", 520, [
     ("steps", "{ kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[]", "The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view."),
     ("side", "'start' | 'end'", "Where the frame stays. Default `end`."),
     ("current", "number", "For a still board: the step shown, the others' words in `mute`. Leave out on a page: the step in the middle of the view."),
-    ("stepHeight", "string", "Each step's height, the scroll it takes. Default `story-step` (70vh); a board gives px."),
+    ("stepHeight", "string", "Each step's height, the scroll it takes. Default the frame's height and 48px; a board gives px."),
     ("stacked", "boolean", "A column of FeatureBlocks, each with its own figure, whatever the width: a narrow board."),
     ("aria-label", "string", "Names the list of steps."),
 ], """h('div',{style:{width:900}},h(A.ScrollStory,{current:1,stepHeight:'200px','aria-label':'Features',steps:[{kicker:'Browsing',title:'Browse like File Explorer',points:['Tabs and pinned folders'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Tags suggested, you decide',points:['Accept with Y, reject with N'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Find it by words or colour',points:['A sentence, a colour, a size'],figure:h(A.Figure,{ratio:'16 / 10',tone:'#a59a87',alt:'Search'})}]}))""",
     "Features told down the page: the words scroll by on one side, one frame stays on the other and changes with them (board 185).",
-    ["Two columns, the words 5 parts and the frame 7, 48px apart. Each step is a FeatureBlock's words, `story-step` tall (70vh), centred; the step in the middle of the view is in `text`, the others in `mute`, the colour changing over `motion-reveal`.",
-     "The frame stays (sticky, `story-top` from the top of the view, under the header) and crossfades to the step's Figure (`motion-crossfade`). A Figure's numbered marks point to what the step's words name.",
+    ["Two columns, the words 5 parts and the frame 7, 48px apart. Each step is a FeatureBlock's words, as tall as the frame and 48px more (`story-step`, 70vh, until the frame is measured), centred, so the next words come as the frame is passed, with no empty view between; the step in the middle of the view is in `text`, the others in `mute`, the colour changing over `motion-reveal`.",
+     "The frame stays in the middle of the view (sticky; never higher than `story-top`, under the header) and crossfades to the step's Figure (`motion-crossfade`). A Figure's numbered marks point to what the step's words name.",
      "Under the medium breakpoint (900px), or `stacked`, it is a column of FeatureBlocks, each with its figure under its words, and nothing stays or fades: a narrow page has no room for a frame that waits.",
      "The frame is a copy of the steps' figures and hidden from a screen reader, which reads each step with its own figure. Without script the site draws the steps as FeatureBlocks, as today; with reduced motion the frame changes at once."])
 

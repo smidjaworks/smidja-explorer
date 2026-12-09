@@ -1658,15 +1658,23 @@
       refs.current.forEach(function (el) { if (el) io.observe(el); });
       return function () { io.disconnect(); };
     }, [p.current, steps.length]);
+    var stage = React.useRef(null);
+    var frame = useState(null);
+    React.useEffect(function () {
+      if (has(p.stepHeight) || !stage.current || !window.ResizeObserver) return undefined;
+      var ro = new ResizeObserver(function () { frame[1](stage.current.offsetHeight + 'px'); });
+      ro.observe(stage.current);
+      return function () { ro.disconnect(); };
+    }, [p.stepHeight]);
     return h('div', {
       className: cx('ap-story', p.side === 'start' && 'ap-story--start', p.stacked && 'ap-story--stacked', p.className),
-      style: has(p.stepHeight) ? { '--story-step': p.stepHeight } : undefined
+      style: has(p.stepHeight) ? { '--story-step': p.stepHeight } : frame[0] ? { '--story-frame': frame[0] } : undefined
     },
       h('ol', { className: 'ap-story__steps', 'aria-label': p['aria-label'] }, steps.map(function (s, i) {
         return h('li', { key: i, 'data-step': i, ref: function (el) { refs.current[i] = el; }, className: cx('ap-story__step', i === at && 'is-current') },
           h(FeatureBlock, { kicker: s.kicker, title: s.title, points: s.points, figure: s.figure, stacked: true }, s.text));
       })),
-      h('div', { className: 'ap-story__stage', 'aria-hidden': true }, steps.map(function (s, i) {
+      h('div', { className: 'ap-story__stage', ref: stage, 'aria-hidden': true }, steps.map(function (s, i) {
         return h('div', { key: i, className: cx('ap-story__slide', i === at && 'is-current') }, s.figure);
       })));
   }
