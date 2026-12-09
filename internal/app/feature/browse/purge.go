@@ -2,7 +2,6 @@ package browse
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -36,7 +35,7 @@ func (k *Browser) Purge(ctx context.Context, now time.Time) (int, error) {
 		return len(removed), err
 	}
 	if steps > 0 {
-		log.Printf("purge: %d steps of undo older than %d days dropped", steps, int(c.UndoAge.Hours()/24))
+		logger.Info("old undo steps dropped", "n", steps, "days", int(c.UndoAge.Hours()/24))
 		k.Undo.Send()
 	}
 	return len(removed), nil
@@ -67,9 +66,9 @@ func (p *Purger) run(ctx context.Context) {
 	line.End(err)
 	if err != nil {
 		if ctx.Err() == nil {
-			log.Printf("purge: %v", err)
+			logger.Error("purge failed", "err", err)
 		}
 		return
 	}
-	log.Printf("purge: %d files deleted more than %d days ago removed from the library", n, int(purgeAfter.Hours()/24))
+	logger.Info("files deleted long ago removed from the library", "n", n, "days", int(purgeAfter.Hours()/24))
 }

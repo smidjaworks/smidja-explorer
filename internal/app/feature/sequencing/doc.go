@@ -6,3 +6,7 @@
 // the explanation and the look here (sequenceexplain.go). The finders are
 // internal/sequences and are listed in internal/shell/shell.go.
 package sequencing
+
+import "reflib/internal/applog"
+
+var logger = applog.For("sequencing")

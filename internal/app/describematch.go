@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"maps"
 	"math"
 	"slices"
@@ -278,7 +277,7 @@ func (d *Describe) suggestProgress(ctx context.Context) {
 		st, err := d.Checking(ctx)
 		if err != nil {
 			if ctx.Err() == nil {
-				log.Printf("describe: the checks: %v", err)
+				describeLog.Error("the checks", "err", err)
 			}
 			return nil, false
 		}

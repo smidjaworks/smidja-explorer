@@ -6,3 +6,7 @@
 // these (duplicatekeeponly.go). LibraryService's calls and the undo of a
 // removal are internal/app/duplicatesuse.go. The finding is internal/dupes.
 package duplicates
+
+import "reflib/internal/applog"
+
+var logger = applog.For("duplicates")

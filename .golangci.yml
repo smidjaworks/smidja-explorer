@@ -82,6 +82,14 @@ linters:
               desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
             - pkg: github.com/go-ole/go-ole
               desc: "Windows-specific code lives only in internal/platform/windows (ADR 0050)."
+        # The app logs through log/slog, by internal/applog (ADR 0075): one
+        # JSON line per record, with its area and fields. Tests and the
+        # development tools may use the standard log.
+        structured-log:
+          files: ["$all", "!$test", "!**/cmd/**"]
+          deny:
+            - pkg: log$
+              desc: "The app logs through internal/applog: var logger = applog.For(\"<area>\"), then logger.Error(\"what failed\", \"err\", err) (ADR 0075)."
         # A system's implementation is reached only through internal/platform,
         # which picks it by build tag (New, NewFiles, NewDesktop): no other
         # package, and no package below it, names one.
@@ -108,7 +116,9 @@ linters:
               desc: "An assistant never walks the owner's folders (ADR 0028)."
             - pkg: reflib/internal/models
               desc: "An assistant never changes the models (ADR 0028)."
-            - pkg: reflib/internal/app
+            - pkg: reflib/internal/app$
+              desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
+            - pkg: reflib/internal/app/
               desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
             - pkg: os/exec
               desc: "An assistant never starts a program (ADR 0028)."
@@ -138,7 +148,9 @@ linters:
           deny:
             - pkg: reflib/internal/api
               desc: "Nothing under internal/models imports internal/api: the model manager, a feature of internal/app, answers the screens and names the downloader's outcomes with the UI's codes (ADR 0071)."
-            - pkg: reflib/internal/app
+            - pkg: reflib/internal/app$
+              desc: "Nothing under internal/models imports internal/app (ADR 0071)."
+            - pkg: reflib/internal/app/
               desc: "Nothing under internal/models imports internal/app (ADR 0071)."
         # The model servers and the downloader are apart (ADR 0071 §4). A
         # package never imports itself, so denying both holds the pair.
@@ -278,7 +290,9 @@ linters:
               desc: "A pure package does not reach the network."
             - pkg: database/sql
               desc: "A pure package reaches no database; the stores hand it its data."
-            - pkg: reflib/internal/app
+            - pkg: reflib/internal/app$
+              desc: "A pure package knows nothing of the app's services."
+            - pkg: reflib/internal/app/
               desc: "A pure package knows nothing of the app's services."
             - pkg: reflib/internal/platform
               desc: "A pure package knows nothing of the machine."
@@ -291,7 +305,9 @@ linters:
             - "**/internal/app/event/**"
             - "**/internal/app/setting/**"
           deny:
-            - pkg: reflib/internal/app
+            - pkg: reflib/internal/app$
+              desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
+            - pkg: reflib/internal/app/
               desc: "A leaf of internal/app (apierr, event, setting) imports no package of internal/app (ADR 0069)."
         # The base of internal/app (ADR 0069 §2, §4): what every feature is
         # given. It names no feature's type and never imports the assembly.

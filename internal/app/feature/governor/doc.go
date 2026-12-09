@@ -5,3 +5,7 @@
 // (rules.go). The settings that store them stay in internal/app (pauses.go,
 // settingslimits.go).
 package governor
+
+import "reflib/internal/applog"
+
+var logger = applog.For("governor")

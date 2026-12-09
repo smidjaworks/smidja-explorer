@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"log"
 
 	"golang.org/x/image/webp"
 
@@ -114,7 +113,7 @@ func (p *Palettes) Made(ctx context.Context, id c.FileID, data []byte) {
 		return
 	}
 	if err := p.keep(ctx, id, data); err != nil && ctx.Err() == nil {
-		log.Printf("palette of file %d: %v", id, err)
+		logger.Error("palette of a file", "file", id, "err", err)
 	}
 }
 
@@ -133,7 +132,7 @@ func (p *Palettes) keep(ctx context.Context, id c.FileID, data []byte) error {
 func thumbPalette(id c.FileID, data []byte) c.Palette {
 	img, err := webp.Decode(bytes.NewReader(data))
 	if err != nil {
-		log.Printf("palette of file %d: the thumbnail cannot be read: %v", id, err)
+		logger.Warn("palette of a file: the thumbnail cannot be read", "file", id, "err", err)
 		return c.Palette{Version: palette.Version, Swatches: []c.Swatch{}}
 	}
 	return palette.Of(img)

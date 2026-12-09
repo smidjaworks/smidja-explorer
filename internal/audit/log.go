@@ -21,8 +21,12 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/applog"
 	c "reflib/internal/contracts"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("audit")
 
 // The file log, in the data folder's logs folder.
 // The operations of the records that are not a change of a file: the

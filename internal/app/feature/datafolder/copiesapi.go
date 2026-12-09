@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"slices"
 	"time"
@@ -58,7 +57,7 @@ func (u *Copies) RestoreAtNextStart(path string) (api.LibraryCopy, error) {
 	if err := dbcopy.WritePending(filepath.Dir(u.path), p); err != nil {
 		return api.LibraryCopy{}, apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not write the restore", err)
 	}
-	log.Printf("library copy: %s is restored at the next start", filepath.Base(k.Path))
+	logger.Info("library copy restored at the next start", "file", filepath.Base(k.Path))
 	u.changed()
 	return copyOut(k), nil
 }
@@ -68,7 +67,7 @@ func (u *Copies) CancelRestore() error {
 	if err := dbcopy.WritePending(filepath.Dir(u.path), dbcopy.Pending{}); err != nil {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
 	}
-	log.Printf("library copy: the restore at the next start was cancelled")
+	logger.Info("restore at the next start cancelled")
 	u.changed()
 	return nil
 }

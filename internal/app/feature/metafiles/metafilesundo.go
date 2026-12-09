@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"log"
 	"path/filepath"
 	"strings"
 
@@ -122,7 +121,7 @@ func ownError(err error) string {
 	case errors.Is(err, c.ErrChangedSince), errors.Is(err, fs.ErrNotExist):
 		return api.UndoFileChanged
 	}
-	log.Printf("undo: writing a metadata file back: %v", err)
+	logger.Error("undo: writing a metadata file back", "err", err)
 	return api.UndoFileFailed
 }
 
@@ -158,7 +157,7 @@ func (k *Metafiles) binMade(ctx context.Context, r *api.UndoResult, made []c.Pat
 		}
 	}
 	if ferr := k.Lib.ForgetWritten(ctx, gone); ferr != nil {
-		log.Printf("undo: forgetting %d metadata files: %v", len(gone), ferr)
+		logger.Error("undo: forgetting metadata files", "n", len(gone), "err", ferr)
 	}
 	if err != nil {
 		return base.TrashError(err)

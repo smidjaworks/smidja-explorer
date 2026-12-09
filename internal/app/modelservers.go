@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log"
 	"os/exec"
 	"slices"
 	"sync"
@@ -112,7 +111,7 @@ func (s *ModelServers) Load(ctx context.Context) error {
 	}
 	own, err := serve.NewOwnServer(addr, key)
 	if err != nil {
-		log.Printf("the model server: the address in the settings: %v", err)
+		serversLog.Error("the address in the settings", "err", err)
 		return nil
 	}
 	s.mu.Lock()
@@ -402,7 +401,7 @@ func (s *ModelServers) StartNow() {
 	for _, a := range s.appServers() {
 		s.stops.Go(func(ctx context.Context) {
 			if err := a.Start(ctx); err != nil {
-				log.Printf("the model server of %s: %v", a.model, err)
+				serversLog.Error("the model server", "model", a.model, "err", err)
 			}
 		})
 	}
@@ -412,7 +411,7 @@ func (s *ModelServers) StartNow() {
 // for the servers being stopped on their own goroutines.
 func (s *ModelServers) StopAll(ctx context.Context) {
 	if err := s.stopEvery(ctx, ""); err != nil {
-		log.Printf("the model servers: %v", err)
+		serversLog.Error("stopping the model servers", "err", err)
 	}
 	s.stops.Stop()
 }
@@ -429,7 +428,7 @@ func (s *ModelServers) KillAll() {
 // ends: "Start again".
 func (s *ModelServers) Reset(ctx context.Context) {
 	if err := s.stopEvery(ctx, ""); err != nil {
-		log.Printf("the model servers: %v", err)
+		serversLog.Error("stopping the model servers", "err", err)
 	}
 }
 
@@ -481,7 +480,7 @@ var _ serve.Stopper = (*ModelServers)(nil)
 // UseGovernor has the governor stop the app's servers when heavy work
 // becomes held, which frees the card (ADR 0008, 0059 §2).
 func (s *ModelServers) UseGovernor(g c.Governor) {
-	serve.HoldServer(g, s, func(err error) { log.Printf("the model servers, held: %v", err) })
+	serve.HoldServer(g, s, func(err error) { serversLog.Error("the model servers, held", "err", err) })
 }
 
 // UseServers has the models a server runs use servers: the governor
@@ -500,7 +499,7 @@ func (k *Core) UseServers(roles *ModelRoles, s *ModelServers) {
 	roles.OnChange(s.Keep)
 	s.Changed = func() {
 		if err := roles.Rebuild(context.Background()); err != nil {
-			log.Print("the models in their roles: ", err)
+			serversLog.Error("the models in their roles", "err", err)
 		}
 	}
 	s.OnChange = k.sendServer
@@ -511,6 +510,6 @@ func stopServer(a *appServer, why string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if err := a.stopFor(ctx, why); err != nil {
-		log.Printf("the model server of %s: %v", a.model, err)
+		serversLog.Error("the model server", "model", a.model, "err", err)
 	}
 }

@@ -5,3 +5,7 @@
 // data folder (updatefile.go). Core.UseUpdates (internal/app/updatesuse.go)
 // wires it; the shell's updates.go starts the installer at the end.
 package updates
+
+import "reflib/internal/applog"
+
+var logger = applog.For("updates")

@@ -2,7 +2,6 @@ package counts
 
 import (
 	"context"
-	"log"
 	"sync"
 	"time"
 
@@ -316,7 +315,7 @@ func (k *Counts) sendEvent(ev api.CountsChanged) {
 func (k *Counts) waitingNames(ctx context.Context) int {
 	n, err := WaitingNames(ctx, k.lib)
 	if err != nil && ctx.Err() == nil {
-		log.Printf("review counts: the names waiting: %v", err)
+		logger.Error("review counts: the names waiting", "err", err)
 	}
 	return n
 }

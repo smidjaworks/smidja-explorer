@@ -3,7 +3,6 @@ package outside
 import (
 	"context"
 	"errors"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -66,7 +65,7 @@ func (o *Outside) read(ctx context.Context, e *outsideEntry) error {
 	}
 	e.model, e.vecs, e.pics = model, append(stored, vecs...), pics
 	e.img.Width, e.img.Height, e.img.Pictures, e.img.Read = w, h, len(pics), true
-	log.Printf("find similar: read images from outside the library to search with: %d, the first %d × %d", len(paths), w, h)
+	logger.Info("read images from outside the library to search with", "n", len(paths), "width", w, "height", h)
 	return nil
 }
 
@@ -82,7 +81,7 @@ func (o *Outside) readable(e *outsideEntry) (paths []string, done func(), err er
 	}
 	temp, err := o.WriteScratch(base.PastedPattern, e.png)
 	if err != nil {
-		log.Printf("find similar: write the pasted image for the worker: %v", err)
+		logger.Error("write the pasted image for the worker", "err", err)
 		return nil, nil, errCannotRead()
 	}
 	return []string{temp}, func() { base.DropScratchFile(temp) }, nil
@@ -179,11 +178,11 @@ func readError(err error) error {
 	case errors.Is(err, context.Canceled):
 		return err
 	case !errors.As(err, &werr):
-		log.Printf("find similar: reading an image from outside the library: %v", err)
+		logger.Error("reading an image from outside the library", "err", err)
 	case apierr.FileFault(err):
 		return errCannotRead()
 	default:
-		log.Printf("find similar: reading an image from outside the library: the worker answered %s", werr.Code)
+		logger.Warn("reading an image from outside the library: the worker refused", "code", werr.Code)
 	}
 	return apierr.New(api.APIUnavailable, api.ReasonReadNotNow, "The image could not be read now; see the log", nil)
 }

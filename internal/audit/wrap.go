@@ -3,7 +3,6 @@ package audit
 import (
 	"context"
 	"fmt"
-	"log"
 	"path/filepath"
 	"sync"
 	"time"
@@ -215,7 +214,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 	begin := *r
 	begin.Phase = phaseBegin
 	if err := w.log.put(&begin, sync); err != nil {
-		log.Printf("file log: %s refused: %v", op, err)
+		logger.Warn("refused", "op", op, "err", err)
 		return fmt.Errorf("%s: %w (%w)", op, c.ErrAuditUnwritten, err)
 	}
 	start := time.Now()
@@ -227,7 +226,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 	ms := time.Since(start).Milliseconds()
 	end.Ms = &ms
 	if lerr := w.log.put(&end, sync); lerr != nil {
-		log.Printf("file log: the end of %s: %v", op, lerr)
+		logger.Error("write the end", "op", op, "err", lerr)
 	}
 	return err
 }
@@ -260,7 +259,7 @@ func (w *audited) read(ctx context.Context, op string, a at, do func() (int64, e
 	ms := time.Since(start).Milliseconds()
 	r.Ms = &ms
 	if lerr := w.log.put(r, false); lerr != nil {
-		log.Printf("file log: a %s: %v", op, lerr)
+		logger.Error("write a line", "op", op, "err", lerr)
 	}
 	return err
 }
@@ -295,7 +294,7 @@ func (w *audited) actorOf(ctx context.Context, op string) c.Actor {
 	w.unnamed[op] = true
 	w.mu.Unlock()
 	if first {
-		log.Printf("file log: a %s without an actor", op)
+		logger.Warn("a change without an actor", "op", op)
 	}
 	return a
 }

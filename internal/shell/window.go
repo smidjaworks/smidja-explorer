@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -119,7 +118,7 @@ func (sh *shell) guardClose(win *appWindow) {
 // are in place under it.
 func (sh *shell) settle(win *appWindow, place app.WindowPlace) {
 	if !place.OnScreen(sh.workAreas()) {
-		log.Print("window: its last place is on no screen; centred")
+		logger.Info("window: its last place is on no screen; centred")
 		sh.place.drop() // a move from here is kept; otherwise Windows places it next time
 		win.Center()
 		return
@@ -226,7 +225,7 @@ func (sh *shell) closeWebview() {
 	win.Close()
 	sh.core.Held.Release()     // the vectors in memory go with it (ADR 0047 §5)
 	sh.core.TextHeld.Release() // and the descriptions' (ADR 0059 §4)
-	log.Print("window: hidden for ", webviewIdle, "; its webview is closed")
+	logger.Info("window: hidden; its webview is closed", "after", webviewIdle)
 }
 
 // placeKeeper is where the window is, kept as it changes and saved at the
@@ -287,10 +286,10 @@ func (sh *shell) firstWindow(inTray bool) {
 		sh.place.set(place)
 	}
 	if err := sh.core.LoadTrayText(context.Background()); err != nil {
-		log.Print("the tray's text: ", err)
+		logger.Error("the tray's text", "err", err)
 	}
 	if inTray && sh.tray.state.View().Ready {
-		log.Print("started in the tray")
+		logger.Info("started in the tray")
 		sh.startCleanup()
 		return
 	}

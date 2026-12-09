@@ -3,12 +3,12 @@ package shell
 import (
 	"context"
 	"io"
-	"log"
 	"os"
 	"sync"
 	"time"
 
 	"reflib/internal/app"
+	"reflib/internal/applog"
 )
 
 // The bounds of the app's end (docs/wails.md, Shutdown order).
@@ -67,7 +67,7 @@ func (sh *shell) leaveSight() {
 	sh.savePlace()
 	sh.hideTray()
 	if !closeAll(sh.wails.Window.GetAll, sightLimit) {
-		log.Printf("a window was still open after %s", sightLimit)
+		logger.Warn("a window was still open", "after", sightLimit)
 	}
 }
 
@@ -75,7 +75,7 @@ func (sh *shell) leaveSight() {
 func (sh *shell) savePlace() {
 	sh.placeSaved.Do(func() {
 		if err := sh.place.save(sh.dataDir); err != nil {
-			log.Print("saving the window's place: ", err)
+			logger.Error("save the window's place", "err", err)
 		}
 	})
 }
@@ -105,11 +105,11 @@ func (sh *shell) shutdownOnce() {
 	if within(shutdownLimit, sh.stop) {
 		sh.stopped = true
 		if err := sh.sessions.End(); err != nil {
-			log.Print("clear the running marker: ", err)
+			logger.Error("clear the running marker", "err", err)
 		}
-		log.Printf("stopped after %s", time.Since(began).Round(time.Millisecond))
+		logger.Info("stopped", "took", time.Since(began).Round(time.Millisecond))
 	} else {
-		log.Printf("still stopping after %s; the programs it started are killed, and it exits all the same", shutdownLimit)
+		logger.Warn("still stopping; the programs it started are killed, and it exits all the same", "after", shutdownLimit)
 		sh.killChildren()
 	}
 	sh.startAgainIfAsked() // once the databases are closed, while the log is open
@@ -126,7 +126,7 @@ func (sh *shell) killChildren() {
 		sh.host.Stop(0)
 		sh.servers.KillAll()
 	}) {
-		log.Printf("the worker and the model servers were still being killed after %s", killLimit)
+		logger.Warn("the worker and the model servers were still being killed", "after", killLimit)
 	}
 }
 
@@ -154,14 +154,14 @@ func timed(what string, stop func()) {
 	began := time.Now()
 	stop()
 	if took := time.Since(began); took > slowStop {
-		log.Printf("stopping %s took %s", what, took.Round(time.Millisecond))
+		logger.Warn("slow stop", "part", what, "took", took.Round(time.Millisecond))
 	}
 }
 
 // closeLog sends the log back to stderr and closes the file.
 func (sh *shell) closeLog() {
 	if sh.logs != nil {
-		log.SetOutput(os.Stderr)
+		applog.Reset(os.Stderr)
 		_ = sh.logs.Close()
 		sh.logs = nil
 	}
@@ -251,7 +251,7 @@ func (sh *shell) closeStores() {
 		{"the library", sh.lib},
 	} {
 		if err := s.store.Close(); err != nil {
-			log.Printf("closing %s: %v", s.what, err)
+			logger.Error("close", "part", s.what, "err", err)
 		}
 	}
 }

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -317,7 +316,7 @@ func (k *Core) UseBacklog(b *thumbwork.Backlog) {
 	b.Keep = k.KeepPause
 	k.Scans.OnFound(func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
-			log.Printf("backlog of %s: %v", root, err)
+			logger.Error("backlog of a found folder", "root", root, "err", err)
 		}
 	})
 }

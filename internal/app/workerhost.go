@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"io"
-	"log"
 	"os/exec"
 	"sync"
 	"time"
@@ -104,7 +103,7 @@ func (h *WorkerHost) isClosed() bool {
 func (h *WorkerHost) started(pid int) {
 	if h.Bind != nil {
 		if err := h.Bind(pid); err != nil {
-			log.Printf("worker %d: binding it to the app: %v", pid, err)
+			workerLog.Error("binding the worker to the app", "pid", pid, "err", err)
 		}
 	}
 	if h.Lower == nil {
@@ -112,7 +111,7 @@ func (h *WorkerHost) started(pid int) {
 	}
 	err := h.Lower(pid)
 	if err != nil {
-		log.Printf("worker %d: lowering its priority: %v", pid, err)
+		workerLog.Warn("lowering the worker's priority", "pid", pid, "err", err)
 	}
 	h.mu.Lock()
 	h.lowered = err == nil
@@ -228,7 +227,7 @@ func (h *WorkerHost) Restart() {
 	if h.State().State != worker.StateFailed {
 		return
 	}
-	log.Printf("worker: restarted by the owner")
+	workerLog.Info("restarted by the owner")
 	h.mu.Lock()
 	super := h.super
 	h.before += super.State().Restarts + 1 // the owner's restart counts too
@@ -243,7 +242,7 @@ func (h *WorkerHost) retryRuntime() {
 	super := h.super
 	h.mu.Unlock()
 	if super != nil {
-		log.Printf("worker: the model runtime may load again, the owner asked")
+		workerLog.Info("the model runtime may load again, the owner asked")
 		super.RetryRuntime()
 	}
 }
@@ -264,7 +263,7 @@ func (h *WorkerHost) Stop(grace time.Duration) {
 func (h *WorkerHost) report(st worker.State) {
 	if st.State == worker.StateRestarting || st.State == worker.StateFailed {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
-		log.Printf("worker %s (%s): %s", st.State, st.Stop, st.Message)
+		workerLog.Warn("worker state", "state", st.State, "stop", st.Stop, "message", st.Message)
 	}
 	h.revs.Send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
 	if h.Changed != nil {

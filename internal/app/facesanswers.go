@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"slices"
 
 	"reflib/internal/api"
@@ -188,7 +187,7 @@ func (s *FacesService) Apart(faces []api.FaceRef, from api.FaceRef) error {
 		return err
 	}
 	if err := k.FaceGroups.Regroup(ctx); err != nil {
-		log.Printf("faces: the groups after an answer: %v", err)
+		facesLog.Error("the groups after an answer", "err", err)
 	}
 	return nil
 }

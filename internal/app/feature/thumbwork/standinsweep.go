@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/app/setting"
 	"reflib/internal/standin"
@@ -45,14 +44,14 @@ func (k *Thumbwork) sweepExt(ctx context.Context, ext string, version int) error
 			return err
 		}
 		if n > 0 {
-			log.Printf("stand-ins: what the models said of %d .%s files before the adapter was dropped", n, ext)
+			logger.Info("stand-ins: what the models said before the adapter was dropped", "n", n, "ext", ext)
 		}
 	}
 	n, err := k.Lib.RetryFailedByExtension(ctx, exts)
 	if err != nil {
 		return err
 	}
-	log.Printf("stand-ins: .%s files read again for adapter version %d, %d failed jobs back", ext, version, n)
+	logger.Info("stand-ins read again for the adapter version", "ext", ext, "version", version, "failedBack", n)
 	return setting.Write(ctx, k.Lib, settingSwept+ext, version)
 }
 

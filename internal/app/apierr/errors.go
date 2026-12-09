@@ -14,13 +14,16 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/applog"
 
 	c "reflib/internal/contracts"
 )
+
+// logger is the log of the errors the UI is not told the cause of.
+var logger = applog.For("app")
 
 // FileFault says whether the worker refused the file itself: it is not
 // there, it cannot be decoded, its format is not one the worker reads, or
@@ -178,7 +181,7 @@ func Store(err, missing error) error {
 	case errors.As(err, new(*api.APIError)):
 		return err // already the UI's: its code and reason stand
 	}
-	log.Printf("library: %v", err)
+	logger.Error("library", "err", err)
 	return New(api.APIInternal, "", "internal error; see the log", nil)
 }
 

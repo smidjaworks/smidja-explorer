@@ -2,7 +2,6 @@ package lookalikes
 
 import (
 	"context"
-	"log"
 	"sync"
 	"time"
 
@@ -110,7 +109,7 @@ func (l *Lookalikes) loop(ctx context.Context) {
 			err := l.Refresh(ctx)
 			l.Line.End(err)
 			if err != nil && ctx.Err() == nil {
-				log.Printf("look-alike groups: %v", err)
+				logger.Error("look-alike groups", "err", err)
 			}
 		}
 		if !l.waitSettled(ctx) {

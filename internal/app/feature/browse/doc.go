@@ -22,3 +22,7 @@
 // the search, the five SettingsService calls of the exclusions, the rescan
 // with the settings it reads and the wiring are internal/app/browseuse.go.
 package browse
+
+import "reflib/internal/applog"
+
+var logger = applog.For("browse")

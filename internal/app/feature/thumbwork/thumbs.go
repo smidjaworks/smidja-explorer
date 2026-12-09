@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -402,7 +401,7 @@ func (t *Thumbs) made(ctx context.Context, key thumbKey, res c.ThumbnailResult, 
 	var kept error
 	if probe {
 		if kept = t.keepProbe(ctx, key.id, res, src, path); kept != nil {
-			log.Printf("probe of file %d: %v", key.id, kept)
+			logger.Warn("probe of file not kept", "file", key.id, "err", kept)
 		} else {
 			t.markProbed(key)
 		}
@@ -620,11 +619,11 @@ func (t *Thumbs) makeCached(ctx context.Context, id c.FileID, path string, p c.T
 func keepCached(k pictureCache, id c.FileID, version string, data []byte) {
 	ctx := context.Background() // kept even when the viewer has moved on
 	if err := k.put(ctx, id, version, data); err != nil {
-		log.Printf("%s of file %d: %v", k.name, id, err)
+		logger.Warn("picture not cached", "kind", k.name, "file", id, "err", err)
 		return
 	}
 	if err := k.trim(ctx); err != nil {
-		log.Printf("trimming the %ss: %v", k.name, err)
+		logger.Warn("trimming the cache", "kind", k.name, "err", err)
 	}
 }
 

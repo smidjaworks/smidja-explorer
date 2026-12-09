@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -42,7 +41,7 @@ func (d *Data) ChooseTarget(title string) (api.MoveTarget, error) {
 	path, err := d.Pick(title)
 	if err != nil || path == "" {
 		if err != nil {
-			log.Printf("data folder: folder dialog: %v", err)
+			logger.Error("data folder dialog", "err", err)
 		}
 		return api.MoveTarget{}, nil
 	}
@@ -72,7 +71,7 @@ func (d *Data) MoveTo(path string) error {
 	if err != nil {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
-	log.Printf("data folder: moves from %s to %s at the next start", d.DataDir, path)
+	logger.Info("data folder moves at the next start", "from", d.DataDir, "to", path)
 	if d.Restart != nil {
 		d.Restart()
 	}
@@ -105,7 +104,7 @@ func (d *Data) HideKeptCopy() error {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	if kept != "" {
-		log.Printf("data folder: the note on the old copy %s is hidden; the folder stays", kept)
+		logger.Info("note on the old data folder hidden; the folder stays", "path", kept)
 	}
 	return nil
 }
@@ -169,7 +168,7 @@ func emptyFolder(to string) error {
 func (d *Data) checkMoveRoom(to string, need int64) error {
 	free, err := d.Plat.FreeSpace(to)
 	if err != nil {
-		log.Printf("data folder: free space on %s: %v", to, err)
+		logger.Warn("free space not read", "path", to, "err", err)
 		return nil
 	}
 	if free < need+need/10 {
@@ -260,7 +259,7 @@ func carryRestore(from, to string, files []DBFile) error {
 	}
 	name := filepath.Base(p.Path)
 	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f DBFile) bool { return strings.EqualFold(f.Name, name) }) {
-		log.Printf("data folder: the restore of %s does not move with the folder", p.Path)
+		logger.Warn("restore does not move with the data folder", "path", p.Path)
 		return nil
 	}
 	p.Path = filepath.Join(to, name)
@@ -313,7 +312,7 @@ func setAside(to string, files []DBFile) {
 			continue
 		}
 		if err := os.Rename(path, path+failedSuffix); err != nil {
-			log.Printf("data folder: set aside %s: %v", path, err)
+			logger.Error("set a file aside", "path", path, "err", err)
 		}
 	}
 }

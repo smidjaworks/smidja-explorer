@@ -3,7 +3,6 @@ package job
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"slices"
 	"sync"
@@ -237,7 +236,7 @@ func (b *JobBoard) send() {
 	b.revs.Send(b.emitter(), api.EvJobsProgress, func(rev api.Rev) (any, bool) {
 		jobs, err := b.Status(context.Background())
 		if err != nil {
-			log.Printf("jobs: %v", err)
+			logger.Error("the jobs' status", "err", err)
 			return nil, false
 		}
 		return api.JobsProgress{Rev: rev, Jobs: jobs}, true
@@ -510,24 +509,30 @@ func (b *JobBoard) persist() {
 	last := maps.Clone(b.last)
 	b.mu.Unlock()
 	if err := setting.Write(context.Background(), b.store, keyJobsLast, last); err != nil {
-		log.Printf("jobs: keep the last finish: %v", err)
+		logger.Error("keep the last finish", "err", err)
 	}
 }
 
-// logPass writes one line of the log for a pass.
+// logPass writes one record of the log for a pass: its kind, its model,
+// reason and folder when it has them, how it ended, its counts and how
+// long it took.
 func logPass(a api.Activity) {
-	name := jobKey(a.Kind, a.Model)
 	took := time.Duration(a.EndMs-a.StartMs) * time.Millisecond
-	log.Printf("jobs: %s %s after %s: %d files, %d failed, %d later, %d made%s%s",
-		name, a.Result, took.Round(time.Millisecond), a.Files, a.Failed, a.Later, a.Made, suffix(" ", a.Reason), suffix(" in ", a.Path))
+	attrs := []any{"kind", a.Kind}
+	attrs = appendSet(attrs, "model", a.Model)
+	attrs = append(attrs, "outcome", a.Result, "took", took.Round(time.Millisecond),
+		"files", a.Files, "failed", a.Failed, "later", a.Later, "made", a.Made)
+	attrs = appendSet(attrs, "reason", a.Reason)
+	attrs = appendSet(attrs, "path", a.Path)
+	logger.Info("pass ended", attrs...)
 }
 
-// suffix is s after its lead, or nothing when s is empty.
-func suffix(lead, s string) string {
+// appendSet adds the field key=s to attrs, or nothing when s is empty.
+func appendSet(attrs []any, key, s string) []any {
 	if s == "" {
-		return ""
+		return attrs
 	}
-	return lead + s
+	return append(attrs, key, s)
 }
 
 // Note follows the events the board has no job for: a model's download,

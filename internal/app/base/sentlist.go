@@ -2,7 +2,6 @@ package base
 
 import (
 	"context"
-	"log"
 	"net/url"
 	"slices"
 	"strings"
@@ -58,7 +57,7 @@ func (l *SentList) Record(what, asked, answered, got string) {
 	defer l.mu.Unlock()
 	list, err := setting.Read[[]api.SentRequest](ctx, l.store, keySent)
 	if err != nil { // writing now would drop the requests listed before
-		log.Printf("the sent list: %v", err)
+		logger.Error("the sent list", "err", err)
 		return
 	}
 	list = append([]api.SentRequest{r}, list...)
@@ -66,7 +65,7 @@ func (l *SentList) Record(what, asked, answered, got string) {
 		list = list[:keptSent]
 	}
 	if err := setting.Write(ctx, l.store, keySent, list); err != nil {
-		log.Printf("the sent list: %v", err)
+		logger.Error("the sent list", "err", err)
 	}
 }
 

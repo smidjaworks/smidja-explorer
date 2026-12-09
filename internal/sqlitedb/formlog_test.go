@@ -27,7 +27,7 @@ func TestAValueBunCannotWriteIsLogged(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), `unrecognized token: "!"`) {
 		t.Fatalf("err %v; want SQLite's unrecognized token", err)
 	}
-	if got := out.String(); !strings.Contains(got, "query not formed: bun: string contains a NUL byte (0x00)") {
+	if got := out.String(); !strings.Contains(got, `query not formed area=db why="bun: string contains a NUL byte (0x00)"`) {
 		t.Errorf("log %q; want bun's error", got)
 	}
 }

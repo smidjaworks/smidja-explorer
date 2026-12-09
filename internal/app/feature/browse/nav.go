@@ -2,7 +2,6 @@ package browse
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"time"
 
@@ -122,7 +121,7 @@ func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, err
 	s.core.Life.Go(func(ctx context.Context) {
 		ctx = base.SameActor(ctx, asked)
 		if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil && ctx.Err() == nil {
-			log.Printf("visit of %s: %v", d.Path, err)
+			logger.Error("record the visit", "path", d.Path, "err", err)
 		}
 		if time.Since(d.ListedAt) > checkAfter {
 			s.check(ctx, d)
@@ -135,7 +134,7 @@ func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, err
 func (s *NavService) check(ctx context.Context, d c.Dir) {
 	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
 		if ctx.Err() == nil {
-			log.Printf("listing %s again after opening it: %v", d.Path, err)
+			logger.Error("list the folder again after opening it", "path", d.Path, "err", err)
 		}
 		return
 	}
@@ -162,7 +161,7 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 		return api.Location{}, apierr.Disk(path, err)
 	}
 	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
-		log.Printf("visit of %s: %v", path, err) // the folder opens all the same
+		logger.Warn("record the visit", "path", path, "err", err) // the folder opens all the same
 	}
 	s.core.Open.Follow(d)
 	return s.locate(ctx, d)

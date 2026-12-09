@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"log"
 
 	"reflib/internal/api"
 )
@@ -40,7 +39,7 @@ func (s *WorkService) Retry(files []api.WorkAgain) error {
 	var first error
 	for _, f := range files {
 		if err := s.core.workAgain(context.Background(), f.File, f.Kind, f.Model); err != nil {
-			log.Printf("work: try %d again: %v", f.File, err)
+			jobsLog.Error("work: try a file again", "file", f.File, "err", err)
 			first = cmp.Or(first, err)
 		}
 	}

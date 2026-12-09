@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"slices"
 	"sync"
 
@@ -461,7 +460,7 @@ func (s *SettingsService) PickFolder(title string) (string, error) {
 	}
 	path, err := s.core.Pick(title)
 	if err != nil {
-		log.Printf("folder dialog: %v", err)
+		logger.Error("folder dialog", "err", err)
 		return "", nil
 	}
 	return path, nil

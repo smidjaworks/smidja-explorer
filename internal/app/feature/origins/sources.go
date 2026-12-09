@@ -3,7 +3,6 @@ package origins
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"slices"
 	"sync"
@@ -246,7 +245,7 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 	p := s.reader.NewPass()
 	var t sources.Tally
 	defer func() {
-		log.Printf("sources: read %d, skipped %d, failed %d, of %d", t.Read, t.Skipped, t.Failed, len(todo))
+		logger.Info("sources read", "read", t.Read, "skipped", t.Skipped, "failed", t.Failed, "of", len(todo))
 	}()
 	for start := 0; start < len(todo); start += sourcesChunk {
 		if !job.Turn(ctx, s.Held) {
@@ -311,7 +310,7 @@ func (s *Sources) span(ctx context.Context, ids []c.FileID) (from, to time.Time,
 // name carries an MD5 now that the file's own is known.
 func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 	if err := s.lib.ResetSourceReads(ctx, ids); err != nil {
-		log.Printf("sources: %v", err)
+		logger.Error("resetting the source reads", "err", err)
 		return
 	}
 	s.mu.Lock()

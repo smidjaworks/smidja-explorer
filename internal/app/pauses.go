@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 
 	"reflib/internal/api"
 
@@ -71,7 +70,7 @@ func (k *Core) putPauses(ctx context.Context, next api.Settings) error {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetPauses(p) {
-		log.Printf("governor: pause for a full-screen program %v, on battery %v, for others' use of the card %v", p.FullScreen, p.Battery, p.GPU)
+		governorLog.Info("pauses", "fullScreen", p.FullScreen, "battery", p.Battery, "gpu", p.GPU)
 	}
 	return nil
 }
@@ -105,7 +104,7 @@ func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error 
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetRules(r) {
-		log.Printf("governor: heavy work %s, hours %d to %d, %d programs listed", r.Mode, r.Hours[0], r.Hours[1], len(r.Programs))
+		governorLog.Info("heavy work", "mode", r.Mode, "from", r.Hours[0], "to", r.Hours[1], "programs", len(r.Programs))
 	}
 	if k.Backlog != nil {
 		k.Backlog.Announce() // the models are paused by the mode (board 135)
@@ -129,7 +128,7 @@ func (k *Core) PauseModels(ctx context.Context, on bool) error {
 	default:
 		return nil
 	}
-	log.Printf("backlog: the models paused %v by the owner", on)
+	governorLog.Info("the models paused by the owner", "on", on)
 	return k.PutBackgroundRules(ctx, r)
 }
 

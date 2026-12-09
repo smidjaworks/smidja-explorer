@@ -3,7 +3,6 @@ package scans
 import (
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 	"sync"
 
@@ -131,7 +130,7 @@ func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 	d, err := o.scan.ScanDir(ctx, path)
 	if err != nil {
 		if !errors.Is(err, context.Canceled) && !index.IsPathError(err) {
-			log.Printf("refresh of the open folder %s: %v", path, err)
+			logger.Error("refresh of the open folder", "path", path, "err", err)
 		}
 		return
 	}

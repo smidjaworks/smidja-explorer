@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -22,7 +21,7 @@ const finalListing = 5 * time.Second
 func (e *Engine) run(ctx context.Context, j *job) {
 	if j.stopped() {
 		e.update(j, func(s *State) { s.Phase = Cancelled })
-		log.Printf("%s into %s: cancelled before it started", j.Op, j.Dest)
+		logger.Info("cancelled before it started", "op", j.Op, "dest", j.Dest)
 		return
 	}
 	ctx = c.WithActor(ctx, j.actor(e.appRun))
@@ -44,7 +43,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	e.landed(ctx, j)
 	e.lib.Finished(context.WithoutCancel(ctx), j.Request, j.done)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
-	log.Printf("%s: %d done, %d skipped, %d failed into %s (%s)", j.Op, j.Done, j.Skipped, len(j.Failed), j.Dest, end)
+	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
 }
 
 // landed tells the library the transfer ended. When the engine is closing,
@@ -97,14 +96,14 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 	removed := make([]string, 0, len(emptied))
 	for _, d := range emptied {
 		if !j.made[c.PathKey(d)] {
-			log.Printf("move: %s stays: its folder at the destination was not made", d)
+			logger.Warn("stays: its folder at the destination was not made", "op", "move", "path", d)
 			continue
 		}
 		err := e.disk.RemoveEmptyDir(ctx, d)
 		if err == nil {
 			removed = append(removed, d)
 		} else if !errors.Is(err, c.ErrNotEmpty) {
-			log.Printf("move: %s stays: %v", d, err)
+			logger.Warn("stays", "op", "move", "path", d, "err", err)
 		}
 	}
 	if len(removed) > 0 {
@@ -198,7 +197,7 @@ func (e *Engine) takeName(ctx context.Context, j *job, st step, part, to string)
 	if err == nil {
 		return to, true
 	}
-	log.Printf("%s: %s stays at %s: %v", j.Op, to, part, err)
+	logger.Warn("stays at its part", "op", j.Op, "path", to, "part", part, "err", err)
 	j.wrote(filepath.Dir(part))
 	if j.Op == Move {
 		e.followMove(ctx, st.from, part)
@@ -253,7 +252,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 		return
 	}
 	if err := e.lib.DirMoved(ctx, st.from, st.to); err != nil {
-		log.Printf("move: the library did not follow %s: %v", st.to, err)
+		logger.Error("the library did not follow", "op", "move", "path", st.to, "err", err)
 	}
 	resume(st.to)
 	j.done = append(j.done, Done{From: st.from, To: st.to, Dir: true})
@@ -288,7 +287,7 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replac
 		return e.freeOrFail(ctx, j, st, lk)
 	case Replace:
 		if lk.sameFile(st.from, st.to) {
-			log.Printf("%s: %s is %s itself; not replaced", j.Op, st.to, st.from)
+			logger.Warn("the same file; not replaced", "op", j.Op, "path", st.to, "from", st.from)
 			e.failCode(j, st, CodeSameFile, st.size)
 			return "", false, false
 		}
@@ -329,7 +328,7 @@ const partSuffix = ".reflib-part"
 func (e *Engine) partName(ctx context.Context, to string) (string, error) {
 	p := to + partSuffix
 	if lk := e.look(ctx); lk.exists(p) {
-		log.Printf("transfer: %s is left as it is: a part a stopped transfer left, or not the app's", p)
+		logger.Warn("left as it is: a part a stopped transfer left, or not the app's", "path", p)
 		return lk.freeName(p)
 	}
 	return p, nil
@@ -341,13 +340,13 @@ func (e *Engine) partName(ctx context.Context, to string) (string, error) {
 // was, a copy's to the bin. false: it did not take the name.
 func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool {
 	if err := e.lib.Replace(ctx, st.to); err != nil {
-		log.Printf("%s: %s was not replaced: %v", j.Op, st.to, err)
+		logger.Warn("not replaced", "op", j.Op, "path", st.to, "err", err)
 		e.takeBack(ctx, j, st, part)
 		e.failCode(j, st, CodeNotRecycled, 0)
 		return false
 	}
 	if err := e.disk.Rename(ctx, part, st.to); err != nil {
-		log.Printf("%s: %s stays at %s: %v", j.Op, st.to, part, err)
+		logger.Warn("stays at its part", "op", j.Op, "path", st.to, "part", part, "err", err)
 		j.wrote(filepath.Dir(part))
 		if j.Op == Move {
 			e.followMove(ctx, st.from, part)
@@ -367,7 +366,7 @@ func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 		err = e.lib.Replace(ctx, part) // the copy this transfer made
 	}
 	if err != nil {
-		log.Printf("%s: %s stays at %s: %v", j.Op, st.from, part, err)
+		logger.Warn("stays at its part", "op", j.Op, "path", st.from, "part", part, "err", err)
 		j.wrote(filepath.Dir(part))
 	}
 }
@@ -375,7 +374,7 @@ func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 // followMove tells the library a file moved, so its row follows.
 func (e *Engine) followMove(ctx context.Context, from, to string) {
 	if err := e.lib.FileMoved(ctx, from, to); err != nil {
-		log.Printf("move: the library did not follow %s: %v", to, err)
+		logger.Error("the library did not follow", "op", "move", "path", to, "err", err)
 	}
 }
 
@@ -457,7 +456,7 @@ func (e *Engine) clashOf(ctx context.Context, j *job, st step, here c.Entry) *Cl
 }
 
 func (e *Engine) fail(ctx context.Context, j *job, st step, err error) {
-	log.Printf("%s: %s: %v", j.Op, st.from, err)
+	logger.Warn("failed", "op", j.Op, "path", st.from, "err", err)
 	size := int64(0)
 	if here, serr := e.look(ctx).stat(st.from); serr == nil && !here.Dir && !here.Link {
 		size = here.Size

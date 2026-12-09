@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"slices"
 	"time"
@@ -49,7 +48,7 @@ func (d *Describe) facesAsked(ctx context.Context) bool {
 	asked, err := facesLookedFor(ctx, d.lib)
 	if err != nil {
 		if ctx.Err() == nil {
-			log.Printf("describe: the tags recognised by face: %v", err)
+			describeLog.Error("the tags recognised by face", "err", err)
 		}
 		return false
 	}
@@ -190,7 +189,7 @@ func (d *Describe) endIdleSwitch(ctx context.Context) {
 		if ok {
 			var err error
 			if n, err = d.vectors.CountVectors(ctx, active.Info().ID); err != nil {
-				log.Printf("describe: the vectors of the face recogniser in its role: %v", err)
+				describeLog.Error("the vectors of the face recogniser in its role", "err", err)
 				return
 			}
 		}

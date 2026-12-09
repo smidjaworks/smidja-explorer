@@ -2,7 +2,6 @@ package updates
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -94,18 +93,18 @@ func (u *Updates) AtEnd() (program string, args []string, ok bool) {
 		return "", nil, false
 	}
 	if len(u.held) > 0 {
-		log.Printf("updates: not installing at this end: %v was running", u.held)
+		logger.Info("not installing at this end: work was running", "held", u.held)
 		return "", nil, false
 	}
 	if err := checkInstaller(u.ready, u.sum); err != nil {
-		log.Printf("updates: not installing %s: %v", u.ready, err)
+		logger.Error("not installing", "file", u.ready, "err", err)
 		return "", nil, false
 	}
 	p := pendingUpdate{From: u.cfg.Version, To: u.rel.Version, File: u.ready, Notes: u.rel.Notes, StartedMs: u.cfg.Now().UnixMilli()}
 	if err := writePending(u.cfg.DataDir, p); err != nil {
-		log.Printf("updates: writing %s: %v", updatePendingName, err)
+		logger.Error("writing the pending update", "file", updatePendingName, "err", err)
 	}
-	log.Printf("updates: installing %s over %s with %s", p.To, p.From, u.ready)
+	logger.Info("installing", "version", p.To, "from", p.From, "file", u.ready)
 	return u.ready, InstallerArgs, true
 }
 

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"maps"
 	"slices"
 	"sync"
@@ -149,7 +148,7 @@ func (k *CaptionMatch) pass(ctx context.Context) error {
 		return nil
 	}
 	if err := k.lookAtAnswers(ctx, m.Embedder.Info().ID); err != nil && ctx.Err() == nil {
-		log.Printf("tags from descriptions: the owner's answers could not be read, the scale kept: %v", err)
+		logger.Warn("tags from descriptions: the owner's answers could not be read, the scale kept", "err", err)
 	}
 	m, fit, err := k.withFit(ctx, m)
 	if err != nil {

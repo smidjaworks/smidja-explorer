@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"path/filepath"
 	"time"
 
@@ -215,7 +214,7 @@ func (u *Updates) downloaded(ctx context.Context, rel update.Release, got fetche
 // came from: the part of a check that failed
 // is thrown away; another keeps its part for Resume.
 func (u *Updates) failed(rel update.Release, answered string, err error) {
-	log.Printf("updates: the download of %s: %v", rel.Version, err)
+	logger.Warn("the download failed", "version", rel.Version, "err", err)
 	u.recordSent(api.SentUpdateDownload, rel.Installer.URL, answered, downloadFailCode(err))
 	var check *checkError
 	var room *roomError

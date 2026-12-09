@@ -6,3 +6,7 @@
 // colour are internal/app/palettesuse.go. The palette itself is
 // internal/palette.
 package palettes
+
+import "reflib/internal/applog"
+
+var logger = applog.For("palettes")

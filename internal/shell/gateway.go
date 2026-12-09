@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"log"
 	"sync/atomic"
 	"time"
 
@@ -47,7 +46,7 @@ func (g *gateway) useStores(lib contracts.Library, mgr *modelmanager.Manager) {
 	g.manager.Store(mgr)
 	level, err := undo.FileLogReads(context.Background(), lib)
 	if err != nil {
-		log.Print("the file log's setting: ", err)
+		logger.Error("read the file log's setting", "err", err)
 	}
 	g.reads.Store(level)
 }
@@ -68,7 +67,7 @@ func (g *gateway) roots() []audit.Root {
 	}
 	roots, err := undo.FileLogRoots(context.Background(), *lib)
 	if err != nil {
-		log.Print("the file log's library folders: ", err)
+		logger.Error("read the file log's library folders", "err", err)
 	}
 	return roots
 }
@@ -85,6 +84,6 @@ func (g *gateway) own() []string {
 // close writes what the log still holds and closes it.
 func (g *gateway) close() {
 	if err := g.log.Close(); err != nil {
-		log.Print("closing the file log: ", err)
+		logger.Error("close the file log", "err", err)
 	}
 }

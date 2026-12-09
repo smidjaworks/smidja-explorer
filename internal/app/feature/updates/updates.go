@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"errors"
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -212,7 +211,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, answered stri
 	failed := err != nil && !errors.Is(err, update.ErrNoRelease)
 	if failed {
 		got = failCode(err)
-		log.Printf("updates: the check: %v", err)
+		logger.Warn("the check failed", "err", err)
 	}
 	u.recordSent(api.SentUpdateCheck, u.cfg.Address, answered, got)
 	u.keep(ctx, keyUpdateTried, now.UnixMilli())
@@ -244,7 +243,7 @@ func (u *Updates) checked(ctx context.Context, rel update.Release, answered stri
 // check runs again sooner after the next start.
 func (u *Updates) keep(ctx context.Context, key string, v any) {
 	if err := setting.Write(ctx, u.cfg.Store, key, v); err != nil {
-		log.Printf("updates: keep %s: %v", key, err)
+		logger.Error("keeping a setting", "key", key, "err", err)
 	}
 }
 

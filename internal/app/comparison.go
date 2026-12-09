@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 	"strconv"
 	"sync/atomic"
@@ -177,7 +176,7 @@ func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
 func (k *Comparison) finish(err error) {
 	st := api.ComparisonProgress{State: api.ComparisonIdle}
 	if err != nil && !errors.Is(err, context.Canceled) {
-		log.Printf("the comparison of the taggers: %v", err)
+		logger.Error("the comparison of the taggers", "err", err)
 		st = api.ComparisonProgress{State: api.ComparisonFailed, Reason: retryReason(err)}
 	}
 	k.change(true, func(now *api.ComparisonProgress) { *now = st })
@@ -197,7 +196,7 @@ func (k *Comparison) unload(model string) {
 		}
 	}
 	if err := k.Unload(context.Background(), model); err != nil {
-		log.Printf("the comparison of the taggers: unloading %s: %v", model, err)
+		logger.Error("the comparison of the taggers: unloading", "model", model, "err", err)
 	}
 }
 

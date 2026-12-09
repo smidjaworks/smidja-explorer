@@ -3,7 +3,6 @@ package exchanges
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -85,7 +84,7 @@ func (k *Exchanges) endExchange(err error, stopped bool) {
 		case stopped:
 			now.State = api.ExchangeStopped
 		case err != nil:
-			log.Printf("%s: %v", now.Kind, err)
+			logger.Error("exchange failed", "kind", now.Kind, "err", err)
 			now.State, now.Failure = api.ExchangeFailed, api.AsAPIError(err)
 		default:
 			now.State = api.ExchangeDone

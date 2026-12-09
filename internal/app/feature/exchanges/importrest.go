@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -109,7 +108,7 @@ func (k *Exchanges) closeRest(w *importWriter) {
 		err = cerr
 	}
 	if err != nil {
-		log.Printf("import: the files not matched: %v", err)
+		logger.Error("write the files not matched", "err", err)
 		return
 	}
 	k.restFile.Set(w.restOut.Name())

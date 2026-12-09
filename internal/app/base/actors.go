@@ -2,7 +2,6 @@ package base
 
 import (
 	"context"
-	"log"
 
 	c "reflib/internal/contracts"
 )
@@ -40,7 +39,7 @@ func (k *Base) MarkStep(ctx context.Context, step c.StepID) {
 		return
 	}
 	if err := k.StepLine(ctx, int64(step)); err != nil {
-		log.Printf("file log: the line of step %d: %v", step, err)
+		logger.Error("file log: the line of a step", "step", step, "err", err)
 	}
 }
 

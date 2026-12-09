@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"sync"
 
 	"reflib/internal/app/setting"
@@ -143,7 +142,7 @@ func (s *FaceSteps) dropIfChanged(ctx context.Context, m faceModel) error {
 // markers, so a crash between leaves markers without data, which the
 // repair at start takes away, and notes its steps.
 func (s *FaceSteps) drop(ctx context.Context, m faceModel) error {
-	log.Printf("faces: %s's steps changed to %s; what it made is made again", m.id, m.steps)
+	facesLog.Info("a model's steps changed; what it made is made again", "model", m.id, "steps", m.steps)
 	if err := s.vecs.DeleteModelData(ctx, m.id); err != nil {
 		return err
 	}
@@ -184,7 +183,7 @@ func (k *Core) useFaceSteps() {
 	check := func(reg *models.Registry) {
 		k.Life.Go(func(ctx context.Context) {
 			if err := steps.Check(ctx, reg); err != nil && ctx.Err() == nil {
-				log.Print("faces: checking the face models' steps: ", err)
+				facesLog.Error("checking the face models' steps", "err", err)
 			}
 		})
 	}

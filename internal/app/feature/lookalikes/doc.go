@@ -7,3 +7,7 @@
 // models' names and the match by face. The grouping itself is
 // internal/lookalike.
 package lookalikes
+
+import "reflib/internal/applog"
+
+var logger = applog.For("lookalikes")

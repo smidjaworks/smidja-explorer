@@ -2,8 +2,6 @@ package shell
 
 import (
 	"context"
-	"io"
-	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -31,6 +29,7 @@ import (
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/app/feature/undo"
 	"reflib/internal/app/feature/updates"
+	"reflib/internal/applog"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
@@ -107,37 +106,50 @@ type shell struct {
 	down    sync.Once
 }
 
-// startLog sends the log to logs/reflib.log in the data folder, as well as
-// to stderr, and a crash of the Go runtime to logs/crash.log.
+// startLog sends the log to logs/reflib.log in the data folder as JSON
+// lines, as well as to stderr as text (ADR 0075), and a crash of the Go
+// runtime to logs/crash.log.
 func (sh *shell) startLog() {
 	dir := datafolder.LogDir(sh.dataDir)
 	logs, err := datafolder.OpenLog(dir)
 	if err != nil {
-		log.Print(err) // the log stays on stderr
+		logger.Error("open the log; it stays on stderr", "err", err)
 		return
 	}
 	sh.logs = logs
-	log.SetOutput(io.MultiWriter(logs, os.Stderr))
-	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
+	applog.Setup(logs, os.Stderr, applog.LevelFromEnv())
 	if crash, err := os.OpenFile(filepath.Join(dir, datafolder.CrashName), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
 		if err := debug.SetCrashOutput(crash, debug.CrashOptions{}); err != nil {
-			log.Print("crash output: ", err)
+			logger.Error("crash output", "err", err)
 		}
 		_ = crash.Close() // the runtime keeps its own copy
 	}
-	log.Printf("start: reflib %s, process %d, data folder %s", version, os.Getpid(), sh.dataDir)
+	logger.Info("start", "version", version, "pid", os.Getpid(), "data", sh.dataDir)
 }
 
 // wailsLogger sends Wails' warnings and errors to the same log. It is made
-// before the log is open, so it finds the log's writer at each line.
+// before the log is open; it finds the log's handler at each record.
 func (sh *shell) wailsLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(logWriter{}, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	return slog.New(levelAtLeast{slog.LevelWarn, applog.For("wails").Handler()})
 }
 
-// logWriter writes to wherever the standard log writes now.
-type logWriter struct{}
+// levelAtLeast keeps only the records of its level and above.
+type levelAtLeast struct {
+	min slog.Level
+	slog.Handler
+}
 
-func (logWriter) Write(p []byte) (int, error) { return log.Writer().Write(p) }
+func (l levelAtLeast) Enabled(ctx context.Context, lv slog.Level) bool {
+	return lv >= l.min && l.Handler.Enabled(ctx, lv)
+}
+
+func (l levelAtLeast) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return levelAtLeast{l.min, l.Handler.WithAttrs(attrs)}
+}
+
+func (l levelAtLeast) WithGroup(name string) slog.Handler {
+	return levelAtLeast{l.min, l.Handler.WithGroup(name)}
+}
 
 // emit sends an event to the UI once it has booted: through the gate,
 // which Boot opens (docs/wails.md). The tray reads the background work
@@ -243,7 +255,7 @@ func (sh *shell) wireCore(core *app.Core) {
 	core.About.WebView = sh.webView
 	var err error
 	if core.About.DatabaseFormat, err = sqlitelib.Schema.Version(); err != nil {
-		log.Print("the format of the library: ", err)
+		logger.Error("the format of the library", "err", err)
 	}
 	sh.host.Problems = core.Problems
 	core.Restart = func() {
@@ -298,7 +310,7 @@ func (sh *shell) useModelManager(plat contracts.Platform, core *app.Core, gov *a
 	}
 	mgr.StateChanged = func() {
 		if err := sh.roles.Rebuild(context.Background()); err != nil {
-			log.Print("the models in their roles: ", err)
+			logger.Error("the models in their roles", "err", err)
 		}
 	}
 	mgr.UseDataFolder(context.Background(), sh.dataDir)
@@ -369,13 +381,13 @@ func (sh *shell) useTexts(core *app.Core, cleanup *thumbwork.Cleanup, backlog *t
 func (sh *shell) modelServers(plat contracts.Platform, manager *modelmanager.Manager) *app.ModelServers {
 	s := app.NewModelServers(sh.lib)
 	s.Program = func() (string, []string) { return manager.LlamaProgram(context.Background()) }
-	s.Logs = log.Writer()
+	s.Logs = applog.Sink
 	s.Prepare = windowless(plat)
 	s.Bind = plat.BindLifetime
 	s.Imager = sh.host
 	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
 	if err := s.Load(context.Background()); err != nil {
-		log.Print("the model server's address: ", err)
+		logger.Error("the model server's address", "err", err)
 	}
 	return s
 }
@@ -429,7 +441,7 @@ func sequenceFinders() []contracts.SequenceFinder {
 func (sh *shell) useLines(core *app.Core, manager *modelmanager.Manager) {
 	manager.Emit = core.Jobs.Note(sh.emit)
 	if err := core.UseLines(context.Background()); err != nil {
-		log.Print("the last finish of the background work: ", err)
+		logger.Error("read the last finish of the background work", "err", err)
 	}
 }
 
@@ -456,7 +468,7 @@ func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, thumbs
 		return
 	}
 	if err := datafolder.RecordVersion(context.Background(), sh.lib, version); err != nil {
-		log.Print("record the version in the library: ", err)
+		logger.Error("record the version in the library", "err", err)
 	}
 }
 
@@ -499,9 +511,9 @@ func moveAutostart(plat contracts.Platform) {
 	moved, err := plat.MoveAutostart(old, exe, instance.AppName)
 	switch {
 	case err != nil:
-		log.Print("starting with Windows: move it from ", instance.OldProgram, ": ", err)
+		logger.Error("starting with Windows: move it", "from", instance.OldProgram, "err", err)
 	case moved:
-		log.Print("starting with Windows: moved from ", instance.OldProgram)
+		logger.Info("starting with Windows: moved", "from", instance.OldProgram)
 	}
 }
 
@@ -515,7 +527,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, thumbwork.ProbedExts()))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
-		log.Print("the thumbnail settings: ", err)
+		logger.Error("read the thumbnail settings", "err", err)
 	}
 	sh.own = app.NewOwnProcesses(plat, os.Getpid(), sh.host.PID)
 	gov := app.NewGovernor(plat, sh.ownPIDs, backlog.Hold)
@@ -528,7 +540,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog 
 		}
 	})
 	if err := core.LoadPauses(context.Background()); err != nil {
-		log.Print("the switches of the background work: ", err)
+		logger.Error("read the switches of the background work", "err", err)
 	}
 	return gov
 }
@@ -550,7 +562,7 @@ const workerIdleAfter = 5 * time.Minute
 // newHost makes the worker host, which starts the worker below normal
 // priority and without a console window, and lets it exit when idle.
 func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
-	host := app.NewWorkerHost(sh.emit, log.Writer())
+	host := app.NewWorkerHost(sh.emit, applog.Sink)
 	host.Lower = plat.LowerPriority
 	host.Prepare = windowless(plat)
 	host.Bind = plat.BindLifetime
@@ -608,21 +620,21 @@ func (sh *shell) start() {
 	// Before the backlog and the scan: the files a new stand-in adapter
 	// reads are marked unread, and the scan's backlog takes them (ADR 0056).
 	if err := sh.core.SweepStandIns(context.Background()); err != nil {
-		log.Print("reading the files of the stand-in adapters again: ", err)
+		logger.Error("read the files of the stand-in adapters again", "err", err)
 	}
 	sh.host.Start()
 	if err := sh.manager.Start(context.Background()); err != nil {
-		log.Print("the model downloads and checks: ", err)
+		logger.Error("the model downloads and checks", "err", err)
 	}
 	if missing := sh.core.Runner.Missing(); len(missing) > 0 {
-		log.Printf("no job was made for %v: the plan of the jobs names them", missing)
+		logger.Error("no job was made for kinds the plan of the jobs names", "kinds", missing)
 	}
 	sh.core.Runner.Start()
 	sh.core.Importing.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
-		log.Print("listing the library folders: ", err)
+		logger.Error("list the library folders", "err", err)
 	}
 }
 
@@ -631,7 +643,7 @@ func (sh *shell) start() {
 func (sh *shell) startTray() {
 	status, err := sh.core.JobStatus(context.Background())
 	if err != nil {
-		log.Print("the tray: the jobs: ", err)
+		logger.Error("the tray: the jobs", "err", err)
 	}
 	sh.tray.state.Start(status, sh.core.Background(), sh.host.State().State)
 }

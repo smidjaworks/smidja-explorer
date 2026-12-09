@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"math"
 	"time"
 
@@ -158,7 +157,7 @@ func tagPayload(tags []c.RawTag, labels map[labelKey]int32) (c.EvidenceKind, jso
 		i, ok := labels[labelKey{t.Text, t.Namespace}]
 		if !ok || len(labels) == 0 {
 			if len(labels) > 0 {
-				log.Printf("describe: %q (%s) is not among the model's labels; written as raw tags", t.Text, t.Namespace)
+				describeLog.Warn("a tag is not among the model's labels; written as raw tags", "tag", t.Text, "namespace", t.Namespace)
 			}
 			return c.EvidenceRawTags, mustJSON(tags)
 		}

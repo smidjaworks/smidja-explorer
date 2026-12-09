@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -23,7 +22,7 @@ import (
 func (k *Origins) matchNew(ctx context.Context, id c.FileID) {
 	got, err := index.Identity{Store: k.Lib}.Match(ctx, id)
 	if err != nil {
-		log.Printf("identity of file %d: %v", id, err)
+		logger.Error("identity of a file", "file", id, "err", err)
 		return
 	}
 	if got.Kept != 0 {

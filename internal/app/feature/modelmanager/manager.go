@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -195,7 +194,7 @@ func (m *Manager) begin(id string, work func(ctx context.Context, id string) err
 		delete(m.jobs, id)
 		m.mu.Unlock()
 		if err != nil && !errors.Is(err, context.Canceled) {
-			log.Printf("models: %s: %v", id, err)
+			logger.Error("model job failed", "model", id, "err", err)
 		}
 		m.changed(id)
 		m.pump(m.baseCtx)
@@ -264,7 +263,7 @@ func (m *Manager) installed(ctx context.Context, id string) (c.InstalledModel, m
 // setState stores a model's state and tells the UI.
 func (m *Manager) setState(ctx context.Context, id string, state c.ModelState, detail string) {
 	if err := m.store.SetModelState(context.WithoutCancel(ctx), id, state, detail); err != nil {
-		log.Printf("models: %s: storing the state %s: %v", id, state, err)
+		logger.Error("storing the model state", "model", id, "state", state, "err", err)
 	}
 	m.changed(id)
 	m.rolesChanged()

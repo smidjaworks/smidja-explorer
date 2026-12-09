@@ -241,7 +241,11 @@ Two environment variables keep a run away from the owner's own folders and data:
 | `REFLIB_PLACES`     | Replaces the standard folders and drives in the tree (`platform.WithPlaces`); the first is the start folder                                                                                                                                                                                | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
 | `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, disabled (no click reaches them), no icon in the tray; the page moves no focus (its address carries `background`, `frontend/src/ui/focus.ts`), and the foreground the app's own window takes is handed back at once (`Desktop.KeepBehind`); the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`internal/shell/background.go`) | `1`                                                                                           |
 
-With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only: ...`. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders. In Git Bash:
+With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only`, with the places as a field. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders.
+
+`REFLIB_LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) sets the lowest level `reflib.log` keeps; `REFLIB_SLOW_QUERY_MS` logs every query slower than that many milliseconds ([ADR 0075](adr/0075-a-structured-log-and-local-metrics.md)).
+
+In Git Bash:
 
 ```
 REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/smidja-explorer.exe
@@ -357,7 +361,7 @@ Any step may also take a `label` for the report. The first failed step ends the 
   vectors.db                 the images' embeddings and look-alike groups; set aside and made again when damaged
   textvectors.db             phase 5: the descriptions' embeddings by the text model, same schema; made again from
                              the descriptions in library.db; not backed up
-  logs/                      reflib.log, reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
+  logs/                      reflib.log (one JSON line per record, ADR 0075), reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
                              mcp.jsonl, every call of an assistant, 10 MB a file, ten kept (ADR 0028)
   window.json                where the window was
   language.json              in the default folder only: the interface language, read by the start-up window (ADR 0058, board 119)

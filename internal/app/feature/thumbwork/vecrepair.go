@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -87,7 +86,7 @@ func (r *VectorRepair) Start() {
 	}
 	r.life.Go(func(ctx context.Context) {
 		if err := r.Run(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("the repair of vectors.db: %v", err)
+			logger.Error("the repair of vectors.db", "err", err)
 		}
 	})
 }
@@ -143,12 +142,12 @@ func (r *VectorRepair) repair(ctx context.Context, model string) error {
 	if err != nil || marked == stored {
 		return err
 	}
-	log.Printf("repair: %s has %d markers and %d vectors; comparing them", model, marked, stored)
+	logger.Info("repair comparing markers and vectors", "model", model, "markers", marked, "vectors", stored)
 	w := r.walker(model)
 	if err := w.walk(ctx); err != nil {
 		return err
 	}
-	log.Printf("repair: %s: %d markers without a vector deleted, %d markers written", model, w.unmarked, w.marked)
+	logger.Info("repair done", "model", model, "unmarked", w.unmarked, "marked", w.marked)
 	return nil
 }
 
@@ -292,7 +291,7 @@ func (w *walker) known(ctx context.Context) ([]c.FileID, error) {
 	}
 	gone := slices.DeleteFunc(slices.Clone(w.toMark), func(id c.FileID) bool { return have[id] })
 	if len(gone) > 0 {
-		log.Printf("repair: %s: %d vectors of files the library does not have deleted", w.model, len(gone))
+		logger.Info("repair deleted vectors of files the library does not have", "model", w.model, "n", len(gone))
 		if err := w.r.store.DeleteFileVectors(ctx, gone); err != nil {
 			return nil, err
 		}

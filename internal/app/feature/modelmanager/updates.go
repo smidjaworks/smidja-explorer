@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -75,7 +74,7 @@ func (m *Manager) UseDataFolder(ctx context.Context, dir string) {
 		return
 	}
 	if err := m.apply(addr, cache.Catalogue, time.UnixMilli(cache.FetchedMs)); err != nil && !errors.Is(err, models.ErrNotNewer) {
-		log.Printf("models: the catalogue kept in the data folder: %v", err)
+		logger.Warn("the catalogue kept in the data folder not applied", "err", err)
 	}
 }
 
@@ -147,7 +146,7 @@ func (m *Manager) CheckIfDue() {
 	go func() {
 		defer m.wg.Done()
 		if out, err := m.lookForModels(m.baseCtx, true); err != nil || out.Status == api.CatalogueFailed {
-			log.Printf("models: the catalogue's update: %s %s %v", out.Reason, out.Detail, err)
+			logger.Warn("the catalogue's update failed", "reason", out.Reason, "detail", out.Detail, "err", err)
 		}
 	}()
 }
@@ -268,7 +267,7 @@ func (m *Manager) apply(addr string, data []byte, at time.Time) error {
 		return err
 	}
 	for _, why := range refused {
-		log.Printf("models: the fetched catalogue's entry is left out: %s", why)
+		logger.Warn("a fetched catalogue entry is left out", "why", why)
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -295,6 +294,6 @@ func (m *Manager) keep(addr string, data []byte, at time.Time) {
 		err = smallfile.Write(dir, filepath.Join(dir, cacheName), text)
 	}
 	if err != nil {
-		log.Printf("models: keeping the fetched catalogue: %v", err)
+		logger.Warn("keeping the fetched catalogue", "err", err)
 	}
 }

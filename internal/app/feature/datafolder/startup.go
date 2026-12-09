@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"sync"
 
@@ -71,17 +70,17 @@ func (s *StartupService) BeginMove() {
 // old one when the copy failed. The old folder is kept either way.
 func (s *StartupService) move(folder DataFolder) {
 	from, to := folder.Path, folder.MoveTo
-	log.Printf("data folder: moving from %s to %s", from, to)
+	logger.Info("moving the data folder", "from", from, "to", to)
 	next := DataFolder{Default: folder.Default, Path: to, KeptCopy: from, Moved: true}
 	if err := CopyDataFolder(context.Background(), from, to, s.progress.Set); err != nil {
-		log.Printf("data folder: not moved: %v", err)
+		logger.Error("data folder not moved", "err", err)
 		next = DataFolder{Default: folder.Default, Path: from, KeptCopy: folder.KeptCopy, MoveFailed: MoveReason(err)}
 	} else {
-		log.Printf("data folder: moved to %s; the old one at %s is kept", to, from)
+		logger.Info("data folder moved; the old one is kept", "from", from, "to", to)
 	}
 	if err := next.save(); err != nil {
 		// Starting again would try the same move once more.
-		log.Printf("data folder: record the move: %v", err)
+		logger.Error("record the data folder move", "err", err)
 		s.folders.quit()
 		return
 	}
@@ -116,7 +115,7 @@ func (s *StartupService) Choose(title string) (api.StartupChoice, error) {
 	path, err := s.folders.pick(title)
 	if err != nil || path == "" {
 		if err != nil {
-			log.Printf("start-up: folder dialog: %v", err)
+			logger.Error("data folder dialog", "err", err)
 		}
 		return api.StartupChoice{}, nil
 	}
@@ -149,10 +148,10 @@ func (s *StartupService) use(path string) error {
 		return apierr.NotBuilt()
 	}
 	if err := SaveDataFolder(s.folders.defaultDir, path); err != nil {
-		log.Printf("start-up: record the data folder: %v", err)
+		logger.Error("record the data folder", "err", err)
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
-	log.Printf("start-up: data folder is now %s", path)
+	logger.Info("data folder changed", "path", path)
 	s.folders.restart()
 	return nil
 }

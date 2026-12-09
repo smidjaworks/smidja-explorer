@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"slices"
 	"time"
@@ -28,20 +27,20 @@ import (
 // may be nil.
 func PendingRestore(dir, lib string, sessions *Sessions) string {
 	if done, err := sqlitedb.FinishRestore(lib); err != nil {
-		log.Printf("start-up: finish the restore cut short: %v", err)
+		logger.Error("finish the restore cut short", "err", err)
 	} else if done {
-		log.Printf("start-up: a restore cut short was finished")
+		logger.Info("restore cut short finished")
 	}
 	p, err := dbcopy.ReadPending(dir)
 	if err != nil {
-		log.Printf("start-up: read %s: %v", dbcopy.PendingFile, err)
+		logger.Error("read the pending restore", "file", dbcopy.PendingFile, "err", err)
 		return ""
 	}
 	if !p.Waiting() {
 		return ""
 	}
 	if _, ok := dbcopy.Of(lib, p.Path, dbcopy.Kinds...); !ok {
-		log.Printf("start-up: the copy to restore, %s, is no longer there; the library opens as it is", p.Path)
+		logger.Warn("copy to restore is gone; the library opens as it is", "path", p.Path)
 		clearPending(dir)
 		tellDropped(sessions, lib, p)
 		return ""
@@ -61,7 +60,7 @@ func tellDropped(sessions *Sessions, lib string, p dbcopy.Pending) {
 		at = made.UnixMilli()
 	}
 	if err := sessions.Change(func(s *Session) { s.RestoreDroppedMs = at }); err != nil {
-		log.Printf("start-up: record the restore dropped: %v", err)
+		logger.Error("record the restore dropped", "err", err)
 	}
 }
 
@@ -77,7 +76,7 @@ func keepIDsAhead(dir string) {
 	for _, name := range []string{thumbsFile, vectorsFile, sqlitevec.TextFileName} {
 		n, err := sqlitedb.HighestIn(ctx, filepath.Join(dir, name), "file_id")
 		if err != nil {
-			log.Printf("restore: the file IDs of %s: %v", name, err)
+			logger.Warn("read the file IDs", "file", name, "err", err)
 			continue
 		}
 		floor = max(floor, n)
@@ -85,16 +84,16 @@ func keepIDsAhead(dir string) {
 	raised, err := sqlitedb.RaiseSequence(ctx, filepath.Join(dir, libraryFile), "files", floor)
 	switch {
 	case err != nil:
-		log.Printf("restore: raise the library's file IDs past %d: %v", floor, err)
+		logger.Error("raise the library's file IDs", "floor", floor, "err", err)
 	case raised:
-		log.Printf("restore: the library's next file ID is past %d, the highest the files beside it use", floor)
+		logger.Info("library's next file ID raised past the files beside it", "floor", floor)
 	}
 }
 
 // clearPending clears the restore that waited; a failure is logged.
 func clearPending(dir string) {
 	if err := dbcopy.WritePending(dir, dbcopy.Pending{}); err != nil {
-		log.Printf("start-up: clear %s: %v", dbcopy.PendingFile, err)
+		logger.Error("clear the pending restore", "file", dbcopy.PendingFile, "err", err)
 	}
 }
 
@@ -110,12 +109,12 @@ func restoring(p *api.LibraryCheck, lib, copyPath string) {
 func (s *StartupService) runRestore() {
 	c := s.check
 	now := c.now.Get()
-	log.Printf("restore: checking %s", now.RestorePath)
+	logger.Info("checking the copy to restore", "path", now.RestorePath)
 	stop := c.follow()
 	err := sqlitedb.CheckCopy(context.Background(), now.RestorePath)
 	stop()
 	if err != nil {
-		log.Printf("restore: %s failed its check: %v", now.RestorePath, err)
+		logger.Error("copy to restore failed its check", "path", now.RestorePath, "err", err)
 		c.now.Update(func(p *api.LibraryCheck) {
 			p.State, p.ProblemCode, p.Problem = api.CheckCopyFailed, api.RestoreCheckFailed, sqlitedb.FirstProblem(err)
 		})
@@ -123,13 +122,13 @@ func (s *StartupService) runRestore() {
 	}
 	kept, err := sqlitedb.Restore(now.Path, now.RestorePath, time.Now())
 	if err != nil {
-		log.Printf("restore: put %s in place: %v", now.RestorePath, err)
+		logger.Error("put the restored copy in place", "path", now.RestorePath, "err", err)
 		c.now.Update(func(p *api.LibraryCheck) {
 			p.State, p.ProblemCode, p.Problem = api.CheckCopyFailed, api.RestoreNotPlaced, err.Error()
 		})
 		return
 	}
-	log.Printf("restore: %s is the library now; the library as it was is %s", filepath.Base(now.RestorePath), kept)
+	logger.Info("library restored; the library as it was is kept", "file", filepath.Base(now.RestorePath), "kept", kept)
 	keepIDsAhead(filepath.Dir(now.Path))
 	clearPending(filepath.Dir(now.Path))
 	c.record(func(r *Session) { *r = Session{RestoredMs: now.RestoreMs} })
@@ -198,7 +197,7 @@ func (s *StartupService) KeepLibrary() error {
 	if err := dbcopy.WritePending(filepath.Dir(now.Path), dbcopy.Pending{}); err != nil {
 		return apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotWritten, "Could not cancel the restore", err)
 	}
-	log.Printf("restore: dropped; the library opens as it was")
+	logger.Info("restore dropped; the library opens as it was")
 	s.folders.restart()
 	return nil
 }

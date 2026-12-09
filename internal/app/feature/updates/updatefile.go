@@ -2,7 +2,6 @@ package updates
 
 import (
 	"encoding/json"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,7 +67,7 @@ func partSize(path string) int64 {
 func dropUpdatePart(path string) {
 	for _, p := range []string{path, fetch.PartName(path)} {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
-			log.Printf("updates: removing %s: %v", p, err)
+			logger.Warn("removing a file", "path", p, "err", err)
 		}
 	}
 }
@@ -86,11 +85,11 @@ func clearUpdateFiles(dataDir string) {
 	}
 	for _, e := range entries {
 		if e.IsDir() || datafiles.In(updateDirName, e.Name()) != datafiles.Installer {
-			log.Printf("updates: %s is not the app's; it stays", filepath.Join(dir, e.Name()))
+			logger.Warn("a file that is not the app's stays", "path", filepath.Join(dir, e.Name()))
 			continue
 		}
 		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
-			log.Printf("updates: removing %s: %v", e.Name(), err)
+			logger.Warn("removing a file", "file", e.Name(), "err", err)
 		}
 	}
 	if left, err := os.ReadDir(dir); err == nil && len(left) == 0 {
@@ -146,7 +145,7 @@ func takeJSON(path string, v any) bool {
 		return false
 	}
 	if err := os.Remove(path); err != nil {
-		log.Printf("updates: removing %s: %v", path, err)
+		logger.Warn("removing a file", "path", path, "err", err)
 	}
 	return json.Unmarshal(data, v) == nil
 }

@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -115,7 +114,7 @@ func (u *Cleanup) look(ctx context.Context) {
 	if !u.force.Swap(false) {
 		due, err := u.due(ctx)
 		if err != nil {
-			log.Printf("clean-up: %v", err)
+			logger.Error("clean-up", "err", err)
 		}
 		if !due {
 			return
@@ -153,26 +152,26 @@ func (u *Cleanup) pruneSent(ctx context.Context) {
 	n, err := u.lib.PruneSent(ctx, time.Now().AddDate(0, 0, -api.SentDays))
 	switch {
 	case err != nil && ctx.Err() == nil:
-		log.Printf("clean-up: the sent list: %v", err)
+		logger.Error("clean-up of the sent list", "err", err)
 	case n > 0:
-		log.Printf("clean-up: %d rows of the sent list older than %d days dropped", n, api.SentDays)
+		logger.Info("clean-up dropped old rows of the sent list", "n", n, "days", api.SentDays)
 	}
 }
 
 // sweepThumbs sweeps thumbs.db once and records the run.
 func (u *Cleanup) sweepThumbs(ctx context.Context) {
-	log.Printf("clean-up: sweeping thumbs.db")
+	logger.Info("clean-up sweeping thumbs.db")
 	run, err := u.sweep.run(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
-			log.Printf("clean-up: %v", err)
+			logger.Error("clean-up", "err", err)
 		}
 		return
 	}
 	if err := setting.Write(ctx, u.lib, keyCleanupLast, run); err != nil {
-		log.Printf("clean-up: record the run: %v", err)
+		logger.Error("clean-up record the run", "err", err)
 	}
-	log.Printf("clean-up: thumbnails of %d files deleted, %d KB freed", run.Files, run.Bytes>>10)
+	logger.Info("clean-up deleted thumbnails", "files", run.Files, "freedKB", run.Bytes>>10)
 	u.Line.Add(run.Files)
 }
 
@@ -183,7 +182,7 @@ func (u *Cleanup) setRunning(on bool) {
 	u.revs.Send(u.Emit, api.EvThumbsCleanup, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
-			log.Printf("clean-up: %v", err)
+			logger.Error("clean-up", "err", err)
 		}
 		return st, err == nil
 	})

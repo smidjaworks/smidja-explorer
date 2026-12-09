@@ -12,3 +12,7 @@
 // 70). The App and Settings services' calls of it are
 // internal/app/datafolderuse.go.
 package datafolder
+
+import "reflib/internal/applog"
+
+var logger = applog.For("datafolder")

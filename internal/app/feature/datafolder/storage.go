@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"sync"
 	"time"
@@ -133,7 +132,7 @@ func (d *Data) measureSlow(ctx context.Context, gen int) {
 			break
 		}
 		if err := step(ctx, slow); err != nil && ctx.Err() == nil {
-			log.Printf("storage: %v", err)
+			logger.Error("storage step failed", "err", err)
 		}
 	}
 	d.storage.finish(gen, slow)
@@ -148,7 +147,7 @@ func (s *StorageService) RemoveBeforeRestore() (api.Storage, error) {
 	if err != nil {
 		return api.Storage{}, apierr.WithDetail(api.APIFileSystem, api.ReasonRestoreNotRemoved, "Could not remove the library before the restore", err)
 	}
-	log.Printf("storage: %d copies of the library before a restore removed", n)
+	logger.Info("copies of the library before a restore removed", "n", n)
 	if s.d.Copies != nil {
 		s.d.Copies.changed()
 	}

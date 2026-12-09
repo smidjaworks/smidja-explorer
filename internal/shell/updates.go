@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"log"
 	"os"
 	"path/filepath"
 
@@ -28,7 +27,7 @@ func (sh *shell) useUpdates(plat contracts.Platform, core *app.Core) {
 		cfg.Key, cfg.Address, cfg.Client = key, address, client
 	}
 	if err := core.UseUpdates(context.Background(), cfg); err != nil {
-		log.Print("the settings of the updates: ", err)
+		logger.Error("read the settings of the updates", "err", err)
 	}
 }
 
@@ -41,6 +40,6 @@ func (sh *shell) installIfAsked() {
 		return
 	}
 	if err := sh.core.Plat.StartApart(program, args...); err != nil {
-		log.Printf("updates: starting the installer: %v", err)
+		logger.Error("start the installer", "err", err)
 	}
 }

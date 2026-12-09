@@ -10,3 +10,7 @@
 // search by a size left out (sizesearch.go). The assembly's part is
 // internal/app/outsideuse.go.
 package outside
+
+import "reflib/internal/applog"
+
+var logger = applog.For("outside")

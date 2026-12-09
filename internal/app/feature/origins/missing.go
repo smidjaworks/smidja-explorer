@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"path/filepath"
 	"slices"
 
@@ -80,7 +79,7 @@ func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.Remov
 		k.DropStored(ctx, removed)
 	}
 	k.notUndoable(ctx, base.StepOf("missing.remove", len(removed)), c.UndoRemoved)
-	log.Printf("missing: %d removed from the library, %d on disk again and %d away, kept", len(removed), kept.back, kept.away)
+	logger.Info("missing files removed from the library", "removed", len(removed), "back", kept.back, "away", kept.away)
 	return api.RemoveResult{Removed: conv.Plain(removed), Back: kept.back, Away: kept.away}, nil
 }
 
@@ -136,7 +135,7 @@ func (k *Origins) notUndoable(ctx context.Context, info c.StepInfo, reason strin
 	}
 	info.NotUndoable = reason
 	if _, err := k.Lib.NewStep(context.WithoutCancel(ctx), info); err != nil {
-		log.Printf("undo: the line of %s was not kept: %v", info.Action, err)
+		logger.Error("undo line not kept", "action", info.Action, "err", err)
 	}
 	k.Undo.Send()
 }

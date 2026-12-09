@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"log"
 	"sync/atomic"
 
 	"reflib/internal/app/apierr"
@@ -87,7 +86,7 @@ func (s *AnimationSweep) Start() {
 	}
 	s.life.Go(func(ctx context.Context) {
 		if err := s.Run(s.appRun.Acting(ctx, c.ByThumbnail, "")); err != nil && ctx.Err() == nil {
-			log.Printf("the sweep of the animations: %v; it goes on at the next start", err)
+			logger.Warn("the sweep of the animations failed; it goes on at the next start", "err", err)
 		}
 	})
 }
@@ -118,7 +117,7 @@ func (s *AnimationSweep) Run(ctx context.Context) error {
 		}
 	}
 	if found > 0 {
-		log.Printf("animations: %d files read before are animated", found)
+		logger.Info("files read before are animated", "n", found)
 	}
 	return nil
 }

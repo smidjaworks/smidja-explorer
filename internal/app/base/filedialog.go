@@ -2,7 +2,6 @@ package base
 
 import (
 	"context"
-	"log"
 	"os"
 	"path/filepath"
 
@@ -37,7 +36,7 @@ func (k *Base) ChooseFile(d FileDialog, kind string) (string, error) {
 	d.Dir = k.dialogFolder(ctx, kind)
 	path, err := k.PickFile(d)
 	if err != nil {
-		log.Printf("file dialog: %v", err)
+		logger.Error("file dialog", "err", err)
 		return "", nil
 	}
 	if path != "" {
@@ -90,7 +89,7 @@ func (k *Base) rememberDialogFolder(ctx context.Context, kind, dir string) {
 	}
 	folders, err := setting.Read[map[string]string](ctx, k.Lib, keyDialogFolders)
 	if err != nil {
-		log.Printf("file dialog: read the last folders: %v", err)
+		logger.Warn("file dialog: read the last folders", "err", err)
 		return
 	}
 	if folders == nil {
@@ -98,6 +97,6 @@ func (k *Base) rememberDialogFolder(ctx context.Context, kind, dir string) {
 	}
 	folders[kind] = dir
 	if err := setting.Write(ctx, k.Lib, keyDialogFolders, folders); err != nil {
-		log.Printf("file dialog: remember the folder: %v", err)
+		logger.Warn("file dialog: remember the folder", "err", err)
 	}
 }

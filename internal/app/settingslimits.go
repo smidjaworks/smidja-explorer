@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/api"
 )
@@ -29,7 +28,7 @@ func (k *Core) PutLimits(ctx context.Context, l api.BackgroundLimits) error {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetLimits(l) {
-		log.Printf("governor: limits %+v", l)
+		governorLog.Info("limits", "limits", l)
 	}
 	return nil
 }

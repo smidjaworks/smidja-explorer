@@ -2,7 +2,6 @@ package governor
 
 import (
 	"context"
-	"log"
 	"slices"
 	"sync"
 	"time"
@@ -419,7 +418,7 @@ type reading struct {
 func (g *Governor) Look(now time.Time) {
 	r, err := g.read()
 	if err != nil {
-		log.Printf("governor: %v", err)
+		logger.Error("read the machine", "err", err)
 		return
 	}
 	g.telling.Lock()
@@ -574,7 +573,7 @@ func (g *Governor) announce(changes []change) {
 			}
 			continue
 		}
-		log.Printf("governor: %s work %s", className(ch.class), describe(ch.to))
+		logger.Info("background work", "class", className(ch.class), "state", describe(ch.to))
 		if ch.class == c.WorkLight && g.hold != nil {
 			g.hold(ch.to)
 		}

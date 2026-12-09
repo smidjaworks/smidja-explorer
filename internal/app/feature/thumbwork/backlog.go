@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"log"
 	"sync"
 	"sync/atomic"
 
@@ -116,7 +115,7 @@ func (b *Backlog) Hold(reason string) {
 // TryAgain lets the backlog go on after a failed write stopped it.
 func (b *Backlog) TryAgain() {
 	if swap(&b.mu, &b.stopped, "") {
-		log.Printf("backlog: trying the writes again")
+		logger.Info("backlog trying the writes again")
 		b.changed()
 	}
 }
@@ -125,7 +124,7 @@ func (b *Backlog) TryAgain() {
 // damaged (board 44). Try again does not end it.
 func (b *Backlog) Damaged() {
 	if swap(&b.mu, &b.damaged, true) {
-		log.Printf("backlog: stopped, library.db is damaged")
+		logger.Error("backlog stopped, library.db is damaged")
 		b.changed()
 	}
 }
@@ -163,7 +162,7 @@ func (b *Backlog) stop(err error) bool {
 		return false
 	}
 	if swap(&b.mu, &b.stopped, reason) {
-		log.Printf("backlog: stopped, %s: %v", reason, err)
+		logger.Error("backlog stopped", "reason", reason, "err", err)
 		b.changed()
 	}
 	return true
@@ -196,7 +195,7 @@ func (b *Backlog) loop(ctx context.Context) {
 		switch {
 		case err != nil:
 			if ctx.Err() == nil && !b.stop(err) {
-				log.Printf("backlog: %v", err)
+				logger.Error("backlog", "err", err)
 			}
 			b.Wait(ctx, job.Idle)
 		case len(batch) == 0:
@@ -300,11 +299,11 @@ func (b *Backlog) putBack(todo <-chan c.Job, lost bool) {
 		left = append(left, j.ID)
 	}
 	if err := b.lib.Release(ctx, left); err != nil {
-		log.Printf("backlog: %v", err)
+		logger.Error("backlog", "err", err)
 	}
 	if lost {
 		if err := b.lib.RequeueAfterCrash(ctx, thumbJobs); err != nil {
-			log.Printf("backlog: %v", err)
+			logger.Error("backlog", "err", err)
 		}
 	}
 }

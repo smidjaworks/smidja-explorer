@@ -9,3 +9,8 @@
 // It imports nothing of internal/models, and nothing under internal/models
 // imports internal/api or internal/app (depguard models-below, models-root).
 package fetch
+
+import "reflib/internal/applog"
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("models")

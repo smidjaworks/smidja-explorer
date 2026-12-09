@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"time"
 
 	"reflib/internal/conv"
@@ -106,7 +105,7 @@ func (d *Describe) LeftoversChanged(ctx context.Context, files []c.FileID) {
 		return
 	}
 	if err := d.ensureTask(ctx, role, c.JobResolve, files, c.PriorityNew, ""); err != nil {
-		log.Printf("describe: the leftovers of %d files: %v", len(files), err)
+		describeLog.Error("the leftovers", "n", len(files), "err", err)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"log"
 	"slices"
 	"strconv"
 
@@ -33,7 +32,7 @@ func (k *Core) UseSuggest() {
 		k.Describe.Checks = k.tagChecks
 		k.Describe.Planned = k.withChecks
 		if err := k.Describe.loadLibrary(context.Background()); err != nil {
-			log.Printf("suggest: the whole-library switch: %v", err)
+			logger.Error("suggest: the whole-library switch", "err", err)
 		}
 	}
 	if k.Merge != nil && k.Describe != nil {

@@ -3,7 +3,6 @@ package browse
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -57,7 +56,7 @@ func (k *Browser) tabFolders(ctx context.Context) []string {
 	}
 	var rec tabRecord
 	if err := json.Unmarshal([]byte(saved), &rec); err != nil {
-		log.Printf("prune: the record of the tabs: %v", err)
+		logger.Warn("read the record of the tabs", "err", err)
 		return nil
 	}
 	var out []string
@@ -103,10 +102,10 @@ func (p *Pruner) run(ctx context.Context) {
 	job.NextIn(p.line(), p.Every)
 	switch {
 	case ctx.Err() != nil:
-		log.Printf("prune: stopped after %d files", n)
+		logger.Info("prune stopped", "n", n)
 	case err != nil:
-		log.Printf("prune: %v", err)
+		logger.Error("prune failed", "err", err)
 	default:
-		log.Printf("prune: %d files of folders not opened for %d days removed from the library", n, int(pruneAfter.Hours()/24))
+		logger.Info("files of folders not opened for long removed from the library", "n", n, "days", int(pruneAfter.Hours()/24))
 	}
 }

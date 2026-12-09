@@ -2,7 +2,6 @@ package duplicates
 
 import (
 	"context"
-	"log"
 	"strconv"
 	"time"
 
@@ -162,7 +161,7 @@ func (k *Duplicates) removeGroup(ctx context.Context, rm *removal, b bulkGroup, 
 func (k *Duplicates) bulkRemoved(ctx context.Context, step c.StepID, changes []c.PathChange, folded []c.FileID) {
 	if len(changes) > 0 {
 		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), step, changes); err != nil {
-			log.Printf("undo: the step of %s was not kept: %v", StepKeepSuggested, err)
+			logger.Error("undo step not kept", "step", StepKeepSuggested, "err", err)
 		} else {
 			k.MarkStep(ctx, step)
 		}

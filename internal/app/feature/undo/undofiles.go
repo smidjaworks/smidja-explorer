@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"path/filepath"
 	"slices"
 
@@ -128,7 +127,7 @@ func turnRenames(k *Undoing, ctx context.Context, paths []c.PathChange, back boo
 			continue
 		}
 		if err := k.RenameAt(ctx, p, from, filepath.Base(to)); err != nil {
-			log.Printf("undo: renaming %s: %v", from, err)
+			logger.Error("renaming", "path", from, "err", err)
 			base.Leave(&r, from, api.UndoFileFailed)
 			continue
 		}
@@ -164,7 +163,7 @@ func (k *Undoing) newFolder(ctx context.Context, path string, back bool) string 
 			return api.UndoFileFailed
 		}
 		if _, err := k.Lib.EnsureDir(ctx, path); err != nil {
-			log.Printf("undo: the row of %s: %v", path, err)
+			logger.Error("the row of a folder", "path", path, "err", err)
 		}
 		return ""
 	}
@@ -203,7 +202,7 @@ func makeDirs(ctx context.Context, files c.Files, path string) error {
 // relist lists a folder again, so the library follows what an undo did.
 func (k *Undoing) relist(ctx context.Context, dir string) {
 	if _, err := k.Scan.ScanDir(ctx, dir); err != nil && ctx.Err() == nil {
-		log.Printf("undo: listing %s again: %v", dir, err)
+		logger.Warn("listing a folder again", "folder", dir, "err", err)
 	}
 }
 
@@ -241,7 +240,7 @@ func restoreError(err error) string {
 	case errors.Is(err, c.ErrNotInBin):
 		return api.UndoFileNotInBin
 	}
-	log.Printf("undo: restoring from the recycle bin: %v", err)
+	logger.Error("restoring from the recycle bin", "err", err)
 	return api.UndoFileFailed
 }
 

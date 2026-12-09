@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log"
 	"path/filepath"
 	"strconv"
 
@@ -92,7 +91,7 @@ func levelsOut(from string, levels [][]string, last importKinds) api.FolderImpor
 func (k *Importing) kindsFor(ctx context.Context, from string) importKinds {
 	all, err := setting.ReadOr(ctx, k.Lib, keyImportKinds, map[string]importKinds{})
 	if err != nil {
-		log.Printf("import: the kinds chosen last: %v", err)
+		logger.Warn("reading the kinds chosen last", "err", err)
 	}
 	return all[c.PathKey(from)]
 }
@@ -108,7 +107,7 @@ func (k *Importing) rememberKinds(ctx context.Context, opts api.FolderImportOpti
 		err = setting.Write(ctx, k.Lib, keyImportKinds, all)
 	}
 	if err != nil {
-		log.Printf("import: keeping the kinds chosen: %v", err)
+		logger.Warn("keeping the kinds chosen", "err", err)
 	}
 }
 

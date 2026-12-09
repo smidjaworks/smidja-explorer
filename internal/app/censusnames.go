@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"log"
 	"math"
 	"slices"
 
@@ -34,7 +33,7 @@ func (s *Census) runNames(ctx context.Context, rules merge.Rules) error {
 	if err := s.lib.PutNameKinds(ctx, kinds); err != nil {
 		return err
 	}
-	log.Printf("census: %d stated kinds of %d keys; %d aliases and %d new names to merge again", len(kinds), len(byKey), len(tags), len(keys))
+	censusLog.Info("stated kinds", "kinds", len(kinds), "keys", len(byKey), "aliases", len(tags), "newNames", len(keys))
 	if len(tags) > 0 || len(keys) > 0 {
 		if err := s.lib.MarkMergeDueFor(ctx, tags, keys); err != nil {
 			return err

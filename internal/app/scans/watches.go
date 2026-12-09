@@ -3,7 +3,6 @@ package scans
 import (
 	"context"
 	"errors"
-	"log"
 	"sync"
 	"time"
 
@@ -39,7 +38,7 @@ func startWatch(
 	if err != nil {
 		cancel()
 		if !errors.Is(err, c.ErrWatchNotSupported) {
-			log.Printf("watch of %s: %v", path, err)
+			logger.Error("watch failed", "path", path, "err", err)
 		}
 		return watching{}, false
 	}
@@ -97,7 +96,7 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 	out, err := s.scan.Refresh(ctx, r)
 	s.work.Unlock()
 	if err != nil && !errors.Is(err, context.Canceled) {
-		log.Printf("refresh of %s: %v", path, err)
+		logger.Error("refresh failed", "path", path, "err", err)
 	}
 	s.watchAdded(out.Added)
 	s.Changed(out.Dirs, r.All)

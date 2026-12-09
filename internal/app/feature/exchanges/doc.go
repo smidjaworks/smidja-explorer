@@ -12,3 +12,7 @@
 // matched and their list (importrest.go, unmatchedlist.go). The wiring is
 // internal/app/exchangesuse.go; the file's format is internal/exchange.
 package exchanges
+
+import "reflib/internal/applog"
+
+var logger = applog.For("exchanges")

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -81,7 +80,7 @@ func (h *WorkerHost) FreeCard() {
 	ctx, cancel := context.WithTimeout(context.Background(), freeCardWithin)
 	defer cancel()
 	if err := super.RestartWithoutRuntime(ctx); err != nil {
-		log.Printf("worker: freeing the graphics card: %v", err)
+		workerLog.Error("freeing the graphics card", "err", err)
 	}
 }
 
@@ -118,7 +117,7 @@ func openTokenizer(e models.Entry) *tokenize.Tokenizer {
 	}
 	tok, err := tokenize.Open(path, tokenizerLength)
 	if err != nil {
-		log.Printf("models: the tokenizer of %s: %v", e.Info.ID, err)
+		workerLog.Error("the tokenizer of a model", "model", e.Info.ID, "err", err)
 		return nil
 	}
 	return tok

@@ -16,3 +16,7 @@
 // The wiring with the worker host and the Settings service's calls are
 // internal/app/thumbworkuse.go; the route /anim/ is internal/app/routes.go.
 package thumbwork
+
+import "reflib/internal/applog"
+
+var logger = applog.For("thumbwork")

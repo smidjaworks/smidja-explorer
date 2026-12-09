@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"sync"
 
 	"reflib/internal/api"
@@ -127,7 +126,7 @@ func (s *Census) RolesChanged(*models.Registry) { s.Kick() }
 func (s *Census) loop(ctx context.Context) {
 	for {
 		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("census: %v", err)
+			censusLog.Error("census failed", "err", err)
 		}
 		if !s.Wait(ctx, 0) {
 			return
@@ -202,7 +201,7 @@ func (s *Census) runTaggers(ctx context.Context, rules merge.Rules) error {
 	if err := s.lib.ReplaceCensus(ctx, counts); err != nil {
 		return err
 	}
-	log.Printf("census: %d keys counted, %d reached %d files", len(counts), len(crossed), c.CensusMin)
+	censusLog.Info("keys counted", "keys", len(counts), "reached", len(crossed), "min", c.CensusMin)
 	s.Line.Made(len(crossed))
 	if len(crossed) == 0 {
 		return nil

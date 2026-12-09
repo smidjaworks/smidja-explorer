@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"sync"
 
@@ -100,7 +99,7 @@ func (s *StartupService) updateAll() bool {
 		}
 	}
 	u.now.Update(func(p *api.UpdateProgress) { p.Done = len(u.files) })
-	log.Printf("database update: done")
+	logger.Info("database update done")
 	return true
 }
 
@@ -119,20 +118,20 @@ func runAndVerify(f DatabaseUpdate) error {
 // copied first, the copy is put back. A failure comes with what became of
 // the file, an api.Update constant.
 func updateOne(f DatabaseUpdate) (string, error) {
-	log.Printf("database update: %s", f.Path)
+	logger.Info("database update", "path", f.Path)
 	err := runAndVerify(f)
 	if err == nil {
 		return "", nil
 	}
-	log.Printf("database update: %s failed: %v", f.Path, err)
+	logger.Error("database update failed", "path", f.Path, "err", err)
 	if !f.HasCopy {
 		return api.UpdateNoCopy, err
 	}
 	aside, putErr := sqlitedb.PutCopyBack(f.Path)
 	if putErr != nil {
-		log.Printf("database update: put the copy of %s back: %v", f.Path, putErr)
+		logger.Error("put the copy back after a failed database update", "path", f.Path, "err", putErr)
 		return api.UpdateCopyNotBack, err
 	}
-	log.Printf("database update: the copy made before it is back in place; the failed file is %s", aside)
+	logger.Warn("copy made before the database update is back in place", "aside", aside)
 	return api.UpdateCopyBack, err
 }
