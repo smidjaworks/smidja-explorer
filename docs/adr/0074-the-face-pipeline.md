@@ -26,10 +26,10 @@ The steps are pure Go in `internal/faces` (`steps.go`, `views.go`, `filters.go`,
 | Part | Step kind | Steps |
 |---|---|---|
 | Detection | `Planner` (views) | `whole`, always first (the picture letterboxed, as before); `tiles` (when a face of `LeastSide` would be under `face` pixels in the model's input: at most `max` tiles, overlapping by `overlap`, each at a scale where such a face is large enough); `turns` (90° clockwise and counter-clockwise, only when the views before kept no face) |
-| | join | each view's boxes and points placed back in the picture through the view's inverse matrix; a box within 2 px of a tile's inner edge dropped, as another tile holds it whole; overlaps dropped (`KeepFaces`), at most `MostFaces` |
+| | join | each view's boxes and points placed back in the picture through the view's inverse matrix; a box within 2 px of a tile's inner edge dropped, as another tile holds it whole; overlaps dropped (`KeepFaces`), at most 64 kept; `MostFaces` bounds the faces read per file |
 | | `Filter` | `score` (the least score kept; the decode starts at the lowest the filters keep); `shape` (the five points in the box, the eyes on one side of the nose and the mouth corners on the same side, the nose between eyes and mouth, sensible lengths) |
 | Embedding | `EmbedView` | `aligned` (the matrix of `faces.Align`); `mirrored` (the same, flipped); the views' vectors averaged and of unit length, one vector per face as before |
-| Matching | `classify.Centres` | when a tag has at least `from` examples, they are joined into clumps by average linkage while a clump's mean cosine stays above `1 − apart`; clumps of at least `least` faces become centres, at most `most`, each vetoed by the counter-examples as the linear rule is; a face scores its nearest. With fewer than two clumps, one centre as before |
+| Matching | `classify.Centres` | when a tag has at least `from` examples, they are joined into clumps by average linkage while the two most alike clumps' mean cosine is at least `apart`; clumps of at least `least` faces become centres, at most `most`, each vetoed by the counter-examples as the linear rule is; a face scores its nearest. With fewer than two clumps, one centre as before |
 
 The owner's draw box (0065 §8) keeps its own look (`DetectIn`). The owner's marks (Not a face, a face drawn) are applied as before. A dropped face carries no reason code; the tag's panel counts what it counted before.
 

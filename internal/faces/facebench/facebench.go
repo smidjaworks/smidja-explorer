@@ -51,7 +51,7 @@ type Picture struct {
 
 // ReadWider reads WIDER FACE's ground-truth file (wider_face_val_bbx_gt.txt):
 // for each picture its path, the count of its faces, then a line a face,
-// x y w h and six flags, the seventh number the invalid flag. A picture
+// x y w h and six flags, the eighth number the invalid flag. A picture
 // with no face has one line of zeros, which is left out.
 func ReadWider(r io.Reader) ([]Picture, error) {
 	sc := bufio.NewScanner(r)

@@ -2,6 +2,7 @@ package app
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"reflib/internal/classify"
@@ -373,5 +374,17 @@ func TestARecogniserThatLeftLosesItsRulesAndItsEvidence(t *testing.T) {
 	}
 	if left, _ := readSetting[[]string](r.ctx, r.lib, settingFacesRetired); len(left) != 0 {
 		t.Errorf("still retired after the pass: %v", left)
+	}
+}
+
+func TestCentresChangeTheFitAlone(t *testing.T) {
+	one := FaceModels{Detector: faceDetector, Recogniser: faceRecogniser, Scale: faceScale, Steps: "s"}
+	split := one
+	split.Centres = classify.Centres{From: 8, Most: 3, Least: 3, Apart: 0.4}
+	if one.fitted() == split.fitted() {
+		t.Fatal("other centres keep the fit")
+	}
+	if !strings.HasPrefix(split.fitted(), one.fitted()+"|") {
+		t.Fatalf("one centre's key changed: %q, %q", one.fitted(), split.fitted())
 	}
 }

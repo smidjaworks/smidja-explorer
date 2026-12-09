@@ -7,5 +7,4 @@ package serve
 
 import "reflib/internal/applog"
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("servers")

@@ -146,8 +146,8 @@ func ownFacts(d []byte) tiffFacts {
 // finish puts what the stand-in must carry into its header: the original's
 // orientation as an EXIF APP1 in place of the JPEG's own, when orient is
 // 1 to 8, and profile as APP2 segments when it is not empty and the JPEG
-// has no profile. A header that does not read is left as it is. d is the
-// caller's no more: its header may be written over.
+// has no profile. A header that does not read is left as it is. finish may
+// overwrite d's header in place.
 func finish(d []byte, orient int, profile []byte) []byte {
 	return finishIn(d, 0, orient, profile)
 }

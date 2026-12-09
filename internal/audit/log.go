@@ -25,7 +25,6 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("audit")
 
 // The file log, in the data folder's logs folder.

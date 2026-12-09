@@ -32,7 +32,6 @@ import (
 	"reflib/internal/instance"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("mcp")
 
 // Server serves the sessions of the local channel.

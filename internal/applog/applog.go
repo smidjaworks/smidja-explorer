@@ -31,10 +31,14 @@ const ThirdParty = "thirdparty"
 // default.
 var root atomic.Pointer[slog.Handler]
 
+// leveled is the level Setup was given, which Reset keeps.
+var leveled atomic.Pointer[slog.Leveler]
+
 // Setup sends every record at level or above to file as JSON lines and to
 // stderr as text, and makes that slog's default, so the standard log's
 // lines go there too, with the area ThirdParty. Either writer may be nil.
 func Setup(file, stderr io.Writer, level slog.Leveler) {
+	leveled.Store(&level)
 	opts := &slog.HandlerOptions{Level: level}
 	var hs []slog.Handler
 	if file != nil {
@@ -46,10 +50,14 @@ func Setup(file, stderr io.Writer, level slog.Leveler) {
 	use(slog.NewMultiHandler(hs...))
 }
 
-// Reset sends the records back to stderr alone, as before Setup: called
+// Reset sends the records to stderr alone, at Setup's level: called
 // before the log file closes.
 func Reset(stderr io.Writer) {
-	use(slog.NewTextHandler(stderr, nil))
+	var level slog.Leveler
+	if l := leveled.Load(); l != nil {
+		level = *l
+	}
+	Setup(nil, stderr, level)
 }
 
 // use makes h the handler of every area, and of slog's default with the

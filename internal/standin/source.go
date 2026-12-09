@@ -23,16 +23,7 @@ const readLimit = 1 << 20
 
 // read returns n bytes at off, or nil when they are not all inside the
 // file or n is above limit.
-func (s *source) read(off, n, limit int64) []byte {
-	if off < 0 || n < 0 || n > limit || off > s.size || n > s.size-off {
-		return nil
-	}
-	buf := make([]byte, n)
-	if s.fill(buf, off) {
-		return buf
-	}
-	return nil
-}
+func (s *source) read(off, n, limit int64) []byte { return s.readRoom(off, n, limit, 0) }
 
 // fill reads buf whole from off; a read error is kept as the source's.
 func (s *source) fill(buf []byte, off int64) bool {

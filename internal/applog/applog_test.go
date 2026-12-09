@@ -17,6 +17,7 @@ func setup(t *testing.T, level slog.Level) (file, stderr *bytes.Buffer) {
 	was := slog.Default()
 	t.Cleanup(func() {
 		root.Store(nil)
+		leveled.Store(nil)
 		slog.SetDefault(was)
 	})
 	file, stderr = &bytes.Buffer{}, &bytes.Buffer{}
@@ -72,6 +73,17 @@ func TestTheStandardLogGoesToTheFile(t *testing.T) {
 	log.Print("plain")
 	if rs := records(t, file); len(rs) != 1 || rs[0]["msg"] != "plain" || rs[0][AreaKey] != ThirdParty {
 		t.Errorf("records %v", rs)
+	}
+}
+
+func TestResetKeepsTheLevel(t *testing.T) {
+	setup(t, slog.LevelWarn)
+	var stderr bytes.Buffer
+	Reset(&stderr)
+	For("shell").Info("below the level")
+	For("shell").Warn("shown")
+	if got := stderr.String(); strings.Contains(got, "below") || !strings.Contains(got, "shown") {
+		t.Errorf("stderr %q", got)
 	}
 }
 
