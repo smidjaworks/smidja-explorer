@@ -48,12 +48,17 @@ type FaceModels struct {
 	Detector   string
 	Recogniser string
 	Scale      classify.Scale
+	// Centres is the recogniser's split of a person's example faces
+	// (ADR 0074 §2); Steps the two models' steps.
+	Centres classify.Centres
+	Steps   string
 }
 
-// fitted names what the rules are fitted for: the models, the fitting's
-// version and the recogniser's calibration. Another of any fits again.
+// fitted names what the rules are fitted for: the models and their
+// steps, the fitting's version and the recogniser's calibration. Another
+// of any fits again.
 func (m FaceModels) fitted() string {
-	return fmt.Sprintf("%s|%s|%d|%g|%g", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias)
+	return fmt.Sprintf("%s|%s|%d|%g|%g|%s", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias, m.Steps)
 }
 
 // faceMatchStores are the stores the match by face reads and writes: the
@@ -109,13 +114,17 @@ func (k *Core) faceModels() (FaceModels, bool) {
 		return m, false
 	}
 	reg := k.Models.Registry()
+	var detSteps, recSteps string
 	if role, ok := reg.FaceDetector(); ok {
-		m.Detector = role.Info().ID
+		m.Detector, detSteps = role.Info().ID, role.Info().Steps
 	}
 	if role, ok := reg.FaceRecogniser(); ok {
-		m.Recogniser = role.Info().ID
+		m.Recogniser, recSteps = role.Info().ID, role.Info().Steps
 		m.Scale = outside.ScaleOf(reg, m.Recogniser)
+		s := reg.Centres(m.Recogniser)
+		m.Centres = classify.Centres{From: s.From, Most: s.Most, Least: s.Least, Apart: s.Apart}
 	}
+	m.Steps = detSteps + "|" + recSteps
 	return m, m.Detector != "" && m.Recogniser != ""
 }
 
@@ -128,6 +137,7 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 	k.FaceMatch = NewFaceMatch(k.Lib, k.Vectors)
 	k.FaceMatch.Models = k.faceModels
 	cl.Faces = k.FaceMatch
+	k.useFaceSteps()
 	k.facesRead.Add(func(files []c.FileID) {
 		if err := k.FaceMatch.Read(context.Background(), files); err != nil {
 			log.Print("the match by face, after faces were read: ", err)
@@ -352,7 +362,7 @@ func (f *FaceMatch) fitInto(ctx context.Context, m FaceModels, tag c.Tag, next m
 // the recogniser's own calibration (classify.FitFace).
 func (f *FaceMatch) fit(ctx context.Context, m FaceModels, tag c.Tag, g gathered) (c.ClassifierRule, bool, error) {
 	ex := classify.Examples{Positives: g.positives(), Negatives: g.negatives()}
-	return classify.FitFace(ctx, classify.Fitting{Tag: tag.ID, Model: m.Recogniser, Scale: m.Scale, At: f.clock()}, ex)
+	return classify.FitFace(ctx, classify.Fitting{Tag: tag.ID, Model: m.Recogniser, Scale: m.Scale, At: f.clock(), Centres: m.Centres}, ex)
 }
 
 // rescore scores every face with the redone tags' rules before and after

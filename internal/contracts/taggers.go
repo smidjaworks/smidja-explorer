@@ -25,6 +25,10 @@ type ModelInfo struct {
 	// its evidence, so a new prompt is new evidence beside the old (ADR
 	// 0059 §2).
 	PromptVersion int
+	// Steps names a face model's steps (ADR 0074 §4): a detector's views
+	// and filters, a recogniser's embed views and centres. What the model
+	// made with other steps is made again.
+	Steps string
 }
 
 // Accepts reports whether the model reads files of this kind.

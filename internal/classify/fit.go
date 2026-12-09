@@ -32,6 +32,9 @@ type Fitting struct {
 	Model string
 	Scale Scale
 	At    time.Time
+	// Centres is when a rule on faces has several centres (FitFace); the
+	// zero value is one.
+	Centres Centres
 }
 
 // Fit fits a tag's rule (ADR 0044): linear with enough negatives, a

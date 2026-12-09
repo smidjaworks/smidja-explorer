@@ -39,25 +39,25 @@ text{fill:#e7ebf3}
 <!-- groups -->
 <rect x="270" y="20" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="42" class="g">Detection</text>
-<text x="286" y="59" class="s">any detector:face · views and filters from its entry's faces.pipeline · its marker names the steps' versions</text>
+<text x="286" y="59" class="s">any detector:face · views and filters from its catalogue entry · changed steps make its work again</text>
 
 <rect x="270" y="320" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="342" class="g">Embedding</text>
-<text x="286" y="359" class="s">any recogniser:face · embed views from its entry · its marker names the steps' versions</text>
+<text x="286" y="359" class="s">any recogniser:face · embed views from its catalogue entry · changed steps make its work again</text>
 
 <rect x="270" y="560" width="870" height="160" rx="10" class="group"/>
 <text x="286" y="582" class="g">Matching</text>
-<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · FaceMatcher by version · the recogniser's calibration</text>
+<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · one or several centres · the recogniser's calibration</text>
 
 <!-- detection nodes -->
 <rect x="290" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="375" y="107" class="t" text-anchor="middle">Plan views</text>
 <text x="375" y="127" class="s" text-anchor="middle">whole · tiles</text>
-<text x="375" y="144" class="s" text-anchor="middle">turns · region</text>
+<text x="375" y="144" class="s" text-anchor="middle">turns</text>
 
 <rect x="510" y="80" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="107" class="t" text-anchor="middle">Look</text>
-<text x="595" y="127" class="s" text-anchor="middle">detector.Look</text>
+<text x="595" y="127" class="s" text-anchor="middle">detect, a warp</text>
 <text x="595" y="144" class="s" text-anchor="middle">one view, one call</text>
 
 <rect x="730" y="80" width="170" height="80" rx="6" class="node"/>
@@ -83,7 +83,7 @@ text{fill:#e7ebf3}
 
 <rect x="510" y="380" width="170" height="80" rx="6" class="node"/>
 <text x="595" y="407" class="t" text-anchor="middle">Embed</text>
-<text x="595" y="427" class="s" text-anchor="middle">recogniser.EmbedWarp</text>
+<text x="595" y="427" class="s" text-anchor="middle">embed, a warp</text>
 <text x="595" y="444" class="s" text-anchor="middle">one view, one call</text>
 
 <rect x="290" y="380" width="170" height="80" rx="6" class="node"/>

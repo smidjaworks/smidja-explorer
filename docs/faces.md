@@ -1,6 +1,6 @@
 # How faces are found and matched
 
-A plain, step-by-step account of what happens to a photo when a person tag has **Recognise by face** on. The decisions are in [ADR 0065](adr/0065-recognising-a-person-by-face.md) (what is recognised and when), [ADR 0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md) (groups of unnamed faces) and [ADR 0074](adr/0074-the-face-pipeline.md) (the pipeline below, proposed).
+A plain, step-by-step account of what happens to a photo when a person tag has **Recognise by face** on. The decisions are in [ADR 0065](adr/0065-recognising-a-person-by-face.md) (what is recognised and when), [ADR 0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md) (groups of unnamed faces) and [ADR 0074](adr/0074-the-face-pipeline.md) (the pipeline below, with its measurements).
 
 ![The face pipeline: detection, embedding and matching](diagrams/faces.svg)
 
@@ -8,41 +8,41 @@ A plain, step-by-step account of what happens to a photo when a person tag has *
 
 Two models do the hard work: a **detector**, which finds faces in a picture, and a **recogniser**, which turns one face into a list of numbers (a *vector*) that lies close to the vectors of the same person and far from everyone else's. Everything around them is ordinary Go code, the same for every model the catalogue offers. A model is only ever asked one small question at a time: "find the faces in this view" or "give me the vector of this face". Go decides where to look, what to keep, how to combine the answers and what they mean for a tag. So a better detector or recogniser can be dropped in, and the steps around it improve every model at once.
 
-Each step below is marked **today** (built) or **planned** (ADR 0074, not built yet).
+Every step below is built. Some are **on** for YuNet and SFace, the models the app offers; others are **off**: they are there for a model that needs them, and stay off because they did not measure better (see the end).
 
 ## Part 1: finding the faces (detection)
 
 **Step 1, plan the views.** A detector looks at a small square, 640 px for YuNet. A photo of 6000 px shrunk to that size makes a face of 80 px only 8 px wide, which is too small to find. So Go first decides which parts of the picture the detector looks at, and how large:
 
-- **Whole**: the whole picture, shrunk to fit. *Today.*
-- **Tiles**: on a large picture, a few overlapping squares as well, each shrunk less, so small faces stay large enough to find. *Planned.*
-- **Turns**: when nothing was found, the picture turned 90° and 270°, for a face lying down or a photo saved on its side. *Planned.*
-- **Region**: the square around a box the owner drew by hand, to find that face's eyes and mouth. *Today.*
+- **Whole**: the whole picture, shrunk to fit. Always first. *On.*
+- **Tiles**: on a large picture, a few overlapping squares as well, each shrunk less, so small faces stay large enough to find. Tiles are added only when a 40 px face would come out under 16 px in the whole view; there are at most six, overlapping by a quarter. *On.*
+- **Turns**: when nothing was found, the picture turned a quarter each way, for a face lying down or a photo saved on its side. *Off.*
+- **Region**: the square around a box the owner drew by hand, to find that face's eyes and mouth. This one is not a step of the list; it runs only when the owner draws.
 
 Each view is just a *warp matrix*: a recipe for cutting, scaling and turning part of the picture into the model's square.
 
-**Step 2, look.** The detector runs once for each view, inside the worker (`rlworker.exe`, ONNX Runtime on the graphics card). For each face it gives a box, a score of how sure it is, and five points: the two eyes, the nose and the two corners of the mouth. *Today, for one view at a time.*
+**Step 2, look.** The detector runs once for each view, inside the worker (`rlworker.exe`, ONNX Runtime on the graphics card). For each face it gives a box, a score of how sure it is, and five points: the two eyes, the nose and the two corners of the mouth. The worker reads the picture again for each view, so tiles make a large photo about five times slower to look at.
 
-**Step 3, join.** The boxes from all views are moved back onto the whole picture. A face that two tiles both saw is kept once. A face cut in half by a tile's edge gives way to the same face seen whole in another view. *Planned; today only the overlaps of the single view are dropped.*
+**Step 3, join.** The boxes from all views are moved back onto the whole picture. A face that two tiles both saw is kept once. A face that touches a tile's inner edge is dropped, since the tiles overlap and another one holds it whole.
 
-**Step 4, filter.** A chain of checks, in order. Each face either passes or is dropped with a reason, which the tag's panel can show:
+**Step 4, filter.** A chain of checks, in order. Each face either passes or is dropped:
 
-1. **Score**: the detector is sure enough. *Today, at 0.6; to be set from measurements.*
-2. **Shape**: the five points look like a face, with eyes above the mouth, the nose between them and a sensible distance between the eyes. This removes most boxes on patterns, fabric and drawn faces. *Planned.*
-3. **Size**: the face is at least 40 px tall and wide in the picture, so the recogniser has enough to read. *Today.*
-4. **Largest**: at most the twenty largest faces of a picture. *Today.*
+1. **Score**: the detector is sure enough. *On, at 0.7 for YuNet* (it was 0.6).
+2. **Shape**: the five points look like a face, with eyes above the mouth, the nose between them and a sensible distance between the eyes. Meant for boxes on patterns and fabric. *Off:* on photos the score already drops what it would.
+3. **Size**: the face is at least 40 px tall and wide in the picture, so the recogniser has enough to read. *Always.*
+4. **Largest**: at most the twenty largest faces of a picture. *Always.*
 
 The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. The faces that pass are stored in `vectors.db`.
 
 ## Part 2: describing each face (embedding)
 
-**Step 5, align.** The five points are used to turn and scale the face so the eyes and mouth land where the recogniser expects them, upright and centred. *Today.*
+**Step 5, align.** The five points are used to turn and scale the face so the eyes and mouth land where the recogniser expects them, upright and centred. *On.*
 
-**Step 6, embed views.** The recogniser is shown the aligned face and, *planned*, also its mirror image. A face looks about the same mirrored, so the two answers together are steadier than one.
+**Step 6, embed views.** The recogniser is shown the aligned face, and can also be shown its mirror image. A face looks about the same mirrored, so the two answers together could be steadier than one. *Mirrored is off:* it brought other people's faces closer, not the person's.
 
-**Step 7, embed.** The recogniser runs in the worker, once per view, and gives a vector for each. *Today.*
+**Step 7, embed.** The recogniser runs in the worker, once per view, and gives a vector for each.
 
-**Step 8, combine.** The vectors of one face are averaged and scaled to length 1, so every face ends with **one vector**. This is what is stored, grouped in the Faces view and searched by **Find pictures with this face**. *Today, with one view.*
+**Step 8, combine.** The vectors of one face are averaged and scaled to length 1, so every face ends with **one vector**. This is what is stored, grouped in the Faces view and searched by **Find pictures with this face**.
 
 ## Part 3: who is it? (matching)
 
@@ -52,27 +52,27 @@ The owner's own marks still win: a face marked **Not a face** is dropped, and a 
 - in a confirmed picture with one face, that face;
 - in a confirmed picture with several faces, the one clearly nearest the other examples.
 
-Faces the owner said are *not* this person are kept as counter-examples. *Today.*
+Faces the owner said are *not* this person are kept as counter-examples.
 
 **Step 10, fit a rule.** From five examples, Go makes a rule for the tag:
 
-- **Centroid**: the average of the examples. *Today.*
-- **Linear**: the average nudged away from the counter-examples, so a look-alike the owner rejected stays out. *Today.*
-- **Several centres**: when the examples fall into clearly different looks (costumes, make-up, years apart), one centre for each look, and a face is compared with the nearest. *Planned.*
+- **Centroid**: the average of the examples. *On.*
+- **Linear**: the average nudged away from the counter-examples, so a look-alike the owner rejected stays out. *On, when there are counter-examples.*
+- **Several centres**: when there are enough examples and they fall into clearly different looks (costumes, make-up, years apart), one centre for each look, and a face is compared with the nearest. *Off:* the test set has every person in one look, so it could not show a gain yet.
 
-**Step 11, score.** A face's score is how close its vector is to the rule (the *cosine*), turned into a probability by the recogniser's own calibration. It never depends on how many other people are in the library. A picture's score is the score of its best face. *Today.*
+**Step 11, score.** A face's score is how close its vector is to the rule (the *cosine*), turned into a probability by the recogniser's own calibration. It never depends on how many other people are in the library. A picture's score is the score of its best face.
 
-**Step 12, evidence.** A score of 0.5 or more is written as `face_match` evidence, with the box of the face that gave it. The merge joins it with the other evidence, so a face match alone becomes a suggestion from about 0.71 and is otherwise Not sure. The suggestion then waits in **Review**, where **Why** shows the matched face. *Today.*
+**Step 12, evidence.** A score of 0.5 or more is written as `face_match` evidence, with the box of the face that gave it. The merge joins it with the other evidence, so a face match alone becomes a suggestion from about 0.71 and is otherwise Not sure. The suggestion then waits in **Review**, where **Why** shows the matched face.
 
 ## What runs again when something changes
 
-Each part remembers the names and versions of the steps it used. Changing a step re-runs only its part:
+The app remembers, for each face model, the steps its stored work was made with (a short line such as `whole/1+tiles/1(6,0.25,16)|score/1(0.7)`). When a model's steps in the catalogue differ from that, at start or when a model changes, its stored work is dropped and the photos are looked at again in the background:
 
 | Change | Runs again |
 |---|---|
-| A view or a filter, or another detector | Part 1 for every photo, then parts 2 and 3 for faces that changed |
+| A view or a filter, or another detector | Part 1 for every photo, then part 2 for every face, then part 3 |
 | An embed view, or another recogniser | Part 2 for every face, then part 3 |
-| The rule's kind or calibration | Part 3 only: every tag with the switch on is fitted again |
+| The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
 ## What it never does
@@ -83,10 +83,13 @@ Each part remembers the names and versions of the steps it used. Changing a step
 
 ## How a step is judged
 
-A planned step is kept only if it beats the step before it on public photo sets in a scratch folder, never the owner's photos:
+A step is turned on only if it beats what was there before on public photo sets in a scratch folder, never the owner's photos. The test (`TestTheFacePipelinesBenchmark`) uses 300 photos of the WIDER FACE set, the same photos made four times larger as a camera's would be, and 40 people of the LFW set, also shrunk to show small faces. For YuNet, on 2026-12-09:
 
-- **Missed faces**: how many faces are found, by size.
-- **False faces**: boxes on photos with no face there, and on drawings.
-- **Matches**: how many of a person's other photos are found, while **no** photo of another person is named.
+| | Ordinary photos: faces found | false boxes a photo | Large photos: faces found | false boxes a photo |
+|---|---|---|---|---|
+| Before (whole, score 0.6) | 86.7% | 0.10 | 45.3% | 1.02 |
+| Now (whole and tiles, score 0.7) | 82.9% | 0.07 | 56.0% | 0.77 |
 
-See [ADR 0074](adr/0074-the-face-pipeline.md) for the order of work.
+So on large photos about a quarter more faces are found, and more than twice as many of the small ones, with a quarter fewer false boxes; on ordinary photos a third fewer false boxes, for 4 in 100 faces the detector was least sure of. Matching found every person's other photos at Not sure or above, and named no one else, before and after. The whole table, with the steps that stayed off, is in [ADR 0074](adr/0074-the-face-pipeline.md) §5.
+
+The first start of this version looks at the faces of every photo again once, since YuNet's steps changed.

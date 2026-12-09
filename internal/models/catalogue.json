@@ -544,7 +544,9 @@
         "box": "bbox_",
         "points": "kps_",
         "least": 0.6,
-        "overlap": 0.3
+        "overlap": 0.3,
+        "views": ["whole", "tiles"],
+        "filters": [{ "score": { "least": 0.7 } }]
       },
       "when": {
         "tag_type": "medium",

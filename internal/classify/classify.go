@@ -15,7 +15,9 @@
 //
 // Also: the media's softmax; a text model's scale fitted on the owner's
 // answers (FitScale, board 134); a picture scored by its best face, with
-// evidence that names the face's box (faces.go, ADR 0065 §7).
+// evidence that names the face's box (faces.go, ADR 0065 §7), against one
+// centre or, for a person in several looks, the nearest of a few
+// (centres.go, ADR 0074).
 package classify
 
 import (
