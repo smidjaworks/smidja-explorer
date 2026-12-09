@@ -1,6 +1,7 @@
 package sqlitelib
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"slices"
@@ -397,13 +398,21 @@ func (l *Library) FailedOf(ctx context.Context, kind c.JobKind, files []c.FileID
 	return out, err
 }
 
+// JobsFor reads the files a part at a time, each file once however often
+// it is given, and puts the parts' jobs back in the order of ID.
 func (l *Library) JobsFor(ctx context.Context, kind c.JobKind, files []c.FileID) ([]c.Job, error) {
 	if len(files) == 0 {
 		return []c.Job{}, nil
 	}
 	var rows []jobRow
-	err := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).
-		Where("j.file_id IN (?)", bun.List(files)).OrderExpr("j.id").Scan(ctx)
+	err := eachChunk(slices.Compact(slices.Sorted(slices.Values(files))), func(part []int64) error {
+		var some []jobRow
+		err := l.db.NewSelect().Model(&some).Where("j.kind = ?", kind).
+			Where("j.file_id IN (?)", bun.List(part)).OrderExpr("j.id").Scan(ctx)
+		rows = append(rows, some...)
+		return err
+	})
+	slices.SortFunc(rows, func(a, b jobRow) int { return cmp.Compare(a.ID, b.ID) })
 	return conv.Map(rows, jobRow.job), err
 }
 

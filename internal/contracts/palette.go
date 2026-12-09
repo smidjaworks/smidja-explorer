@@ -51,6 +51,9 @@ type PaletteStore interface {
 	// Palettes reads the palettes of the files that have one, of any
 	// version.
 	Palettes(ctx context.Context, files []FileID) (map[FileID]Palette, error)
+	// CountPalettesIn counts the files the query matches that have a
+	// palette, of any version.
+	CountPalettesIn(ctx context.Context, q Query) (int, error)
 	// Unpaletted lists up to limit files with no palette of the version:
 	// images with one of the extensions (as FileExt gives them) the worker
 	// has read, in the library as sites count it (hidden ones too), on
