@@ -227,6 +227,15 @@ func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, f
 	return slices.Compact(out), nil
 }
 
+func (l *Library) CountFilesWithEvidenceIn(ctx context.Context, producer, model string, q c.Query) (int, error) {
+	files, err := l.matchingIDs(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	with, err := l.FilesWithEvidence(ctx, producer, model, files)
+	return len(with), err
+}
+
 func (l *Library) EvidenceOf(_ context.Context, producer string, files []c.FileID) (map[c.FileID][]c.Evidence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

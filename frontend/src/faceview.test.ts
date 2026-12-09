@@ -102,3 +102,24 @@ describe("the list of the Faces view", () => {
     expect(fv.stillThere({ ...view(), groups: [] }, fv.setOf("group", 0, rep))).toBe(false);
   });
 });
+
+describe("the sidebar's count", () => {
+  it("runs one count at a time, and one more after it for the asks meanwhile, so the last is current", async () => {
+    const api = await import("./api");
+    const { controlsOf } = await import("./test/fakeApi");
+    const fake = controlsOf(api);
+    const read = vi.mocked(api.facesOverview);
+    read.mockClear();
+    fake.faces.overview = view();
+    const first = fv.recount();
+    fake.faces.overview = { ...view(), groups: [] };
+    const second = fv.recount();
+    const third = fv.recount();
+    expect(third).toBe(second);
+    await Promise.all([first, second, third]);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(fv.count.value).toBe(0);
+    await fv.recount();
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+});

@@ -66,12 +66,12 @@ func (a *Assistant) Info(ctx context.Context) (mcp.LibraryInfo, error) {
 		TagKinds: conv.Map(c.TagKinds, func(t c.TagType) string { return string(t) }),
 	}
 	for _, root := range s.roots {
-		ids, err := a.k.Lib.QueryIDs(ctx, s.limited(c.Query{Dirs: []c.DirID{root.ID}, Recursive: true}))
+		n, err := a.k.Lib.CountQuery(ctx, s.limited(c.Query{Dirs: []c.DirID{root.ID}, Recursive: true}))
 		if err != nil {
 			return mcp.LibraryInfo{}, err
 		}
-		info.Folders = append(info.Folders, mcp.FolderCount{Name: root.Name, Files: len(ids)})
-		info.Files += len(ids)
+		info.Folders = append(info.Folders, mcp.FolderCount{Name: root.Name, Files: n})
+		info.Files += n
 	}
 	info.Ready, err = a.ready(ctx, s)
 	return info, err
@@ -89,31 +89,46 @@ func toolsOn(access mcp.Access) []string {
 }
 
 // ready is how much of the images the assistant may see each model has
-// read.
+// read. The images are counted, not listed, but for the vectors, which
+// are in another file and are counted over the images' IDs.
 func (a *Assistant) ready(ctx context.Context, s *assistantScope) (mcp.Ready, error) {
-	images, err := a.k.Lib.QueryIDs(ctx, s.limited(c.Query{Kinds: []c.MediaKind{c.KindImage}}))
-	if err != nil || len(images) == 0 {
+	q := s.limited(c.Query{Kinds: []c.MediaKind{c.KindImage}})
+	model, err := a.k.Embedder(ctx)
+	embedded := err == nil && model != "" && a.k.Vectors != nil
+	total, images, err := a.images(ctx, q, embedded)
+	if err != nil || total == 0 {
 		return mcp.Ready{}, err
 	}
-	share := func(n int) float64 { return float64(int(float64(n)/float64(len(images))*1000)) / 1000 }
+	share := func(n int) float64 { return float64(int(float64(n)/float64(total)*1000)) / 1000 }
 	var out mcp.Ready
-	if model, err := a.k.Embedder(ctx); err == nil && model != "" && a.k.Vectors != nil {
-		has, err := a.k.Vectors.HasVectors(ctx, model, images)
+	if embedded {
+		has, err := a.k.Vectors.CountFilesWithVectors(ctx, model, images)
 		if err != nil {
 			return mcp.Ready{}, err
 		}
-		out.Vectors = share(len(has))
+		out.Vectors = share(has)
 	}
 	if model := a.k.captionerModel(); model != "" {
-		described, err := a.k.Lib.FilesWithEvidence(ctx, c.ProducerCaptioner, model, images)
+		described, err := a.k.Lib.CountFilesWithEvidenceIn(ctx, c.ProducerCaptioner, model, q)
 		if err != nil {
 			return mcp.Ready{}, err
 		}
-		out.Descriptions = share(len(described))
+		out.Descriptions = share(described)
 	}
-	palettes, err := a.k.Lib.Palettes(ctx, images)
-	out.Palettes = share(len(palettes))
+	palettes, err := a.k.Lib.CountPalettesIn(ctx, q)
+	out.Palettes = share(palettes)
 	return out, err
+}
+
+// images counts the images of q, and lists them only when the vectors
+// are to be counted over them.
+func (a *Assistant) images(ctx context.Context, q c.Query, list bool) (int, []c.FileID, error) {
+	if list {
+		ids, err := a.k.Lib.QueryIDs(ctx, q)
+		return len(ids), ids, err
+	}
+	n, err := a.k.Lib.CountQuery(ctx, q)
+	return n, nil, err
 }
 
 // captionerModel is the description model in use; "" for none.

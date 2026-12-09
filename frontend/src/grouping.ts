@@ -40,8 +40,8 @@ export const groups = computed<readonly FileGroup[] | null>(() => {
   if (!groupsOn() || !canGroup()) return null;
   const list = s.ids.value;
   const at = s.times.value;
-  if (at.size === 0) return null;
-  const cut = dateGroups(list.length, (i) => at.get(list[i] ?? -1) ?? 0, new Date());
+  if (at.length === 0) return null;
+  const cut = dateGroups(list.length, (i) => at[i] ?? 0, new Date());
   return cut.map((g) => ({ ...g, files: list.slice(g.start, g.start + g.count) }));
 });
 

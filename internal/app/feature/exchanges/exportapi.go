@@ -39,11 +39,11 @@ func (s *ExportService) ExportPlan(collection int64) (api.ExportPlan, error) {
 	if err != nil {
 		return plan, apierr.Store(err, apierr.NotBuilt())
 	}
-	all, err := s.x.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
+	all, err := s.x.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
 	if err != nil {
 		return plan, apierr.Store(err, apierr.NotBuilt())
 	}
-	plan.Files, plan.AllFiles, plan.Bytes = len(ids), len(all), int64(len(ids))*exportLineBytes
+	plan.Files, plan.AllFiles, plan.Bytes = len(ids), all, int64(len(ids))*exportLineBytes
 	return plan, nil
 }
 

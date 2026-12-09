@@ -1,7 +1,8 @@
 // Command site builds the product's static site from site/ and docs/guide into a folder (bin/site by default):
 // the pages in English and Czech, the guide, the design system's stylesheet and fonts. Every link is
-// relative, so the folder can be published as it is: GitHub Pages from the gh-pages branch (docs/build.md,
-// "The site"). With -serve it then shows the folder on a local address to look at it; it never publishes.
+// relative, so the folder can be published as it is: CI builds it and publishes it on GitHub Pages
+// (.github/workflows/site.yml, docs/build.md "The site"). With -serve it then shows the folder on a local address
+// to look at it; it never publishes.
 package main
 
 import (

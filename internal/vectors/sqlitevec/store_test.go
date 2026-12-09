@@ -176,6 +176,11 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 			t.Errorf("has: %d, %v", len(has), err)
 		}
 	})
+	timed("count the files of 150,000 that have one", func() {
+		if got, err := s.CountFilesWithVectors(ctx, model, ids); err != nil || got != n {
+			t.Errorf("count of files: %d, %v", got, err)
+		}
+	})
 	timed("delete the vectors of 1,000 files", func() { must(t, s.DeleteFileVectors(ctx, ids[:1000])) })
 	timed("delete the model", func() { must(t, s.DeleteModelData(ctx, model)) })
 	must(t, s.Close()) // folds the write-ahead log into the file

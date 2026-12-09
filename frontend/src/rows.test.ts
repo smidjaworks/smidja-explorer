@@ -116,3 +116,29 @@ describe("the rows of the list on screen", () => {
     expect(api.rows).toHaveBeenCalledWith([101]);
   });
 });
+
+describe("the rows kept through a read again", () => {
+  it("keeps at most ROWS_KEPT, those fetched first, and a row fetched again is no longer a stand-in", async () => {
+    const { fake } = await freshApi();
+    const s = await import("./state");
+    const rows = await import("./rows");
+    const extra = rows.ROWS_KEPT + 1000;
+    for (let id = 10_000; id < 10_000 + extra; id++) fake.addFile(6, id);
+    await s.openDir(6);
+    const ids = s.ids.value;
+    const all = new Set(ids);
+    const first = ids.slice(0, rows.ROWS_KEPT);
+    rows.need(first);
+    await vi.waitFor(() => expect(rows.row(first.at(-1) ?? 0)).toBeDefined());
+    rows.keepOnly(all); // every row now a stand-in
+    const rest = ids.slice(rows.ROWS_KEPT);
+    rows.need(rest);
+    await vi.waitFor(() => expect(rows.row(rest.at(-1) ?? 0)).toBeDefined());
+    rows.keepOnly(all);
+    const held = ids.filter((id) => rows.row(id) !== undefined);
+    expect(held.length).toBe(rows.ROWS_KEPT);
+    expect(rest.every((id) => rows.row(id) !== undefined)).toBe(true); // fetched last: kept first
+    expect(rows.row(first.at(-1) ?? 0)).toBeDefined(); // the stand-ins most recently wanted next
+    expect(rows.row(first[0] ?? 0)).toBeUndefined();
+  });
+});

@@ -32,6 +32,7 @@ import { tagById } from "./tagging";
 import { isKind, kindRank } from "./kinds";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
+import { ROWS_KEPT } from "./rows";
 import * as own from "./reviewcounts";
 import { closeReview, screen, type ReviewOn } from "./tabs";
 import { live } from "./live";
@@ -90,8 +91,22 @@ export const cursor = signal(0);
 export const anchor = signal(0);
 /** Everything waiting on the file under the cursor; null while it is read. */
 export const fileReview = signal<api.FileReview | null>(null);
-/** The rows of the files drawn, for their pictures and names. */
-export const rows = signal<ReadonlyMap<number, api.FileRow>>(new Map());
+/** The rows of the files drawn, for their pictures and names, the least recently drawn first; past ROWS_KEPT the oldest go, and come again when drawn. */
+const rowsHeld = new Map<number, api.FileRow>();
+/** Goes up whenever rows arrive or go, so what draws them draws again. */
+export const rowsVersion = signal(0);
+
+/** The row of a file drawn, once read. Reading it subscribes to the rows' arrival. */
+export function rowOf(id: number): api.FileRow | undefined {
+  void rowsVersion.value;
+  return rowsHeld.get(id);
+}
+
+/** Every row held, for the viewer opened from the screen. */
+export function heldRows(): api.FileRow[] {
+  void rowsVersion.value;
+  return [...rowsHeld.values()];
+}
 
 let shown = false; // the tab is on screen
 /** Something changed behind the lists shown; they are read again at the next natural point. */
@@ -335,18 +350,48 @@ function loadFileReview(): Promise<void> {
   );
 }
 
+/** The rows of these files, and of the file under the cursor, become the newest held. */
+function drawnNow(ids: readonly number[]): void {
+  const on = cursorFile();
+  for (const id of on === undefined ? ids : [...ids, on]) {
+    const r = rowsHeld.get(id);
+    if (r === undefined) continue;
+    rowsHeld.delete(id);
+    rowsHeld.set(id, r);
+  }
+}
+
+/** Past ROWS_KEPT, the rows least recently drawn go. */
+function keepRecentRows(): void {
+  for (const id of rowsHeld.keys()) {
+    if (rowsHeld.size <= ROWS_KEPT) break;
+    rowsHeld.delete(id);
+  }
+}
+
 /** Reads the rows of files about to be drawn that are not read yet. A failure leaves the tiles loading. */
 export async function needRows(ids: readonly number[]): Promise<void> {
-  const want = ids.filter((id) => !rows.value.has(id));
+  drawnNow(ids);
+  const want = ids.filter((id) => !rowsHeld.has(id));
   if (want.length === 0) return;
   try {
     const got = await api.rows(want);
-    const next = new Map(rows.value);
-    got.forEach((r) => next.set(r.id, r));
-    rows.value = next;
+    got.forEach((r) => rowsHeld.set(r.id, r));
+    keepRecentRows();
+    rowsVersion.value++;
   } catch {
     // read again when they are drawn again
   }
+}
+
+/** The tab was closed: the groups past the first page go, but for those up to the group shown, and the rows but those of its files. */
+export function closed(): void {
+  const shown = current();
+  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+  const files = new Set(fileIds());
+  const before = rowsHeld.size;
+  for (const id of [...rowsHeld.keys()]) if (!files.has(id)) rowsHeld.delete(id);
+  if (rowsHeld.size !== before) rowsVersion.value++;
 }
 
 // ---- moving ----
@@ -735,7 +780,7 @@ function pointAt(on: ReviewOn): void {
 }
 
 // The review's tab (board 4): it reads when it comes on screen and lets go when another does.
-screen("review", { shown: () => void open(), hidden: hide, aim: pointAt });
+screen("review", { shown: () => void open(), hidden: hide, aim: pointAt, closed });
 
 // Kept up to date with Go (live.ts).
 live("review", {

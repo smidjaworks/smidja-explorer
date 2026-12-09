@@ -112,6 +112,7 @@ export async function load(): Promise<void> {
     if (mine !== generation) return;
     loadFailed.dismiss();
     summary.value = sum;
+    pictures.value = picturesOf(pictures.value, [...rows.value.values(), ...first]);
     rows.value = placed(new Map(), 0, first);
     cursor.value = chosenAfter(chosen, first);
     void readPictures(first);
@@ -132,6 +133,28 @@ async function readPage(page: number): Promise<void> {
   } catch (err) {
     if (mine === generation) problem.complain(err);
   }
+}
+
+/** The pictures of these batches, of those held: the rest go. */
+function picturesOf(
+  held: ReadonlyMap<number, api.FileRow>,
+  list: readonly api.Batch[],
+): ReadonlyMap<number, api.FileRow> {
+  const wanted = new Set(list.flatMap((b) => b.pictures ?? []));
+  if ([...held.keys()].every((id) => wanted.has(id))) return held;
+  return new Map([...held].filter(([id]) => wanted.has(id)));
+}
+
+/**
+ * The tab was closed: the rows past the first page go, but for the chosen one, and the pictures of those
+ * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
+ */
+export function closed(): void {
+  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
+  if (kept.size === rows.value.size) return;
+  asked = new Set([0]);
+  rows.value = kept;
+  pictures.value = picturesOf(pictures.value, [...kept.values()]);
 }
 
 /** Reads the rows of a page's small pictures not read yet. A failure leaves them empty: they are read again with the page. */
@@ -211,7 +234,7 @@ export function restore(text: string): void {
 }
 
 // The Batches tab (board 52): it reads when it comes on screen, and keeps its sort and filters between runs.
-screen("batches", { shown: () => void load(), kept, restore });
+screen("batches", { shown: () => void load(), kept, restore, closed });
 
 // Kept up to date with Go (live.ts).
 const loadShown = (): void => {

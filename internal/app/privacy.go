@@ -58,11 +58,11 @@ func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, pat
 	for _, path := range paths {
 		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path))}
 		if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
-			ids, err := s.core.Lib.QueryIDs(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}}))
+			n, err := s.core.Lib.CountQuery(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}}))
 			if err != nil {
 				return nil, err
 			}
-			row.Files = len(ids)
+			row.Files = n
 		}
 		out = append(out, row)
 	}
@@ -87,11 +87,11 @@ func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSe
 			return nil, err
 		}
 		q := inLibrary(c.Query{Dirs: conv.Map(roots, func(d c.Dir) c.DirID { return d.ID }), AllTags: []c.TagID{id}})
-		files, err := s.core.Lib.QueryIDs(ctx, q)
+		files, err := s.core.Lib.CountQuery(ctx, q)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, api.NeverSendTag{Tag: int64(id), Name: t.Name, Kind: string(t.Type), Files: len(files)})
+		out = append(out, api.NeverSendTag{Tag: int64(id), Name: t.Name, Kind: string(t.Type), Files: files})
 	}
 	return out, nil
 }
@@ -100,12 +100,12 @@ func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSe
 func (s *PrivacyService) kept(ctx context.Context, scope *assistantScope) (int, error) {
 	all := scope.base
 	all.NotUnder, all.NoTags = nil, nil
-	every, err := s.core.Lib.QueryIDs(ctx, all)
+	every, err := s.core.Lib.CountQuery(ctx, all)
 	if err != nil {
 		return 0, err
 	}
-	seen, err := s.core.Lib.QueryIDs(ctx, scope.base)
-	return len(every) - len(seen), err
+	seen, err := s.core.Lib.CountQuery(ctx, scope.base)
+	return every - seen, err
 }
 
 // changeRules changes the never-send rules; the next call of an

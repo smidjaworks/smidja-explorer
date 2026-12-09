@@ -77,7 +77,7 @@ describe("Find similar on Review's pictures (board 71)", () => {
   it("finds similar to the file under the cursor with Shift+S, the screen kept as it was", async () => {
     const { api, review } = await started(5);
     await open(5);
-    await vi.waitFor(() => expect(review.rows.value.size).toBe(5));
+    await vi.waitFor(() => expect(review.heldRows().length).toBe(5));
     fireEvent.keyDown(window, { key: "S", shiftKey: true });
     await vi.waitFor(() => expect(api.findSimilar).toHaveBeenCalled());
     expect(vi.mocked(api.findSimilar).mock.calls[0]?.[0].files).toEqual([1000]);

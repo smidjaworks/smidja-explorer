@@ -216,6 +216,9 @@ type FileLookup interface {
 	// QueryIDs returns every matching ID in order. The UI holds this list
 	// (8 bytes per file) and asks for rows only for what is on screen.
 	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	// CountQuery counts the files QueryIDs lists, without listing them;
+	// the query's order is not read.
+	CountQuery(ctx context.Context, q Query) (int, error)
 	Files(ctx context.Context, ids []FileID) ([]File, error)
 	Path(ctx context.Context, id FileID) (string, error)
 	// ExistingFiles returns those of the files that have a row, whatever
@@ -424,6 +427,9 @@ type EvidenceStore interface {
 	// turned to no and that still hold the photo tagger's evidence (ADR
 	// 0047 §3). An unknown file is left out.
 	FilesWithEvidence(ctx context.Context, producer, model string, files []FileID) ([]FileID, error)
+	// CountFilesWithEvidenceIn counts the files the query matches that
+	// have evidence of the producer and model, each once.
+	CountFilesWithEvidenceIn(ctx context.Context, producer, model string, q Query) (int, error)
 	// EvidenceFiles lists the first files, by ID, with evidence of the
 	// producer and model, at most limit of them: a page of what a model
 	// that left its role still has stored (ADR 0065 §5).
@@ -667,6 +673,9 @@ type VectorStore interface {
 	CountVectors(ctx context.Context, model string) (int, error)
 	// HasVectors reports which of the given files have a vector.
 	HasVectors(ctx context.Context, model string, files []FileID) (map[FileID]bool, error)
+	// CountFilesWithVectors counts the files of the given ones that have
+	// a vector of the model, each once: len of HasVectors, without its map.
+	CountFilesWithVectors(ctx context.Context, model string, files []FileID) (int, error)
 	// Models lists the models that have anything stored, by ID.
 	Models(ctx context.Context) ([]string, error)
 	// FilesOf lists the files with a vector of model, or looked at by it
