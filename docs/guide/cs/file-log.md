@@ -6,7 +6,7 @@ lead: Každou změnu, kterou aplikace provede ve vašich souborech, zapíše př
 version: 0.1.0
 minutes: 4
 screens: [boards 56, 62]
-translatedFrom: 82fbd109d7ca45aacc46e72bad087d0e2931ef2cc7dd0b23e5d9c48d967445cc
+translatedFrom: a10eb45a994c8c5715b297d5f03d2d45253d0d90c1326020cbdc04d69237c7d8
 ---
 
 # Protokol souborů
@@ -53,7 +53,7 @@ Každé čtení: Řádek pro každý prohlédnutý nebo přečtený soubor. K hl
 Protokol zůstává v tomto počítači a obsahuje cesty a velikosti, nikdy obsah vašich souborů. Aplikace do něj jen přidává: po 10 MB začne nový soubor a z deseti zmizí ten nejstarší. Vedle **Otevřít protokol souborů** je **Zobrazit v Průzkumníkovi**, které soubory ukáže; otevřete je v libovolném textovém editoru.
 
 > **Tip**
-> Jakmile chybu najdete, **Každé čtení** zase vypněte. Úplné projití knihovny zapíše zhruba 150 000 řádků a nejstarší záznamy zmizí dříve.
+> Jakmile chybu najdete, **Každé čtení** zase vypněte. Úplné projití knihovny zapíše zhruba jeden řádek na obrázek, takže ve velké knihovně nejstarší záznamy zmizí mnohem dříve.
 
 ## Related
 

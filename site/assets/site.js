@@ -1,6 +1,6 @@
 // The site's behaviours: the narrow header's menu and its line once scrolled, a screenshot seen whole, the section
 // in view in On this page, the guide's search over guide/search.json, and v2's movements (boards 185 to 188): the
-// parts that rise in, the count, the showcase, the story, the search to try and the screenshots' stage. Every page
+// parts that rise in, the showcase, the story, the search to try and the screenshots' stage. Every page
 // works without it: then the menu's pages show under the header, a picture opens on its own, the search fields are
 // hidden and the home page is v1's, every part in its place and still. Under reduced motion nothing moves.
 (function () {
@@ -51,24 +51,6 @@
     if (still || !window.IntersectionObserver) return;
     els.forEach(function (el) { el.classList.add("is-armed"); });
     whenSeen(els, function (el) { el.classList.add("is-shown"); });
-  }
-
-  // The one number counts up from 0 once in view, formatted for the page's language (board 186, D6).
-  function counts() {
-    if (still || !window.requestAnimationFrame) return;
-    whenSeen(all(".site-count"), function (el) {
-      var to = Number(el.getAttribute("data-count"));
-      var ms = motion(el, "motion-reveal", 360) * 3;
-      var fmt = new Intl.NumberFormat(document.documentElement.lang);
-      var start = null;
-      function step(t) {
-        if (start === null) start = t;
-        var k = Math.min(1, (t - start) / ms);
-        el.textContent = fmt.format(Math.round(to * (1 - Math.pow(1 - k, 3))));
-        if (k < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    });
   }
 
   // The shots a picture seen whole steps through: those of its showcase or stage, else those that can be seen.
@@ -429,7 +411,6 @@
   menu();
   headLine();
   reveals();
-  counts();
   lightbox();
   onThisPage();
   search();

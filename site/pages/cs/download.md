@@ -10,10 +10,10 @@ lead: Zdarma, pro Windows 11, 64bitové.
 
 ```props
 Systém: Windows 11, 64bitové. Modul Edge WebView2, který potřebuje, je součástí Windows 11.
-Grafická karta: Volitelná. Karta NVIDIA s podporou CUDA 13 a ovladačem R580 nebo novějším, pro navržené štítky, hledání podobných, skupiny podobných, hledání podle významu a popisy. Procesor ji nenahradí: bez takové karty tyto funkce řeknou, proč jsou vypnuté.
-Bez ní: Procházení, náhledy, vlastní štítky, hledání podle slov, barvy a velikosti, duplikáty, sekvence podle názvů, import a export fungují.
-Grafická paměť: Bude změřena před vydáním; modely běžely na kartě s 12 GB.
-Disk: Asi 2 GB na každých 150 000 obrázků pro náhledy a knihovnu; až asi 9 GB navíc pro modely a balíček GPU, jen ty, které si vyberete. Pro datovou složku je nejlepší SSD.
+Grafická karta: Volitelná. Navržené štítky, hledání podobných obrázků, skupiny podobných, hledání podle významu a popisy potřebují kartu NVIDIA s podporou CUDA 13 a ovladačem R580 nebo novějším. Na procesoru neběží; bez takové karty vám aplikace řekne, proč jsou vypnuté.
+Bez ní: Procházení, náhledy, ruční štítky, hledání podle slov, barvy a velikosti, duplikáty, sekvence podle názvů souborů, import a export fungují dál.
+Grafická paměť: Zatím nezměřeno; modely jsme zkoušeli na kartě s 12 GB.
+Disk: Asi 13 MB na 1 000 obrázků pro náhledy a knihovnu a k tomu až asi 9 GB pro modely a balíček GPU, které si stáhnete. Datové složce prospěje SSD.
 Jazyky: Čeština a angličtina.
 ```
 
