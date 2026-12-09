@@ -1,13 +1,13 @@
 ---
 title: Privacy
-lead: The app is made so that your pictures, tags and answers stay on your computer. This page says when it uses the network at all, and what is sent.
+lead: The app is built so your pictures, tags and review answers stay on your computer. This page lists every time it goes online, and what it sends.
 ---
 
 ## What stays on your computer
 
-Everything you keep in the app: your pictures, their thumbnails, tags, descriptions, answers, collections and the logs. They are in the app's data folder and nowhere else. There is no account and nothing to sign in to.
+Everything you keep in the app stays in its data folder: your pictures, their thumbnails, tags, descriptions, review answers, collections and logs. There's no account and nothing to sign in to.
 
-The models that suggest tags, find similar pictures and write descriptions run on your own graphics card. No picture, and no part of one, is sent to a service to be identified.
+The models that suggest tags, find similar pictures and write descriptions run on your own graphics card. No picture, or any part of one, is sent anywhere to be identified.
 
 ## When the app uses the network
 
@@ -19,15 +19,15 @@ Downloading a model or the GPU pack | Only when you press Download, after its li
 A picture from a web browser | When a browser drags in a picture as its address only, and Fetch a picture a web browser drags in as its address only is on | The site the picture is on, asked for that one picture, with no cookies and nothing about you or your library. Most browsers hand the picture over themselves; then nothing is fetched.
 ```
 
-None of these carries a file, path, tag or number of yours, a cookie or an ID. There are no usage figures and no crash reports. Every request is listed in Settings › Privacy, under Requests to the internet: when, what, to which address and what came back.
+None of these requests includes your files, paths, tags or counts, and none carries a cookie or an ID. There's no usage tracking and no crash reporting. Every request is listed in Settings › Privacy, under Requests to the internet: when it was made, what it asked for, where it went and what came back.
 
 ## Assistants
 
-If you turn on Assistants (MCP), a program such as Claude Desktop can ask the app about your library over a connection on your computer. It sees only what you allow in Settings, never the files you mark as never to send, and every call is written to a log you can read.
+If you turn on Assistants (MCP), a program such as Claude Desktop can ask the app about your library over a local connection. It only sees what you allow in Settings, never the files you've marked as never to send, and every call is logged where you can read it.
 
 > **Note**
-> What an assistant then does with what it read is up to that program and its own privacy terms.
+> What the assistant does with that information is up to that program and its privacy terms.
 
 ## This website
 
-This site sets no cookies, counts no visitors and loads nothing from other sites. It is served by GitHub Pages, and the download comes from GitHub; GitHub's own terms apply to both.
+This site doesn't set cookies, doesn't count visitors and doesn't load anything from other sites. It's hosted on GitHub Pages and the download comes from GitHub, so GitHub's terms apply to both.

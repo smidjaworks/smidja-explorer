@@ -52,7 +52,7 @@ Every read: A line for every file looked at or read. For finding a fault; it fil
 The log stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Beside **Open the file log**, **Show in Explorer** shows the files; any text editor opens them.
 
 > **Tip**
-> Turn **Every read** off again once you have found the fault. A full look through the library writes some 150,000 lines, and the oldest entries go sooner.
+> Turn **Every read** off again once you have found the fault. A full look through the library writes about one line per picture, so in a large library the oldest entries go much sooner.
 
 ## Related
 

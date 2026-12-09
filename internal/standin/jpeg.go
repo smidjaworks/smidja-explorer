@@ -146,8 +146,18 @@ func ownFacts(d []byte) tiffFacts {
 // finish puts what the stand-in must carry into its header: the original's
 // orientation as an EXIF APP1 in place of the JPEG's own, when orient is
 // 1 to 8, and profile as APP2 segments when it is not empty and the JPEG
-// has no profile. A header that does not read is left as it is.
+// has no profile. A header that does not read is left as it is. d is the
+// caller's no more: its header may be written over.
 func finish(d []byte, orient int, profile []byte) []byte {
+	return finishIn(d, 0, orient, profile)
+}
+
+// finishIn is finish of the JPEG at buf[at:], where the bytes before at
+// are free: the new header is written over the old one and into them when
+// it fits, so the scan is not copied, and into a new slice when it does
+// not. The bytes are the same either way.
+func finishIn(buf []byte, at, orient int, profile []byte) []byte {
+	d := buf[at:]
 	segs, scan, ok := header(d)
 	if !ok {
 		return d
@@ -157,7 +167,21 @@ func finish(d []byte, orient int, profile []byte) []byte {
 	if !turn && !addProfile {
 		return d
 	}
-	out := make([]byte, 0, len(d)+len(profile)+64)
+	head := newHeader(d, segs, scan, orient, turn, addProfile, profile)
+	if start := at + scan - len(head); start >= 0 {
+		copy(buf[start:], head)
+		return buf[start:]
+	}
+	out := make([]byte, 0, len(head)+len(d)-scan)
+	out = append(out, head...)
+	return append(out, d[scan:]...)
+}
+
+// newHeader is the JPEG's header up to its scan as finish makes it: the
+// JFIF first, the orientation, the profile, then the other segments less
+// the JPEG's own EXIF when the orientation is written.
+func newHeader(d []byte, segs []segment, scan, orient int, turn, addProfile bool, profile []byte) []byte {
+	out := make([]byte, 0, scan+len(profile)+64)
 	out = append(out, 0xFF, 0xD8)
 	i := 0
 	for ; i < len(segs) && segs[i].marker == 0xE0; i++ { // JFIF stays first
@@ -174,7 +198,7 @@ func finish(d []byte, orient int, profile []byte) []byte {
 			out = append(out, d[g.start:g.end]...)
 		}
 	}
-	return append(out, d[scan:]...)
+	return out
 }
 
 // hasProfile says whether a JPEG embeds an ICC profile.

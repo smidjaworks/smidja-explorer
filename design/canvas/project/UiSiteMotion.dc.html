@@ -34,9 +34,8 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="color: var(--mute)">Under the pointer: the line holds; a tab pressed ends the turns</span><x-import component-from-global-scope="AtelierPaper.Showcase" items="{{show}}" value="1" progress="0.4" paused="{{yes}}" aria-label="What it does" style="display: flex"></x-import></div>
 </div></div>
 
-<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The header on scroll, and the count that counts up once (D5, D6)</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The header on scroll (D5)</span><div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="color: var(--mute)">At the top: no line</span><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block; background: var(--bg)"></x-import><span style="color: var(--mute)">Scrolled: it stays at the top, a stroke of line under it</span><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block; background: var(--bg); box-shadow: 0 1px 0 var(--line)"></x-import></div>
-<div style="display: flex; flex-direction: column; gap: 8px"><span style="color: var(--mute)">Made for big folders: 0 → 150,000 over motion-reveal × 3, once, the number formatted for the page's language</span><x-import component-from-global-scope="AtelierPaper.Facts" columns="3" items="{{counting}}" style="display: block"></x-import></div>
 </div></div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The wall, live and held (motion-drift 120 s a turn; stops under the pointer)</span><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="2" height="96" style="display: flex"></x-import><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="1" height="72" still="{{yes}}" style="display: flex"></x-import></div>
@@ -64,16 +63,11 @@ const show = [
   { label: 'Colour', figure: fig('f2baebfca7f1f60876724bbf0f66f9bd', 'Search by colour') },
   { label: 'Sequences', figure: fig('49e255309caabf2c3502b2b0abfded93', 'A suggested sequence') },
 ];
-const three = ['Made for big folders', 'Local and private', 'Your folders stay yours'];
+const three = ['Handles large libraries', 'Local and private', 'Your folders stay as they are'];
 // 200 ms in: the first 200 ms of 360, the second 140, the third 80; the ease's start is quick.
 const mid = [ { t: three[0], o: 0.92, y: 1 }, { t: three[1], o: 0.74, y: 4 }, { t: three[2], o: 0.42, y: 9 } ];
 const tones = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c','#b49a7a','#5f6f62'];
 const wall = tones.map((t, i) => ({ tone: t, ratio: [0.75, 1.33, 0.8, 1, 0.7, 1.5][i % 6] }));
-const counting = [
-  { label: 'At 0 ms', value: '0', note: 'In view: the count starts' },
-  { label: 'At 540 ms', value: '96,400', note: 'Quick at first, soft at the end' },
-  { label: 'At 1,080 ms', value: '150,000', note: 'Stays; never counts again' },
-];
 const cols = [
   { key: 'what', label: 'Movement', width: '170px' }, { key: 'where', label: 'Where', width: '170px' }, { key: 'how', label: 'How', width: 'minmax(0, 2fr)' },
   { key: 'token', label: 'Tokens', width: '190px' }, { key: 'stop', label: 'What stops it', width: 'minmax(0, 1fr)' },
@@ -86,18 +80,17 @@ const rows = [
   ['Wall drift', 'Under the hero (board 185)', 'Rows drift the other ways, a turn in 120 s; the edges fade', 'motion-drift', 'The pointer over it', 'Still', 'Still'],
   ['Demo typing', 'Try the search (board 187)', 'A sample types a letter each 40 ms; the found pictures slide to the front, the rest dim', 'motion-type, motion-reveal, opacity-cut', 'The visitor types or presses a chip (ends the autoplay)', 'Fills and answers at once; no autoplay', 'The grid still; the samples as words; a link to Searching'],
   ['Header line', 'Every page', 'A stroke of line under the header once the page has scrolled', 'stroke, line', 'Back at the top', 'The same: it does not move', 'Never shown'],
-  ['Count up', '150,000 in Made for big folders', '0 to the number, once, formatted for the language', 'motion-reveal (× 3)', 'Nothing: it happens once', 'The number at once', 'The number'],
   ['Crossfade', 'Screenshots\' stage and lightbox (board 188)', 'The next picture fades in over the last', 'motion-crossfade', 'Nothing', 'At once', 'Each picture opens on its own'],
 ].map((c, i) => ({ key: 'm' + i, cells: c }));
 const decide = [
-  { n: 'D1', text: 'How many movements?', rec: 'eight, each named above with its tokens; a page may use only these. The app keeps its one movement (motion-quick); none of these is used in the app or on the guide\'s articles.' },
+  { n: 'D1', text: 'How many movements?', rec: 'seven, each named above with its tokens; a page may use only these. The app keeps its one movement (motion-quick); none of these is used in the app or on the guide\'s articles.' },
   { n: 'D2', text: 'The easing?', rec: 'one family: cubic-bezier(0.2, 0, 0, 1), a quick start and a soft end, for what arrives; ease-in-out for a crossfade, where both pictures are seen; linear only for the wall and the turn\'s line, which are time.' },
   { n: 'D3', text: 'What the visitor may stop?', rec: 'whatever moves on its own (the turn, the wall, the demo) waits under the pointer or the focus, and stops for good once the visitor chooses; nothing moves for longer than 5 s without a way to stop it but the pointer, which WCAG 2.2.2 asks for: the wall is decoration and stops under the pointer, the turn ends with a tab.' },
   { n: 'D4', text: 'Reduced motion and no script?', rec: 'each movement draws its end at once with prefers-reduced-motion; without script the page is v1\'s, nothing hidden: a Reveal hides only after script has armed it.' },
   { n: 'D5', text: 'The header?', rec: 'sticky on every page, a stroke of line under it once scrolled; no shrinking, no blur.' },
-  { n: 'D6', text: 'The count up?', rec: 'only the one number the site rests on, 150,000, in the first card; not the facts, which are words.' },
+  { n: 'D6', text: 'The count up?', rec: 'none: the site names no library size, only large libraries (owner, 2026-12-09), so no number counts up.' },
 ];
-return { yes: true, no: false, wordmark, links, show, three, mid, wall, counting, cols, rows, decide };
+return { yes: true, no: false, wordmark, links, show, three, mid, wall, cols, rows, decide };
 }
 }
 </script>

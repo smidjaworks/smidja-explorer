@@ -12,12 +12,15 @@ const KEPT = 500;
 const sizes = signal<ReadonlyMap<string, Size>>(new Map());
 const asked = new Set<string>();
 
-/** A thumbnail's size is known: kept by its address. */
+/** A thumbnail's size is known: kept by its address. The oldest let go is measured again when next drawn. */
 export function measured(src: string, size: Size): void {
   const next = new Map(sizes.value);
   if (next.size >= KEPT) {
     const oldest = next.keys().next().value;
-    if (oldest !== undefined) next.delete(oldest);
+    if (oldest !== undefined) {
+      next.delete(oldest);
+      asked.delete(oldest);
+    }
   }
   next.set(src, size);
   sizes.value = next;

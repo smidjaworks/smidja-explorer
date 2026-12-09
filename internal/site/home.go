@@ -3,7 +3,6 @@ package site
 import (
 	"html/template"
 	"strconv"
-	"strings"
 )
 
 // HomeData is the home page's own part (board 185): the hero's showcase, the wall of the demo library, the
@@ -30,10 +29,10 @@ type Slide struct {
 	Shot  Shot
 }
 
-// Card is one card of Why it exists, its lead with the number that counts up already in place.
+// Card is one card of Why it exists: a title and its lead.
 type Card struct {
 	Title string
-	Lead  template.HTML
+	Lead  string
 }
 
 // Feature is one step of the ScrollStory.
@@ -68,7 +67,7 @@ func (b *builder) home(lang string) error {
 		Wall: b.wall(p), Demo: b.demoCells(p), Samples: b.demo.Samples, DemoScript: template.JS(b.demo.script()),
 	}
 	for _, c := range t.Cards {
-		d.Cards = append(d.Cards, Card{Title: c.Title, Lead: countLead(lang, c)})
+		d.Cards = append(d.Cards, Card(c))
 	}
 	for _, s := range t.Show {
 		shot, err := b.shot(p, s.Shot, s.Alt, "")
@@ -111,32 +110,4 @@ func (b *builder) demoCells(p *Page) []DemoCell {
 		out = append(out, DemoCell{ID: t.ID, Src: p.Asset(t.File), Title: t.Title})
 	}
 	return out
-}
-
-// countLead is a card's lead with its count in place of {count}, formatted for the language and marked for
-// site.js to count up.
-func countLead(lang string, c CardText) template.HTML {
-	lead := esc(c.Lead)
-	if c.Count > 0 {
-		n := strconv.Itoa(c.Count)
-		lead = strings.ReplaceAll(lead, "{count}", `<span class="site-count" data-count="`+n+`">`+groupDigits(lang, c.Count)+`</span>`)
-	}
-	return template.HTML(lead) // escaped, then the count put in
-}
-
-// groupDigits writes n with its thousands apart as the language does: 150,000 in English, 150 000 in Czech.
-func groupDigits(lang string, n int) string {
-	sep := ","
-	if lang == "cs" {
-		sep = " "
-	}
-	s := strconv.Itoa(n)
-	var out strings.Builder
-	for i, r := range s {
-		if i > 0 && (len(s)-i)%3 == 0 {
-			out.WriteString(sep)
-		}
-		out.WriteRune(r)
-	}
-	return out.String()
 }
