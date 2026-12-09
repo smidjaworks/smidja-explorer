@@ -30,8 +30,7 @@ type stderrLog struct {
 // workerName names the worker's lines in the log.
 const workerName = "worker"
 
-// newNamedLog is a stderrLog of another program the app starts: into the
-// app's log when w is applog.Sink, a text log of its own over another w.
+// newNamedLog is the stderrLog of another program the app starts.
 func newNamedLog(w io.Writer, name string) *stderrLog {
 	return &stderrLog{out: applog.Over(w, "worker"), name: name}
 }

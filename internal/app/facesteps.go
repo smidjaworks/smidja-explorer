@@ -148,10 +148,10 @@ func (s *FaceSteps) drop(ctx context.Context, m faceModel) error {
 	}
 	for {
 		files, err := s.lib.EvidenceFiles(ctx, m.producer, m.id, faceStepsPage)
-		if err != nil || len(files) == 0 {
-			if err != nil {
-				return err
-			}
+		if err != nil {
+			return err
+		}
+		if len(files) == 0 {
 			break
 		}
 		if err := s.lib.DeleteEvidenceOf(ctx, files, m.producer, m.id); err != nil {

@@ -119,11 +119,11 @@ func TestAFaceModelsStepsNameItsPipeline(t *testing.T) {
 	rec := recogniserEntry().Faces
 	rec.Match = &FaceMatch{Half: 0.5, Slope: 8}
 	if got := rec.Steps(); got != "aligned/1|" {
-		t.Fatalf("today's recogniser: %q", got)
+		t.Fatalf("the default recogniser: %q", got)
 	}
 	rec.Centres = &FaceCentres{From: 8, Most: 3, Least: 3, Apart: 0.4}
-	if got := rec.Steps(); got != "aligned/1|centres/1(8,3,3,0.4)" {
-		t.Fatalf("with centres: %q", got)
+	if got := rec.Steps(); got != "aligned/1|" {
+		t.Fatalf("centres are not a step, the faces are not read again: %q", got)
 	}
 	rec.Centres = &FaceCentres{From: 2, Most: 3, Least: 3, Apart: 0.4}
 	if rec.Recognises() {

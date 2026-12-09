@@ -39,7 +39,7 @@ type FaceSpec struct {
 	Group    *FaceGroup   `json:"group,omitempty"`
 	// The pipeline's steps (ADR 0074): a detector's views and filters, a
 	// recogniser's embed views and the centres of its match. None is
-	// today's one look, the score at Least, the face as it is set
+	// the whole picture, the score at Least, the face as it is set
 	// straight, and one centre.
 	Views   []faces.StepSpec `json:"views,omitempty"`
 	Filters []faces.StepSpec `json:"filters,omitempty"`
@@ -76,8 +76,9 @@ func (s FaceSpec) detection() (faces.Detection, error) {
 func (s FaceSpec) embedViews() ([]faces.EmbedView, error) { return faces.EmbedViews(s.Embed) }
 
 // Steps names a face model's steps (ADR 0074 §4): a detector's views and
-// filters, a recogniser's embed views and centres; "" for neither. Work
-// made with other steps is made again.
+// filters, a recogniser's embed views; "" for neither. Work made with
+// other steps is made again. The centres are not a step: they change the
+// fit only (FaceModels.fitted).
 func (s FaceSpec) Steps() string {
 	if s.Detects() {
 		d, _ := s.detection()
@@ -85,17 +86,9 @@ func (s FaceSpec) Steps() string {
 	}
 	if s.Recognises() {
 		views, _ := s.embedViews()
-		return faces.Signature(views) + "|" + s.Centres.key()
+		return faces.Signature(views) + "|" // the "|" keeps steps already stored the same
 	}
 	return ""
-}
-
-// key names the centres' settings; "" for one centre.
-func (fc *FaceCentres) key() string {
-	if fc == nil {
-		return ""
-	}
-	return fmt.Sprintf("centres/1(%d,%d,%d,%g)", fc.From, fc.Most, fc.Least, fc.Apart)
 }
 
 // FaceGroup is a recogniser's own number for the groups of unnamed faces:
@@ -200,7 +193,7 @@ var _ c.FaceDetector = (*WorkerFaceDetector)(nil)
 
 // NewWorkerFaceDetector is the detector of an entry, answered by w.
 // An entry's steps were checked when it was read (Detects); steps it does
-// not know are today's one look.
+// not know are the whole picture alone.
 func NewWorkerFaceDetector(e Entry, w Worker) *WorkerFaceDetector {
 	det, err := e.Faces.detection()
 	if err != nil {

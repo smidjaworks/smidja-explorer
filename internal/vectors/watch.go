@@ -189,9 +189,8 @@ func (l *Loaded) without(i int) *Loaded {
 	return l.over(dead)
 }
 
-// marks are the dead marks of every vector held, to change: a copy once
-// the Loaded was handed out, its own grown to its length before. Only the
-// Loader's writes call it, under its lock.
+// marks are the dead marks to change: a copy once l was handed out, else
+// its own. Called under the Loader's lock.
 func (l *Loaded) marks() []bool {
 	if !l.handed {
 		if n := l.Len() - len(l.dead); n > 0 {
@@ -204,11 +203,11 @@ func (l *Loaded) marks() []bool {
 	return dead
 }
 
-// over is the Loaded with the marks dead: itself before it was handed
-// out, else a new one over the same arrays, not handed out yet.
+// over is the Loaded with these marks: l itself before it was handed out,
+// else a new one over the same arrays.
 func (l *Loaded) over(dead []bool) *Loaded {
 	if !l.handed {
-		l.dead, l.at = dead, nil // as for a new one: put hands its positions on
+		l.dead, l.at = dead, nil // put sets the positions again; after a drop they are rebuilt
 		return l
 	}
 	return &Loaded{

@@ -113,6 +113,7 @@ func (sh *shell) startLog() {
 	dir := datafolder.LogDir(sh.dataDir)
 	logs, err := datafolder.OpenLog(dir)
 	if err != nil {
+		applog.Setup(nil, os.Stderr, applog.LevelFromEnv())
 		logger.Error("open the log; it stays on stderr", "err", err)
 		return
 	}

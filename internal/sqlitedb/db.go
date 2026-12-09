@@ -29,7 +29,6 @@ import (
 	"reflib/internal/applog"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("db")
 
 // Open opens the file, creating it and its folder if needed, gives it the

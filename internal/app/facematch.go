@@ -54,10 +54,14 @@ type FaceModels struct {
 }
 
 // fitted names what the rules are fitted for: the models and their
-// steps, the fitting's version and the recogniser's calibration. Another
-// of any fits again.
+// steps, the fitting's version, the recogniser's calibration and centres.
+// Another of any fits again.
 func (m FaceModels) fitted() string {
-	return fmt.Sprintf("%s|%s|%d|%g|%g|%s", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias, m.Steps)
+	key := fmt.Sprintf("%s|%s|%d|%g|%g|%s", m.Recogniser, m.Detector, classify.FaceVersion, m.Scale.Logit, m.Scale.Bias, m.Steps)
+	if cen := m.Centres; cen != (classify.Centres{}) {
+		key += fmt.Sprintf("|centres(%d,%d,%d,%g)", cen.From, cen.Most, cen.Least, cen.Apart)
+	}
+	return key
 }
 
 // faceMatchStores are the stores the match by face reads and writes: the

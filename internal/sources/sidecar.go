@@ -17,7 +17,6 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("sources")
 
 // The formats of sidecar files, by what follows the image's name.

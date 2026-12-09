@@ -89,8 +89,8 @@ func toolsOn(access mcp.Access) []string {
 }
 
 // ready is how much of the images the assistant may see each model has
-// read. The images are counted, not listed, but for the vectors, which
-// are in another file and are counted over the images' IDs.
+// read. The images are counted in the library; their IDs are listed only
+// to count the vectors, which are in vectors.db.
 func (a *Assistant) ready(ctx context.Context, s *assistantScope) (mcp.Ready, error) {
 	q := s.limited(c.Query{Kinds: []c.MediaKind{c.KindImage}})
 	model, err := a.k.Embedder(ctx)

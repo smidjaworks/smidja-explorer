@@ -54,10 +54,8 @@ func (Raw) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 	return picture(s, best, &facts)
 }
 
-// headerRoom is what finish can add to a preview's header: the
-// orientation's EXIF and the Adobe RGB profile. The preview is read after
-// that much room, so its header grows in place and the preview, up to
-// MaxPreview, is not copied.
+// headerRoom is what finish can add to a preview's header (the EXIF and
+// the Adobe RGB profile), left free before it so it grows in place.
 var headerRoom = len(exifSegment(1)) + len(appendICC(nil, adobeRGB))
 
 // picture reads the chosen JPEG and makes the stand-in of it.

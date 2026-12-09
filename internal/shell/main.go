@@ -39,7 +39,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("shell")
 
 const version = "0.1.0"
@@ -135,8 +134,8 @@ func Main() {
 	}
 }
 
-// fatal logs why the app cannot go on and ends it at once, as log.Fatal
-// did: the deferred calls do not run.
+// fatal logs why the app cannot go on and exits; deferred calls do not
+// run.
 func fatal(what string, err error) {
 	logger.Error(what, "err", err)
 	os.Exit(1)

@@ -513,9 +513,7 @@ func (b *JobBoard) persist() {
 	}
 }
 
-// logPass writes one record of the log for a pass: its kind, its model,
-// reason and folder when it has them, how it ended, its counts and how
-// long it took.
+// logPass writes a pass's record to the log.
 func logPass(a api.Activity) {
 	took := time.Duration(a.EndMs-a.StartMs) * time.Millisecond
 	attrs := []any{"kind", a.Kind}

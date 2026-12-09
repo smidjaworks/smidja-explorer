@@ -28,7 +28,6 @@ import (
 	"reflib/internal/worker"
 )
 
-// logger is the log of this package (ADR 0075).
 var logger = applog.For("models")
 
 // Entry is what a runner needs of a model's catalogue entry, as installed:

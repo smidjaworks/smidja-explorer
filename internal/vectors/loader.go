@@ -33,8 +33,7 @@ type Loaded struct {
 	// (watch.go): nil until the first write after a load or a delete.
 	at map[heldKey]int
 	// handed is set, under the Loader's lock, when Get gives this Loaded
-	// out. Until then nobody but the Loader has seen it, so its writes
-	// change it in place; after, they make a new one (watch.go).
+	// out (watch.go).
 	handed bool
 }
 

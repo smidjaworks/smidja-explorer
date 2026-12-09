@@ -34,7 +34,7 @@ type Planner interface {
 	IfNone() bool
 }
 
-// Whole is the whole picture in the model's own fit: today's one look.
+// Whole is the whole picture in the model's own fit; always the first view.
 type Whole struct{}
 
 func (Whole) Key() string { return key("whole/1") }

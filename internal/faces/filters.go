@@ -27,13 +27,8 @@ func (s Score) Key() string { return key("score/1", s.Least) }
 func (s Score) Keep(f c.Face, _, _ int) bool { return f.Score >= s.Least }
 
 // Shape keeps the faces whose five points could be a face's, in any turn
-// of the picture: inside the box or near it, the mouth apart from the
-// eyes, the eyes and the mouth's corners the same way round across the
-// line from the eyes to the mouth, the nose
-// between the eyes and the mouth, and the eyes not far wider apart than
-// they are from the mouth. A pattern, a fold of cloth or a drawn shape
-// the detector took for a face seldom has them so. A face seen from the
-// side keeps its eyes near each other, which passes.
+// of the picture (the checks: the bounds below, ADR 0074 §2). A pattern
+// or a fold of cloth taken for a face seldom passes.
 type Shape struct{}
 
 func (Shape) Key() string { return key("shape/1") }
@@ -98,7 +93,7 @@ func cross(a, b [2]float64) float64  { return a[0]*b[1] - a[1]*b[0] }
 func dot2(a, b [2]float64) float64   { return a[0]*b[0] + a[1]*b[1] }
 
 // Filters reads an entry's filters; none is Score at the entry's least
-// alone, today's.
+// alone.
 func Filters(specs []StepSpec, least float64) ([]Filter, error) {
 	if len(specs) == 0 {
 		return []Filter{Score{Least: least}}, nil
@@ -134,7 +129,7 @@ type EmbedView interface {
 	Of(aligned Matrix, size int) Matrix
 }
 
-// Aligned is the face as Align sets it: today's one view.
+// Aligned is the face as Align sets it, the default embed view.
 type Aligned struct{}
 
 func (Aligned) Key() string                     { return key("aligned/1") }

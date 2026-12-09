@@ -30,7 +30,7 @@ func (d Detection) Signature() string {
 type Look func(ctx context.Context, v View) (found []c.Face, width, height int, err error)
 
 // ErrNoWhole is a detection whose first view is not Whole.
-var ErrNoWhole = errors.New("faces: the first view is whole")
+var ErrNoWhole = errors.New("faces: the first view is not whole")
 
 // Detect looks through every view and returns the picture's faces, best
 // first, and its size. The first view, Whole, gives the size the others

@@ -447,9 +447,8 @@ func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model 
 	return out, nil
 }
 
-// examples are the vectors of the files where the tag is in the state.
-// Many files take them from the vectors held, few from the store: the
-// same numbers either way.
+// examples are the vectors of the files where the tag is in the state:
+// for many files the vectors this pass holds, for few the store's.
 func (k *Classifier) examples(ctx context.Context, loaded *vectors.Loaded, tag c.TagID, state c.TagState) (map[c.FileID][]c.ViewVector, error) {
 	files, err := k.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, ShowHidden: true})
 	if err != nil || len(files) == 0 {
@@ -461,17 +460,15 @@ func (k *Classifier) examples(ctx context.Context, loaded *vectors.Loaded, tag c
 	return k.heldExamples(ctx, loaded, files)
 }
 
-// heldExamplesShare is the share of the vectors held, one in this many,
-// from which a tag's examples are taken from them: a pass over them all
-// costs less than reading that many from the store, and the store's copy
-// of each is not made.
+// heldExamplesShare: a tag with more examples than one in this many of
+// the vectors held takes them from the held vectors, as one pass over
+// those costs less than reading that many from the store.
 const heldExamplesShare = 100
 
-// heldExamples are the files' current vectors as GetVectors gives them:
-// the halves held widened, which are the numbers the store decodes, each
-// file's in the store's order (by view kind, then index). A file without
-// a vector held, one written since the vectors were read, is read from
-// the store.
+// heldExamples are the files' vectors as the pass holds them, widened and
+// in the store's order (by view kind, then index); a vector written since
+// they were read is not seen. A file with none held is read from the
+// store.
 func (k *Classifier) heldExamples(ctx context.Context, loaded *vectors.Loaded, files []c.FileID) (map[c.FileID][]c.ViewVector, error) {
 	asked := conv.Set(files)
 	out := map[c.FileID][]c.ViewVector{}
