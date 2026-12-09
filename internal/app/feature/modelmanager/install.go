@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -392,7 +391,7 @@ func (p *progress) flush() {
 
 func (p *progress) save(done int64) {
 	if err := p.m.store.SetDownload(p.ctx, p.id, done, p.total); err != nil {
-		log.Printf("models: %s: storing the progress: %v", p.id, err)
+		logger.Error("storing the download progress", "model", p.id, "err", err)
 	}
 }
 
@@ -409,7 +408,7 @@ func (m *Manager) checkJob(ctx context.Context, id string) error {
 func (m *Manager) recheckAfter(ctx context.Context, e models.CatalogueEntry) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
-		log.Printf("models: the models to check again: %v", err)
+		logger.Error("reading the models to check again", "err", err)
 		return
 	}
 	server := slices.Contains(e.Roles, c.RoleServerRuntime)

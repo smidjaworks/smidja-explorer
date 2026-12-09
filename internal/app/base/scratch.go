@@ -2,7 +2,6 @@ package base
 
 import (
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 
@@ -91,7 +90,7 @@ func (k *Base) WriteScratch(pattern string, data []byte) (string, error) {
 // gone is no matter.
 func DropScratchFile(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("a scratch file in the data folder: %v", err)
+		logger.Error("a scratch file in the data folder", "err", err)
 	}
 }
 
@@ -125,7 +124,7 @@ func WriteStandIn(dir, name string, data []byte) (string, error) {
 // DropStandIn removes a stand-in's file.
 func DropStandIn(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("stand-ins: %v", err)
+		logger.Error("stand-ins", "err", err)
 	}
 }
 
@@ -139,7 +138,7 @@ func DropStandIns(dir string) {
 	}
 	for _, p := range left {
 		if datafiles.In(StandInsFolder, filepath.Base(p)) != datafiles.StandIn {
-			log.Printf("stand-ins: %s is not the app's; it stays", p)
+			logger.Warn("stand-ins: not the app's; it stays", "path", p)
 			continue
 		}
 		DropStandIn(p)
@@ -172,10 +171,10 @@ func dropStale(dataDir, pattern, what string) {
 			continue // a name like the app's, not one it gave
 		}
 		if err := os.Remove(p); err != nil {
-			log.Printf("scratch: %s left from an earlier run, %s: %v", what, p, err)
+			logger.Warn("scratch: a file left from an earlier run", "what", what, "path", p, "err", err)
 			continue
 		}
-		log.Printf("scratch: removed %s left from an earlier run, %s", what, filepath.Base(p))
+		logger.Info("scratch: removed a file left from an earlier run", "what", what, "file", filepath.Base(p))
 	}
 }
 

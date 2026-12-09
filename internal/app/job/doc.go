@@ -17,3 +17,8 @@
 // share: Idle, Retry, ProgressEvery, RetryReason, PausableKinds.
 // internal/app names them through forwards.go.
 package job
+
+import "reflib/internal/applog"
+
+// logger is the log of the jobs.
+var logger = applog.For("jobs")

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"slices"
 	"sync"
 	"time"
@@ -105,7 +104,7 @@ func (m *Merge) loop(ctx context.Context) {
 // on its own.
 func (m *Merge) checkedPass(ctx context.Context) error {
 	if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
-		log.Printf("merge: the rules: %v", err)
+		logger.Error("merge: the rules", "err", err)
 	}
 	return m.pass(ctx)
 }

@@ -18,7 +18,6 @@ package shell
 import (
 	"context"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,6 +27,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/applog"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
@@ -38,6 +38,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("shell")
 
 const version = "0.1.0"
 
@@ -108,7 +111,7 @@ func Main() {
 	defer waitForNewCopy()
 	plat, placed, err := placesFromEnv(platform.New())
 	if err != nil {
-		log.Fatal(err)
+		fatal("the places", err)
 	}
 	webView, ok := datafolder.WebView(plat)
 	if !ok {
@@ -116,7 +119,7 @@ func Main() {
 	}
 	folder, err := datafolder.Find(plat.DataDir)
 	if err != nil {
-		log.Fatal(err)
+		fatal("the data folder", err)
 	}
 	defaultDir := folder.Default
 	sessions := datafolder.OpenSessions(folder.Path)
@@ -128,8 +131,15 @@ func Main() {
 	}
 	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw, lang: lang, desk: platform.NewDesktop()}
 	if err := sh.run(plat, placed); err != nil {
-		log.Fatal(err)
+		fatal("run", err)
 	}
+}
+
+// fatal logs why the app cannot go on and ends it at once, as log.Fatal
+// did: the deferred calls do not run.
+func fatal(what string, err error) {
+	logger.Error(what, "err", err)
+	os.Exit(1)
 }
 
 // run makes the Wails app, builds the parts, opens the first window and
@@ -185,14 +195,14 @@ func (sh *shell) options() application.Options {
 func (sh *shell) begin(placed string) {
 	sh.startLog()
 	if err := sh.sessions.Begin(os.Getpid()); err != nil {
-		log.Printf("set the running marker: %v", err)
+		logger.Error("set the running marker", "err", err)
 	}
-	log.Printf("web view %s", sh.webView)
+	logger.Info("web view", "version", sh.webView)
 	if placed != "" {
-		log.Printf("places from REFLIB_PLACES only: %s", placed)
+		logger.Info("places from REFLIB_PLACES only", "places", placed)
 	}
 	if err := sh.folder.Settle(); err != nil {
-		log.Printf("data folder: forget the last move: %v", err)
+		logger.Error("forget the data folder's last move", "err", err)
 	}
 }
 
@@ -244,12 +254,12 @@ func openRemakeable[S any](ctx context.Context, path string, open func(context.C
 		return store, false, err
 	}
 	name := filepath.Base(path)
-	log.Printf("%s is damaged: %v", name, err)
+	logger.Error("damaged", "file", name, "err", err)
 	aside, err := sqlitedb.SetAside(path, time.Now())
 	if err != nil {
 		return store, false, err
 	}
-	log.Printf("%s set aside as %s; what it held is made again", name, aside)
+	logger.Warn("set aside; what it held is made again", "file", name, "aside", aside)
 	store, err = open(ctx, path)
 	return store, err == nil, err
 }

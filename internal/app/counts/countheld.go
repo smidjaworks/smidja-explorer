@@ -3,7 +3,6 @@ package counts
 import (
 	"context"
 	"errors"
-	"log"
 	"reflect"
 	"slices"
 
@@ -189,7 +188,7 @@ func (h *heldCount[K, V]) took(s *heldSlot[V], v V, err error, asOf uint64) {
 	case err != nil:
 		s.err = err
 		if !errors.Is(err, context.Canceled) {
-			log.Printf("counting %s: %v", h.name, err)
+			logger.Error("counting failed", "count", h.name, "err", err)
 		}
 	case !s.has || !reflect.DeepEqual(s.value, v):
 		s.moved = s.has

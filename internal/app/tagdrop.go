@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -101,7 +100,7 @@ func (k *Core) libraryNames(ctx context.Context, dir string) map[string]c.FileID
 	}
 	files, err := k.Lib.FileNames(ctx, d.ID)
 	if err != nil {
-		log.Printf("drop on a tag: the files of %s: %v", d.Path, err)
+		logger.Error("drop on a tag: the files", "path", d.Path, "err", err)
 		return nil
 	}
 	names := make(map[string]c.FileID, len(files))

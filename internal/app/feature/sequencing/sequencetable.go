@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -74,7 +73,7 @@ func (s *Sequences) loadTable() {
 		err = json.Unmarshal(data, &r)
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		log.Printf("sequences: the fitted table is not read, the starting one is used: %v", err)
+		logger.Warn("the fitted table is not read, the starting one is used", "err", err)
 		r = tableRecord{}
 	}
 	s.setTable(r)
@@ -113,7 +112,7 @@ func (s *Sequences) saveTable(r tableRecord) {
 			err = base.WriteReplace(s.core.DataDir, path, data)
 		}
 		if err != nil {
-			log.Printf("sequences: the fitted table's record is not written: %v", err)
+			logger.Error("the fitted table's record is not written", "err", err)
 		}
 	}
 	s.setTable(r)
@@ -154,7 +153,7 @@ func (s *Sequences) fitIfDue(ctx context.Context) {
 	}
 	labels, err := s.core.labelsForFit(ctx)
 	if err != nil {
-		log.Printf("sequences: the labelled pairs are not read for a fitting: %v", err)
+		logger.Warn("the labelled pairs are not read for a fitting", "err", err)
 		return
 	}
 	seen := r.Labels

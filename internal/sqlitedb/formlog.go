@@ -2,7 +2,6 @@ package sqlitedb
 
 import (
 	"context"
-	"log"
 	"strings"
 
 	"github.com/uptrace/bun"
@@ -25,7 +24,7 @@ func (formLog) AfterQuery(_ context.Context, e *bun.QueryEvent) {
 		return
 	}
 	if why, ok := formError(e.Query); ok {
-		log.Printf("query not formed: %s: %v", why, e.Err)
+		logger.Error("query not formed", "why", why, "err", e.Err)
 	}
 }
 

@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 	"slices"
 
 	"reflib/internal/api"
@@ -56,7 +55,7 @@ func (b *Backlog) kept() {
 // KeepPause stores the owner's pause.
 func (k *Thumbwork) KeepPause(p OwnerPause) {
 	if err := setting.Write(context.Background(), k.Lib, keyOwnerPause, p); err != nil {
-		log.Printf("backlog: keeping the owner's pause: %v", err)
+		logger.Error("backlog keeping the owner's pause", "err", err)
 	}
 }
 
@@ -70,7 +69,7 @@ func (k *Thumbwork) LoadOwnerPause(ctx context.Context) error {
 		return err
 	}
 	if p.All || len(p.Kinds) > 0 {
-		log.Printf("backlog: paused by the owner before the restart: all %v, kinds %v", p.All, p.Kinds)
+		logger.Info("backlog paused by the owner before the restart", "all", p.All, "kinds", p.Kinds)
 	}
 	if slices.Contains(p.Kinds, api.JobDescribe) { // kept by an earlier version: the models' pause is the mode now
 		p.Kinds = slices.DeleteFunc(slices.Clone(p.Kinds), func(k string) bool { return k == api.JobDescribe })

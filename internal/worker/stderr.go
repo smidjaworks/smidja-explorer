@@ -2,19 +2,24 @@ package worker
 
 import (
 	"bytes"
+	"context"
 	"io"
-	"log"
+	"log/slog"
+	"strings"
 	"sync"
+
+	"reflib/internal/applog"
 )
 
 // maxLine is the longest stderr line kept whole; a longer one is cut.
 const maxLine = 4 << 10
 
 // stderrLog copies the worker's stderr to the log one line at a time, each
-// with the time and the worker's process ID, so the lines of a worker that
-// crashed can be told from those of the one that replaced it.
+// a record at the level the line starts with, with the program and its
+// process ID, so the lines of a worker that crashed can be told from those
+// of the one that replaced it.
 type stderrLog struct {
-	out  *log.Logger
+	out  *slog.Logger
 	name string // the program the lines are of: "worker", "llama-server"
 
 	mu      sync.Mutex // held from before the start until pid is known
@@ -25,9 +30,10 @@ type stderrLog struct {
 // workerName names the worker's lines in the log.
 const workerName = "worker"
 
-// newNamedLog is a stderrLog of another program the app starts.
+// newNamedLog is a stderrLog of another program the app starts: into the
+// app's log when w is applog.Sink, a text log of its own over another w.
 func newNamedLog(w io.Writer, name string) *stderrLog {
-	return &stderrLog{out: log.New(w, "", log.LstdFlags|log.Lmicroseconds), name: name}
+	return &stderrLog{out: applog.Over(w, "worker"), name: name}
 }
 
 func (s *stderrLog) Write(p []byte) (int, error) {
@@ -63,6 +69,28 @@ func (s *stderrLog) flush() {
 func (s *stderrLog) line(b []byte) {
 	b = bytes.TrimRight(b, "\r")
 	if len(b) > 0 {
-		s.out.Printf("%s %d: %s", s.name, s.pid, b)
+		level, text := levelOf(string(b))
+		s.out.Log(context.Background(), level, text, "program", s.name, "pid", s.pid)
 	}
+}
+
+// levelOf reads the level a line of the worker starts with ("info ",
+// "warn ", "error ", "debug "), and the rest of the line; a line without
+// one is Info, kept whole.
+func levelOf(line string) (slog.Level, string) {
+	word, rest, ok := strings.Cut(line, " ")
+	if !ok {
+		return slog.LevelInfo, line
+	}
+	switch word {
+	case "debug":
+		return slog.LevelDebug, rest
+	case "info":
+		return slog.LevelInfo, rest
+	case "warn", "warning":
+		return slog.LevelWarn, rest
+	case "error":
+		return slog.LevelError, rest
+	}
+	return slog.LevelInfo, line
 }

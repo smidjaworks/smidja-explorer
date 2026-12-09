@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -239,7 +238,7 @@ func (d *Describe) endTurn() {
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
 		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {
-			log.Printf("describe: the conditions that changed: %v", err)
+			describeLog.Error("the conditions that changed", "err", err)
 		}
 		d.endIdleSwitch(ctx)
 		if !d.mayRun() {
@@ -254,11 +253,11 @@ func (d *Describe) loop(ctx context.Context) {
 		}
 		d.feedAsks(ctx)
 		if err := d.fill(ctx, running); err != nil && ctx.Err() == nil {
-			log.Printf("describe: making the jobs: %v", err)
+			describeLog.Error("making the jobs", "err", err)
 		}
 		n, err := d.turn(ctx, running)
 		if err != nil && ctx.Err() == nil {
-			log.Printf("describe: %v", err)
+			describeLog.Error("describe failed", "err", err)
 		}
 		d.progress(n == 0)
 		if n == 0 {
@@ -371,7 +370,7 @@ func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 		return
 	}
 	if err := d.lib.Release(outcome(ctx), ids); err != nil {
-		log.Printf("describe: %v", err)
+		describeLog.Error("describe failed", "err", err)
 	}
 }
 
@@ -384,7 +383,7 @@ func (d *Describe) progress(now bool) {
 	d.revs.Send(d.Emit, api.EvDescribeProgress, func(rev api.Rev) (any, bool) {
 		st, err := d.Status(context.Background())
 		if err != nil {
-			log.Printf("describe: %v", err)
+			describeLog.Error("describe failed", "err", err)
 			return nil, false
 		}
 		st.Rev = rev

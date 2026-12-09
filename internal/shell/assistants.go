@@ -3,7 +3,6 @@ package shell
 import (
 	"context"
 	"errors"
-	"log"
 
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
@@ -29,7 +28,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 	a := &sh.mcp
 	calls, err := datafolder.OpenCalls(datafolder.LogDir(sh.dataDir))
 	if err != nil {
-		log.Print("assistants: the call log: ", err)
+		logger.Error("assistants: open the call log", "err", err)
 	}
 	a.calls = calls
 	var kept mcp.CallLog = noCalls{}
@@ -50,7 +49,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 func listenLocal(plat contracts.Platform, dataDir string) contracts.LocalListener {
 	l, err := plat.ListenLocal(instance.PipeName(dataDir))
 	if err != nil {
-		log.Print("assistants: the local channel: ", err)
+		logger.Error("assistants: the local channel", "err", err)
 		return nil
 	}
 	return l
@@ -74,7 +73,7 @@ func (sh *shell) startAssistants() {
 	go func() {
 		defer close(a.done)
 		if err := a.server.Serve(ctx, a.pipe); err != nil {
-			log.Print("assistants: the local channel: ", err)
+			logger.Error("assistants: the local channel", "err", err)
 		}
 	}()
 }

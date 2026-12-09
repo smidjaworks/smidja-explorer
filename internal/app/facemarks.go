@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"maps"
 	"slices"
 	"strconv"
@@ -212,7 +211,7 @@ func (k *Core) drawnPoints(ctx context.Context, file c.FileID, ff c.FileFaces, b
 	}
 	found, err := k.Describe.lookInside(k.Browsing(ctx), file, ff, box) // the picture is read for the worker as a screen reads it
 	if err != nil {
-		log.Printf("faces: the face inside a box drawn on file %d: %v", file, err)
+		facesLog.Error("the face inside a drawn box", "file", file, "err", err)
 		return nil
 	}
 	face, ok := faces.Inside(found, box)

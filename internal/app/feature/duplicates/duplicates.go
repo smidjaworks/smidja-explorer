@@ -3,7 +3,6 @@ package duplicates
 import (
 	"context"
 	"errors"
-	"log"
 	"sync"
 	"time"
 
@@ -250,7 +249,7 @@ type removal struct {
 func (k *Duplicates) removed(ctx context.Context, rm *removal) {
 	if len(rm.changes) > 0 {
 		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
-			log.Printf("undo: the step of %s was not kept: %v", StepRemove, err)
+			logger.Error("undo step not kept", "step", StepRemove, "err", err)
 		} else {
 			k.MarkStep(ctx, rm.step)
 		}
@@ -298,7 +297,7 @@ func (k *Duplicates) removeCopy(ctx context.Context, rm *removal, f c.File, aske
 		return out
 	}
 	if err := k.Lib.MergeDuplicate(ctx, rm.step, f.ID, rm.kept.ID); err != nil {
-		log.Printf("duplicates: moving what %d had onto %d: %v", f.ID, rm.kept.ID, err)
+		logger.Error("move a duplicate's records onto the kept file", "id", f.ID, "kept", rm.kept.ID, "err", err)
 		out.Reason = api.ReasonFoldFailed
 		return out
 	}
@@ -330,7 +329,7 @@ func (k *Duplicates) recycleCopy(ctx context.Context, rm *removal, f c.File) (re
 	}
 	moved, companions, err := k.RecycleAll(ctx, ready)
 	if len(moved) == 0 {
-		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].Path, err)
+		logger.Error("recycle bin refused a duplicate", "path", ready[0].Path, "err", err)
 		return reasonOf(base.TrashError(err)), false
 	}
 	rm.changes = append(rm.changes, c.PathChange{

@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 	"slices"
 	"strconv"
 
@@ -104,7 +103,7 @@ func (k *Thumbwork) PutThumbSettings(ctx context.Context, next api.Settings) err
 		return err
 	}
 	k.Thumbs.SetSettings(asked)
-	log.Printf("thumbnails: %d px at quality %d, were %d px at %d", asked.Size, asked.Quality, now.Size, now.Quality)
+	logger.Info("thumbnail settings changed", "size", asked.Size, "quality", asked.Quality, "wasSize", now.Size, "wasQuality", now.Quality)
 	return k.startRefill(ctx)
 }
 
@@ -123,7 +122,7 @@ func (k *Thumbwork) startRefill(ctx context.Context) error {
 	}
 	k.Life.Go(func(ctx context.Context) {
 		if err := k.Backlog.Refill(ctx, marked); err != nil && ctx.Err() == nil {
-			log.Printf("refill of the thumbnails: %v", err)
+			logger.Error("refill of the thumbnails", "err", err)
 		}
 	})
 	return nil
@@ -132,9 +131,9 @@ func (k *Thumbwork) startRefill(ctx context.Context) error {
 // RefillDone forgets a refill once the backlog has made it.
 func (k *Thumbwork) RefillDone() {
 	if err := setting.Write(context.Background(), k.Lib, keyThumbRefill, false); err != nil {
-		log.Printf("refill of the thumbnails: %v", err)
+		logger.Error("refill of the thumbnails", "err", err)
 	}
-	log.Printf("thumbnails: the refill is done")
+	logger.Info("thumbnail refill done")
 }
 
 func errThumbSetting(s ThumbSettings) error {

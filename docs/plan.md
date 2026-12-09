@@ -134,7 +134,7 @@ Agreed with the owner; no work planned.
 
 - **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): the estimate is on the branch `docs/linux-port-plan`.
-- **Not doing:** NSFW pictures found and hidden (the owner's #5, dropped 2026-12-07); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry; reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** NSFW pictures found and hidden (the owner's #5, dropped 2026-12-07); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 

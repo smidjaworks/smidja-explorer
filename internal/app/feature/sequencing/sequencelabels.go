@@ -3,7 +3,6 @@ package sequencing
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"maps"
 	"slices"
 	"time"
@@ -82,7 +81,7 @@ func (k *Sequencing) recordLabels(ctx context.Context, step c.StepID, plan label
 		err = k.Lib.RecordSequenceLabels(ctx, step, labels)
 	}
 	if err != nil {
-		log.Printf("sequences: the %d labelled pairs of %s were not kept: %v", len(plan.pairs), plan.source, err)
+		logger.Error("labelled pairs not kept", "n", len(plan.pairs), "source", plan.source, "err", err)
 		return
 	}
 	if k.Sequences != nil {

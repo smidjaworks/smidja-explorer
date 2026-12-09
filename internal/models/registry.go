@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"slices"
 	"strings"
 
@@ -197,7 +196,7 @@ func (r *Registry) readEntries(models []c.InstalledModel, read Reader) map[strin
 		}
 		in, err := read(m)
 		if err != nil {
-			log.Printf("models: the entry of %s: %v", m.ID, err)
+			logger.Error("read the entry", "model", m.ID, "err", err)
 			continue
 		}
 		if len(in.Entry.Info.Vocabulary.Labels) == 0 {
@@ -277,7 +276,7 @@ func serverRole(role Role, m ServerModel, run Runners) (Role, bool) {
 	}
 	served, err := run.Server(m)
 	if err != nil {
-		log.Printf("models: the server of %s: %v", m.Entry.ID, err)
+		logger.Error("the server", "model", m.Entry.ID, "err", err)
 		return Role{}, false
 	}
 	role.Captioner, role.Embedder, role.Server = served.Captioner, served.Embedder, served.Server

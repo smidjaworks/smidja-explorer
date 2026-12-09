@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -128,7 +127,7 @@ func (sh *shell) pauseFromTray() {
 func trayImage(state, theme string) []byte {
 	data, err := tray.Icons.ReadFile("tray-" + state + "-" + theme + ".ico")
 	if err != nil {
-		log.Print("tray: ", err) // the files are embedded; a missing one is a build error
+		logger.Error("tray", "err", err) // the files are embedded; a missing one is a build error
 	}
 	return data
 }

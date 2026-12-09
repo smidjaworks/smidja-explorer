@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -101,7 +100,7 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 			return err // describe's resume writes the rules, which can fail
 		}
 	}
-	log.Printf("jobs: resume %q now, past a full-screen program and the battery %v", kind, overrideHolds)
+	jobsLog.Info("resume now", "kind", kind, "pastHolds", overrideHolds)
 	s.core.Governor.ResumeNow(overrideHolds)
 	return nil
 }
@@ -159,7 +158,7 @@ func (s *JobService) RunNowPastHolds() error {
 	if g == nil {
 		return errNotBuilt()
 	}
-	log.Printf("jobs: run now, past a full-screen program and the battery")
+	jobsLog.Info("run now, past a full-screen program and the battery")
 	g.RunNowPastHolds()
 	return nil
 }
@@ -194,7 +193,7 @@ func (s *JobService) RunningPrograms() ([]string, error) {
 	}
 	names, err := s.core.Plat.RunningPrograms()
 	if err != nil {
-		log.Printf("jobs: the running programs: %v", err)
+		jobsLog.Error("the running programs", "err", err)
 		return nil, fail(api.APIInternal, "", "The running programs could not be listed", nil)
 	}
 	return programList(names), nil
@@ -245,7 +244,7 @@ func (s *JobService) RetryFailed(kind string) error {
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	log.Printf("jobs: %d failed %s jobs put back by the owner", n, kind)
+	jobsLog.Info("failed jobs put back by the owner", "n", n, "kind", kind)
 	s.core.jobsPutBack()
 	return nil
 }
@@ -258,7 +257,7 @@ func (s *JobService) RetryFiles(files []api.RetryFile) error {
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	log.Printf("jobs: %d failed jobs picked and put back by the owner", n)
+	jobsLog.Info("failed jobs picked and put back by the owner", "n", n)
 	s.core.jobsPutBack()
 	return nil
 }
@@ -270,7 +269,7 @@ func (s *JobService) SetAside(kind string) (int, error) {
 	if err != nil {
 		return n, storeError(err, errNotBuilt())
 	}
-	log.Printf("jobs: %d failed %s jobs set aside by the owner", n, kind)
+	jobsLog.Info("failed jobs set aside by the owner", "n", n, "kind", kind)
 	s.core.Jobs.Changed()
 	return n, nil
 }
@@ -287,7 +286,7 @@ func (s *JobService) RetrySetAside() (int, error) {
 	if err != nil {
 		return n, storeError(err, errNotBuilt())
 	}
-	log.Printf("jobs: %d jobs set aside put back by the owner", n)
+	jobsLog.Info("jobs set aside put back by the owner", "n", n)
 	s.core.jobsPutBack()
 	return n, nil
 }

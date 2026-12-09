@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -86,7 +85,7 @@ func databasesFirst(folder datafolder.DataFolder, plat contracts.Platform, gw *g
 	defer sh.closeLog()
 	switch {
 	case newer != "":
-		log.Printf("start-up: %s was written by a newer version of the app; it is not opened", newer)
+		logger.Warn("written by a newer version of the app; not opened", "file", newer)
 		runStartup(dir, lang, func(pick func(string) (string, error), restart, quit func()) *datafolder.StartupService {
 			return datafolder.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
 		})
@@ -149,7 +148,7 @@ func lastVersion(path string) string {
 	defer l.Close()
 	v, err := datafolder.LastVersion(context.Background(), l)
 	if err != nil {
-		log.Printf("start-up: the version that last opened the library: %v", err)
+		logger.Error("read the version that last opened the library", "err", err)
 	}
 	return v
 }
@@ -160,11 +159,11 @@ func updatesOf(dir string) (updates []datafolder.DatabaseUpdate, newer string) {
 	for _, db := range databasesOf(dir) {
 		st, err := db.schema.State(context.Background(), db.path)
 		if err != nil && db.remade && sqlitedb.IsCorrupt(err) {
-			log.Printf("start-up: %s is damaged; it is set aside and made again when opened: %v", db.path, err)
+			logger.Error("damaged; set aside and made again when opened", "path", db.path, "err", err)
 			continue
 		}
 		if err != nil {
-			log.Fatalf("read the schema of %s: %v", db.path, err)
+			fatal("read the schema of "+db.path, err)
 		}
 		if st.Newer != "" {
 			return nil, db.path

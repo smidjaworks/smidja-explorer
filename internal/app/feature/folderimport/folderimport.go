@@ -3,7 +3,6 @@ package folderimport
 import (
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 	"sync"
 	"time"
@@ -212,7 +211,7 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 		case stopped:
 			now.Phase = api.FolderImportStopped
 		case err != nil:
-			log.Printf("import from a folder: %v", err)
+			logger.Error("import from a folder", "err", err)
 			now.Phase, now.Failure = api.FolderImportFailed, api.AsAPIError(err)
 		}
 	})

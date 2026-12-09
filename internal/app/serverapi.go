@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -114,7 +113,7 @@ func (s *ServerService) StopServer() (api.ServerStatus, error) {
 		return api.ServerStatus{}, errNoServers()
 	}
 	if err := s.core.Servers.StopNow(context.Background()); err != nil {
-		log.Printf("the model servers, stopped: %v", err)
+		serversLog.Error("the model servers, stopped", "err", err)
 	}
 	return s.core.serverNow(), nil
 }

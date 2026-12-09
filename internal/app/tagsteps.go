@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 
 	c "reflib/internal/contracts"
 )
@@ -23,7 +22,7 @@ func (k *Core) tagStep(ctx context.Context, action string, files int, tags ...ta
 	info := stepOf(action, files)
 	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
-		log.Printf("undo: the tags of a step's label: %v", err)
+		logger.Error("undo: the tags of a step's label", "err", err)
 	}
 	for _, a := range tags {
 		if t, ok := vocab[a.tag]; ok {

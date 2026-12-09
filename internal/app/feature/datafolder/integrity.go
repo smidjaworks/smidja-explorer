@@ -2,7 +2,6 @@ package datafolder
 
 import (
 	"context"
-	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -134,7 +133,7 @@ func (g *Integrity) CheckNow() {
 // run runs a check and records how it ended. A check stopped by the end
 // of the app records nothing.
 func (g *Integrity) run(ctx context.Context, kind string, check func(context.Context) error) {
-	log.Printf("library check (%s): %s", kind, g.path)
+	logger.Info("library check", "kind", kind, "path", g.path)
 	g.Line.Start(0)
 	err := check(ctx)
 	if ctx.Err() != nil {
@@ -146,10 +145,10 @@ func (g *Integrity) run(ctx context.Context, kind string, check func(context.Con
 	g.set(func(h *api.LibraryHealth) { h.CheckedMs, h.CheckKind, h.CheckOK = at, kind, err == nil })
 	g.record(func(r *Session) { r.CheckedMs, r.CheckKind, r.CheckOK = at, kind, err == nil })
 	if err == nil {
-		log.Printf("library check (%s): passed", kind)
+		logger.Info("library check passed", "kind", kind)
 		return
 	}
-	log.Printf("library check (%s): failed: %v", kind, err)
+	logger.Error("library check failed", "kind", kind, "err", err)
 	problem := sqlitedb.FirstProblem(err)
 	g.record(func(r *Session) { r.Damaged, r.Problem = true, problem })
 	g.Problems.Add(api.ProblemLibrary, api.ProblemLibraryDamaged, g.path)
@@ -177,7 +176,7 @@ func (g *Integrity) record(change func(*Session)) { recordCheck(g.sessions, chan
 // failure is logged.
 func recordCheck(sessions *Sessions, change func(*Session)) {
 	if err := sessions.Change(change); err != nil {
-		log.Printf("library check: write %s: %v", SessionFile, err)
+		logger.Error("write the session record", "file", SessionFile, "err", err)
 	}
 }
 

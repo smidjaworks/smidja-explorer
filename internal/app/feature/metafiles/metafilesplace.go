@@ -2,7 +2,6 @@ package metafiles
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"strings"
 
@@ -179,7 +178,7 @@ func (l *metaLook) dir(ctx context.Context, path string) *metaDir {
 			d.entries[c.NameKey(e.Name)] = e
 		}
 	} else if ctx.Err() == nil {
-		log.Printf("metadata files: listing %s: %v", path, err)
+		logger.Warn("listing a folder", "folder", path, "err", err)
 	}
 	l.dirs[key] = d
 	return d

@@ -2,7 +2,6 @@ package modelmanager
 
 import (
 	"context"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -59,7 +58,7 @@ func (m *Manager) sendToBin(files []models.OwnFile, dir string) (int, []string) 
 	trashed := 0
 	if len(paths) > 0 {
 		if err := m.files.Trash(m.acting(), paths); err != nil {
-			log.Printf("models: to the recycle bin: %v", err)
+			logger.Error("moving model files to the recycle bin", "err", err)
 		} else {
 			trashed = len(paths)
 		}

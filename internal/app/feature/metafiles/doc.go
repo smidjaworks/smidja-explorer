@@ -9,3 +9,7 @@
 // internal/app/metafilesuse.go; the formats are internal/exchange and
 // internal/xmp.
 package metafiles
+
+import "reflib/internal/applog"
+
+var logger = applog.For("metafiles")

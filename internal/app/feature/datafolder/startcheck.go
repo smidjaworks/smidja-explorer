@@ -3,7 +3,6 @@ package datafolder
 import (
 	"context"
 	"errors"
-	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -110,13 +109,13 @@ func (s *StartupService) runCheck() {
 		s.runRestore()
 		return
 	}
-	log.Printf("library check (%s): %s", c.plan.Reason, c.plan.Path)
+	logger.Info("library check", "kind", c.plan.Reason, "path", c.plan.Path)
 	if err := c.quickCheck(); err != nil {
-		log.Printf("library check: %s failed: %v", c.plan.Path, err)
+		logger.Error("library check failed", "path", c.plan.Path, "err", err)
 		c.failed(err)
 		return
 	}
-	log.Printf("library check: passed")
+	logger.Info("library check passed")
 	if s.update != nil {
 		s.update.started.Do(func() {}) // runs here: the window's BeginUpdate then does nothing
 		c.now.Update(func(p *api.LibraryCheck) { p.State = api.CheckUpdating })
@@ -161,7 +160,7 @@ func (c *checking) follow() func() {
 func (c *checking) failed(err error) {
 	copyPath, copyAt, cerr := sqlitedb.SoundBackup(context.Background(), c.plan.Path)
 	if cerr != nil {
-		log.Printf("library check: the copies before an update: %v", cerr)
+		logger.Warn("find the copies before an update", "err", cerr)
 	}
 	exportPath, exportAt := "", time.Time{}
 	if c.plan.LastExport != nil {
@@ -186,7 +185,7 @@ func (c *checking) failed(err error) {
 func (c *checking) settle() {
 	if c.plan.Settle != nil {
 		if err := c.plan.Settle(context.Background()); err != nil {
-			log.Printf("library check: record the version: %v", err)
+			logger.Error("record the version", "err", err)
 		}
 	}
 	c.record(func(s *Session) {
@@ -227,10 +226,10 @@ func (s *StartupService) UseCopy() error {
 	}
 	aside, err := sqlitedb.UseCopy(now.Path, now.CopyPath, time.Now())
 	if err != nil {
-		log.Printf("library check: use the copy %s: %v", now.CopyPath, err)
+		logger.Error("use the library copy", "path", now.CopyPath, "err", err)
 		return notReplaced("Could not use the copy", err)
 	}
-	log.Printf("library check: the copy %s is in use; the damaged file is %s", filepath.Base(now.CopyPath), aside)
+	logger.Info("library copy in use; the damaged file is set aside", "file", filepath.Base(now.CopyPath), "aside", aside)
 	keepIDsAhead(filepath.Dir(now.Path))
 	s.check.record(func(r *Session) { *r = Session{RestoredMs: now.CopyMs} })
 	s.folders.restart()
@@ -247,10 +246,10 @@ func (s *StartupService) StartFresh() error {
 	}
 	aside, err := sqlitedb.SetAside(now.Path, time.Now())
 	if err != nil {
-		log.Printf("library check: set %s aside: %v", now.Path, err)
+		logger.Error("set the damaged library aside", "path", now.Path, "err", err)
 		return notReplaced("Could not set the damaged file aside", err)
 	}
-	log.Printf("library check: a new library starts; the damaged file is %s", aside)
+	logger.Info("new library started; the damaged file is set aside", "aside", aside)
 	s.check.record(func(r *Session) { *r = Session{ImportPath: now.ExportPath} })
 	s.folders.restart()
 	return nil
@@ -264,7 +263,7 @@ func (s *StartupService) OpenAnyway() error {
 	if err != nil || !now.CanOpen {
 		return notReplaced("The library cannot be opened as it is", err)
 	}
-	log.Printf("library check: opened anyway, damaged")
+	logger.Warn("damaged library opened anyway")
 	s.check.record(func(r *Session) { r.OpenAnyway, r.Damaged, r.PID = true, true, 0 })
 	s.folders.restart()
 	return nil

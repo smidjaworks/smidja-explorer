@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"log"
 	"maps"
 	"slices"
 	"sync"
@@ -140,7 +139,7 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 	k.useFaceSteps()
 	k.facesRead.Add(func(files []c.FileID) {
 		if err := k.FaceMatch.Read(context.Background(), files); err != nil {
-			log.Print("the match by face, after faces were read: ", err)
+			facesLog.Error("the match by face, after faces were read", "err", err)
 		}
 		cl.Kick()
 	})
@@ -150,7 +149,7 @@ func (k *Core) useFaceMatch(cl *Classifier) {
 // looked at: its switch or an answer for a face changed.
 func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 	if err := k.Lib.MarkClassifierDue(ctx, []c.TagID{tag}); err != nil {
-		log.Print("marking a tag due for the match by face: ", err)
+		facesLog.Error("marking a tag due for the match by face", "err", err)
 	}
 	k.faceLeft.forget()
 	if k.Classifier != nil {

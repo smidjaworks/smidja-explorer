@@ -3,7 +3,6 @@ package folderimport
 import (
 	"context"
 	"encoding/json"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -47,7 +46,7 @@ func (k *Importing) putImportResult(ctx context.Context, step c.StepID, r api.Fo
 		err = k.Lib.PutImportResult(context.WithoutCancel(ctx), step, string(data))
 	}
 	if err != nil {
-		log.Printf("import: the result of step %d was not kept: %v", step, err)
+		logger.Error("import result not kept", "step", step, "err", err)
 		return
 	}
 	k.Undo.Send()

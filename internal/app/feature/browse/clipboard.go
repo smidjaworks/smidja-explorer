@@ -2,7 +2,6 @@ package browse
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -55,7 +54,7 @@ func (s *FileOpsService) ClipFiles(files, dirs []int64, cut bool) error {
 	}
 	put := c.ClipboardFiles{Paths: paths, Cut: cut}
 	if err := k.Plat.SetClipboardFiles(put); err != nil {
-		log.Printf("clipboard: %v", err)
+		logger.Error("set the clipboard", "err", err)
 		return apierr.CopyFailed()
 	}
 	k.clip.set(put)
@@ -67,7 +66,7 @@ func (s *FileOpsService) ClipFiles(files, dirs []int64, cut bool) error {
 func (s *FileOpsService) Clipboard() (api.ClipboardFiles, error) {
 	now, err := s.core.Plat.ClipboardFiles()
 	if err != nil {
-		log.Printf("clipboard: %v", err)
+		logger.Warn("read the clipboard", "err", err)
 		return api.ClipboardFiles{}, nil // a clipboard another program holds open says nothing
 	}
 	return api.ClipboardFiles{Files: len(now.Paths), Cut: now.Cut, Own: s.core.clip.is(now)}, nil
@@ -86,7 +85,7 @@ func (s *FileOpsService) PasteFiles(dest int64) (int64, error) {
 	}
 	now, err := k.Plat.ClipboardFiles()
 	if err != nil {
-		log.Printf("clipboard: %v", err)
+		logger.Error("read the clipboard", "err", err)
 		return 0, errNoClipFiles()
 	}
 	sources := absolute(now.Paths)
@@ -98,10 +97,10 @@ func (s *FileOpsService) PasteFiles(dest int64) (int64, error) {
 		op = transfer.Move
 		k.clip.set(c.ClipboardFiles{})
 		if err := k.Plat.SetClipboardFiles(c.ClipboardFiles{}); err != nil {
-			log.Printf("clipboard: %v", err)
+			logger.Warn("clear the clipboard", "err", err)
 		}
 	}
-	log.Printf("paste: %d from the clipboard into %s (%s)", len(sources), to.Path, op)
+	logger.Info("paste from the clipboard", "n", len(sources), "to", to.Path, "op", op)
 	return k.Transfers.Start(transfer.Request{Op: op, Sources: sources, Dest: to.Path}), nil
 }
 

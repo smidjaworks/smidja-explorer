@@ -6,3 +6,7 @@
 // (undofiles.go); the file log's level and FileLogService (filelog.go,
 // filelogread.go). The assembly fills the table in internal/app/undouse.go.
 package undo
+
+import "reflib/internal/applog"
+
+var logger = applog.For("undo")

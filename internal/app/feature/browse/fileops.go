@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
 	"path/filepath"
 	"strings"
 	"time"
@@ -66,7 +65,7 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 	if err != nil {
 		return api.DirNode{}, apierr.Store(err, apierr.FolderUnknown())
 	}
-	log.Printf("new folder: %s", path)
+	logger.Info("new folder", "path", path)
 	s.core.FileStep(ctx, base.StepOf("file.newFolder", 0, "name", filepath.Base(path)),
 		[]c.PathChange{{Kind: c.PathDir, ID: int64(made.ID), After: path, At: time.Now()}})
 	return s.core.dirNode(ctx, made)
@@ -117,7 +116,7 @@ func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) e
 	if err := k.Files.Rename(ctx, path, to); err != nil {
 		return renameError(err, f.Name)
 	}
-	log.Printf("rename: %s to %s", path, name)
+	logger.Info("renamed", "path", path, "name", name)
 	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
 		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
@@ -140,7 +139,7 @@ func (k *Browser) renameCompanions(ctx context.Context, dir c.DirID, from, to st
 		}
 		dest := to + comp[len(from):]
 		if err := k.Files.Rename(ctx, comp, dest); err != nil {
-			log.Printf("rename: %s stays, beside no %s: %v", comp, filepath.Base(to), err)
+			logger.Warn("companion file not renamed", "path", comp, "to", filepath.Base(to), "err", err)
 			continue
 		}
 		k.companionRow(ctx, dir, comp, dest)
@@ -157,7 +156,7 @@ func (k *Browser) companionRow(ctx context.Context, dir c.DirID, from, to string
 	}
 	name := filepath.Base(to)
 	if err := k.Lib.MoveFile(ctx, rows[0].ID, dir, name, index.KindOf(name)); err != nil {
-		log.Printf("rename: the row of %s: %v", from, err)
+		logger.Error("rename the library row", "path", from, "err", err)
 	}
 }
 
@@ -207,7 +206,7 @@ func (k *Browser) renameDir(ctx context.Context, d c.Dir, name string) error {
 		resume(d.Path)
 		return renameError(err, d.Name)
 	}
-	log.Printf("rename: %s to %s", d.Path, name)
+	logger.Info("renamed", "path", d.Path, "name", name)
 	err := k.Lib.MoveDir(ctx, d.ID, d.Parent, name)
 	resume(to)
 	if err != nil {
@@ -254,7 +253,7 @@ func (k *Browser) releaseWatches(ctx context.Context, path string) func(now stri
 	k.Open.Release(path)
 	roots, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
-		log.Printf("rename %s: library folders: %v", path, err)
+		logger.Error("read the library folders for a rename", "path", path, "err", err)
 	}
 	var held []string
 	for _, r := range roots {
@@ -274,9 +273,9 @@ func (k *Browser) releaseWatches(ctx context.Context, path string) func(now stri
 // is listed again, which brings the library in step, though the row may
 // lose its tags.
 func (k *Browser) notRecorded(ctx context.Context, dir, name string, err error) error {
-	log.Printf("rename %s in %s: the library did not follow: %v", name, dir, err)
+	logger.Warn("library did not follow a rename", "name", name, "folder", dir, "err", err)
 	if _, scanErr := k.Scan.ScanDir(ctx, dir); scanErr != nil {
-		log.Printf("rename: listing %s again: %v", dir, scanErr)
+		logger.Error("list the folder again after a rename", "folder", dir, "err", scanErr)
 	}
 	return apierr.New(api.APIFileSystem, api.ReasonRenameFailed, "Renamed, but the library did not follow",
 		map[string]string{api.ValueName: name, api.ValueDetail: err.Error()})

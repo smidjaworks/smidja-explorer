@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,7 +75,7 @@ func Restore(path, copyPath string, at time.Time) (string, error) {
 		return "", fmt.Errorf("copy %s: %w", copyPath, err)
 	}
 	if err := foldLog(context.Background(), path); err != nil {
-		log.Printf("restore: fold the log of %s: %v; it is kept beside the file as it was", path, err)
+		logger.Warn("restore: fold the journal; it is kept beside the file as it was", "path", path, "err", err)
 	}
 	kept, err := keepAsWas(path, at)
 	if err != nil {
@@ -263,7 +262,7 @@ func pruneBeforeRestore(path string) {
 			continue
 		}
 		if err := removeSet(c.Path); err != nil {
-			log.Printf("restore: remove the older copy %s: %v", c.Path, err)
+			logger.Warn("restore: remove the older copy", "path", c.Path, "err", err)
 			return
 		}
 		extra--

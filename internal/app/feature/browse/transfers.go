@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"maps"
 	"path/filepath"
 	"strconv"
@@ -144,7 +143,7 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	if err := f.k.Files.Trash(ctx, append([]string{path}, f.k.CompanionsOf(ctx, []string{path})...)); err != nil {
 		return err
 	}
-	log.Printf("replace: moved to the recycle bin: %s", path)
+	logger.Info("replaced file moved to the recycle bin", "path", path)
 	f.forget()
 	if id == 0 {
 		return nil
@@ -156,7 +155,7 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 // from, a file or a folder, to to, so an undo finds them there.
 func (k *Browser) writtenFollow(ctx context.Context, from, to string) {
 	if err := k.Lib.RepathWritten(ctx, from, to); err != nil {
-		log.Printf("metadata files: the records at %s did not follow to %s: %v", from, to, err)
+		logger.Error("records of the metadata files did not follow", "from", from, "to", to, "err", err)
 	}
 }
 
@@ -179,7 +178,7 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 	f.forget()
 	for _, dir := range append([]string{dest}, below...) {
 		if _, err := f.k.Scan.ScanDir(ctx, dir); err != nil && ctx.Err() == nil {
-			log.Printf("listing %s after a transfer: %v", dir, err)
+			logger.Error("list the folder after a transfer", "folder", dir, "err", err)
 		}
 	}
 }
@@ -271,7 +270,7 @@ func (f *follower) Tidied(ctx context.Context, removed []string) {
 		return
 	}
 	if err := f.k.Lib.MarkDirsMissing(ctx, ids); err != nil {
-		log.Printf("move: the library did not follow the removed folders: %v", err)
+		logger.Error("library did not follow the removed folders", "err", err)
 	}
 }
 
@@ -446,7 +445,7 @@ func (k *Browser) Dropped(ctx context.Context, paths []string, at DropTarget) (i
 	if at.Move {
 		op = transfer.Move
 	}
-	log.Printf("drop: %d from Explorer into %s (%s)", len(sources), dest, op)
+	logger.Info("drop from Explorer", "n", len(sources), "to", dest, "op", op)
 	return k.Transfers.Start(transfer.Request{Op: op, Sources: sources, Dest: dest}), nil
 }
 

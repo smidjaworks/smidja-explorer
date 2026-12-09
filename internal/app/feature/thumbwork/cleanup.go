@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -58,7 +57,7 @@ func (k *Thumbwork) dropThumbs(ctx context.Context, files []c.FileID) {
 		return
 	}
 	if err := k.Thumbs.Store.Delete(ctx, files); err != nil {
-		log.Printf("thumbnails of %d dropped files: %v; the clean-up takes them", len(files), err)
+		logger.Warn("thumbnails of dropped files not deleted; the clean-up takes them", "n", len(files), "err", err)
 	}
 }
 
@@ -147,7 +146,7 @@ func (s sweeper) compact(ctx context.Context) error {
 	if err != nil || !worthCompacting(space) {
 		return err
 	}
-	log.Printf("clean-up: giving %d MB of %s back to the disk", space.Free>>20, s.name)
+	logger.Info("clean-up giving space back to the disk", "store", s.name, "freeMB", space.Free>>20)
 	free := space.Free
 	for range compactSteps(free) {
 		if err := s.turn(ctx); err != nil {
@@ -158,7 +157,7 @@ func (s sweeper) compact(ctx context.Context) error {
 			return err
 		}
 		if left >= free {
-			log.Printf("clean-up: a step gave nothing back; %d MB stay free in %s", left>>20, s.name)
+			logger.Warn("clean-up step gave nothing back", "store", s.name, "freeMB", left>>20)
 			return nil
 		}
 		free = left

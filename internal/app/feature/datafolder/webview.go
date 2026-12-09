@@ -1,8 +1,6 @@
 package datafolder
 
 import (
-	"log"
-
 	c "reflib/internal/contracts"
 )
 
@@ -29,7 +27,7 @@ func WebView(plat c.Platform) (string, bool) {
 	if err == nil {
 		return version, true
 	}
-	log.Printf("no web view: %v", err)
+	logger.Error("no web view", "err", err)
 	plat.Tell(noWebViewTitle, noWebViewText, WebViewPage)
 	return "", false
 }

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
@@ -31,14 +30,14 @@ const settingDescribeAll = "describe.library"
 func (d *Describe) loadDescribeAll(ctx context.Context) {
 	on, err := readSetting[bool](ctx, d.lib, settingDescribeAll)
 	if err != nil {
-		log.Printf("describe: the whole-library switch: %v", err)
+		describeLog.Error("the whole-library switch", "err", err)
 	}
 	d.describeAll.Store(on)
 	if err := d.loadAsks(ctx); err != nil {
-		log.Printf("describe: the asks kept: %v", err)
+		describeLog.Error("the asks kept", "err", err)
 	}
 	if err := d.dropUnasked(ctx); err != nil {
-		log.Printf("describe: the whole library's jobs: %v", err)
+		describeLog.Error("the whole library's jobs", "err", err)
 	}
 }
 
@@ -50,7 +49,7 @@ func (d *Describe) dropUnasked(ctx context.Context) error {
 	}
 	n, err := d.lib.CancelJobsBelow(ctx, c.JobDescribe, c.ProducerCaptioner, c.PriorityAsked)
 	if n > 0 {
-		log.Printf("describe: the whole-library switch is off: %d descriptions nobody asked for taken out of the line", n)
+		describeLog.Info("the whole-library switch is off: descriptions nobody asked for taken out of the line", "n", n)
 	}
 	return err
 }
@@ -65,7 +64,7 @@ func (d *Describe) unasked(ctx context.Context, jobs []c.Job) []c.Job {
 	for _, j := range jobs {
 		if j.Kind == c.JobDescribe && j.Producer == c.ProducerCaptioner && j.Priority < c.PriorityAsked {
 			if err := d.lib.Complete(ctx, j.ID); err != nil {
-				log.Printf("describe: a description nobody asked for: %v", err)
+				describeLog.Error("a description nobody asked for", "err", err)
 			}
 			continue
 		}

@@ -2,7 +2,6 @@ package base
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -81,7 +80,7 @@ func (k *Base) FileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 		err = k.Lib.AddPaths(ctx, step, changes)
 	}
 	if err != nil {
-		log.Printf("undo: the step of %s was not kept: %v", info.Action, err)
+		logger.Error("undo: the step was not kept", "action", info.Action, "err", err)
 		step = 0
 	} else {
 		k.MarkStep(ctx, step)

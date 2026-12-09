@@ -3,7 +3,6 @@ package folderimport
 import (
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 	"sync"
 
@@ -223,7 +222,7 @@ func (k *Importing) Arrived(ctx context.Context, d transfer.Done) {
 	rel, _ := filepath.Rel(run.plan.From, d.From)
 	w := c.ImportTagging{Path: d.To, Tags: run.tagsOf(rel)}
 	if err := k.Lib.PutImportTaggings(context.WithoutCancel(ctx), []c.ImportTagging{w}); err != nil {
-		log.Printf("import: %s waits for its tags in memory only: %v", d.To, err)
+		logger.Warn("folder waits for its tags in memory only", "folder", d.To, "err", err)
 	}
 	run.dir = dir
 	run.waiting = append(run.waiting, w)
@@ -249,11 +248,11 @@ func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.Import
 	_, err := k.Scan.ScanDir(ctx, dir)
 	listed := err == nil
 	if !listed {
-		log.Printf("import: listing %s: %v", dir, err)
+		logger.Error("listing a folder", "folder", dir, "err", err)
 	}
 	rows, err := k.RowsIn(ctx, dir)
 	if err != nil {
-		log.Printf("import: the rows of %s: %v", dir, err)
+		logger.Error("the rows of a folder", "folder", dir, "err", err)
 		return nil
 	}
 	var ids []c.FileID
@@ -274,7 +273,7 @@ func (k *Importing) tagCopies(ctx context.Context, dir string, copies []c.Import
 	}
 	k.putTags(ctx, 0, byTag, put)
 	if err := k.Lib.DropImportTaggings(ctx, done); err != nil {
-		log.Printf("import: the copies of %s tagged stay listed to tag: %v", dir, err)
+		logger.Warn("tagged copies stay listed to tag", "folder", dir, "err", err)
 	}
 	return ids
 }
@@ -290,7 +289,7 @@ func (k *Importing) TagLeftCopies() {
 func (k *Importing) TagLeft(ctx context.Context) {
 	left, err := k.Lib.ImportTaggings(ctx)
 	if err != nil {
-		log.Printf("import: the copies left to tag: %v", err)
+		logger.Error("reading the copies left to tag", "err", err)
 		return
 	}
 	byDir := map[string][]c.ImportTagging{}
@@ -307,7 +306,7 @@ func (k *Importing) TagLeft(ctx context.Context) {
 			return
 		}
 		ids := k.tagCopies(ctx, dir, byDir[dir], map[c.TagID]bool{})
-		log.Printf("import: %d of %d copies in %s a stopped import left tagged", len(ids), len(byDir[dir]), dir)
+		logger.Info("copies a stopped import left tagged", "tagged", len(ids), "of", len(byDir[dir]), "folder", dir)
 	}
 }
 
@@ -315,7 +314,7 @@ func (k *Importing) TagLeft(ctx context.Context) {
 func (k *Importing) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) {
 	for tag, ids := range byTag {
 		if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
-			log.Printf("import: tagging %d files: %v", len(ids), err)
+			logger.Error("tagging files", "n", len(ids), "err", err)
 			continue
 		}
 		put[tag] = true

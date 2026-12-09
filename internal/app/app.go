@@ -12,7 +12,20 @@ import (
 	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
+	"reflib/internal/applog"
 	c "reflib/internal/contracts"
+)
+
+// The logs of this package, by topic (ADR 0075).
+var (
+	logger      = applog.For("app")
+	censusLog   = applog.For("census")
+	describeLog = applog.For("describe")
+	facesLog    = applog.For("faces")
+	governorLog = applog.For("governor")
+	jobsLog     = applog.For("jobs")
+	serversLog  = applog.For("servers")
+	workerLog   = applog.For("worker")
 )
 
 // AppService is api.AppAPI. Every exported method is callable from the UI.

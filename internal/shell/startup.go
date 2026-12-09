@@ -2,7 +2,6 @@ package shell
 
 import (
 	"errors"
-	"log"
 	"os"
 	"os/exec"
 	"time"
@@ -29,7 +28,7 @@ func startupFirst(folder datafolder.DataFolder, lang *datafolder.LanguageService
 		})
 		return true
 	case err != nil:
-		log.Fatal(err)
+		fatal("start-up", err)
 	case folder.MoveTo != "":
 		sh := &shell{dataDir: folder.Path} // the move is written in the old folder's log
 		sh.startLog()
@@ -74,7 +73,7 @@ func runStartupSized(dataDir string, lang *datafolder.LanguageService, size wind
 	quit := func() { wails.Quit() }
 	restart := func() {
 		if err := startAgain(); err != nil {
-			log.Printf("start-up: start the app again: %v", err)
+			logger.Error("start the app again", "err", err)
 		}
 		closeBeforeWaiting(wails)
 		wails.Quit()
@@ -102,7 +101,7 @@ func runStartupSized(dataDir string, lang *datafolder.LanguageService, size wind
 	shown.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { backgroundDisabled(shown) })
 	defer keepBehind(platform.NewDesktop())()
 	if err := wails.Run(); err != nil {
-		log.Print(err)
+		logger.Error("start-up", "err", err)
 	}
 }
 
@@ -139,11 +138,11 @@ func (sh *shell) startAgainIfAsked() {
 		return
 	}
 	if !sh.stopped {
-		log.Print("not started again: the app did not stop in time; the data folder moves at the next start")
+		logger.Warn("not started again: the app did not stop in time; the data folder moves at the next start")
 		return
 	}
 	if err := startAgain(); err != nil {
-		log.Printf("start the app again: %v", err)
+		logger.Error("start the app again", "err", err)
 	}
 }
 
@@ -185,7 +184,7 @@ func waitForNewCopy() {
 		return
 	}
 	if err := newCopy.Wait(); err != nil {
-		log.Printf("the new copy of the app ended: %v", err)
+		logger.Warn("the new copy of the app ended", "err", err)
 	}
 }
 
@@ -204,7 +203,7 @@ func closeBeforeWaiting(wails *application.App) {
 		return
 	}
 	if !closeAll(wails.Window.GetAll, closeLimit) {
-		log.Printf("a window was still open after %s", closeLimit)
+		logger.Warn("a window was still open", "after", closeLimit)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log"
 	"path/filepath"
 	"slices"
 	"time"
@@ -37,7 +36,7 @@ func (k *Base) Unchanged(ctx context.Context, files []c.File) []Doomed {
 			continue
 		}
 		if why := k.differs(ctx, f, path); why != "" {
-			log.Printf("delete: skipped %s: %s", path, why)
+			logger.Warn("delete: skipped", "path", path, "why", why)
 			continue
 		}
 		out = append(out, Doomed{ID: f.ID, Path: path})
@@ -87,7 +86,7 @@ func (k *Base) RecycleAll(ctx context.Context, files []Doomed) ([]c.FileID, []st
 	for _, d := range files {
 		if trashErr == nil || k.Gone(ctx, d.Path) {
 			moved = append(moved, d.ID)
-			log.Printf("delete: moved to the recycle bin: %s", d.Path)
+			logger.Info("delete: moved to the recycle bin", "path", d.Path)
 		}
 	}
 	went := slices.DeleteFunc(companions, func(p string) bool { return trashErr != nil && !k.Gone(ctx, p) })
@@ -166,7 +165,7 @@ func TrashError(err error) error {
 	case errors.Is(err, c.ErrTooLongForBin):
 		return apierr.New(api.APIFileSystem, api.ReasonTooLongForBin, "A file's path is too long for the recycle bin, so nothing was deleted", nil)
 	}
-	log.Printf("delete: %v", err)
+	logger.Error("delete failed", "err", err)
 	return apierr.WithDetail(api.APIFileSystem, api.ReasonDeleteFailed, "Could not move to the recycle bin", err)
 }
 
@@ -189,7 +188,7 @@ func (k *Base) DeleteAllowed(ctx context.Context) bool {
 func (k *Base) DoomedAt(ctx context.Context, path string) Doomed {
 	rows, err := k.RowsIn(ctx, filepath.Dir(path))
 	if err != nil {
-		log.Printf("undo: the rows of %s: %v", filepath.Dir(path), err)
+		logger.Error("undo: the rows of a folder", "folder", filepath.Dir(path), "err", err)
 	}
 	return Doomed{ID: rows[c.NameKey(filepath.Base(path))], Path: path}
 }

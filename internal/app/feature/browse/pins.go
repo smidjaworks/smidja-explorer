@@ -3,7 +3,6 @@ package browse
 import (
 	"context"
 	"io/fs"
-	"log"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -333,7 +332,7 @@ func (k *Browser) pinDropped(ctx context.Context, paths []string, at int) error 
 			continue
 		}
 		if err := k.pinPath(ctx, path, at+pinned); err != nil {
-			log.Printf("pin %s: %v", path, err)
+			logger.Warn("pin a folder", "path", path, "err", err)
 			continue
 		}
 		pinned++

@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"log"
 	"path/filepath"
 	"sync"
 	"time"
@@ -81,7 +80,7 @@ func (l *Log) Outside(ctx context.Context, seen []c.Seen) {
 			continue
 		}
 		if err := l.write(outsideRecord(s, a.Action, how), false); err != nil {
-			log.Print("file log: a change seen outside the app: ", err)
+			logger.Error("write a change seen outside the app", "err", err)
 			return
 		}
 	}

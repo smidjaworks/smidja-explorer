@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"log"
 	"strconv"
 	"sync"
 
@@ -34,7 +33,7 @@ func (sh *shell) takeFileDrops(win *appWindow) {
 			drag := sh.fileDrag()
 			application.InvokeSync(func() {
 				if _, err := sh.desk.TakeFileDrops(hwnd, drag); err != nil {
-					log.Print("the window takes no files from Explorer: ", err)
+					logger.Warn("the window takes no files from Explorer", "err", err)
 				}
 			})
 		})
@@ -164,7 +163,7 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 		Pin:  target.Attributes["data-drop-pin"],
 	}
 	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
-		log.Printf("drop: %v", err)
+		logger.Error("drop", "err", err)
 	}
 }
 
@@ -178,7 +177,7 @@ func (sh *shell) saveWeb(picture app.WebPicture, attrs map[string]string) {
 	}
 	go func() {
 		if _, err := sh.core.DroppedWeb(context.Background(), picture, at); err != nil {
-			log.Printf("drop of a picture from a browser: %v", err)
+			logger.Error("drop of a picture from a browser", "err", err)
 		}
 	}()
 }
@@ -197,7 +196,7 @@ func droppedOnTag(attrs map[string]string) (tag int64, medium, ok bool) {
 // those the library has, the others left as they are.
 func (sh *shell) tagWith(files []string, tag int64, medium bool) {
 	if err := sh.core.DroppedOnTag(context.Background(), files, tag, medium); err != nil {
-		log.Printf("drop on a tag: %v", err)
+		logger.Error("drop on a tag", "err", err)
 	}
 }
 

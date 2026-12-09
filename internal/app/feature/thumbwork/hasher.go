@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"log"
 	"maps"
 	"slices"
 	"strings"
@@ -164,7 +163,7 @@ type hashRun struct {
 // report logs the files that could not be read.
 func (r *hashRun) report() {
 	if r.unread > 0 {
-		log.Printf("hashing: %d files could not be read now; they are read again later", r.unread)
+		logger.Warn("hashing could not read files now; they are read again later", "n", r.unread)
 	}
 }
 

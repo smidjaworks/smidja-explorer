@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -34,7 +33,7 @@ func (k *Window) startsWithSystem() bool {
 	}
 	on, err := k.Autostart.Enabled()
 	if err != nil {
-		log.Print("starting with Windows: ", err)
+		logger.Warn("reading starting with Windows", "err", err)
 	}
 	return on && err == nil
 }

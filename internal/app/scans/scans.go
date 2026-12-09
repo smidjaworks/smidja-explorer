@@ -3,7 +3,6 @@ package scans
 import (
 	"context"
 	"errors"
-	"log"
 	"sync"
 	"time"
 
@@ -225,7 +224,7 @@ func (s *Scans) walk(ctx context.Context, path string) {
 		s.Problems.Add(api.ProblemScan, api.ScanMissing, path)
 		s.progress(path, api.ScanMissing, p)
 	default:
-		log.Printf("scan of %s: %v", path, err)
+		logger.Error("scan failed", "path", path, "err", err)
 		s.Problems.Add(api.ProblemScan, api.ScanFailed, path)
 		s.progress(path, api.ScanFailed, p)
 	}

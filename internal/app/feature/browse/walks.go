@@ -3,7 +3,6 @@ package browse
 import (
 	"context"
 	"errors"
-	"log"
 	"sync"
 	"time"
 
@@ -156,11 +155,11 @@ func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 	p, err := w.scan.WalkOut(ctx, d.Path, index.Walk{Skip: skip, Report: report})
 	switch {
 	case errors.Is(err, context.Canceled):
-		log.Printf("walk of %s stopped after %d files in %d folders", d.Path, p.Files, p.Folders)
+		logger.Info("walk stopped", "path", d.Path, "files", p.Files, "folders", p.Folders)
 	case err != nil:
-		log.Printf("walk of %s: %v", d.Path, err)
+		logger.Error("walk failed", "path", d.Path, "err", err)
 	default:
-		log.Printf("walk of %s: %d files in %d folders, %d not readable", d.Path, p.Files, p.Folders, p.Skipped)
+		logger.Info("walk done", "path", d.Path, "files", p.Files, "folders", p.Folders, "skipped", p.Skipped)
 	}
 	return p
 }

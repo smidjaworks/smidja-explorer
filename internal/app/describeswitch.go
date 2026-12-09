@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 
 	"reflib/internal/models"
 )
@@ -24,7 +23,7 @@ func (d *Describe) endSwitches(ctx context.Context, running []models.Role) {
 		}
 		done, err := d.switchDone(ctx, role)
 		if err != nil {
-			log.Printf("describe: the switch of %s: %v", role.Name, err)
+			describeLog.Error("the switch of a role", "role", role.Name, "err", err)
 			continue
 		}
 		if done {

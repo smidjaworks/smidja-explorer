@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"slices"
 	"strings"
 	"sync"
@@ -112,7 +111,7 @@ func (m *ModelRoles) Promote(ctx context.Context, role c.ModelRole) error {
 // (the scheduler's SwitchDone).
 func (m *ModelRoles) endSwitch(ctx context.Context, role c.ModelRole) {
 	if err := m.Promote(ctx, role); err != nil {
-		log.Printf("the switch of %s: %v", role, err)
+		serversLog.Error("the switch of a role", "role", role, "err", err)
 	}
 }
 
@@ -208,7 +207,7 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 		}
 	}
 	if err := roles.Rebuild(context.Background()); err != nil {
-		log.Print("the models in their roles: ", err)
+		serversLog.Error("the models in their roles", "err", err)
 	}
 }
 
@@ -275,7 +274,7 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 		return
 	}
 	if err := k.Describe.EnsureFiles(ctx, files); err != nil {
-		log.Printf("describe: the jobs of files just claimed: %v", err)
+		describeLog.Error("the jobs of files just claimed", "err", err)
 	}
 }
 

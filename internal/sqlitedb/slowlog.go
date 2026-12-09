@@ -2,7 +2,6 @@ package sqlitedb
 
 import (
 	"context"
-	"log"
 	"os"
 	"strconv"
 	"time"
@@ -23,7 +22,7 @@ func (h slowLog) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Con
 
 func (h slowLog) AfterQuery(_ context.Context, e *bun.QueryEvent) {
 	if took := time.Since(e.StartTime); took >= h.limit {
-		log.Printf("slow query: %v: %s", took.Round(time.Microsecond), e.Query)
+		logger.Warn("slow query", "took", took.Round(time.Microsecond), "sql", e.Query)
 	}
 }
 

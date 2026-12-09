@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"log"
 	"slices"
 	"strconv"
 	"strings"
@@ -308,7 +307,7 @@ func (r *metaRun) rewrite(ctx context.Context, t metaTarget, data []byte, rec c.
 func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte) {
 	e, err := r.k.Files.Stat(ctx, t.path)
 	if err != nil {
-		log.Printf("metadata files: %s was written but cannot be read: %v", t.path, err)
+		logger.Warn("file written but cannot be read", "path", t.path, "err", err)
 		return
 	}
 	now := time.Now()
@@ -326,7 +325,7 @@ func (r *metaRun) written(ctx context.Context, t metaTarget, data, before []byte
 // failed counts a file not written, listing the first ones.
 func (r *metaRun) failed(target, reason string, err error) {
 	if reason == api.MetaFailed {
-		log.Printf("metadata files: %s: %v", target, err)
+		logger.Error("file not written", "path", target, "err", err)
 	}
 	r.result.Failed++
 	if len(r.result.Failures) < api.MetadataFailuresKept {
@@ -351,7 +350,7 @@ func (r *metaRun) record(ctx context.Context, step c.StepID) {
 		r.records[i].Step = step
 	}
 	if err := r.k.Lib.RecordWritten(ctx, r.records); err != nil {
-		log.Printf("metadata files: the record of %d files: %v", len(r.records), err)
+		logger.Error("the record of the written files", "n", len(r.records), "err", err)
 	}
 }
 

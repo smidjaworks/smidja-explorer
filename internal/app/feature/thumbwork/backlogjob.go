@@ -3,7 +3,6 @@ package thumbwork
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -39,7 +38,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	case b.stop(err):
 		return errStopped
 	default:
-		log.Printf("thumbnail of file %d: %v", j.File, err)
+		logger.Warn("thumbnail failed", "file", j.File, "err", err)
 		b.problem(ctx, j.File, job.RetryReason(err))
 		err = b.lib.Retry(ctx, j.ID, time.Now().Add(job.Retry), job.RetryReason(err))
 	}
@@ -47,7 +46,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		return errStopped
 	}
 	if err != nil && ctx.Err() == nil {
-		log.Printf("backlog: job %d: %v", j.ID, err)
+		logger.Error("backlog job", "job", j.ID, "err", err)
 	}
 	b.count()
 	return nil
@@ -130,10 +129,10 @@ func failReason(err error) string {
 // too long. It is no longer running, so the crash that follows does not
 // blame it again; the others in flight become suspects.
 func (b *Backlog) hung(j c.Job) {
-	log.Printf("thumbnail of file %d: the worker took too long and was stopped", j.File)
+	logger.Warn("thumbnail took too long, the worker was stopped", "file", j.File)
 	b.problem(context.Background(), j.File, c.JobErrTimeout)
 	if err := b.lib.Retry(context.Background(), j.ID, time.Now().Add(job.Retry), c.JobErrTimeout); err != nil {
-		log.Printf("backlog: job %d: %v", j.ID, err)
+		logger.Error("backlog job", "job", j.ID, "err", err)
 	}
 }
 

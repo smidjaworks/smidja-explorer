@@ -1,7 +1,6 @@
 package thumbwork
 
 import (
-	"log"
 	"maps"
 	"slices"
 
@@ -64,7 +63,7 @@ func (b *Backlog) PauseKind(kind string, on bool) {
 	}
 	b.mu.Unlock()
 	if changed {
-		log.Printf("backlog: %s paused %v by the owner", kind, on)
+		logger.Info("backlog kind paused by the owner", "kind", kind, "paused", on)
 		b.kept()
 		b.changed()
 	}

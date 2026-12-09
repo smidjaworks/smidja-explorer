@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"log"
 	"slices"
 
 	"reflib/internal/api"
@@ -40,13 +39,13 @@ func (cl *CommandLine) Serve(ctx context.Context, r *bufio.Reader, w io.Writer) 
 	} else if data, err := cl.Run(ctx, req); err != nil {
 		reply.Error = mcp.ErrorOf(err)
 		if reply.Error.Code == mcp.CodeInternal {
-			log.Printf("rl %s: %v", req.Command, err)
+			logger.Error("rl command failed", "command", req.Command, "err", err)
 		}
 	} else {
 		reply.Data = data
 	}
 	if err := instance.WriteLine(w, reply); err != nil {
-		log.Printf("rl %s: the reply: %v", req.Command, err)
+		logger.Error("rl command: the reply", "command", req.Command, "err", err)
 	}
 }
 

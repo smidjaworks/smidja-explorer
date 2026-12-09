@@ -3,7 +3,6 @@ package modelmanager
 import (
 	"cmp"
 	"context"
-	"log"
 	"slices"
 
 	c "reflib/internal/contracts"
@@ -36,7 +35,7 @@ func (m *Manager) pump(ctx context.Context) {
 	}
 	next, ok, err := m.nextQueued(ctx)
 	if err != nil {
-		log.Printf("models: the queue of downloads: %v", err)
+		logger.Error("reading the queue of downloads", "err", err)
 		return
 	}
 	if !ok {
@@ -107,7 +106,7 @@ func (m *Manager) nextQueued(ctx context.Context) (string, bool, error) {
 // queue stores a model as queued at its place and tells the UI.
 func (m *Manager) queue(ctx context.Context, id string, at int64) {
 	if err := m.store.QueueModel(context.WithoutCancel(ctx), id, at); err != nil {
-		log.Printf("models: %s: storing it queued: %v", id, err)
+		logger.Error("storing a model queued", "model", id, "err", err)
 	}
 	m.changed(id)
 	m.rolesChanged()

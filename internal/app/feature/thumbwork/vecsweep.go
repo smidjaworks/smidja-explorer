@@ -2,7 +2,6 @@ package thumbwork
 
 import (
 	"context"
-	"log"
 	"slices"
 	"time"
 
@@ -45,7 +44,7 @@ func (u *Cleanup) UseVectorFile(name string, store c.VectorStore, keep KeepModel
 func (u *Cleanup) sweepVectors(ctx context.Context) {
 	for _, v := range u.vectors {
 		if err := v.run(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("clean-up of %s: %v", v.sweep.name, err)
+			logger.Error("clean-up of vectors", "store", v.sweep.name, "err", err)
 		}
 	}
 }
@@ -59,7 +58,7 @@ func (v *vectorSweep) run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	log.Printf("clean-up of %s: vectors of %d files deleted, %d KB freed", v.sweep.name, run.Files, run.Bytes>>10)
+	logger.Info("clean-up deleted vectors", "store", v.sweep.name, "files", run.Files, "freedKB", run.Bytes>>10)
 	return nil
 }
 
@@ -83,7 +82,7 @@ func (v *vectorSweep) retire(ctx context.Context) error {
 		if err := v.sweep.turn(ctx); err != nil {
 			return err
 		}
-		log.Printf("clean-up: deleting the vectors of %s, which no role holds", model)
+		logger.Info("clean-up deleting the vectors of a model no role holds", "model", model)
 		if err := v.store.DeleteModelData(ctx, model); err != nil {
 			return err
 		}
@@ -99,7 +98,7 @@ func (k *Thumbwork) dropVectors(ctx context.Context, files []c.FileID) {
 		return
 	}
 	if err := k.Vectors.DeleteFileVectors(ctx, files); err != nil {
-		log.Printf("vectors of %d dropped files: %v; the clean-up takes them", len(files), err)
+		logger.Warn("vectors of dropped files not deleted; the clean-up takes them", "n", len(files), "err", err)
 	}
 }
 

@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
-	"log"
 	"path/filepath"
 	"strings"
 	"time"
@@ -114,7 +113,7 @@ func (p *Pass) count(ctx context.Context, f c.File, t *Tally) error {
 	case p.r.Fatal != nil && p.r.Fatal(err):
 		return err
 	default:
-		log.Printf("sources: file %d (%s): %v", f.ID, f.Name, err)
+		logger.Warn("read a file", "id", f.ID, "file", f.Name, "err", err)
 		t.Failed++
 	}
 	return nil

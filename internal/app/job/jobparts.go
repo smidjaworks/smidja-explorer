@@ -2,7 +2,6 @@ package job
 
 import (
 	"context"
-	"log"
 	"time"
 )
 
@@ -30,7 +29,7 @@ func (l *Loop) Passes(ctx context.Context, name string, line *JobLine, held func
 		if err == nil || ctx.Err() != nil {
 			continue
 		}
-		log.Printf("%s: %v", name, err)
+		logger.Error("a pass failed", "job", name, "err", err)
 		if !Turn(ctx, held) || !Sleep(ctx, Retry) {
 			return
 		}
@@ -48,7 +47,7 @@ func (l *Loop) Polls(ctx context.Context, name string, line *JobLine, poll, retr
 		line.End(err)
 		wait := poll
 		if err != nil && ctx.Err() == nil {
-			log.Printf("%s: %v", name, err)
+			logger.Error("a pass failed", "job", name, "err", err)
 			wait = retry
 		}
 		if !l.Wait(ctx, wait) {

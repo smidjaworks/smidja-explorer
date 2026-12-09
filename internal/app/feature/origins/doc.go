@@ -9,3 +9,7 @@
 // choices are internal/app/originsuse.go. The reading itself is
 // internal/sources.
 package origins
+
+import "reflib/internal/applog"
+
+var logger = applog.For("origins")

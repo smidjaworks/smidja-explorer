@@ -2,7 +2,6 @@ package exchanges
 
 import (
 	"encoding/json"
-	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -48,6 +47,6 @@ func (k *Exchanges) recordExport(path string, at time.Time) {
 		err = base.WriteReplace(k.DataDir, filepath.Join(k.DataDir, LastExportFile), data)
 	}
 	if err != nil {
-		log.Printf("export: record the last one: %v", err)
+		logger.Error("record the last export", "err", err)
 	}
 }

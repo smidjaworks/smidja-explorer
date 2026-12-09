@@ -1,7 +1,6 @@
 package audit
 
 import (
-	"log"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -57,7 +56,7 @@ func (l *Log) flushCounts(all bool) {
 			Counts: t.counts, Bytes: t.bytes,
 		}
 		if err := l.write(r, false); err != nil {
-			log.Print("file log: the counted reads: ", err)
+			logger.Error("write the counted reads", "err", err)
 			continue
 		}
 		delete(l.counts.byActor, a)

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"hash"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -92,10 +91,10 @@ func (d *Fetcher) FetchPart(ctx context.Context, f File, path string) (*PartFile
 	if !errors.As(err, &bad) {
 		return p, err
 	}
-	log.Printf("models: %v; fetching it again", err)
+	logger.Warn("download failed; fetching it again", "err", err)
 	p, err = d.once(ctx, f, path)
 	if errors.As(err, &bad) {
-		log.Printf("models: %v, a second time", err)
+		logger.Error("download failed a second time", "err", err)
 	}
 	return p, err
 }

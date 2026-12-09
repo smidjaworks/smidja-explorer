@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,7 +80,7 @@ func keepBehind(desk contracts.Desktop) (stop func()) {
 	}
 	stop, err := desk.KeepBehind()
 	if err != nil {
-		log.Printf("background: the foreground is not watched: %v", err)
+		logger.Warn("the foreground is not watched", "err", err)
 		return func() {}
 	}
 	return stop

@@ -3,7 +3,6 @@ package transfer
 import (
 	"context"
 	"errors"
-	"log"
 	"path/filepath"
 
 	c "reflib/internal/contracts"
@@ -107,7 +106,7 @@ func (e *Engine) carry(ctx context.Context, j *job, st step, to string) {
 		_, suffix, _ := c.CompanionOf(from)
 		dest := to + suffix
 		if err := e.carryOne(ctx, j, from, dest); err != nil {
-			log.Printf("%s: %s stays, beside no %s: %v", j.Op, from, filepath.Base(to), err)
+			logger.Warn("a companion stays beside no file", "op", j.Op, "path", from, "file", filepath.Base(to), "err", err)
 			e.update(j, func(s *State) { s.Failed = append(s.Failed, Failure{Path: from, To: dest, Code: codeOf(err)}) })
 			continue
 		}

@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"log"
 	"slices"
 	"sync"
 
@@ -74,12 +73,12 @@ func closeStepFor(action string, asked, uiUp bool) closeStep {
 func (k *Window) closeSettings(ctx context.Context) (action string, asked bool) {
 	action, err := setting.ReadOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	if err != nil {
-		log.Print("the setting of closing: ", err)
+		logger.Warn("reading the setting of closing", "err", err)
 		return api.CloseToTray, true
 	}
 	asked, err = setting.Read[bool](ctx, k.Lib, keyCloseAsked)
 	if err != nil {
-		log.Print("the setting of closing: ", err)
+		logger.Warn("reading the setting of closing", "err", err)
 		return api.CloseToTray, true
 	}
 	return action, asked

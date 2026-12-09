@@ -236,13 +236,13 @@ func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
 	}
 	s.flush()
 	lines := strings.Split(strings.TrimRight(out.String(), "\n"), "\n")
-	want := []string{"worker 42: info started", "worker 42: warn half a line", "worker 42: error no newline"}
+	want := []string{`level=INFO msg=started area=worker program=worker pid=42`, `level=WARN msg="half a line" area=worker program=worker pid=42`, `level=ERROR msg="no newline" area=worker program=worker pid=42`}
 	if len(lines) != len(want) {
 		t.Fatalf("logged %q", out.String())
 	}
 	for i, line := range lines {
-		if !strings.HasSuffix(line, want[i]) {
-			t.Errorf("line %d: %q, want it to end %q", i, line, want[i])
+		if !strings.Contains(line, want[i]) {
+			t.Errorf("line %d: %q, want it to hold %q", i, line, want[i])
 		}
 	}
 }

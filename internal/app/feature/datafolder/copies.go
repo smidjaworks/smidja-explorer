@@ -3,7 +3,6 @@ package datafolder
 import (
 	"context"
 	"fmt"
-	"log"
 	"slices"
 	"strconv"
 	"strings"
@@ -143,7 +142,7 @@ func (u *Copies) look(ctx context.Context) {
 	if !u.force.Swap(false) {
 		due, err := u.due(ctx, time.Now())
 		if err != nil {
-			log.Printf("library copy: %v", err)
+			logger.Error("library copy failed", "err", err)
 		}
 		if !due {
 			return
@@ -187,7 +186,7 @@ func (u *Copies) run(ctx context.Context) {
 	err := u.copyOnce(ctx)
 	stop()
 	if err != nil && ctx.Err() == nil {
-		log.Printf("library copy: %v", err)
+		logger.Error("library copy failed", "err", err)
 	}
 	u.Line.End(err)
 }
@@ -242,7 +241,7 @@ func (u *Copies) copyOnce(ctx context.Context) error {
 		}
 		return err
 	}
-	log.Printf("library copy: %s", name)
+	logger.Info("library copy made", "file", name)
 	u.Line.Add(1)
 	return setting.Write(ctx, u.store, keyCopyLast, CopyRun{At: time.Now(), Path: name})
 }
@@ -251,7 +250,7 @@ func (u *Copies) copyOnce(ctx context.Context) error {
 func (u *Copies) recordFailure(ctx context.Context, why string, err error) {
 	run := CopyRun{At: time.Now(), Failed: why, Problem: sqlitedb.FirstProblem(err)}
 	if werr := setting.Write(ctx, u.store, keyCopyFailed, run); werr != nil {
-		log.Printf("library copy: record the failure: %v", werr)
+		logger.Error("record the library copy failure", "err", werr)
 	}
 }
 
@@ -304,7 +303,7 @@ func (u *Copies) changed() {
 	u.revs.Send(u.Emit, api.EvLibraryCopies, func(rev api.Rev) (any, bool) {
 		st, err := u.status(context.Background(), rev)
 		if err != nil {
-			log.Printf("library copy: %v", err)
+			logger.Error("read the library copies", "err", err)
 		}
 		return st, err == nil
 	})

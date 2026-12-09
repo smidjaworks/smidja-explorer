@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"math"
 	"slices"
 	"sync"
@@ -83,7 +82,7 @@ func (d *Describe) saveAsks(ctx context.Context) {
 		open = []ask{}
 	}
 	if err := writeSetting(ctx, d.lib, settingAsks, open); err != nil {
-		log.Printf("describe: keeping the asks: %v", err)
+		describeLog.Error("keeping the asks", "err", err)
 	}
 }
 
@@ -188,7 +187,7 @@ func (d *Describe) feedAsks(ctx context.Context) {
 	files := slices.Clone(head.Left)
 	d.asks.mu.Unlock()
 	if err := d.ensureCaptions(ctx, files, c.PriorityAsked); err != nil {
-		log.Printf("describe: the pictures asked for: %v", err)
+		describeLog.Error("the pictures asked for", "err", err)
 		d.asks.mu.Lock()
 		head.fed = false
 		d.asks.mu.Unlock()
@@ -246,7 +245,7 @@ func (d *Describe) settleAsks(ctx context.Context) {
 	}
 	jobs, err := d.lib.JobsFor(ctx, c.JobDescribe, left)
 	if err != nil {
-		log.Printf("describe: the asks' jobs: %v", err)
+		describeLog.Error("the asks' jobs", "err", err)
 		return
 	}
 	waiting, failed := map[c.FileID]bool{}, []c.FileID{}

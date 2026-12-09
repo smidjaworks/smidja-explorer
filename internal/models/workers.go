@@ -74,7 +74,9 @@ func (e *WorkerEmbedder) Info() c.ModelInfo { return e.entry.Info }
 // TextFits reports whether the model reads the whole of a text: false when
 // its tokenizer cuts it (ADR 0059 §3). An embedder without a tokenizer
 // reads no text, and says true.
-func (e *WorkerEmbedder) TextFits(_ context.Context, text string) bool { return e.tok == nil || e.tok.Fits(text) }
+func (e *WorkerEmbedder) TextFits(_ context.Context, text string) bool {
+	return e.tok == nil || e.tok.Fits(text)
+}
 
 // Embed answers a batch with one embed request per input, all at once.
 func (e *WorkerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {

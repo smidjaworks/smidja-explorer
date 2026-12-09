@@ -25,7 +25,12 @@ import (
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	_ "modernc.org/sqlite" // the database/sql driver, registered as "sqlite"
+
+	"reflib/internal/applog"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("db")
 
 // Open opens the file, creating it and its folder if needed, gives it the
 // schema's page size and vacuum mode, and brings its schema up to date.

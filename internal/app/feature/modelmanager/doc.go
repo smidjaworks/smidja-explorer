@@ -14,3 +14,7 @@
 // reader (registry_entry.go); its errors (errors.go); and Service, the
 // Models screen's calls (service.go).
 package modelmanager
+
+import "reflib/internal/applog"
+
+var logger = applog.For("modelmanager")

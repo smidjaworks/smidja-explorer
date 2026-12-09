@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"maps"
 	"slices"
 	"sync"
@@ -116,7 +115,7 @@ func (g *FaceGroups) loop(ctx context.Context) {
 			return
 		}
 		if err := g.Refresh(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("the groups of faces: %v", err)
+			facesLog.Error("the groups of faces", "err", err)
 		}
 	}
 }

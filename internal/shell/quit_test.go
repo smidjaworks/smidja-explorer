@@ -37,7 +37,7 @@ func TestTimedNamesASlowStop(t *testing.T) {
 	timed("the quick part", func() {})
 	timed("the slow part", func() { time.Sleep(slowStop + 50*time.Millisecond) })
 	out := buf.String()
-	if strings.Contains(out, "the quick part") || !strings.Contains(out, "stopping the slow part took") {
+	if strings.Contains(out, "the quick part") || !strings.Contains(out, `slow stop area=shell part="the slow part"`) {
 		t.Errorf("the log says %q", out)
 	}
 }

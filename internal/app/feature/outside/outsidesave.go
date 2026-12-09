@@ -3,7 +3,6 @@ package outside
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -41,7 +40,7 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 	dir, err := o.Pick(title)
 	if err != nil || dir == "" {
 		if err != nil {
-			log.Printf("find similar: folder dialog: %v", err)
+			logger.Error("folder dialog", "err", err)
 		}
 		return api.OutsideSaved{}, nil
 	}
@@ -53,7 +52,7 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 	}
 	out := api.OutsideSaved{Path: path, Name: filepath.Base(path), Folder: dir}
 	out.Dir, out.File = o.landed(ctx, dir, path)
-	log.Print("find similar: an image from outside the library saved to a folder")
+	logger.Info("an image from outside the library saved to a folder")
 	return out, nil
 }
 
@@ -62,13 +61,13 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 // 72). The folder's and the file's IDs; 0 for one that has no row.
 func (o *Outside) landed(ctx context.Context, dir, path string) (folder, file int64) {
 	if d, err := o.Scan.ScanDir(ctx, dir); err != nil {
-		log.Printf("find similar: listing the folder an image was saved to: %v", err)
+		logger.Warn("listing the folder an image was saved to", "err", err)
 	} else {
 		folder = int64(d.ID)
 	}
 	at, err := o.Lib.FilesAt(ctx, []string{path})
 	if err != nil || len(at) == 0 {
-		log.Printf("find similar: the saved image has no row: %v", err)
+		logger.Warn("the saved image has no row", "err", err)
 		return folder, 0
 	}
 	return folder, int64(at[0].ID)

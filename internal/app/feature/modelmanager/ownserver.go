@@ -2,7 +2,6 @@ package modelmanager
 
 import (
 	"context"
-	"log"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/models"
@@ -37,7 +36,7 @@ func (m *Manager) installServed(ctx context.Context, id string, e models.Catalog
 func (m *Manager) ServerChanged(ctx context.Context) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
-		log.Printf("models: the models after the model server changed: %v", err)
+		logger.Error("reading the models after the model server changed", "err", err)
 		return
 	}
 	root := m.rootPath(ctx)

@@ -8,3 +8,8 @@
 // (the names waiting for the census, SiteCounts). internal/app names them
 // through forwards.go.
 package counts
+
+import "reflib/internal/applog"
+
+// logger is the log of the counts.
+var logger = applog.For("counts")

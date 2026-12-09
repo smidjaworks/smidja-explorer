@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
 	"slices"
 
 	"reflib/internal/api"
@@ -32,7 +31,7 @@ func (m *Merge) save(ctx context.Context, files []c.FileID, out []c.MergeOutput)
 	}
 	after, err := m.lib.SuggestedTagsOf(ctx, changed)
 	if err != nil {
-		log.Printf("merge: the new suggestions: %v", err) // stored all the same; only the count is lost
+		logger.Error("merge: the new suggestions", "err", err) // stored all the same; only the count is lost
 		return changed, nil
 	}
 	m.Line.Made(addedTags(before, after))

@@ -2,7 +2,6 @@ package updates
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -141,7 +140,7 @@ func (u *Updates) schedule() {
 func (u *Updates) daily() {
 	u.work.Do(func(ctx context.Context) {
 		if _, err := u.Check(ctx, false); err != nil {
-			log.Printf("updates: the daily check: %v", err)
+			logger.Warn("the daily check failed", "err", err)
 		}
 	})
 }

@@ -2,7 +2,6 @@ package browse
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -66,7 +65,7 @@ func NewSearchIndexer(lib searchIndexStores) *SearchIndexer {
 // writes what is due and waits for more.
 func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
-		log.Printf("search index: %v", err)
+		logger.Error("search index failed", "err", err)
 	}
 	x.Polls(ctx, "search index", x.Line, indexPoll, job.Retry, x.pass)
 }
@@ -80,7 +79,7 @@ func (x *SearchIndexer) ensureVersion(ctx context.Context) error {
 	if err := x.lib.ResetSearch(ctx); err != nil {
 		return err
 	}
-	log.Printf("search index: made again for version %s", search.Version)
+	logger.Info("search index made again", "version", search.Version)
 	x.remade = true
 	return setting.Write(ctx, x.lib, settingIndexed, search.Version)
 }
@@ -124,7 +123,7 @@ func (x *SearchIndexer) report(ctx context.Context, last bool) {
 	x.revs.Send(x.Emit, api.EvSearchIndex, func(rev api.Rev) (any, bool) {
 		status, err := x.status(ctx, rev)
 		if err != nil {
-			log.Printf("search index: %v", err)
+			logger.Error("read the search index status", "err", err)
 			return nil, false
 		}
 		x.due(max(status.Files-status.Indexed, 0))

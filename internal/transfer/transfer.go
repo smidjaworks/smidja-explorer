@@ -10,8 +10,12 @@ import (
 	"context"
 	"time"
 
+	"reflib/internal/applog"
 	c "reflib/internal/contracts"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("transfer")
 
 type Op string
 

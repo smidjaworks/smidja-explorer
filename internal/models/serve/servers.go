@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -182,7 +181,7 @@ func (s *LlamaServer) launch() error {
 	}
 	if s.cfg.Bind != nil {
 		if err := s.cfg.Bind(p.PID()); err != nil {
-			log.Printf("llama-server %d: binding it to the app: %v", p.PID(), err)
+			logger.Warn("bind llama-server to the app", "pid", p.PID(), "err", err)
 		}
 	}
 	s.proc, s.base, s.key = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port)), key

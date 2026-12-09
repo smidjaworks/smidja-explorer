@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"log"
 	"slices"
 	"strings"
 
@@ -203,6 +202,6 @@ func (d *Describe) describeAgain(ctx context.Context, files []c.FileID) {
 		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PriorityBacklog, Rank: role.Rank}
 	})
 	if err := d.lib.Ensure(ctx, jobs, true); err != nil {
-		log.Printf("describe: the descriptions' vectors of %d files: %v", len(files), err)
+		describeLog.Error("the descriptions' vectors", "n", len(files), "err", err)
 	}
 }

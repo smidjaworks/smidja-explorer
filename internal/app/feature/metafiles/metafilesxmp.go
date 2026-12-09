@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -113,7 +112,7 @@ func (r *metaRun) replaceTheirs(ctx context.Context, path string, data []byte) e
 		return nil
 	}
 	if rerr := r.k.Files.Restore(context.WithoutCancel(ctx), path, at); rerr != nil {
-		log.Printf("metadata files: %s is in the recycle bin; bringing it back: %v", path, rerr)
+		logger.Error("file left in the recycle bin; bringing it back failed", "path", path, "err", rerr)
 	}
 	return err
 }

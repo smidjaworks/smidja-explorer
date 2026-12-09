@@ -3,7 +3,6 @@ package outside
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"path/filepath"
 	"strconv"
@@ -149,7 +148,7 @@ func (o *Outside) forget(id int64) {
 func (o *Outside) pasted() (api.OutsideImage, error) {
 	png, err := o.Plat.ClipboardImage()
 	if err != nil {
-		log.Printf("find similar: the clipboard: %v", err)
+		logger.Warn("reading the clipboard", "err", err)
 		return api.OutsideImage{}, errNoPicture()
 	}
 	if len(png) == 0 {

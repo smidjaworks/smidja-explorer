@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -86,7 +85,7 @@ func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
 	w.result.SkippedAliases, w.result.AliasesSkipped = run.vocab.skipped, len(run.vocab.skipped)
 	k.Set(true, func(x *api.Exchange) { x.State, x.Done, x.Total = api.ExchangeSaving, 0, len(run.matches) })
 	if err := k.openRest(w); err != nil {
-		log.Printf("import: the files not matched are not kept: %v", err)
+		logger.Warn("files not matched are not kept", "err", err)
 	}
 	if err := k.writeMatched(ctx, w); err != nil {
 		return err
@@ -372,7 +371,7 @@ func (k *Exchanges) settleSequences(ctx context.Context, w *importWriter) error 
 		}
 		seq := c.Sequence{UID: line.UID, Name: line.Name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps}
 		if _, err := k.Lib.MakeSequence(ctx, w.step, seq); err != nil {
-			log.Printf("import: the sequence %q is not made: %v", line.Name, err)
+			logger.Error("import sequence not made", "name", line.Name, "err", err)
 		}
 	}
 	return nil

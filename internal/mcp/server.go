@@ -19,7 +19,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log"
 	"maps"
 	"os"
 	"slices"
@@ -28,9 +27,13 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"reflib/internal/applog"
 	"reflib/internal/contracts"
 	"reflib/internal/instance"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("mcp")
 
 // Server serves the sessions of the local channel.
 type Server struct {
@@ -210,7 +213,7 @@ func (s *Server) serve(ctx context.Context, r io.ReadCloser, w io.WriteCloser, c
 	ss.addTools()
 	open, err := ss.server.Connect(ctx, &sdk.IOTransport{Reader: r, Writer: w}, nil)
 	if err != nil {
-		log.Printf("mcp: a session did not start: %v", err)
+		logger.Warn("a session did not start", "err", err)
 		return
 	}
 	ss.open.Store(open)
@@ -250,7 +253,7 @@ func (s *Server) changed() {
 // what must be kept.
 func (s *Server) keep(c Call) {
 	if err := s.calls.Write(c); err != nil {
-		log.Printf("mcp: the call log: %v", err)
+		logger.Error("write the call log", "err", err)
 	}
 	s.changed()
 }

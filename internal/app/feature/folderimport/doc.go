@@ -13,3 +13,7 @@
 // part is internal/app/folderimportuse.go; FileOpsService's three calls of
 // the copy from subfolders are the browse's, over funcs it is handed.
 package folderimport
+
+import "reflib/internal/applog"
+
+var logger = applog.For("folderimport")

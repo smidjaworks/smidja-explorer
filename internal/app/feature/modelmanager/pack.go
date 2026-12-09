@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -353,7 +352,7 @@ func extracted(f models.File, dir string) bool {
 	}
 	if changed {
 		if err := writeRecord(dir, rec); err != nil {
-			log.Printf("models: the pack's record: %v", err)
+			logger.Error("writing the pack's record", "err", err)
 		}
 	}
 	return ok

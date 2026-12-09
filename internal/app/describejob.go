@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 
 	"reflib/internal/api"
@@ -223,7 +222,7 @@ func (d *Describe) batchFailed(ctx context.Context, role models.Role, files []ba
 		d.release(ctx, []modelBatch{{jobs: jobs}})
 		return
 	}
-	log.Printf("describe: a batch of %s: %v", jobs[0].Model, err)
+	describeLog.Error("a batch failed", "model", jobs[0].Model, "err", err)
 	if role.Server != nil && !workerFault(err) {
 		d.serverDown(ctx, jobs, serverReason(err))
 		return
@@ -245,7 +244,7 @@ func (d *Describe) retryAll(ctx context.Context, jobs []c.Job, reason string) {
 	}
 	for _, j := range jobs {
 		if err := d.lib.Retry(outcome(ctx), j.ID, time.Now().Add(backlogRetry), reason); err != nil {
-			log.Printf("describe: job %d: %v", j.ID, err)
+			describeLog.Error("a job failed", "job", j.ID, "err", err)
 		}
 	}
 }
@@ -277,7 +276,7 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 		rerr = d.lib.Retry(w, j.ID, time.Now().Add(backlogRetry), retryReason(err))
 	}
 	if rerr != nil {
-		log.Printf("describe: job %d: %v", j.ID, rerr)
+		describeLog.Error("a job failed", "job", j.ID, "err", rerr)
 	}
 }
 
@@ -303,7 +302,7 @@ func (d *Describe) finish(ctx context.Context, j c.Job) {
 		d.unpick(j.File)
 	}
 	if err := d.lib.Complete(outcome(ctx), j.ID); err != nil {
-		log.Printf("describe: job %d: %v", j.ID, err)
+		describeLog.Error("a job failed", "job", j.ID, "err", err)
 	}
 }
 
@@ -355,7 +354,7 @@ func (d *Describe) serverDown(ctx context.Context, jobs []c.Job, reason string) 
 	d.setWait(jobs[0].Model, reason)
 	for _, j := range jobs {
 		if err := d.lib.Postpone(outcome(ctx), j.ID, time.Now().Add(serverRetry), reason); err != nil {
-			log.Printf("describe: job %d: %v", j.ID, err)
+			describeLog.Error("a job failed", "job", j.ID, "err", err)
 		}
 	}
 }

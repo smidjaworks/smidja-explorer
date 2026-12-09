@@ -23,9 +23,13 @@ import (
 	"fmt"
 	"sync"
 
+	"reflib/internal/applog"
 	c "reflib/internal/contracts"
 	"reflib/internal/worker"
 )
+
+// logger is the log of this package (ADR 0075).
+var logger = applog.For("models")
 
 // Entry is what a runner needs of a model's catalogue entry, as installed:
 // its info, and the load_model params handed to the worker (with dir set to
