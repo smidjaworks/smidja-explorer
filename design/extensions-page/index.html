@@ -68,6 +68,8 @@
 <h2 id="define">Defining an extension</h2>
 <p>An extension is one folder: <code>extension.json</code>, the tool, and the files of its canvas components. Nothing is compiled into the app and no kit is needed; the schema is the contract.</p>
 <div class="ap-snippet"><span class="ap-snippet__label">source-lookup/</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">extension.json          the manifest
+locales/en.json         its words in English
+locales/cs.json         and in Czech
 README.md               shown on the extension's page in Settings
 server.mjs              the tool (Node, no packages); a single .exe is best for sharing
 ui/compare/index.html   a canvas component</pre></div></div>
@@ -88,7 +90,8 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tbody>
 <tr><td><code>protocol</code></td><td>The protocol versions it speaks; 1 today</td></tr>
 <tr><td><code>id</code>, <code>version</code></td><td>Lower case, digits and hyphens; any version text. A new version marks what the older one found as older</td></tr>
-<tr><td><code>name</code>, <code>about</code></td><td>In English and Czech; shown as written</td></tr>
+<tr><td><code>$schema</code></td><td>The schema's address, so an editor completes and checks the file; ignored by the app</td></tr>
+<tr><td><code>name</code>, <code>about</code></td><td>A key, <code>"%name%"</code>, in the locale files, or <code>{"en", "cs"}</code>; shown as written</td></tr>
 <tr><td><code>icon</code></td><td>One of the design system's icons, by name; the extension's mark in menus and its tab</td></tr>
 <tr><td><code>permissions</code></td><td>What it asks for (below); you grant all, some or none</td></tr>
 <tr><td><code>declaresHosts</code></td><td>The services it says it contacts. Shown to you, marked as the extension's own words: the app cannot see what a tool does</td></tr>
@@ -96,9 +99,47 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>commands</code></td><td>Its entries in the menus and the command palette; <code>hook</code> runs a hook point on the picked files</td></tr>
 <tr><td><code>places</code></td><td>Where its panels show: <code>viewer</code>, <code>tab</code>, <code>settings</code></td></tr>
 <tr><td><code>components</code></td><td>Its canvas components: an ID, an HTML entry in the folder, a starting height</td></tr>
-<tr><td><code>run</code></td><td>How the app starts it; never sent over the wire</td></tr>
+<tr><td><code>run</code></td><td>The runtime the app starts it on, and its entry; never sent over the wire</td></tr>
+<tr><td><code>needs</code></td><td>Programs it calls, which the app looks for on <code>PATH</code></td></tr>
 <tr><td><code>address</code></td><td>Where it listens, when you start it yourself</td></tr>
 </tbody></table></div>
+
+<h3 id="locales">Words in their own files</h3>
+<p>Every text of the manifest is a key, <code>"%command.find-source%"</code>, looked up in <code>locales/en.json</code> or <code>locales/cs.json</code>, as VS Code's <code>package.nls.json</code> does. English is required and is used for any key Czech lacks. The tool's own sentences can come from the same files, so one place holds all of an extension's words; the sample's server reads its view texts from them.</p>
+<div class="ap-snippet"><span class="ap-snippet__label">locales/en.json</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0" data-json="locale-en"></pre></div></div>
+
+<h3 id="runtimes">Runtimes and what the app checks</h3>
+<p><code>run</code> names a runtime. The app knows how to find each one, read its version and say where to get it. It checks, and never installs anything.</p>
+<div class="xp-table"><table>
+<thead><tr><th>Runtime</th><th>The manifest gives</th><th>The app checks</th></tr></thead>
+<tbody>
+<tr><td><code>exe</code></td><td><code>entry</code>, one per system: <code>{"windows-amd64": "bin/lookup.exe"}</code></td><td>An entry for this system exists. Recommended for sharing: nothing to install</td></tr>
+<tr><td><code>node</code></td><td><code>entry</code>, <code>requires</code> <code>"&gt;=18"</code></td><td><code>node --version</code> on <code>PATH</code> or the path you set</td></tr>
+<tr><td><code>python</code></td><td><code>entry</code>, <code>requires</code> <code>"&gt;=3.11"</code></td><td><code>py -3 --version</code>, else <code>python --version</code></td></tr>
+<tr><td><code>docker</code> (later)</td><td><code>image</code> pinned by digest, <code>port</code></td><td><code>docker version</code>: installed and its engine running</td></tr>
+<tr><td><code>command</code></td><td><code>command</code>, <code>args</code></td><td>The program exists; shown whole</td></tr>
+</tbody></table></div>
+<p>Go is not a runtime: <code>go run</code> compiles at every start and may download modules, so a Go tool ships as an <code>exe</code>.</p>
+<div class="xp-table"><table>
+<thead><tr><th>What is checked</th><th>By</th><th>When something is missing</th></tr></thead>
+<tbody>
+<tr><td>The runtime, its version, an entry for this system</td><td>The app</td><td>"Needs Node 18 or later", with the download page from the app's own table, never from the manifest</td></tr>
+<tr><td>Programs in <code>needs</code></td><td>The app, on <code>PATH</code>, without running them</td><td>"Needs ffmpeg on PATH"</td></tr>
+<tr><td>Its packages, anything else</td><td>The tool, at its start</td><td>It answers the handshake with what is missing and how to get it; you see it as text to copy</td></tr>
+</tbody></table></div>
+<div class="ap-snippet"><span class="ap-snippet__label">The handshake's answer when a package is missing</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">{ "protocol": 1, "error": { "code": "unavailable", "message": "Pillow 10 or later is not installed.",
+  "needs": [{ "what": "pillow&gt;=10", "how": "pip install \"pillow&gt;=10\"" }] } }</pre></div></div>
+<p>The app never runs <code>npm install</code>, <code>pip install</code> or a pull itself. With the runtime found, what you agree to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)". It starts without a window, in the extension's folder, with a free port and a key (<code>{port}</code>, <code>SMIDJA_PORT</code>, <code>SMIDJA_KEY</code>), in a job object that caps its memory and processes, stops after <code>idleAfterMinutes</code> and with the app, and writes to <code>logs\extensions\&lt;id&gt;.log</code>. Any change to its files turns it off until you agree again.</p>
+
+<h3 id="schema">The schema</h3>
+<p>One schema describes the manifest, the locale files and every message. A manifest names it in <code>$schema</code>, so an editor completes fields, lists the permissions and the block types, and marks mistakes; it is published on the product's site, one file per protocol version. The app embeds the same file and validates every manifest and reply with it, and the tests hold the sample to it. What a schema cannot check, the app checks after it, and <code>rl extension check &lt;folder&gt;</code> reports the same to an author:</p>
+<ul>
+<li>a command's hook point is one the manifest serves, and its places and commands have their permissions;</li>
+<li>the entry, the components' files and <code>locales/en.json</code> are in the folder;</li>
+<li>every <code>%key%</code> is in English; keys missing in Czech are warnings;</li>
+<li>the manifest the tool serves has the same ID and asks for nothing more;</li>
+<li>the runtime and the programs it needs.</li>
+</ul>
 
 <h3 id="permissions">Permissions</h3>
 <p>The app gives a tool only what its granted permissions allow, checks every write, and records each file it gave in Privacy › Sent with the permission used. Taking one back takes effect at the next call. Permissions are your consent and a record, and they keep a tool's mistakes small; they are not a wall against a hostile program, which runs as you.</p>
@@ -106,9 +147,6 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <thead><tr><th>Permission</th><th>Gives or allows</th><th>When asked</th></tr></thead>
 <tbody data-permissions></tbody></table></div>
 <p>The scope is every library folder or those you pick; the never-send rules of Settings › Privacy apply unless you turn them off for that extension.</p>
-
-<h3 id="run">Starting the tool</h3>
-<p>With <code>run</code>, the app starts the tool when it is first needed, without a window, in the extension's folder, with a free port and a key: <code>{port}</code> in the arguments, <code>SMIDJA_PORT</code> and <code>SMIDJA_KEY</code> in the environment. It is ready when <code>GET /extension</code> answers within 15 seconds, stops after <code>idleAfterMinutes</code> without a call and when the app quits, and writes its output to <code>logs\extensions\&lt;id&gt;.log</code>. The command is shown when you add the extension and nothing starts before you agree; a changed program or manifest turns it off until you agree again.</p>
 
 <h2 id="hooks">Hook points</h2>
 <div class="xp-table"><table>
@@ -248,13 +286,14 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <thead><tr><th>Phase</th><th>Holds</th><th>Lines</th></tr></thead>
 <tbody>
 <tr><td>0. Design</td><td>The block frame, image with hotspots, chart, canvas frame and permission list in the design system; boards for Settings › Extensions, adding one, the commands, the viewer part, the tab and the notices; ADR 0072 accepted</td><td>—</td></tr>
-<tr><td>1. Hooks and the source lookup</td><td>The manifest and permissions, the three forms and starting a tool, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>3,500–4,500</td></tr>
+<tr><td>1. Hooks and the source lookup</td><td>The schema embedded, the manifest, locale files and permissions, the three forms, the runtimes <code>exe</code>, <code>node</code>, <code>python</code> and <code>command</code> with their checks, <code>rl extension check</code>, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>4,000–5,000</td></tr>
 <tr><td>2. Commands and events</td><td><code>files.command</code>, the events, tags as undo steps, the background source line</td><td>800–1,200</td></tr>
 <tr><td>3. Blocks and places</td><td>The renderer, the viewer part, the tab, the dialog, the settings page, actions and patches</td><td>1,800–2,500</td></tr>
 <tr><td>4. Image with hotspots</td><td>The block and its route</td><td>300–500</td></tr>
 <tr><td>5. Chart</td><td>The design system's chart and the block</td><td>600–900</td></tr>
 <tr><td>6. Canvas</td><td>Components from the folder, the frame, the bridge, <code>canvas.call</code></td><td>1,200–1,800</td></tr>
 <tr><td>7. Kits</td><td><code>@smidja/extension</code>, <code>@smidja/canvas</code>, <code>npm create smidja-extension</code>; Python and Go after</td><td>600–1,000</td></tr>
+<tr><td>8. More runtimes</td><td><code>docker</code>, then <code>uv</code> for Python with its packages</td><td>300–600</td></tr>
 </tbody></table></div>
 
 <h3 id="open">Left to decide</h3>

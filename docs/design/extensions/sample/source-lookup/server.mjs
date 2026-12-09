@@ -8,7 +8,9 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-const manifest = JSON.parse(readFileSync(new URL("./extension.json", import.meta.url), "utf8"));
+const readJSON = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
+const manifest = readJSON("./extension.json");
+const locales = { en: readJSON("./locales/en.json"), cs: readJSON("./locales/cs.json") };
 const port = Number(argValue("--port") ?? process.env.SMIDJA_PORT ?? 7811);
 const key = process.env.SMIDJA_KEY ?? "";
 const sauceKey = process.env.SAUCENAO_KEY ?? "";
@@ -43,9 +45,13 @@ createServer(async (req, res) => {
   }
 }).listen(port, "127.0.0.1", () => console.log(`source-lookup on http://127.0.0.1:${port}`));
 
+/** The manifest as served: without run (how the tool is started is the app's business), every %key% resolved. */
 function publicManifest() {
-  const { run, ...rest } = manifest; // how the tool is started is the app's business, not the wire's
-  return rest;
+  const { run, $schema, ...rest } = manifest;
+  return JSON.parse(JSON.stringify(rest), (_, v) => {
+    const key = typeof v === "string" && /^%([a-z0-9][a-z0-9._-]*)%$/.exec(v)?.[1];
+    return key ? { en: locales.en[key], cs: locales.cs[key] ?? locales.en[key] } : v;
+  });
 }
 
 function body(req) {
@@ -223,22 +229,10 @@ async function previewOf(match) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-// ---- Words (the tool's own, in the app's language) -----------------------------------------------
+// ---- Words: locales/<language>.json, the same files the manifest's %keys% are read from ------------
 
-const words = {
-  en: {
-    none: "Not looked up yet", demo: "Without an API key the matches are made up.", sends: "Looking up sends this picture's thumbnail to SauceNAO.",
-    find: "Find source", again: "Look up again", found: (n) => `${n} possible sources.`, use: "Use this source", compare: "Compare",
-    back: "Back to the matches", saved: (t) => `Source saved: ${t}.`, gone: "That match is gone; look it up again.", unknown: "Unknown action.",
-  },
-  cs: {
-    none: "Zatím nevyhledáno", demo: "Bez klíče API jsou shody vymyšlené.", sends: "Hledání pošle náhled obrázku na SauceNAO.",
-    find: "Najít zdroj", again: "Hledat znovu", found: (n) => `Možné zdroje: ${n}.`, use: "Použít tento zdroj", compare: "Porovnat",
-    back: "Zpět na shody", saved: (t) => `Zdroj uložen: ${t}.`, gone: "Tato shoda už není; vyhledejte znovu.", unknown: "Neznámá akce.",
-  },
-};
-
+/** The text for a key in a language, English when missing; {name} filled with the value. */
 function say(lang, id, value) {
-  const w = (words[lang] ?? words.en)[id];
-  return typeof w === "function" ? w(value) : w;
+  const w = (locales[lang] ?? locales.en)[`view.${id}`] ?? locales.en[`view.${id}`] ?? id;
+  return w.replace(/\{\w+\}/g, String(value ?? ""));
 }

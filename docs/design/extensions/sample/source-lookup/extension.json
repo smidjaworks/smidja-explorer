@@ -1,12 +1,12 @@
 {
-  "protocol": [1],
+  "$schema": "https://smidja.app/schema/extension-1.json",
+  "protocol": [
+    1
+  ],
   "id": "source-lookup",
   "version": "0.1.0",
-  "name": { "en": "Source lookup", "cs": "Hledání zdroje" },
-  "about": {
-    "en": "Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.",
-    "cs": "Vyhledá obrázky na SauceNAO a navrhne jejich příspěvek a autora. Bez klíče API odpovídá vymyšlenými shodami, na vyzkoušení."
-  },
+  "name": "%name%",
+  "about": "%about%",
   "icon": "search",
   "permissions": [
     "file.facts",
@@ -17,13 +17,20 @@
     "ui.viewer",
     "ui.command"
   ],
-  "declaresHosts": ["saucenao.com"],
-  "hooks": ["source.find", "view", "action", "canvas.call"],
+  "declaresHosts": [
+    "saucenao.com"
+  ],
+  "hooks": [
+    "source.find",
+    "view",
+    "action",
+    "canvas.call"
+  ],
   "commands": [
     {
       "id": "find-source",
       "scope": "files",
-      "label": { "en": "Find source online", "cs": "Najít zdroj online" },
+      "label": "%command.find-source%",
       "max": 50,
       "hook": "source.find"
     }
@@ -32,16 +39,33 @@
     {
       "id": "source",
       "in": "viewer",
-      "title": { "en": "Source lookup", "cs": "Hledání zdroje" },
-      "kinds": ["image"]
+      "title": "%place.source%",
+      "kinds": [
+        "image"
+      ]
     }
   ],
-  "components": [{ "id": "compare", "entry": "ui/compare/index.html", "height": 420 }],
-  "sourceFind": { "onDemand": true, "background": false, "perMinute": 6 },
+  "components": [
+    {
+      "id": "compare",
+      "entry": "ui/compare/index.html",
+      "height": 420
+    }
+  ],
+  "sourceFind": {
+    "onDemand": true,
+    "background": false,
+    "perMinute": 6
+  },
   "concurrency": 1,
   "run": {
-    "command": "node",
-    "args": ["server.mjs"],
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
     "idleAfterMinutes": 10
   }
 }

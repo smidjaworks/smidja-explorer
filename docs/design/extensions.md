@@ -93,23 +93,24 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
 
 ### 4.1 The manifest file and its three forms
 
-An extension is defined by **`extension.json`**, the schema's `manifest`. The same document is served at `GET /extension`, without `run`. The sample's ([sample/source-lookup/extension.json](extensions/sample/source-lookup/extension.json)):
+An extension is defined by **`extension.json`**, the schema's `manifest`. The sample's ([sample/source-lookup/extension.json](extensions/sample/source-lookup/extension.json)):
 
 ```json
 {
+  "$schema": "https://smidja.app/schema/extension-1.json",
   "protocol": [1],
   "id": "source-lookup",
   "version": "0.1.0",
-  "name": { "en": "Source lookup", "cs": "Hledání zdroje" },
-  "about": { "en": "Looks pictures up on SauceNAO …", "cs": "Vyhledá obrázky na SauceNAO …" },
+  "name": "%name%",
+  "about": "%about%",
   "icon": "search",
   "permissions": ["file.facts", "file.md5", "file.sources", "file.thumbnail", "sources.claim", "ui.viewer", "ui.command"],
   "declaresHosts": ["saucenao.com"],
   "hooks": ["source.find", "view", "action", "canvas.call"],
-  "commands": [{ "id": "find-source", "scope": "files", "label": { "en": "Find source online", "cs": "Najít zdroj online" }, "max": 50, "hook": "source.find" }],
-  "places": [{ "id": "source", "in": "viewer", "title": { "en": "Source lookup", "cs": "Hledání zdroje" }, "kinds": ["image"] }],
+  "commands": [{ "id": "find-source", "scope": "files", "label": "%command.find-source%", "max": 50, "hook": "source.find" }],
+  "places": [{ "id": "source", "in": "viewer", "title": "%place.source%", "kinds": ["image"] }],
   "components": [{ "id": "compare", "entry": "ui/compare/index.html", "height": 420 }],
-  "run": { "command": "node", "args": ["server.mjs"], "idleAfterMinutes": 10 }
+  "run": { "runtime": "node", "requires": ">=18", "entry": "server.mjs", "args": ["--port", "{port}"], "idleAfterMinutes": 10 }
 }
 ```
 
@@ -117,9 +118,22 @@ An extension is defined by **`extension.json`**, the schema's `manifest`. The sa
 |---|---|---|---|
 | **Folder** | Add from folder | Left where it is; the app watches `extension.json` and offers to reload | Developing one |
 | **Archive** `.smidja-extension` (a zip of the folder) | Add from file, or dropped on the window | Unpacked into `<data>\extensions\<id>\`; its SHA-256 kept | Sharing |
-| **Address** | Add by address | Nothing on disk; the manifest from `GET /extension` | A tool the owner runs elsewhere (WSL, Docker, a service) |
+| **Address** | Add by address | Nothing on disk; the manifest from `GET /extension`, its texts already resolved ([§5.3](#53-the-handshake)) | A tool the owner runs elsewhere (WSL, Docker, a service) |
 
-A folder or archive holds `extension.json`, an optional `README.md` (shown on the extension's page), the tool (a single `.exe` is recommended for sharing; `server.mjs`, `server.py` or any program the owner can run) and the components' files. The tool's language is free: the protocol is HTTP and JSON. Optional kits give types made from the schema, a small server and builders of blocks: TypeScript first (`@smidja/extension`, and `@smidja/canvas` for components), Python and Go after.
+A folder or archive holds:
+
+```
+extension.json          the manifest
+locales/en.json         its words in English (required when the manifest names a key)
+locales/cs.json         and in Czech
+README.md               shown on the extension's page (optional)
+server.mjs              the tool, or bin/<name>.exe, server.py, …
+ui/<component>/…        its canvas components' files
+```
+
+The tool's language is free: the protocol is HTTP and JSON. Optional kits give types made from the schema, a small server, the words of `locales/` (`say(key, values)`), a check of the tool's own dependencies, and builders of blocks: TypeScript first (`@smidja/extension`, and `@smidja/canvas` for components), Python and Go after.
+
+**Words in their own files.** Every text of the manifest (`name`, `about`, a command's `label`, a place's `title`) is either `{"en": …, "cs": …}` or a key `"%key%"` looked up in `locales/<language>.json`, a flat object of keys and plain text (the schema's `locales`), as VS Code's `package.nls.json` does. English is required and is the fallback for a key missing in Czech; a key missing in English refuses the manifest. The tool's own sentences in its views may come from the same files through the kit; the app does not translate views (no placeholders or plurals in the protocol).
 
 ### 4.2 Permissions
 
@@ -155,14 +169,63 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 
 When the manifest has `run`, the app starts the tool the first time it is needed:
 
-- through `worker.StartProcess` (no window; output to `logs\extensions\<id>.log`), its life bound to the app's (`BindLifetime`), in the extension's folder;
+- its runtime checked first ([§4.4](#44-runtimes-and-what-the-app-checks)), then started through `worker.StartProcess` as the runtime says (no window; output to `logs\extensions\<id>.log`), its life bound to the app's (`BindLifetime`), in the extension's folder;
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
-- ready when `GET /extension` answers, within 15 seconds;
+- ready when `GET /extension` answers with its manifest, within 15 seconds; an answer `unavailable` with `needs` is shown as the tool's missing dependencies and the extension stays off;
 - stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
 - in a Windows job object (through `contracts.Platform`): its memory capped (1 GiB unless the owner raises it), at most 16 processes, all of them ended with it;
 - three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
 
-The command and its arguments are shown when the extension is added, and nothing starts before the owner agrees. Without `run`, the manifest's `address` (or the one typed) is used, and the owner runs the tool.
+The command as it will run (the runtime's program with its path and version, the entry, the arguments) is shown when the extension is added, and nothing starts before the owner agrees. Without `run`, the manifest's `address` (or the one typed) is used, and the owner runs the tool.
+
+### 4.4 Runtimes and what the app checks
+
+`run` names a **runtime**; the app knows each one: how to find it, how to read its version, and where to send the owner when it is missing. It checks, and never installs anything.
+
+```json
+"run": { "runtime": "node", "requires": ">=18", "entry": "server.mjs", "args": ["--port", "{port}"], "idleAfterMinutes": 10 },
+"needs": { "programs": ["ffmpeg"] }
+```
+
+| Runtime | The manifest gives | The app checks | Started as |
+|---|---|---|---|
+| `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
+| `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` or the path set for it | `node <entry> <args>` |
+| `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
+| `docker` (later) | `image` pinned by digest (`…@sha256:…`), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-<id> -p 127.0.0.1:{port}:<port> -e SMIDJA_KEY <image>`; stopped by `docker stop` |
+| `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
+
+**Recommended** for sharing: `exe`, nothing for the owner to install. **Not a runtime**: Go (`go run` compiles at every start and may download modules; a Go tool ships as an `exe`, and while developing one the folder form points `exe` at the owner's own build).
+
+**What the app checks, and when** (when the extension is added and before each start; nothing of the extension runs until the owner has agreed):
+
+| Layer | Checked by | How | Missing |
+|---|---|---|---|
+| 1. The runtime and the system | The app | An entry for this system; the runtime found, its version within `requires` (`>=`, `<`, and both, on dotted numbers); Docker's engine answering | "Needs Node 18 or later" with the download page from the app's own table of runtimes, never from the manifest; the extension stays off |
+| 2. Programs it calls | The app | `needs.programs`, each found on `PATH` or the path the owner set, without running it | "Needs ffmpeg on PATH" |
+| 3. Its packages and anything else | The tool | At its start, `GET /extension` answers `unavailable` with `needs` ([§5.3](#53-the-handshake)) | Its message and each `how`, as text to copy; the app runs none of it |
+
+The app never runs `npm install`, `pip install` or a pull of an image itself: that would be network, a changing environment and failures far from the app. A Python tool uses the standard library, ships as an `exe` (PyInstaller), or, later, runs under a `uv` runtime that reads the dependencies declared inside the script.
+
+**Settings › Extensions › Runtimes** shows each runtime found, its version and path, and takes a path by hand. What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
+
+**Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others; for `docker`, the image's digest. A change turns the extension off until the owner agrees again.
+
+### 4.5 The schema, and what it cannot check
+
+`schema.json` is the one description of the manifest, the `locales` files and every message ([§5](#5-wire-protocol)):
+
+- **For authors**: a manifest names it in `$schema`, `https://smidja.app/schema/extension-<protocol>.json` (on the product's site, one file per protocol version, never changed after release; the address follows the site's), so an editor completes the fields, lists the permissions and the block types and marks mistakes, with no kit.
+- **In the app**: the same file, embedded, validates every manifest, `locales` file and reply, with [`santhosh-tekuri/jsonschema`](https://github.com/santhosh-tekuri/jsonschema) (draft 2020-12, Apache-2.0: a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md` when built); an error names the field (`commands[0].hook: must be source.find`).
+- **In the tests**: the sample, the examples and the golden replies pass it, and fixtures that must not do not.
+
+After the schema passes, Go checks what a schema cannot, and `rl extension check <folder>` reports the same to an author:
+
+- a command's `hook` is one of `hooks`; a place's and a command's permissions are asked (`ui.viewer`, `ui.command`);
+- `run.entry`, every component's `entry` and `locales/en.json` exist in the folder;
+- every `%key%` is in `locales/en.json`; keys missing in `cs.json` are warnings;
+- the served manifest has the file's ID and asks for nothing more;
+- the runtime and `needs` of [§4.4](#44-runtimes-and-what-the-app-checks).
 
 ## 5. Wire protocol
 
@@ -212,14 +275,15 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 
 ### 5.3 The handshake
 
-`GET {base}/extension` returns the manifest (the schema's `manifest`):
+`GET {base}/extension` returns the manifest (the schema's `manifest`), with every text resolved to `{"en", "cs"}` (a tool added by address has no `locales/` to read) and without `run`. A tool that cannot work answers instead `{"error": {"code": "unavailable", "message", "needs": [{"what", "how"?}]}}`: what is missing (`pillow>=10`) and how to get it (`pip install "pillow>=10"`), shown as text to copy:
 
 | Field | Meaning |
 |---|---|
 | `protocol` | The protocol versions served, `[1]`; the app uses the highest both know, or refuses |
 | `id` | Lower-case letters, digits and `-`, at most 40; stable for the tool's life |
 | `version` | The tool's version, any string; a change marks older results ([§11](#11-results-and-the-pipeline)) |
-| `name`, `about` | `{"en": …, "cs": …}`, both required; shown as the owner's names are |
+| `$schema` | The schema's address, for editors; ignored by the app |
+| `name`, `about` | `{"en": …, "cs"?: …}` or `"%key%"` ([§4.1](#41-the-manifest-file-and-its-three-forms)); shown as the owner's names are |
 | `homepage` | Optional, `https://` |
 | `hooks` | The hook points served |
 | `events` | The events it wants (a subset of `files.added`, `files.changed`, `tags.changed`) |
@@ -230,7 +294,8 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `permissions` | What it asks for ([§4.2](#42-permissions)) |
 | `declaresHosts` | The services it says it contacts; shown, not enforced |
 | `components` | `[{"id", "entry", "height"?}]`: its canvas components ([§10.3](#103-canvas)) |
-| `run` | `{"command", "args"?, "idleAfterMinutes"?}`: how the app starts it ([§4.3](#43-starting-a-tool)); never served |
+| `run` | `{"runtime", "entry"? , "requires"?, "image"?, "port"?, "command"?, "args"?, "idleAfterMinutes"?}`: how the app starts it ([§4.4](#44-runtimes-and-what-the-app-checks)); never served |
+| `needs` | `{"programs": [name]}`: programs it calls, which the app finds on `PATH` |
 | `address` | Where it listens, when the app does not start it |
 | `concurrency` | Calls at once, 1 to 4; default 1 |
 
@@ -537,7 +602,8 @@ The data folder: `logs/extensions.jsonl` and its rotations, named in `internal/d
 
 | Component | Package | Holds | Reuses |
 |---|---|---|---|
-| Types and rules | `internal/extensions` (pure; depguard `pure`) | The manifest (parse, check, fuzzed), the envelope, the claims, the permissions and their checks, the loopback check (moved from `serve.OwnServer` and shared) | `capabilities.Parse`'s style; `internal/shape` |
+| Types and rules | `internal/extensions` (pure; depguard `pure`) | The schema embedded and the validation through it; the manifest (parse, the checks a schema cannot make, fuzzed), the `locales` and `%key%` resolved, the envelope, the claims, the permissions and their checks, the loopback check (moved from `serve.OwnServer` and shared) | `capabilities.Parse`'s style; `internal/shape` |
+| Runtimes | `internal/extensions/runtime` (the table, pure) and `contracts.Platform` (finding a program, reading its version, the job object) | The table of runtimes: their programs, version commands and pattern, download pages, how each starts; `requires` compared; `needs.programs` found | `program.File`; `worker.StartProcess` |
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard: `net/http` here and in `internal/models/serve`, `internal/models/fetch` only | — |
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`) | A fake extension (`httptest`) scripted per hook point; the conformance checks of [§17](#17-testing) | `workertest`'s scripted fake |
@@ -681,15 +747,16 @@ Each its own branch and merge; sizes are lines with tests.
 | # | Phase | Holds | Size | Done when |
 |---|---|---|---|---|
 | 0 | Design | The boards and the design-system components of [§16](#16-interface-and-design) agreed; ADR 0072 accepted and 0032, 0012, 0016, 0028 edited | — | The owner agrees |
-| 1 | Hooks and the source lookup | `internal/extensions` (the manifest, permissions), `call`, `exttest`, the three forms and starting a tool, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 3,500 to 4,500 | Find source on generated files against the fake fills Sources and Sent |
+| 1 | Hooks and the source lookup | `internal/extensions` (the schema embedded, the manifest, `locales`, permissions), `call`, `exttest`, the three forms, the runtimes `exe`, `node`, `python` and `command` with their checks, starting a tool, `rl extension check`, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 4,000 to 5,000 | Find source on generated files against the fake fills Sources and Sent |
 | 2 | Commands and events | `files.command`, the events, the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 800 to 1,200 | A rule-engine example tags new files |
 | 3 | Blocks and places | `blocks`, the renderer, the viewer part, the tab kind, the dialog, the settings page, actions and patches | 1,800 to 2,500 | The source lookup's viewer part as on board 3 |
 | 4 | Image with hotspots | The block, its route, the sniffing | 300 to 500 | A similarity map opens files |
 | 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
 | 6 | Canvas | The frame, components served from the folder, the route and headers, the bridge with its checks, `canvas.call` | 1,200 to 1,800 | The sample's Compare |
-| 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
+| 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, `say` over `locales/`, the dependency check, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
+| 8 | More runtimes | `docker`, then `uv` | 300 to 600 | A tagging server in a container answers `files.command` |
 
-About 7,000 to 9,000 lines in all with the kits.
+About 7,800 to 10,000 lines in all with the kits and the later runtimes.
 
 ## 21. Decisions left to the owner
 
@@ -701,6 +768,8 @@ About 7,000 to 9,000 lines in all with the kits.
 | Is the background `source.find` line in phase 1? | No, phase 2 | On demand proves the path; the background line needs rate rules and the pause |
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |
 | May the app start a tool (`run`, through `worker.StartProcess`)? | Yes, in phase 1, after the owner has seen the command | A folder or archive is useless if the owner has to start it by hand |
+| Does the app install a tool's packages or a runtime? | Never: it checks and says what is missing | Network, a changing environment and failures far from the app; the tool reports its own packages |
+| Is Docker a runtime in phase 1? | No, phase 8 | Docker Desktop is heavy on Windows; the tools the owner writes first are an `exe`, Node or Python |
 | `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
 | May a canvas reach the network (`canvas.network`)? | Never | Its requests would leave no record; the bridge's `tool` reaches any service through the tool |
 | Does `rl` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
