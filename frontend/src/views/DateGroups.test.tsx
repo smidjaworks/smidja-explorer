@@ -50,6 +50,20 @@ describe("date groups", () => {
     expect(view.container.querySelectorAll(".ap-vgrid__heading--sticky")).toHaveLength(2);
   });
 
+  it("keep their dates when files leave the folder", async () => {
+    const { s } = await started();
+    const old = await import("../grouping");
+    const before = s.ids.value;
+    const gone = before.find((id) => id !== 101) ?? 0;
+    s.removed([gone]);
+    expect(s.ids.value).toEqual(before.filter((id) => id !== gone));
+    expect(s.times.value).toHaveLength(s.ids.value.length);
+    const groups = old.groups.value ?? [];
+    expect(groups.map((g) => g.files)).toEqual([s.ids.value.filter((id) => id !== 101), [101]]);
+    await vi.waitFor(() => expect(header(/^Today/).textContent).toBe("Today1"));
+    expect(header(/^2020/).textContent).toBe("20201");
+  });
+
   it("select a group's files on a click on its header, and add them with Ctrl", async () => {
     const { s } = await started();
     fireEvent.click(header(/^2020/));

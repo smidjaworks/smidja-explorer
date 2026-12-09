@@ -48,7 +48,7 @@ export interface PictureProps {
 
 /** The file's picture and name, with Find similar on it and in its menu (board 71). */
 function Picture({ id }: PictureProps): JSX.Element {
-  const row = review.rows.value.get(id);
+  const row = review.rowOf(id);
   const picture = pictureProps(row);
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
@@ -96,7 +96,7 @@ function Waiting({ id, entries, group }: WaitingProps): JSX.Element {
       {shown ? (
         <>
           <Heading level={4} title={t("review.why", { name: entryName(shown) })} />
-          <WhyRows entry={shown} file={review.rows.value.get(id)} />
+          <WhyRows entry={shown} file={review.rowOf(id)} />
         </>
       ) : null}
     </>

@@ -351,3 +351,35 @@ describe("opened from the tag manager (board 38)", () => {
     expect(review.fromSites.value).toBe(false); // the filter is for new names only
   });
 });
+
+describe("the rows of the files drawn", () => {
+  it("are held up to ROWS_KEPT, the least recently drawn going first, and each arrival is told", async () => {
+    const { review } = await started();
+    const rows = await import("./rows");
+    const ids = Array.from({ length: rows.ROWS_KEPT + 300 }, (_, i) => 100_000 + i);
+    const before = review.rowsVersion.value;
+    await review.needRows(ids.slice(0, 1000));
+    expect(review.rowsVersion.value).toBeGreaterThan(before);
+    await review.needRows(ids.slice(1000, rows.ROWS_KEPT));
+    await review.needRows([ids[0] ?? 0]); // drawn again: now the newest
+    await review.needRows(ids.slice(rows.ROWS_KEPT));
+    expect(review.heldRows()).toHaveLength(rows.ROWS_KEPT);
+    expect(review.rowOf(ids[0] ?? 0)).toBeDefined();
+    expect(review.rowOf(ids[1] ?? 0)).toBeUndefined();
+    expect(review.rowOf(ids.at(-1) ?? 0)?.id).toBe(ids.at(-1));
+  });
+
+  it("closed, keeps those of the group shown, so opened again its tiles draw at once", async () => {
+    const { review, api } = await started();
+    await review.open();
+    await review.needRows([1, 2, 3, 4, 5, 6, 7]);
+    review.closed();
+    expect(review.heldRows().map((r) => r.id)).toEqual([1, 2, 3, 4, 5]);
+    api.rows.mockClear();
+    await review.open();
+    expect(review.fileIds()).toEqual([1, 2, 3, 4, 5]);
+    expect(review.rowOf(1)?.id).toBe(1);
+    await review.needRows([1, 2, 3, 4, 5]);
+    expect(api.rows).not.toHaveBeenCalled();
+  });
+});

@@ -464,6 +464,26 @@ describe("the screens", () => {
     expect(said).toEqual(["log on 4", "log again"]);
   });
 
+  it("are told when a tab of theirs is closed, by its close or with the others", async () => {
+    vi.resetModules();
+    const fresh = await import("./tabs");
+    const said: string[] = [];
+    fresh.screen("duplicates", { closed: () => said.push("duplicates closed") });
+    fresh.screen("lookalikes", { closed: () => said.push("lookalikes closed") });
+    fresh.screen("batches", { closed: () => said.push("batches closed") });
+    fresh.openDuplicates();
+    fresh.closeDuplicates();
+    expect(said).toEqual(["duplicates closed"]);
+    said.length = 0;
+    fresh.openLookalikes();
+    fresh.openBatches();
+    const batches = fresh.activeTab()?.id ?? 0;
+    fresh.openDuplicates();
+    fresh.closeSide(batches, "others");
+    expect(said.sort()).toEqual(["duplicates closed", "lookalikes closed"]);
+    expect(fresh.activeTab()?.kind).toBe("batches");
+  });
+
   it("do nothing while no screen is loaded: the tab still opens", async () => {
     vi.resetModules();
     const fresh = await import("./tabs");

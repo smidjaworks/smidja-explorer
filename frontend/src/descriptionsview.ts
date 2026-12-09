@@ -125,6 +125,29 @@ function placed(
   return next;
 }
 
+/** The pictures of these rows, of those held: the rest go. */
+function picturesOf(
+  held: ReadonlyMap<number, api.FileRow>,
+  list: readonly api.DescriptionRow[],
+): ReadonlyMap<number, api.FileRow> {
+  const wanted = new Set(list.map((r) => r.file));
+  if ([...held.keys()].every((id) => wanted.has(id))) return held;
+  return new Map([...held].filter(([id]) => wanted.has(id)));
+}
+
+/**
+ * The tab was closed: the rows past the first page go, but for the chosen one, and the pictures of those
+ * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
+ */
+export function closed(): void {
+  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
+  if (kept.size === rows.value.size) return;
+  asked = new Set([0]);
+  rows.value = kept;
+  pictures.value = picturesOf(pictures.value, [...kept.values()]);
+  ordered = { of: new Map(), files: [], places: new Map() };
+}
+
 /** Reads the pictures of a page's rows. */
 async function readPictures(list: readonly api.DescriptionRow[]): Promise<void> {
   const files = list.map((r) => r.file).filter((f) => !pictures.value.has(f));
@@ -161,6 +184,7 @@ export async function load(): Promise<void> {
       const page = api.descriptionPageOf(got);
       loadFailed.dismiss();
       total.value = page.total;
+      pictures.value = picturesOf(pictures.value, [...rows.value.values(), ...page.rows]);
       rows.value = placed(new Map(), 0, page.rows);
       void readPictures(page.rows);
       const at = page.rows.findIndex((r) => r.file === chosenFile);
@@ -474,7 +498,7 @@ export async function openPicked(files: readonly number[], view: GroupView): Pro
 
 // The Descriptions tab (board 96): it opens on a text to search for, reads when it comes on screen and again when
 // it is opened on another text, and keeps its choices between runs.
-screen("descriptions", { shown: () => void open(), again: () => void load(), aim: begin, kept, restore });
+screen("descriptions", { shown: () => void open(), again: () => void load(), aim: begin, kept, restore, closed });
 
 // Kept up to date with Go (live.ts).
 live("descriptionsview", { listen: () => listen(descriptionsShown), after: ["describing"] });

@@ -45,6 +45,8 @@ export const photo = signal<{ file: number; faces: api.FileFaces } | null>(null)
 
 /** Where a run of ticks starts: the place of the last face ticked or unticked alone. */
 let anchor = -1;
+/** The faces let go when the tab was closed (`trim`), each with its tick as it starts: read again, they take that tick as if still held. */
+let setAside = new Set<string>();
 
 /** A face's key among the ticks. */
 export const keyOf = (f: api.ShownFace): string => `${f.file.id}:${f.number}`;
@@ -114,9 +116,13 @@ export function read(set: api.FaceSet | null, again = false): Promise<void> {
 function took(read: readonly Part[], again: boolean): void {
   const seen = new Set(again ? allOf(parts.value ?? []).map(keyOf) : []);
   const kept = ticks.value;
-  const next = read.flatMap((p) =>
-    p.faces.filter((f) => (seen.has(keyOf(f)) ? kept.has(keyOf(f)) : !again && startsTicked(p, f) && tickable(p))),
-  );
+  const aside = again ? setAside : new Set<string>();
+  const ticked = (p: Part, f: api.ShownFace): boolean => {
+    if (seen.has(keyOf(f))) return kept.has(keyOf(f));
+    return (!again || aside.has(keyOf(f))) && startsTicked(p, f) && tickable(p);
+  };
+  if (!again) setAside = new Set();
+  const next = read.flatMap((p) => p.faces.filter((f) => ticked(p, f)));
   const total = allOf(read).length;
   batch(() => {
     parts.value = read;
@@ -129,6 +135,7 @@ function took(read: readonly Part[], again: boolean): void {
 
 /** Shows a set: its parts are read, nothing ticked nor under the cursor until they are. */
 export function show(set: api.FaceSet | null): Promise<void> {
+  setAside = new Set();
   batch(() => {
     chosen.value = set;
     parts.value = null;
@@ -153,6 +160,44 @@ export async function more(key: PartKey): Promise<void> {
     parts.value = (parts.value ?? []).map((p) => (p === part ? { ...p, faces: [...p.faces, ...page.faces] } : p));
     ticks.value = new Set([...ticks.value, ...initialTicks(part, page.faces)]);
   });
+}
+
+/** How many faces of a part stay when the tab is closed: its first page, and every face up to the cursor and where a run starts. */
+function keptOf(i: number, cursorAt: { part: number; at: number } | undefined, runAt: typeof cursorAt): number {
+  const upTo = (spot: typeof cursorAt): number => (spot?.part === i ? spot.at + 1 : 0);
+  return Math.max(PAGE, upTo(cursorAt), upTo(runAt));
+}
+
+/** Whether every face is ticked as it would start: let go, Show more brings it back as it is now. */
+const asTheyStart = (part: Part, faces: readonly api.ShownFace[]): boolean =>
+  faces.every((f) => ticks.value.has(keyOf(f)) === (tickable(part) && startsTicked(part, f)));
+
+/**
+ * The tab was closed: each part keeps its first page and the faces up to the cursor and where a run starts;
+ * the faces past them go when each is ticked as it would start, so opened again the tab shows the same
+ * faces at once, ticked the same, and Show more brings back the others as they were.
+ */
+export function trim(): void {
+  const list = parts.value;
+  if (!list) return;
+  const sizes = lengths();
+  const cursorAt = partAt(sizes, cursor.value);
+  const runAt = partAt(sizes, anchor);
+  const dropped = list.map(() => 0);
+  const next = list.map((p, i) => {
+    const gone = p.faces.slice(keptOf(i, cursorAt, runAt));
+    if (gone.length === 0 || !asTheyStart(p, gone)) return p;
+    gone.forEach((f) => setAside.add(keyOf(f)));
+    dropped[i] = gone.length;
+    return { ...p, faces: p.faces.slice(0, p.faces.length - gone.length) };
+  });
+  if (dropped.every((n) => n === 0)) return;
+  const before = (spot: typeof cursorAt): number => dropped.slice(0, spot?.part ?? 0).reduce((a, n) => a + n, 0);
+  batch(() => {
+    if (cursorAt) cursor.value -= before(cursorAt);
+    parts.value = next;
+  });
+  if (runAt) anchor -= before(runAt);
 }
 
 /** Reads the faces of the photo of the face under the cursor, for the pane at the right. */

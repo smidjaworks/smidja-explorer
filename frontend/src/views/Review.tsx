@@ -29,7 +29,7 @@ import { toolKeys, unpickOrClose } from "./takesKeys";
 /** The file under the cursor, when it is read. */
 function cursorRow(): FileRow | undefined {
   const id = review.cursorFile();
-  return id === undefined ? undefined : review.rows.value.get(id);
+  return id === undefined ? undefined : review.rowOf(id);
 }
 
 /** What each key of the key hints does. Shift+S (board 71): find similar on the file under the cursor alone; the ticks answer a tag and are no selection. */

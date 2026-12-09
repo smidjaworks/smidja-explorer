@@ -67,8 +67,11 @@ export interface Request {
 export const location = signal<api.Location | null>(null);
 /** Every file of the open folder, in order. Rows come as they scroll into view. */
 export const ids = signal<number[]>([]);
-/** The date each file is grouped by (board 30), by ID: its date under the first key when that is a date; empty otherwise. */
-export const times = signal<ReadonlyMap<number, number>>(new Map());
+/**
+ * The date each file is grouped by (board 30), in the order of `ids`, place for place: its date under the
+ * first key when that is a date; empty otherwise. Whatever sets `ids` sets it in the same batch.
+ */
+export const times = signal<readonly number[]>([]);
 /** What the list on screen searched for (ADR 0045): Go's answer, the text sent, and the listing, to count it over the library. */
 export interface Searched {
   search: api.SearchState;
@@ -251,16 +254,6 @@ function arrive(dir: number, arrival: Arrival): void {
   viewmode.startAt(arrival === "sorted" ? 0 : (hist.current(history.value)?.top ?? 0));
 }
 
-/** The dates of a listing by ID; empty when it came without them. */
-function timesOf(list: api.FileList): Map<number, number> {
-  const out = new Map<number, number>();
-  list.times.forEach((ms, i) => {
-    const id = list.ids[i];
-    if (id !== undefined) out.set(id, ms);
-  });
-  return out;
-}
-
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted, kept: flt.Filter): void {
   if (!stays(arrival)) filter.value = kept;
@@ -270,7 +263,7 @@ function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sort
     arrive(loc.dir.id, arrival);
     location.value = loc;
     ids.value = list.ids;
-    times.value = timesOf(list);
+    times.value = list.times;
     sorting.put(sorted);
     selection.value = sel.none;
     viewmode.enter(loc.dir.id);
@@ -524,6 +517,23 @@ function entryKey(dirIds: readonly number[], files: readonly number[], index: nu
   return file === undefined ? undefined : `f${file}`;
 }
 
+/** Whether a selection holds nothing: no entry picked, nor an anchor or a cursor to follow. */
+const empty = (s: sel.Selection): boolean => s.ranges.length === 0 && s.anchor < 0 && s.cursor < 0;
+
+/** The selection carried from the entries as they were to the folder as it is now; one that holds nothing stays so without a look at the entries. */
+function carriedTo(
+  before: sel.Selection,
+  oldDirs: readonly number[],
+  oldFiles: readonly number[],
+  list: readonly number[],
+): sel.Selection {
+  if (empty(before)) return { ranges: [], anchor: -1, cursor: -1 }; // what sel.carried makes of it
+  const newDirs = dirs().map((d) => d.id);
+  const at = new Map<string, number>();
+  for (let i = 0; i < newDirs.length + list.length; i++) at.set(entryKey(newDirs, list, i) ?? "", i);
+  return sel.carried(before, (i) => entryKey(oldDirs, oldFiles, i), at);
+}
+
 /** Puts the folder as it is now in place of the one shown, keeping what can be kept. */
 function carryOver(next: api.Location, listed: Listed): void {
   keepSearched(listed);
@@ -536,11 +546,8 @@ function carryOver(next: api.Location, listed: Listed): void {
   batch(() => {
     location.value = next;
     ids.value = list;
-    times.value = timesOf(listed);
-    const newDirs = dirs().map((d) => d.id);
-    const at = new Map<string, number>();
-    for (let i = 0; i < newDirs.length + list.length; i++) at.set(entryKey(newDirs, list, i) ?? "", i);
-    selection.value = sel.carried(before, (i) => entryKey(oldDirs, oldFiles, i), at);
+    times.value = listed.times;
+    selection.value = carriedTo(before, oldDirs, oldFiles, list);
   });
   tree.opened(next, new Set(roots().map((d) => d.id)));
   leaveSourceOutsideLibrary(next);
@@ -619,10 +626,12 @@ export const readOpenAgain = (): Promise<void> => readAgain();
 /** Files left the open folder: they go from its list, and the selection with them. Files of another folder change nothing. */
 export function removed(gone: readonly number[]): void {
   const out = new Set(gone);
-  const kept = ids.value.filter((id) => !out.has(id));
-  if (kept.length === ids.value.length) return;
+  const was = ids.value;
+  const kept = was.filter((id) => !out.has(id));
+  if (kept.length === was.length) return;
   batch(() => {
     ids.value = kept;
+    times.value = times.value.filter((_, i) => !out.has(was[i] ?? -1)); // place for place with the ids
     selection.value = sel.none;
   });
 }
@@ -633,7 +642,8 @@ export function removed(gone: readonly number[]): void {
 export interface Place {
   location: api.Location | null;
   ids: number[];
-  times: ReadonlyMap<number, number>;
+  /** Place for place with `ids`. */
+  times: readonly number[];
   /** The tab shows folders with everything below them. */
   expanded: boolean;
   history: hist.History<Visit>;
@@ -647,7 +657,7 @@ export interface Place {
 export const nowhere = (): Place => ({
   location: null,
   ids: [],
-  times: new Map(),
+  times: [],
   expanded: false,
   history: hist.empty(),
   selection: sel.none,

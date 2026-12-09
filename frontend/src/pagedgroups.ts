@@ -95,6 +95,11 @@ export interface PagedGroups<G> {
   more(): Promise<void>;
   /** Runs an answer, then reads the list again; a refusal shows as the window's problem. Resolves to whether it worked. */
   answer(call: () => Promise<unknown>): Promise<boolean>;
+  /**
+   * Its tab was closed: the groups read past the first page go, but for those up to the place `through`, the
+   * group shown. The first page stays, so the tab opened again shows it at once and reads it afresh as before.
+   */
+  trim(through: number): void;
 }
 
 /** A new list of groups, not read yet. */
@@ -139,6 +144,11 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
       const done = await problem.attempt(call);
       await load();
       return done;
+    },
+    trim(through) {
+      const held = groups.value;
+      const keep = Math.max(o.page, through + 1);
+      if (held && held.length > keep) groups.value = held.slice(0, keep);
     },
   };
 }

@@ -35,7 +35,7 @@ export function lookInReview(id: number): void {
       mode: "look",
       from: "review",
       name: review.groupName(group),
-      rows: [...review.rows.value.values()],
+      rows: review.heldRows(),
       shown: onFile,
       closed: (id) => {
         vr.end();

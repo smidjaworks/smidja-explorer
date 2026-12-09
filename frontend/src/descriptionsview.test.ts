@@ -115,3 +115,40 @@ describe("descriptionsview", () => {
     expect(similar.searchOf(tab?.id ?? 0)?.view?.title).toBe("2 pictures");
   });
 });
+
+describe("a closed tab", () => {
+  it("keeps its first page and the chosen row, so opened again it shows them at once", async () => {
+    const { fake } = await freshApi();
+    fake.descriptions.rows = Array.from({ length: 450 }, (_, i) => ({
+      file: 1000 + i,
+      name: `img${1000 + i}.png`,
+      dirPath: "D:\\Refs",
+      text: "A knight.",
+      cutStart: false,
+      cutEnd: false,
+      marks: [],
+      model: "qwen",
+      current: true,
+      edited: false,
+      madeMs: 1,
+      state: "described",
+      reason: "",
+      score: 0,
+    }));
+    const dv = await import("./descriptionsview");
+    await dv.load();
+    dv.want(0, 450);
+    await vi.waitFor(() => expect(dv.rows.value.size).toBe(450));
+    dv.choose(300);
+    dv.closed();
+    expect(dv.rows.value.size).toBe(dv.PAGE + 1);
+    expect(dv.chosenRow()?.file).toBe(1300);
+    expect(dv.placeOf(1300)).toBe(300);
+    expect(dv.placeOf(1400)).toBe(-1);
+    const again = dv.open();
+    expect(dv.rows.value.get(0)?.file).toBe(1000);
+    await again;
+    expect(dv.rows.value.size).toBe(dv.PAGE);
+    expect(dv.rows.value.get(0)?.file).toBe(1000);
+  });
+});

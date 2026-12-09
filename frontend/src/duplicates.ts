@@ -182,6 +182,12 @@ export async function lookAgain(): Promise<void> {
 /** Shows 20 more groups. */
 export const more = (): Promise<void> => paged.more();
 
+/** The tab was closed: the groups shown past the first page go, but for those up to the group shown, which stays. */
+export function closed(): void {
+  const shown = current();
+  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+}
+
 /** Shows a group on the right; what was chosen or asked about the one before is dropped. */
 export function choose(key: number): void {
   batch(() => {
@@ -704,7 +710,7 @@ export function listen(shown: () => boolean): void {
 }
 
 // The duplicates' tab (board 12): it looks again when it comes on screen.
-screen("duplicates", { shown: () => void lookAgain() });
+screen("duplicates", { shown: () => void lookAgain(), closed });
 
 // Kept up to date with Go (live.ts).
 live("duplicates", {

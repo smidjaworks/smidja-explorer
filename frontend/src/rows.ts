@@ -47,9 +47,20 @@ export function forget(): void {
   forgetFailedPictures();
 }
 
-/** The list shown was read again: the rows of the files still in it are shown until each is fetched again, the others go. */
+/**
+ * The list shown was read again: the rows of the files still in it are shown until each is fetched again,
+ * the others go. At most ROWS_KEPT are kept: every row fetched, then the stale ones most recently wanted.
+ * They stay least recently wanted first, so the next read again keeps the newest of them too.
+ */
 export function keepOnly(still: ReadonlySet<number>): void {
-  drop(new Map([...staleRows, ...rowCache].filter(([id]) => still.has(id))));
+  const fresh = [...rowCache].filter(([id]) => still.has(id));
+  const older: [number, api.FileRow][] = [];
+  const stale = [...staleRows];
+  for (let i = stale.length - 1; i >= 0 && fresh.length + older.length < ROWS_KEPT; i--) {
+    const entry = stale[i];
+    if (entry && still.has(entry[0]) && !rowCache.has(entry[0])) older.push(entry);
+  }
+  drop(new Map([...older.reverse(), ...fresh]));
 }
 
 /** The list was replaced: an answer asked for the old one is not wanted any more. Called with the list's signals, in their batch. */
@@ -132,7 +143,10 @@ export function need(wanted: readonly number[]): void {
     .rows(missing)
     .then((got) => {
       if (mine !== generation.value) return;
-      for (const r of got) rowCache.set(r.id, r);
+      for (const r of got) {
+        rowCache.set(r.id, r);
+        staleRows.delete(r.id); // fetched again: no longer a stand-in
+      }
       keepRecent([]);
       rowsVersion.value++;
     })

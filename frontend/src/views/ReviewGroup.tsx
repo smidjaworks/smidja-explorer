@@ -336,7 +336,7 @@ export interface FileTileProps {
 
 /** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it, with Ctrl ticks it, with Shift ticks a run; a double-click opens it in the look-only viewer (board 57). */
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
-  const row = review.rows.value.get(file.file);
+  const row = review.rowOf(file.file);
   const height = size.value;
   const picture = pictureProps(row, wantsLargeAt(height));
   const name = row?.name ?? "";
