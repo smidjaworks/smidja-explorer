@@ -32,12 +32,10 @@
     "heading": "Every reference you saved, found in a moment",
     "lead": "A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.",
     "points": ["Thumbnails, tags and search for every picture", "Nothing uploaded, no account", "English and Czech"],
-    "shot": "browse.jpg",
-    "shotAlt": "The app's window: the sidebar and a library folder's pictures in a grid",
     "readGuide": "Read the guide",
     "why": "Why it exists",
     "cards": [
-      { "title": "Made for big folders", "lead": "Measured on a library of 150,000 pictures: the grid stays smooth and the work waits for you, not the other way round." },
+      { "title": "Made for big folders", "lead": "Measured on a library of {count} pictures: the grid stays smooth and the work waits for you, not the other way round.", "count": 150000 },
       { "title": "Local and private", "lead": "No account, no upload. The models that tag and describe run on your own graphics card." },
       { "title": "Your folders stay yours", "lead": "It works on your folders as they are. Every change can be undone, and a deleted file goes to the recycle bin." }
     ],
@@ -48,7 +46,8 @@
         "text": "Folders, tabs and a sidebar you already know, with thumbnails that keep up, including PSD, Clip Studio and camera raw files.",
         "points": ["Tabs, pinned folders, favourites and collections", "Grid, cards, list and details, sorted by up to three keys", "Copy, move and rename with undo"],
         "shot": "cards.jpg",
-        "alt": "Portraits as cards, each with its size, format and date"
+        "alt": "Portraits as cards, each with its size, format and date",
+        "mark": [18, 9]
       },
       {
         "kicker": "Tags and review",
@@ -56,7 +55,8 @@
         "text": "Models trained on illustration and on photos suggest tags. You accept or reject them in Review, a screenful at a time, with the keys.",
         "points": ["Character, series, artist, subject and more", "Your own tags are never touched by a model", "Suggestions need an NVIDIA graphics card"],
         "shot": "tags-popover.jpg",
-        "alt": "The tags of one picture in a small window over the grid"
+        "alt": "The tags of one picture in a small window over the grid",
+        "mark": [31, 48]
       },
       {
         "kicker": "Search",
@@ -64,7 +64,8 @@
         "text": "Type a tag, a word or a whole sentence; pick a colour; or ask for pictures like this one.",
         "points": ["tag:, site: and words, with minus to leave out", "A sentence: a knight on a horse at dusk", "A colour, a palette, a size, a picture like this"],
         "shot": "search.jpg",
-        "alt": "A search for tag:horse and the pictures it finds"
+        "alt": "A search for tag:horse and the pictures it finds",
+        "mark": [52, 7]
       },
       {
         "kicker": "Sorting out",
@@ -72,7 +73,8 @@
         "text": "Exact and near copies with the one to keep suggested, groups of pictures that look alike, and the sketch, lines and final of one drawing put in order.",
         "points": ["Exact and near duplicates, the copy to keep suggested", "Look-alike groups across every folder", "Sequences: sketch to final, stepped through in the viewer"],
         "shot": "sequences.jpg",
-        "alt": "The Sequences tab: a suggested sequence and its four steps"
+        "alt": "The Sequences tab: a suggested sequence and its four steps",
+        "mark": [40, 30]
       }
     ],
     "privacyTitle": "Private by design",
@@ -86,7 +88,25 @@
     "privacyMore": "Everything about privacy",
     "tryTitle": "Try it on your own folders",
     "tryLead": "Free. Windows 11, 64-bit. An NVIDIA graphics card for the features that use models.",
-    "tryMore": "System requirements and release notes"
+    "tryMore": "System requirements and release notes",
+    "showLabel": "What it does",
+    "show": [
+      { "label": "Browse", "icon": "folder", "shot": "browse.jpg", "alt": "A library folder and its subfolders as one grid" },
+      { "label": "Search", "icon": "search", "shot": "search.jpg", "alt": "A search for tag:horse and the pictures it finds" },
+      { "label": "Colour", "icon": "palette", "shot": "colour.jpg", "alt": "Search by colour: swatches over the pictures that have it" },
+      { "label": "Sequences", "icon": "film", "shot": "sequences.jpg", "alt": "A suggested sequence and its four steps" }
+    ],
+    "picturesCredit": "The pictures are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0).",
+    "storyLabel": "What it does, step by step",
+    "demoTitle": "Try the search",
+    "demoLead": "Twenty-four pictures of the demo library. Type a tag or a word, or press one of the searches; the colour shows what the app's colour search finds on these pictures.",
+    "demoLabel": "Search the demo pictures",
+    "demoPlaceholder": "Try a tag or a word",
+    "demoSamples": "Try",
+    "demoCount": "{n} of {count} pictures",
+    "demoAll": "24 pictures of the demo library",
+    "demoEmpty": "No picture here has that word.",
+    "demoCredit": "Pictures: The Cleveland Museum of Art, Open Access (CC0)."
   },
   "shots": {
     "title": "Screenshots",
@@ -132,7 +152,7 @@
   },
   "footer": {
     "about": "A file explorer and reference library for artists, on your own Windows computer.",
-    "note": "The app's code is under the MIT licence. Nothing you keep in the app leaves your computer.",
+    "note": "The app's code is under the MIT licence. The pictures shown on this site are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). Nothing you keep in the app leaves your computer.",
     "product": "Product",
     "guide": "Guide",
     "project": "About",

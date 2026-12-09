@@ -21,6 +21,12 @@ var icons = map[string][]string{
 	"alert":         {`<path d="M8 2.5 14 13H2z"/>`, `<path d="M8 6.5v3M8 11.5v.01"/>`},
 	"info":          {`<circle cx="8" cy="8" r="5.5"/>`, `<path d="M8 7.5V11M8 5.2v.01"/>`},
 	"menu":          {`<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>`},
+	"folder":        {`<path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/>`},
+	"palette": {
+		`<path d="M8 2.5a5.5 5.5 0 0 0 0 11c1 0 1.5-.6 1.5-1.4 0-1 .7-1.6 1.6-1.6h1a1.9 1.9 0 0 0 1.4-1.9A5.8 5.8 0 0 0 8 2.5z"/>`,
+		`<circle cx="5.5" cy="7.8" r="0.5"/>`, `<circle cx="7" cy="5.4" r="0.5"/>`, `<circle cx="9.8" cy="5.6" r="0.5"/>`,
+	},
+	"film": {`<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/>`, `<path d="M5.5 2.5v11M10.5 2.5v11M2.5 6h3M2.5 10h3M10.5 6h3M10.5 10h3"/>`},
 }
 
 // Icon draws one of the design system's icons at its size in pixels, as the Icon component does.

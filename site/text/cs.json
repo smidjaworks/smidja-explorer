@@ -32,12 +32,10 @@
     "heading": "Každou uloženou referenci najdete hned",
     "lead": "Průzkumník souborů a knihovna obrázků pro Windows, stavěná na 150 000 referencí: štítky, hledání podle slov, barvy a významu, duplikáty a kroky jedné kresby. Na vašem vlastním počítači.",
     "points": ["Náhledy, štítky a hledání pro každý obrázek", "Nic se nenahrává, žádný účet", "Čeština a angličtina"],
-    "shot": "browse.jpg",
-    "shotAlt": "Okno aplikace: postranní panel a obrázky složky knihovny v mřížce",
     "readGuide": "Přečíst příručku",
     "why": "Proč vznikla",
     "cards": [
-      { "title": "Pro velké složky", "lead": "Měřeno na knihovně 150 000 obrázků: mřížka zůstává plynulá a práce na pozadí čeká na vás, ne naopak." },
+      { "title": "Pro velké složky", "lead": "Měřeno na knihovně {count} obrázků: mřížka zůstává plynulá a práce na pozadí čeká na vás, ne naopak.", "count": 150000 },
       { "title": "Lokálně a soukromě", "lead": "Žádný účet, žádné nahrávání. Modely, které navrhují štítky a píší popisy, běží na vaší grafické kartě." },
       { "title": "Vaše složky zůstanou vaše", "lead": "Pracuje s vašimi složkami tak, jak jsou. Každou změnu lze vrátit a smazaný soubor jde do koše." }
     ],
@@ -48,7 +46,8 @@
         "text": "Složky, karty a postranní panel, které už znáte, s náhledy, které stačí, i pro soubory PSD, Clip Studio a raw z fotoaparátů.",
         "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam a podrobnosti, řazení až podle tří klíčů", "Kopírování, přesun a přejmenování s možností vrátit"],
         "shot": "cards.jpg",
-        "alt": "Portréty jako karty, u každého velikost, formát a datum"
+        "alt": "Portréty jako karty, u každého velikost, formát a datum",
+        "mark": [18, 9]
       },
       {
         "kicker": "Štítky a kontrola",
@@ -56,7 +55,8 @@
         "text": "Modely trénované na ilustracích a fotografiích navrhují štítky. V kontrole je potvrdíte nebo odmítnete, obrazovku po obrazovce, klávesami.",
         "points": ["Postava, série, autor, námět a další", "Na vaše vlastní štítky model nikdy nesáhne", "Návrhy potřebují grafickou kartu NVIDIA"],
         "shot": "tag-manager.jpg",
-        "alt": "Správce štítků se štítky, jejich druhy a počty"
+        "alt": "Správce štítků se štítky, jejich druhy a počty",
+        "mark": [31, 48]
       },
       {
         "kicker": "Hledání",
@@ -64,7 +64,8 @@
         "text": "Napište štítek, slovo nebo celou větu; vyberte barvu; nebo hledejte obrázky podobné tomuto.",
         "points": ["tag:, site: a slova, s mínusem pro vynechání", "Věta: rytíř na koni za soumraku", "Barva, paleta, velikost, obrázek jako tento"],
         "shot": "search.jpg",
-        "alt": "Hledání tag:horse a obrázky, které najde"
+        "alt": "Hledání tag:horse a obrázky, které najde",
+        "mark": [52, 7]
       },
       {
         "kicker": "Třídění",
@@ -72,7 +73,8 @@
         "text": "Přesné a téměř shodné kopie s navrženou kopií k ponechání, skupiny podobných obrázků a skica, linie a finální podoba jedné kresby v pořadí.",
         "points": ["Přesné a téměř shodné duplikáty, navržená kopie k ponechání", "Skupiny podobných napříč všemi složkami", "Sekvence: od skici po finální, procházené v prohlížeči"],
         "shot": "sequences.jpg",
-        "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky"
+        "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky",
+        "mark": [40, 30]
       }
     ],
     "privacyTitle": "Soukromí od základu",
@@ -86,7 +88,25 @@
     "privacyMore": "Vše o soukromí",
     "tryTitle": "Vyzkoušejte ji na svých složkách",
     "tryLead": "Zdarma. Windows 11, 64bitové. Grafická karta NVIDIA pro funkce, které používají modely.",
-    "tryMore": "Systémové požadavky a co je nového"
+    "tryMore": "Systémové požadavky a co je nového",
+    "showLabel": "Co umí",
+    "show": [
+      { "label": "Procházení", "icon": "folder", "shot": "browse.jpg", "alt": "Složka knihovny a její podsložky jako jedna mřížka" },
+      { "label": "Hledání", "icon": "search", "shot": "search.jpg", "alt": "Hledání tag:horse a obrázky, které najde" },
+      { "label": "Barva", "icon": "palette", "shot": "colour.jpg", "alt": "Hledání podle barvy: vzorky nad obrázky, které ji mají" },
+      { "label": "Sekvence", "icon": "film", "shot": "sequences.jpg", "alt": "Navržená sekvence a její čtyři kroky" }
+    ],
+    "picturesCredit": "Obrázky jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0).",
+    "storyLabel": "Co umí, krok za krokem",
+    "demoTitle": "Vyzkoušejte hledání",
+    "demoLead": "Dvacet čtyři obrázků z ukázkové knihovny. Napište štítek nebo slovo, nebo stiskněte jedno z hledání; barva ukáže, co na těchto obrázcích najde hledání podle barvy v aplikaci.",
+    "demoLabel": "Hledat v ukázkových obrázcích",
+    "demoPlaceholder": "Zkuste štítek nebo slovo",
+    "demoSamples": "Zkuste",
+    "demoCount": "{n} z {count} obrázků",
+    "demoAll": "24 obrázků z ukázkové knihovny",
+    "demoEmpty": "Žádný obrázek tady to slovo nemá.",
+    "demoCredit": "Obrázky: Clevelandské muzeum umění, Open Access (CC0)."
   },
   "shots": {
     "title": "Snímky obrazovky",
@@ -132,7 +152,7 @@
   },
   "footer": {
     "about": "Průzkumník souborů a knihovna referencí pro umělce, na vašem vlastním počítači s Windows.",
-    "note": "Kód aplikace je pod licencí MIT. Nic, co v aplikaci máte, neopustí váš počítač.",
+    "note": "Kód aplikace je pod licencí MIT. Obrázky na tomto webu jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0). Nic, co v aplikaci máte, neopustí váš počítač.",
     "product": "Aplikace",
     "guide": "Příručka",
     "project": "O projektu",

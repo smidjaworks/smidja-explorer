@@ -226,8 +226,14 @@ func TestTextInStep(t *testing.T) {
 			}
 		}
 	}
-	if len(en.Shots.Items) != len(cs.Shots.Items) || len(en.Home.Features) != len(cs.Home.Features) || len(en.Home.Facts) != len(cs.Home.Facts) {
-		t.Error("the English and Czech text have different numbers of screenshots, features or facts")
+	if len(en.Shots.Items) != len(cs.Shots.Items) || len(en.Home.Features) != len(cs.Home.Features) || len(en.Home.Facts) != len(cs.Home.Facts) ||
+		len(en.Home.Show) != len(cs.Home.Show) {
+		t.Error("the English and Czech text have different numbers of screenshots, features, facts or screens in the showcase")
+	}
+	for i := range min(len(en.Home.Show), len(cs.Home.Show)) {
+		if en.Home.Show[i].Shot != cs.Home.Show[i].Shot || en.Home.Show[i].Icon != cs.Home.Show[i].Icon {
+			t.Errorf("showcase %d: not the same screen in English and Czech", i+1)
+		}
 	}
 	for i := range min(len(en.Shots.Items), len(cs.Shots.Items)) {
 		if en.Shots.Items[i].File != cs.Shots.Items[i].File {
@@ -255,6 +261,44 @@ func TestIconsAreTheDesignSystems(t *testing.T) {
 					t.Errorf("icon %s: %s is not in Icon.tsx", name, want)
 				}
 			}
+		}
+	}
+}
+
+// The v2 home page (board 185) in each language: the showcase, the wall, the story, the search to try, and each
+// in the state the page has without script (board 186, D4): the tabs and the demo's field hidden, the story's
+// steps stacked, nothing a Reveal hides.
+func TestHomeV2(t *testing.T) {
+	files := build(t)
+	for _, lang := range Langs {
+		page := string(files[langRoot(lang)+"index.html"])
+		for _, want := range []string{
+			`<div class="ap-showcase" data-showcase>`, `role="tablist"`, `class="ap-tilewall"`,
+			`<div class="ap-story ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
+			`<form class="ap-field" role="search" hidden>`, `<script type="application/json" id="site-demo">`,
+			`class="site-count" data-count="150000"`,
+		} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s home: no %s", lang, want)
+			}
+		}
+		if n := strings.Count(page, `class="ap-trydemo__cell"`); n != 24 {
+			t.Errorf("%s home: %d pictures to try, want 24", lang, n)
+		}
+		if strings.Contains(page, "is-armed") {
+			t.Errorf("%s home: a Reveal is hidden without script", lang)
+		}
+	}
+}
+
+func TestGroupDigits(t *testing.T) {
+	for _, c := range []struct {
+		lang string
+		n    int
+		want string
+	}{{"en", 150000, "150,000"}, {"cs", 150000, "150\u00a0000"}, {"en", 999, "999"}, {"en", 1000, "1,000"}} {
+		if got := groupDigits(c.lang, c.n); got != c.want {
+			t.Errorf("%s %d: %q, want %q", c.lang, c.n, got, c.want)
 		}
 	}
 }
