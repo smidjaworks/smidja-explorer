@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site v3: the story uses its scroll, the frame moving in on each point</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-09: the story "looks a bit empty when scrolling, we need to spice it". Version 3 uses the scroll each step takes. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built on the site's home page (site/assets/site.js, the spots in site/text); ScrollStory's lens in the design system" style="display: flex">Agreed by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Live, at 1,440 × 900: scroll inside the frame. Each step counts itself, lights its points in turn, and the screen moves in on the part each point names, the rest dimmed; the screenshot glows behind (D1 to D4)</span>
+<div lang="en" style="width: 1440px; height: 900px; box-sizing: border-box; overflow-y: auto; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--line)">
+<div style="height: 360px; display: flex; align-items: center; justify-content: center; color: var(--mute)">Scroll down: the story starts here</div>
+<div style="padding: 0 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{story}}" side="alternate" lens="{{yes}}" aria-label="What it does" style="display: grid"></x-import></div></div>
+<div style="height: 480px"></div>
+</div></div>
+
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. One step read through, Tags and review: the whole screen, each point in turn, the whole screen again before the frame changes sides (D1, D2, D5)</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{f.head}}</span><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{f.steps}}" side="alternate" lens="{{yes}}" current="0" point="{{f.point}}" progress="{{f.progress}}" step-height="400px" aria-label="What it does" style="display: grid"></x-import></div></sc-for>
+</div></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What moves, and without movement: the story's rows beside board 186's table</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The story's movements" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper, R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const B = (id) => '/_blob/' + id;
+// The app on the demo library (board 164's screenshots, CC0 pictures from the Cleveland Museum of Art).
+const shot = { cards: B('2690af6fe200fe4a472c815f92197208'), search: B('f4715f413fa2d579bda04918ebc68f53'), sequences: B('49e255309caabf2c3502b2b0abfded93'), popover: B('7b9d28dd207dfcd94db8132b1e18958e') };
+const fig = (src, alt) => el('Figure', { ratio: '1440 / 900', alt }, R.createElement('img', { src, alt: '', style: { display: 'block', width: '100%', height: '100%', objectFit: 'cover' } }));
+const at = (x, y) => ({ x, y });
+// As site/text/en.json: each point's spot on its screen, in percent across and down; null where the screen does not show it.
+const story = [
+  { kicker: 'Browsing', title: 'Browse like in File Explorer', text: 'Folders, tabs and the sidebar work the way you\'d expect. Thumbnails load quickly, PSD, Clip Studio and camera raw files included.', points: ['Tabs, pinned folders, favourites and collections', 'Grid, cards, list or details, sorted by up to three columns', 'Copy, move and rename, with undo'], spots: [at(8, 4), at(8, 20), at(51, 47)], backdrop: shot.cards, figure: fig(shot.cards, 'Portraits as cards, each with its size, format and date') },
+  { kicker: 'Tags and review', title: 'Suggested tags, your call', text: 'Models trained on illustrations and photos suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.', points: ['Characters, series, artists, subjects and more', 'A model never touches the tags you added yourself', 'Suggestions need an NVIDIA graphics card'], spots: [at(37, 50), at(50, 41), at(90, 98)], backdrop: shot.popover, figure: fig(shot.popover, 'The tags of one picture in a small window over the grid') },
+  { kicker: 'Search', title: 'Search by word, colour, meaning or size', text: 'Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture and look for ones like it.', points: ['tag:, site: and plain words; a minus sign leaves things out', 'Whole sentences, like "a knight on a horse at dusk"', 'Colour, palette, size, or pictures like this one'], spots: [at(59, 9), at(62, 20), at(94, 9)], backdrop: shot.search, figure: fig(shot.search, 'A search for tag:horse and the pictures it finds') },
+  { kicker: 'Sorting out', title: 'Duplicates, look-alikes and drawing steps', text: 'It finds exact and near copies and suggests which one to keep. It groups pictures that look alike, and puts the sketch, line art and final version of a drawing in order.', points: ['Exact and near duplicates, with a suggested keeper', 'Look-alike groups across all your folders', 'Sequences from sketch to final, stepped through in the viewer'], spots: [null, null, at(57, 47)], backdrop: shot.sequences, figure: fig(shot.sequences, 'The Sequences tab: a suggested sequence and its four steps') },
+];
+const one = [story[1]];
+const frames = [
+  { head: '0–15%: the whole screen, no point lit', point: -1, progress: 0.08, steps: one },
+  { head: '15–38%: point 1, in on the tag on this file', point: 0, progress: 0.3, steps: one },
+  { head: '38–62%: point 2, across to where you add your own', point: 1, progress: 0.5, steps: one },
+  { head: '62–85%: point 3, down to the worker that runs the models', point: 2, progress: 0.74, steps: one },
+  { head: '85–100%: the whole screen again; then the frame changes sides', point: -1, progress: 0.95, steps: one },
+];
+const cols = [
+  { key: 'what', label: 'Movement', width: 'minmax(0, 2fr)' },
+  { key: 'when', label: 'When', width: 'minmax(0, 2fr)' },
+  { key: 'token', label: 'Token', width: 'minmax(0, 2fr)' },
+  { key: 'still', label: 'Reduced motion', width: 'minmax(0, 2fr)' },
+  { key: 'nojs', label: 'No script, or under 900 px', width: 'minmax(0, 2fr)' },
+];
+const rows = [
+  ['The counter\'s line fills', 'With the scroll, as the step passes the middle line', 'none: it follows the scroll', 'Fills the same; nothing moves by itself', 'No counter: each step a FeatureBlock'],
+  ['A point is lit', 'Its share of 15% to 85% of the step', 'motion-reveal (the colour)', 'At once', 'Every point in text'],
+  ['The frame moves in on the spot', 'With the point lit; out again where no point is', 'motion-lens; story-zoom', 'Never: the whole screen', 'No frame: each step has its own screen'],
+  ['The rest of the frame dims', 'With the point lit', 'motion-reveal; text at 24%', 'At once', 'No dimming'],
+  ['The screenshot glows behind', 'With the step', 'motion-crossfade; story-blur, opacity-glow', 'At once', 'No glow'],
+].map((c, i) => ({ key: 'r' + i, cells: c }));
+const decide = [
+  { n: 'D1', text: 'What fills the scroll?', rec: 'the step\'s own points: they are lit one by one while the step passes, and the frame moves in on the part of the screen each one names, story-zoom (1.8) times, the spot staying where it is; between points it glides across (motion-lens, 700 ms).' },
+  { n: 'D2', text: 'How to point at the part?', rec: 'dim the rest of the frame, the part clear: a ring and v2\'s numbered mark were tried and covered the very words they pointed at (Cards, Search the text). The numbered marks stay for the stacked figures.' },
+  { n: 'D3', text: 'Colour?', rec: 'the screenshot itself, blurred and glowing behind the frame (story-blur 72 px, opacity-glow 0.8, saturated): warm where the screen has pictures, grey where it is all chrome. The pictures stay the only colour.' },
+  { n: 'D4', text: 'Where am I?', rec: 'a counter over each step\'s words, 01 / 04 in mono, and a 64 px line that fills with the step: the scroll has a measure.' },
+  { n: 'D5', text: 'A point the screen does not show?', rec: 'the whole screen while it is lit (Sorting out\'s duplicates and look-alikes). Later: a Duplicates screenshot, so every point has its spot.' },
+  { n: 'D6', text: 'More movement, such as tags flying out of the frame?', rec: 'not now: v2\'s rule stands, the pictures move and the chrome stays.' },
+  { n: 'D7', text: 'Reduced motion, no script, narrow?', rec: 'as board 186: the points still light and the dimming moves at once, but the frame never zooms; without script, or under 900 px, the steps are FeatureBlocks with their numbered marks, as v1.' },
+];
+return { yes: true, story, frames, cols, rows, decide };
+}
+}
+</script>
+</body>
+</html>

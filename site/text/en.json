@@ -47,7 +47,8 @@
         "points": ["Tabs, pinned folders, favourites and collections", "Grid, cards, list or details, sorted by up to three columns", "Copy, move and rename, with undo"],
         "shot": "cards.jpg",
         "alt": "Portraits as cards, each with its size, format and date",
-        "mark": [18, 9]
+        "mark": [18, 9],
+        "spots": [[8, 4], [8, 20], [51, 47]]
       },
       {
         "kicker": "Tags and review",
@@ -56,7 +57,8 @@
         "points": ["Characters, series, artists, subjects and more", "A model never touches the tags you added yourself", "Suggestions need an NVIDIA graphics card"],
         "shot": "tags-popover.jpg",
         "alt": "The tags of one picture in a small window over the grid",
-        "mark": [31, 48]
+        "mark": [31, 48],
+        "spots": [[37, 50], [50, 41], [90, 98]]
       },
       {
         "kicker": "Search",
@@ -65,7 +67,8 @@
         "points": ["tag:, site: and plain words; a minus sign leaves things out", "Whole sentences, like “a knight on a horse at dusk”", "Colour, palette, size, or pictures like this one"],
         "shot": "search.jpg",
         "alt": "A search for tag:horse and the pictures it finds",
-        "mark": [52, 7]
+        "mark": [52, 7],
+        "spots": [[59, 9], [62, 20], [94, 9]]
       },
       {
         "kicker": "Sorting out",
@@ -74,7 +77,8 @@
         "points": ["Exact and near duplicates, with a suggested keeper", "Look-alike groups across all your folders", "Sequences from sketch to final, stepped through in the viewer"],
         "shot": "sequences.jpg",
         "alt": "The Sequences tab: a suggested sequence and its four steps",
-        "mark": [40, 30]
+        "mark": [40, 30],
+        "spots": [[], [], [57, 47]]
       }
     ],
     "privacyTitle": "Your pictures stay with you",

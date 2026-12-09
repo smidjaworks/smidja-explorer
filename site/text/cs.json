@@ -47,7 +47,8 @@
         "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování, vše jde vrátit"],
         "shot": "cards.jpg",
         "alt": "Portréty jako karty, u každého velikost, formát a datum",
-        "mark": [18, 9]
+        "mark": [18, 9],
+        "spots": [[8, 4], [10, 20], [51, 53]]
       },
       {
         "kicker": "Štítky a kontrola",
@@ -56,7 +57,8 @@
         "points": ["Postavy, série, autoři, náměty a další", "Štítků, které jste přidali sami, se model nikdy nedotkne", "Návrhy potřebují grafickou kartu NVIDIA"],
         "shot": "tag-manager.jpg",
         "alt": "Správce štítků se štítky, jejich druhy a počty",
-        "mark": [31, 48]
+        "mark": [31, 48],
+        "spots": [[8, 25], [65, 18], [88, 98]]
       },
       {
         "kicker": "Hledání",
@@ -65,7 +67,8 @@
         "points": ["tag:, site: a obyčejná slova; mínus něco vynechá", "Celé věty, třeba „rytíř na koni za soumraku“", "Barva, paleta, velikost nebo podobné obrázky"],
         "shot": "search.jpg",
         "alt": "Hledání tag:horse a obrázky, které najde",
-        "mark": [52, 7]
+        "mark": [52, 7],
+        "spots": [[59, 9], [62, 20], [94, 9]]
       },
       {
         "kicker": "Třídění",
@@ -74,7 +77,8 @@
         "points": ["Přesné i téměř shodné duplikáty s návrhem, kterou nechat", "Skupiny podobných obrázků napříč všemi složkami", "Sekvence od skici po finál, v prohlížeči krok za krokem"],
         "shot": "sequences.jpg",
         "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky",
-        "mark": [40, 30]
+        "mark": [40, 30],
+        "spots": [[], [], [57, 47]]
       }
     ],
     "privacyTitle": "Vaše obrázky zůstávají u vás",

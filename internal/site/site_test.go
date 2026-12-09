@@ -265,6 +265,43 @@ func TestIconsAreTheDesignSystems(t *testing.T) {
 	}
 }
 
+// The story's version 3 (board 203) in each language: a counter over each step's words, each step's spots for its
+// points, the glow and a ring in the frame.
+func TestStoryLens(t *testing.T) {
+	files := build(t)
+	for _, lang := range Langs {
+		page := string(files[langRoot(lang)+"index.html"])
+		for _, want := range []string{`<b>01</b> / 04`, `<b>04</b> / 04`, `data-spots="[[8,4],`, `class="ap-story__glow"`} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s home: no %s", lang, want)
+			}
+		}
+		if n := strings.Count(page, `class="ap-story__spot"`); n != 4 {
+			t.Errorf("%s home: %d rings, want one a frame, 4", lang, n)
+		}
+	}
+}
+
+// A feature's spots: at most one a point, each across and down or empty.
+func TestSpotsJSON(t *testing.T) {
+	two := []string{"a", "b"}
+	for _, c := range []struct {
+		spots [][]int
+		want  string
+		bad   bool
+	}{
+		{nil, "[]", false},
+		{[][]int{{1, 2}, {}}, "[[1,2],[]]", false},
+		{[][]int{{1, 2}, {}, {3, 4}}, "", true},
+		{[][]int{{1}}, "", true},
+	} {
+		got, err := spotsJSON(FeatureText{Title: "t", Points: two, Spots: c.spots})
+		if (err != nil) != c.bad || got != c.want {
+			t.Errorf("spotsJSON(%v) = %q, %v; want %q, bad %v", c.spots, got, err, c.want, c.bad)
+		}
+	}
+}
+
 // The v2 home page (board 185) in each language: the showcase, the wall, the story, the search to try, and each
 // in the state the page has without script (board 186, D4): the tabs and the demo's field hidden, the story's
 // steps stacked, nothing a Reveal hides.
@@ -274,7 +311,7 @@ func TestHomeV2(t *testing.T) {
 		page := string(files[langRoot(lang)+"index.html"])
 		for _, want := range []string{
 			`<div class="ap-showcase" data-showcase>`, `role="tablist"`, `class="ap-tilewall"`,
-			`<div class="ap-story ap-story--alternate ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
+			`<div class="ap-story ap-story--alternate ap-story--lens ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
 			`<form class="ap-field" role="search" hidden>`, `<script type="application/json" id="site-demo">`,
 		} {
 			if !strings.Contains(page, want) {

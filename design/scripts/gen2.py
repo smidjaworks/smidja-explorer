@@ -26,7 +26,7 @@ T = {
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "mreveal": "var(--motion-reveal, 360ms cubic-bezier(0.2, 0, 0, 1))", "mstagger": "var(--motion-stagger, 60ms)",
     "mcross": "var(--motion-crossfade, 400ms ease-in-out)", "mdrift": "var(--motion-drift, 120s)", "mturn": "var(--motion-turn, 6s)",
-    "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
+    "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "storyzoom": "var(--story-zoom, 1.8)", "storyblur": "var(--story-blur, 72px)", "storyglow": "var(--opacity-glow, 0.8)", "mlens": "var(--motion-lens, 700ms cubic-bezier(0.2, 0, 0, 1))", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
     "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
     "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)", "capend": "var(--caption-end, 360px)", "capdrag": "var(--caption-drag, 120px)",
     "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
@@ -695,6 +695,9 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-feature__points{display:flex;flex-direction:column;gap:$stwo;margin:0;padding:0;list-style:none;font-size:15px;line-height:24px}
 .ap-feature__points li{display:flex;gap:$stwo}
 .ap-feature__points .ap-icon{margin-top:4px}
+.ap-feature__points li{transition:color $mreveal}
+.ap-feature__points.has-lit li{color:$mute}
+.ap-feature__points.has-lit li.is-lit{color:$text}
 .ap-feature__actions{display:flex;flex-wrap:wrap;align-items:center;gap:$sthree;padding-top:$stwo}
 .ap-feature__figure{min-width:0}
 .ap-dlbutton{display:inline-flex;align-items:center;gap:$sthree;padding:10px 20px 10px 16px;border-radius:$rmd;background:$accent;color:$on;text-decoration:none;font-size:15px;line-height:22px}
@@ -786,12 +789,30 @@ button.ap-facebox{cursor:pointer}
 .ap-story__step.is-current{color:$text}
 .ap-story__step .ap-feature__figure{display:none}
 .ap-story__stage{position:sticky;top:max($storytop, calc(50vh - var(--story-frame, 100vh) / 2));display:grid;min-width:0}
+.ap-story__words{display:flex;flex-direction:column;min-width:0}
+.ap-story__count{display:flex;align-items:center;gap:$stwo;margin-bottom:$sthree;font-family:$mono;font-size:12px;line-height:16px;color:$mute}
+.ap-story__count b{font-weight:500;color:$text}
+.ap-story__bar{position:relative;flex:0 0 64px;height:$strong;border-radius:$pill;background:$line;overflow:hidden}
+.ap-story__bar::after{content:'';position:absolute;inset:0;background:$accent;transform:scaleX(var(--story-p, 0));transform-origin:left center}
+.ap-story__step:not(.is-current) .ap-story__bar::after{transform:scaleX(0)}
+.ap-story__stage{z-index:0}
+.ap-story__glow{position:absolute;inset:-12%;z-index:-1;pointer-events:none}
+.ap-story__glow>span{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur($storyblur) saturate(2.4);opacity:0;transition:opacity $mcross}
+.ap-story__glow>span.is-current{opacity:$storyglow}
+.ap-story__slide{position:relative;overflow:hidden;border-radius:$rmd}
+.ap-story__slide::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px $line;pointer-events:none}
+.ap-story__slide .ap-figure__caption{display:none}
+.ap-story--lens .ap-story__slide .ap-figure__mark{display:none}
+.ap-story__slide .ap-figure__frame{transform:scale(var(--story-z, 1));transform-origin:var(--story-x, 50%) var(--story-y, 50%);transition:transform $mlens,transform-origin $mlens}
+.ap-story__spot{position:absolute;z-index:$lraised;width:400%;height:400%;transform:translate(-50%, -50%);background:radial-gradient(circle at center, transparent 0, transparent 72px, color-mix(in srgb, $text 24%, transparent) 200px);opacity:0;transition:opacity $mreveal,left $mlens,top $mlens;pointer-events:none}
+.ap-story__spot.is-on{opacity:1}
+.ap-story--stacked .ap-story__count{display:none}
 .ap-story--stacked{grid-template-columns:minmax(0, 1fr)}
 .ap-story--stacked .ap-story__stage{display:none}
 .ap-story--stacked .ap-story__step{min-height:0;padding:$sixx 0;color:$text}
 .ap-story--stacked .ap-story__step .ap-feature__figure{display:block}
 .ap-story--stacked.ap-story--alternate .ap-story__step>*{width:auto;flex:1}
-@media (max-width:900px){.ap-story{grid-template-columns:minmax(0, 1fr)}.ap-story__stage{display:none}.ap-story__step{min-height:0;padding:$sixx 0;color:$text}.ap-story__step .ap-feature__figure{display:block}.ap-story--alternate .ap-story__step>*{width:auto;flex:1}}
+@media (max-width:900px){.ap-story{grid-template-columns:minmax(0, 1fr)}.ap-story__stage{display:none}.ap-story__count{display:none}.ap-story__step{min-height:0;padding:$sixx 0;color:$text}.ap-story__step .ap-feature__figure{display:block}.ap-story--alternate .ap-story__step>*{width:auto;flex:1}}
 .ap-trydemo{display:flex;flex-direction:column;gap:$sthree;min-width:0}
 .ap-trydemo__samples{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
 .ap-trydemo__label{color:$mute}
@@ -799,7 +820,7 @@ button.ap-facebox{cursor:pointer}
 .ap-trydemo__cell{min-width:0;transition:opacity $mreveal}
 .ap-trydemo__cell.is-out{opacity:$cut}
 .ap-trydemo__count{min-height:20px;color:$mute;font-family:$mono;font-size:12px}
-@media (prefers-reduced-motion:reduce){.ap-reveal.is-armed{opacity:1;transform:none;transition:none}.ap-tilewall__row{animation:none}.ap-showcase__fill{animation:none}.ap-showcase__slide,.ap-story__slide,.ap-story__step,.ap-story__stage,.ap-trydemo__cell{transition:none}}
+@media (prefers-reduced-motion:reduce){.ap-reveal.is-armed{opacity:1;transform:none;transition:none}.ap-tilewall__row{animation:none}.ap-showcase__fill{animation:none}.ap-showcase__slide,.ap-story__slide,.ap-story__step,.ap-story__stage,.ap-trydemo__cell,.ap-story__spot,.ap-story__glow>span,.ap-feature__points li{transition:none}.ap-story__slide .ap-figure__frame{transform:none;transition:none}}
 .ap-bframe{display:flex;flex-direction:column;gap:$stwo;min-width:0}
 .ap-bframe--panel{padding:$sthree;border-radius:$rlg;background:$panel;box-shadow:0 0 0 1px $line}
 .ap-bframe__head{display:flex;align-items:center;gap:$stwo;min-height:$ctlsm;color:$text}
@@ -1949,6 +1970,7 @@ add("FeatureBlock", "Content", 380, [
     ("level", "'section' | 'hero'", "`hero`: the first block of the home page, the title `h1` in `hero` type and `actions` under the points."),
     ("actions", "ReactNode", "Hero only: the DownloadButton and one plain link."),
     ("stacked", "boolean", "The figure under the words whatever the width: a narrow board, or a block in one column."),
+    ("lit", "number", "The point the reader is at (a ScrollStory with `lens`): that point in `text`, the others in `mute`. Leave out: every point in `text`."),
 ], """h('div',{style:{width:900}},h(A.FeatureBlock,{kicker:'Sequences',title:'See how a drawing was made',points:['Found from names, post pages and likeness','Only the ones the app is almost sure of','Step through them in the viewer'],figure:h(A.Figure,{ratio:'4 / 3',tone:'var(--thumb-warm)',alt:'A sequence of four steps'})},'The app finds the sketch, lines, colour and final of one drawing among your pictures.'))""",
     "One feature on the site: a few words and their points beside a Figure.",
     ["Two columns, at least `column-md` each, 32px apart, centred on each other; where both do not fit the figure goes under the words, so a narrow page needs no rule of its own.",
@@ -2095,18 +2117,22 @@ add("Showcase", "Content", 460, [
      "The tabs are a tab list, the frame its tab panel; each screen is a Figure with its own words for a screen reader. Without script the site draws the first screen alone, with the tabs' names as a list of what follows on the page."])
 
 add("ScrollStory", "Content", 520, [
-    ("steps", "{ kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[]", "The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view."),
+    ("steps", "{ kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode; spots?: ({x: number; y: number} | null)[]; backdrop?: string }[]", "The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. With `lens`: `spots`, one per point, where in the frame (percent) that point is seen, `null` for a point the screen does not show; `backdrop`, the screenshot's address for the glow behind the frame."),
     ("side", "'start' | 'end' | 'alternate'", "Where the frame stays. `alternate`: the frame two thirds wide, the words a third, changing sides with every step (the site). Default `end`."),
     ("current", "number", "For a still board: the step shown, the others' words in `mute`. Leave out on a page: the step in the middle of the view."),
     ("stepHeight", "string", "Each step's height, the scroll it takes. Default the frame's height and 48px; a board gives px."),
     ("stacked", "boolean", "A column of FeatureBlocks, each with its own figure, whatever the width: a narrow board."),
+    ("lens", "boolean", "Version 3 (board 203): a counter over each step's words with a line that fills as the step is read; the points lit one by one, the frame moving in on each point's spot (`story-zoom`, `motion-lens`), the rest of the frame dimmed round it; the screenshot glowing behind the frame (`story-blur`, `opacity-glow`)."),
+    ("point", "number", "For a still board with `lens`: the point lit in the current step, -1 for none (the whole screen)."),
+    ("progress", "number", "For a still board with `lens`: how far the current step is read, 0 to 1 (the counter's line)."),
     ("aria-label", "string", "Names the list of steps."),
-], """h('div',{style:{width:900}},h(A.ScrollStory,{current:1,stepHeight:'200px','aria-label':'Features',steps:[{kicker:'Browsing',title:'Browse like File Explorer',points:['Tabs and pinned folders'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Tags suggested, you decide',points:['Accept with Y, reject with N'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Find it by words or colour',points:['A sentence, a colour, a size'],figure:h(A.Figure,{ratio:'16 / 10',tone:'#a59a87',alt:'Search'})}]}))""",
+], """h('div',{style:{width:900}},h(A.ScrollStory,{current:1,lens:true,point:0,progress:0.4,stepHeight:'200px','aria-label':'Features',steps:[{kicker:'Browsing',title:'Browse like File Explorer',points:['Tabs and pinned folders'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Tags suggested, you decide',points:['Accept with Y, reject with N','Never touches your own tags'],spots:[{x:30,y:45},null],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Find it by words or colour',points:['A sentence, a colour, a size'],figure:h(A.Figure,{ratio:'16 / 10',tone:'#a59a87',alt:'Search'})}]}))""",
     "Features told down the page: the words scroll by on one side, one frame stays on the other and changes with them (board 185).",
     ["Two columns, the words 5 parts and the frame 7, 48px apart. Each step is a FeatureBlock's words, as tall as the frame and 48px more (`story-step`, 70vh, until the frame is measured), centred, so the next words come as the frame is passed, with no empty view between. With `side` `alternate` (the site) the frame is two thirds wide and the words a third, the first step's words at the left and each next step's on the other side; each step is then also as tall as the tallest step's words (`--story-text`), so the frame changes sides while no words stand beside it and never slides over the words coming in; the frame glides across to face them over `motion-crossfade`; the step in the middle of the view is in `text`, the others in `mute`, the colour changing over `motion-reveal`.",
      "The frame stays in the middle of the view (sticky; never higher than `story-top`, under the header) and crossfades to the step's Figure (`motion-crossfade`). A Figure's numbered marks point to what the step's words name.",
      "Under the medium breakpoint (900px), or `stacked`, it is a column of FeatureBlocks, each with its figure under its words, and nothing stays or fades: a narrow page has no room for a frame that waits.",
-     "The frame is a copy of the steps' figures and hidden from a screen reader, which reads each step with its own figure. Without script the site draws the steps as FeatureBlocks, as today; with reduced motion the frame changes at once."])
+     "With `lens` (version 3, board 203) the scroll each step takes is used: over the words a counter in mono (`01 / 04`) and a 64px line that fills as the step passes the middle line. Between 15% and 85% of the step its points are lit in turn (FeatureBlock `lit`), and the frame moves in on the lit point's spot, `story-zoom` times, the spot staying where it is on the screen and the rest of the frame dimmed round it (`text` at 24%, from 72px to 200px out), so nothing covers the words the point names; a point with no spot, and the step's start and end, show the whole screen, so the frame changes sides whole. Behind the frame the step's screenshot glows, blurred `story-blur` at `opacity-glow`: the only colour is the pictures'.",
+     "The frame is a copy of the steps' figures and hidden from a screen reader, which reads each step with its own figure. Without script the site draws the steps as FeatureBlocks, as today; with reduced motion the frame changes at once, never zooms, and the dimming moves at once."])
 
 add("TryDemo", "Inputs", 520, [
     ("tiles", "{ id: string; src?: string; tone?: string; ratio?: string; title?: string; words: string[] }[]", "The demo's pictures, each with the words it is found by (its tags and the words of its description); 18 to 24 of the demo library's."),
