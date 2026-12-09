@@ -184,7 +184,7 @@ function asClaim(m) {
 
 /** Matches made up from the file's MD5, the same every time: for trying the extension out. */
 function madeUp(data) {
-  const h = createHash("sha256").update(String(data.md5 ?? data.file.ref)).digest("hex");
+  const h = createHash("sha256").update(String(data.file.md5 ?? data.file.ref)).digest("hex");
   const n = parseInt(h.slice(0, 6), 16);
   return [
     { id: "m1", title: "Sleeping cat study", author: "example_artist", url: `https://www.pixiv.net/artworks/${n}`, similarity: 0.91 },
@@ -194,9 +194,9 @@ function madeUp(data) {
 
 /** SauceNAO's search with the thumbnail the app sent (permission file.thumbnail). */
 async function askSauceNAO(data) {
-  if (!data.thumbnail) throw new Error("The thumbnail was not given: allow file.thumbnail for this extension.");
+  if (!data.file.thumbnail) throw new Error("The thumbnail was not given: allow file.thumbnail for this extension.");
   const form = new FormData();
-  form.append("file", new Blob([Buffer.from(data.thumbnail.data, "base64")], { type: data.thumbnail.mime }), "thumb");
+  form.append("file", new Blob([Buffer.from(data.file.thumbnail.data, "base64")], { type: data.file.thumbnail.mime }), "thumb");
   const url = `https://saucenao.com/search.php?output_type=2&numres=5&api_key=${encodeURIComponent(sauceKey)}`;
   const reply = await fetch(url, { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
   if (reply.status === 429) throw Object.assign(new Error("SauceNAO's limit reached."), { code: "rate_limited" });

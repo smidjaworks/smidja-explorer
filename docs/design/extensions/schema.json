@@ -34,7 +34,10 @@
         "files.command",
         "files.added",
         "files.changed",
+        "files.moved",
+        "files.removed",
         "tags.changed",
+        "vocabulary.changed",
         "view",
         "action",
         "canvas.call"
@@ -90,7 +93,10 @@
             "enum": [
               "files.added",
               "files.changed",
-              "tags.changed"
+              "files.moved",
+              "files.removed",
+              "tags.changed",
+              "vocabulary.changed"
             ]
           },
           "uniqueItems": true
@@ -129,6 +135,9 @@
                   "source.find"
                 ],
                 "description": "A hook point the app runs on the picked files"
+              },
+              "ask": {
+                "$ref": "#/$defs/block_form"
               }
             },
             "additionalProperties": false
@@ -169,6 +178,9 @@
                     "other"
                   ]
                 }
+              },
+              "wantsPreview": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false
@@ -269,6 +281,10 @@
             }
           },
           "additionalProperties": false
+        },
+        "checksKey": {
+          "type": "boolean",
+          "description": "The tool refuses a wrong X-Smidja-Key; rl extension check tests it"
         }
       },
       "additionalProperties": false
@@ -344,7 +360,229 @@
           "type": "object"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "source.find"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/sourceFindRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "files.command"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/filesCommandRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "view"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/viewRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "action"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/actionRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "canvas.call"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/canvasCallRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "files.added"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "files.changed"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "files.moved"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "files.removed"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "tags.changed"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "call": {
+                "properties": {
+                  "hook": {
+                    "const": "vocabulary.changed"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/eventRequest"
+              }
+            }
+          }
+        }
+      ]
     },
     "reply": {
       "type": "object",
@@ -995,7 +1233,7 @@
           "additionalProperties": false
         },
         "tags": {
-          "type": "object"
+          "$ref": "#/$defs/tagWrite"
         },
         "claims": {
           "type": "object",
@@ -1017,7 +1255,7 @@
           "additionalProperties": false
         },
         "open": {
-          "type": "object"
+          "$ref": "#/$defs/openReply"
         },
         "run": {
           "enum": [
@@ -1243,7 +1481,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ref"
-          }
+          },
+          "maxItems": 500
         }
       },
       "additionalProperties": false
@@ -2787,6 +3026,941 @@
           ]
         }
       ]
+    },
+    "givenFile": {
+      "description": "A file as a hook point gives it: the public File and the parts the permissions grant (hooks.md §3.1)",
+      "type": "object",
+      "required": [
+        "ref",
+        "kind"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "document",
+            "text",
+            "other"
+          ]
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "added": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "modified": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 5000
+        },
+        "held": {
+          "const": true
+        },
+        "md5": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "origin": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "host": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "referrer": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        "sources": {
+          "type": "object"
+        },
+        "sidecars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "site": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "postURL": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "artist": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "maxItems": 500
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "metadata": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "part",
+              "fields"
+            ],
+            "properties": {
+              "part": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 20000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "maxItems": 500
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "location": {
+          "type": "object",
+          "required": [
+            "lat",
+            "lon"
+          ],
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "place": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false
+        },
+        "description": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "model": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "thumbnail": {
+          "type": "object",
+          "required": [
+            "mime",
+            "width",
+            "height",
+            "data"
+          ],
+          "properties": {
+            "mime": {
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "data": {
+              "type": "string",
+              "contentEncoding": "base64"
+            }
+          },
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "required": [
+            "mime",
+            "width",
+            "height",
+            "data"
+          ],
+          "properties": {
+            "mime": {
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "data": {
+              "type": "string",
+              "contentEncoding": "base64"
+            }
+          },
+          "additionalProperties": false
+        },
+        "fullPath": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "fileURL": {
+          "type": "string",
+          "pattern": "^file:///"
+        }
+      },
+      "additionalProperties": false
+    },
+    "folder": {
+      "type": "object",
+      "required": [
+        "path",
+        "name"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "tagWrite": {
+      "type": "object",
+      "properties": {
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "refs",
+              "names"
+            ],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                },
+                "maxItems": 5000,
+                "minItems": 1
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "maxItems": 500,
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "refs",
+              "names"
+            ],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                },
+                "maxItems": 5000,
+                "minItems": 1
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "maxItems": 500,
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "openReply": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "search"
+          ],
+          "properties": {
+            "search": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "file"
+          ],
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "sourceFindRequest": {
+      "type": "object",
+      "required": [
+        "file",
+        "reason"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/givenFile"
+        },
+        "reason": {
+          "enum": [
+            "asked",
+            "background",
+            "again"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "filesCommandRequest": {
+      "type": "object",
+      "required": [
+        "command",
+        "scope"
+      ],
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/id"
+        },
+        "scope": {
+          "enum": [
+            "files",
+            "folder",
+            "app"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/givenFile"
+          },
+          "maxItems": 500
+        },
+        "folder": {
+          "$ref": "#/$defs/folder"
+        },
+        "search": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "values": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "filesCommandReply": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "toast": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tags": {
+          "$ref": "#/$defs/tagWrite"
+        },
+        "open": {
+          "$ref": "#/$defs/openReply"
+        },
+        "view": {
+          "$ref": "#/$defs/view"
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "claims"
+            ],
+            "properties": {
+              "ref": {
+                "$ref": "#/$defs/ref"
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/claim"
+                },
+                "maxItems": 20
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "eventRequest": {
+      "type": "object",
+      "required": [
+        "event",
+        "seq",
+        "reset",
+        "by"
+      ],
+      "properties": {
+        "event": {
+          "enum": [
+            "files.added",
+            "files.changed",
+            "files.moved",
+            "files.removed",
+            "tags.changed",
+            "vocabulary.changed"
+          ]
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "changes": {
+          "type": "array",
+          "items": {},
+          "maxItems": 2000
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "by": {
+          "enum": [
+            "owner",
+            "rl",
+            "mcp",
+            "scan",
+            "job",
+            "extension"
+          ]
+        },
+        "extension": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "files.added"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "path"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/ref"
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 4000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "files.changed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "path"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/ref"
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 4000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "files.moved"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/ref"
+                    },
+                    "from": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "to": {
+                      "type": "string",
+                      "maxLength": 4000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "files.removed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "path",
+                    "trashed"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/ref"
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "trashed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "tags.changed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "added",
+                    "removed"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$ref": "#/$defs/ref"
+                    },
+                    "added": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "maxItems": 500
+                    },
+                    "removed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "maxItems": 500
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "vocabulary.changed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "changes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "tag"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "made",
+                        "renamed",
+                        "merged",
+                        "removed"
+                      ]
+                    },
+                    "tag": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "to": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reset": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "changes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "by": {
+                "const": "extension"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "extension"
+            ]
+          }
+        }
+      ]
+    },
+    "viewRequest": {
+      "type": "object",
+      "required": [
+        "place",
+        "why"
+      ],
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/id"
+        },
+        "file": {
+          "$ref": "#/$defs/givenFile"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/givenFile"
+          },
+          "maxItems": 500
+        },
+        "aim": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 8192
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "why": {
+          "enum": [
+            "shown",
+            "refresh",
+            "again",
+            "file"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "actionRequest": {
+      "type": "object",
+      "required": [
+        "place",
+        "view",
+        "action"
+      ],
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/id"
+        },
+        "view": {
+          "$ref": "#/$defs/id"
+        },
+        "action": {
+          "$ref": "#/$defs/id"
+        },
+        "values": {
+          "type": "object"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          },
+          "maxItems": 500
+        },
+        "point": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      },
+      "additionalProperties": false
+    },
+    "progressLine": {
+      "type": "object",
+      "required": [
+        "progress"
+      ],
+      "properties": {
+        "progress": {
+          "type": "object",
+          "required": [
+            "done"
+          ],
+          "properties": {
+            "done": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
