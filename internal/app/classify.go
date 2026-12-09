@@ -1,16 +1,19 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 	"reflib/internal/vectors"
 
@@ -108,7 +111,7 @@ type Classifier struct {
 	jobLoop
 
 	mu     sync.Mutex
-	queued []c.FileID
+	queued conv.Queue[c.FileID]
 	held   heldRules
 }
 
@@ -138,7 +141,7 @@ func NewClassifier(lib classifierStores, vecs c.VectorStore, loader *vectors.Loa
 // were written again, or "Suggest tags" putting them first (ADR 0047 §8).
 func (k *Classifier) Enqueue(files []c.FileID) {
 	k.mu.Lock()
-	k.queued = append(k.queued, files...)
+	k.queued.Push(files...)
 	k.mu.Unlock()
 	k.Kick()
 }
@@ -384,11 +387,11 @@ func (k *Classifier) storeRule(ctx context.Context, tag c.TagID, model string, r
 // library's background, a medium's among the media's phrases; ok is false
 // when it gets none.
 func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tags map[c.TagID]c.Tag, tag c.Tag) (c.ClassifierRule, bool, error) {
-	pos, err := k.examples(ctx, loaded.Model, tag.ID, c.TagConfirmed)
+	pos, err := k.examples(ctx, loaded, tag.ID, c.TagConfirmed)
 	if err != nil {
 		return c.ClassifierRule{}, false, err
 	}
-	neg, err := k.examples(ctx, loaded.Model, tag.ID, c.TagRejected)
+	neg, err := k.examples(ctx, loaded, tag.ID, c.TagRejected)
 	if err != nil {
 		return c.ClassifierRule{}, false, err
 	}
@@ -445,12 +448,55 @@ func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model 
 }
 
 // examples are the vectors of the files where the tag is in the state.
-func (k *Classifier) examples(ctx context.Context, model string, tag c.TagID, state c.TagState) (map[c.FileID][]c.ViewVector, error) {
+// Many files take them from the vectors held, few from the store: the
+// same numbers either way.
+func (k *Classifier) examples(ctx context.Context, loaded *vectors.Loaded, tag c.TagID, state c.TagState) (map[c.FileID][]c.ViewVector, error) {
 	files, err := k.lib.QueryIDs(ctx, c.Query{AllTags: []c.TagID{tag}, TagStates: []c.TagState{state}, ShowHidden: true})
 	if err != nil || len(files) == 0 {
 		return nil, err
 	}
-	return k.vecs.GetVectors(ctx, model, files)
+	if len(files) < loaded.Len()/heldExamplesShare {
+		return k.vecs.GetVectors(ctx, loaded.Model, files)
+	}
+	return k.heldExamples(ctx, loaded, files)
+}
+
+// heldExamplesShare is the share of the vectors held, one in this many,
+// from which a tag's examples are taken from them: a pass over them all
+// costs less than reading that many from the store, and the store's copy
+// of each is not made.
+const heldExamplesShare = 100
+
+// heldExamples are the files' current vectors as GetVectors gives them:
+// the halves held widened, which are the numbers the store decodes, each
+// file's in the store's order (by view kind, then index). A file without
+// a vector held, one written since the vectors were read, is read from
+// the store.
+func (k *Classifier) heldExamples(ctx context.Context, loaded *vectors.Loaded, files []c.FileID) (map[c.FileID][]c.ViewVector, error) {
+	asked := conv.Set(files)
+	out := map[c.FileID][]c.ViewVector{}
+	for i, f := range loaded.Files {
+		if asked[f] && loaded.Alive(i) {
+			out[f] = append(out[f], c.ViewVector{View: loaded.Views[i], Vec: vectors.WidenAll(loaded.HalvesOf(i))})
+		}
+	}
+	for _, list := range out {
+		slices.SortFunc(list, func(a, b c.ViewVector) int {
+			return cmp.Or(strings.Compare(string(a.View.Kind), string(b.View.Kind)), cmp.Compare(a.View.Index, b.View.Index))
+		})
+	}
+	var missing []c.FileID
+	for _, f := range files {
+		if _, held := out[f]; !held {
+			missing = append(missing, f)
+		}
+	}
+	if len(missing) == 0 {
+		return out, nil
+	}
+	rest, err := k.vecs.GetVectors(ctx, loaded.Model, missing)
+	maps.Copy(out, rest)
+	return out, err
 }
 
 // flatten is every view's vector, by file.
@@ -611,9 +657,7 @@ func (k *Classifier) scoreNew(ctx context.Context, m ClassifierModel) (int, erro
 // past the cursor, with the cursor after them.
 func (k *Classifier) nextFiles(ctx context.Context, model string) ([]c.FileID, *classifyCursor, error) {
 	k.mu.Lock()
-	n := min(len(k.queued), classifyNewBatch)
-	files := slices.Clone(k.queued[:n])
-	k.queued = k.queued[n:]
+	files := k.queued.Take(classifyNewBatch)
 	k.mu.Unlock()
 	if len(files) > 0 {
 		return files, nil, nil

@@ -661,7 +661,8 @@ type TagStore interface {
 type VectorStore interface {
 	PutVector(ctx context.Context, model string, file FileID, view ViewRef, vec []float32) error
 	// EachVector streams every vector of one model, for loading them into
-	// memory or for a background job that scores them all.
+	// memory or for a background job that scores them all. Each vec is a
+	// new slice, the caller's to keep.
 	EachVector(ctx context.Context, model string, fn func(file FileID, view ViewRef, vec []float32) error) error
 	// GetVectors returns the vectors of the given files, every view, by
 	// file: a selection's mean, a rule's examples. A file without one is

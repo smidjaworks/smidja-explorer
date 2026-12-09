@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"unsafe"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/sqlitedb"
@@ -206,5 +207,20 @@ func TestAGroupsMembersAreReadFromItsIndex(t *testing.T) {
 	must(t, rows.Close())
 	if got := strings.Join(plan, "\n"); got != "SEARCH group_row USING COVERING INDEX lookalike_groups_group (model_id=? AND group_id=?)" {
 		t.Errorf("the members are read by:\n%s", got)
+	}
+}
+
+// A kind read is the constant of its name, one string for every vector of
+// that kind; a kind the app does not know comes back as it was stored.
+func TestAViewKindReadIsTheConstant(t *testing.T) {
+	for _, kind := range []c.ViewKind{c.ViewImage, c.ViewText, c.ViewFace} {
+		read := strings.Clone(string(kind)) // as a scan makes it: a string of its own
+		got := viewKind(read)
+		if got != kind || unsafe.StringData(string(got)) != unsafe.StringData(string(kind)) {
+			t.Errorf("kind %q is not the constant", kind)
+		}
+	}
+	if got := viewKind("page"); got != "page" {
+		t.Errorf("an unknown kind came back as %q", got)
 	}
 }

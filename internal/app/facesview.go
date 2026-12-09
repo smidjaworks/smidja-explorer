@@ -260,6 +260,7 @@ func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef)
 	byID := keyed(rows, func(r api.FileRow) int64 { return r.ID })
 	out := map[c.FaceRef]api.ShownFace{}
 	cen := sets.census
+	own := cen.ownFaces()
 	for _, ref := range refs {
 		row, ok := byID[int64(ref.File)]
 		box, found := cen.box(ref)
@@ -272,7 +273,7 @@ func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef)
 			f.Tag, f.Said = int64(p.Tag), p.Said
 		}
 		if w, waits := cen.waiting[ref]; waits {
-			f.Tag, f.Score, f.Sure, f.Like = int64(w.Tag), w.Score, w.Sure, cen.likeOwn(ref, w.Tag)
+			f.Tag, f.Score, f.Sure, f.Like = int64(w.Tag), w.Score, w.Sure, own.likeOwn(ref, w.Tag)
 		}
 		f.Reason = cen.failed[ref.File]
 		out[ref] = f
@@ -326,16 +327,45 @@ func (s *faceSets) inSet(set api.FaceSet) []c.FaceRef {
 	return out
 }
 
+// ownFaces are the people's faces read, widened once for a page of faces
+// and let go with it: the census holds them at half precision.
+type ownFaces struct {
+	fc    *faceCensus
+	byTag map[c.TagID][][]float32
+	buf   []float32
+}
+
+// ownFaces widens the people's faces as a page asks for them.
+func (fc *faceCensus) ownFaces() *ownFaces {
+	return &ownFaces{fc: fc, byTag: map[c.TagID][][]float32{}}
+}
+
+// of are the person's faces read, as float32 numbers.
+func (o *ownFaces) of(tag c.TagID) [][]float32 {
+	if vecs, ok := o.byTag[tag]; ok {
+		return vecs
+	}
+	vecs := [][]float32{}
+	for other, p := range o.fc.person {
+		if h, read := o.fc.vecs[other]; p.Tag == tag && read {
+			vecs = append(vecs, vectors.WidenAll(h))
+		}
+	}
+	o.byTag[tag] = vecs
+	return vecs
+}
+
 // likeOwn is how many of the person's confirmed faces read the face is
 // as alike as two faces of one group: at the recogniser's cut or more.
-func (fc *faceCensus) likeOwn(ref c.FaceRef, tag c.TagID) int {
-	v, ok := fc.vecs[ref]
-	if !ok || fc.cut <= 0 {
+func (o *ownFaces) likeOwn(ref c.FaceRef, tag c.TagID) int {
+	h, ok := o.fc.vecs[ref]
+	if !ok || o.fc.cut <= 0 {
 		return 0
 	}
+	o.buf = widen(o.buf, h)
 	n := 0
-	for other, p := range fc.person {
-		if o, read := fc.vecs[other]; p.Tag == tag && read && vectors.Dot32(v, o) >= fc.cut {
+	for _, v := range o.of(tag) {
+		if vectors.Dot32(o.buf, v) >= o.fc.cut {
 			n++
 		}
 	}

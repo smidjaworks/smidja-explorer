@@ -31,6 +31,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"DeleteFileVectorsTakesAllModels": testDeleteFileVectorsTakesAllModels,
 		"EachVectorStopsAtAnError":        testEachVectorStopsAtAnError,
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
+		"EachVectorHandsANewSliceEach":    testEachVectorHandsANewSliceEach,
 		"ModelBytesAreSummedByModel":      testModelBytesAreSummedByModel,
 	}
 	suite.Run(t, open, tests, upkeepTests, lookalikeTests, tagTests, faceTests, faceGroupTests)
@@ -269,6 +270,30 @@ func testTheStoreKeepsItsOwnCopy(t *testing.T, s c.VectorStore) {
 	vec[0] = 9                      // the caller reuses its buffer
 	all(t, s, modelA)[0].Vec[1] = 9 // and changes what it was given
 	wantAll(t, s, modelA, stored{1, whole, []float32{1, 2}})
+}
+
+// A caller of EachVector keeps each vector without a copy: no slice is
+// handed twice.
+func testEachVectorHandsANewSliceEach(t *testing.T, s c.VectorStore) {
+	put(t, s, modelA, 1, whole, 1, 2)
+	put(t, s, modelA, 2, whole, 3, 4)
+	put(t, s, modelA, 2, frame1, 5, 6)
+	var kept [][]float32
+	err := s.EachVector(ctx, modelA, func(_ c.FileID, _ c.ViewRef, vec []float32) error {
+		kept = append(kept, vec)
+		return nil
+	})
+	if err != nil || len(kept) != 3 {
+		t.Fatalf("each: %d vectors, %v", len(kept), err)
+	}
+	for i := range kept {
+		kept[i][0] = float32(10 + i)
+	}
+	for i, vec := range kept {
+		if vec[0] != float32(10+i) {
+			t.Errorf("vector %d was written over by another: %v", i, vec)
+		}
+	}
 }
 
 func testModelBytesAreSummedByModel(t *testing.T, s c.VectorStore) {

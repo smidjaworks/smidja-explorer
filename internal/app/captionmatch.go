@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/tagtext"
 	"reflib/internal/vectors"
 
@@ -86,7 +87,7 @@ type CaptionMatch struct {
 	clock func() time.Time
 
 	mu        sync.Mutex
-	queued    []c.FileID
+	queued    conv.Queue[c.FileID]
 	fitLooked time.Time // the last look at the owner's answers
 }
 
@@ -104,7 +105,7 @@ func NewCaptionMatch(lib captionMatchStores, texts c.VectorStore) *CaptionMatch 
 // Enqueue has the files matched soon: their descriptions were read again.
 func (k *CaptionMatch) Enqueue(files []c.FileID) {
 	k.mu.Lock()
-	k.queued = append(k.queued, files...)
+	k.queued.Push(files...)
 	k.mu.Unlock()
 	k.Kick()
 }
@@ -229,9 +230,7 @@ func (k *CaptionMatch) noteChanged(ctx context.Context, st *captionState, tags *
 // and says how many it took.
 func (k *CaptionMatch) matchQueued(ctx context.Context, m CaptionModel, tags *matchTags) (int, error) {
 	k.mu.Lock()
-	n := min(len(k.queued), captionMatchBatch)
-	files := slices.Clone(k.queued[:n])
-	k.queued = k.queued[n:]
+	files := k.queued.Take(captionMatchBatch)
 	k.mu.Unlock()
 	if len(files) == 0 {
 		return 0, nil

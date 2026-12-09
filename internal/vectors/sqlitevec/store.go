@@ -54,7 +54,22 @@ type vectorRow struct {
 }
 
 func (r vectorRow) view() c.ViewRef {
-	return c.ViewRef{Kind: c.ViewKind(r.ViewKind), Index: int(r.ViewIndex), TimeMs: r.TimeMs}
+	return c.ViewRef{Kind: viewKind(r.ViewKind), Index: int(r.ViewIndex), TimeMs: r.TimeMs}
+}
+
+// viewKind is a stored kind as the constant of that name, so the vectors
+// held in memory share one string per kind rather than one each; another
+// kind is kept as read.
+func viewKind(kind string) c.ViewKind {
+	switch c.ViewKind(kind) {
+	case c.ViewImage:
+		return c.ViewImage
+	case c.ViewText:
+		return c.ViewText
+	case c.ViewFace:
+		return c.ViewFace
+	}
+	return c.ViewKind(kind)
 }
 
 // Store implements contracts.VectorStore. Create it with Open.

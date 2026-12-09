@@ -11,11 +11,14 @@ import (
 // the load is added to them, one replaced or deleted stops being found, so
 // a file embedded after the first find similar is found by the next one.
 //
-// A Loaded is never changed once handed out: each write makes a new one
-// that shares the arrays. New vectors are appended past the end of the old
-// one, which its readers never look at; a vector replaced or deleted is
-// marked dead in a copy of the marks, not overwritten. Only the newest is
-// appended to, under the loader's lock, so two never write the same place.
+// A Loaded is never changed once handed out: a write after Get gave it out
+// makes a new one that shares the arrays. New vectors are appended past the
+// end of the old one, which its readers never look at; a vector replaced or
+// deleted is marked dead in a copy of the marks, not overwritten. Only the
+// newest is appended to, under the loader's lock, so two never write the
+// same place. A Loaded no Get has given out yet is the Loader's alone, and
+// the writes change it in place: while vectors are embedded and nobody
+// reads, a write copies no marks.
 
 // Watch returns store with its writes passed on to the loader: PutVector
 // adds the vector to the held ones, DeleteFileVectors and DeleteModelData
@@ -163,11 +166,11 @@ func (l *Loader) dropModel(model string) {
 	}
 }
 
-// next is a new Loaded over the same arrays, with the vectors kill names
-// marked dead. Appending to it does not touch what the old one shows.
+// next is the Loaded with the vectors kill names marked dead: a new one
+// over the same arrays once it was handed out, so appending to it does not
+// touch what the old one shows; itself, changed, before.
 func (l *Loaded) next(kill func(i int) bool) *Loaded {
-	dead := make([]bool, l.Len())
-	copy(dead, l.dead)
+	dead := l.marks()
 	for i := range dead {
 		if !dead[i] && kill(i) {
 			dead[i] = true
@@ -176,19 +179,38 @@ func (l *Loaded) next(kill func(i int) bool) *Loaded {
 	return l.over(dead)
 }
 
-// without is a new Loaded over the same arrays with vector i marked dead,
-// or none when i is -1: a copy of the marks, no pass over the vectors.
+// without is the Loaded with vector i marked dead, or none when i is -1,
+// as next makes it: no pass over the vectors.
 func (l *Loaded) without(i int) *Loaded {
-	dead := make([]bool, l.Len())
-	copy(dead, l.dead)
+	dead := l.marks()
 	if i >= 0 {
 		dead[i] = true
 	}
 	return l.over(dead)
 }
 
-// over is a new Loaded over the same arrays with the marks dead.
+// marks are the dead marks of every vector held, to change: a copy once
+// the Loaded was handed out, its own grown to its length before. Only the
+// Loader's writes call it, under its lock.
+func (l *Loaded) marks() []bool {
+	if !l.handed {
+		if n := l.Len() - len(l.dead); n > 0 {
+			l.dead = append(l.dead, make([]bool, n)...)
+		}
+		return l.dead
+	}
+	dead := make([]bool, l.Len())
+	copy(dead, l.dead)
+	return dead
+}
+
+// over is the Loaded with the marks dead: itself before it was handed
+// out, else a new one over the same arrays, not handed out yet.
 func (l *Loaded) over(dead []bool) *Loaded {
+	if !l.handed {
+		l.dead, l.at = dead, nil // as for a new one: put hands its positions on
+		return l
+	}
 	return &Loaded{
 		Model: l.Model, Dim: l.Dim, dead: dead,
 		Files: l.Files, Views: l.Views, Halves: l.Halves,

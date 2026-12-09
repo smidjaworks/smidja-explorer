@@ -105,8 +105,9 @@ func TestVectorsOfMixedLengthsAreAnError(t *testing.T) {
 	}
 }
 
-// The arrays are made as long as the store's count first, not grown: the
-// halves of 150,000 vectors are 346 MB.
+// The arrays are made as long as the store's count first, with a fiftieth
+// more for the vectors embedded next, not grown: the halves of 150,000
+// vectors are 346 MB. Three vectors leave no room over.
 func TestTheVectorsAreReadIntoArraysOfTheirLength(t *testing.T) {
 	got, err := vectors.NewLoader(filled(t)).Get(context.Background(), "a")
 	if err != nil {
