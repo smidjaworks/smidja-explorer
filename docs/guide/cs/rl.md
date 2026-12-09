@@ -2,33 +2,33 @@
 id: guide.rl
 title: Příkazový řádek rl
 chapter: Pro pokročilé
-lead: Pomocí rl vypíšete, najdete a označíte štítky obrázky ve své knihovně z terminálu nebo ze skriptu. Když se aplikace nespustí, vyberete s ním kopii knihovny k obnovení.
+lead: Pomocí rl vypíšete, najdete a označíte štítky obrázky ve své knihovně z terminálu nebo ze skriptu. Když se aplikace nespustí, rl umí také vybrat kopii knihovny k obnovení.
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: b094865f593524a23ee0c713651c5154e9ebafe37c9766c00a2285cc0c24efba
+translatedFrom: 9c3aab4ef5a62a7f521064f8df36ce88e98dc9a142d377fbd03faea6f65ec207
 ---
 
 # Příkazový řádek rl
 
-Program `rl.exe` leží vedle aplikace. Na to, co napíšete, se ptá běžící aplikace, takže vidí stejnou knihovnu, štítky i hledání jako okno. Pokud aplikace neběží, `rl` ji nejdřív spustí v oznamovací oblasti. Příkazy patří vám: přepínače v části **Asistenti (MCP)** v nastavení se na ně nevztahují, jen na `rl mcp`.
+Program `rl.exe` leží vedle aplikace. To, co napíšete, předá běžící aplikaci, takže vidí stejnou knihovnu, štítky i hledání jako okno. Pokud aplikace neběží, `rl` ji nejdřív spustí v oznamovací oblasti. Příkazy jsou vaše: přepínače **Asistenti (MCP)** v nastavení se na ně nevztahují, jen na `rl mcp`.
 
 ## Přidejte rl do proměnné PATH
 
-Instalátor nabízí jako jednu ze součástí rl, příkazový řádek, v proměnné PATH pro vás. Nechte ji zaškrtnutou a každý nový terminál `rl` najde.
+Instalátor nabízí jako jednu ze součástí přidat rl, příkazový řádek, do proměnné PATH. Nechte ji zaškrtnutou a každý nový terminál `rl` najde.
 
-Pokud používáte přenosný ZIP, nebo jste tuto součást vynechali, zadávejte celou cestu k `rl.exe` ve složce aplikace, nebo tuto složku přidejte do proměnné PATH v nastavení proměnných prostředí ve Windows.
+Pokud používáte přenosný ZIP, nebo jste tuto součást vynechali, můžete buď psát celou cestu k `rl.exe` ve složce aplikace, nebo tuto složku přidat do proměnné PATH v nastavení proměnných prostředí ve Windows.
 
 1. Otevřete nový terminál, například Windows Terminal nebo PowerShell.
 2. Napište `rl help`.
 
-Vypíše všechny příkazy, u každého s jedním řádkem popisu.
+Uvidíte všechny příkazy, každý s jednořádkovým popisem.
 
 ## Vypište a najděte soubory
 
-`rl ls` vypíše složku knihovny tak, jak ji ukazuje prohlížení bez filtru: nejdřív podsložky, pak soubory v pořadí složky. S `-r` projde i podsložky.
+`rl ls` vypíše složku knihovny tak, jak ji ukazuje prohlížení bez filtru: nejdřív podsložky, pak soubory v pořadí složky. Přidejte `-r` a vypíše i obsah podsložek.
 
-`rl find` přijímá hledaný výraz ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` a minus pro vynechání. `--folder` omezí hledání na jednu složku.
+`rl find` přijímá hledání ve stejné syntaxi jako vyhledávací pole: slova, `"celou frázi"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` a minus, kterým něco vynecháte. `--folder` omezí hledání na jednu složku.
 
 ```
 rl ls D:\Refs\Armor -r
@@ -37,14 +37,14 @@ rl find "red cloak" --folder D:\Refs
 rl find armor --sort modified
 ```
 
-První příkaz vypíše všechny soubory ve složce Armor a pod ní; druhý najde soubory se štítkem knight a bez štítku sketch; třetí frázi v jedné složce; poslední seřadí nejnovější změny dopředu. Každý řádek odpovědi je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru, `--long` jeho velikost a data.
+První příkaz vypíše všechny soubory ve složce Armor a pod ní. Druhý najde soubory se štítkem knight, ale bez štítku sketch. Třetí hledá frázi v jedné složce a poslední dá naposledy změněné soubory dopředu. Každý řádek výstupu je jedna úplná cesta, takže ji můžete předat jinému programu. `--tags` přidá štítky každého souboru a `--long` jeho velikost a data.
 
 ## Přečtěte soubor, štítky a podobné obrázky
 
 ```props
 rl info <soubor>: Údaje o souboru, štítky, návrhy, popis, paleta, metadata, zdroje a poznámka
-rl tags: Všechny štítky s druhem a počtem souborů, které je nesou
-rl tags knight: Tento štítek a soubory, které ho nesou
+rl tags: Všechny štítky s druhem a počtem souborů, které je mají
+rl tags knight: Tento štítek a soubory, které ho mají
 rl similar <soubor>: 50 souborů, které se mu nejvíc podobají; počet nastaví -n
 rl similar <soubor> --by palette: Soubory s nejpodobnějšími barvami
 rl status: Složky knihovny a práce na pozadí: co běží, co je pozastaveno a proč
@@ -56,44 +56,44 @@ rl status: Složky knihovny a práce na pozadí: co běží, co je pozastaveno a
 
 ```props
 rl tag add knight <soubor>...: Označí soubory štítkem knight
-rl tag rm knight <soubor>...: Štítek ze souborů odebere; samotný štítek zůstane
+rl tag rm knight <soubor>...: Odebere štítek ze souborů; samotný štítek zůstane
 ```
 
-Štítek už musí v knihovně být: `rl` nikdy nevytvoří nový. Minus místo souborů je načte ze standardního vstupu, jeden na řádek, takže odpověď `rl find` označíte štítkem najednou:
+Štítek už musí v knihovně existovat, protože `rl` nikdy nevytváří nové. Když místo souborů napíšete minus, `rl` je načte ze standardního vstupu, jeden na řádek. Tak označíte štítkem všechno, co vrátí `rl find`, najednou:
 
 ```
 rl find armor --folder D:\Refs\Armor | rl tag add knight -
 ```
 
-Každý příkaz je v aplikaci jeden krok příkazu Vrátit zpět, jako byste soubory označili tam.
+Každý příkaz je v aplikaci jeden krok zpět, jako byste soubory označili tam.
 
 ## Čtěte odpověď jako JSON
 
-Všechny příkazy kromě `rl help` přijímají `--json`. Vypíšou pak celou odpověď aplikace v jednom stálém tvaru, pro skripty, které ji čtou.
+Všechny příkazy kromě `rl help` přijímají `--json`. Vypíšou pak celou odpověď aplikace v jednom stálém formátu, aby ji skripty mohly číst.
 
-`rl` končí návratovým kódem, který skript může otestovat:
+`rl` končí návratovým kódem, který skript může zkontrolovat:
 
 ```props
 0: Hotovo
 1: Selhalo: aplikace není dostupná, nebo selhala
-2: Špatné použití: zpráva říká, v čem
+2: Špatné použití: zpráva řekne, co je špatně
 3: Asistenti jsou v nastavení vypnutí (jen rl mcp)
 4: Soubor, složka nebo štítek, který v knihovně není
-5: Zatím nedostupné: chybí obrazový model pro podobné, paleta není načtená
+5: Zatím nedostupné: chybí obrazový model pro podobné, nebo paleta ještě není načtená
 ```
 
 ## Obnovte kopii knihovny
 
-Když je knihovna poškozená nebo se nějaká změna nepovedla, vybere `rl restore` jednu z kopií, které z ní aplikace pořídila, a ta se použije při příštím spuštění. Funguje, i když se aplikace nespustí: pak čte datovou složku sám a aplikaci nikdy nespouští.
+Když je knihovna poškozená nebo se nějaká změna nepovedla, vybere `rl restore` jednu z kopií, které z ní aplikace pořídila, a ta se použije při příštím spuštění aplikace. Funguje, i když se aplikace nespustí, protože pak čte datovou složku přímo a aplikaci nikdy nespouští.
 
 1. Napište `rl restore --list`. Vypíše kopie, nejnovější nahoře, u každé kdy vznikla, její druh a velikost.
-2. Napište `rl restore` a čas kopie tak, jak ho uvádí seznam, například `rl restore 2026-12-01T03:00:00`.
+2. Napište `rl restore` a za něj čas kopie tak, jak ho uvádí seznam, například `rl restore 2026-12-01T03:00:00`.
 3. Spusťte aplikaci.
 
-Kopie se použije při tomto spuštění. Pokud si to do té doby rozmyslíte, napište `rl restore --cancel`.
+Aplikace kopii použije při spuštění. Pokud si to do té doby rozmyslíte, napište `rl restore --cancel`.
 
 > **Note**
-> Před obnovením se současná knihovna zkopíruje, takže obnovení vrátíte zpět stejným příkazem.
+> Před obnovením se současná knihovna zkopíruje, takže obnovení můžete vrátit zpět stejným příkazem.
 
 ## Related
 

@@ -145,16 +145,31 @@ func propertyList(lines []string) string {
 	b.WriteString(`<dl class="ap-props">`)
 	for _, line := range lines {
 		label, value, _ := strings.Cut(line, ":")
-		b.WriteString(`<div class="ap-props__row"><dt>` + esc(strings.TrimSpace(label)) + `</dt><dd><span class="ap-props__value">` +
-			esc(strings.TrimSpace(value)) + `</span></dd></div>`)
+		value = strings.TrimSpace(value)
+		class := "ap-props__value"
+		// A value in backticks is typed as written (search syntax): PropertyList's mono.
+		if len(value) > 1 && strings.HasPrefix(value, "`") && strings.HasSuffix(value, "`") {
+			value, class = value[1:len(value)-1], class+" ap-mono"
+		}
+		b.WriteString(`<div class="ap-props__row"><dt>` + esc(strings.TrimSpace(label)) + `</dt><dd><span class="` + class + `">` +
+			esc(value) + `</span></dd></div>`)
 	}
 	b.WriteString("</dl>\n")
 	return b.String()
 }
 
+// facts draws a facts block: "label | value | note" a line. Facts with a note are sentences, so the block is
+// Facts' rows (one fact a row) in place of its boxes side by side.
 func facts(lines []string) string {
+	class := "ap-facts"
+	for _, line := range lines {
+		if strings.Count(line, "|") >= 2 {
+			class += " ap-facts--rows"
+			break
+		}
+	}
 	var b strings.Builder
-	b.WriteString(`<dl class="ap-facts">`)
+	b.WriteString(`<dl class="` + class + `">`)
 	for _, line := range lines {
 		parts := strings.SplitN(line, "|", 3)
 		for len(parts) < 3 {

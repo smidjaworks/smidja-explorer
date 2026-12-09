@@ -1128,6 +1128,8 @@ export interface FactsProps {
   items?: {label, value, note?, mono?, tone?}[];
   /** At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than column-xs, so a narrow window needs no rule of its own. Default: as many as fit at column-xs (160px) each. */
   columns?: number;
+  /** One fact to a row for facts that are sentences (the site's Privacy: what goes online, when, and what it sends): the label at the left in the text colour, the value and the note in the two thirds at the right, lines between the rows, no boxes. Under 640px the label stands over them. columns does not apply. */
+  rows?: boolean;
 }
 export declare function Facts(props: FactsProps): JSX.Element;
 

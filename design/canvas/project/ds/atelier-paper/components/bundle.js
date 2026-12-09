@@ -1314,7 +1314,8 @@
     // columns: at most that many, fewer where a column would be narrower than column-xs.
     var cols = Number(p.columns) || 0;
     var tracks = 'repeat(auto-fit, minmax(max(var(--column-xs, 160px), calc((100% - ' + (cols - 1) + ' * var(--space-2, 8px)) / ' + cols + ')), 1fr))';
-    return h('dl', { className: cx('ap-facts', p.className), style: cols ? { gridTemplateColumns: tracks } : undefined },
+    // rows: one fact a row, for facts that are sentences; columns does not apply.
+    return h('dl', { className: cx('ap-facts', p.rows && 'ap-facts--rows', p.className), style: cols && !p.rows ? { gridTemplateColumns: tracks } : undefined },
       items.map(function (it, i) {
         return h('div', { key: i, className: 'ap-fact' },
           h('dt', null, it.label),

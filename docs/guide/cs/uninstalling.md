@@ -2,44 +2,44 @@
 id: guide.uninstalling
 title: Odinstalace
 chapter: O aplikaci
-lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami zvolíte, zda odejde i knihovna a stažené modely, nebo zůstanou pro příští instalaci.
+lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami rozhodnete, zda odejde i knihovna a stažené modely, nebo zůstanou pro příští instalaci.
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: 35c63a04adebaae6b472d61672dd539bc4369db6cd9a0f75e0166eb49d30cd0e
+translatedFrom: 555312d14bc299ada5bd4556421178987593e00a16d9f1203feb6460c46be01e
 ---
 
 # Odinstalace
 
-Aplikace drží odděleně tři věci: program, datovou složku s vaší knihovnou a složku modelů. Odinstalace vždy odebere program. Knihovna a modely zůstanou, pokud je nezaškrtnete. Vašich obrázků se nikdy nedotkne.
+Aplikace drží odděleně tři věci: program, datovou složku s vaší knihovnou a složku modelů. Odinstalace vždy odebere program. Knihovna a modely zůstanou, pokud je nezaškrtnete, a vašich obrázků se nikdy nedotkne.
 
 ## Odinstalujte aplikaci
 
 1. Otevřete Nastavení Windows a v nich Aplikace, Nainstalované aplikace.
 2. Najděte smidja explorer, otevřete jeho nabídku a zvolte Odinstalovat. Odinstalaci najdete také v nabídce Start vedle aplikace.
-3. Pokud aplikace běží, třeba jen v oznamovací oblasti, odinstalace ji požádá o zavření. Aplikace dokončí, co právě zapisuje, a ukončí se.
+3. Pokud aplikace běží, i kdyby jen v oznamovací oblasti, odinstalace ji požádá o zavření. Aplikace dokončí, co právě zapisuje, a ukončí se.
 
 Pokud se aplikace do minuty nezavře, ukončete ji z oznamovací oblasti a spusťte odinstalaci znovu.
 
-Kopie spuštěná z přenosného ZIPu není nainstalovaná: ukončete ji a smažte její složku.
+Kopie spuštěná z přenosného ZIPu není nainstalovaná. Stačí ji ukončit a smazat její složku.
 
 ## Ponechte, nebo odeberte knihovnu a modely
 
-Stránka odinstalace nabízí dvě zaškrtávací políčka, u každého složku a její velikost:
+Odinstalace ukáže dvě zaškrtávací políčka, u každého složku a její velikost:
 
 - Odebrat i knihovnu: datovou složku se štítky, odpověďmi, náhledy, daty pro hledání a protokoly.
-- Odebrat i stažené modely a balíček GPU: složku modelů. Lze je stáhnout znovu.
+- Odebrat i stažené modely a balíček GPU: složku modelů. Později je můžete stáhnout znovu.
 
-Nezaškrtnuté políčko složku ponechá. Nová instalace pak najde knihovnu tak, jak jste ji nechali, a modely bez nového stahování.
+Nezaškrtnuté políčko složku ponechá. Když aplikaci později nainstalujete znovu, najde knihovnu přesně tak, jak jste ji nechali, a modely bez nového stahování.
 
 > **Caution: odebrání knihovny je natrvalo**
 > Její štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export. Soubory knihovny se smažou, nepřesunou se do koše. Odinstalace se před tím ještě jednou zeptá.
 
-Z těchto složek se podle názvu odeberou jen vlastní soubory aplikace. Cokoli jiného, co jste tam uložili, zůstane.
+Z těchto složek se odeberou jen vlastní soubory aplikace, vybrané podle názvu. Cokoli jiného, co jste tam uložili, zůstane.
 
 ## Co dalšího odejde
 
-Odinstalace také odebere rl z proměnné PATH a aplikaci z programů spouštěných s Windows a na konci to oznámí. Zástupci v nabídce Start a na ploše odejdou spolu s programem.
+Odinstalace také odebere rl z proměnné PATH a aplikaci z programů spouštěných s Windows a na konci vám to oznámí. Zástupci v nabídce Start a na ploše odejdou spolu s programem.
 
 ## Related
 

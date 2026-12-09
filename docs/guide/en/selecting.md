@@ -2,7 +2,7 @@
 id: guide.selecting
 title: Selecting several
 chapter: Browsing
-lead: Pick several files with the mouse or the keys, then act on all of them at once from the bar at the bottom. In Review, ticks work the same way.
+lead: Select several files with the mouse or the keyboard, then act on all of them at once from the bar at the bottom. In Review, ticks work the same way.
 version: 0.1.0
 minutes: 3
 screens: [boards 109, 112, 113]
@@ -10,55 +10,55 @@ screens: [boards 109, 112, 113]
 
 # Selecting several
 
-Every grid and list of files in the app selects the same way, as Explorer does. What you can do with the selection is in the bar at the bottom, the same buttons in the same order on every screen.
+Every grid and list of files in the app selects the same way Explorer does. What you can do with the selection is in the bar at the bottom, with the same buttons in the same order on every screen.
 
 ## Select with the mouse and the keys
 
-- A click selects one file alone.
-- <kbd>Ctrl</kbd> and a click adds a file, or takes it out.
-- <kbd>Shift</kbd> and a click selects the run from the last file you picked to this one.
-- <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every file; <kbd>Esc</kbd> selects none.
+- A click selects just that file.
+- <kbd>Ctrl</kbd> and a click adds a file to the selection, or takes it out.
+- <kbd>Shift</kbd> and a click selects everything from the last file you picked to this one.
+- <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every file, and <kbd>Esc</kbd> clears the selection.
 
-In a grid of files the arrow keys move only the cursor, so you can look around without losing what is selected.
+In a grid of files, the arrow keys move only the cursor, so you can look around without losing your selection.
 
 ```keys
 Arrows: Move the cursor
-Shift Arrows: Select a run
+Shift Arrows: Select a run of files
 Space: Select or unselect the file under the cursor
 Ctrl A: Select all
 Esc: Select none
 ```
 
 > **Tip**
-> If you cut files with <kbd>Ctrl</kbd>+<kbd>X</kbd>, the first <kbd>Esc</kbd> calls the cut off; the next one clears the selection.
+> If you've cut files with <kbd>Ctrl</kbd>+<kbd>X</kbd>, the first <kbd>Esc</kbd> cancels the cut and the second one clears the selection.
 
 ## Use the bar at the bottom
 
-As soon as one file is selected, a bar shows at the bottom of the grid, saying how many of how many, such as **3 of 120 selected**. Its buttons act on every file selected:
+As soon as a file is selected, a bar appears at the bottom of the grid showing how many are selected out of how many, such as **3 of 120 selected**. Its buttons act on every selected file:
 
 ![The bar at the bottom, with one file of 18 selected.](../img/en/selection-bar.png)
 
-- **Show in Explorer**, while one is selected.
-- **Find similar**, or **Find images like these** on several.
+- **Show in Explorer**, when one file is selected.
+- **Find similar**, or **Find images like these** for several.
 - **Tags**, **Add to favourites** and **Add to a collection**.
 - **Make a sequence of 3**, **Add to a sequence…** and **Why isn't this a sequence?**, in a folder.
-- **Suggest tags** and **Describe now**, while the models for them are in use.
+- **Suggest tags** and **Describe now**, when the models for them are in use.
 - **Write metadata files…** and **Copy path**.
 
-When the window is narrow, the buttons that do not fit are under **More**. **Clear**, at the end, selects none. Right-click the selection for the same and more: **Cut**, **Copy**, **Rename** and **Move to the recycle bin**.
+When the window is narrow, the buttons that don't fit move under **More**. **Clear**, at the end, clears the selection. Right-click the selection for the same actions and a few more: **Cut**, **Copy**, **Rename** and **Move to the recycle bin**.
 
 ## Tick a run in Review
 
-In Review and in Images for a tag, the files have ticks instead: a tick is your answer being made, and some files start ticked. The keys are the same, but a run takes the tick of the file you ticked last.
+In Review and in Images for a tag, files have ticks instead. A tick is an answer you're putting together, and some files start out ticked. The keys are the same, except that a run takes the state of the file you ticked or unticked last.
 
 ```keys
 Space: Tick or untick
 Shift Click: Tick or untick a run
-Shift Arrows: Tick a run with the arrows
+Shift Arrows: Tick a run with the arrow keys
 Ctrl A: Tick all
 ```
 
-The answers, such as Confirm and Reject, are for every file ticked. <kbd>Esc</kbd> never unticks in Review, so a stray key does not lose your ticks.
+Answers such as Confirm and Reject apply to every ticked file. <kbd>Esc</kbd> never clears ticks in Review, so a stray key press won't lose your work.
 
 ## Related
 

@@ -93,3 +93,31 @@ func TestPlural(t *testing.T) {
 		t.Errorf("English takes one and other only: %q", got)
 	}
 }
+
+func TestFactsWithNotesAreRows(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"```facts\nFiles | 14\n```\n", `<dl class="ap-facts">`},
+		{"```facts\nUpdates | When you ask | What is sent\n```\n", `<dl class="ap-facts ap-facts--rows">`},
+	} {
+		out, err := Render([]byte(c.src), resolver())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(out.HTML), c.want) {
+			t.Errorf("%q: no %s in %s", c.src, c.want, out.HTML)
+		}
+	}
+}
+
+func TestAPropertyInBackticksIsMono(t *testing.T) {
+	out, err := Render([]byte("```props\nBoth words: `golden armor`\nFrom: a site\n```\n"), resolver())
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(out.HTML)
+	for _, want := range []string{`<span class="ap-props__value ap-mono">golden armor</span>`, `<span class="ap-props__value">a site</span>`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("no %s in %s", want, html)
+		}
+	}
+}

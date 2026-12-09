@@ -81,9 +81,11 @@ const footCols = [
   { title: 'About', links: ['Privacy', 'Picture credits', 'Čeština'] },
 ];
 const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const shut = (title, count) => ({ title, count, open: false, rows: [] });
 const contents = [
-  { title: 'Tags and review', count: '2', open: false, rows: [] },
-  { title: 'Sorting out', count: '1', open: true, rows: [ { label: 'Finding sequences', current: true } ] },
+  shut('Getting started', '4'), shut('Browsing', '6'), shut('Tags and review', '6'), shut('Searching', '5'),
+  { title: 'Sorting out', count: '4', open: true, rows: [ { label: 'Clearing out duplicates' }, { label: 'Look-alike groups' }, { label: 'Finding sequences', current: true }, { label: 'Missing files' } ] },
+  shut('Models and descriptions', '3'), shut('Bringing in and taking out', '4'), shut('Keeping things safe', '4'), shut('Settings', '3'), shut('For power users', '2'), shut('The app itself', '4'),
 ];
 const pageNav = el('PageNav', { 'aria-label': 'Other articles', prev: { label: 'Previous', title: 'Naming the people in your photos' } });
 const pageNavCs = el('PageNav', { 'aria-label': 'Další články', prev: { label: 'Předchozí', title: 'Pojmenování lidí na vašich fotografiích' } });
@@ -96,6 +98,7 @@ const decide = [
   { n: 'D5', text: 'The narrow page?', rec: 'under 900 px the rails go: a folded Contents over the article opens the chapters, On this page is left out.' },
   { n: 'D6', text: 'The other language?', rec: 'the header\'s English or Čeština goes to the same article in the other language; its pictures are that language\'s (docs/guide/img/<language>/).' },
   { n: 'D7', text: 'Links between articles?', rec: 'by file name in the Markdown; the generator turns them into links to the article\'s page, a link to an article in the outline but not yet written into its plain words, and fails on a link to anything else.' },
+  { n: 'D8', text: 'A rail with every chapter open is too long?', rec: 'each chapter folds (Disclosure, level 3): only the article\'s own chapter is open, the others one click away; it works without script. A title too long for a rail wraps onto a second line, never cut off with an ellipsis.' },
 ];
 return { yes: true, no: false, wordmark, linksGuide, linksGuideCs, footAbout, footCols, footNote, contents, pageNav, pageNavCs, onPage, decide };
 }

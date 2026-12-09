@@ -2,28 +2,28 @@
 id: guide.installing
 title: Instalace aplikace
 chapter: Začínáme
-lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o zveřejněný soubor, a nainstalujte aplikaci jen pro sebe, bez oprávnění správce.
+lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o soubor, který byl zveřejněn, a nainstalujte aplikaci jen pro sebe, bez oprávnění správce.
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: 0639ec76e854aa936f077a3eaa8c8ac05132b9485eb15760ee938673e19bb1e8
+translatedFrom: 287e06f2ae02e4abc3e801ee765682c15420c4415fec33c6418e7593d577be11
 ---
 
 # Instalace aplikace
 
-Aplikace běží ve Windows 11, 64bitových. Dostanete ji dvojím způsobem: jako instalátor, který ji přidá do nabídky Start a později ji umí aktualizovat, nebo jako přenosný zip, který spustíte z libovolné složky. Obojí obsahuje stejný program. Ani jedno nemění vaše obrázky a ani jedno nepotřebuje správce.
+Aplikace běží v 64bitových Windows 11. Dostanete ji ve dvou podobách: jako instalátor, který ji přidá do nabídky Start a později ji umí aktualizovat, nebo jako přenosný zip, který spustíte z libovolné složky. Obě obsahují stejný program. Ani jedna nemění vaše obrázky a ani jedna nepotřebuje správce.
 
 ## Stáhněte a ověřte soubor
 
 1. Otevřete na webu stránku Stáhnout.
-2. Zvolte „Stáhnout instalátor“, nebo „Přenosný zip“.
-3. U každého souboru je jeho kontrolní součet SHA-256. Soubor ověříte tak, že otevřete PowerShell ve složce Stažené soubory a napíšete `Get-FileHash` a název souboru.
-4. Porovnejte dlouhý kód, který vypíše, s kódem na stránce. Musí se shodovat písmeno po písmenu.
+2. Zvolte „Stáhnout instalátor“, nebo „Přenosný zip“, pokud chcete zip.
+3. U každého souboru je jeho kontrolní součet SHA-256. Svou kopii ověříte tak, že otevřete PowerShell ve složce Stažené soubory a napíšete `Get-FileHash` a za ním název souboru.
+4. Porovnejte dlouhý kód, který vypíše, s kódem na stránce. Musí se shodovat přesně, znak po znaku.
 
-Pokud se liší, soubor se cestou poškodil nebo změnil. Smažte ho a stáhněte znovu.
+Pokud se neshodují, soubor se cestou poškodil nebo změnil. Smažte ho a stáhněte znovu.
 
 > **Note**
-> K instalaci ani procházení grafickou kartu nepotřebujete. Karta NVIDIA je potřeba jen pro modely: navržené štítky, hledání podobných, skupiny podobných obrázků, hledání podle významu a popisy. Víc v článku [Modely a balíček GPU](models.md).
+> K instalaci aplikace ani k procházení obrázků grafickou kartu nepotřebujete. Karta NVIDIA je potřeba jen pro modely: navržené štítky, hledání podobných, skupiny podobných obrázků, hledání podle významu a popisy. Víc najdete v článku [Modely a balíček GPU](models.md).
 
 ## Projděte přes SmartScreen
 
@@ -33,32 +33,32 @@ Instalátor zatím není podepsaný, a tak Windows při prvním spuštění uká
 2. Zkontrolujte, že vydavatel je uveden jako neznámý a že název souboru je ten, který jste stáhli.
 3. Stiskněte „Přesto spustit“.
 
-Windows se takto ptá jen u souboru, který nezná. Že jde o zveřejněný soubor, vám řekne právě kontrolní součet ověřený předem.
+Windows se takto ptají jen u souborů, které nepoznají. Že jde o zveřejněný soubor, vám řekne kontrolní součet, který jste porovnali předtím.
 
 ## Zvolte složku a součásti
 
-Instalátor nainstaluje aplikaci jen pro vás. Zeptá se na tři věci.
+Instalátor nainstaluje aplikaci jen pro váš uživatelský účet a zeptá se na tři věci.
 
-1. Složka programu. Výchozí je `Programs\smidja explorer` ve vaší vlastní složce AppData. Knihovna tu není: má vlastní datovou složku. Modely, které později stáhnete, se uloží do složky `models` zde, pokud v aplikaci nezvolíte jinou.
-2. Součásti. „Zástupce v nabídce Start“ se přidá vždy: přes něj se najde i odinstalace. „Zástupce na ploše“ a „Spouštět s Windows, v oznamovací oblasti“ jsou vypnuté, dokud je nezaškrtnete. „rl, příkazový řádek, v proměnné PATH pro vás“ je zaškrtnuté; slouží pro `rl` a asistenty.
+1. Složka programu. Výchozí je `Programs\smidja explorer` ve vaší vlastní složce AppData. Knihovna se tu neukládá; má vlastní datovou složku. Modely, které později stáhnete, se uloží do složky `models` zde, pokud v aplikaci nezvolíte jinou.
+2. Součásti. „Zástupce v nabídce Start“ se přidá vždy, protože přes něj najdete i odinstalaci. „Zástupce na ploše“ a „Spouštět s Windows, v oznamovací oblasti“ jsou vypnuté, dokud je nezaškrtnete. „rl, příkazový řádek, v proměnné PATH pro vás“ je zaškrtnuté; slouží pro `rl` a pro asistenty.
 3. Poslední stránka. „Spustit smidja explorer hned“ aplikaci rovnou otevře.
 
-Spouštění s Windows změníte později v **Nastavení** › **Okno a oznamovací oblast**.
+Zda se aplikace spouští s Windows, změníte později v **Nastavení** › **Okno a oznamovací oblast**.
 
 ## Nainstalujte přes starší verzi
 
-Spusťte nový instalátor stejně jako poprvé. Najde nainstalovanou verzi, nahradí ji ve stejné složce a vaše volby ponechá. Pokud aplikace běží, třeba jen v oznamovací oblasti, instalátor ji požádá o zavření: aplikace dokončí, co právě zapisuje, a ukončí se. Knihovna se zkopíruje dřív, než ji nová verze při příštím spuštění aktualizuje.
+Spusťte nový instalátor stejně jako poprvé. Najde nainstalovanou verzi, nahradí ji ve stejné složce a vaše volby ponechá. Pokud aplikace běží, i kdyby jen v oznamovací oblasti, instalátor ji požádá o zavření; aplikace dokončí, co právě zapisuje, a pak se ukončí. Knihovna se zazálohuje dřív, než ji nová verze aktualizuje, a to při příštím spuštění aplikace.
 
-Verze z doby, než se aplikace jmenovala smidja explorer, s názvem Reference library, se aktualizuje stejně. Zůstane ve své složce i s vašimi modely a její zástupci a spouštění s Windows dostanou nový název.
+Verze z doby, kdy se aplikace ještě nejmenovala smidja explorer, ale Reference library, se aktualizuje stejně. Zůstane ve své složce i s vašimi modely a její zástupci i položka spouštění s Windows dostanou nový název.
 
-Instalátor starší než nainstalovaná verze skončí a nic nezmění.
+Pokud spustíte instalátor starší než verze, kterou už máte, skončí a nic nezmění.
 
 ## Spusťte místo toho přenosný zip
 
 1. Rozbalte zip do libovolné složky, do které můžete zapisovat, třeba na USB disku.
 2. Otevřete v ní `smidja-explorer.exe`.
 
-Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá zástupce v nabídce Start ani odinstalaci: odeberete ji smazáním její složky. A nikdy nemění vlastní soubory: když vyjde nová verze, otevře stránku vydání, odkud ji stáhnete.
+Přenosná kopie funguje stejně jako nainstalovaná, se dvěma rozdíly. Nemá zástupce v nabídce Start ani odinstalaci, takže ji odeberete prostě smazáním její složky. A nikdy nemění vlastní soubory: když vyjde nová verze, otevře stránku vydání, abyste si ji stáhli sami.
 
 ## Related
 
