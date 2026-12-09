@@ -274,9 +274,8 @@ func TestHomeV2(t *testing.T) {
 		page := string(files[langRoot(lang)+"index.html"])
 		for _, want := range []string{
 			`<div class="ap-showcase" data-showcase>`, `role="tablist"`, `class="ap-tilewall"`,
-			`<div class="ap-story ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
+			`<div class="ap-story ap-story--alternate ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
 			`<form class="ap-field" role="search" hidden>`, `<script type="application/json" id="site-demo">`,
-			`class="site-count" data-count="150000"`,
 		} {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s home: no %s", lang, want)
@@ -285,20 +284,11 @@ func TestHomeV2(t *testing.T) {
 		if n := strings.Count(page, `class="ap-trydemo__cell"`); n != 24 {
 			t.Errorf("%s home: %d pictures to try, want 24", lang, n)
 		}
+		if strings.Contains(page, "site-count") {
+			t.Errorf("%s home: a counted number; the site says large libraries, not a size", lang)
+		}
 		if strings.Contains(page, "is-armed") {
 			t.Errorf("%s home: a Reveal is hidden without script", lang)
-		}
-	}
-}
-
-func TestGroupDigits(t *testing.T) {
-	for _, c := range []struct {
-		lang string
-		n    int
-		want string
-	}{{"en", 150000, "150,000"}, {"cs", 150000, "150\u00a0000"}, {"en", 999, "999"}, {"en", 1000, "1,000"}} {
-		if got := groupDigits(c.lang, c.n); got != c.want {
-			t.Errorf("%s %d: %q, want %q", c.lang, c.n, got, c.want)
 		}
 	}
 }

@@ -28,23 +28,23 @@
   },
   "home": {
     "title": "Průzkumník souborů a knihovna referencí pro Windows",
-    "kicker": "Pro umělce s velkými knihovnami referencí",
-    "heading": "Každou uloženou referenci najdete hned",
-    "lead": "Průzkumník souborů a knihovna obrázků pro Windows, stavěná na 150 000 referencí: štítky, hledání podle slov, barvy a významu, duplikáty a kroky jedné kresby. Na vašem vlastním počítači.",
-    "points": ["Náhledy, štítky a hledání pro každý obrázek", "Nic se nenahrává, žádný účet", "Čeština a angličtina"],
+    "kicker": "Pro umělce, kteří sbírají reference",
+    "heading": "Najděte i referenci, kterou jste si uložili před lety",
+    "lead": "Průzkumník souborů pro Windows, stavěný pro velké sbírky obrázků. Obrázkům dáte štítky, hledáte je podle slov, barvy nebo významu a uklidíte duplikáty. Všechno běží na vašem počítači.",
+    "points": ["Náhledy, štítky a hledání pro každý obrázek", "Bez účtu, nic se nenahrává", "Česky i anglicky"],
     "readGuide": "Přečíst příručku",
     "why": "Proč vznikla",
     "cards": [
-      { "title": "Pro velké složky", "lead": "Měřeno na knihovně {count} obrázků: mřížka zůstává plynulá a práce na pozadí čeká na vás, ne naopak.", "count": 150000 },
-      { "title": "Lokálně a soukromě", "lead": "Žádný účet, žádné nahrávání. Modely, které navrhují štítky a píší popisy, běží na vaší grafické kartě." },
-      { "title": "Vaše složky zůstanou vaše", "lead": "Pracuje s vašimi složkami tak, jak jsou. Každou změnu lze vrátit a smazaný soubor jde do koše." }
+      { "title": "Zvládne velké knihovny", "lead": "Posouvání zůstává plynulé, ať je složka jakkoli velká, a indexování běží na pozadí, zatímco pracujete." },
+      { "title": "Lokálně a soukromě", "lead": "Nepotřebujete účet a nic se nikam nenahrává. Modely, které navrhují štítky a píší popisy, běží na vaší grafické kartě." },
+      { "title": "Vaše složky zůstanou, jak jsou", "lead": "Pracuje se složkami, které už máte. Každou změnu můžete vrátit a smazané soubory jdou do koše." }
     ],
     "features": [
       {
         "kicker": "Procházení",
-        "title": "Procházení jako v Průzkumníku, jen rychlejší",
-        "text": "Složky, karty a postranní panel, které už znáte, s náhledy, které stačí, i pro soubory PSD, Clip Studio a raw z fotoaparátů.",
-        "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam a podrobnosti, řazení až podle tří klíčů", "Kopírování, přesun a přejmenování s možností vrátit"],
+        "title": "Procházení jako v Průzkumníku",
+        "text": "Složky, karty a postranní panel fungují tak, jak čekáte. Náhledy se načítají rychle, i pro PSD, Clip Studio a raw z fotoaparátů.",
+        "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování, vše jde vrátit"],
         "shot": "cards.jpg",
         "alt": "Portréty jako karty, u každého velikost, formát a datum",
         "mark": [18, 9]
@@ -52,42 +52,42 @@
       {
         "kicker": "Štítky a kontrola",
         "title": "Štítky navrhne model, rozhodnete vy",
-        "text": "Modely trénované na ilustracích a fotografiích navrhují štítky. V kontrole je potvrdíte nebo odmítnete, obrazovku po obrazovce, klávesami.",
-        "points": ["Postava, série, autor, námět a další", "Na vaše vlastní štítky model nikdy nesáhne", "Návrhy potřebují grafickou kartu NVIDIA"],
+        "text": "Modely trénované na ilustracích a fotkách navrhují štítky. V kontrole je procházíte po obrazovkách a každý jednou klávesou potvrdíte nebo odmítnete.",
+        "points": ["Postavy, série, autoři, náměty a další", "Štítků, které jste přidali sami, se model nikdy nedotkne", "Návrhy potřebují grafickou kartu NVIDIA"],
         "shot": "tag-manager.jpg",
         "alt": "Správce štítků se štítky, jejich druhy a počty",
         "mark": [31, 48]
       },
       {
         "kicker": "Hledání",
-        "title": "Najděte to podle slov, barvy, významu nebo velikosti",
-        "text": "Napište štítek, slovo nebo celou větu; vyberte barvu; nebo hledejte obrázky podobné tomuto.",
-        "points": ["tag:, site: a slova, s mínusem pro vynechání", "Věta: rytíř na koni za soumraku", "Barva, paleta, velikost, obrázek jako tento"],
+        "title": "Hledejte podle slov, barvy, významu nebo velikosti",
+        "text": "Napište štítek, slovo nebo celou větu. Vyberte barvu. Nebo začněte od obrázku a hledejte podobné.",
+        "points": ["tag:, site: a obyčejná slova; mínus něco vynechá", "Celé věty, třeba „rytíř na koni za soumraku“", "Barva, paleta, velikost nebo podobné obrázky"],
         "shot": "search.jpg",
         "alt": "Hledání tag:horse a obrázky, které najde",
         "mark": [52, 7]
       },
       {
         "kicker": "Třídění",
-        "title": "Duplikáty, podobné obrázky a kroky jedné kresby",
-        "text": "Přesné a téměř shodné kopie s navrženou kopií k ponechání, skupiny podobných obrázků a skica, linie a finální podoba jedné kresby v pořadí.",
-        "points": ["Přesné a téměř shodné duplikáty, navržená kopie k ponechání", "Skupiny podobných napříč všemi složkami", "Sekvence: od skici po finální, procházené v prohlížeči"],
+        "title": "Duplikáty, podobné obrázky a kroky kresby",
+        "text": "Najde přesné i téměř shodné kopie a navrhne, kterou si nechat. Seskupí obrázky, které vypadají podobně, a seřadí skicu, linie a finální verzi jedné kresby.",
+        "points": ["Přesné i téměř shodné duplikáty s návrhem, kterou nechat", "Skupiny podobných obrázků napříč všemi složkami", "Sekvence od skici po finál, v prohlížeči krok za krokem"],
         "shot": "sequences.jpg",
         "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky",
         "mark": [40, 30]
       }
     ],
-    "privacyTitle": "Soukromí od základu",
-    "privacyLead": "Co aplikace s vašimi obrázky dělá a co nikdy neudělá.",
+    "privacyTitle": "Vaše obrázky zůstávají u vás",
+    "privacyLead": "Co aplikace s vašimi obrázky dělá a co nedělá.",
     "facts": [
       { "label": "Vaše obrázky", "value": "Nikdy se nenahrávají", "note": "Ani nám, ani žádné službě s modely" },
       { "label": "Účet", "value": "Žádný", "note": "Není se kam přihlašovat" },
-      { "label": "Modely", "value": "Na vaší grafické kartě", "note": "Stažené jednou, až si je vyberete" },
-      { "label": "Aktualizace", "value": "Když o ně požádáte", "note": "Zkontrolované a nainstalované jen s vaším souhlasem" }
+      { "label": "Modely", "value": "Na vaší grafické kartě", "note": "Stáhnou se jednou, až se tak rozhodnete" },
+      { "label": "Aktualizace", "value": "Když o ně požádáte", "note": "Zkontrolují a nainstalují se, jen když souhlasíte" }
     ],
     "privacyMore": "Vše o soukromí",
     "tryTitle": "Vyzkoušejte ji na svých složkách",
-    "tryLead": "Zdarma. Windows 11, 64bitové. Grafická karta NVIDIA pro funkce, které používají modely.",
+    "tryLead": "Je zdarma. Potřebujete 64bitové Windows 11 a pro funkce s modely grafickou kartu NVIDIA.",
     "tryMore": "Systémové požadavky a co je nového",
     "showLabel": "Co umí",
     "show": [
@@ -99,28 +99,28 @@
     "picturesCredit": "Obrázky jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0).",
     "storyLabel": "Co umí, krok za krokem",
     "demoTitle": "Vyzkoušejte hledání",
-    "demoLead": "Dvacet čtyři obrázků z ukázkové knihovny. Napište štítek nebo slovo, nebo stiskněte jedno z hledání; barva ukáže, co na těchto obrázcích najde hledání podle barvy v aplikaci.",
+    "demoLead": "Dvacet čtyři obrázků z ukázkové knihovny. Napište štítek nebo slovo, nebo vyberte jedno z hledání. Hledání podle barvy dá stejné výsledky, jaké by na těchto obrázcích dala aplikace.",
     "demoLabel": "Hledat v ukázkových obrázcích",
     "demoPlaceholder": "Zkuste štítek nebo slovo",
     "demoSamples": "Zkuste",
     "demoCount": "{n} z {count} obrázků",
     "demoAll": "24 obrázků z ukázkové knihovny",
-    "demoEmpty": "Žádný obrázek tady to slovo nemá.",
+    "demoEmpty": "Tomu neodpovídá žádný z těchto obrázků.",
     "demoCredit": "Obrázky: Clevelandské muzeum umění, Open Access (CC0)."
   },
   "shots": {
     "title": "Snímky obrazovky",
-    "lead": "Aplikace ve verzi {version} na knihovně volných uměleckých děl a fotografií. Stisknutím obrázek zobrazíte celý.",
+    "lead": "Verze {version} na knihovně volných uměleckých děl a fotografií. Klikněte na obrázek a uvidíte ho celý.",
     "credits": "Obrázky na těchto snímcích jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0).",
     "items": [
       { "file": "browse.jpg", "alt": "Složka knihovny s podsložkami jako mřížka náhledů", "caption": "Složka knihovny a její podsložky jako jedna mřížka." },
-      { "file": "cards.jpg", "alt": "Portréty jako karty, u každého velikost, formát a datum", "caption": "Karty: u každého obrázku velikost, formát a kdy přibyl." },
+      { "file": "cards.jpg", "alt": "Portréty jako karty, u každého velikost, formát a datum", "caption": "Karty ukazují u každého obrázku velikost, formát a datum přidání." },
       { "file": "search.jpg", "alt": "Hledání tag:horse a obrázky, které najde", "caption": "Hledání podle štítku, slova nebo názvu souboru, v této složce, v podsložkách nebo v celé knihovně." },
-      { "file": "sequences.jpg", "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky", "caption": "Sekvence: kroky jedné kresby, nalezené podle názvů a podobnosti." },
+      { "file": "sequences.jpg", "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky", "caption": "Sekvence: kroky jedné kresby, spárované podle názvu souboru a podle vzhledu." },
       { "file": "colour.jpg", "alt": "Hledání podle barvy: vzorky nad obrázky, které tu barvu mají", "caption": "Hledání podle barvy: vyberte vzorek nebo napište hexadecimální kód." },
-      { "file": "tag-manager.jpg", "alt": "Správce štítků se štítky, jejich druhy a počty", "caption": "Správce štítků: druhy, jiné názvy a popisy." },
+      { "file": "tag-manager.jpg", "alt": "Správce štítků se štítky, jejich druhy a počty", "caption": "Správce štítků s druhy štítků, jinými názvy a popisy." },
       { "file": "tags-popover.jpg", "alt": "Štítky jednoho obrázku v malém okně nad mřížkou", "caption": "Označte štítkem jeden obrázek nebo mnoho najednou." },
-      { "file": "language.jpg", "alt": "Nastavení, Jazyk: English nebo Čeština", "caption": "Čeština a angličtina, v celé aplikaci." }
+      { "file": "language.jpg", "alt": "Nastavení, Jazyk: English nebo Čeština", "caption": "Celá aplikace je česky i anglicky." }
     ]
   },
   "download": {
@@ -130,14 +130,14 @@
     "zip": "Přenosný zip",
     "zipDetail": "Bez instalace; běží z libovolné složky",
     "notYet": "Zatím nevydáno",
-    "notYetBody": "Verze {version} zatím není vydaná. Až bude, najdete tu instalátor a přenosný zip s jejich kontrolními součty.",
+    "notYetBody": "Verze {version} ještě nevyšla. Až vyjde, najdete tady instalátor a přenosný zip i s kontrolními součty.",
     "sums": "SHA-256",
     "hero": "Stáhnout pro Windows",
     "heroDetail": "Verze {version} · Windows 11, 64bitové · zdarma"
   },
   "guide": {
     "title": "Příručka",
-    "lead": "Jak v aplikaci {name}, verzi {version}, udělat to, co potřebujete, úkol po úkolu. Stejná příručka je v češtině i angličtině.",
+    "lead": "Jak v {name} {version} udělat, co potřebujete, jeden úkol po druhém. Příručka je česky i anglicky.",
     "search": "Hledat v příručce",
     "matches": { "one": "Odpovídá {n} článek", "few": "Odpovídají {n} články", "many": "Odpovídá {n} článku", "other": "Odpovídá {n} článků" },
     "nothing": "Výrazu „{q}“ v příručce nic neodpovídá",
@@ -145,7 +145,7 @@
   },
   "credits": {
     "title": "Zdroje obrázků",
-    "lead": "Obrázky na snímcích obrazovky na tomto webu jsou ukázková knihovna vytvořená pro ně, nikdy ničí vlastní soubory. Každý je volné dílo ze sbírky {collection} pod licencí {licence}.",
+    "lead": "Snímky obrazovky na tomto webu používají ukázkovou knihovnu vytvořenou jen pro ně, ne něčí osobní soubory. Každý obrázek je volné dílo ze sbírky {collection} pod licencí {licence}.",
     "made": "Vytvořeno z nich",
     "from": "vytvořeno ze souboru {file}",
     "maker": "Neznámý autor"

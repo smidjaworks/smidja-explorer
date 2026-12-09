@@ -28,66 +28,66 @@
   },
   "home": {
     "title": "A file explorer and reference library for Windows",
-    "kicker": "For artists with big reference libraries",
-    "heading": "Every reference you saved, found in a moment",
-    "lead": "A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.",
-    "points": ["Thumbnails, tags and search for every picture", "Nothing uploaded, no account", "English and Czech"],
+    "kicker": "For artists who collect references",
+    "heading": "Find the reference you saved years ago",
+    "lead": "A file explorer for Windows, built for large picture collections. Tag your pictures, search them by word, colour or meaning, and clear out the duplicates. It all runs on your own computer.",
+    "points": ["Thumbnails, tags and search for every picture", "No account, nothing uploaded", "In English and Czech"],
     "readGuide": "Read the guide",
     "why": "Why it exists",
     "cards": [
-      { "title": "Made for big folders", "lead": "Measured on a library of {count} pictures: the grid stays smooth and the work waits for you, not the other way round.", "count": 150000 },
-      { "title": "Local and private", "lead": "No account, no upload. The models that tag and describe run on your own graphics card." },
-      { "title": "Your folders stay yours", "lead": "It works on your folders as they are. Every change can be undone, and a deleted file goes to the recycle bin." }
+      { "title": "Handles large libraries", "lead": "Scrolling stays smooth however big the folder gets, and indexing runs in the background while you keep working." },
+      { "title": "Local and private", "lead": "You don't need an account and nothing gets uploaded. The models that tag and describe pictures run on your own graphics card." },
+      { "title": "Your folders stay as they are", "lead": "It works with the folders you already have. You can undo any change, and deleted files go to the recycle bin." }
     ],
     "features": [
       {
         "kicker": "Browsing",
-        "title": "Browse like File Explorer, only faster",
-        "text": "Folders, tabs and a sidebar you already know, with thumbnails that keep up, including PSD, Clip Studio and camera raw files.",
-        "points": ["Tabs, pinned folders, favourites and collections", "Grid, cards, list and details, sorted by up to three keys", "Copy, move and rename with undo"],
+        "title": "Browse like in File Explorer",
+        "text": "Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly, PSD, Clip Studio and camera raw files included.",
+        "points": ["Tabs, pinned folders, favourites and collections", "Grid, cards, list or details, sorted by up to three columns", "Copy, move and rename, with undo"],
         "shot": "cards.jpg",
         "alt": "Portraits as cards, each with its size, format and date",
         "mark": [18, 9]
       },
       {
         "kicker": "Tags and review",
-        "title": "Tags suggested, you decide",
-        "text": "Models trained on illustration and on photos suggest tags. You accept or reject them in Review, a screenful at a time, with the keys.",
-        "points": ["Character, series, artist, subject and more", "Your own tags are never touched by a model", "Suggestions need an NVIDIA graphics card"],
+        "title": "Suggested tags, your call",
+        "text": "Models trained on illustrations and photos suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.",
+        "points": ["Characters, series, artists, subjects and more", "A model never touches the tags you added yourself", "Suggestions need an NVIDIA graphics card"],
         "shot": "tags-popover.jpg",
         "alt": "The tags of one picture in a small window over the grid",
         "mark": [31, 48]
       },
       {
         "kicker": "Search",
-        "title": "Find it by words, colour, meaning or size",
-        "text": "Type a tag, a word or a whole sentence; pick a colour; or ask for pictures like this one.",
-        "points": ["tag:, site: and words, with minus to leave out", "A sentence: a knight on a horse at dusk", "A colour, a palette, a size, a picture like this"],
+        "title": "Search by word, colour, meaning or size",
+        "text": "Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture and look for ones like it.",
+        "points": ["tag:, site: and plain words; a minus sign leaves things out", "Whole sentences, like “a knight on a horse at dusk”", "Colour, palette, size, or pictures like this one"],
         "shot": "search.jpg",
         "alt": "A search for tag:horse and the pictures it finds",
         "mark": [52, 7]
       },
       {
         "kicker": "Sorting out",
-        "title": "Duplicates, look-alikes and the steps of a drawing",
-        "text": "Exact and near copies with the one to keep suggested, groups of pictures that look alike, and the sketch, lines and final of one drawing put in order.",
-        "points": ["Exact and near duplicates, the copy to keep suggested", "Look-alike groups across every folder", "Sequences: sketch to final, stepped through in the viewer"],
+        "title": "Duplicates, look-alikes and drawing steps",
+        "text": "It finds exact and near copies and suggests which one to keep. It groups pictures that look alike, and puts the sketch, line art and final version of a drawing in order.",
+        "points": ["Exact and near duplicates, with a suggested keeper", "Look-alike groups across all your folders", "Sequences from sketch to final, stepped through in the viewer"],
         "shot": "sequences.jpg",
         "alt": "The Sequences tab: a suggested sequence and its four steps",
         "mark": [40, 30]
       }
     ],
-    "privacyTitle": "Private by design",
-    "privacyLead": "What the app does with your pictures, and what it never does.",
+    "privacyTitle": "Your pictures stay with you",
+    "privacyLead": "What the app does with your pictures, and what it doesn't.",
     "facts": [
-      { "label": "Your pictures", "value": "Never uploaded", "note": "Not to us, not to a model service" },
-      { "label": "Account", "value": "None", "note": "Nothing to sign in to" },
-      { "label": "Models", "value": "On your graphics card", "note": "Downloaded once, when you choose" },
-      { "label": "Updates", "value": "When you ask", "note": "Checked and installed only with your yes" }
+      { "label": "Your pictures", "value": "Never uploaded", "note": "Not to us, and not to any model service" },
+      { "label": "Account", "value": "None", "note": "There's nothing to sign in to" },
+      { "label": "Models", "value": "On your graphics card", "note": "Downloaded once, when you choose to" },
+      { "label": "Updates", "value": "When you ask", "note": "Checked and installed only if you say yes" }
     ],
     "privacyMore": "Everything about privacy",
     "tryTitle": "Try it on your own folders",
-    "tryLead": "Free. Windows 11, 64-bit. An NVIDIA graphics card for the features that use models.",
+    "tryLead": "It's free. You need 64-bit Windows 11, and an NVIDIA graphics card for the features that use models.",
     "tryMore": "System requirements and release notes",
     "showLabel": "What it does",
     "show": [
@@ -99,28 +99,28 @@
     "picturesCredit": "The pictures are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0).",
     "storyLabel": "What it does, step by step",
     "demoTitle": "Try the search",
-    "demoLead": "Twenty-four pictures of the demo library. Type a tag or a word, or press one of the searches; the colour shows what the app's colour search finds on these pictures.",
+    "demoLead": "Twenty-four pictures from the demo library. Type a tag or a word, or pick one of the searches. The colour search gives the same results the app would on these pictures.",
     "demoLabel": "Search the demo pictures",
     "demoPlaceholder": "Try a tag or a word",
     "demoSamples": "Try",
     "demoCount": "{n} of {count} pictures",
     "demoAll": "24 pictures of the demo library",
-    "demoEmpty": "No picture here has that word.",
+    "demoEmpty": "None of these pictures matches that.",
     "demoCredit": "Pictures: The Cleveland Museum of Art, Open Access (CC0)."
   },
   "shots": {
     "title": "Screenshots",
-    "lead": "The app as it is in version {version}, on a library of public-domain artworks and photos. Press a picture to see it whole.",
+    "lead": "Version {version}, on a library of public-domain artworks and photos. Click a picture to see it full size.",
     "credits": "The pictures in these screenshots are public-domain works from the Cleveland Museum of Art's Open Access collection (CC0).",
     "items": [
       { "file": "browse.jpg", "alt": "A library folder with its subfolders as a grid of thumbnails", "caption": "A library folder and its subfolders as one grid." },
-      { "file": "cards.jpg", "alt": "Portraits as cards, each with its size, format and date", "caption": "Cards: each picture with its size, format and when it came in." },
+      { "file": "cards.jpg", "alt": "Portraits as cards, each with its size, format and date", "caption": "Cards show each picture's size, format and the date it was added." },
       { "file": "search.jpg", "alt": "A search for tag:horse and the pictures it finds", "caption": "Search by tag, word or file name, in this folder, its subfolders or the whole library." },
-      { "file": "sequences.jpg", "alt": "The Sequences tab: a suggested sequence and its four steps", "caption": "Sequences: the steps of one drawing, found by their names and likeness." },
+      { "file": "sequences.jpg", "alt": "The Sequences tab: a suggested sequence and its four steps", "caption": "Sequences: the steps of one drawing, matched by file name and by how they look." },
       { "file": "colour.jpg", "alt": "Search by colour: swatches over the pictures that have the colour", "caption": "Search by colour: pick a swatch or type a hex code." },
-      { "file": "tag-manager.jpg", "alt": "The tag manager with the tags, their kinds and counts", "caption": "The tag manager: kinds, other names and descriptions." },
+      { "file": "tag-manager.jpg", "alt": "The tag manager with the tags, their kinds and counts", "caption": "The tag manager, with tag kinds, other names and descriptions." },
       { "file": "tags-popover.jpg", "alt": "The tags of one picture in a small window over the grid", "caption": "Tag one picture or many at once." },
-      { "file": "language.jpg", "alt": "Settings, Language: English or Čeština", "caption": "English and Czech, the whole app." }
+      { "file": "language.jpg", "alt": "Settings, Language: English or Čeština", "caption": "The whole app is in English and Czech." }
     ]
   },
   "download": {
@@ -130,29 +130,29 @@
     "zip": "Portable zip",
     "zipDetail": "No installing; runs from any folder",
     "notYet": "Not released yet",
-    "notYetBody": "Version {version} is not released yet. When it is, the installer and the portable zip are here, with their checksums.",
+    "notYetBody": "Version {version} isn't out yet. Once it is, you'll find the installer and the portable zip here, with their checksums.",
     "sums": "SHA-256",
     "hero": "Download for Windows",
     "heroDetail": "Version {version} · Windows 11, 64-bit · free"
   },
   "guide": {
     "title": "User guide",
-    "lead": "How to do things in {name}, version {version}, a task at a time. The same guide is written in English and Czech.",
+    "lead": "How to get things done in {name} {version}, one task at a time. The guide is in English and Czech.",
     "search": "Search the guide",
     "matches": { "one": "{n} article matches", "other": "{n} articles match" },
     "nothing": "Nothing in the guide matches “{q}”",
-    "nothingBody": "Try fewer words, or the name of a button as the app writes it."
+    "nothingBody": "Try fewer words, or the name of a button as it appears in the app."
   },
   "credits": {
     "title": "Picture credits",
-    "lead": "The pictures in the screenshots on this site are a demo library made for them, never anyone's own files. Every one is a public-domain work from {collection}, under {licence}.",
+    "lead": "The screenshots on this site use a demo library made just for them, not anyone's personal files. Every picture is a public-domain work from {collection}, under {licence}.",
     "made": "Made from them",
     "from": "made from {file}",
     "maker": "Unknown maker"
   },
   "footer": {
-    "about": "A file explorer and reference library for artists, on your own Windows computer.",
-    "note": "The app's code is under the MIT licence. The pictures shown on this site are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). Nothing you keep in the app leaves your computer.",
+    "about": "A file explorer and reference library for artists, running on your own Windows PC.",
+    "note": "The app's code is MIT-licensed. The pictures on this site are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). Nothing you keep in the app leaves your computer.",
     "product": "Product",
     "guide": "Guide",
     "project": "About",
