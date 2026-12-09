@@ -47,13 +47,27 @@ The first week, to stage 1 done. Every step is a worktree under `.claude/worktre
 
 **What the owner is asked, and when**: nothing for stage 1. The decisions of 0.1 take the recommended answers (the owner's rule: go with the recommendation, ask only real trade-offs); each is listed with the step it first matters to, so a change of mind is cheap until then. The one open question with a cost, the UI types generator (§15), matters first at 4.2.
 
+### The first extension: the dead-link checker
+
+The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The tool reads the files' sources through `rl --json` and asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Node tool, written as a sample in smidja-extensions (`samples/explorer/dead-links/`) beside the source lookup.
+
+It needs `files.command` and a dialog view, not `source.find`, so it changes the order after stage 1:
+
+| Milestone | The owner gets | Steps, in order |
+|---|---|---|
+| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2, 2.4 (with `SMIDJA_CALL`, from 3.3), 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker |
+| **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3 (`list`, `actions`), 4.5 (`files`), 4.6 (the dialog place and `action` only) |
+| **M1c** | Find source online, through the source lookup sample | 2.3, the viewer's part of 2.5, 2.6 (packages) |
+
+After these, stages 3 and 4 go on as written (events, the background line, the viewer part, tabs, forms). The tool's first version replies with `tags` and `toast` alone, so it works at M1 without the blocks; at M1b it answers with the dialog's view instead. Stage 1 is unchanged by this choice.
+
 ## 1. The shape of it
 
 | Stage | Holds | Steps | Size | The owner gets |
 |---|---|---|---|---|
 | 0 | Decisions, the shared names and schema, the design system's new components, the boards | 4 | 200 | The design agreed (0.3, 0.4 done) |
 | 1 | Pure Go: schema, manifest, client, fake, runtimes, stores | 7 | 2,600 to 3,300 | Nothing visible; everything after stands on it |
-| 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions, packages and versions | 7 | 2,900 to 3,700 | **M1**: Find source online through the owner's own tool |
+| 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions, packages and versions | 7 | 2,900 to 3,700 | **M1** with 3.1 and 3.2: the dead-link checker tags dead links ([§0](#the-first-extension-the-dead-link-checker)); **M1c**: Find source online |
 | 3 | `files.command`, writes, events, the background line, the menus | 6 | 1,400 to 1,900 | **M2**: a rule engine tags new files |
 | 4 | Blocks checked in Go, the renderer, places, actions | 7 | 2,600 to 3,400 | **M3**: panels in the viewer, tabs, dialogs |
 | 5 | `image` with hotspots, `chart` | 3 | 900 to 1,400 | **M4**: maps and charts |
@@ -206,7 +220,7 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 
 ## 4. Stage 2: the feature and the source lookup
 
-The first milestone, **M1**: the owner adds the sample, agrees to its command, and Find source online fills Sources from it.
+The milestone **M1c** (after M1 and M1b, [§0](#the-first-extension-the-dead-link-checker)): the owner adds the source lookup sample, agrees to its command, and Find source online fills Sources from it.
 
 ### 2.1 The feature
 
@@ -459,7 +473,7 @@ The service exists in its first phase: `smidja-marketplace`, one marketplace for
 7.x after 4.7 (the kit's block builders need the blocks settled); 8.x after 2.2; 9.x after M3; 10.x after M1 and the marketplace's decisions
 ```
 
-- **The critical path** to M1: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7: about three weeks at one step a day or two.
+- **The critical path** to M1, the dead-link checker: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.4, 2.5, 3.1, 3.2, 2.7; to M1b, 4.1, 4.2, 4.3, 4.5, 4.6: about four weeks in all at one step a day or two. The graph below keeps the steps' dependencies; [§0](#the-first-extension-the-dead-link-checker) gives the order.
 - **In parallel**: 1.3 and 1.7 from day 1; after 1.1, the steps 1.2, 1.4, 1.5 and 1.6 in separate worktrees (one agent each, as the owner allows); stages 3 and 4 beside each other after M1, as they touch different packages (3 the feature and `commands.ts`, 4 `blocks` and `ui/blocks`), meeting at 3.1's `ask` and 4.4.
 - **A merge conflict** is resolved in the step's worktree, never in the main checkout.
 
