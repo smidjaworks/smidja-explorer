@@ -274,7 +274,7 @@ func TestHomeV2(t *testing.T) {
 		page := string(files[langRoot(lang)+"index.html"])
 		for _, want := range []string{
 			`<div class="ap-showcase" data-showcase>`, `role="tablist"`, `class="ap-tilewall"`,
-			`<div class="ap-story ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
+			`<div class="ap-story ap-story--alternate ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
 			`<form class="ap-field" role="search" hidden>`, `<script type="application/json" id="site-demo">`,
 			`class="site-count" data-count="150000"`,
 		} {
