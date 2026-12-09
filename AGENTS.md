@@ -16,7 +16,7 @@ Each Go package's doc comment says what it holds, file by file: `go doc ./intern
 - Data folder: `internal/datafiles` (every name the app owns), `internal/smallfile`, `internal/ownfiles`, `internal/uninstall`, `internal/notices`.
 - `frontend/`: the Preact UI; `src/api/` alone calls Go. `worker/`: the Zig worker; `src/vips_shim.c` alone sees libvips.
 - Tools in `cmd/`: `dbtool`, `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `portable`, `rlsetup`, `livecheck`, `synthlib`, `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
-- Docs: `docs/plan.md` and `docs/phases.md` (what is open), `docs/adr/` (decisions, `README.md` is the index), `docs/build.md` (toolchains, build, what is on disk), `docs/failure-paths.md`, `docs/models.md` (written by `cmd/modeldocs`), `docs/guide/` (the user guide, English and Czech). Design sources: `design/`.
+- Docs: `docs/plan.md` and `docs/phases.md` (what is open), `docs/adr/` (decisions, `README.md` is the index), `docs/build.md` (toolchains, build, what is on disk), `docs/failure-paths.md`, `docs/faces.md` (the face pipeline in plain words, ADR 0065, 0074), `docs/models.md` (written by `cmd/modeldocs`), `docs/guide/` (the user guide, English and Czech). Design sources: `design/`.
 
 ## Commands
 
