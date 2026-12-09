@@ -1,6 +1,8 @@
 package site
 
 import (
+	"encoding/json"
+	"fmt"
 	"html/template"
 	"strconv"
 )
@@ -39,6 +41,8 @@ type Card struct {
 type Feature struct {
 	FeatureText
 	Shot Shot
+	// SpotsJSON is Spots for the story's script: [[x, y], [], ...] (board 203).
+	SpotsJSON string
 }
 
 // WallTile is a picture of the TileWall, its width a share of the row's height.
@@ -84,10 +88,35 @@ func (b *builder) home(lang string) error {
 		if len(f.Mark) == 2 {
 			shot.Marks = []Mark{{X: f.Mark[0], Y: f.Mark[1], N: 1}}
 		}
-		d.Features = append(d.Features, Feature{FeatureText: f, Shot: shot})
+		spots, err := spotsJSON(f)
+		if err != nil {
+			return err
+		}
+		d.Features = append(d.Features, Feature{FeatureText: f, Shot: shot, SpotsJSON: spots})
 	}
 	p.Data = d
 	return b.write("home", p)
+}
+
+// spotsJSON is a feature's spots for the story's script; a feature has at most one spot a point, each across and
+// down or empty.
+func spotsJSON(f FeatureText) (string, error) {
+	if len(f.Spots) > len(f.Points) {
+		return "", fmt.Errorf("feature %q: %d spots for %d points", f.Title, len(f.Spots), len(f.Points))
+	}
+	for i, sp := range f.Spots {
+		if len(sp) != 0 && len(sp) != 2 {
+			return "", fmt.Errorf("feature %q: spot %d is not [across, down]", f.Title, i+1)
+		}
+	}
+	if len(f.Spots) == 0 {
+		return "[]", nil
+	}
+	out, err := json.Marshal(f.Spots)
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
 }
 
 // wall is the demo's pictures in the wall's rows, each row its pictures twice over, so it drifts without a seam.

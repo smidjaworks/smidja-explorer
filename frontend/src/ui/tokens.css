@@ -94,7 +94,10 @@
   --reveal-rise: 16px;
   --story-step: 70vh;
   --story-top: 96px;
+  --story-zoom: 1.8;
+  --story-blur: 72px;
   --opacity-cut: 0.45;
+  --opacity-glow: 0.8;
   --motion-quick: 120ms ease-out;
   --wait-slow: 150ms;
   --motion-reveal: 360ms cubic-bezier(0.2, 0, 0, 1);
@@ -103,6 +106,7 @@
   --motion-turn: 6s;
   --motion-drift: 120s;
   --motion-type: 40ms;
+  --motion-lens: 700ms cubic-bezier(0.2, 0, 0, 1);
   --layer-raised: 1;
   --layer-edit: 2;
   --layer-drop: 4;

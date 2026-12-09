@@ -1283,6 +1283,8 @@ export interface FeatureBlockProps {
   actions?: ReactNode;
   /** The figure under the words whatever the width: a narrow board, or a block in one column. */
   stacked?: boolean;
+  /** The point the reader is at (a ScrollStory with lens): that point in text, the others in mute. Leave out: every point in text. */
+  lit?: number;
 }
 export declare function FeatureBlock(props: FeatureBlockProps): JSX.Element;
 
@@ -1444,8 +1446,8 @@ export interface ShowcaseProps {
 export declare function Showcase(props: ShowcaseProps): JSX.Element;
 
 export interface ScrollStoryProps {
-  /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. */
-  steps?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[];
+  /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. With lens: spots, one per point, where in the frame (percent) that point is seen, null for a point the screen does not show; backdrop, the screenshot's address for the glow behind the frame. */
+  steps?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode; spots?: ({x: number; y: number} | null)[]; backdrop?: string }[];
   /** Where the frame stays. alternate: the frame two thirds wide, the words a third, changing sides with every step (the site). Default end. */
   side?: 'start' | 'end' | 'alternate';
   /** For a still board: the step shown, the others' words in mute. Leave out on a page: the step in the middle of the view. */
@@ -1454,6 +1456,12 @@ export interface ScrollStoryProps {
   stepHeight?: string;
   /** A column of FeatureBlocks, each with its own figure, whatever the width: a narrow board. */
   stacked?: boolean;
+  /** Version 3 (board 203): a counter over each step's words with a line that fills as the step is read; the points lit one by one, the frame moving in on each point's spot (story-zoom, motion-lens), the rest of the frame dimmed round it; the screenshot glowing behind the frame (story-blur, opacity-glow). */
+  lens?: boolean;
+  /** For a still board with lens: the point lit in the current step, -1 for none (the whole screen). */
+  point?: number;
+  /** For a still board with lens: how far the current step is read, 0 to 1 (the counter's line). */
+  progress?: number;
   /** Names the list of steps. */
   'aria-label'?: string;
 }

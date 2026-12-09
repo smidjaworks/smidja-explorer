@@ -127,6 +127,9 @@ type FeatureText struct {
 	// Mark is where on the screenshot the numbered mark points at what the words name, in percent across and
 	// down (board 185, D4); none is no mark.
 	Mark []int `json:"mark,omitempty"`
+	// Spots are where on the screenshot each point is seen, in percent across and down, in the points' order; an
+	// empty one is a point the screen does not show (board 203).
+	Spots [][]int `json:"spots,omitempty"`
 }
 
 // FactText is one of the Facts: a label over its value, a note under it.

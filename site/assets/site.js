@@ -1,8 +1,9 @@
 // The site's behaviours: the narrow header's menu and its line once scrolled, a screenshot seen whole, the section
 // in view in On this page, the guide's search over guide/search.json, and v2's movements (boards 185 to 188): the
-// parts that rise in, the showcase, the story, the search to try and the screenshots' stage. Every page
-// works without it: then the menu's pages show under the header, a picture opens on its own, the search fields are
-// hidden and the home page is v1's, every part in its place and still. Under reduced motion nothing moves.
+// parts that rise in, the showcase, the story (its v3, board 203: the points lit in turn, the frame moving in on
+// each), the search to try and the screenshots' stage. Every page works without it: then the menu's pages show
+// under the header, a picture opens on its own, the search fields are hidden and the home page is v1's, every part
+// in its place and still. Under reduced motion nothing moves.
 (function () {
   "use strict";
   document.documentElement.classList.add("has-js");
@@ -275,16 +276,71 @@
     }
     // The step at the middle line of the view: one line, so the change comes at the same place scrolling down
     // or up, while no words stand beside the frame (board 186, D7).
+    var read = root.classList.contains("ap-story--lens") ? lens(root, steps, slides) : null;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
         var at = Number(e.target.getAttribute("data-step"));
         steps.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
         slides.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
+        all(".ap-story__glow > span", root).forEach(function (g, k) { g.classList.toggle("is-current", k === at); });
         root.classList.toggle("is-flipped", at % 2 === 1);
+        if (read) read(at);
       });
     }, { rootMargin: "-49.5% 0px -49.5% 0px" });
     steps.forEach(function (s) { io.observe(s); });
+  }
+
+  // Which point of a step is lit at progress p: none before 15% and from 85%, the rest shared evenly (board 203).
+  function storyPoint(p, n) {
+    if (!n || p < 0.15 || p >= 0.85) return -1;
+    return Math.min(n - 1, Math.floor((p - 0.15) / 0.7 * n));
+  }
+
+  // Lights one point of a step and moves its frame in on that point's spot, the rest dimmed round it, or out to
+  // the whole screen (-1).
+  function lightPoint(step, slide, k) {
+    var spots = JSON.parse(step.getAttribute("data-spots") || "[]");
+    var spot = k >= 0 && spots[k] && spots[k].length === 2 ? spots[k] : null;
+    var list = step.querySelector(".ap-feature__points");
+    if (list) {
+      list.classList.toggle("has-lit", k >= 0);
+      all("li", list).forEach(function (li, i) { li.classList.toggle("is-lit", i === k); });
+    }
+    var dim = slide.querySelector(".ap-story__spot");
+    if (!spot) { dim.classList.remove("is-on"); slide.style.removeProperty("--story-z"); return; }
+    slide.style.setProperty("--story-z", "var(--story-zoom)");
+    slide.style.setProperty("--story-x", spot[0] + "%");
+    slide.style.setProperty("--story-y", spot[1] + "%");
+    dim.style.left = spot[0] + "%";
+    dim.style.top = spot[1] + "%";
+    dim.classList.add("is-on");
+  }
+
+  // Version 3 (board 203): the scroll a step takes is read, its counter's line fills, its points are lit in turn
+  // and the frame moves in on each one's spot. Returns what the story calls when another step becomes current.
+  function lens(root, steps, slides) {
+    var at = 0, lit = null, queued = false;
+    function measure() {
+      queued = false;
+      var r = steps[at].getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (window.innerHeight / 2 - r.top) / r.height));
+      steps[at].style.setProperty("--story-p", p.toFixed(3));
+      var k = storyPoint(p, all(".ap-feature__points li", steps[at]).length);
+      if (k === lit) return;
+      lit = k;
+      lightPoint(steps[at], slides[at], k);
+    }
+    function soon() { if (!queued) { queued = true; requestAnimationFrame(measure); } }
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    soon();
+    return function (k) {
+      if (k === at) return;
+      lightPoint(steps[at], slides[at], -1);
+      at = k; lit = null;
+      soon();
+    };
   }
 
   // Whether a picture of the demo answers what was typed, as internal/site's demoFinds: each word the start of

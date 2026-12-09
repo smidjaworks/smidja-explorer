@@ -1484,7 +1484,7 @@
       has(p.kicker) ? h('span', { className: 'ap-feature__kicker' }, p.kicker) : null,
       h(hero ? 'h1' : 'h2', { className: 'ap-feature__title' }, p.title),
       has(p.children) ? h('div', { className: 'ap-feature__text' }, p.children) : null,
-      points.length ? h('ul', { className: 'ap-feature__points' }, points.map(function (t, i) { return h('li', { key: i }, h(Icon, { name: 'check' }), h('span', null, t)); })) : null,
+      points.length ? h('ul', { className: cx('ap-feature__points', p.lit != null && p.lit >= 0 && 'has-lit') }, points.map(function (t, i) { return h('li', { key: i, className: i === p.lit ? 'is-lit' : undefined }, h(Icon, { name: 'check' }), h('span', null, t)); })) : null,
       p.actions ? h('div', { className: 'ap-feature__actions' }, p.actions) : null);
     return h('section', { className: cx('ap-feature', hero && 'ap-feature--hero', p.side === 'start' && 'ap-feature--start', p.stacked && 'ap-feature--stacked', p.className) },
       words, p.figure ? h('div', { className: 'ap-feature__figure' }, p.figure) : null);
@@ -1655,19 +1655,58 @@
   // Features told down the page: the steps' words scroll by on one side while one frame stays on the other
   // (sticky), crossfading to the screen of the step in the middle of the view. Under the medium breakpoint, or
   // stacked, it is a column of FeatureBlocks, each with its own figure.
+  // The nearest ancestor that scrolls (a board's panel), or null for the page itself.
+  function scrollRoot(el) {
+    for (var n = el && el.parentElement; n && n !== document.body; n = n.parentElement) {
+      var o = getComputedStyle(n).overflowY;
+      if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+    }
+    return null;
+  }
+  // Which point of a step is lit at progress p: none before 15% and from 85%, the rest shared evenly (board 203).
+  function storyPoint(p, n) {
+    if (!n || p < 0.15 || p >= 0.85) return -1;
+    return Math.min(n - 1, Math.floor((p - 0.15) / 0.7 * n));
+  }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
   function ScrollStory(p) {
     var steps = Array.isArray(p.steps) ? p.steps : [];
     var own = useState(0);
     var at = p.current != null ? Number(p.current) : own[0];
     var refs = React.useRef([]);
+    var root = React.useRef(null);
+    var lens = !!p.lens && !p.stacked;
+    var lit = useState(-1);
+    var point = p.point != null ? Number(p.point) : lit[0];
     React.useEffect(function () {
       if (p.current != null || !window.IntersectionObserver) return undefined;
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) own[1](Number(e.target.getAttribute('data-step'))); });
-      }, { rootMargin: '-49.5% 0px -49.5% 0px' }); // the middle line: the same place down or up
+      }, { root: scrollRoot(root.current), rootMargin: '-49.5% 0px -49.5% 0px' }); // the middle line: the same place down or up
       refs.current.forEach(function (el) { if (el) io.observe(el); });
       return function () { io.disconnect(); };
     }, [p.current, steps.length]);
+    // With lens, how far the current step is read: the middle line's place in it, 0 to 1, on the step as --story-p.
+    React.useEffect(function () {
+      if (!lens || p.current != null) return undefined;
+      var sc = scrollRoot(root.current), queued = false;
+      function measure() {
+        queued = false;
+        var el = refs.current[at]; if (!el) return;
+        var r = el.getBoundingClientRect();
+        var box = sc ? sc.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+        var q = Math.max(0, Math.min(1, (box.top + box.height / 2 - r.top) / r.height));
+        el.style.setProperty('--story-p', q.toFixed(3));
+        lit[1](storyPoint(q, list(steps[at] && steps[at].points).length));
+      }
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(measure); } }
+      var target = sc || window;
+      target.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      measure();
+      return function () { target.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+    }, [lens, p.current, at, steps.length]);
     var stage = React.useRef(null);
     var frame = useState(null);
     var text = useState(null);
@@ -1686,17 +1725,34 @@
     }, [p.stepHeight, alt, steps.length]);
     var style = has(p.stepHeight) ? { '--story-step': p.stepHeight } : frame[0] ? { '--story-frame': frame[0] } : undefined;
     if (style && text[0] && !has(p.stepHeight)) style['--story-text'] = text[0];
+    var spot = lens && steps[at] && Array.isArray(steps[at].spots) && point >= 0 ? steps[at].spots[point] : null;
+    var lastSpot = React.useRef(null); // the dimming fades out where it was, not from a corner
+    if (spot) lastSpot.current = spot;
+    var backdrops = lens && steps.some(function (s) { return has(s.backdrop); });
     return h('div', {
-      className: cx('ap-story', p.side === 'start' && 'ap-story--start', alt && 'ap-story--alternate', alt && at % 2 === 1 && 'is-flipped', p.stacked && 'ap-story--stacked', p.className),
+      ref: root,
+      className: cx('ap-story', p.side === 'start' && 'ap-story--start', alt && 'ap-story--alternate', alt && at % 2 === 1 && 'is-flipped', p.stacked && 'ap-story--stacked', lens && 'ap-story--lens', p.className),
       style: style
     },
       h('ol', { className: 'ap-story__steps', 'aria-label': p['aria-label'] }, steps.map(function (s, i) {
-        return h('li', { key: i, 'data-step': i, ref: function (el) { refs.current[i] = el; }, className: cx('ap-story__step', i === at && 'is-current') },
-          h(FeatureBlock, { kicker: s.kicker, title: s.title, points: s.points, figure: s.figure, stacked: true }, s.text));
+        var block = h(FeatureBlock, { kicker: s.kicker, title: s.title, points: s.points, figure: s.figure, stacked: true, lit: lens && i === at ? point : undefined }, s.text);
+        return h('li', { key: i, 'data-step': i, ref: function (el) { refs.current[i] = el; }, className: cx('ap-story__step', i === at && 'is-current'),
+          style: lens && i === at && p.progress != null ? { '--story-p': p.progress } : undefined },
+          lens ? h('div', { className: 'ap-story__words' },
+            h('span', { className: 'ap-story__count', 'aria-hidden': true }, h('b', null, pad2(i + 1)), ' / ' + pad2(steps.length), h('span', { className: 'ap-story__bar' })),
+            block) : block);
       })),
-      h('div', { className: 'ap-story__stage', ref: stage, 'aria-hidden': true }, steps.map(function (s, i) {
-        return h('div', { key: i, className: cx('ap-story__slide', i === at && 'is-current') }, s.figure);
-      })));
+      h('div', { className: 'ap-story__stage', ref: stage, 'aria-hidden': true },
+        backdrops ? h('div', { className: 'ap-story__glow' }, steps.map(function (s, i) {
+          return h('span', { key: i, className: i === at ? 'is-current' : undefined, style: has(s.backdrop) ? { backgroundImage: 'url("' + s.backdrop + '")' } : undefined });
+        })) : null,
+        steps.map(function (s, i) {
+          var on = i === at && spot;
+          return h('div', { key: i, className: cx('ap-story__slide', i === at && 'is-current'),
+            style: on ? { '--story-z': 'var(--story-zoom, 1.8)', '--story-x': spot.x + '%', '--story-y': spot.y + '%' } : undefined },
+            s.figure,
+            lens ? h('span', { className: cx('ap-story__spot', on && 'is-on'), style: lastSpot.current ? { left: lastSpot.current.x + '%', top: lastSpot.current.y + '%' } : undefined }) : null);
+        })));
   }
 
   // Whether a picture of the demo answers what was typed: each word the start of one of its words; a word after

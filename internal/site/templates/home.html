@@ -17,13 +17,13 @@
 <div class="site-cards">{{range $i, $c := $d.Cards}}<div class="ap-reveal" style="--reveal-i: {{$i}}"><section class="ap-card ap-card--l2"><div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h3 class="ap-heading__title">{{$c.Title}}</h3></div><p class="ap-heading__body">{{$c.Lead}}</p></div></section></div>{{end}}</div>
 </div></div>
 <div class="site-band"><div class="site-band__inner">
-<div class="ap-story ap-story--alternate ap-story--stacked" data-story>
-<ol class="ap-story__steps" aria-label="{{$t.StoryLabel}}">{{range $i, $f := $d.Features}}<li class="ap-story__step{{if eq $i 0}} is-current{{end}}" data-step="{{$i}}"><section class="ap-feature ap-feature--stacked">
+<div class="ap-story ap-story--alternate ap-story--lens ap-story--stacked" data-story>
+<ol class="ap-story__steps" aria-label="{{$t.StoryLabel}}">{{$n := len $d.Features}}{{range $i, $f := $d.Features}}<li class="ap-story__step{{if eq $i 0}} is-current{{end}}" data-step="{{$i}}" data-spots="{{$f.SpotsJSON}}"><div class="ap-story__words"><span class="ap-story__count" aria-hidden="true"><b>{{pad2 (inc $i)}}</b> / {{pad2 $n}}<span class="ap-story__bar"></span></span><section class="ap-feature ap-feature--stacked">
 <div class="ap-feature__words"><span class="ap-feature__kicker">{{$f.Kicker}}</span><h2 class="ap-feature__title">{{$f.Title}}</h2><div class="ap-feature__text"><p>{{$f.Text}}</p></div>
 <ul class="ap-feature__points">{{range $f.Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul></div>
 <div class="ap-feature__figure">{{template "figure" $f.Shot}}</div>
-</section></li>{{end}}</ol>
-<div class="ap-story__stage" aria-hidden="true">{{range $i, $f := $d.Features}}<div class="ap-story__slide{{if eq $i 0}} is-current{{end}}">{{template "stillfigure" $f.Shot}}</div>{{end}}</div>
+</section></div></li>{{end}}</ol>
+<div class="ap-story__stage" aria-hidden="true"><div class="ap-story__glow">{{range $i, $f := $d.Features}}<span{{if eq $i 0}} class="is-current"{{end}} style="background-image: url('{{$f.Shot.Src}}')"></span>{{end}}</div>{{range $i, $f := $d.Features}}<div class="ap-story__slide{{if eq $i 0}} is-current{{end}}">{{template "stillfigure" $f.Shot}}<span class="ap-story__spot"></span></div>{{end}}</div>
 </div>
 </div></div>
 <div class="site-band site-band--panel"><div class="site-band__inner"><div class="site-split">
