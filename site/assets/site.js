@@ -270,6 +270,14 @@
     var steps = all(".ap-story__step", root);
     var slides = all(".ap-story__slide", root);
     root.classList.remove("ap-story--stacked");
+    // Each step as tall as the frame (and a gap), the frame in the middle of the view: the next words come as
+    // the frame is passed, never a view of empty page between them.
+    var stage = root.querySelector(".ap-story__stage");
+    if (stage && window.ResizeObserver) {
+      new ResizeObserver(function () {
+        root.style.setProperty("--story-frame", stage.offsetHeight + "px");
+      }).observe(stage);
+    }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
