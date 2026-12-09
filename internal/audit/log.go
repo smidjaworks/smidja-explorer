@@ -2,6 +2,10 @@
 // a decorator over contracts.Files (Wrap) writes a line to the file log
 // before and after every change, and reads as the settings say. It knows no
 // system; it calls the files it wraps and writes records.
+//
+// The log is logs/files.jsonl, rotated at 10 MB with ten kept; a change it
+// cannot record is refused. The shell wraps Files once
+// (internal/shell/gateway.go).
 package audit
 
 import (

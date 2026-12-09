@@ -8,6 +8,14 @@
 // bits, so a number between 6.1e-5 and 65504 in size comes back within one
 // part in 2048 of what it was; the numbers of a unit vector are off by at
 // most 0.00025 each.
+//
+// Find similar's exact scan over the vectors in memory is similar.go (ADR
+// 0047 §5). Each is a loop shared out over the cores, for the look-alike
+// build and the faces' neighbours. faces.go holds the faces of the pictures
+// in memory and how a face's points are stored (ADR 0065 §5). sqlitevec is
+// also opened as textvectors.db for the descriptions' vectors (ADR 0027),
+// and keeps the faces' neighbour lists and groups of ADR 0070
+// (facegroups.go).
 package vectors
 
 import (

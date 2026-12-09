@@ -4,6 +4,14 @@
 // implements with the privacy rules; it is never given the owner's files,
 // the platform, the settings or the models, and the linter keeps it from
 // importing them.
+//
+// It serves the twelve tools of the ADR's tables and nothing else, checks
+// the access and each tool's switch at every call, and writes the call log's
+// lines and the sent list's. internal/app/assistant*.go implements Library
+// (the scope and the never-send rules: assistantscope.go); the call log file
+// is internal/app/feature/datafolder/logfile.go, the services internal/app's
+// assistants.go and privacy.go, the pipe's serving the shell's
+// assistants.go.
 package mcp
 
 import (

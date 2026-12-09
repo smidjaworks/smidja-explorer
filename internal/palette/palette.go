@@ -2,6 +2,10 @@
 // the share of the image each covers, and compares palettes and colours
 // in OKLab (ADR 0057). It is pure: the caller decodes the thumbnail and
 // stores what it gives. The same pixels always give the same palette.
+//
+// Median cut and k-means in OKLab, with Version; hex codes, the cells a
+// colour is filed in, and the tests of a colour and of a palette like
+// another. The job and its service are internal/app/feature/palettes.
 package palette
 
 import (

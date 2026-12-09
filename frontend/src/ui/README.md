@@ -125,7 +125,7 @@ Where the port differs from the design system (whose typings list every prop nam
 ## Rules
 
 1. A component takes what it shows through props and children. It knows nothing of files, folders, the API or `state.ts`, and imports nothing from outside `ui/` except Preact.
-2. Typed as [AGENTS.md](../../../AGENTS.md#ui-code) says; a component is a short function, split into named parts in the same file when it grows.
+2. Typed as [frontend/AGENTS.md](../../AGENTS.md#ui-code) says; a component is a short function, split into named parts in the same file when it grows.
 3. Real `button`, `input` and `nav` elements, with `aria-pressed`, `aria-current` and labels where they apply. Keyboard focus is the design system's ring.
 4. Colours, spacing, radii and type come only from the tokens. A look the design system lacks is added there first, then ported.
 

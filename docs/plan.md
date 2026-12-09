@@ -1,6 +1,6 @@
 # smidja explorer: what is open
 
-What is built is described by its [ADRs](adr/README.md) and, file by file, in [AGENTS.md](../AGENTS.md#where-things-are); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
+What is built is described by its [ADRs](adr/README.md) and, file by file, in each package's doc comment (the map: [AGENTS.md](../AGENTS.md#where-things-are)); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
 Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04 is done but for C18, which waits on the owner; the structure work of 2026-12-05 is done ([0069](adr/0069-internal-app-divided-by-feature.md), [0071](adr/0071-internal-models-divided.md)). The name (smidja explorer) and the icon (`design/icons/07-loupe-pixel.svg`) are chosen, 2026-12-08. Next: the rest of phase 8 and the reviews of 2026-12-08 (below).
 

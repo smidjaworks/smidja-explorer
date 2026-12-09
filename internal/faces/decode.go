@@ -3,6 +3,19 @@
 // the boxes placed in the picture, the faces that count, and the matrix
 // that sets a face straight for the recogniser. Pure; the outputs are a
 // model's, so no length or number in them is trusted.
+//
+// The names: Decode reads by the catalogue entry's layout, Keep drops, Place
+// places, Counting, Align, and Pick, the examples of a tag with the owner's
+// answer for a face first. A face drawn by hand and Not a face (drawn.go,
+// ADR 0065 §8): Marked, WithDrawn, the detector inside a drawn box by
+// Region, PlaceIn, Inside, Centred. Fuzzed. In internal/app: the two models
+// on the scheduler (describefaces.go), the match in the classifier's pass
+// (facematch.go, evidence face_match with the face's box), the tag panel's
+// state (facescoring.go), the screens' calls (facesapi.go, facetaken.go),
+// the gate of looking for faces (facesLookedFor in facecensus.go: only while
+// a person tag has the switch on) and the marks (facemarks.go). The UI's
+// calls are frontend/src/api/faces.ts; a face's cut-out is
+// frontend/src/facecrop.ts.
 package faces
 
 import (

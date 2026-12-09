@@ -3,6 +3,12 @@
 // line per file that holds something of the owner's; and the metadata
 // files beside the pictures (ADR 0061 §5, metafiles.go). It knows the
 // shape of the files and their versions; what goes in them is the app's.
+//
+// The export and the import that write and read the export are
+// internal/app/feature/exchanges; the metadata files reflib-sidecar and
+// reflib-sequence, with their golden files, are written by
+// internal/app/feature/metafiles. A file line is a view of internal/facts
+// (facts.go).
 package exchange
 
 import (

@@ -7,6 +7,8 @@
 // libraries inside libvips' DLL, and the fixed parts listed in
 // build/licenses/components.json. It is embedded here, and this package's
 // test fails when a Go module or an npm package of the build is missing.
+//
+// The settings show it under Licences.
 package notices
 
 import (

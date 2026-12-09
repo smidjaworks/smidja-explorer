@@ -10,6 +10,10 @@
 // is at least τ; a group is a connected set of joined files, of 3 or more,
 // split by raising τ inside it when it is too large or too loose; the
 // owner's "Not alike" answers heeded; named by its medoid.
+//
+// State is incremental; the Grouping that Tighter and the answers redo only
+// their part of. The job and its service are
+// internal/app/feature/lookalikes.
 package lookalike
 
 import (

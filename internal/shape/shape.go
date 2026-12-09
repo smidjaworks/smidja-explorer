@@ -9,6 +9,9 @@
 // Times are RFC 3339 in UTC; shares are 0 to 1; a file's path is from
 // its library folder down, under the folder's name ("Refs/cats/a.png").
 // Standard library only: rl holds no other code of the app.
+//
+// The shapes: file, listing, hits, file detail, tags, similar, writes,
+// library, status, errors.
 package shape
 
 // Version is the version of the shape below.

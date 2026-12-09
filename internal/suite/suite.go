@@ -2,6 +2,9 @@
 // library, thumbnail and vector stores' suites and the Files suite each give
 // their tests by name and how to open a fresh subject. It imports nothing
 // from this module.
+//
+// The suites are libtest, thumbtest, vectest and filestest; Run runs their
+// tests in order of name.
 package suite
 
 import (
