@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1410 740" width="1410" height="740" role="img" aria-label="Every face model goes through the same three rows of steps in Go: detection, embedding and matching. A model only answers one view at a time inside the worker, and each row's steps come from its catalogue entry.">
+<title>smidja explorer: The face pipeline</title>
+<style>
+.bg{fill:#fbfbfd}
+.node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
+.inner{fill:#fff}
+.ext{fill:#fbfbfd;stroke:#3b4252;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#eef1f7;stroke:#3b4252;stroke-width:1.3}
+.lip{fill:none;stroke:#3b4252;stroke-width:1.3}
+.group{fill:#e9eef8;stroke:#8793ad;stroke-width:1}
+.edge{fill:none;stroke:#3b4252;stroke-width:1.4}
+.dash{stroke:#b4530a;stroke-dasharray:6 4}
+.head{fill:#3b4252}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1d2330}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.s{font-size:12px;fill:#4d5669}
+.strong{fill:#1d2330;font-weight:600}
+.l{font-size:12px;fill:#39507f}
+@media (prefers-color-scheme:dark){
+.bg{fill:#14171d}
+.node,.inner{fill:#1e232c;stroke:#b9c2d6}
+.ext{fill:#14171d;stroke:#b9c2d6}
+.store{fill:#262d39;stroke:#b9c2d6}
+.lip{stroke:#b9c2d6}
+.group{fill:#1a2030;stroke:#56617a}
+.edge{stroke:#b9c2d6}
+.dash{stroke:#f0a45b}
+.head{fill:#b9c2d6}
+text{fill:#e7ebf3}
+.s{fill:#a6afc2}
+.strong{fill:#e7ebf3}
+.l{fill:#9db6ea}
+}
+</style>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1410" height="740"/>
+
+<!-- groups -->
+<rect x="270" y="20" width="870" height="160" rx="10" class="group"/>
+<text x="286" y="42" class="g">Detection</text>
+<text x="286" y="59" class="s">any detector:face · views and filters from its entry's faces.pipeline · its marker names the steps' versions</text>
+
+<rect x="270" y="320" width="870" height="160" rx="10" class="group"/>
+<text x="286" y="342" class="g">Embedding</text>
+<text x="286" y="359" class="s">any recogniser:face · embed views from its entry · its marker names the steps' versions</text>
+
+<rect x="270" y="560" width="870" height="160" rx="10" class="group"/>
+<text x="286" y="582" class="g">Matching</text>
+<text x="286" y="599" class="s">the classifier's pass, per tag recognised by face · FaceMatcher by version · the recogniser's calibration</text>
+
+<!-- detection nodes -->
+<rect x="290" y="80" width="170" height="80" rx="6" class="node"/>
+<text x="375" y="107" class="t" text-anchor="middle">Plan views</text>
+<text x="375" y="127" class="s" text-anchor="middle">whole · tiles</text>
+<text x="375" y="144" class="s" text-anchor="middle">turns · region</text>
+
+<rect x="510" y="80" width="170" height="80" rx="6" class="node"/>
+<text x="595" y="107" class="t" text-anchor="middle">Look</text>
+<text x="595" y="127" class="s" text-anchor="middle">detector.Look</text>
+<text x="595" y="144" class="s" text-anchor="middle">one view, one call</text>
+
+<rect x="730" y="80" width="170" height="80" rx="6" class="node"/>
+<text x="815" y="107" class="t" text-anchor="middle">Join</text>
+<text x="815" y="127" class="s" text-anchor="middle">back to the picture</text>
+<text x="815" y="144" class="s" text-anchor="middle">edge cuts out · overlaps</text>
+
+<rect x="950" y="80" width="170" height="80" rx="6" class="node"/>
+<text x="1035" y="107" class="t" text-anchor="middle">Filter</text>
+<text x="1035" y="127" class="s" text-anchor="middle">score · shape</text>
+<text x="1035" y="144" class="s" text-anchor="middle">size · largest</text>
+
+<!-- embedding nodes (right to left) -->
+<rect x="950" y="380" width="170" height="80" rx="6" class="node"/>
+<text x="1035" y="407" class="t" text-anchor="middle">Align</text>
+<text x="1035" y="427" class="s" text-anchor="middle">five points</text>
+<text x="1035" y="444" class="s" text-anchor="middle">to the template</text>
+
+<rect x="730" y="380" width="170" height="80" rx="6" class="node"/>
+<text x="815" y="407" class="t" text-anchor="middle">Embed views</text>
+<text x="815" y="427" class="s" text-anchor="middle">aligned · mirrored</text>
+<text x="815" y="444" class="s" text-anchor="middle">a matrix each</text>
+
+<rect x="510" y="380" width="170" height="80" rx="6" class="node"/>
+<text x="595" y="407" class="t" text-anchor="middle">Embed</text>
+<text x="595" y="427" class="s" text-anchor="middle">recogniser.EmbedWarp</text>
+<text x="595" y="444" class="s" text-anchor="middle">one view, one call</text>
+
+<rect x="290" y="380" width="170" height="80" rx="6" class="node"/>
+<text x="375" y="407" class="t" text-anchor="middle">Combine</text>
+<text x="375" y="427" class="s" text-anchor="middle">mean, unit length</text>
+<text x="375" y="444" class="s" text-anchor="middle">one vector a face</text>
+
+<!-- matching nodes -->
+<rect x="290" y="620" width="170" height="80" rx="6" class="node"/>
+<text x="375" y="647" class="t" text-anchor="middle">Examples</text>
+<text x="375" y="667" class="s" text-anchor="middle">owner's answers first</text>
+<text x="375" y="684" class="s" text-anchor="middle">faces.Pick</text>
+
+<rect x="510" y="620" width="170" height="80" rx="6" class="node"/>
+<text x="595" y="647" class="t" text-anchor="middle">Fit</text>
+<text x="595" y="667" class="s" text-anchor="middle">centroid · linear</text>
+<text x="595" y="684" class="s" text-anchor="middle">several centres</text>
+
+<rect x="730" y="620" width="170" height="80" rx="6" class="node"/>
+<text x="815" y="647" class="t" text-anchor="middle">Score</text>
+<text x="815" y="667" class="s" text-anchor="middle">sigmoid(slope ×</text>
+<text x="815" y="684" class="s" text-anchor="middle">(cosine − half))</text>
+
+<rect x="950" y="620" width="170" height="80" rx="6" class="node"/>
+<text x="1035" y="647" class="t" text-anchor="middle">Evidence</text>
+<text x="1035" y="667" class="s" text-anchor="middle">face_match</text>
+<text x="1035" y="684" class="s" text-anchor="middle">with the face's box</text>
+
+<!-- worker, between the two model calls -->
+<rect x="460" y="225" width="270" height="50" rx="6" class="node"/>
+<text x="595" y="246" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="595" y="264" class="s" text-anchor="middle">ONNX Runtime · a warp input</text>
+
+<!-- left column -->
+<rect x="20" y="95" width="180" height="50" rx="25" class="node"/>
+<text x="110" y="125" class="t" text-anchor="middle">Picture</text>
+
+<path class="store" d="M20 390 A90 6 0 0 1 200 390 V450 A90 6 0 0 1 20 450 Z"/>
+<path class="lip" d="M20 390 A90 6 0 0 0 200 390"/>
+<text x="110" y="418" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="110" y="434" class="s" text-anchor="middle">(shared)</text>
+
+<path class="store" d="M20 630 A90 6 0 0 1 200 630 V690 A90 6 0 0 1 20 690 Z"/>
+<path class="lip" d="M20 630 A90 6 0 0 0 200 630"/>
+<text x="110" y="658" class="s strong" text-anchor="middle">library.db</text>
+<text x="110" y="674" class="s" text-anchor="middle">answers, marks</text>
+
+<!-- right column -->
+<path class="store" d="M1210 90 A90 6 0 0 1 1390 90 V150 A90 6 0 0 1 1210 150 Z"/>
+<path class="lip" d="M1210 90 A90 6 0 0 0 1390 90"/>
+<text x="1300" y="118" class="s strong" text-anchor="middle">vectors.db</text>
+<text x="1300" y="134" class="s" text-anchor="middle">(shared)</text>
+
+<rect x="1210" y="620" width="180" height="80" rx="6" class="node"/>
+<text x="1300" y="647" class="t" text-anchor="middle">Merge</text>
+<text x="1300" y="667" class="s" text-anchor="middle">rank 4, capped at 0.8</text>
+<text x="1300" y="684" class="s" text-anchor="middle">then Review</text>
+
+<!-- edges: detection -->
+<path d="M200 120 H290" class="edge" marker-end="url(#arr)"/>
+<text x="245" y="112" class="l" text-anchor="middle">W × H</text>
+<path d="M460 120 H510" class="edge" marker-end="url(#arr)"/>
+<text x="485" y="112" class="l" text-anchor="middle">views</text>
+<path d="M680 120 H730" class="edge" marker-end="url(#arr)"/>
+<text x="705" y="112" class="l" text-anchor="middle">boxes</text>
+<path d="M900 120 H950" class="edge" marker-end="url(#arr)"/>
+<text x="925" y="112" class="l" text-anchor="middle">faces</text>
+<path d="M1120 120 H1210" class="edge" marker-end="url(#arr)"/>
+<text x="1165" y="112" class="l" text-anchor="middle">faces</text>
+
+<!-- edges: the model calls -->
+<path d="M595 160 V225" class="edge" marker-end="url(#arr)"/>
+<text x="603" y="197" class="l">detect</text>
+<path d="M595 380 V275" class="edge" marker-end="url(#arr)"/>
+<text x="603" y="302" class="l">embed</text>
+
+<!-- detection to embedding -->
+<path d="M1035 160 V380" class="edge" marker-end="url(#arr)"/>
+<text x="1043" y="254" class="l">faces that count</text>
+
+<!-- edges: embedding (right to left) -->
+<path d="M950 420 H900" class="edge" marker-end="url(#arr)"/>
+<text x="925" y="412" class="l" text-anchor="middle">matrix</text>
+<path d="M730 420 H680" class="edge" marker-end="url(#arr)"/>
+<text x="705" y="412" class="l" text-anchor="middle">views</text>
+<path d="M510 420 H460" class="edge" marker-end="url(#arr)"/>
+<text x="485" y="412" class="l" text-anchor="middle">vectors</text>
+<path d="M290 420 H200" class="edge" marker-end="url(#arr)"/>
+<text x="245" y="412" class="l" text-anchor="middle">a vector</text>
+
+<!-- embedding to matching -->
+<path d="M375 460 V620" class="edge" marker-end="url(#arr)"/>
+<text x="383" y="544" class="l">face vectors</text>
+
+<!-- edges: matching -->
+<path d="M200 660 H290" class="edge" marker-end="url(#arr)"/>
+<text x="245" y="652" class="l" text-anchor="middle">yes, no</text>
+<path d="M460 660 H510" class="edge" marker-end="url(#arr)"/>
+<text x="485" y="652" class="l" text-anchor="middle">faces</text>
+<path d="M680 660 H730" class="edge" marker-end="url(#arr)"/>
+<text x="705" y="652" class="l" text-anchor="middle">rule</text>
+<path d="M900 660 H950" class="edge" marker-end="url(#arr)"/>
+<text x="925" y="652" class="l" text-anchor="middle">score</text>
+<path d="M1120 660 H1210" class="edge" marker-end="url(#arr)"/>
+<text x="1165" y="652" class="l" text-anchor="middle">evidence</text>
+</svg>
