@@ -1676,7 +1676,7 @@
       return function () { ro.disconnect(); };
     }, [p.stepHeight]);
     return h('div', {
-      className: cx('ap-story', p.side === 'start' && 'ap-story--start', p.stacked && 'ap-story--stacked', p.className),
+      className: cx('ap-story', p.side === 'start' && 'ap-story--start', p.side === 'alternate' && 'ap-story--alternate', p.side === 'alternate' && at % 2 === 1 && 'is-flipped', p.stacked && 'ap-story--stacked', p.className),
       style: has(p.stepHeight) ? { '--story-step': p.stepHeight } : frame[0] ? { '--story-frame': frame[0] } : undefined
     },
       h('ol', { className: 'ap-story__steps', 'aria-label': p['aria-label'] }, steps.map(function (s, i) {
