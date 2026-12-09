@@ -9,8 +9,8 @@
 // Privacy in Markdown; img/<lang>/, the screenshots of the demo library;
 // credits.json; assets/, the layout's site.css and site.js. Its tests hold
 // the two languages, the outline and every link in step. cmd/site writes the
-// files into bin/site (wails3 task site; -serve to look at it) and wails3
-// task site:pages into the local gh-pages worktree, never pushing.
+// files into bin/site (wails3 task site; site:serve to look at it); CI
+// publishes them (.github/workflows/site.yml).
 package site
 
 import (
