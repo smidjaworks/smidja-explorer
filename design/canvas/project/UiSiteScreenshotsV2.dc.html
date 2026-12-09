@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site v2: screenshots</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- v2 of board 164: the same eight screenshots of the demo library, one large on a stage with the strip of all eight under it, in place of a still grid. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="v2 of board 164, drawn by recommendation, to agree" style="display: flex">To agree</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Screenshots v2, at 1,440 px: the stage, its caption, and the strip of all eight (D1 to D3)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block"></x-import>
+<div style="padding: 48px 24px 64px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Screenshots" style="display: block">The app on the demo library: public-domain pictures, never anyone's own files.</x-import>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous"></x-import><div style="flex: 1; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="{{cur.alt}}" style="display: block"><img src="{{cur.src}}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import></div><x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next"></x-import></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 56px"><span style="font-size: 15px; line-height: 24px">{{cur.caption}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3 of 8</span></div>
+<div style="padding: 0 56px"><x-import component-from-global-scope="AtelierPaper.Strip" items="{{strip}}" current="2" centred="{{yes}}" aria-label="Screenshots" style="display: flex"></x-import></div>
+<span style="color: var(--mute); padding: 0 56px">The pictures in these screenshots are public-domain works from the Cleveland Museum of Art's Open Access collection (CC0). Picture credits.</span>
+</div></div>
+<x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
+</div></div>
+
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. At 390 px: the stage full width, swiped; the strip scrolls (D4)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import>
+<div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Screenshots" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Figure" ratio="1440 / 900" alt="{{cur.alt}}" style="display: block"><img src="{{cur.src}}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></x-import><span>{{cur.caption}}</span><x-import component-from-global-scope="AtelierPaper.Strip" items="{{strip}}" current="2" aria-label="Screenshots" style="display: flex"></x-import></div>
+</div></div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What changed from v1 (board 164)</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What changed" columns="{{diffCols}}" rows="{{diffRows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const B = (id) => '/_blob/' + id;
+const wordmark = el('Wordmark', { name: 'smidja explorer' });
+const links = [ { label: 'Screenshots', current: true }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+const shots = [
+  { src: B('7b71e5ba64c790edc6087a66579b9a76'), name: 'Browse', alt: 'A library folder with its subfolders as a grid of thumbnails', caption: 'A library folder and its subfolders: 121 pictures as one grid.' },
+  { src: B('2690af6fe200fe4a472c815f92197208'), name: 'Cards', alt: 'Portraits as cards, each with its size, format and date', caption: 'Cards: each picture with its size, format and when it came in.' },
+  { src: B('f4715f413fa2d579bda04918ebc68f53'), name: 'Search', alt: 'A search for tag:horse and the 19 pictures it finds', caption: 'Search by tag, word or file name, in this folder, its subfolders or the whole library.' },
+  { src: B('49e255309caabf2c3502b2b0abfded93'), name: 'Sequences', alt: 'The Sequences tab: a suggested sequence and its four steps', caption: 'Sequences: the steps of one drawing, found by their names and likeness.' },
+  { src: B('f2baebfca7f1f60876724bbf0f66f9bd'), name: 'Colour', alt: 'Search by colour: swatches over the pictures that have the colour', caption: 'Search by colour: pick a swatch or type a hex code.' },
+  { src: B('ab7e67be154d1011aee3b6a93491b5e6'), name: 'Tags', alt: 'The tag manager with the tags, their kinds and counts', caption: 'The tag manager: kinds, other names and descriptions.' },
+  { src: B('7b9d28dd207dfcd94db8132b1e18958e'), name: 'Tagging', alt: 'Tags of one picture in a small window over the grid', caption: 'Tag one picture or many at once.' },
+  { src: B('db84b41e85b897d0b254d9fdebb040f1'), name: 'Language', alt: 'Settings, Language: English or Čeština', caption: 'English and Czech, the whole app.' },
+];
+const cur = shots[2];
+const strip = shots.map((s) => ({ src: s.src, height: 54, ratio: '16 / 10', name: s.name }));
+const diffCols = [ { key: 'part', label: 'Part', width: '160px' }, { key: 'v1', label: 'v1 (board 164)', width: 'minmax(0, 1fr)' }, { key: 'v2', label: 'v2', width: 'minmax(0, 1fr)' } ];
+const diffRows = [
+  ['The pictures', 'Eight Figures, two a row, a long page', 'One large on a stage, Previous and Next beside it, the strip of all eight under it'],
+  ['Moving on', 'Scroll; a press opens the lightbox', 'Previous, Next, the arrow keys, a tile of the strip or a swipe; the next crossfades in (motion-crossfade)'],
+  ['Seen whole', 'The lightbox over the page', 'The same lightbox from a press on the stage, crossfading too'],
+  ['Address', 'One page', '#search and the like: a screenshot can be linked'],
+  ['Without script', 'The grid', 'The grid, as v1'],
+].map((c, i) => ({ key: 'r' + i, cells: c }));
+const decide = [
+  { n: 'D1', text: 'One at a time or a grid?', rec: 'one at a time on a stage, 1,088 px wide, as large as a screenshot of a 1,440 px window can be read; the strip under it shows how many there are and where you are, the Strip of the viewer and sequences (one pattern, one component).' },
+  { n: 'D2', text: 'How it moves on?', rec: 'never by itself, unlike the home page\'s showcase: here the visitor came to look. Previous and Next (the viewer\'s round buttons), Left and Right, a tile of the strip; a crossfade of motion-crossfade, at once with reduced motion.' },
+  { n: 'D3', text: 'Linking one?', rec: 'each has a name in the address (#search), so the guide and a post can point to one screenshot; the page opens on it.' },
+  { n: 'D4', text: 'The narrow page?', rec: 'the stage full width without the round buttons, a swipe moves on (a native scroller with snap, so it works without our script), the strip under the caption.' },
+  { n: 'D5', text: 'Credits?', rec: 'as v1: one line under the strip and the Picture credits page, linked from the footer.' },
+];
+return { yes: true, wordmark, links, footAbout, footCols, footNote, cur, strip, diffCols, diffRows, decide };
+}
+}
+</script>
+</body>
+</html>

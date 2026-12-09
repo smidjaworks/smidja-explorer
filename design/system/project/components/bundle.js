@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -1533,6 +1533,249 @@
       has(p.badge) ? h('span', { className: 'ap-cutout__badge' }, p.badge) : null);
   }
 
+  // The site's movement (boards 185 to 188): every movement here is the site's, never the app's. Each reads its
+  // motion token, and under reduced motion each draws its end at once: nothing rises, drifts, fades or types.
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  // A motion token read where it applies: "360ms cubic-bezier(...)" as its milliseconds and its easing.
+  function motionOf(el, name, ms, easing) {
+    var v = el ? getComputedStyle(el).getPropertyValue('--' + name).trim() : '';
+    var m = /^(\d+(?:\.\d+)?)(ms|s)\s*(.*)$/.exec(v);
+    if (!m) return { ms: ms, easing: easing };
+    return { ms: parseFloat(m[1]) * (m[2] === 's' ? 1000 : 1), easing: m[3] || easing };
+  }
+  // True from the first time the element comes into view; at once where nothing can tell.
+  function useSeen(ref, watch) {
+    var s = useState(false);
+    React.useEffect(function () {
+      if (!watch || s[0]) return undefined;
+      var el = ref.current;
+      if (!el || !window.IntersectionObserver) { s[1](true); return undefined; }
+      var io = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { s[1](true); io.disconnect(); }
+      }, { rootMargin: '0px 0px -12% 0px' });
+      io.observe(el);
+      return function () { io.disconnect(); };
+    }, [watch, s[0]]);
+    return s[0];
+  }
+
+  // A part of a site's page that comes into view once: it rises reveal-rise and fades in (motion-reveal), index
+  // times motion-stagger after the first of its row. Without script it is simply there; shown fixes a still board's state.
+  function Reveal(p) {
+    var ref = React.useRef(null);
+    var armed = useState(false);
+    React.useEffect(function () { armed[1](true); }, []);
+    var seen = useSeen(ref, p.shown == null);
+    var shown = p.shown != null ? !!p.shown : seen;
+    return h(p.as || 'div', {
+      ref: ref,
+      className: cx('ap-reveal', (armed[0] || p.shown != null) && 'is-armed', shown && 'is-shown', p.className),
+      style: { '--reveal-i': Number(p.index) || 0 }
+    }, p.children);
+  }
+
+  // A wall of the library's pictures, a few rows drifting slowly sideways, each the other way to the one above:
+  // the home page's ground behind the hero. Decoration, hidden from a screen reader; it stops under the pointer,
+  // with still, and under reduced motion.
+  function TileWall(p) {
+    var tiles = Array.isArray(p.tiles) ? p.tiles : [];
+    var rows = Math.max(1, Number(p.rows) || 3);
+    var size = Number(p.height) > 0 ? Number(p.height) : 120;
+    var out = [];
+    for (var r = 0; r < rows; r++) {
+      var own = tiles.filter(function (_, i) { return i % rows === r; });
+      if (!own.length) own = tiles;
+      out.push(h('div', { key: r, className: cx('ap-tilewall__row', r % 2 && 'ap-tilewall__row--back'), style: { animationDelay: (-r * 17) + 's' } },
+        own.concat(own).map(function (t, i) {
+          return h('span', { key: i, className: 'ap-tilewall__cell', style: { width: Math.round(size * (Number(t.ratio) || 0.75)) } },
+            h(GridTile, { height: size, tone: t.tone, src: t.src }));
+        })));
+    }
+    return h('div', { className: cx('ap-tilewall', p.still && 'is-still', p.className), 'aria-hidden': true }, out);
+  }
+
+  // The app's screens in one frame, one per feature, named by tabs over it. It moves on by itself every
+  // motion-turn, a line under the tab filling as it waits, and crossfades (motion-crossfade); it waits under the
+  // pointer or the focus, and stays where the visitor chose. Under reduced motion it never moves on.
+  function Showcase(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    var st = useValue(p.value, p.defaultValue || 0, p.onChange);
+    var chose = useState(false);
+    var over = useState(false);
+    var id = React.useId();
+    var n = items.length;
+    var at = Math.min(Math.max(0, Number(st[0]) || 0), Math.max(0, n - 1));
+    var auto = p.auto !== false && !chose[0] && n > 1 && p.progress == null && !reducedMotion();
+    function pick(i) { chose[1](true); st[1](i); }
+    function key(e, i) {
+      var to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+      if (to == null) return;
+      e.preventDefault();
+      to = (to + n) % n;
+      pick(to);
+      var b = document.getElementById(id + 't' + to);
+      if (b) b.focus();
+    }
+    function bar(i) {
+      if (i !== at) return null;
+      if (p.progress != null) return h('span', { className: 'ap-showcase__fill is-still', style: { transform: 'scaleX(' + Math.min(1, Math.max(0, Number(p.progress))) + ')' } });
+      if (!auto) return null;
+      return h('span', { key: 'f' + at, className: 'ap-showcase__fill', onAnimationEnd: function () { st[1]((at + 1) % n); } });
+    }
+    return h('div', {
+      className: cx('ap-showcase', (over[0] || p.paused) && 'is-paused', p.className),
+      onMouseEnter: function () { over[1](true); }, onMouseLeave: function () { over[1](false); },
+      onFocus: function () { over[1](true); }, onBlur: function () { over[1](false); }
+    },
+      h('div', { className: 'ap-showcase__tabs', role: 'tablist', 'aria-label': p['aria-label'] }, items.map(function (it, i) {
+        var cur = i === at;
+        return h('button', {
+          key: i, type: 'button', role: 'tab', id: id + 't' + i, 'aria-selected': cur, 'aria-controls': id + 'p', tabIndex: cur ? 0 : -1,
+          className: cx('ap-showcase__tab', cur && 'is-current'), onClick: function () { pick(i); }, onKeyDown: function (e) { key(e, i); }
+        }, it.icon ? h(Icon, { name: it.icon }) : null, h('span', null, it.label), h('span', { className: 'ap-showcase__bar', 'aria-hidden': true }, bar(i)));
+      })),
+      h('div', { className: 'ap-showcase__stage', role: 'tabpanel', id: id + 'p', 'aria-labelledby': id + 't' + at },
+        items.map(function (it, i) {
+          return h('div', { key: i, className: cx('ap-showcase__slide', i === at && 'is-current'), 'aria-hidden': i !== at }, it.figure);
+        })));
+  }
+
+  // Features told down the page: the steps' words scroll by on one side while one frame stays on the other
+  // (sticky), crossfading to the screen of the step in the middle of the view. Under the medium breakpoint, or
+  // stacked, it is a column of FeatureBlocks, each with its own figure.
+  function ScrollStory(p) {
+    var steps = Array.isArray(p.steps) ? p.steps : [];
+    var own = useState(0);
+    var at = p.current != null ? Number(p.current) : own[0];
+    var refs = React.useRef([]);
+    React.useEffect(function () {
+      if (p.current != null || !window.IntersectionObserver) return undefined;
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) own[1](Number(e.target.getAttribute('data-step'))); });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      refs.current.forEach(function (el) { if (el) io.observe(el); });
+      return function () { io.disconnect(); };
+    }, [p.current, steps.length]);
+    return h('div', {
+      className: cx('ap-story', p.side === 'start' && 'ap-story--start', p.stacked && 'ap-story--stacked', p.className),
+      style: has(p.stepHeight) ? { '--story-step': p.stepHeight } : undefined
+    },
+      h('ol', { className: 'ap-story__steps', 'aria-label': p['aria-label'] }, steps.map(function (s, i) {
+        return h('li', { key: i, 'data-step': i, ref: function (el) { refs.current[i] = el; }, className: cx('ap-story__step', i === at && 'is-current') },
+          h(FeatureBlock, { kicker: s.kicker, title: s.title, points: s.points, figure: s.figure, stacked: true }, s.text));
+      })),
+      h('div', { className: 'ap-story__stage', 'aria-hidden': true }, steps.map(function (s, i) {
+        return h('div', { key: i, className: cx('ap-story__slide', i === at && 'is-current') }, s.figure);
+      })));
+  }
+
+  // Whether a picture of the demo answers what was typed: each word the start of one of its words; a word after
+  // minus leaves out, a key before a colon (tag:) is read past, and words under three letters are ignored.
+  function demoMatches(tile, query) {
+    var own = list(tile.words).map(function (w) { return String(w).toLowerCase(); });
+    return query.toLowerCase().split(/\s+/).every(function (w) {
+      var not = w.charAt(0) === '-';
+      var word = (not ? w.slice(1) : w).replace(/^[a-z]+:/, '');
+      if (word.length < (not || w.indexOf(':') > 0 ? 1 : 3)) return true;
+      var hit = own.some(function (o) { return o.indexOf(word) === 0; });
+      return not ? !hit : hit;
+    });
+  }
+  // The demo's answer: the pictures that match first (a sample's own ranking where it has one), then the rest.
+  function demoOrder(tiles, query, sample) {
+    if (!query.trim()) return { order: tiles.map(function (t) { return t.id; }), hits: null };
+    var hits = sample && Array.isArray(sample.matches) ? sample.matches.slice()
+      : tiles.filter(function (t) { return demoMatches(t, query); }).map(function (t) { return t.id; });
+    var rest = tiles.map(function (t) { return t.id; }).filter(function (x) { return hits.indexOf(x) < 0; });
+    return { order: hits.concat(rest), hits: hits };
+  }
+  // Each tile slides from where it was to where it now is (motion-reveal), once the grid is drawn again.
+  function useSlide(ref) {
+    var last = React.useRef({});
+    React.useLayoutEffect(function () {
+      var el = ref.current;
+      if (!el) return;
+      var cells = el.querySelectorAll('[data-tile]');
+      var now = {};
+      cells.forEach(function (c) { now[c.getAttribute('data-tile')] = c.getBoundingClientRect(); });
+      var m = motionOf(el, 'motion-reveal', 360, 'cubic-bezier(0.2, 0, 0, 1)');
+      if (!reducedMotion() && m.ms > 0) cells.forEach(function (c) {
+        var id = c.getAttribute('data-tile'); var was = last.current[id]; var is = now[id];
+        if (!was || !c.animate || (was.left === is.left && was.top === is.top)) return;
+        c.animate([{ transform: 'translate(' + (was.left - is.left) + 'px,' + (was.top - is.top) + 'px)' }, { transform: 'none' }], { duration: m.ms, easing: m.easing });
+      });
+      last.current = now;
+    });
+  }
+
+  // A search to try on the page, over a few pictures of the demo library: samples type themselves into the field
+  // (motion-type a letter) and the grid answers, the pictures that match sliding to the front and the rest dimmed.
+  // With autoplay it runs the samples in turn once it is in view, until the visitor types or picks one.
+  function TryDemo(p) {
+    var tiles = Array.isArray(p.tiles) ? p.tiles : [];
+    var samples = Array.isArray(p.samples) ? p.samples : [];
+    var q = useState(p.value || '');
+    var shownQ = useState(p.value || '');
+    var active = useState(p.sample != null ? Number(p.sample) : null);
+    var typing = useState(false);
+    var touched = useState(false);
+    var ref = React.useRef(null);
+    var grid = React.useRef(null);
+    var timer = React.useRef(null);
+    var seen = useSeen(ref, !!p.autoplay);
+    function stop() { if (timer.current) { clearInterval(timer.current); timer.current = null; } }
+    function play(i, byHand) {
+      var s = samples[i];
+      if (!s) return;
+      if (byHand) touched[1](true);
+      stop();
+      active[1](i);
+      var full = s.query || '';
+      var step = motionOf(ref.current, 'motion-type', 40, '').ms;
+      if (reducedMotion() || step <= 0) { q[1](full); shownQ[1](full); return; }
+      var k = 0;
+      typing[1](true);
+      q[1]('');
+      timer.current = setInterval(function () {
+        k++;
+        q[1](full.slice(0, k));
+        if (k >= full.length) { stop(); typing[1](false); shownQ[1](full); }
+      }, step);
+    }
+    React.useEffect(function () { return stop; }, []);
+    React.useEffect(function () {
+      if (!p.autoplay || !seen || touched[0] || typing[0] || reducedMotion() || !samples.length) return undefined;
+      var next = active[0] == null ? 0 : (active[0] + 1) % samples.length;
+      var t = setTimeout(function () { play(next, false); }, active[0] == null ? 600 : 3600);
+      return function () { clearTimeout(t); };
+    }, [p.autoplay, seen, touched[0], typing[0], active[0]]);
+    var sample = active[0] != null ? samples[active[0]] : null;
+    var res = demoOrder(tiles, shownQ[0], sample && sample.query === shownQ[0] ? sample : null);
+    useSlide(grid);
+    var byId = {};
+    tiles.forEach(function (t) { byId[t.id] = t; });
+    var count = res.hits ? (p.countText || '{n} of {count}').replace('{n}', res.hits.length).replace('{count}', tiles.length) : (p.allText || '');
+    return h('div', { ref: ref, className: cx('ap-trydemo', p.className) },
+      h(Field, {
+        search: true, size: 'lg', value: q[0], placeholder: p.placeholder, 'aria-label': p['aria-label'], focused: typing[0],
+        onChange: function (v) { stop(); typing[1](false); touched[1](true); active[1](null); q[1](v); shownQ[1](v); }
+      }),
+      h('div', { className: 'ap-trydemo__samples' },
+        has(p.samplesLabel) ? h('span', { className: 'ap-trydemo__label' }, p.samplesLabel) : null,
+        samples.map(function (s, i) {
+          return h(Chip, { key: i, variant: active[0] === i ? 'filter' : 'tag', swatch: s.swatch, pressIcon: 'search', onClick: function () { play(i, true); } }, s.label);
+        })),
+      h('div', { ref: grid, className: 'ap-trydemo__grid' }, res.order.map(function (x) {
+        var t = byId[x];
+        var out = res.hits && res.hits.indexOf(x) < 0;
+        return h('div', { key: x, 'data-tile': x, className: cx('ap-trydemo__cell', out && 'is-out') },
+          h(GridTile, { ratio: t.ratio || '3 / 4', tone: t.tone, src: t.src, title: t.title }));
+      })),
+      h('span', { className: 'ap-trydemo__count', 'aria-live': 'polite' }, res.hits && !res.hits.length && has(p.emptyText) ? p.emptyText : count));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1543,6 +1786,7 @@
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
-    FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar
+    FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
+    Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo
   };
 })();

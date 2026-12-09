@@ -1386,3 +1386,89 @@ export interface TitleBarProps {
   'aria-label'?: string;
 }
 export declare function TitleBar(props: TitleBarProps): JSX.Element;
+
+export interface RevealProps {
+  /** The part of the page that comes into view: a band's heading, a Card, a Facts item. */
+  children?: ReactNode;
+  /** Its place in a row of parts revealed together: each waits motion-stagger more than the one before. Default 0. */
+  index?: number;
+  /** The element it is drawn as. Default div; li in a list. */
+  as?: string;
+  /** For a still board: false draws it before it came into view, true after. Leave out on a page: it shows itself the first time it is in view. */
+  shown?: boolean;
+}
+export declare function Reveal(props: RevealProps): JSX.Element;
+
+export interface TileWallProps {
+  /** The pictures, dealt to the rows in turn; ratio is width over height, default 0.75. The site gives 24 to 36 of the demo library's thumbnails. */
+  tiles?: { src?: string; tone?: string; ratio?: number }[];
+  /** How many rows. Default 3. */
+  rows?: number;
+  /** Each tile's height in px. Default 120 (thumb-md). */
+  height?: number;
+  /** Holds it where it is: a still board, or a page that asks for less. */
+  still?: boolean;
+}
+export declare function TileWall(props: TileWallProps): JSX.Element;
+
+export interface ShowcaseProps {
+  /** One per feature: the tab's name and the Figure of the app doing it. */
+  items?: { label: string; icon?: IconName; figure: ReactNode }[];
+  /** The index shown. Leave out to let it keep its own (defaultValue). */
+  value?: number;
+  /** The first shown. Default 0. */
+  defaultValue?: number;
+  /** Called when it moves on or a tab is chosen. */
+  onChange?: (index: number) => void;
+  /** Moves on by itself every motion-turn. Default true; never under reduced motion. */
+  auto?: boolean;
+  /** Draws it waiting, as under the pointer: for a still board. */
+  paused?: boolean;
+  /** For a still board: how far the current tab's line has filled, 0 to 1; it does not move. */
+  progress?: number;
+  /** What the tabs choose between: What it does. */
+  'aria-label'?: string;
+}
+export declare function Showcase(props: ShowcaseProps): JSX.Element;
+
+export interface ScrollStoryProps {
+  /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. */
+  steps?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[];
+  /** Where the frame stays. Default end. */
+  side?: 'start' | 'end';
+  /** For a still board: the step shown, the others' words in mute. Leave out on a page: the step in the middle of the view. */
+  current?: number;
+  /** Each step's height, the scroll it takes. Default story-step (70vh); a board gives px. */
+  stepHeight?: string;
+  /** A column of FeatureBlocks, each with its own figure, whatever the width: a narrow board. */
+  stacked?: boolean;
+  /** Names the list of steps. */
+  'aria-label'?: string;
+}
+export declare function ScrollStory(props: ScrollStoryProps): JSX.Element;
+
+export interface TryDemoProps {
+  /** The demo's pictures, each with the words it is found by (its tags and the words of its description); 18 to 24 of the demo library's. */
+  tiles?: { id: string; src?: string; tone?: string; ratio?: string; title?: string; words: string[] }[];
+  /** The searches offered as chips: what the chip says, what it types, a colour's Swatch, and, for a search the page cannot work out (a sentence, a colour), the pictures it finds in their order, as the app found them. */
+  samples?: { label: string; query: string; swatch?: string; matches?: string[] }[];
+  /** Runs the samples in turn once it is in view, until the visitor types or picks one. Never under reduced motion. */
+  autoplay?: boolean;
+  /** As Field: Try a tag, a word or a sentence. */
+  placeholder?: string;
+  /** Before the chips: Try. */
+  samplesLabel?: string;
+  /** Under the grid while a search is in the field, {n} the pictures found and {count} all: {n} of {count} pictures. */
+  countText?: string;
+  /** Under the grid with nothing in the field: 24 pictures of the demo library. */
+  allText?: string;
+  /** Under the grid when nothing matches: No picture here has that word. The app would also search by meaning. */
+  emptyText?: string;
+  /** For a still board: the text in the field. */
+  value?: string;
+  /** For a still board: the chip pressed, its matches the answer. */
+  sample?: number;
+  /** Names the field: Search the demo pictures. */
+  'aria-label'?: string;
+}
+export declare function TryDemo(props: TryDemoProps): JSX.Element;
