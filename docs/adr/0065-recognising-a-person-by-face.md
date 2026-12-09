@@ -1,6 +1,6 @@
 # 0065: A person is recognised by face, on the tags the owner chooses
 
-Status: Accepted; the owner asked for it on 2026-12-05, agreed the scope (photos only, no step that looks for people first) and boards 146 and 147, and on 2026-12-07 board 156 (Not a face, and a face drawn by hand; section 8). The models passed the gate of section 9; the least size of a face and the thresholds are proposals until the match runs on the owner's examples. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md).
+Status: Accepted; the owner asked for it on 2026-12-05, agreed the scope (photos only, no step that looks for people first) and boards 146 and 147, and on 2026-12-07 board 156 (Not a face, and a face drawn by hand; section 8). The models passed the gate of section 9; the least size of a face and the thresholds are proposals until the match runs on the owner's examples. Adds a second clue to how [0010](0010-typed-tags-and-character-identification.md) and [0044](0044-the-classifier-learns-rules-not-models.md) learn a person tag; uses the person kind of [0049](0049-tag-identity-aliases-and-relations.md). How the faces are found, read and matched step by step, for every model, is [0074](0074-the-face-pipeline.md) (proposed); the plain account is [docs/faces.md](../faces.md).
 
 ## Context
 

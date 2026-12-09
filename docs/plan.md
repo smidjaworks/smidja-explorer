@@ -48,6 +48,7 @@ From the guide's writing:
 
 Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 and 159; the Faces view and the groups of unnamed faces, [0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), boards 151 and 163 (canvas page Tags and review). Open:
 
+- The face pipeline, [0074](adr/0074-the-face-pipeline.md) (proposed; [plain account](faces.md)): the benchmark on public photos and its baseline, the pipeline with today's steps, then tiles and turns (faces missed), the shape check and a measured score (false faces), the mirrored view and several centres (matches), each kept only if it measures better.
 - Images for a tag still ranks by the whole picture (`TagMatches` has no face rule).
 - The count beside a person tag is of the files of its Review groups that have a face's evidence, read through `ReviewService.Groups` with Found from set to the face model, not a count of its own.
 - This is… with a new name is up to three steps of undo (the tag, the switch, the answer).
