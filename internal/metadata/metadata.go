@@ -5,6 +5,9 @@
 //
 // Well-known fields get a code, which the UI names; values are data. Nothing
 // here makes a sentence (ADR 0030).
+//
+// The place a file gives is Place (place.go, ADR 0067): the position from
+// EXIF or XMP, the altitude, the names from XMP or IPTC.
 package metadata
 
 import (

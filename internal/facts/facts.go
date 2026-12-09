@@ -8,6 +8,9 @@
 // shape of rl --json and MCP (internal/shape, through this package). A
 // fact added here is added to every view that carries its kind, so the
 // formats cannot drift apart. Pure: no reads, no writes.
+//
+// internal/app/facts.go builds it; shape.go here is the public shape's view
+// (tags, sources, sequence).
 package facts
 
 import (

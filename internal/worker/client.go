@@ -8,6 +8,9 @@
 // requests are with the worker at once; control methods are not counted.
 // Supervisor restarts a worker that went away, and replays the runtime and
 // the models into the new one.
+//
+// The supervisor also counts exits per model. process.go starts llama-server
+// beside the worker (ADR 0059).
 package worker
 
 import (

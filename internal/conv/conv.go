@@ -4,6 +4,9 @@
 // of a slice or a set, the runs of a sorted slice (Runs), and a caller's
 // limit bounded (Limit). It imports
 // nothing from this module.
+//
+// Map, Keyed, Plain and Typed, Set, First and Window, PageOf, Runs and Limit
+// are the names.
 package conv
 
 import (

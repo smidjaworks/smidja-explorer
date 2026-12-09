@@ -12,6 +12,16 @@
 // two of their faces are not the same person, or the faces of one set are
 // on the whole less like the faces of the other than the cut; a set of
 // MinSize faces or more is a group, named by the face nearest its middle.
+//
+// Points are a recogniser's face vectors by contracts.FaceRef. State keeps
+// each face's 10 nearest as faces are put and removed (Build, Restore, Put,
+// Remove; Changed and Gone are what is written back); State.Groups makes the
+// groups, the cut being models.CatalogueEntry.GroupCut and the owner's apart
+// pairs Options.Apart. Fuzzed. Its check on real faces is
+// internal/models/real_facegroups_test.go. The census, the job and the Faces
+// view's calls are internal/app/facecensus.go, facegroupsjob.go,
+// facesview.go and facesanswers.go; the tab is frontend/src/faceview.ts and
+// views/Faces*.tsx.
 package facegroups
 
 import (

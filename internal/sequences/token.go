@@ -7,6 +7,14 @@
 // several finders and joins what they found. It reads no picture and no
 // store; it is pure and deterministic. seqtest holds the tests every
 // contracts.SequenceFinder passes.
+//
+// Weights and Default are the table; Sure the bar; generic.go the generic
+// names; RulesVersion and Explain the rules' version and the features of a
+// pair the owner's answers keep. FindAll and Join report the same set once,
+// naming each finder, and where two sets meet keep the earlier finder's.
+// seqtest also holds Fake. The finders are listed in
+// internal/shell/shell.go; the job and its service are
+// internal/app/feature/sequencing.
 package sequences
 
 import (

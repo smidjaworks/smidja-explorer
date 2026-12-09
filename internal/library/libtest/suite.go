@@ -1,6 +1,9 @@
 // Package libtest is the set of tests every contracts.Library must pass. The
 // in-memory library and the SQLite one both run it, so a test written
 // against the fake holds for the real store.
+//
+// changes.go is the table of every write of the library and the areas it
+// marks (ADR 0051): a new write method gets a row there.
 package libtest
 
 import (
