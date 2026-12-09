@@ -192,9 +192,11 @@ func (g *FaceGroups) follow(ctx context.Context, cen *faceCensus) error {
 		g.state, g.model = st, cen.m.Recogniser
 	} else {
 		g.state.Remove(slices.DeleteFunc(g.state.Faces(), func(f c.FaceRef) bool { _, keep := free[f]; return keep })...)
+		var buf []float32
 		for _, ref := range slices.SortedFunc(maps.Keys(free), c.FaceRef.Compare) {
 			if !g.state.Has(ref) {
-				g.state.Put(ref, free[ref])
+				buf = widen(buf, free[ref])
+				g.state.Put(ref, buf)
 			}
 		}
 	}
@@ -203,10 +205,12 @@ func (g *FaceGroups) follow(ctx context.Context, cen *faceCensus) error {
 
 // restore is the state of the free faces from the lists stored, or built
 // from nothing when none is: a scan of the others for each face.
-func (g *FaceGroups) restore(ctx context.Context, model string, free map[c.FaceRef][]float32) (*facegroups.State, error) {
+func (g *FaceGroups) restore(ctx context.Context, model string, free map[c.FaceRef][]uint16) (*facegroups.State, error) {
 	p := &facegroups.Points{}
+	var buf []float32 // Points keeps a copy of its own
 	for _, ref := range slices.SortedFunc(maps.Keys(free), c.FaceRef.Compare) {
-		p.Put(ref, free[ref])
+		buf = widen(buf, free[ref])
+		p.Put(ref, buf)
 	}
 	var lists []c.FaceNeighbours
 	err := g.vecs.EachFaceNeighbours(ctx, model, func(n c.FaceNeighbours) error {

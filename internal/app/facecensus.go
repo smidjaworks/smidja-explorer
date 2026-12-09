@@ -8,6 +8,7 @@ import (
 	"reflib/internal/classify"
 	"reflib/internal/conv"
 	"reflib/internal/faces"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -56,8 +57,10 @@ type faceCensus struct {
 	cut   float32
 	tags  []c.TagID // the tags with the switch on, by ID
 	found map[c.FileID]c.FileFaces
-	files []c.FileID              // the pictures with a face, by ID
-	vecs  map[c.FaceRef][]float32 // the faces read
+	files []c.FileID // the pictures with a face, by ID
+	// vecs are the faces read, at half precision as the store keeps them:
+	// widened, each is the float32 vector the store hands back.
+	vecs map[c.FaceRef][]uint16
 	// counts are the faces that count, by picture: the others are too
 	// small or unclear, and never read.
 	counts  map[c.FaceRef]bool
@@ -68,9 +71,10 @@ type faceCensus struct {
 	failed map[c.FileID]string // the pictures the recogniser failed on, with why
 }
 
-// free are the faces to group: read, and no one's or waiting.
-func (fc *faceCensus) free() map[c.FaceRef][]float32 {
-	out := map[c.FaceRef][]float32{}
+// free are the faces to group: read, and no one's or waiting. The halves
+// are the census's own: a reader widens them (widen) and never writes.
+func (fc *faceCensus) free() map[c.FaceRef][]uint16 {
+	out := map[c.FaceRef][]uint16{}
 	for ref, vec := range fc.vecs {
 		_, named := fc.person[ref]
 		_, waits := fc.waiting[ref]
@@ -155,15 +159,33 @@ func (k *Core) censusRead(ctx context.Context, fc *faceCensus) error {
 	if err != nil {
 		return err
 	}
-	fc.vecs = map[c.FaceRef][]float32{}
+	fc.vecs = map[c.FaceRef][]uint16{}
 	for file, list := range all.byFile {
 		for _, v := range list {
 			if ref := (c.FaceRef{File: file, Face: v.View.Index}); fc.has(ref) {
-				fc.vecs[ref] = v.Vec
+				fc.vecs[ref] = halvesOf(v.Vec)
 			}
 		}
 	}
 	return nil
+}
+
+// halvesOf is a vector the store handed back at half precision again:
+// each number is a half widened, so widen gives the same numbers back.
+func halvesOf(vec []float32) []uint16 {
+	out := make([]uint16, len(vec))
+	for i, f := range vec {
+		out[i] = vectors.ToHalf(f)
+	}
+	return out
+}
+
+// widen is the halves as float32 numbers in buf, grown when it is too
+// short; the caller passes back what it returns, so one buffer serves.
+func widen(buf []float32, h []uint16) []float32 {
+	buf = slices.Grow(buf[:0], len(h))[:len(h)]
+	vectors.WidenInto(buf, h)
+	return buf
 }
 
 // has says whether the census found the face.

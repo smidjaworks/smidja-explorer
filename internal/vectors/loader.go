@@ -32,6 +32,10 @@ type Loaded struct {
 	// at is where each current vector is, for the Loader's writes only
 	// (watch.go): nil until the first write after a load or a delete.
 	at map[heldKey]int
+	// handed is set, under the Loader's lock, when Get gives this Loaded
+	// out. Until then nobody but the Loader has seen it, so its writes
+	// change it in place; after, they make a new one (watch.go).
+	handed bool
 }
 
 // Alive reports whether vector i is still current: not replaced or
@@ -85,6 +89,7 @@ func (l *Loader) Get(ctx context.Context, model string) (*Loaded, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.held != nil && l.held.Model == model {
+		l.held.handed = true
 		return l.held, nil
 	}
 	l.held = nil
@@ -92,19 +97,23 @@ func (l *Loader) Get(ctx context.Context, model string) (*Loaded, error) {
 	if err != nil {
 		return nil, err
 	}
+	loaded.handed = true
 	l.held = loaded
 	return loaded, nil
 }
 
 // read reads every vector of model, its arrays made as long as the count
 // says first: grown by appending, the halves of 150,000 vectors were copied
-// about twice over, and held twice for a moment. The count is only a
-// hint; a vector stored meanwhile still goes in.
+// about twice over, and held twice for a moment. A little room past the
+// count (spare) takes the vectors embedded next without the first of them
+// copying every half. The count is only a hint; a vector stored meanwhile
+// still goes in.
 func (l *Loader) read(ctx context.Context, model string) (*Loaded, error) {
 	n, err := l.store.CountVectors(ctx, model)
 	if err != nil {
 		return nil, err
 	}
+	n += spare(n)
 	loaded := &Loaded{Model: model, Files: make([]c.FileID, 0, n), Views: make([]c.ViewRef, 0, n)}
 	err = l.store.EachVector(ctx, model, func(file c.FileID, view c.ViewRef, vec []float32) error {
 		if loaded.Halves == nil {
@@ -114,6 +123,10 @@ func (l *Loader) read(ctx context.Context, model string) (*Loaded, error) {
 	})
 	return loaded, err
 }
+
+// spare is the room left past n vectors: about one in fifty, 7 MB for
+// 150,000 vectors of 1,152 halves.
+func spare(n int) int { return n / 50 }
 
 // Holds reports whether the vectors of model are in memory.
 func (l *Loader) Holds(model string) bool {

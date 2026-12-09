@@ -84,7 +84,7 @@ type FaceMatch struct {
 	clock  func() time.Time
 
 	mu     sync.Mutex
-	queued []c.FileID
+	queued conv.Queue[c.FileID]
 	// picks are the faces each tag's last fit took without an answer,
 	// which a picture's faces are named by (facetaken.go).
 	picks heldPicks
@@ -102,7 +102,7 @@ func NewFaceMatch(lib faceMatchStores, vecs c.VectorStore) *FaceMatch {
 // were found or read again.
 func (f *FaceMatch) Enqueue(files []c.FileID) {
 	f.mu.Lock()
-	f.queued = append(f.queued, files...)
+	f.queued.Push(files...)
 	f.mu.Unlock()
 }
 
@@ -489,9 +489,7 @@ func (f *FaceMatch) scoreNew(ctx context.Context) (int, error) {
 // the recogniser past the cursor, with the cursor after them.
 func (f *FaceMatch) nextFiles(ctx context.Context, recogniser string) ([]c.FileID, *classifyCursor, error) {
 	f.mu.Lock()
-	n := min(len(f.queued), classifyNewBatch)
-	files := slices.Clone(f.queued[:n])
-	f.queued = f.queued[n:]
+	files := f.queued.Take(classifyNewBatch)
 	f.mu.Unlock()
 	if len(files) > 0 {
 		slices.Sort(files)
@@ -524,7 +522,7 @@ func (f *FaceMatch) load(ctx context.Context, m FaceModels) (*faceVectors, error
 	all := &faceVectors{byFile: map[c.FileID][]c.ViewVector{}}
 	err := f.vecs.EachVector(ctx, m.Recogniser, func(file c.FileID, view c.ViewRef, vec []float32) error {
 		if view.Kind == c.ViewFace {
-			all.byFile[file] = append(all.byFile[file], c.ViewVector{View: view, Vec: slices.Clone(vec)})
+			all.byFile[file] = append(all.byFile[file], c.ViewVector{View: view, Vec: vec}) // a new slice each call
 		}
 		return ctx.Err()
 	})

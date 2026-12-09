@@ -67,3 +67,48 @@ func TestRunsAreTheNeighboursWithOneKey(t *testing.T) {
 	}
 	Runs([]int(nil), func(v int) int { return v }, func([]int) { t.Error("a run of nothing") })
 }
+
+// A queue gives its items back in the order added, however it is taken,
+// and lets its array go once most of it was taken.
+func TestAQueueKeepsItsOrder(t *testing.T) {
+	var q Queue[int]
+	if got := q.Take(3); len(got) != 0 || q.Len() != 0 {
+		t.Errorf("an empty queue gave %v", got)
+	}
+	var want, got []int
+	next := 0
+	for round := range 50 {
+		for range round % 7 {
+			q.Push(next)
+			want = append(want, next)
+			next++
+		}
+		taken := q.Take(round % 5)
+		got = append(got, taken...)
+		if len(taken) > 0 {
+			taken[0] = -1 // the caller's own: the queue is not changed
+		}
+	}
+	got = append(got, q.Take(q.Len())...)
+	if !slices.Equal(got, want) || q.Len() != 0 {
+		t.Errorf("taken %v; want %v", got, want)
+	}
+	if got := q.Take(-1); len(got) != 0 {
+		t.Errorf("a negative count took %v", got)
+	}
+}
+
+// What is left after most was taken is in an array of its own; before,
+// it stays where it was.
+func TestAQueueLetsItsArrayGo(t *testing.T) {
+	var q Queue[int]
+	q.Push(make([]int, 1000)...)
+	q.Take(400)
+	if q.Len() != 600 || cap(q.items) < 600 || q.taken != 400 {
+		t.Errorf("after 400 of 1000: %d left in an array of %d, %d taken", q.Len(), cap(q.items), q.taken)
+	}
+	q.Take(200)
+	if q.Len() != 400 || cap(q.items) != 400 || q.taken != 0 {
+		t.Errorf("after 600 of 1000: %d left in an array of %d, %d taken; want a new array of 400", q.Len(), cap(q.items), q.taken)
+	}
+}

@@ -279,11 +279,16 @@ func (l *Loaded) makeIndex() fileIndex {
 
 // PerFile is one vector for each file, by file ID: its whole-file view
 // when it has one, else the first read. files[k] is held at vector at[k].
+// files is the Loaded's own list, shared with every caller: read only.
 func (l *Loaded) PerFile() (files []c.FileID, at []int) {
 	idx := l.index()
 	at = make([]int, len(idx.pick))
 	for k, i := range idx.pick {
 		at[k] = int(i)
 	}
-	return slices.Clone(idx.files), at
+	return idx.files, at
 }
+
+// FileIDs are the files with a current vector, by ID: the Loaded's own
+// list, shared with every caller, read only.
+func (l *Loaded) FileIDs() []c.FileID { return l.index().files }

@@ -43,9 +43,8 @@ func (k *Base) SimilarIn(ctx context.Context, model string, query []float32, q a
 
 // ReadIn counts the files held that keep lets be found.
 func ReadIn(held *vectors.Loaded, keep func(c.FileID) bool) int {
-	files, _ := held.PerFile()
 	n := 0
-	for _, f := range files {
+	for _, f := range held.FileIDs() {
 		if keep(f) {
 			n++
 		}

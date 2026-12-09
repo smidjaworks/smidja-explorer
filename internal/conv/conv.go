@@ -1,12 +1,12 @@
 // Package conv holds the small generic helpers over slices and sets that
 // the standard library lacks, shared by the stores and the app: a slice
 // mapped or keyed, IDs as plain numbers and back, a set of a slice, a page
-// of a slice or a set, the runs of a sorted slice (Runs), and a caller's
-// limit bounded (Limit). It imports
-// nothing from this module.
+// of a slice or a set, the runs of a sorted slice (Runs), a caller's
+// limit bounded (Limit), and a queue taken from the front (Queue). It
+// imports nothing from this module.
 //
-// Map, Keyed, Plain and Typed, Set, First and Window, PageOf, Runs and Limit
-// are the names.
+// Map, Keyed, Plain and Typed, Set, First and Window, PageOf, Runs, Limit
+// and Queue are the names.
 package conv
 
 import (
@@ -104,4 +104,36 @@ func Runs[T any, K comparable](s []T, key func(T) K, fn func(run []T)) {
 		fn(s[start:end])
 		start = end
 	}
+}
+
+// Queue is items added at the back and taken from the front, in the order
+// added. What is taken stops holding the array: once more has been taken
+// from it than is left, the rest moves to a new one, so each item moves
+// about once and a long queue's array goes as it drains. The zero value is
+// an empty queue; it is not safe for use by several goroutines at once.
+type Queue[T any] struct {
+	items []T
+	taken int // taken from the front of items' array since it was made
+}
+
+// Push adds the items at the back.
+func (q *Queue[T]) Push(items ...T) { q.items = append(q.items, items...) }
+
+// Len is how many items are waiting.
+func (q *Queue[T]) Len() int { return len(q.items) }
+
+// Take takes the first n items, all of them when fewer wait, in a new
+// slice.
+func (q *Queue[T]) Take(n int) []T {
+	n = min(max(n, 0), len(q.items))
+	out := slices.Clone(q.items[:n])
+	q.items = q.items[n:]
+	q.taken += n
+	switch {
+	case len(q.items) == 0:
+		q.items, q.taken = nil, 0
+	case q.taken > len(q.items):
+		q.items, q.taken = slices.Clone(q.items), 0
+	}
+	return out
 }

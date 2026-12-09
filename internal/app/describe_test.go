@@ -566,7 +566,7 @@ func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.
 	}
 	r.drain(t)
 	cl.mu.Lock()
-	queued := len(cl.queued)
+	queued := cl.queued.Len()
 	cl.mu.Unlock()
 	if queued != len(r.files) {
 		t.Errorf("%d files queued for the classifier, want %d", queued, len(r.files))
