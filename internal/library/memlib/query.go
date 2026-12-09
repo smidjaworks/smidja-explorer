@@ -24,6 +24,12 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	return ids, nil
 }
 
+// CountQuery counts the files QueryIDs lists.
+func (l *Library) CountQuery(ctx context.Context, q c.Query) (int, error) {
+	ids, err := l.matchingIDs(ctx, q)
+	return len(ids), err
+}
+
 // matchingIDs lists the files a query matches in no set order: the query's
 // order is not read, so a count or a scope takes any order.
 func (l *Library) matchingIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {

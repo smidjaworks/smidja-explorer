@@ -124,18 +124,17 @@ func (k *Browser) countPerson(ctx context.Context, q c.Query, set, found int, p 
 	others.People = slices.Delete(slices.Clone(q.People), set, set+1)
 	tagged := others
 	tagged.TagSets = append(slices.Clone(q.TagSets), ids)
-	n, err := k.Lib.QueryIDs(ctx, tagged)
+	n, err := k.Lib.CountQuery(ctx, tagged)
 	if err != nil {
 		return err
 	}
-	p.Tagged, p.ByFace = len(n), max(0, found-len(n))
+	p.Tagged, p.ByFace = n, max(0, found-n)
 	unsure := others
 	unsure.NoPeople = append(slices.Clone(q.NoPeople), ids...)
 	unsure.FaceUnsure = ids
-	if n, err = k.Lib.QueryIDs(ctx, unsure); err != nil {
+	if p.Unsure, err = k.Lib.CountQuery(ctx, unsure); err != nil {
 		return err
 	}
-	p.Unsure = len(n)
 	if k.FacesLeft != nil {
 		p.Looking, err = k.FacesLeft(ctx)
 	}

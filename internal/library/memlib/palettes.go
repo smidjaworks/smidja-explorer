@@ -43,6 +43,15 @@ func (l *Library) Palettes(_ context.Context, files []c.FileID) (map[c.FileID]c.
 	return out, nil
 }
 
+func (l *Library) CountPalettesIn(ctx context.Context, q c.Query) (int, error) {
+	files, err := l.matchingIDs(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	palettes, err := l.Palettes(ctx, files)
+	return len(palettes), err
+}
+
 func (l *Library) Unpaletted(_ context.Context, version int, exts []string, before c.FileID, limit int) ([]c.File, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

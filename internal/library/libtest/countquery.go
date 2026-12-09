@@ -1,0 +1,85 @@
+package libtest
+
+import (
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+// The counts within a query: each is what the list it stands for has,
+// without listing it.
+
+var countQueryTests = map[string]func(*testing.T, Store){
+	"CountsWithinAQueryAreTheListsCounted": testCountsWithinAQueryAreTheListsCounted,
+}
+
+// CountQuery is len of QueryIDs, CountPalettesIn len of Palettes over them
+// and CountFilesWithEvidenceIn len of FilesWithEvidence over them, for
+// every query: places, kinds, hidden files, a missing and a deleted one.
+func testCountsWithinAQueryAreTheListsCounted(t *testing.T, l Store) {
+	root := libraryDir(t, l, "/lib")
+	a := coloured(t, l, "a.png", pal(t, "#ff0000", 1000))
+	b := hashed(t, l, "/lib", "b.png", 10, "", 0)
+	sub := hashed(t, l, "/lib/sub", "c.png", 10, "", 0)
+	must(t, l.SetPalette(ctx, sub, pal(t)))
+	gone := coloured(t, l, "gone.png", pal(t, "#0000ff", 1000))
+	away := coloured(t, l, "away.png", pal(t, "#00ff00", 1000))
+	hidden := entry("h.png", 5, t0)
+	hidden.Hidden = true
+	must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("c.png", 10, t0), hidden, entry("notes.txt", 3, t0)}))
+	all := query(t, l, c.Query{WholeLibrary: true, ShowHidden: true})
+	for _, f := range all {
+		if f != b {
+			must(t, l.PutEvidence(ctx, []c.Evidence{caption(f, "florence"), caption(f, "florence")}))
+		}
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{caption(b, "other")}))
+	must(t, l.MarkDeleted(ctx, []c.FileID{gone}, t0))
+	must(t, l.MarkMissing(ctx, []c.FileID{away}))
+	queries := []c.Query{
+		{WholeLibrary: true},
+		{WholeLibrary: true, ShowHidden: true},
+		{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}},
+		{Dirs: []c.DirID{root.ID}, Recursive: true, InLibrary: true},
+		{Dirs: []c.DirID{root.ID}},
+		{Only: []c.FileID{a, sub, gone}},
+		{Missing: true},
+		{Colours: []c.ColourTerm{{Lab: lab(t, "#ff0000")}}},
+	}
+	for _, q := range queries {
+		countsAreTheLists(t, l, q)
+	}
+	whole := c.Query{WholeLibrary: true}
+	if n, err := l.CountPalettesIn(ctx, whole); err != nil || n != 2 {
+		t.Errorf("palettes in the library: %d, %v, want 2 (a and c)", n, err)
+	}
+	if n, err := l.CountFilesWithEvidenceIn(ctx, c.ProducerCaptioner, "florence", whole); err != nil || n != 3 {
+		t.Errorf("described in the library: %d, %v, want 3 (a, c and notes)", n, err)
+	}
+}
+
+// countsAreTheLists holds the three counts of q to the lists.
+func countsAreTheLists(t *testing.T, l Store, q c.Query) {
+	t.Helper()
+	ids := query(t, l, q)
+	if n, err := l.CountQuery(ctx, q); err != nil || n != len(ids) {
+		t.Errorf("%+v: CountQuery %d, %v; QueryIDs has %d", q, n, err, len(ids))
+	}
+	palettes, err := l.Palettes(ctx, ids)
+	must(t, err)
+	if n, err := l.CountPalettesIn(ctx, q); err != nil || n != len(palettes) {
+		t.Errorf("%+v: CountPalettesIn %d, %v; Palettes has %d", q, n, err, len(palettes))
+	}
+	for _, model := range []string{"florence", "other", "none"} {
+		with, err := l.FilesWithEvidence(ctx, c.ProducerCaptioner, model, ids)
+		must(t, err)
+		if n, err := l.CountFilesWithEvidenceIn(ctx, c.ProducerCaptioner, model, q); err != nil || n != len(with) {
+			t.Errorf("%+v, %s: CountFilesWithEvidenceIn %d, %v; FilesWithEvidence has %d", q, model, n, err, len(with))
+		}
+	}
+}
+
+// caption is a description of the file by the model.
+func caption(file c.FileID, model string) c.Evidence {
+	return c.Evidence{File: file, Producer: c.ProducerCaptioner, Model: model, Kind: c.EvidenceCaption, Payload: []byte(`{"text":"a picture"}`)}
+}

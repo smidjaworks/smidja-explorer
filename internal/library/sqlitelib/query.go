@@ -28,6 +28,23 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	return conv.Typed[c.FileID](ids), nil
 }
 
+// CountQuery counts the files QueryIDs lists, in SQLite: the IDs never
+// leave it.
+func (l *Library) CountQuery(ctx context.Context, q c.Query) (int, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return 0, err
+	}
+	return l.countOf(ctx, sel)
+}
+
+// countOf counts the rows of sel.
+func (l *Library) countOf(ctx context.Context, sel *bun.SelectQuery) (int, error) {
+	var n int
+	err := l.db.NewSelect().TableExpr("(?) AS counted", sel).ColumnExpr("COUNT(*)").Scan(ctx, &n)
+	return n, err
+}
+
 // datedRow is one file of QueryDated as it is read.
 type datedRow struct {
 	ID int64 `bun:"id"`

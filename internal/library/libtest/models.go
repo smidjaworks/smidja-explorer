@@ -3,12 +3,14 @@ package libtest
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The models and their roles, the backlog's reads, and the evidence rules
@@ -27,6 +29,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeDueWithNewNames":             testDescribeDueWithNewNames,
 	"DescribeDueWithNoProducerWalksAll":   testDescribeDueWithNoProducerWalksAll,
 	"JobsForAFile":                        testJobsForAFile,
+	"JobsForManyFiles":                    testJobsForManyFiles,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
 	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
@@ -455,6 +458,48 @@ func testJobsForAFile(t *testing.T, l Store) {
 	}
 	if none, err := l.JobsFor(ctx, c.JobDescribe, nil); err != nil || len(none) != 0 {
 		t.Errorf("no files: %v, %v", none, err)
+	}
+}
+
+// More files than one IN list holds, each given twice, in no order: every
+// job once, by ID. Thumbnail jobs, as describe jobs wait for each file's
+// claim.
+func testJobsForManyFiles(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	entries := make([]c.ScanEntry, 1200)
+	for i := range entries {
+		entries[i] = entry(fmt.Sprintf("f%04d.png", i), int64(i+1), t0)
+	}
+	must(t, l.UpsertScan(ctx, p("/lib"), entries))
+	files := query(t, l, c.Query{WholeLibrary: true, Order: oldestFirst})
+	var want []c.Job
+	for _, f := range slices.Backward(files) { // the newest file's job first
+		want = append(want, c.Job{File: f, Kind: c.JobThumbnail})
+	}
+	must(t, l.Ensure(ctx, want, false))
+	asked := append(slices.Clone(files[:1000]), files[:1000]...)
+	slices.Reverse(asked[:700])
+	got, err := l.JobsFor(ctx, c.JobThumbnail, asked)
+	must(t, err)
+	if !slices.IsSortedFunc(got, func(a, b c.Job) int { return int(a.ID - b.ID) }) {
+		t.Error("the jobs are not in the order of ID")
+	}
+	in := conv.Set(files[:1000])
+	n := 0
+	for _, j := range want {
+		if in[j.File] {
+			n++
+		}
+	}
+	seen := map[c.JobID]bool{}
+	for _, j := range got {
+		if seen[j.ID] || !in[j.File] {
+			t.Fatalf("a job twice or not asked for: %+v", j)
+		}
+		seen[j.ID] = true
+	}
+	if len(got) != n {
+		t.Errorf("%d jobs, want %d", len(got), n)
 	}
 }
 

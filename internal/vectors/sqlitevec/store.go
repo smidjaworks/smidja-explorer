@@ -7,6 +7,7 @@ package sqlitevec
 import (
 	"context"
 	"embed"
+	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -136,6 +137,21 @@ func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) 
 		out[c.FileID(id)] = true
 	}
 	return out, nil
+}
+
+// CountFilesWithVectors counts in parts of sqlitedb.Chunk; a file given
+// twice is counted once, as HasVectors's map holds it once.
+func (s *Store) CountFilesWithVectors(ctx context.Context, model string, files []c.FileID) (int, error) {
+	files = slices.Compact(slices.Sorted(slices.Values(files)))
+	total := 0
+	err := sqlitedb.EachChunk(files, func(part []c.FileID) error {
+		var n int
+		err := s.DB.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("COUNT(DISTINCT file_id)").
+			Where("model_id = ?", model).Where("file_id IN (?)", bun.List(conv.Plain(part))).Scan(ctx, &n)
+		total += n
+		return err
+	})
+	return total, err
 }
 
 // DeleteFileVectors deletes the files' rows of every table, in one

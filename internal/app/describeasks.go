@@ -261,7 +261,8 @@ func (d *Describe) settleAsks(ctx context.Context) {
 		}
 	}
 	d.asksDescribed(failed, true)
-	d.asksDescribed(slices.DeleteFunc(left, func(f c.FileID) bool { return waiting[f] || slices.Contains(failed, f) }), false)
+	failedSet := conv.Set(failed)
+	d.asksDescribed(slices.DeleteFunc(left, func(f c.FileID) bool { return waiting[f] || failedSet[f] }), false)
 }
 
 // fedLeft are the files left of the asks in the line.

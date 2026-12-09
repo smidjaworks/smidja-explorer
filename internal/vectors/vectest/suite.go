@@ -26,6 +26,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"ViewsOfAFileAreKeptApart":        testViewsOfAFileAreKeptApart,
 		"PutReplacesTheSameView":          testPutReplacesTheSameView,
 		"HasVectors":                      testHasVectors,
+		"CountFilesWithVectors":           testCountFilesWithVectors,
 		"DeleteModelDataTakesOneModel":    testDeleteModelDataTakesOneModel,
 		"DeleteFileVectorsTakesAllModels": testDeleteFileVectorsTakesAllModels,
 		"EachVectorStopsAtAnError":        testEachVectorStopsAtAnError,
@@ -182,6 +183,36 @@ func testHasVectors(t *testing.T, s c.VectorStore) {
 	}
 	if has, err := s.HasVectors(ctx, modelA, []c.FileID{2}); err != nil || has[2] || has[1] {
 		t.Errorf("asking about file 2 alone: %v, %v", has, err)
+	}
+}
+
+// CountFilesWithVectors is how many files HasVectors finds: a file with
+// two views once, a file given twice once.
+func testCountFilesWithVectors(t *testing.T, s c.VectorStore) {
+	put(t, s, modelA, 1, whole, 1)
+	put(t, s, modelA, 3, frame1, 1)
+	put(t, s, modelA, 3, frame2, 1)
+	put(t, s, modelB, 2, whole, 1)
+	for _, files := range [][]c.FileID{{1, 2, 3, 4}, nil, {2}, {3, 1, 3}, {4}} {
+		has, err := s.HasVectors(ctx, modelA, files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, err := s.CountFilesWithVectors(ctx, modelA, files); err != nil || n != len(has) {
+			t.Errorf("%v: counted %d, %v; HasVectors has %d", files, n, err, len(has))
+		}
+	}
+	if n, err := s.CountFilesWithVectors(ctx, modelB, []c.FileID{1, 2, 3}); err != nil || n != 1 {
+		t.Errorf("model B: %d, %v, want 1", n, err)
+	}
+	// More files than one part of an IN list holds (sqlitedb.Chunk).
+	var many []c.FileID
+	for f := c.FileID(100); f < 700; f++ {
+		put(t, s, modelB, f, whole, 1)
+		many = append(many, f, f)
+	}
+	if n, err := s.CountFilesWithVectors(ctx, modelB, many); err != nil || n != 600 {
+		t.Errorf("model B, 600 files each given twice: %d, %v", n, err)
 	}
 }
 

@@ -116,6 +116,11 @@ func (s *Memory) HasVectors(_ context.Context, model string, files []c.FileID) (
 	return out, nil
 }
 
+func (s *Memory) CountFilesWithVectors(ctx context.Context, model string, files []c.FileID) (int, error) {
+	has, err := s.HasVectors(ctx, model, files)
+	return len(has), err
+}
+
 func (s *Memory) Models(context.Context) ([]string, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
