@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site v2: home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 5800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-09: "the site design we have is quite good, but it is too static, it could use some improvements, can you create v2 design?". v2 of board 143: the same look, the same words and the same claims, with the pictures moving and a search to try. The movements are on board 186, the search on board 187. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="v2 of board 143, drawn by recommendation, to agree; the board runs live: the showcase moves on, the wall drifts, the cards rise as they come into view and the search types itself" style="display: flex">To agree</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Home v2, at 1,440 px (D1 to D7)</span><div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block; box-shadow: 0 1px 0 var(--line)"></x-import>
+<div style="padding: 64px 24px 40px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists with big reference libraries" title="Every reference you saved, found in a moment" points="{{heroPoints}}" actions="{{heroActions}}" side="end" figure="{{heroShowcase}}" style="display: block">A file explorer and picture library for Windows, made for 150,000 references: tags, search by words, colour and meaning, duplicates and the steps of a drawing. On your own computer.</x-import></div></div>
+<div style="padding: 0 0 64px"><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="2" height="120" style="display: flex"></x-import></div>
+<div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import></x-import><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{why}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Reveal" index="{{c.i}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex; height: 100%"></x-import></x-import></sc-for>
+</div></div></div>
+<div style="padding: 32px 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{story}}" step-height="520px" aria-label="What it does" style="display: grid"></x-import></div></div>
+<div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try the search" style="display: block">Twenty-four pictures of the demo library, as the app finds them. Type a word, or press one of the searches. A sentence and a colour show what the app found on these pictures.</x-import></x-import><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{demoTiles}}" samples="{{demoSamples}}" autoplay="{{yes}}" placeholder="Try a tag, a word or a sentence" samples-label="Try" count-text="{n} of {count} pictures" all-text="24 pictures of the demo library" empty-text="No picture here has that word. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import></div></div>
+<div style="padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Private by design" style="display: block">What the app does with your pictures, and what it never does.</x-import></x-import><x-import component-from-global-scope="AtelierPaper.Reveal" index="1" style="display: block"><x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{privacy}}" style="display: block"></x-import></x-import></div></div>
+<div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">Free. Windows 11, 64-bit. An NVIDIA graphics card for the features that use models.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">System requirements and release notes</x-import></x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
+</div></div>
+
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Home v2, at 390 px: the story is a column of blocks, the wall one row, the demo under its words (D8)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import>
+<div style="padding: 24px 16px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists with big reference libraries" title="Every reference you saved, found in a moment" points="{{heroPoints}}" actions="{{heroActions}}" figure="{{heroShowcaseN}}" stacked="{{yes}}" style="display: block">A file explorer and picture library for Windows, made for 150,000 references. On your own computer.</x-import></div>
+<div style="padding: 0 0 24px"><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="1" height="72" style="display: flex"></x-import></div>
+<div style="background: var(--panel); padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import><sc-for list="{{why}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Reveal" index="{{c.i}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"></x-import></x-import></sc-for></div>
+<div style="padding: 0 16px"><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{storyN}}" stacked="{{yes}}" aria-label="What it does" style="display: grid"></x-import></div>
+<div style="background: var(--panel); padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try the search" style="display: block">Twelve pictures of the demo library. Type a word, or press a search.</x-import><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{demoTilesN}}" samples="{{demoSamplesN}}" placeholder="Try a tag or a word" samples-label="Try" count-text="{n} of {count} pictures" all-text="12 pictures of the demo library" empty-text="No picture here has that word." aria-label="Search the demo pictures" style="display: flex"></x-import></div>
+<div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">Free. Windows 11, 64-bit.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
+</div></div>
+
+<div style="flex: 1 1 900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What changed from v1 (board 143), band by band</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What changed" columns="{{diffCols}}" rows="{{diffRows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The hero's showcase held, for a still look: the second screen, its line two thirds full, waiting under the pointer</span><div style="max-width: 760px"><x-import component-from-global-scope="AtelierPaper.Showcase" items="{{showItems}}" value="1" paused="{{yes}}" progress="0.66" aria-label="What it does" style="display: flex"></x-import></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The story held on its third step, for a still look: Search in text, the others in mute, the frame on the search</span><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{story}}" current="2" step-height="260px" aria-label="What it does" style="display: grid"></x-import></div>
+</div>
+
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":5800}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const B = (id) => '/_blob/' + id;
+
+const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer' });
+const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const footAbout = 'A file explorer and reference library for artists, on your own Windows computer.';
+const footCols = [
+  { title: 'Product', links: ['Screenshots', 'Download', 'Release notes', 'System requirements'] },
+  { title: 'Guide', links: ['Getting started', 'Searching', 'Tags and review', 'Keyboard shortcuts'] },
+  { title: 'About', links: ['Privacy', 'Licences', 'Picture credits', 'Čeština'] },
+];
+const footNote = 'The app\'s code is under the MIT licence. Nothing you keep in the app leaves your computer.';
+
+// The app on the demo library (board 164's screenshots, CC0 pictures from the Cleveland Museum of Art).
+const shot = { browse: B('7b71e5ba64c790edc6087a66579b9a76'), cards: B('2690af6fe200fe4a472c815f92197208'), search: B('f4715f413fa2d579bda04918ebc68f53'), sequences: B('49e255309caabf2c3502b2b0abfded93'), colour: B('f2baebfca7f1f60876724bbf0f66f9bd'), tags: B('ab7e67be154d1011aee3b6a93491b5e6'), popover: B('7b9d28dd207dfcd94db8132b1e18958e') };
+const fig = (src, alt, marks) => el('Figure', { ratio: '1440 / 900', alt, marks }, R.createElement('img', { src, alt: '', style: { display: 'block', width: '100%', height: '100%', objectFit: 'cover' } }));
+
+const showItems = [
+  { label: 'Browse', icon: 'folder', figure: fig(shot.browse, 'A library folder and its subfolders as one grid') },
+  { label: 'Search', icon: 'search', figure: fig(shot.search, 'A search for tag:horse and the pictures it finds') },
+  { label: 'Colour', icon: 'palette', figure: fig(shot.colour, 'Search by colour: swatches over the pictures that have it') },
+  { label: 'Sequences', icon: 'film', figure: fig(shot.sequences, 'A suggested sequence and its four steps') },
+];
+const showItemsN = showItems.map((it) => Object.assign({}, it, { icon: undefined }));
+const heroShowcase = el('Showcase', { items: showItems, 'aria-label': 'What it does' });
+const heroShowcaseN = el('Showcase', { items: showItemsN, 'aria-label': 'What it does' });
+const heroPoints = ['Thumbnails, tags and search for every picture', 'Nothing uploaded, no account', 'English and Czech'];
+const heroActions = [
+  el('DownloadButton', { key: 'd', label: 'Download for Windows', detail: 'Version 0.1.0 · Windows 11, 64-bit · free' }),
+  el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Read the guide'),
+];
+
+// The wall: on the site the demo library's thumbnails, written by cmd/site; here their colours.
+const tones = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c','#b49a7a','#5f6f62','#cfc3ae','#7d6a5a','#8fa0a8','#3b3330'];
+const ratios = [0.75, 1.33, 0.8, 1, 0.7, 1.5, 0.75, 1.2];
+const wall = tones.map((t, i) => ({ tone: t, ratio: ratios[i % ratios.length] }));
+
+const why = [
+  { i: 0, title: 'Made for big folders', lead: 'Measured on a library of 150,000 pictures: the grid stays smooth and the work waits for you, not the other way round.' },
+  { i: 1, title: 'Local and private', lead: 'No account, no upload. The models that tag and describe run on your own graphics card.' },
+  { i: 2, title: 'Your folders stay yours', lead: 'It works on your folders as they are. Every change can be undone, and a deleted file goes to the recycle bin.' },
+];
+
+const story = [
+  { kicker: 'Browsing', title: 'Browse like File Explorer, only faster', text: 'Folders, tabs and a sidebar you already know, with thumbnails that keep up, including PSD, Clip Studio and camera raw files.', points: ['Tabs, pinned folders, favourites and collections', 'Grid, cards, list and details', 'Copy, move and rename with undo'], figure: fig(shot.cards, 'Portraits as cards, each with its size, format and date', [{ x: 18, y: 9, n: 1 }]) },
+  { kicker: 'Tags', title: 'Tags you keep, the way you name them', text: 'Character, series, artist, subject and more, each with its kind, other names and a description. Tag one picture or many at once.', points: ['Your own tags are never touched by a model', 'Suggested tags need an NVIDIA graphics card'], figure: fig(shot.tags, 'The tag manager with the tags, their kinds and counts', [{ x: 30, y: 20, n: 1 }]) },
+  { kicker: 'Search', title: 'Find it by words, colour, meaning or size', text: 'Type a tag, a word or a whole sentence; pick a colour; or ask for pictures like this one.', points: ['tag:, site: and words, with minus to leave out', 'A colour, a palette, a size, a picture like this'], figure: fig(shot.search, 'A search for tag:horse and the pictures it finds', [{ x: 52, y: 7, n: 1 }]) },
+  { kicker: 'Sorting out', title: 'Duplicates, look-alikes and the steps of a drawing', text: 'Exact and near copies with the one to keep suggested, groups that look alike, and the sketch, lines and final of one drawing put in order.', points: ['Sequences: sketch to final, stepped through in the viewer'], figure: fig(shot.sequences, 'A suggested sequence and its four steps', [{ x: 40, y: 30, n: 1 }]) },
+];
+const storyN = story.slice(0, 2);
+
+// The demo: on the site the demo library's thumbnails and their words from the app's export; here their colours.
+const words = [
+  ['armor', 'knight', 'horse', 'dusk', 'painting'], ['portrait', 'woman', 'oil'], ['sketch', 'knight', 'pencil'], ['horse', 'landscape', 'dusk'],
+  ['fabric', 'study', 'drapery'], ['tree', 'landscape', 'river'], ['knight', 'armor', 'castle'], ['sky', 'clouds', 'landscape'],
+  ['portrait', 'man', 'hat'], ['armor', 'helmet', 'night'], ['hands', 'sketch', 'study'], ['sea', 'ship', 'storm'],
+  ['horse', 'rider', 'sketch'], ['portrait', 'child'], ['flowers', 'still life'], ['armor', 'gauntlet', 'study'],
+  ['mountain', 'landscape', 'snow'], ['portrait', 'woman', 'profile'], ['knight', 'horse', 'battle'], ['skull', 'still life'],
+  ['figure', 'pose', 'sketch'], ['city', 'street', 'night'], ['horse', 'study', 'pencil'], ['interior', 'room', 'light'],
+];
+const demoTiles = words.map((w, i) => ({ id: 'd' + i, tone: tones[i], ratio: i % 3 === 1 ? '4 / 3' : '3 / 4', title: w.join(', '), words: w }));
+const demoSamples = [
+  { label: 'tag:armor', query: 'tag:armor' },
+  { label: 'horse -sketch', query: 'horse -sketch' },
+  { label: 'a knight on a horse at dusk', query: 'a knight on a horse at dusk', matches: ['d0', 'd18', 'd3', 'd6'] },
+  { label: 'Warm stone', query: '#c9b79c', swatch: '#c9b79c', matches: ['d4', 'd10', 'd20', 'd2', 'd14'] },
+];
+const demoTilesN = demoTiles.slice(0, 12);
+const demoSamplesN = demoSamples.slice(0, 2);
+
+const privacy = [
+  { label: 'Your pictures', value: 'Never uploaded', note: 'Not to us, not to a model service' },
+  { label: 'Account', value: 'None', note: 'Nothing to sign in to' },
+  { label: 'Models', value: 'On your graphics card', note: 'Downloaded once, when you choose' },
+  { label: 'Updates', value: 'When you ask', note: 'Checked and installed only with your yes' },
+];
+
+const diffCols = [ { key: 'band', label: 'Band', width: '180px' }, { key: 'v1', label: 'v1 (board 143)', width: 'minmax(0, 1fr)' }, { key: 'v2', label: 'v2', width: 'minmax(0, 1fr)' } ];
+const diffRows = [
+  ['Header', 'Still', 'The same; a line under it once the page has scrolled (board 186)'],
+  ['Hero', 'One drawn screen, still', 'Showcase: the real screens of board 164, four tabs, moving on every 6 s'],
+  ['Under the hero', 'Nothing', 'TileWall: two rows of the demo library drifting the other ways'],
+  ['Why it exists', 'Three cards', 'The same, rising in one after another'],
+  ['Features', 'Four FeatureBlocks, figure changing side', 'ScrollStory: the words scroll, one frame stays and changes with them'],
+  ['Try it', 'Nothing', 'TryDemo: a search to try on 24 pictures (board 187)'],
+  ['Privacy, download, footer', 'Still', 'The same words, rising in; Picture credits in the footer'],
+].map((c, i) => ({ key: 'r' + i, cells: c }));
+
+const decide = [
+  { n: 'D1', text: 'What moves?', rec: 'the pictures, never the chrome: the screens in the showcase and the story, the wall of the demo library, the demo\'s tiles. Words, buttons and the header stay where they are, so the site still reads as the app\'s first screen (board 143, D1).' },
+  { n: 'D2', text: 'The hero\'s figure?', rec: 'a Showcase of four real screens (Browse, Search, Colour, Sequences) in place of one drawn screen; it moves on every motion-turn (6 s) with a line filling under the tab, waits under the pointer and stops for good when a tab is pressed. Only screens the version offered has, so Review waits for its screenshot (board 164, D2).' },
+  { n: 'D3', text: 'The wall of pictures?', rec: 'two rows under the hero, full width, drifting the other ways in 120 s a turn, the edges fading; not behind the words, where it would fight the title. It says, without words, that the app is about many pictures.' },
+  { n: 'D4', text: 'The features?', rec: 'one ScrollStory in place of four alternating blocks: the words scroll on the left, one sticky frame on the right crossfades to the screen of the step in the middle of the view, a numbered mark on what the words name. Four steps, each 70vh of scroll.' },
+  { n: 'D5', text: 'Something to try?', rec: 'a TryDemo between the story and privacy, on 24 pictures of the demo library: words and tag: work as in the app; a sentence and a colour carry the answer the app gave on those pictures, and the heading says so. It runs its searches by itself once in view, until the visitor types.' },
+  { n: 'D6', text: 'The rest?', rec: 'the same words as v1; each heading, card and fact rises in once (Reveal), a row 60 ms apart. Nothing rises twice, nothing on the guide.' },
+  { n: 'D7', text: 'Reduced motion and no script?', rec: 'with reduced motion everything is in its place at once: the showcase stays on its first screen, the wall is still, the demo fills at once. Without script the page is v1\'s: the first screen, the steps as FeatureBlocks, the demo\'s grid still.' },
+  { n: 'D8', text: 'The narrow page?', rec: 'the showcase\'s tabs wrap over the frame, without icons; the wall is one row of 72 px; the story is a column of blocks, each with its own screen, two of them as v1 had; the demo shows twelve pictures and the two word searches.' },
+];
+
+return { yes: true, wordmark, links, footAbout, footCols, footNote, heroShowcase, heroShowcaseN, heroPoints, heroActions, wall, why, story, storyN, showItems, demoTiles, demoSamples, demoTilesN, demoSamplesN, privacy, diffCols, diffRows, decide };
+}
+}
+</script>
+</body>
+</html>
