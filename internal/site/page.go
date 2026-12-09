@@ -53,6 +53,9 @@ func (p *Page) Asset(target string) string { return rel(langRoot(p.Lang)+p.Path,
 // Icon draws an icon of the design system.
 func (p *Page) Icon(name string) template.HTML { return Icon(name, 16) }
 
+// SmallIcon draws an icon of the design system at a chip's size.
+func (p *Page) SmallIcon(name string) template.HTML { return Icon(name, 12) }
+
 func (b *builder) newPage(lang, pagePath, title, current string) *Page {
 	t := b.text[lang]
 	p := &Page{Lang: lang, Path: pagePath, Name: b.cfg.Name, T: t, Desc: b.text[lang].Footer.About}

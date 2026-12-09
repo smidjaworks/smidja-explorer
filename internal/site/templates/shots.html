@@ -1,6 +1,13 @@
 {{define "main"}}{{$d := .Data}}
 <div class="site-band site-band--top"><div class="site-band__inner">
 {{template "heading1" (dict "Title" .T.Shots.Title "Body" $d.Lead)}}
+<div class="site-stage" data-stage>
+<div class="site-stage__row"><button type="button" class="ap-btn ap-btn--round ap-btn--icon site-stage__step" data-step="-1" aria-label="{{.T.Nav.Previous}}">{{.Icon "chevron-left"}}</button>
+<div class="site-stage__slides">{{range $i, $s := $d.Shots}}<div class="site-stage__slide{{if eq $i 0}} is-current{{end}}" id="{{index $d.Names $i}}" data-caption="{{$s.Caption}}">{{template "figure" $s}}</div>{{end}}</div>
+<button type="button" class="ap-btn ap-btn--round ap-btn--icon site-stage__step" data-step="1" aria-label="{{.T.Nav.Next}}">{{.Icon "chevron-right"}}</button></div>
+<div class="site-stage__caption"><span class="site-stage__words" aria-live="polite"></span><span class="site-stage__place site-muted"></span></div>
+<div class="ap-film ap-film--centred site-stage__strip" role="group" aria-label="{{.T.Shots.Title}}">{{range $i, $s := $d.Shots}}<button type="button" class="ap-film__thumb" aria-label="{{$s.Alt}}" aria-current="{{if eq $i 0}}true{{else}}false{{end}}"><div class="ap-tile ap-tile--{{if eq $i 0}}selected{{else}}default{{end}}"><div class="ap-tile__img" style="aspect-ratio: 16 / 10"><img src="{{$s.Src}}" alt="" loading="lazy" data-loaded></div></div></button>{{end}}</div>
+</div>
 <div class="site-shots">{{range $d.Shots}}{{template "figure" .}}{{end}}</div>
 <p class="site-muted">{{.T.Shots.Credits}} <a href="{{$d.Credits}}">{{.T.Nav.Credits}}</a></p>
 </div></div>

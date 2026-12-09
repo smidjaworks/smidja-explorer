@@ -1,4 +1,4 @@
-/* The site's layout (boards 143 to 145, 164 to 166): where the design system's components sit on a page.
+/* The site's layout (boards 145, 165, 166 and v2's 185 to 188): where the design system's components sit on a page.
    The look is theirs (components.css); every value here is a token or made of tokens. The breakpoints are
    the design system's: narrow 640px, medium 900px. */
 
@@ -6,7 +6,7 @@ html {
   background: var(--bg);
   color: var(--text);
   font: var(--type-body);
-  scroll-padding-top: var(--space-6);
+  scroll-padding-top: var(--story-top);
 }
 
 body {
@@ -29,6 +29,17 @@ a {
 
 .site-skip:focus {
   top: var(--space-2);
+}
+
+/* The header stays at the top of every page, a line under it once the page has scrolled (board 186, D5). */
+.ap-site-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-float);
+}
+
+.ap-site-head.is-scrolled {
+  box-shadow: 0 var(--stroke) 0 0 var(--line);
 }
 
 .ap-site-head__link,
@@ -85,6 +96,48 @@ summary.ap-row {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
 }
 
+/* The wall of the demo library under the hero, its credit under it (board 185, D3, D9). */
+.site-wall {
+  --site-wall-h: var(--thumb-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--space-6) * 2 + var(--space-4));
+}
+
+.site-wall .ap-tilewall__cell {
+  width: calc(var(--site-wall-h) * var(--site-ratio));
+}
+
+.site-wall .ap-tile__img {
+  height: var(--site-wall-h);
+}
+
+.site-credit {
+  margin: 0;
+  padding: 0 var(--space-6);
+  text-align: center;
+}
+
+/* Words at the left, the thing at the right: the search to try (board 185, D5). */
+.site-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: calc(var(--space-6) * 2);
+  align-items: start;
+}
+
+.site-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.site-demo > p {
+  margin: 0;
+}
+
 .site-try {
   display: flex;
   flex-direction: column;
@@ -117,6 +170,72 @@ summary.ap-row {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Screenshots v2: one on the stage, Previous and Next beside it, the strip under it (board 188). Without
+   script the grid of v1 is shown in its place. */
+.site-stage {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.has-js .site-stage {
+  display: flex;
+}
+
+.has-js .site-shots {
+  display: none;
+}
+
+.site-stage__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.site-stage__slides {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.site-stage__slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-crossfade);
+}
+
+.site-stage__slide.is-current {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.site-stage__caption,
+.site-stage__strip {
+  margin: 0 calc(var(--space-6) * 2 + var(--space-2));
+}
+
+.site-stage__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.site-stage__place {
+  font-family: var(--font-mono);
+}
+
+/* The stage's caption is the one under it; the strip's screens are as wide as a screenshot's shape. */
+.site-stage .ap-figure__caption {
+  display: none;
+}
+
+.site-stage__strip .ap-film__thumb {
+  flex-basis: calc(var(--thumb-sm) * 1.6);
 }
 
 a.site-shot {
@@ -163,7 +282,7 @@ a.site-shot:focus-visible {
 
 .site-rail {
   position: sticky;
-  top: var(--space-6);
+  top: var(--story-top);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -282,6 +401,14 @@ a.site-shot:focus-visible {
 }
 
 .site-lightbox img {
+  transition: opacity var(--motion-crossfade);
+}
+
+.site-lightbox img.is-loading {
+  opacity: 0;
+}
+
+.site-lightbox img {
   display: block;
   max-width: 100%;
   max-height: calc(100vh - var(--space-6) * 8);
@@ -323,6 +450,11 @@ a.site-shot:focus-visible {
   .site-sheet {
     padding: var(--space-4);
   }
+
+  .site-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
 }
 
 /* Narrow: the header's pages fold into the menu; every band stacks (board 143, D7). */
@@ -353,5 +485,47 @@ a.site-shot:focus-visible {
 
   .ap-feature--hero .ap-feature__title {
     font: var(--type-display);
+  }
+
+  /* The wall is one row, lower; the showcase's tabs have no icons; the demo shows the first twelve of its answer;
+     the stage is swiped (board 185, D8; 188, D4). */
+  .site-wall {
+    --site-wall-h: calc(var(--thumb-md) * 0.6);
+    padding-bottom: var(--space-6);
+  }
+
+  .site-wall .ap-tilewall__row--back,
+  .ap-showcase__tab .ap-icon,
+  .site-stage__step,
+  .site-demo .ap-trydemo__cell:nth-child(n + 13) {
+    display: none;
+  }
+
+  .site-stage__slides {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .site-stage__slide {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .site-stage__caption,
+  .site-stage__strip {
+    margin: 0;
+  }
+}
+
+/* Under reduced motion each movement draws its end at once (board 186, D4). */
+@media (prefers-reduced-motion: reduce) {
+  .site-stage__slide,
+  .site-lightbox img {
+    transition: none;
   }
 }

@@ -88,11 +88,10 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### The user guide and the site
 
-[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 145 and 164 to 166 (canvas page Guide and site), decided by recommendation; the outline, the style and every article, in English and Czech, are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages from the branch `gh-pages` (`wails3 task site:pages` prepares it locally), not published yet.
+[0064](adr/0064-user-guide-and-product-site.md); boards 138 to 142, 144, 145, 165, 166 and the site v2's 185 to 188 (canvas page Guide and site), decided by recommendation; the outline, the style and every article, in English and Czech, are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages from the branch `gh-pages` (`wails3 task site:pages` prepares it locally), not published yet.
 
 - The guide's pictures from the scratch library by one script (every article is written, in English and Czech).
 - The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
-- The site v2 (boards 185 to 188, drawn 2026-12-09, to agree): the pictures move and the search can be tried; the five site components (Reveal, TileWall, Showcase, ScrollStory, TryDemo) and the site's motion tokens are in the design system. Once agreed: built in `internal/site` and `site/assets/site.js` (reduced motion and no script as board 186 says), the demo's pictures and words written by `cmd/site`, the tokens copied to `frontend/src/ui/tokens.json`; boards 143, 144 and 164 move to Earlier versions.
 - The site: published when the owner says so (`git push origin gh-pages`, then the Pages setting); a domain chosen (the name is smidja explorer, [0064](adr/0064-user-guide-and-product-site.md)); the features page (board 144) once most chapters have articles; screenshots of Review, find similar, descriptions, faces, the viewer and duplicates.
 - Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
 

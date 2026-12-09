@@ -44,6 +44,7 @@ type builder struct {
 	text    map[string]*Text
 	outline Outline
 	written []string
+	demo    Demo
 	out     Files
 	tmpl    map[string]*template.Template
 }
@@ -97,6 +98,9 @@ func (b *builder) load() error {
 		return err
 	}
 	b.written = Written(b.src.Guide, b.outline)
+	if err := readJSON(b.src.Site, "demo.json", &b.demo); err != nil {
+		return err
+	}
 	b.tmpl, err = templates()
 	return err
 }

@@ -7,6 +7,7 @@ import (
 	_ "image/jpeg" // the screenshots' sizes
 	_ "image/png"  // the guide's pictures' sizes
 	"io/fs"
+	"path"
 	"strings"
 )
 
@@ -17,24 +18,12 @@ type Shot struct {
 	Caption string
 	Width   int
 	Height  int
+	Marks   []Mark
 }
 
-// Feature is one FeatureBlock of the home page.
-type Feature struct {
-	FeatureText
-	Shot  Shot
-	Start bool
-	Panel bool
-}
-
-// HomeData is the home page's own part (board 143).
-type HomeData struct {
-	Hero        Shot
-	Features    []Feature
-	Guide       string
-	Privacy     string
-	HeroDetail  string
-	Requirement string
+// Mark is a numbered mark on a screenshot, in percent across and down (Figure's marks).
+type Mark struct {
+	X, Y, N int
 }
 
 func (b *builder) shot(p *Page, file, alt, caption string) (Shot, error) {
@@ -59,33 +48,11 @@ func size(fsys fs.FS, name string) (int, int, error) {
 	return c.Width, c.Height, nil
 }
 
-func (b *builder) home(lang string) error {
-	p := b.newPage(lang, "", "", "")
-	p.Title = b.cfg.Name + " · " + p.T.Home.Title
-	t := p.T.Home
-	hero, err := b.shot(p, t.Shot, t.ShotAlt, "")
-	if err != nil {
-		return err
-	}
-	d := HomeData{
-		Hero: hero, Guide: p.href("guide/"), Privacy: p.href("privacy/"), HeroDetail: b.sub(p.T.Download.HeroDetail),
-		Requirement: p.href("download/") + "#requirements",
-	}
-	for i, f := range t.Features {
-		s, err := b.shot(p, f.Shot, f.Alt, "")
-		if err != nil {
-			return err
-		}
-		d.Features = append(d.Features, Feature{FeatureText: f, Shot: s, Start: i%2 == 1, Panel: i%2 == 1})
-	}
-	p.Data = d
-	return b.write("home", p)
-}
-
 // ShotsData is the Screenshots page's part (board 164).
 type ShotsData struct {
 	Lead    string
 	Shots   []Shot
+	Names   []string // each screenshot's name in the address (#search), its file's name (board 188, D3)
 	Credits string
 }
 
@@ -98,6 +65,7 @@ func (b *builder) shots(lang string) error {
 			return err
 		}
 		d.Shots = append(d.Shots, s)
+		d.Names = append(d.Names, strings.TrimSuffix(it.File, path.Ext(it.File)))
 	}
 	p.Data = d
 	return b.write("shots", p)

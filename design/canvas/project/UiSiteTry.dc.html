@@ -18,12 +18,12 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The search to try on the home page (board 185, D5): its states, the words it searches by, where its pictures and answers come from. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="TryDemo, drawn by recommendation, to agree; frame 1 is live: type in it or press a search" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built: the pictures, words and palettes from cmd/sitedemo, the colour answered by the app's own colour test when the site is built; frame 1 is live" style="display: flex">Decided by recommendation, built</x-import></div>
 
-<div style="flex: 0 0 760px; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Live: type a word, or press a search; it runs them by itself until you do (D1, D2)</span><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{tiles}}" samples="{{samples}}" autoplay="{{yes}}" placeholder="Try a tag, a word or a sentence" samples-label="Try" count-text="{n} of {count} pictures" all-text="24 pictures of the demo library" empty-text="No picture here has that word. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import><span style="color: var(--mute)">Pictures: The Cleveland Museum of Art, Open Access (CC0). <a href="#">Picture credits</a></span></div>
+<div style="flex: 0 0 760px; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Live: type a word, or press a search; it runs them by itself until you do (D1, D2)</span><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{tiles}}" samples="{{samples}}" autoplay="{{yes}}" placeholder="Try a tag or a word" samples-label="Try" count-text="{n} of {count} pictures" all-text="24 pictures of the demo library" empty-text="No picture here has that word. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import><span style="color: var(--mute)">Pictures: The Cleveland Museum of Art, Open Access (CC0). <a href="#">Picture credits</a></span></div>
 
 <div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-<sc-for list="{{states}}" as="s" hint-placeholder-count="4"><div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.head}}</span><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{tilesFew}}" samples="{{samples}}" value="{{s.value}}" sample="{{s.sample}}" placeholder="Try a tag, a word or a sentence" samples-label="Try" count-text="{n} of {count} pictures" all-text="12 pictures of the demo library" empty-text="No picture here has that word. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import></div></sc-for>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="4"><div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.head}}</span><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{tilesFew}}" samples="{{samples}}" value="{{s.value}}" sample="{{s.sample}}" placeholder="Try a tag or a word" samples-label="Try" count-text="{n} of {count} pictures" all-text="12 pictures of the demo library" empty-text="No picture here has that word. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import></div></sc-for>
 </div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What the demo carries, and where it comes from (D3, D4)</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The demo's data" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
@@ -53,31 +53,31 @@ const tiles = words.map((w, i) => ({ id: 'd' + i, tone: tones[i], ratio: i % 3 =
 const tilesFew = tiles.slice(0, 12);
 const samples = [
   { label: 'tag:armor', query: 'tag:armor' },
-  { label: 'horse -sketch', query: 'horse -sketch' },
-  { label: 'a knight on a horse at dusk', query: 'a knight on a horse at dusk', matches: ['d0', 'd3', 'd6', 'd2'] },
-  { label: 'Warm stone', query: '#c9b79c', swatch: '#c9b79c', matches: ['d4', 'd10', 'd2', 'd8'] },
+  { label: 'horse -race', query: 'horse -race' },
+  { label: 'portrait', query: 'portrait' },
+  { label: '#f1dcbf', query: '#f1dcbf', swatch: '#f1dcbf', matches: ['d4', 'd10', 'd2', 'd8'] },
 ];
 const states = [
   { head: '2a. Nothing typed: every picture, the count says what they are', value: '', sample: null },
-  { head: '2b. Words: horse -sketch, the two found at the front, the rest dimmed', value: 'horse -sketch', sample: 1 },
-  { head: '2c. A sentence: the answer the app gave on these pictures, in its order', value: 'a knight on a horse at dusk', sample: 2 },
+  { head: '2b. Words: horse -race, those found at the front, the rest dimmed', value: 'horse -race', sample: 1 },
+  { head: '2c. A colour: the app\'s own colour test on the pictures\' palettes, the most covered first', value: '#f1dcbf', sample: 3 },
   { head: '2d. Nothing found: the words say why, and that the app does more', value: 'dragon', sample: null },
 ];
 const cols = [ { key: 'what', label: 'What', width: '200px' }, { key: 'from', label: 'Where it comes from', width: 'minmax(0, 1fr)' }, { key: 'rule', label: 'Rule', width: 'minmax(0, 1fr)' } ];
 const rows = [
-  ['24 pictures', 'The demo library\'s thumbnails, 240 px, written by cmd/site beside the page', 'Only CC0 pictures of The Cleveland Museum of Art\'s Open Access collection, each listed on Picture credits, and a credit line under the demo; never the owner\'s'],
-  ['Each picture\'s words', 'Its tags and the words of its description, from the app\'s export of the demo library (internal/exchange)', 'What the app really holds; nothing written for the page'],
+  ['24 pictures', 'The demo library\'s pictures as thumbnails, 240 px, written by cmd/sitedemo into site/img/demo from the museum\'s Open Access API', 'Only CC0 pictures of The Cleveland Museum of Art\'s Open Access collection, each listed on Picture credits, and a credit line under the demo; never the owner\'s'],
+  ['Each picture\'s words', 'Its folder\'s tag, its kind and the words of its title, from the museum\'s record (cmd/sitedemo, site/demo.json)', 'What the picture is; nothing written for the page'],
   ['Words typed', 'Searched in the page: each word the start of a picture\'s word, minus leaves out, tag: read past', 'The same rule as the app\'s search syntax for words (internal/search), so what works here works there'],
-  ['A sentence, a colour', 'The answer the app gave on these 24 pictures, recorded once by cmd/site (matches)', 'The heading says so: shown as the app found it, not worked out in the page'],
+  ['A colour', 'Each picture\'s palette made by the app\'s own code (internal/palette) when cmd/sitedemo writes the demo; the colour test run when the site is built', 'The app\'s color: test and its Best match order, the same code; a test holds every search to finding some pictures and not all'],
   ['Strings', 'site/text/en.json and cs.json, as every sentence of the site', 'Czech in step; the samples translated where they are words, tag names kept'],
 ].map((c, i) => ({ key: 'r' + i, cells: c }));
 const review = [ { tone: tones[0], tag: 'armor' }, { tone: tones[1], tag: 'portrait' }, { tone: tones[2], tag: 'sketch' }, { tone: tones[3], tag: 'dusk' } ];
 const keys = [ { keys: ['Y'], text: 'Accept' }, { keys: ['N'], text: 'Reject' }, { keys: ['Space'], text: 'Pick or unpick' } ];
 const decide = [
-  { n: 'D1', text: 'What to try?', rec: 'the search, the app\'s first promise (found in a moment): a large field, four searches as chips (a tag, words with minus, a sentence, a colour) and 24 pictures that answer.' },
+  { n: 'D1', text: 'What to try?', rec: 'the search, the app\'s first promise (found in a moment): a large field, four searches as chips (a tag, words with minus, a word, a colour) and 24 pictures that answer.' },
   { n: 'D2', text: 'Does it run by itself?', rec: 'yes, once in view: a search types itself, the grid answers, 3.6 s later the next; it stops for good when the visitor types or presses a chip, and never runs with reduced motion.' },
-  { n: 'D3', text: 'What the page works out itself?', rec: 'only words, by the app\'s own rule for them; a sentence and a colour need the models and the palettes, so they carry the app\'s recorded answer, and the heading says so. Nothing is faked: a word the pictures do not have finds nothing.' },
-  { n: 'D4', text: 'Its pictures?', rec: 'the demo library\'s, as the screenshots are, with their credits; written by cmd/site with their words, so a new demo library changes the demo with no hand edit.' },
+  { n: 'D3', text: 'What the page works out itself?', rec: 'words, by the app\'s own rule for them, worked out in the page; a colour, by the app\'s own palette code and colour test, worked out when the site is built. A sentence needs the model, which a page cannot run, so the demo offers none. Nothing is faked: a word the pictures do not have finds nothing.' },
+  { n: 'D4', text: 'Its pictures?', rec: 'the demo library\'s, as the screenshots are, with their credits; written by cmd/sitedemo with their words and palettes, so a new demo changes the page with no hand edit but its searches.' },
   { n: 'D5', text: 'A second demo, Review?', rec: 'not now: Review needs a model and has no screenshot yet; add it when Review is on the Screenshots page.' },
 ];
 return { yes: true, tiles, tilesFew, samples, states, cols, rows, review, keys, decide };
