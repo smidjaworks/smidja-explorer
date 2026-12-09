@@ -162,7 +162,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <p>Each call is <code>{protocol, app, call, language, data}</code> with the caller's key in <code>X-Smidja-Key</code>; each answer <code>{protocol, ok}</code> or <code>{protocol, error: {code, message}}</code>. Background calls are retried; three failures within a minute switch the extension off with a notice.</p>
 
 <h2 id="components">Components</h2>
-<p>A view is a list of blocks. Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app would draw it, beside the JSON that makes it. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
+<p>A view is a list of blocks: twenty-one, in seven groups (text, facts and states, the library's things, lists, input, grouping, pictures). Each block is one component of the design system, drawn by the app: the tool says what, the app says how. Below, each block as the app would draw it, beside the JSON that makes it; every field, default, limit, state and key is in <code>docs/design/extensions/components.md</code>. Every block may carry an <code>id</code>, which a patch replaces it by.</p>
 <div data-catalogue></div>
 
 <h2 id="actions">Actions and replies</h2>
@@ -288,7 +288,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <tr><td>0. Design</td><td>The block frame, image with hotspots, chart, canvas frame and permission list in the design system; boards for Settings › Extensions, adding one, the commands, the viewer part, the tab and the notices; ADR 0072 accepted</td><td>—</td></tr>
 <tr><td>1. Hooks and the source lookup</td><td>The schema embedded, the manifest, locale files and permissions, the three forms, the runtimes <code>exe</code>, <code>node</code>, <code>python</code> and <code>command</code> with their checks, <code>rl extension check</code>, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>4,000–5,000</td></tr>
 <tr><td>2. Commands and events</td><td><code>files.command</code>, the events, tags as undo steps, the background source line</td><td>800–1,200</td></tr>
-<tr><td>3. Blocks and places</td><td>The renderer, the viewer part, the tab, the dialog, the settings page, actions and patches</td><td>1,800–2,500</td></tr>
+<tr><td>3. Blocks and places</td><td>The frame and its states, the eighteen blocks other than the pictures, the viewer part, the tab, the dialog, the settings page, actions, patches and field errors</td><td>2,400–3,200</td></tr>
 <tr><td>4. Image with hotspots</td><td>The block and its route</td><td>300–500</td></tr>
 <tr><td>5. Chart</td><td>The design system's chart and the block</td><td>600–900</td></tr>
 <tr><td>6. Canvas</td><td>Components from the folder, the frame, the bridge, <code>canvas.call</code></td><td>1,200–1,800</td></tr>

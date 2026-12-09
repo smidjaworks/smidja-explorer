@@ -416,7 +416,7 @@ No claims is an answer too (`"claims": []`): the app keeps it, so the file is no
 | `dialog` | A dialog, opened by a command's reply `view` | The picked files | Only by actions |
 | `settings` | The extension's page in Settings › Extensions, below the app's own rows (address or command, permissions, scope, log) | — | When opened |
 
-A place shows the design system's loading state from 300 ms, `LoadFailed` with Try again on a failed call, and Not reachable when the extension is.
+A place draws the view inside the app's frame: its head, and the states loading (from the wait-slow token, 150 ms), failed, not reachable, needs something, off and busy ([components §2](extensions/components.md#2-the-view-and-the-frame)). The widths of each place and what changes in them are in [components §12](extensions/components.md#12-places-and-widths).
 
 ## 8. Views and blocks
 
@@ -426,24 +426,31 @@ A view is `{"id", "title"?, "state"?, "refresh"?, "blocks": [Block]}`:
 - `state`: an opaque string (at most 8 KiB) the app sends back with the next `view` and every `action` of this place, so a tool may keep no state of its own.
 - `refresh`: seconds (at least 5) to call `view` again while the place is shown.
 
-Every block has `type` and an optional `id` (needed for a patch, [§9](#9-actions)). Unknown types are drawn as a notice "This extension needs a newer smidja explorer" and logged.
+Every block has `type` and an optional `id` (needed for a patch, [§9](#9-actions)). Unknown types are drawn as a notice "This extension needs a newer smidja explorer" and logged. **Each block is designed in detail in [extensions/components.md](extensions/components.md)**: its fields with types, defaults and limits, the component that draws it, its states, keys, what it sends and an example.
 
-| Block | Fields | Drawn by | Rules |
+| Group | Block | Drawn by | For |
 |---|---|---|---|
-| `heading` | `text`, `level` 1 or 2 | `Heading` | |
-| `text` | `text`, `markdown` | `Snippet`'s typography | Markdown: bold, italic, code, lists, links `https://` and `http://` only, opened in the default browser; no images, no HTML |
-| `fields` | `items: [{label, value, copy?}]` | `PropertyList` | `copy` adds the system's Copy |
-| `files` | `refs: [int]`, `size`: `small` \| `medium` | `GridTile` | Refs not in the library (or hidden from the owner's view) are left out, with a line saying how many; a click opens the viewer, as everywhere |
-| `tags` | `names: [string]`, `action`? | `Chip` | Names the library has show as its tags (kind icon); others as plain chips; `action` makes each chip an action with its name as value |
-| `list` | `items: [{id, title, detail?, file?, actions?: [{id, label}]}]` | `ListRow` | `file` puts its thumbnail at the start; at most 100 items |
-| `form` | `id`, `fields: [Field]`, `submit: {id, label}` | `Field`, `Checkbox`, `Switch`, `Slider`, `Picker`, the tag field, the folder picker | Field kinds: `text`, `number`, `select`, `checkbox`, `switch`, `slider`, `tag`, `folder`; `required`, `min`, `max`, `step`, `options`; checked in Go before the action is sent; `folder` gives a library folder's relative path only |
-| `actions` | `items: [{id, label, variant, confirm?}]` | `Button` | `variant`: `primary` (one a view), `secondary`, `danger`; `confirm` asks with the system's Dialog first |
-| `notice` | `tone`, `text` | `Banner` | `tone`: `info`, `success`, `warning`, `error` |
-| `progress` | `value` (0 to 1, or null), `text` | `Progress` | Use with `refresh` |
-| `empty` | `title`, `text`? | `EmptyState` | |
-| `image` | [§10](#10-image-chart-and-canvas) | the image block | |
-| `chart` | [§10](#10-image-chart-and-canvas) | the chart component | |
-| `canvas` | [§10](#10-image-chart-and-canvas) | the canvas frame | |
+| Text | `heading` | `Heading` | A title over what follows, with a count |
+| | `text` | The article's type | Words; a Markdown subset, links opened in the browser |
+| | `snippet` | `Snippet` | Text to copy as it is |
+| Facts and states | `fields` | `PropertyList` | Labels and values, copy, links |
+| | `facts` | `Facts` | A few numbers side by side |
+| | `status` | `Status` | One state in a word |
+| | `notice` | `Banner` | A message that stays, with one action |
+| | `progress` | `Progress` | How far, with Stop |
+| | `empty` | `EmptyState` | Nothing to show, with one action |
+| The library's things | `files` | `GridTile` | Files as tiles, opened or ticked |
+| | `tags` | `Chip` | Tag names, with confidence, pressable |
+| | `swatches` | `Swatch`, `Palette` | Colours, pressable |
+| Lists | `list` | `ListRow` | Up to 100 rows with actions |
+| | `table` | `Table` | Up to 1,000 rows with columns, sorting, ticks, a menu |
+| Input | `form` | `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, the tag field, `Picker` | Eleven field kinds, checked in Go |
+| | `actions` | `Button` | Up to six buttons, More past what fits |
+| Grouping | `section` | `Disclosure` | A group that folds, one level |
+| | `card` | `Card` | A raised box with its actions |
+| Pictures | `image` | The image block (new) | A picture with hotspots |
+| | `chart` | The chart (new) | Bar, line, scatter, heatmap |
+| | `canvas` | The canvas frame (new) | The extension's own component ([§10.3](#103-canvas)) |
 
 **Accessibility**: every block is reachable by the keyboard in its order; images and hotspots need `alt` and `label`; a view without them is drawn, and the missing labels are logged.
 
@@ -457,7 +464,7 @@ An action is sent as `POST /hooks/action` with `data`:
 |---|---|
 | `place`, `view` | Where it was used |
 | `action` | The button's, row action's, hotspot's or form's `id` |
-| `values` | A form's values by field name; `{"tag": name}` for a chip; `{"item": id}` for a list row's action |
+| `values` | What was pressed gives ([components §3](extensions/components.md#what-an-action-sends)): a form's fields by name, `{"item"}` for a row, `{"tag"}` for a chip, `{"colour"}` for a swatch, `{"spot"}` for a hotspot, `{"series", "x", "y"}` for a chart's point; ticked files and rows as `files` and `items` |
 | `files` | The place's files (the viewer's file, a dialog's picked files) |
 | `point` | `{x, y}` in image pixels, for a click on a clickable image outside its hotspots |
 | `state` | The view's `state` |
@@ -475,6 +482,7 @@ The reply `ok` holds one or more of these; `view`, `patch` and `close` exclude o
 | `open` | `{"search"}` or `{"file"}` |
 | `data` | Handed to the place's canvas ([§10.3](#103-canvas)) |
 | `run` | A hook point the app runs on the place's files with what the permissions give (`source.find`), then the place is shown again |
+| `errors` | `{"<form>.<field>": text}`: shown under those fields, the typed values kept ([components §11](extensions/components.md#11-changing-a-view)) |
 
 While an action waits, its control shows the system's busy state; the rest of the view stays usable.
 
@@ -484,24 +492,13 @@ Three levels of custom visuals, safest first. The frame around each (its title, 
 
 ### 10.1 `image`
 
-| Field | Meaning |
-|---|---|
-| `mime` | `image/png`, `image/jpeg`, `image/webp`, `image/svg+xml` |
-| `data` | Base64, at most 4 MiB decoded, at most 4096 px a side |
-| `width`, `height` | Its pixels; the block scales it to the place's width, keeping its shape |
-| `alt` | Required |
-| `hotspots` | `[{shape: "rect" \| "poly", coords: [numbers in image pixels], label, action? \| file?}]`, at most 500 |
-| `clickable` | A click outside the hotspots sends an action with `point` |
+Its fields and behaviour: [components §10](extensions/components.md#image).
 
 The app checks the bytes' type by sniffing, never by `mime` alone, and serves them from `/ext/<id>/image/<token>` (a token per view, gone with the view). An SVG is shown in an `<img>`, where the browser runs no script and loads nothing. Hotspots are drawn as the system's focus ring on hover and focus, reachable by Tab in their order; a `file` hotspot opens the viewer and shows the tile's preview on hover.
 
 ### 10.2 `chart`
 
-| Field | Meaning |
-|---|---|
-| `kind` | `bar`, `line`, `scatter`, `heatmap` |
-| `title`, `x`, `y` | Labels; `x.type`: `number`, `time`, `category` |
-| `series` | `[{name, points: [{x, y, file?, action?}]}]`, at most 10 series, 5,000 points |
+Its fields and behaviour: [components §10](extensions/components.md#chart).
 
 Drawn by the system's chart component (not yet in the design system, [§16](#16-interface-and-design)) in its own colours, light and dark. A point with `file` opens the viewer; with `action`, sends it.
 
@@ -749,14 +746,14 @@ Each its own branch and merge; sizes are lines with tests.
 | 0 | Design | The boards and the design-system components of [§16](#16-interface-and-design) agreed; ADR 0072 accepted and 0032, 0012, 0016, 0028 edited | — | The owner agrees |
 | 1 | Hooks and the source lookup | `internal/extensions` (the schema embedded, the manifest, `locales`, permissions), `call`, `exttest`, the three forms, the runtimes `exe`, `node`, `python` and `command` with their checks, starting a tool, `rl extension check`, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 4,000 to 5,000 | Find source on generated files against the fake fills Sources and Sent |
 | 2 | Commands and events | `files.command`, the events, the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 800 to 1,200 | A rule-engine example tags new files |
-| 3 | Blocks and places | `blocks`, the renderer, the viewer part, the tab kind, the dialog, the settings page, actions and patches | 1,800 to 2,500 | The source lookup's viewer part as on board 3 |
+| 3 | Blocks and places | `blocks`, the frame and its states, the renderer of the eighteen blocks of [the components](extensions/components.md) other than the pictures, the viewer part, the tab kind, the dialog, the settings page, actions, patches and `errors` | 2,400 to 3,200 | The source lookup's viewer part as on board 3 |
 | 4 | Image with hotspots | The block, its route, the sniffing | 300 to 500 | A similarity map opens files |
 | 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
 | 6 | Canvas | The frame, components served from the folder, the route and headers, the bridge with its checks, `canvas.call` | 1,200 to 1,800 | The sample's Compare |
 | 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, `say` over `locales/`, the dependency check, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
 | 8 | More runtimes | `docker`, then `uv` | 300 to 600 | A tagging server in a container answers `files.command` |
 
-About 7,800 to 10,000 lines in all with the kits and the later runtimes.
+About 8,400 to 10,700 lines in all with the kits and the later runtimes.
 
 ## 21. Decisions left to the owner
 
