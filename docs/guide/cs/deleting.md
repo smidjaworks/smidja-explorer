@@ -2,52 +2,52 @@
 id: guide.deleting
 title: Odstraňování a koš
 chapter: Bezpečí vašich dat
-lead: Když to povolíte, aplikace umí přesouvat soubory do koše Windows, a nikam jinam. Vrátit zpět je přinese zpět i se štítky a poznámkami.
+lead: Jakmile to povolíte, aplikace umí přesouvat soubory do koše Windows, a nikam jinam. Vrátit zpět je přinese zpět i se štítky a poznámkami.
 version: 0.1.0
 minutes: 3
 screens: [board 129]
-translatedFrom: f7b7e0c0110b5cb2868e68ff457e8d11e64c0b46248446b3f5535a469ad88568
+translatedFrom: 1b934ffbd31f1740cc880b4d087179e966785ce682290d90e4643ed24aa9830e
 ---
 
 # Odstraňování a koš
 
-Vaše soubory patří vám. Dokud odstraňování nezapnete, aplikace nemůže odebrat žádný soubor, a i potom soubor vždy skončí jen v koši Windows, a to až poté, co se vás aplikace zeptá.
+Vaše soubory patří vám. Dokud odstraňování nezapnete, aplikace nemůže odebrat žádný soubor. I potom soubor vždy skončí jen v koši Windows, a to až poté, co se vás aplikace zeptá.
 
 ## Povolte odstraňování
 
 1. Otevřete **Nastavení** a zvolte **Soubory**.
 2. Zapněte **Povolit odstraňování souborů**.
 
-Dokud je vypnuté, <kbd>Delete</kbd> s vašimi soubory nic neudělá: oznámení to řekne a jeho tlačítko **Otevřít Nastavení** vás k přepínači dovede.
+Dokud je vypnuté, klávesa <kbd>Delete</kbd> se vašich souborů nedotkne. Oznámení vám to řekne a jeho tlačítko **Otevřít Nastavení** vás dovede rovnou k přepínači.
 
 ## Přesuňte soubory do koše
 
-1. Ve složce vyberte soubory: <kbd>Ctrl</kbd> a kliknutí přidá jeden, <kbd>Shift</kbd> a kliknutí celou řadu.
+1. Ve složce vyberte soubory. <kbd>Ctrl</kbd>+kliknutí přidá jeden soubor, <kbd>Shift</kbd>+kliknutí celou řadu.
 2. Stiskněte <kbd>Delete</kbd>, nebo na jeden z nich klikněte pravým tlačítkem a zvolte **Přesunout do koše**.
 3. Přečtěte si dotaz a stiskněte **Přesunout 3 soubory**, nebo **Zrušit**.
 
-![Otázka předtím, než soubor půjde do koše.](../img/cs/delete-question.png)
+![Dotaz, který aplikace položí, než soubor půjde do koše.](../img/cs/delete-question.png)
 
-Oznámení řekne **Do koše přesunuty 3 soubory**. Pokud se soubor na disku změnil, zatímco jste odpovídali, zůstane na místě a oznámení to řekne. V kolekci <kbd>Delete</kbd> soubor jen vyjme z kolekce; soubor sám zůstane, kde je.
+Oznámení to potvrdí zprávou **Do koše přesunuty 3 soubory**. Pokud se soubor na disku změnil, zatímco byl dotaz otevřený, aplikace ho nechá na místě a oznámení vám to řekne. V kolekci <kbd>Delete</kbd> soubor jen vyjme z kolekce; soubor sám zůstane, kde je.
 
 ## Vraťte soubory zpět
 
 1. Stiskněte v oznámení **Vrátit zpět**, nebo <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
 
-Soubory se vrátí do svých složek i se štítky a poznámkami. Vrátit zpět jde i později, z **Historie**, dokud jsou soubory v koši.
+Soubory se vrátí do svých složek i se štítky a poznámkami. Vrátit je můžete i později z **Historie**, dokud jsou ještě v koši.
 
-Soubor můžete z koše Windows vrátit i sami. Aplikace si 30 dní pamatuje, co o souboru přesunutém do koše věděla, takže soubor vrácený do té doby do složky knihovny znovu najde své štítky a poznámku.
+Soubor můžete z koše Windows obnovit i sami. Aplikace si 30 dní pamatuje, co o odstraněném souboru věděla, takže když ho do té doby vrátíte do složky knihovny, dostane své štítky a poznámku zpět.
 
 > **Caution: duplikáty přesouvají štítky**
-> Když **Duplikáty** pošlou kopii do koše, její štítky a poznámka přejdou na ponechanou kopii. Vrátit zpět soubor vrátí i s nimi; vrácený z koše ručně se vrátí bez nich.
+> Když **Duplikáty** pošlou kopii do koše, její štítky a poznámka přejdou na kopii, kterou jste si nechali. Vrátit zpět soubor obnoví i s nimi, ale když ho obnovíte z koše ručně, vrátí se bez nich.
 
 ## Co aplikace nikdy neudělá
 
 - Nikdy neodstraní soubor natrvalo a nikdy nevysype koš.
-- Nikdy neodstraní složku. **Odebrat z knihovny** jen přestane složku označovat štítky a prohledávat; složka i její soubory zůstanou na disku.
-- Odebrání chybějících souborů z knihovny odebere jen to, co si o nich aplikace uložila; na disku se ničeho nedotkne.
+- Nikdy neodstraní složku. **Odebrat z knihovny** jen zastaví označování a prohledávání té složky; složka i její soubory zůstanou na disku.
+- Odebrání chybějících souborů z knihovny smaže jen to, co si o nich aplikace uložila. Na disku se ničeho nedotkne.
 
-Každý přesun do koše i každý vrácený soubor je v [protokolu souborů](file-log.md).
+Každý soubor poslaný do koše i každý vrácený se zapíše do [protokolu souborů](file-log.md).
 
 ## Related
 

@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: 844ad2e6cdb3da7d56d7e7a1f8993e5b096e9e15810ab7f17812f096c4d93488
+translatedFrom: 76546daf6255fb41ec8639babf8e2d06f25aae4cfd3390c8fb33641f6050feba
 ---
 
 # Modely a balíček GPU
@@ -15,54 +15,54 @@ Procházení, hledání, vlastní štítky a duplikáty žádný model nepotřeb
 
 ## K čemu který účel slouží
 
-Otevřete **Nástroje** a zvolte **Modely**, nebo otevřete **Nastavení** a zvolte **Modely**. Nahoře je grafická karta, balíček GPU, modelový server a složka modelů. Pod nimi má každý účel svou kartu: co dává, co bez něj čeká a v jakém je stavu.
+Otevřete **Nástroje** a zvolte **Modely**, nebo otevřete **Nastavení** a zvolte **Modely**. Nahoře uvidíte grafickou kartu, balíček GPU, modelový server a složku modelů. Pod nimi má každý účel svou kartu, která říká, co vám dává, co čeká, dokud ho nemáte, a v jakém je právě stavu.
 
 ![Modely: pruh balíčku GPU, grafická karta, balíček GPU, modelový server a složka modelů, pod nimi každý účel, zatím žádný s modelem.](../img/cs/models-page.png)
 
-- **Hledání obrázků**: **Podobnost obrázků** čte, co který obrázek zobrazuje. Potřebuje ji hledání podobných, skupiny podobných, štítky z příkladů a hledání podle věty.
-- **Označování štítky**: **Štítkovací model umění** navrhuje štítky, postavy a série, **Štítkovací model fotografií** běží jen na fotografiích. Na jejich návrhy odpovídáte na kartě **Kontrola**.
+- **Hledání obrázků**: **Podobnost obrázků** čte, co který obrázek zobrazuje. Potřebují ji hledání podobných, skupiny podobných, štítky z příkladů i hledání podle věty.
+- **Označování štítky**: **Štítkovací model umění** navrhuje štítky, postavy a série, **Štítkovací model fotografií** funguje jen na fotografiích. Na jejich návrhy odpovídáte na kartě **Kontrola**.
 - **Popis obrázků**: **Popisovací model** napíše o každém obrázku několik vět.
-- **Hledání podle významu**: **Textový model** čte tyto popisy, takže věta najde obrázky podle toho, co v nich stojí.
+- **Hledání podle významu**: **Textový model** čte tyto popisy, takže obrázky najdete větou, která odpovídá tomu, co v nich stojí.
 - **Obličeje**: **Hledá obličeje** a **Rozpoznává obličeje** poznají na fotografiích osobu, kterou jste označili štítkem, podle obličeje.
 
 Každá role má jeden aktivní model. Model označený **Doporučeno** je první volba, ostatní najdete v části **Další možnosti**.
 
 ## Stáhněte balíček GPU a model
 
-Modely běží na grafické kartě přes balíček GPU. Ten je potřeba jednou, před prvním modelem.
+Modely běží na grafické kartě přes balíček GPU. Potřebujete ho jednou, před prvním modelem.
 
-1. Stiskněte **Stáhnout balíček GPU** v pruhu nahoře, nebo **Přijmout a stáhnout** u některého modelu. O balíček si aplikace řekne s prvním modelem.
+1. Stiskněte **Stáhnout balíček GPU** v pruhu nahoře, nebo **Přijmout a stáhnout** u některého modelu. Když začnete modelem, aplikace si o balíček řekne spolu s ním.
 2. V dialogu stiskněte **Přečíst licenci** a přečtěte si ji.
 3. Stiskněte **Přijmout a stáhnout**.
 
-Stahuje se jedno po druhém; u řádku vidíte, kolik je hotovo a kolik času zbývá, a najdete tam **Pozastavit** a **Pokračovat**. Každý soubor se před použitím ověří a model se pak vyzkouší na referenčních obrázcích. Jakmile je **Aktivní**, začne jeho práce na pozadí a ve frontě uvidíte, jak daleko je.
+Stahování probíhá jedno po druhém. U řádku vidíte, kolik je hotovo a kolik času zbývá, a najdete tam **Pozastavit** a **Pokračovat**. Každý soubor se před použitím ověří a model se pak vyzkouší na referenčních obrázcích. Jakmile je **Aktivní**, začne pracovat na pozadí a ve frontě uvidíte jeho postup.
 
-Chcete-li v roli použít jiný model, stiskněte po jeho stažení u jeho řádku **Aktivovat** a pak **Přepnout**. Všechny obrázky se pro něj na pozadí přečtou znovu; do té doby pracuje ten předchozí.
+Chcete-li pro roli použít jiný model, stáhněte ho, u jeho řádku stiskněte **Aktivovat** a pak **Přepnout**. Všechny obrázky se pro nový model na pozadí přečtou znovu a předchozí model pracuje, dokud to není hotové.
 
 > **Caution: přijetí licence si aplikace pamatuje**
-> Přijatá licence se uloží spolu s tím, co je nainstalováno. Některé modely mají nekomerční licenci a jejich řádek to uvádí: přečtěte si ji, než ji přijmete.
+> Když licenci přijmete, uloží se spolu s tím, co je nainstalováno. Některé modely mají nekomerční licenci a jejich řádek to uvádí. Přečtěte si ji, než ji přijmete.
 
-Na počítači bez internetu použijte u řádku modelu **Získat soubory ručně**: **Kopírovat adresy** vám dá každý soubor s jeho velikostí a SHA-256. Vložte soubory do uvedené složky a stiskněte **Přijmout a stáhnout**; soubory, které už jsou na místě, se vezmou tak, jak jsou.
+Na počítači bez připojení k internetu použijte u řádku modelu **Získat soubory ručně**. **Kopírovat adresy** vám dá každý soubor s jeho velikostí a SHA-256. Vložte soubory do uvedené složky a stiskněte **Přijmout a stáhnout**; soubory, které už jsou na místě, se použijí tak, jak jsou.
 
 ## Co funguje bez karty NVIDIA
 
-Bez grafické karty NVIDIA uvidíte v části **Modely** zprávu **Funkce modelů jsou vypnuté.** Procházení, hledání, ruční štítky a duplikáty fungují jako dřív. Označování štítky, hledání podobných, skupiny podobných, popisy a obličeje čekají.
+Bez grafické karty NVIDIA uvidíte v části **Modely** zprávu **Funkce modelů jsou vypnuté.** Procházení, hledání, ruční štítky a duplikáty fungují jako obvykle. Návrhy štítků, hledání podobných, skupiny podobných, popisy a obličeje čekají.
 
-Pokud karta je, ale ovladač nebo karta je příliš stará, stránka řekne co a co je potřeba. Po aktualizaci ovladače stiskněte **Zkontrolovat znovu**.
+Pokud kartu máte, ale ona nebo její ovladač je příliš starý, stránka řekne, co z toho, a co je potřeba. Po aktualizaci ovladače stiskněte **Zkontrolovat znovu**.
 
 ## Přesuňte složku modelů
 
-Modely jsou uložené vedle aplikace, dokud nezvolíte jinou složku. Mohou zabrat několik gigabajtů.
+Modely jsou uložené vedle aplikace, dokud nezvolíte jinou složku. Mohou zabrat i několik gigabajtů.
 
 1. Na kartě **Složka modelů** stiskněte **Změnit**.
 2. Vyberte novou složku.
-3. Na stejné jednotce stiskněte **Přesunout**, na jiné **Zkopírovat a přesunout**.
+3. Stiskněte **Přesunout**, pokud je na stejné jednotce, nebo **Zkopírovat a přesunout**, pokud je na jiné.
 
-Během přesunu můžete dál procházet; práce modelů počká, než bude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije.
+Během přesunu můžete dál procházet, ale práce modelů počká, dokud nebude hotovo. Každý soubor se na novém místě ověří dřív, než ho aplikace použije.
 
 ## Použijte vlastní modelový server
 
-Popisovací a textový model běží v modelovém serveru. Ve výchozím stavu ho aplikace spouští sama: zapne ho, když je práce, a minutu poté ho zase vypne, aby se paměť karty uvolnila.
+Popisovací a textový model běží v modelovém serveru. Ve výchozím stavu ho aplikace spouští za vás. Zapne se, když je co dělat, a minutu poté se zase vypne, čímž znovu uvolní paměť karty.
 
 Pokud už na tomto počítači provozujete server s rozhraním OpenAI API, můžete použít ten:
 
@@ -70,9 +70,9 @@ Pokud už na tomto počítači provozujete server s rozhraním OpenAI API, můž
 2. Zadejte jeho adresu, například `127.0.0.1:8080`, a stiskněte **Zkontrolovat**.
 3. Pokud server vyžaduje klíč, zadejte ho a stiskněte **Uložit klíč**.
 
-Když server odpoví, uvidíte **Odpovídá** a seznam jeho modelů. Aplikace váš server nikdy nespouští ani nezastavuje. Přijme jen adresu na tomto počítači.
+Když server odpoví, karta ukáže **Odpovídá** a seznam jeho modelů. Aplikace váš server nikdy nespouští ani nezastavuje a přijme jen adresu na tomto počítači.
 
-Dokud je nastaven váš vlastní server, popisovací ani textový model, který přidáte, nic nestahuje: váš server má vlastní kopii a aplikace model zkontroluje na něm. Pokud se později vrátíte k serveru aplikace, takový model se zastaví se stavem **Zastaveno: váš modelový server už není nastaven**; **Pokračovat** stáhne jeho soubory.
+Dokud je nastaven váš vlastní server, přidání popisovacího nebo textového modelu nic nestahuje, protože váš server má vlastní kopii; aplikace jen zkontroluje, že tam model je. Pokud se později vrátíte k serveru aplikace, takový model se zastaví se stavem **Zastaveno: váš modelový server už není nastaven** a **Pokračovat** stáhne jeho soubory.
 
 ## Related
 

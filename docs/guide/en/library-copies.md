@@ -2,7 +2,7 @@
 id: guide.library-copies
 title: Copies of the library
 chapter: Keeping things safe
-lead: Your tags, answers, collections and notes live in one file, and the app copies it in the background. You can go back to a copy at the next start, from the app or from the command line.
+lead: Your tags, answers, collections and notes are kept in one file, and the app copies it in the background. You can go back to a copy at the next start, either from the app or from the command line.
 version: 0.1.0
 minutes: 4
 screens: [board 122]
@@ -10,49 +10,49 @@ screens: [board 122]
 
 # Copies of the library
 
-Everything you tell the app, your tags, answers to suggestions, collections and notes, is in one file in the data folder, `library.db`. The app copies it on a schedule, so a bad day can be taken back. Your pictures are not in the copies; they stay where they are.
+Everything you tell the app, including your tags, your answers to suggestions, your collections and your notes, is kept in one file in the data folder, `library.db`. The app copies this file on a schedule, so if something goes wrong you can go back. Your pictures aren't part of the copies; they stay where they are.
 
 ## Set how often copies are made
 
 1. Open **Settings** and choose **Data and thumbnails**.
 2. Under **Copies of the library**, choose how often to **Copy the library**: **Every day**, **Every week**, **Every month** or **Off**.
-3. Set how many **Copies kept**. The oldest goes when a new one is made.
+3. Set how many **Copies kept**. When a new copy is made, the oldest one goes.
 
-A copy is made only when the file passes its quick check, so a sound copy is never pushed out by a damaged one. A computer that was off catches up a few minutes after it starts again, and a copy waits while background work is paused. Press **Make a copy now** before a big change, such as a large import.
+A copy is only made if the file passes a quick check, so a damaged copy never pushes out a good one. If the computer was off when a copy was due, the app catches up a few minutes after it starts again. While background work is paused, the copy waits. Before a big change, such as a large import, press **Make a copy now**.
 
 The app also keeps the last 3 copies made before a database update, whatever you choose here.
 
 ## Restore a copy
 
 1. Press **Restore a copy…**.
-2. Choose the copy to go back to. Each says when it was made, its kind and its size.
+2. Choose the copy you want to go back to. Each one shows when it was made, its kind and its size.
 3. Press **Restart and restore**, or **Restore at the next start instead**.
 
-![Restoring the library from a copy: the copies, the newest first, and what is not in the one chosen.](../img/en/library-copies.png)
+![Restoring the library from a copy: the copies, newest first, and what's missing from the one chosen.](../img/en/library-copies.png)
 
-At the next start the copy is checked, then used in place of the library as it is now. The library as it was is kept beside it, as **The library before a restore**, so a restore can be undone the same way.
+At the next start, the app checks the copy and then uses it in place of your current library. The library as it was is kept beside it as **The library before a restore**, so you can undo a restore the same way.
 
 > **Caution: what you did since is not in the copy**
-> Tags, answers, collections and notes made after the copy are not in it. Files added since are found again by the next scan, without their tags.
+> Tags, answers, collections and notes added after the copy was made aren't in it. Files added since then are found again by the next scan, but without their tags.
 
-While a restore waits for the next start, the section says so, with **Restart now** and **Cancel the restore**.
+While a restore is waiting for the next start, the section tells you so and offers **Restart now** and **Cancel the restore**.
 
 ## When the copy cannot be used
 
-If the copy fails its check at the start, the library is not changed. The start-up window offers **Open the library as it was** or **Choose another copy**.
+If the copy fails its check at start-up, the library isn't changed. The start-up window offers **Open the library as it was** or **Choose another copy**.
 
-If the library file itself is found damaged, the start-up window says **The library file is damaged** and offers a way on, such as **Use the copy**, **Add from an export** or **Start a new library**. Nothing is deleted: the damaged file stays in the data folder.
+If the library file itself turns out to be damaged, the start-up window says **The library file is damaged** and offers a way forward, such as **Use the copy**, **Add from an export** or **Start a new library**. Nothing is deleted; the damaged file stays in the data folder.
 
 ## Restore from the command line
 
-When the app does not start at all, `rl` can still choose a copy for the next start. It works without the app.
+If the app won't start at all, you can still use `rl` to choose a copy for the next start. It works without the app running.
 
 1. Open a Command Prompt or PowerShell.
 2. Type `rl restore --list` to see the copies, each with when it was made and its kind.
-3. Type `rl restore` and the copy's time, such as `rl restore 2026-12-03T09:12`.
+3. Type `rl restore` followed by the copy's time, such as `rl restore 2026-12-03T09:12`.
 4. Start the app. The restore happens as it starts.
 
-`rl restore --cancel` takes the waiting restore back. While the app runs, `rl restore` asks it instead, and the app shows the restore at once.
+`rl restore --cancel` cancels a waiting restore. If the app is running, `rl restore` passes the request to it, and the app shows the restore straight away.
 
 ## Related
 

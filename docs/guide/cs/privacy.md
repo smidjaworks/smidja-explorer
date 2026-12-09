@@ -2,44 +2,44 @@
 id: guide.privacy
 title: Soukromí
 chapter: O aplikaci
-lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. Tento článek uvádí každou příležitost, kdy aplikace použije síť, co odesílá a kde to můžete ověřit.
+lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. Tento článek uvádí každou příležitost, kdy aplikace jde na internet, co odesílá a kde si to můžete sami ověřit.
 version: 0.1.0
 minutes: 3
 screens: [board 106]
-translatedFrom: 251cfbd64a1fa54799d4d3dd2e69a7803ce8aa94bf32be7411168e771038ff9d
+translatedFrom: 7e2e55381d19f58b4ba47c5678d52c9bf25e9ccf9a39efa0796eabbff9ed3237
 ---
 
 # Soukromí
 
-Nemáte žádný účet a nikam se nepřihlašujete. Aplikace neodesílá statistiky používání ani hlášení o pádech. Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete, a zapnout lze jedině asistenty.
+Nemáte žádný účet a nikam se nepřihlašujete. Aplikace neodesílá statistiky používání ani hlášení o pádech. Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete, a zapnout můžete jedině asistenty.
 
 ## Co zůstává ve vašem počítači
 
 Vše, co v aplikaci máte, je v její datové složce a nikde jinde: náhledy, štítky, popisy, vaše odpovědi, kolekce, poznámky i protokoly. Vaše obrázky zůstávají tam, kde jsou.
 
-Modely, které navrhují štítky, hledají podobné obrázky, rozpoznávají tváře a píšou popisy, běží na vaší vlastní grafické kartě. Žádný obrázek ani jeho část se nikam neposílá k rozpoznání.
+Modely, které navrhují štítky, hledají podobné obrázky, rozpoznávají tváře a píšou popisy, běží všechny na vaší vlastní grafické kartě. Žádný obrázek ani jeho část se nikam neposílá k rozpoznání.
 
 ## Kdy aplikace používá síť
 
-Aplikace posílá požadavek na internet jen v těchto případech a žádný z nich nenese váš soubor, cestu, štítek ani číslo:
+Aplikace jde na internet jen z důvodů níže a žádný z těchto požadavků nenese vaše soubory, cesty, štítky ani čísla:
 
 ```facts
-Aktualizace | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zvolili | GitHub, na nejnovější vydání této aplikace; pak instalační program a jeho podepsaný seznam, když s instalací souhlasíte.
-Modely | Když otevřete Modely, nejvýše jednou denně, nebo stisknete Zkontrolovat nové modely; a když po přijetí licence stáhnete model | Seznam modelů a soubory zvoleného modelu. Verze, jejíž seznam nemá adresu, se na něj nikdy neptá.
-Obrázek z prohlížeče | Když webový prohlížeč přetáhne obrázek jen jako adresu | Web, na kterém obrázek je, stejně jako se ho ptal prohlížeč.
+Aktualizace | Když stisknete Zkontrolovat aktualizace, nebo jednou denně, pokud jste to zapnuli. | Zeptá se GitHubu na nejnovější vydání. Když s instalací souhlasíte, stáhne instalační program a jeho podepsané kontrolní součty.
+Modely | Když otevřete Modely (nejvýše jednou denně), stisknete Zkontrolovat nové modely nebo stáhnete model po přijetí jeho licence. | Stáhne seznam modelů a pak soubory modelu, který jste zvolili. Verze sestavená bez adresy seznamu se na něj nikdy neptá.
+Obrázek z prohlížeče | Když webový prohlížeč přetáhne jen adresu obrázku. | Stáhne ten jeden obrázek z webu, na kterém je, stejně jako by to udělal prohlížeč.
 ```
 
-Každý je prostý požadavek: bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
+Každý je prostý požadavek, bez cookie, bez identifikátoru a bez verze aplikace. Požadavky aktualizací a modelů říkají jen to, že přicházejí od smidja-explorer.
 
-Každý požadavek uvidíte v **Nastavení**, v části **Soukromí**, pod **Požadavky na internet**: kdy, co, na jakou adresu a co se vrátilo.
+Všechny požadavky uvidíte, když otevřete **Nastavení**, zvolíte **Soukromí** a podíváte se pod **Požadavky na internet**. Uvidíte, kdy který vznikl, na co se ptal, na jakou adresu šel a co se vrátilo.
 
-Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek podle adresy kdy stahovala, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
+Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby aplikace obrázek kdy stahovala podle adresy, vypněte na stejném místě **Stáhnout obrázek, který webový prohlížeč přetáhne jen jako adresu**.
 
 ## Asistenti
 
-Asistenti jsou jediná cesta, kudy může něco z vaší knihovny odejít: když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, jsou vypnutí.
+Asistenti jsou jediná cesta, kudy může něco z vaší knihovny opustit váš počítač. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
-V části **Soukromí** pod **Nikdy neodesílat** uvedete složky a štítky, které žádný asistent nikdy neuvidí. **Seznam odeslaného** říká, kolik souborů odešlo kterému programu, a panel informací prohlížeče ukazuje pod **Odesláno asistentům**, co z obrázku bylo odesláno, komu a kdy.
+V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno asistentům**, co z obrázku bylo odesláno, komu a kdy.
 
 > **Note**
 > Co asistent s přečteným udělá, záleží na daném programu a jeho vlastních podmínkách ochrany soukromí.

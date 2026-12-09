@@ -576,6 +576,12 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-fact__value--warn{color:var(--warn, #8a5a00)}
 .ap-fact__value--danger{color:var(--danger, #b3261e);font-weight:600}
 .ap-fact__note{color:var(--mute, #5a5a5a)}
+.ap-facts--rows{display:flex;flex-direction:column;gap:0}
+.ap-facts--rows .ap-fact{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 2fr);column-gap:var(--space-6, 24px);row-gap:var(--space-half, 2px);padding:var(--space-3, 12px) 0;border-top:1px solid var(--line, #c4c4c4);border-radius:0;background:none}
+.ap-facts--rows .ap-fact:last-child{border-bottom:1px solid var(--line, #c4c4c4)}
+.ap-facts--rows .ap-fact dt{grid-row:1 / span 2;font-size:inherit;line-height:inherit;color:var(--text, #151515)}
+.ap-facts--rows .ap-fact dd{grid-column:2}
+@media (max-width: 640px){.ap-facts--rows .ap-fact{grid-template-columns:minmax(0, 1fr)}.ap-facts--rows .ap-fact dt{grid-row:auto}.ap-facts--rows .ap-fact dd{grid-column:1}}
 .ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}
 .ap-article{display:flex;flex-direction:column;gap:var(--space-6, 24px);max-width:var(--measure-text, 680px);min-width:0}
 .ap-article__head{display:flex;flex-direction:column;gap:var(--space-2, 8px)}
@@ -593,7 +599,8 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-article__body a{color:var(--text, #151515);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .ap-article__body code{padding:1px var(--space-1, 4px);border-radius:var(--radius-sm, 6px);background:var(--raised, #f2f2f2);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:13px}
 .ap-article__body .ap-badge--key{vertical-align:1px}
-.ap-article__body>.ap-callout,.ap-article__body>.ap-figure,.ap-article__body>.ap-snippet,.ap-article__body>.ap-keys{margin:var(--space-4, 16px) 0}
+.ap-article__body>.ap-callout,.ap-article__body>.ap-figure,.ap-article__body>.ap-snippet,.ap-article__body>.ap-keys,.ap-article__body>.ap-facts,.ap-article__body>.ap-props{margin:var(--space-4, 16px) 0}
+.ap-article__body>.ap-props dt{flex-basis:var(--column-xs, 160px)}
 .ap-article__end{padding-top:var(--space-4, 16px);border-top:1px solid var(--line, #c4c4c4)}
 .ap-callout{display:flex;gap:var(--space-2, 8px);padding:var(--space-3, 12px);border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);font-size:13px;line-height:20px}
 .ap-callout>.ap-icon{margin-top:2px}

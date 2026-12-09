@@ -6,12 +6,12 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: 94ea238ba662b89eb364f1208107d6b8ea277d4fd980cc84c2555981411161fb
+translatedFrom: bc0232f9697f40d4187283ac1957bd7107440dd294c524e409020de61ccac716
 ---
 
 # Přístup asistenta ke knihovně
 
-Asistent je program, například Claude, se kterým mluvíte. Když je připojený k aplikaci, zvládne třeba „najdi mi reference brnění s červeným pláštěm“ nebo označit štítkem obrázky, na které ukážete. S aplikací komunikuje spojením uvnitř vašeho počítače, přes `rl mcp`. Dokud asistenty nezapnete, jsou vypnutí, a co který smí, určujete vy.
+Asistent je program, se kterým mluvíte, například Claude. Když ho připojíte k aplikaci, můžete ho požádat, ať „najde reference brnění s červeným pláštěm“, nebo ať označí štítkem obrázky, na které ukážete. S aplikací komunikuje spojením uvnitř vašeho počítače, přes `rl mcp`. Asistenti jsou vypnutí, dokud je nezapnete, a co který smí, určujete vy.
 
 ## Zapněte asistenty
 
@@ -19,28 +19,28 @@ Asistent je program, například Claude, se kterým mluvíte. Když je připojen
 2. V části **Přístup** zvolte **Jen čtení** nebo **Čtení a štítky**.
 
 ```props
-Vypnuto: Žádný program se nemůže připojit. Výchozí.
-Jen čtení: Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje; najít podobné; zobrazit náhledy.
-Čtení a štítky: Navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy a urychlit popis. Každá změna je jeden krok příkazu Vrátit zpět.
+Vypnuto: Žádný program se nemůže připojit. Toto je výchozí volba.
+Jen čtení: Hledat a číst štítky souborů, návrhy, popisy, palety, metadata a zdroje. Hledat podobné obrázky a zobrazovat náhledy.
+Čtení a štítky: Vše výše a navíc přidávat a odebírat štítky, přijímat nebo odmítat návrhy a požádat o popis dřív. Každou změnu lze vrátit zpět.
 ```
 
-Vedle volby **Přístup** aplikace ukazuje **Připojeno** a který program, nebo **Nepřipojeno**. Pokud se nějaký program pokusil připojit, když byli asistenti vypnutí, oznámí to i s časem a nabídne **Zapnout jen čtení**.
+Vedle volby **Přístup** aplikace ukazuje **Připojeno** i s názvem programu, nebo **Nepřipojeno**. Pokud se nějaký program pokusil připojit, když byli asistenti vypnutí, poznámka řekne který a kdy a nabídne tlačítko **Zapnout jen čtení**.
 
 ## Připojte Claude Desktop nebo Claude Code
 
-V části **Připojit program** jsou řádky, které stačí přidat, už připravené pro váš počítač.
+V části **Připojit program** najdete řádky, které stačí přidat, už vyplněné pro váš počítač.
 
 1. Stiskněte **Kopírovat** u **Claude Desktop: claude_desktop_config.json**, nebo u **Claude Code**.
 2. Zkopírovaný text přidejte do nastavení daného programu, jak popisuje jeho nápověda.
-3. Program spusťte znovu.
+3. Program restartujte.
 
 Pokud aplikace neběží, program ji spustí v oznamovací oblasti. Pro jakýkoli jiný program uvádí **Jiné programy**, který program spustit, `rl.exe`, a jeho argument, `mcp`.
 
 ## Zvolte jednotlivé nástroje
 
-Rozbalte **Nástroje**: uvidíte vše, oč může asistent požádat, rozdělené na **Čtení** a **Štítky**, každý nástroj se zaškrtávacím políčkem. Zrušením zaškrtnutí nástroj odmítnete, ať je přístup jakýkoli. Při přístupu **Jen čtení** jsou nástroje pro štítky zašedlé.
+Rozbalte **Nástroje**: uvidíte vše, oč může asistent požádat, rozdělené na **Čtení** a **Štítky**, každé se zaškrtávacím políčkem. Když zaškrtnutí zrušíte, nástroj se odmítne, ať je přístup jakýkoli. Při přístupu **Jen čtení** jsou nástroje pro štítky zašedlé.
 
-Něco se nenabízí nikdy, ať je nastaveno cokoli: přesouvání, kopírování, přejmenování nebo mazání souborů, zápis do jakéhokoli souboru, změna nastavení, modelů nebo stahování.
+Některé věci se nenabízejí nikdy, ať nastavíte cokoli: přesouvání, kopírování, přejmenování nebo mazání souborů, zápis do jakéhokoli souboru a změny nastavení, modelů nebo stahování.
 
 ## Skryjte před asistenty složky a štítky
 
@@ -49,20 +49,20 @@ Do některých obrázků nikomu nic není. V **Nastavení**, v části **Soukrom
 1. Stiskněte **Přidat složku** a vyberte složku, nebo napište štítek do pole **Přidat štítek, který se nikdy neodešle**.
 2. Podívejte se na počet pod nimi: tolik souborů se teď nikdy neodešle.
 
-Soubory v těchto složkách nebo s těmito štítky asistent vůbec nevidí: nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky nejsou nikdy uvedeny. Pravidlo platí od příštího volání.
+Pro asistenta soubory v těchto složkách nebo s těmito štítky neexistují. Nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky se nikdy nejmenují. Nové pravidlo platí od příštího volání.
 
-Kromě toho asistent vidí jen soubory ve složkách knihovny, náhledy nejvýše 512 pixelů, nikdy samotný soubor, a cesty od složky knihovny dolů, nikdy jednotku.
+Kromě toho asistent vidí jen soubory ve složkách knihovny. Dostane náhledy nejvýše 512 pixelů, nikdy samotný soubor, a cesty začínající u složky knihovny, nikdy jednotku.
 
 > **Caution: co bylo odesláno, už odešlo**
-> Co si asistent přečetl, je v rukou daného programu a řídí se jeho vlastními podmínkami ochrany soukromí. Pravidlo, které přidáte později, nevezme zpět, co bylo odesláno dřív.
+> Co si asistent jednou přečetl, je v rukou daného programu a řídí se jeho vlastními podmínkami ochrany soukromí. Pravidlo přidané později nevezme zpět, co už bylo odesláno.
 
 ## Podívejte se, co bylo odesláno
 
 Přehled vedou tři místa:
 
-- **Poslední volání** na konci části **Asistenti (MCP)**: poslední volání s programem, nástrojem, počtem souborů a výsledkem, například **Odmítnuto: jen čtení**. **Zobrazit v Průzkumníkovi** otevře protokol všech volání, `logs\mcp.jsonl` v datové složce.
-- **Odesláno asistentům** v panelu informací prohlížeče: co z obrázku bylo odesláno, kterému programu a kdy.
-- **Seznam odeslaného** v části **Soukromí**: kolik souborů v posledních dnech odešlo kterému programu.
+- **Poslední volání** na konci části **Asistenti (MCP)** vypisuje nejnovější volání: program, nástroj, počet souborů a výsledek, například **Odmítnuto: jen čtení**. **Zobrazit v Průzkumníkovi** otevře protokol všech volání, `logs\mcp.jsonl` v datové složce.
+- **Odesláno asistentům** v panelu informací prohlížeče ukazuje, co bylo o obrázku odesláno, kterému programu a kdy.
+- **Seznam odeslaného** v části **Soukromí** ukazuje, kolik souborů v posledních dnech odešlo kterému programu.
 
 ## Related
 

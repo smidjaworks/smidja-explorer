@@ -300,21 +300,42 @@ a.site-shot:focus-visible {
   display: none;
 }
 
-.site-folded > summary {
+.site-folded > summary,
+.site-group > summary {
   list-style: none;
   cursor: pointer;
 }
 
-.site-folded > summary::-webkit-details-marker {
+.site-folded > summary::-webkit-details-marker,
+.site-group > summary::-webkit-details-marker {
   display: none;
 }
 
-.site-folded > summary .ap-icon {
+.site-folded > summary .ap-icon,
+.site-group > summary .ap-icon {
   transition: transform var(--motion-quick);
 }
 
-.site-folded[open] > summary .ap-icon {
+.site-folded[open] > summary .ap-icon,
+.site-group[open] > summary .ap-icon {
   transform: rotate(90deg);
+}
+
+/* The rail's chapters fold: the article's chapter is open, the others closed until clicked (board 166, D8). */
+.site-group > .site-rows {
+  padding-left: var(--space-3);
+}
+
+/* A long title in a rail wraps, never cut off (board 166, D8). */
+.site-rail .ap-row {
+  height: auto;
+  min-height: var(--row);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.site-rail .ap-row__label {
+  white-space: normal;
 }
 
 .site-chapter {

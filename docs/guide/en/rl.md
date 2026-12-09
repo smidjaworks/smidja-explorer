@@ -2,7 +2,7 @@
 id: guide.rl
 title: Using rl, the command line
 chapter: For power users
-lead: rl lists, finds and tags the pictures of your library from a terminal or a script, and picks a copy of the library to restore when the app does not start.
+lead: With rl you can list, find and tag the pictures in your library from a terminal or a script. If the app won't start, rl can also pick a copy of the library to restore.
 version: 0.1.0
 minutes: 4
 screens: []
@@ -10,24 +10,24 @@ screens: []
 
 # Using rl, the command line
 
-`rl.exe` sits beside the app. It asks the running app for what you type, so it sees the same library, tags and search as the window. When the app is not running, `rl` starts it in the tray first. The commands are yours: the switches of **Assistants (MCP)** in Settings do not govern them, only `rl mcp`.
+`rl.exe` sits next to the app. It passes what you type to the running app, so it sees the same library, tags and search as the window. If the app isn't running, `rl` starts it in the tray first. The commands are yours to use: the **Assistants (MCP)** switches in Settings don't apply to them, only to `rl mcp`.
 
 ## Put rl on the PATH
 
-The installer offers rl, the command line, on the PATH for you as one of its components. Leave it ticked, and any new terminal finds `rl`.
+The installer offers to put rl, the command line, on the PATH as one of its components. Leave it ticked, and any new terminal will find `rl`.
 
-If you run the portable zip, or left it out, either type the whole path to `rl.exe` in the app's folder, or add that folder to your PATH in Windows' settings for environment variables.
+If you use the portable zip, or left that component out, you can either type the full path to `rl.exe` in the app's folder, or add that folder to your PATH in the Windows environment variable settings.
 
 1. Open a new terminal, such as Windows Terminal or PowerShell.
 2. Type `rl help`.
 
-It lists every command with a line about it.
+You'll see every command with a one-line description.
 
 ## List and find files
 
-`rl ls` lists a library folder as the browser shows it with no filter: its subfolders, then its files in the folder's order. `-r` goes into the subfolders too.
+`rl ls` lists a library folder the way the browser shows it without a filter: subfolders first, then files in the folder's order. Add `-r` to include the subfolders' contents.
 
-`rl find` takes a search line in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:` and a minus to leave out. `--folder` keeps the search to one folder.
+`rl find` takes a search in the same syntax as the search bar: words, `"a phrase"`, `arm*`, `tag:knight`, `site:`, `batch:`, `kind:`, and a minus to leave something out. `--folder` limits the search to one folder.
 
 ```
 rl ls D:\Refs\Armor -r
@@ -36,29 +36,29 @@ rl find "red cloak" --folder D:\Refs
 rl find armor --sort modified
 ```
 
-The first lists every file under Armor; the second finds the files tagged knight and not sketch; the third a phrase in one folder; the last puts the newest changes first. Each line of the answer is one full path, so you can hand it to another program. `--tags` adds each file's tags, `--long` its size and dates.
+The first command lists every file under Armor. The second finds files tagged knight but not sketch. The third looks for a phrase in one folder, and the last puts the most recently changed files first. Each line of output is one full path, so you can pass it on to another program. `--tags` adds each file's tags, and `--long` adds its size and dates.
 
 ## Read a file, the tags and similar pictures
 
 ```props
-rl info <file>: A file's facts, tags, suggestions, description, palette, metadata, sources and note
-rl tags: Every tag with its kind and how many files carry it
-rl tags knight: That tag, and the files carrying it
+rl info <file>: A file's details, tags, suggestions, description, palette, metadata, sources and note
+rl tags: Every tag with its kind and how many files have it
+rl tags knight: That tag, and the files that have it
 rl similar <file>: The 50 files most like it; -n sets how many
-rl similar <file> --by palette: The files with the most alike colours
-rl status: The library's folders and the background work: what runs, what is paused and why
+rl similar <file> --by palette: The files with the most similar colours
+rl status: The library's folders and the background work: what's running, what's paused and why
 ```
 
-`rl similar` by look needs an image model, as **Find similar** does in the app.
+`rl similar` by look needs an image model, just like **Find similar** in the app.
 
 ## Add and take off tags
 
 ```props
-rl tag add knight <file>...: Puts the tag knight on the files
-rl tag rm knight <file>...: Takes it off; the tag itself stays
+rl tag add knight <file>...: Adds the tag knight to the files
+rl tag rm knight <file>...: Takes it off the files; the tag itself stays
 ```
 
-The tag must already be in the library: `rl` never makes a new one. A minus in place of the files reads them from standard input, one a line, so the answer of `rl find` can be tagged in one go:
+The tag must already exist in the library, because `rl` never creates new ones. Put a minus in place of the files and `rl` reads them from standard input, one per line. That way you can tag everything `rl find` returns in one go:
 
 ```
 rl find armor --folder D:\Refs\Armor | rl tag add knight -
@@ -68,31 +68,31 @@ Each command is one step of undo in the app, as if you had tagged the files ther
 
 ## Read the answer as JSON
 
-Every command but `rl help` takes `--json`. It prints the app's whole answer in one stable shape, for scripts that read it.
+Every command except `rl help` accepts `--json`. It then prints the app's full answer in one stable format, for scripts to read.
 
-`rl` ends with an exit code a script can test:
+`rl` ends with an exit code that a script can check:
 
 ```props
 0: Done
-1: Failed: the app could not be reached, or failed
-2: Wrong use: the message says what
+1: Failed: the app couldn't be reached, or it failed
+2: Wrong use: the message says what's wrong
 3: Assistants are off in Settings (rl mcp only)
-4: A file, folder or tag that is not in the library
-5: Not available yet: no image model for similar, a palette not read
+4: A file, folder or tag that isn't in the library
+5: Not available yet: no image model for similar, or a palette not read yet
 ```
 
 ## Restore a copy of the library
 
-When the library is damaged or a change went wrong, `rl restore` picks one of the copies the app made of it, to be used at the next start. It works even when the app does not start: it then reads the data folder itself and never starts the app.
+If the library is damaged or a change went wrong, `rl restore` picks one of the copies the app made of it, to be used the next time the app starts. It works even when the app won't start, because then it reads the data folder directly and never starts the app.
 
 1. Type `rl restore --list`. It lists the copies, newest first, with when each was made, its kind and its size.
-2. Type `rl restore` and the copy's time as the list shows it, such as `rl restore 2026-12-01T03:00:00`.
+2. Type `rl restore` followed by the copy's time as the list shows it, such as `rl restore 2026-12-01T03:00:00`.
 3. Start the app.
 
-The copy is used at that start. To change your mind before then, type `rl restore --cancel`.
+The app uses the copy when it starts. If you change your mind before then, type `rl restore --cancel`.
 
 > **Note**
-> The current library is copied before a restore, so a restore can be undone with the same command.
+> The current library is copied before a restore, so you can undo a restore with the same command.
 
 ## Related
 

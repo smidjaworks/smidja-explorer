@@ -6,44 +6,44 @@ lead: Kopírujte a přesouvejte soubory a složky klávesami nebo přetažením 
 version: 0.1.0
 minutes: 5
 screens: [boards 15, 23, 55, 104]
-translatedFrom: 8bb38327f6f290eb18b9c9cc442f8c75aad960dd7f1097ff73717dd9ecbad4fa
+translatedFrom: f42ea3a391804a1a5732dd8c2d75d439557f8619bda04e17dbc24d01589fe65d
 ---
 
 # Kopírování, přesouvání a přejmenování
 
-Aplikace kopíruje, přesouvá a přejmenovává soubory jako Průzkumník a soubory v knihovně si přitom ponechají své štítky i odpovědi. Každá změna se zapíše do protokolu souborů a každá je jeden krok zpět.
+Aplikace kopíruje, přesouvá a přejmenovává soubory stejně jako Průzkumník a soubory v knihovně si při přesunu ponechají své štítky i odpovědi. Každá změna se zapíše do protokolu souborů a každou lze vrátit jedním krokem zpět.
 
 ## Kopírujte a přesouvejte
 
 1. Vyberte soubory a složky.
-2. Stiskněte <kbd>Ctrl</kbd>+<kbd>C</kbd>, chcete-li je kopírovat, nebo <kbd>Ctrl</kbd>+<kbd>X</kbd>, chcete-li je přesunout. Vyjmuté položky zůstanou ztlumené, dokud je nevložíte; <kbd>Esc</kbd> vyjmutí zruší.
-3. Otevřete cílovou složku a stiskněte <kbd>Ctrl</kbd>+<kbd>V</kbd>. Do složky můžete vložit i bez otevření: klikněte na ni pravým tlačítkem a zvolte **Vložit do této složky**.
+2. Stiskněte <kbd>Ctrl</kbd>+<kbd>C</kbd>, chcete-li je kopírovat, nebo <kbd>Ctrl</kbd>+<kbd>X</kbd>, chcete-li je přesunout. Vyjmuté položky zůstanou ztlumené, dokud je nevložíte. Vyjmutí zrušíte klávesou <kbd>Esc</kbd>.
+3. Otevřete cílovou složku a stiskněte <kbd>Ctrl</kbd>+<kbd>V</kbd>. Chcete-li vložit do složky, aniž byste ji otevírali, klikněte na ni pravým tlačítkem a zvolte **Vložit do této složky**.
 
-Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení přesouvá; s podrženou klávesou <kbd>Ctrl</kbd> kopíruje. Popisek u ukazatele říká, co se stane a kam.
+Výběr můžete také přetáhnout na složku mezi soubory nebo v postranním panelu. Přetažení soubory přesouvá; chcete-li je kopírovat, podržte <kbd>Ctrl</kbd>. Popisek u ukazatele vám řekne, co se stane a kam.
 
-Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je: **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto, **Skrýt** okno schová do ukazatele práce dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat ani přesunout nešlo, aplikace je vypíše i s důvodem: **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
+Během kopírování nebo přesouvání ukazuje okno, jak daleko práce je. **Zastavit** ji zastaví a ponechá, co už je zkopírováno nebo přesunuto. **Skrýt** okno schová do malého ukazatele dole a tlačítko **Zobrazit** na něm okno vrátí. Pokud některé soubory zkopírovat nebo přesunout nešlo, aplikace je vypíše i s důvodem a nabídne **Zobrazit je**, **Zkusit tyto znovu** nebo **Kopírovat seznam**.
 
 > **Note**
-> Vyjmout, kopírovat a vložit používá schránku Windows jako Průzkumník: co tady zkopírujete nebo vyjmete, vložíte v Průzkumníkovi, a co zkopírujete nebo vyjmete v Průzkumníkovi, vložíte tady klávesami <kbd>Ctrl</kbd>+<kbd>V</kbd>. Oznámení řekne, kolik položek se zkopírovalo. Když ve schránce žádné soubory nejsou, <kbd>Ctrl</kbd>+<kbd>V</kbd> hledá pomocí obrázku ve schránce, nebo oznámí, že není co vložit. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
+> Vyjmout, kopírovat a vložit používají schránku Windows stejně jako Průzkumník. Co tady zkopírujete nebo vyjmete, vložíte v Průzkumníkovi, a co zkopírujete nebo vyjmete v Průzkumníkovi, vložíte tady klávesami <kbd>Ctrl</kbd>+<kbd>V</kbd>. Oznámení řekne, kolik položek se zkopírovalo. Když ve schránce žádné soubory nejsou, <kbd>Ctrl</kbd>+<kbd>V</kbd> hledá podle obrázku ve schránce, nebo oznámí, že není co vložit. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> zkopíruje cesty vybraných položek jako text.
 
 ## Rozhodněte, když už tam soubor stejného názvu je
 
 Když už ve složce soubor stejného názvu je, aplikace se zeptá a ukáže velikost a datum obou:
 
-- **Přeskočit** ponechá soubor ve složce a tento nezkopíruje.
-- **Ponechat oba** dá přicházejícímu souboru nový název, který otázka ukazuje.
-- **Nahradit** přesune soubor ve složce do koše Windows a na jeho místo dá nový. Nabízí se jen tehdy, když je v nastavení povoleno mazání.
+- **Přeskočit** nechá soubor ve složce beze změny a nový nezkopíruje.
+- **Ponechat oba** dá přicházejícímu souboru nový název, který vám otázka ukáže.
+- **Nahradit** přesune soubor ve složce do koše Windows a na jeho místo dá nový. Tuto volbu máte jen tehdy, když je v nastavení povoleno mazání.
 
-Při více kolizích je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny; když ho odškrtnete, odpovíte u každé zvlášť. <kbd>Esc</kbd> přeskočí jen tento soubor a **Zastavit kopírování** nebo **Zastavit přesouvání** zastaví zbytek.
+Když je kolizí víc, je zaškrtnuté **Totéž provést u 4 dalších kolizí**, takže jedna odpověď platí pro všechny. Když ho odškrtnete, odpovíte u každé zvlášť. <kbd>Esc</kbd> přeskočí jen tento soubor a **Zastavit kopírování** nebo **Zastavit přesouvání** zastaví zbytek.
 
 ## Přejmenujte soubor nebo složku
 
 1. Vyberte ho a stiskněte <kbd>F2</kbd>, nebo na něj klikněte pravým tlačítkem a zvolte **Přejmenovat**.
 2. Napište nový název a stiskněte <kbd>Enter</kbd>. <kbd>Esc</kbd> přejmenování zruší.
 
-Název se kontroluje už při psaní: název, který ve složce už je, nebo znak, který Windows nedovolí, se ukáže pod polem. Když změníte příponu, třeba `.png` na `.jpg`, aplikace se nejdřív zeptá, protože se tím soubor nepřevede: **Změnit**, nebo ponechat starou příponu. Přejmenovává se vždy jeden soubor nebo složka.
+Název se kontroluje už při psaní. Pokud ve složce už je, nebo obsahuje znak, který Windows nedovolí, uvidíte pod polem upozornění. Když změníte příponu, třeba z `.png` na `.jpg`, aplikace se nejdřív zeptá, protože se tím soubor nepřevede. Zvolte **Změnit**, nebo ponechte starou příponu. Přejmenovat lze vždy jen jeden soubor nebo složku.
 
-Novou složku vytvoříte klávesami <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>: napište její název a stiskněte <kbd>Enter</kbd>.
+Novou složku vytvoříte tak, že stisknete <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, napíšete její název a stisknete <kbd>Enter</kbd>.
 
 ## Zkopírujte soubory z podsložek
 
@@ -51,7 +51,7 @@ Když jsou obrázky složky rozházené po mnoha podsložkách, můžete jejich 
 
 1. Klikněte na složku pravým tlačítkem a zvolte **Zkopírovat sem soubory z podsložek…**.
 2. Počkejte, než aplikace podsložky projde. Zatím se nic nekopíruje.
-3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory, které už ve složce jsou, se stejným obsahem) a **Obsazené názvy**.
+3. Přečtěte si, co našla: **Nalezeno**, **Přeskočeno** (soubory se stejným obsahem, které už ve složce jsou) a **Obsazené názvy**.
 4. Zvolte, co se stane, **Když je název obsazený**: **Zeptat se**, **Ponechat oba** nebo **Přeskočit**.
 5. Stiskněte **Zkopírovat 12 souborů**.
 
@@ -59,12 +59,12 @@ Podsložky a jejich soubory zůstanou beze změny. Vyloučené podsložky se vyn
 
 ## Přeneste soubory z Průzkumníka
 
-Přetáhněte soubory nebo složky z Průzkumníka na otevřenou složku, na složku mezi soubory nebo v postranním panelu, nebo na kartu. Soubory z Průzkumníka se kopírují; s podrženou klávesou <kbd>Shift</kbd> se přesunou. Nebo je zkopírujte v Průzkumníkovi a ve složce stiskněte <kbd>Ctrl</kbd>+<kbd>V</kbd>: soubory vyjmuté v Průzkumníkovi se přesunou.
+Přetáhněte soubory nebo složky z Průzkumníka na otevřenou složku, na složku mezi soubory nebo v postranním panelu, nebo na kartu. Soubory z Průzkumníka se kopírují; chcete-li je přesunout, podržte <kbd>Shift</kbd>. Můžete je také zkopírovat v Průzkumníkovi a ve složce stisknout <kbd>Ctrl</kbd>+<kbd>V</kbd>. Soubory vyjmuté v Průzkumníkovi se přesunou.
 
-- Složka mimo knihovnu přetažená na složku knihovny otevře import se štítky: nejdřív zvolíte štítky, pak se její soubory zkopírují.
+- Když přetáhnete složku zvenčí knihovny na složku knihovny, otevře se import se štítky. Nejdřív zvolíte štítky a potom se její soubory zkopírují.
 - Obrázek přetažený z webového prohlížeče se uloží do složky jako nový soubor. Pokud tam už soubor stejného názvu je, aplikace se nejdřív zeptá.
 
-Přetáhnout soubor z aplikace do Průzkumníka nebo jiného programu nejde. Chcete-li soubor použít jinde, zkopírujte ho klávesami <kbd>Ctrl</kbd>+<kbd>C</kbd> a vložte ho tam, nebo ho ukažte v Průzkumníkovi klávesami <kbd>Ctrl</kbd>+<kbd>E</kbd>.
+Soubory z aplikace do Průzkumníka nebo jiného programu přetáhnout nejde. Chcete-li soubor použít jinde, zkopírujte ho klávesami <kbd>Ctrl</kbd>+<kbd>C</kbd> a vložte ho tam, nebo ho ukažte v Průzkumníkovi klávesami <kbd>Ctrl</kbd>+<kbd>E</kbd>.
 
 ## Related
 

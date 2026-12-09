@@ -611,6 +611,12 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-fact__value--warn{color:$warn}
 .ap-fact__value--danger{color:$danger;font-weight:600}
 .ap-fact__note{color:$mute}
+.ap-facts--rows{display:flex;flex-direction:column;gap:0}
+.ap-facts--rows .ap-fact{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 2fr);column-gap:$ssix;row-gap:$shalf;padding:$sthree 0;border-top:1px solid $line;border-radius:0;background:none}
+.ap-facts--rows .ap-fact:last-child{border-bottom:1px solid $line}
+.ap-facts--rows .ap-fact dt{grid-row:1 / span 2;font-size:inherit;line-height:inherit;color:$text}
+.ap-facts--rows .ap-fact dd{grid-column:2}
+@media (max-width: 640px){.ap-facts--rows .ap-fact{grid-template-columns:minmax(0, 1fr)}.ap-facts--rows .ap-fact dt{grid-row:auto}.ap-facts--rows .ap-fact dd{grid-column:1}}
 .ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}
 .ap-article{display:flex;flex-direction:column;gap:$ssix;max-width:$mtext;min-width:0}
 .ap-article__head{display:flex;flex-direction:column;gap:$stwo}
@@ -628,7 +634,8 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-article__body a{color:$text;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .ap-article__body code{padding:1px $sone;border-radius:$rsm;background:$raised;font-family:$mono;font-size:13px}
 .ap-article__body .ap-badge--key{vertical-align:1px}
-.ap-article__body>.ap-callout,.ap-article__body>.ap-figure,.ap-article__body>.ap-snippet,.ap-article__body>.ap-keys{margin:$sfour 0}
+.ap-article__body>.ap-callout,.ap-article__body>.ap-figure,.ap-article__body>.ap-snippet,.ap-article__body>.ap-keys,.ap-article__body>.ap-facts,.ap-article__body>.ap-props{margin:$sfour 0}
+.ap-article__body>.ap-props dt{flex-basis:$colxs}
 .ap-article__end{padding-top:$sfour;border-top:1px solid $line}
 .ap-callout{display:flex;gap:$stwo;padding:$sthree;border-radius:$rmd;background:$raised;font-size:13px;line-height:20px}
 .ap-callout>.ap-icon{margin-top:2px}
@@ -1805,12 +1812,14 @@ add("Card", "Content", 230, [
 add("Facts", "Content", 150, [
     ("items", "{label, value, note?, mono?, tone?}[]", "The facts, in order: a label in the `label` style over the value; `note` a line under it in `mute`; `mono` for a number; `tone` (`ok`, `warn`, `danger`) for a value that is a result in words."),
     ("columns", "number", "At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than `column-xs`, so a narrow window needs no rule of its own. Default: as many as fit at `column-xs` (160px) each."),
-], """col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Image engine',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]})))""",
+    ("rows", "boolean", "One fact to a row for facts that are sentences (the site's Privacy: what goes online, when, and what it sends): the label at the left in the text colour, the value and the note in the two thirds at the right, lines between the rows, no boxes. Under 640px the label stands over them. `columns` does not apply."),
+], """col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Image engine',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]})),h('div',{style:{width:680}},h(A.Facts,{rows:true,items:[{label:'Checking for updates',value:'When you press Check for updates, or once a day if you turned that on.',note:'Asks GitHub for the newest release. Says only that it comes from smidja-explorer.'},{label:'Downloading a model',value:'Only when you press Download and agree to its licence.',note:'Fetches the model files. Nothing about your library is sent.'}]})))""",
     "Facts side by side, each in a raised box: a label over its value.",
     ["Each fact: `raised` fill, `radius-md`, `space-2` by `space-3` padding, the label over the value `space-half` apart, an optional note under it in `mute`.",
      "Laid out as a grid with `space-2` between the boxes: at most `columns` columns, none narrower than `column-xs`, or as many as fit at `column-xs`.",
      "It is a description list (`dl`): each label a `dt`, its value a `dd`.",
-     "Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100)."])
+     "Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100).",
+     "`rows` is for facts that are sentences, never for figures: a box of three narrow columns of prose reads badly. Each fact is a row, `space-3` above and below, a `line` between rows; the label in the text colour at the left third, the value and its note at the right. In an article it is the guide's and the site's `facts` block whose lines have a note (board 145, Privacy)."])
 
 add("Snippet", "Content", 260, [
     ("children", "string", "The text, exactly as it is copied: a path, a command, a client's settings."),

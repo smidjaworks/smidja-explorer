@@ -20,6 +20,6 @@
 {{define "rail"}}{{$d := .Data}}<div class="site-chapter">
 <div class="site-js-only">{{template "search" (dict "Label" .T.Guide.Search "Icon" (.Icon "search") "Large" false "Action" $d.Search)}}</div>
 <a class="ap-row" href="{{$d.Contents}}">{{.Icon "book"}}<span class="ap-row__label">{{.T.Nav.Contents}}</span></a>
-{{range $d.Chapters}}<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h3 class="ap-heading__title">{{.Title}}</h3><span class="ap-heading__count">{{.Count}}</span></div></div>
-<div class="site-rows">{{range .Articles}}<a class="ap-row{{if .Current}} is-current{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}><span class="ap-row__label">{{.Title}}</span></a>{{end}}</div>
+{{range $d.Chapters}}<details class="site-group"{{if .Open}} open{{end}}><summary class="ap-heading ap-heading--l3 ap-heading--fold"><span class="ap-heading__line"><span class="ap-heading__fold">{{$.Icon "chevron-right"}}<span class="ap-heading__title">{{.Title}}</span></span><span class="ap-heading__count">{{.Count}}</span></span></summary>
+<div class="site-rows">{{range .Articles}}<a class="ap-row{{if .Current}} is-current{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}><span class="ap-row__label">{{.Title}}</span></a>{{end}}</div></details>
 {{end}}</div>{{end}}
