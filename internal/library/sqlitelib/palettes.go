@@ -61,6 +61,14 @@ func (l *Library) Palettes(ctx context.Context, files []c.FileID) (map[c.FileID]
 	return out, err
 }
 
+func (l *Library) CountPalettesIn(ctx context.Context, q c.Query) (int, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return 0, err
+	}
+	return l.countOf(ctx, l.db.NewSelect().Model((*paletteRow)(nil)).Column("file_id").Where("file_id IN (?)", sel))
+}
+
 // colours reads the colours of the files of sel, a select of file IDs,
 // into the palettes of out, in their order; a file not in out gets a
 // palette of its own.

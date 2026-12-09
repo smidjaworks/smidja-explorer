@@ -90,11 +90,11 @@ func (k *Core) foundByFace(ctx context.Context, hidden bool, tags []api.Tag) err
 			continue
 		}
 		id := []c.TagID{c.TagID(tags[i].ID)}
-		found, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, People: [][]c.TagID{id}, NoTags: id})
+		found, err := k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, People: [][]c.TagID{id}, NoTags: id})
 		if err != nil {
 			return err
 		}
-		tags[i].FoundByFace = len(found)
+		tags[i].FoundByFace = found
 	}
 	return nil
 }

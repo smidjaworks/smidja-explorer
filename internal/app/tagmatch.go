@@ -159,8 +159,8 @@ func (k *Core) embeddedShare(ctx context.Context) (embedded, images int, err err
 	if embedded, err = k.Lib.CountMarkers(ctx, model); err != nil {
 		return 0, 0, err
 	}
-	all, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden()})
-	return embedded, len(all), err
+	images, err = k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden()})
+	return embedded, images, err
 }
 
 // RankForTag ranks the vectors held for a tag, best first: by its rule

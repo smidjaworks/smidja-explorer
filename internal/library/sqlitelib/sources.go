@@ -305,6 +305,15 @@ func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string,
 	return slices.Compact(out), err
 }
 
+func (l *Library) CountFilesWithEvidenceIn(ctx context.Context, producer, model string, q c.Query) (int, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return 0, err
+	}
+	return l.countOf(ctx, l.db.NewSelect().Model((*evidenceRow)(nil)).Distinct().Column("file_id").
+		Where("model = ?", model).Where("producer = ?", producer).Where("file_id IN (?)", sel))
+}
+
 func (l *Library) EvidenceFor(ctx context.Context, file c.FileID) ([]c.Evidence, error) {
 	return rowsOfFile(ctx, l.db, file, "id", evidenceRow.evidence)
 }

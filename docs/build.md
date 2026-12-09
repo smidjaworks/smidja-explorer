@@ -208,14 +208,13 @@ site/assets/              site.css (the layout, tokens only) and site.js (menu, 
 docs/guide/               the articles; only those written in both languages are published
 ```
 
-The site is published on GitHub Pages from the branch `gh-pages`, never from `docs/` on main. `wails3 task site:pages` builds the site into `bin/gh-pages`, a worktree of the local branch `gh-pages` (made the first time, with no history of main), and commits the new files there. It never pushes. Publishing is the owner's, once they say so:
+To look at it as it will be published:
 
 ```
-wails3 task site:pages
-git push origin gh-pages
+wails3 task site:serve        the site built into bin/site and served on http://localhost:8080; Ctrl+C stops it
 ```
 
-and, the first time, the repository's Settings › Pages › Build and deployment: Deploy from a branch, `gh-pages`, `/ (root)`. The address is `<user>.github.io/<repo>`; a domain later is a `CNAME` file in `site/` with its name and the same setting's Custom domain.
+CI publishes it: `.github/workflows/site.yml` runs on every push to main that changes `site/`, `docs/guide/`, `internal/site/`, `cmd/site/` or the design system's files the site copies, tests `internal/site`, builds the site and publishes it on GitHub Pages with GitHub's Pages actions (it can also be run by hand from the Actions tab). Nothing built is kept in git. Once, the repository's Settings › Pages › Build and deployment › Source: GitHub Actions. The address is `<user>.github.io/<repo>`; a domain later is the same setting's Custom domain.
 
 `go run ./cmd/sitedemo` writes `site/demo.json` and `site/img/demo/` again: it takes the first pictures of each folder of the demo library as `site/credits.json` lists them, reads each one's record from the Cleveland Museum of Art's Open Access API (`openaccess-api.clevelandart.org`), keeps only a CC0 one, makes its thumbnail and its palette as the app does (`internal/palette`), and keeps the searches already in `demo.json`. It is run by hand when the demo changes; the site's build makes no request. A test holds each search to finding some of the pictures and not all.
 
