@@ -1444,8 +1444,8 @@ export declare function Showcase(props: ShowcaseProps): JSX.Element;
 export interface ScrollStoryProps {
   /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. */
   steps?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[];
-  /** Where the frame stays. Default end. */
-  side?: 'start' | 'end';
+  /** Where the frame stays. alternate: the frame two thirds wide, the words a third, changing sides with every step (the site). Default end. */
+  side?: 'start' | 'end' | 'alternate';
   /** For a still board: the step shown, the others' words in mute. Leave out on a page: the step in the middle of the view. */
   current?: number;
   /** Each step's height, the scroll it takes. Default the frame's height and 48px; a board gives px. */

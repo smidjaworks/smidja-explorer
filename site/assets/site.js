@@ -284,6 +284,7 @@
         var at = Number(e.target.getAttribute("data-step"));
         steps.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
         slides.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
+        root.classList.toggle("is-flipped", at % 2 === 1);
       });
     }, { rootMargin: "-45% 0px -45% 0px" });
     steps.forEach(function (s) { io.observe(s); });
