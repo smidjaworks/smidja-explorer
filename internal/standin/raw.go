@@ -54,12 +54,19 @@ func (Raw) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 	return picture(s, best, &facts)
 }
 
+// headerRoom is what finish can add to a preview's header: the
+// orientation's EXIF and the Adobe RGB profile. The preview is read after
+// that much room, so its header grows in place and the preview, up to
+// MaxPreview, is not copied.
+var headerRoom = len(exifSegment(1)) + len(appendICC(nil, adobeRGB))
+
 // picture reads the chosen JPEG and makes the stand-in of it.
 func picture(s *source, best preview, facts *tiffFacts) (Picture, error) {
-	data := s.read(best.off, best.n, MaxPreview)
-	if data == nil {
+	buf := s.readRoom(best.off, best.n, MaxPreview, headerRoom)
+	if buf == nil {
 		return Picture{}, s.failed()
 	}
+	data := buf[headerRoom:]
 	own := ownFacts(data)
 	orient := facts.orientation
 	if orient < 1 || orient > 8 {
@@ -69,7 +76,7 @@ func picture(s *source, best preview, facts *tiffFacts) (Picture, error) {
 	if facts.adobe || best.adobe || own.adobe {
 		profile = adobeRGB
 	}
-	data = finish(data, orient, profile)
+	data = finishIn(buf, headerRoom, orient, profile)
 	if orient == 0 {
 		orient = own.orientation
 	}
