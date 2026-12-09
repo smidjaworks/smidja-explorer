@@ -15,7 +15,7 @@
 <body class="xp">
 <a class="site-skip" href="#main">Skip to the content</a>
 <header class="ap-site-head">
-<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#define">Define</a><a class="ap-site-head__link" href="#components">Components</a><a class="ap-site-head__link" href="#bridge">Canvas</a><a class="ap-site-head__link" href="#sample">Sample</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
+<div class="ap-site-head__bar"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><nav class="ap-site-head__nav" aria-label="Pages"><a class="ap-site-head__link" href="#define">Define</a><a class="ap-site-head__link" href="#components">Components</a><a class="ap-site-head__link" href="#bridge">Canvas</a><a class="ap-site-head__link" href="#sample">Sample</a><a class="ap-site-head__link" href="https://claude.ai/artifact/5PCoarhDuU42TwgcYyr4SR">Use cases</a></nav><span class="ap-site-head__end"><span class="ap-pill ap-pill--warn ap-pill--raised">Proposed, not built</span></span></div>
 </header>
 <main id="main">
 <div class="site-guide" id="top">
@@ -319,7 +319,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <tbody>
 <tr><td>0. Design</td><td>The block frame, image with hotspots, chart, canvas frame and permission list in the design system; boards for Settings › Extensions, adding one, the commands, the viewer part, the tab and the notices; ADR 0072 accepted</td><td>—</td></tr>
 <tr><td>1. Hooks and the source lookup</td><td>The schema embedded, the manifest, locale files and permissions, the three forms, the runtimes <code>exe</code>, <code>node</code>, <code>python</code> and <code>command</code> with their checks, <code>rl extension check</code>, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>4,000–5,000</td></tr>
-<tr><td>2. Commands and events</td><td><code>files.command</code>, the events, tags as undo steps, the background source line</td><td>800–1,200</td></tr>
+<tr><td>2. Commands and events</td><td><code>files.command</code> with its <code>ask</code> form and progress, the six events, tags as undo steps, the background source line</td><td>1,100–1,600</td></tr>
 <tr><td>3. Blocks and places</td><td>The frame and its states, the eighteen blocks other than the pictures, the viewer part, the tab, the dialog, the settings page, actions, patches and field errors</td><td>2,400–3,200</td></tr>
 <tr><td>4. Image with hotspots</td><td>The block and its route</td><td>300–500</td></tr>
 <tr><td>5. Chart</td><td>The design system's chart and the block</td><td>600–900</td></tr>
@@ -357,6 +357,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
 </footer>
 </div>
+<script src="blocks.js"></script>
 <script src="page.js"></script>
 </body>
 </html>
