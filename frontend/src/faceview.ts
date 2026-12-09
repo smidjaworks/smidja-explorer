@@ -319,13 +319,35 @@ export const showArrived = (): Promise<void> => load();
 
 let listening = false;
 
-/** Counts the groups now, and whether faces are in use. A failure counts none and leaves the use as it was. */
-export async function recount(): Promise<void> {
+/** Counts the groups once, and whether faces are in use. A failure counts none and leaves the use as it was. */
+async function countOnce(): Promise<void> {
   try {
     tally(await api.facesOverview());
   } catch {
     count.value = 0;
   }
+}
+
+/** The count under way, and the one asked for while it was, which runs after it; null for none. */
+let counting: Promise<void> | null = null;
+let countAfter: Promise<void> | null = null;
+
+/**
+ * Counts the groups now, and whether faces are in use. One count runs at a time: asked for while one is
+ * under way, one more runs once it ends, for every ask meanwhile, so the last count is as of the last ask.
+ */
+export function recount(): Promise<void> {
+  if (counting === null) {
+    counting = countOnce().finally(() => {
+      counting = null;
+    });
+    return counting;
+  }
+  countAfter ??= counting.then(() => {
+    countAfter = null;
+    return recount();
+  });
+  return countAfter;
 }
 
 /** The groups were made again: the sidebar's count follows, and while the tab is shown the Banner counts what came. */
@@ -348,8 +370,8 @@ export function listen(): void {
   api.onFacesChanged(changed);
 }
 
-// The Faces tab: it reads when it comes on screen and lets go when another does.
-screen("faces", { shown: () => void open(), hidden: hide, aim });
+// The Faces tab: it reads when it comes on screen and lets go when another does; closed, its set keeps its first pages.
+screen("faces", { shown: () => void open(), hidden: hide, aim, closed: parts.trim });
 
 // Kept up to date with Go (live.ts).
 live("faceview", { listen, readAgain });

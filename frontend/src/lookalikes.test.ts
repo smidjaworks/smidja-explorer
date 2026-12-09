@@ -305,3 +305,26 @@ describe("why each file is here (board 64)", () => {
     expect(lk.why.value).toBeNull();
   });
 });
+
+describe("a closed tab", () => {
+  it("keeps its first page and the groups up to the one shown with its files, so opened again it shows them at once", async () => {
+    const { lk } = await started(Array.from({ length: 45 }, (_, i) => group(1000 + i * 10, 2, 0.9)));
+    await lk.more();
+    await lk.more();
+    const far = lk.groups.value?.[25]?.id ?? 0;
+    await lk.choose(far);
+    lk.closed();
+    expect(lk.groups.value).toHaveLength(26);
+    const files = lk.files.value;
+    const again = lk.open();
+    expect(lk.groups.value).toHaveLength(26);
+    expect(lk.current()?.id).toBe(far);
+    expect(lk.files.value).toBe(files);
+    await again;
+    expect(lk.current()?.id).toBe(far);
+    await lk.choose(lk.groups.value?.[0]?.id ?? 0);
+    lk.closed();
+    void lk.open();
+    expect(lk.groups.value).toHaveLength(lk.PAGE);
+  });
+});

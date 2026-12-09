@@ -125,6 +125,12 @@ export function open(): Promise<void> {
 /** Shows 20 more. */
 export const more = (): Promise<void> => paged.more();
 
+/** The tab was closed: the suggestions shown past the first page go, but for those up to the one shown. */
+export function closed(): void {
+  const shown = current();
+  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+}
+
 /** Shows a suggestion at the right, its first step under the keys. */
 export function choose(id: number): void {
   if (id !== chosen.value) cursor.value = 0;
@@ -247,7 +253,7 @@ export function listen(shown: () => boolean): void {
 }
 
 // The Sequences tab (board 125): it reads when it comes on screen.
-screen("sequences", { shown: () => void open() });
+screen("sequences", { shown: () => void open(), closed });
 
 // Kept up to date with Go (live.ts).
 live("seqlist", {

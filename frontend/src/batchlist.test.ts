@@ -105,3 +105,22 @@ describe("what the tab keeps", () => {
     expect(bl.query.value).toEqual(bl.DEFAULT);
   });
 });
+
+describe("a closed tab", () => {
+  it("keeps its first page and the chosen row, so opened again it shows them at once", async () => {
+    const { bl } = await fresh(450);
+    await bl.load();
+    bl.want(0, 450);
+    await vi.waitFor(() => expect(bl.rows.value.size).toBe(450));
+    bl.choose(300);
+    bl.closed();
+    expect(bl.rows.value.size).toBe(bl.PAGE + 1);
+    expect(bl.chosen()?.id).toBe(301);
+    const first = [...bl.rows.value.values()].slice(0, 3);
+    const again = bl.load();
+    expect([...bl.rows.value.values()].slice(0, 3)).toEqual(first);
+    await again;
+    expect(bl.rows.value.size).toBe(bl.PAGE);
+    expect(bl.rows.value.get(0)).toEqual(first[0]);
+  });
+});

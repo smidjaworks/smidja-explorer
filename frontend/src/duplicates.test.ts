@@ -336,3 +336,28 @@ describe("the count for the sidebar", () => {
     }
   });
 });
+
+describe("a closed tab", () => {
+  it("keeps its first page and the groups up to the one shown, so opened again it shows them at once", async () => {
+    const many = Array.from({ length: 45 }, (_, i) => exact(100 + i * 2));
+    const { dupes } = await started(many);
+    await dupes.lookAgain();
+    await dupes.more();
+    await dupes.more();
+    dupes.choose(150); // the group at place 25
+    dupes.closed();
+    expect(dupes.groups.value).toHaveLength(26);
+    const again = dupes.lookAgain();
+    expect(dupes.groups.value).toHaveLength(26);
+    expect(dupes.current()?.copies[0]?.id).toBe(150);
+    await again;
+    expect(dupes.groups.value).toHaveLength(26);
+    expect(dupes.current()?.copies[0]?.id).toBe(150);
+    dupes.choose(100);
+    dupes.closed();
+    const first = dupes.lookAgain();
+    expect(dupes.groups.value?.map(dupes.keyOf)).toEqual(many.slice(0, dupes.PAGE).map(dupes.keyOf));
+    await first;
+    expect(dupes.groups.value).toHaveLength(dupes.PAGE);
+  });
+});

@@ -42,9 +42,9 @@ const px = (n: number): string => `${+n.toFixed(2)}px`;
 
 /** The picture inside the frame: placed so the face fills it, or covering it. */
 function picture(src: string, place: CutoutPlace | undefined): JSX.Element {
-  if (!place) return <img class="ap-cutout__cover" src={src} alt="" draggable={false} />;
+  if (!place) return <img class="ap-cutout__cover" src={src} alt="" loading="lazy" draggable={false} />;
   const style = { width: px(place.width), height: px(place.height), left: px(place.left), top: px(place.top) };
-  return <img src={src} alt="" draggable={false} style={style} />;
+  return <img src={src} alt="" loading="lazy" draggable={false} style={style} />;
 }
 
 /** What the frame's classes are made of. */

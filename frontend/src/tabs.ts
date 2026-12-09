@@ -656,6 +656,9 @@ function leaveTool(kind: ToolKind): void {
   if (next) void activate(next.id);
 }
 
+/** Tells a closed tab's screen, which lets go of what it holds beyond what shows it again at once. */
+const closedTab = (t: Tab): void => screenOf(t.kind)?.closed?.(t.id);
+
 /** Whether a tab is pinned. */
 export const isPinned = (id: number): boolean => tabs.value.find((t) => t.id === id)?.pinned === true;
 
@@ -672,7 +675,7 @@ export function closeSide(id: number, side: CloseSide): void {
   const gone = new Set(closedBy(tabs.value, id, side));
   if (gone.size === 0) return;
   if (gone.has(active.value)) void activate(id);
-  for (const closed of gone) screens.similar?.closed?.(closed);
+  for (const t of tabs.value) if (gone.has(t.id)) closedTab(t);
   if (gone.has(previous)) previous = 0;
   tabs.value = tabs.value.filter((t) => !gone.has(t.id));
 }
@@ -682,7 +685,8 @@ export function close(id: number): void {
   const at = tabs.value.findIndex((t) => t.id === id);
   if (at < 0 || tabs.value[at]?.pinned === true) return;
   const rest = tabs.value.filter((t) => t.id !== id);
-  screens.similar?.closed?.(id);
+  const closing = tabs.value[at];
+  if (closing) closedTab(closing);
   if (id !== active.value) {
     tabs.value = rest;
     return;

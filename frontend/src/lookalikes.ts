@@ -217,6 +217,12 @@ export const load = (): Promise<void> => paged.load();
 /** Shows 20 more groups. */
 export const more = (): Promise<void> => paged.more();
 
+/** The tab was closed: the groups shown past the first page go, but for those up to the group shown, whose files stay. */
+export function closed(): void {
+  const shown = current();
+  paged.trim(shown ? (groups.value ?? []).indexOf(shown) : -1);
+}
+
 /** Keeps the members in the order chosen, a copy under another's tile left out of the tiles, and their rows as the files. */
 function put(list: readonly api.LookalikeMember[]): void {
   const sorted = inOrder(list, fileOrder.value);
@@ -471,7 +477,7 @@ export function listen(): void {
 }
 
 // The look-alike groups' tab (board 11): it reads when it comes on screen and lets go when another does.
-screen("lookalikes", { shown: () => void open(), hidden: hide });
+screen("lookalikes", { shown: () => void open(), hidden: hide, closed });
 
 // Kept up to date with Go (live.ts).
 live("lookalikes", { listen, readAgain: changed });

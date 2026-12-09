@@ -125,3 +125,29 @@ describe("the count", () => {
     }
   });
 });
+
+describe("a closed tab", () => {
+  it("keeps its first page and the suggestions up to the one shown, so opened again it shows them at once", async () => {
+    const { sl, fake } = await started();
+    fake.sequences.sequences = Array.from({ length: 45 }, (_, i) =>
+      sequenceOf(100 + i, `s${100 + i}`, [5000 + i * 2, 5001 + i * 2], fileRow, true),
+    );
+    await sl.load();
+    await sl.more();
+    await sl.more();
+    expect(sl.groups.value).toHaveLength(45);
+    const far = sl.groups.value?.[30]?.sequence.id ?? 0;
+    sl.choose(far);
+    sl.closed();
+    expect(sl.groups.value).toHaveLength(31);
+    const again = sl.open();
+    expect(sl.groups.value).toHaveLength(31);
+    expect(sl.current()?.sequence.id).toBe(far);
+    await again;
+    expect(sl.current()?.sequence.id).toBe(far);
+    sl.choose(sl.groups.value?.[0]?.sequence.id ?? 0);
+    sl.closed();
+    void sl.open();
+    expect(sl.groups.value).toHaveLength(sl.PAGE);
+  });
+});
