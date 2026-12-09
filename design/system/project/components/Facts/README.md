@@ -4,7 +4,7 @@ Facts side by side, each in a raised box: a label over its value.
 - Laid out as a grid with `space-2` between the boxes: at most `columns` columns, none narrower than `column-xs`, or as many as fit at `column-xs`.
 - It is a description list (`dl`): each label a `dt`, its value a `dd`.
 - Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100).
-- `rows` is for facts that are sentences, never for figures: a box of three narrow columns of prose reads badly. Each fact is a row, `space-3` above and below, a `line` between rows; the label in the text colour at the left third, the value and its note at the right. In an article it is the guide's and the site's `facts` block whose lines have a note (board 165).
+- `rows` is for facts that are sentences, never for figures: a box of three narrow columns of prose reads badly. Each fact is a row, `space-3` above and below, a `line` between rows; the label in the text colour at the left third, the value and its note at the right. In an article it is the guide's and the site's `facts` block whose lines have a note (board 145, Privacy).
 
 ## Props
 

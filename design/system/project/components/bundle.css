@@ -747,7 +747,7 @@ button.ap-facebox{cursor:pointer}
 .ap-story--alternate .ap-story__step>*{width:calc((100% - 48px) / 3)}
 .ap-story--alternate .ap-story__step:nth-child(even){justify-content:flex-end}
 .ap-story__steps{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.ap-story__step{display:flex;align-items:center;min-height:calc(var(--story-frame, var(--story-step, 70vh)) + 48px);color:var(--mute, #5a5a5a);transition:color var(--motion-reveal, 360ms cubic-bezier(0.2, 0, 0, 1))}
+.ap-story__step{display:flex;align-items:center;min-height:calc(var(--story-frame, var(--story-step, 70vh)) + var(--story-text, 0px) + 48px);color:var(--mute, #5a5a5a);transition:color var(--motion-reveal, 360ms cubic-bezier(0.2, 0, 0, 1))}
 .ap-story__step.is-current{color:var(--text, #151515)}
 .ap-story__step .ap-feature__figure{display:none}
 .ap-story__stage{position:sticky;top:max(var(--story-top, 96px), calc(50vh - var(--story-frame, 100vh) / 2));display:grid;min-width:0}
