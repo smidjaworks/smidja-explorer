@@ -1664,21 +1664,31 @@
       if (p.current != null || !window.IntersectionObserver) return undefined;
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) own[1](Number(e.target.getAttribute('data-step'))); });
-      }, { rootMargin: '-45% 0px -45% 0px' });
+      }, { rootMargin: '-49.5% 0px -49.5% 0px' }); // the middle line: the same place down or up
       refs.current.forEach(function (el) { if (el) io.observe(el); });
       return function () { io.disconnect(); };
     }, [p.current, steps.length]);
     var stage = React.useRef(null);
     var frame = useState(null);
+    var text = useState(null);
+    var alt = p.side === 'alternate';
     React.useEffect(function () {
       if (has(p.stepHeight) || !stage.current || !window.ResizeObserver) return undefined;
-      var ro = new ResizeObserver(function () { frame[1](stage.current.offsetHeight + 'px'); });
+      // The frame's height; alternating, the tallest step's words too: each step then holds the frame and its
+      // words, so the frame changes sides while no words stand beside it, never sliding over the next ones.
+      var ro = new ResizeObserver(function () {
+        frame[1](stage.current.offsetHeight + 'px');
+        if (alt) text[1](Math.max.apply(null, refs.current.map(function (el) { return el && el.firstElementChild ? el.firstElementChild.offsetHeight : 0; })) + 'px');
+      });
       ro.observe(stage.current);
+      refs.current.forEach(function (el) { if (el && el.firstElementChild) ro.observe(el.firstElementChild); });
       return function () { ro.disconnect(); };
-    }, [p.stepHeight]);
+    }, [p.stepHeight, alt, steps.length]);
+    var style = has(p.stepHeight) ? { '--story-step': p.stepHeight } : frame[0] ? { '--story-frame': frame[0] } : undefined;
+    if (style && text[0] && !has(p.stepHeight)) style['--story-text'] = text[0];
     return h('div', {
-      className: cx('ap-story', p.side === 'start' && 'ap-story--start', p.side === 'alternate' && 'ap-story--alternate', p.side === 'alternate' && at % 2 === 1 && 'is-flipped', p.stacked && 'ap-story--stacked', p.className),
-      style: has(p.stepHeight) ? { '--story-step': p.stepHeight } : frame[0] ? { '--story-frame': frame[0] } : undefined
+      className: cx('ap-story', p.side === 'start' && 'ap-story--start', alt && 'ap-story--alternate', alt && at % 2 === 1 && 'is-flipped', p.stacked && 'ap-story--stacked', p.className),
+      style: style
     },
       h('ol', { className: 'ap-story__steps', 'aria-label': p['aria-label'] }, steps.map(function (s, i) {
         return h('li', { key: i, 'data-step': i, ref: function (el) { refs.current[i] = el; }, className: cx('ap-story__step', i === at && 'is-current') },

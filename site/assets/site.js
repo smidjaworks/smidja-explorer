@@ -247,6 +247,13 @@
 
   // The features' story: the words scroll by, the sticky frame shows the screen of the step in the middle of the
   // view. Without script, or on a medium page, the steps stay FeatureBlocks each with its own screen.
+  // The tallest of the steps' words.
+  function wordsHeight(steps) {
+    return steps.reduce(function (m, s) {
+      return Math.max(m, s.firstElementChild ? s.firstElementChild.offsetHeight : 0);
+    }, 0);
+  }
+
   function story(root) {
     if (!window.IntersectionObserver) return;
     var steps = all(".ap-story__step", root);
@@ -254,12 +261,20 @@
     root.classList.remove("ap-story--stacked");
     // Each step as tall as the frame (and a gap), the frame in the middle of the view: the next words come as
     // the frame is passed, never a view of empty page between them.
+    // Alternating, each step also holds its words' height, so the frame changes sides while no words stand beside
+    // it and never slides over the next ones (board 186, D7).
     var stage = root.querySelector(".ap-story__stage");
+    var alternate = root.classList.contains("ap-story--alternate");
     if (stage && window.ResizeObserver) {
-      new ResizeObserver(function () {
+      var ro = new ResizeObserver(function () {
         root.style.setProperty("--story-frame", stage.offsetHeight + "px");
-      }).observe(stage);
+        if (alternate) root.style.setProperty("--story-text", wordsHeight(steps) + "px");
+      });
+      ro.observe(stage);
+      steps.forEach(function (s) { if (s.firstElementChild) ro.observe(s.firstElementChild); });
     }
+    // The step at the middle line of the view: one line, so the change comes at the same place scrolling down
+    // or up, while no words stand beside the frame (board 186, D7).
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (!e.isIntersecting) return;
@@ -268,7 +283,7 @@
         slides.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
         root.classList.toggle("is-flipped", at % 2 === 1);
       });
-    }, { rootMargin: "-45% 0px -45% 0px" });
+    }, { rootMargin: "-49.5% 0px -49.5% 0px" });
     steps.forEach(function (s) { io.observe(s); });
   }
 
