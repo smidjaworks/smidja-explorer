@@ -110,12 +110,10 @@ type ShowText struct {
 	Alt   string `json:"alt"`
 }
 
-// CardText is one level 2 Card: a title and its lead. Count, where the lead has {count}, is the number put
-// there, formatted for the language, that counts up once in view (board 186, D6).
+// CardText is one level 2 Card: a title and its lead.
 type CardText struct {
 	Title string `json:"title"`
 	Lead  string `json:"lead"`
-	Count int    `json:"count,omitempty"`
 }
 
 // FeatureText is one FeatureBlock of the home page, its screenshot by file name in site/img/<language>/.
