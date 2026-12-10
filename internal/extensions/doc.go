@@ -3,7 +3,7 @@
 // design (the smidja-extensions repository): the schema embedded and the
 // validator over it, the types of the envelope, the manifest, the errors,
 // the given file and the claims, and the versions. It is pure: it reads no
-// file and reaches no network; the client (later internal/extensions/call)
+// file and reaches no network; the client, internal/extensions/call,
 // sends what it builds.
 //
 // Files:
