@@ -1,6 +1,6 @@
 # The extensions' shared design, copied from the smidja-extensions repository
 # by `wails3 task ext:sync` (cmd/extsync). Change them there, never here.
-commit 25a19c011295ac2561aea9e45c975777f017c923
+commit 80041313ddef6367c4727e75ba1acd9f965b81ad
 examples/explorer/action-reply.json -> internal/extensions/testdata/action-reply.json
 examples/explorer/action-request.json -> internal/extensions/testdata/action-request.json
 examples/explorer/manifest.json -> internal/extensions/testdata/manifest.json
