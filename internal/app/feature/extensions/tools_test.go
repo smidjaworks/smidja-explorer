@@ -117,7 +117,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	r := &toolRig{x: x, lib: lib, plat: plat, dir: dir, data: data}
 	e, err := x.AddFolder(tctx, dir)
 	must(t, err)
-	must(t, x.Grant(tctx, e.ID, nil))
+	must(t, x.Agree(tctx, e.ID, nil))
 	must(t, x.Switch(tctx, e.ID, true))
 	return r, e.ID
 }
@@ -201,7 +201,7 @@ func TestThreeExitsSwitchAToolOff(t *testing.T) {
 }
 
 // A program that changed is not started: the extension is off until
-// Grant agrees to it again.
+// Agree agrees to it again.
 func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, exeRun())
@@ -216,7 +216,7 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
 		t.Errorf("switched on before agreeing: %v", err)
 	}
-	must(t, r.x.Grant(tctx, id, nil))
+	must(t, r.x.Agree(tctx, id, nil))
 	must(t, r.x.Switch(tctx, id, true))
 	must(t, r.action(id))
 }

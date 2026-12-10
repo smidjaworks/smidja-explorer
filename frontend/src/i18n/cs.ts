@@ -9205,6 +9205,7 @@ export const cs = defineLanguage({
   "ext.scope.hint": "Soubor mimo ně se mu nikdy nedá ani nejmenuje.",
   "ext.scope.all": "Všechny složky knihovny",
   "ext.scope.chosen": "Vybrané složky",
+  "ext.scope.noneYet": "Dokud nezaškrtnete žádnou složku, vidí všechny složky knihovny.",
   "ext.activity": "Činnost",
   "ext.activity.lead": "Každé volání je řádek souboru logs\\extensions.jsonl. Posledních 20 volání.",
   "ext.check": "Kontrola",

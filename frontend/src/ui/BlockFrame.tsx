@@ -93,19 +93,34 @@ export interface FrameHeadProps extends BlockFrameProps {
   toggle: () => void;
 }
 
-/** The frame's head: the mark, the titles, the wait word and the menu; with a fold, the mark and titles are one button. */
+/** The frame's head: the mark, the titles, the wait word and the menu; with a fold, the mark and titles are one button inside the heading. */
 export function FrameHead(props: FrameHeadProps): JSX.Element {
-  const { icon, iconSrc, folds, shown, toggle, state, children, loadingLabel, menu, menuLabel, onMenu } = props;
+  const {
+    icon,
+    iconSrc,
+    folds,
+    shown,
+    toggle,
+    state,
+    children,
+    loadingLabel,
+    menu,
+    menuLabel,
+    onMenu,
+    level = 3,
+  } = props;
   const mark = <ExtensionIcon {...(icon ? { name: icon } : {})} {...(iconSrc ? { src: iconSrc } : {})} />;
-  const titles = <FrameTitle {...props} />;
+  const titles = <FrameTitle {...props} heading={!folds} />;
   return (
     <div class="ap-bframe__head">
       {folds ? (
-        <button type="button" class="ap-bframe__fold ap-ring" aria-expanded={shown} onClick={toggle}>
-          <Icon name={shown ? "chevron-down" : "chevron-right"} size={12} />
-          {mark}
-          {titles}
-        </button>
+        <span class="ap-bframe__fold" role="heading" aria-level={level}>
+          <button type="button" class="ap-bframe__fold ap-ring" aria-expanded={shown} onClick={toggle}>
+            <Icon name={shown ? "chevron-down" : "chevron-right"} size={12} />
+            {mark}
+            {titles}
+          </button>
+        </span>
       ) : (
         <>
           {mark}
@@ -133,11 +148,20 @@ export function FrameHead(props: FrameHeadProps): JSX.Element {
   );
 }
 
+export interface FrameTitleProps extends FrameHeadProps {
+  /** The title is the heading itself; with a fold the heading holds the button instead. */
+  heading: boolean;
+}
+
 /** The place's title as the frame's heading, the view's title (or the summary while folded) after it in mute. */
-function FrameTitle({ title, viewTitle, summary, level = 3, shown }: FrameHeadProps): JSX.Element {
+function FrameTitle({ title, viewTitle, summary, level = 3, shown, heading }: FrameTitleProps): JSX.Element {
   const after = !shown && summary ? summary : viewTitle;
   return (
-    <span class={cx("ap-bframe__title", level === 2 && "ap-bframe__title--l2")} role="heading" aria-level={level}>
+    <span
+      class={cx("ap-bframe__title", level === 2 && "ap-bframe__title--l2")}
+      role={heading ? "heading" : undefined}
+      aria-level={heading ? level : undefined}
+    >
       {title}
       {after ? <span class="ap-bframe__view">{after}</span> : null}
     </span>

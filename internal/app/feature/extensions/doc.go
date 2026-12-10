@@ -26,7 +26,7 @@
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
-//   - switches.go: on and off, the switch for all, Grant, Scope, Remove.
+//   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
 //   - tools.go: Tools, the tools with run started when a call needs them
 //     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
 //     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped

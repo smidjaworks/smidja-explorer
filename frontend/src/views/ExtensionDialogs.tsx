@@ -114,8 +114,8 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       <p>{contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone")}</p>
       <Switch
         label={t("ext.review.switchOn")}
-        checked={d.switchOn}
-        disabled={d.run !== null && d.run.status !== "ready"}
+        checked={d.switchOn && x.runReady(d.run)}
+        disabled={!x.runReady(d.run)}
         onChange={x.setSwitchOn}
       />
     </Dialog>

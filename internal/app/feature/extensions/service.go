@@ -87,9 +87,15 @@ func (s *ExtensionService) SwitchAll(on bool) error {
 	return s.x.SwitchAll(context.Background(), on)
 }
 
-// Grant grants the permissions ticked and agrees to the manifest as it is.
+// Grant grants the permissions ticked among those agreed to, from the page.
 func (s *ExtensionService) Grant(id string, permissions []string) error {
 	return s.x.Grant(context.Background(), id, permissions)
+}
+
+// Agree is the review's: grants the permissions ticked and agrees to the
+// manifest and the command as they are now.
+func (s *ExtensionService) Agree(id string, permissions []string) error {
+	return s.x.Agree(context.Background(), id, permissions)
 }
 
 // Scope sets the library folders the extension may see; none is all.
@@ -112,7 +118,7 @@ func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
 }
 
 // CheckRun checks the runtime of a tool the app starts now and gives the
-// command it would start with, for Grant to agree to.
+// command it would start with, for Agree to agree to.
 func (s *ExtensionService) CheckRun(id string) (api.ExtensionRun, error) {
 	return s.x.CheckRun(context.Background(), id)
 }
