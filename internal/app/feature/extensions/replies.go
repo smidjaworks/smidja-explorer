@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
@@ -33,10 +32,6 @@ const (
 	permTagsRemove = "tags.remove"
 )
 
-// ProducerExtension is the sent list's producer of what an extension was
-// given; the host is the extension's id.
-const ProducerExtension = "extension"
-
 // stepAction is the action of a run's step of undo; its label names the
 // extension and the command (args extension, command).
 const stepAction = "extension.command"
@@ -62,13 +57,16 @@ func (r *commandRun) writeOf() *runWrite {
 }
 
 // answer takes in call i's reply: its tags and claims written, the last
-// call's toast, open and view kept.
-func (x *Extensions) answer(r *commandRun, i int, given []extensions.GivenFile, rep extensions.FilesCommandReply) {
+// call's toast, open and view kept. The writes are the extension's, in
+// that call (base.AsExtension), so the loop guard of the events never
+// sends them back to it.
+func (x *Extensions) answer(r *commandRun, i int, a answered) {
+	rep := a.rep
 	if i == len(r.batches)-1 {
 		r.last = rep
 	}
-	refs := conv.Set(conv.Map(given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
-	ctx := context.WithoutCancel(r.ctx) // a write is never half made
+	refs := conv.Set(conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
+	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
 	if rep.Tags != nil {
 		x.writePairs(ctx, r, refs, rep.Tags.Add, permTagsAdd)
 		x.writePairs(ctx, r, refs, rep.Tags.Remove, permTagsRemove)
@@ -311,36 +309,6 @@ func (x *Extensions) keepClaims(ctx context.Context, r *commandRun, given map[c.
 		}
 		r.writeOf().claims++
 	}
-}
-
-// recordSent notes in Sent, per file, what a call gave and by which
-// permissions; a file held back was given only its ref.
-func (x *Extensions) recordSent(r *commandRun, files []extensions.GivenFile) {
-	what := strings.Join(sendingParts(r.grant), ",")
-	rows := make([]c.SentRecord, 0, len(files))
-	for _, f := range files {
-		if !f.Held {
-			rows = append(rows, c.SentRecord{File: c.FileID(f.Ref), Producer: ProducerExtension, Host: r.ext.ID, What: what, At: x.now()})
-		}
-	}
-	if len(rows) == 0 {
-		return
-	}
-	if err := x.store.RecordSents(context.WithoutCancel(r.ctx), rows); err != nil {
-		logger.Error("record what an extension was given", "extension", r.ext.ID, "err", err)
-	}
-}
-
-// sendingParts are the permissions of grant that send a part of a file,
-// in the profile's order; preview is never given to a command.
-func sendingParts(g extensions.Grant) []string {
-	var out []string
-	for _, p := range extensions.Permissions() {
-		if len(p.Sends) > 0 && p.Name != extensions.PermPreview && extensions.Allowed(g, p.Name) {
-			out = append(out, p.Name)
-		}
-	}
-	return out
 }
 
 // closeWrite ends the run's writes: the UI told of the tags changed and

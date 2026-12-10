@@ -13,6 +13,7 @@ const command = (over: Partial<ExtensionMenuCommand>): ExtensionMenuCommand => (
   max: 100,
   asks: false,
   running: false,
+  hook: "",
   ...over,
 });
 

@@ -248,7 +248,7 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemad
 	}
 	sh.lib, sh.thumbs, sh.vectors, sh.texts = opened.lib, opened.thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
-	return app.NewCore(opened.lib, plat, sh.gw.files, sh.gw.run), opened.thumbsRemade, nil
+	return app.NewCore(app.WatchForExtensions(opened.lib), plat, sh.gw.files, sh.gw.run), opened.thumbsRemade, nil
 }
 
 // wireCore hands the core what the shell knows: the WebView, the

@@ -2,7 +2,9 @@
 // the origin Windows recorded, the name and the same-named sidecar files,
 // matched against the site list, as evidence (ADR 0012), and groups the
 // files into the batches they were saved in. Parsing, deriving and grouping
-// are pure; Reader does the reading.
+// are pure; Reader does the reading. An extension's claims kept as its
+// results (Extra, extra.go) are weighed with the file's own; their
+// evidence is the extensions'.
 //
 // Sidecar files are .txt, .json and .yaml; a batch ends at a 10-minute gap.
 // The job and its service are internal/app/feature/origins.

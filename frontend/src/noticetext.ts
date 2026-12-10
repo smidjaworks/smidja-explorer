@@ -196,7 +196,7 @@ type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
 const isUpdate = kindIn(UPDATES);
 
 /** The toasts of extensions (boards 190 and 193). */
-const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionsCrashed"] as const;
+const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionVersion", "extensionsCrashed"] as const;
 type ExtensionTold = Extract<Told, { kind: (typeof EXTENSIONS)[number] }>;
 const isExtension = kindIn(EXTENSIONS);
 
@@ -204,13 +204,15 @@ const isExtension = kindIn(EXTENSIONS);
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
   if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  if (told.kind === "extensionVersion")
+    return say(told.back ? "ext.toast.wentBack" : "ext.toast.updated", { name: told.name, version: told.version });
   return say(told.on ? "ext.toast.addedOn" : "ext.toast.addedOff", { name: told.name });
 }
 
 /** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
 function extensionOffers(told: ExtensionTold): Offered[] {
   const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
-  if (told.kind === "extensionAdded") return [open];
+  if (told.kind === "extensionAdded" || told.kind === "extensionVersion") return [open];
   if (told.kind === "extensionsCrashed") {
     return [
       { label: say("ext.toast.allOff"), act: { id: "switchOffExtensions" } },
@@ -266,11 +268,12 @@ const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>
 const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
   say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
 
-/** What the run's replies wrote: the files tagged, or the tool's own words; null for nothing. */
+/** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {
   const { ran, extension } = told;
   if (ran.toast !== "") return say("ext.ran.from", { text: ran.toast, extension });
   if (ran.written.files > 0) return say("ext.ran.tagged", { extension, count: ran.written.files });
+  if (ran.written.claims > 0) return say("ext.ran.found", { extension, count: ran.written.claims });
   return null;
 }
 

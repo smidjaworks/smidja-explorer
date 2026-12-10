@@ -48,6 +48,13 @@ type Reader struct {
 	// Fatal says whether an error ends the pass rather than failing one
 	// file: a full disk, a write the store refuses. nil names none.
 	Fatal func(error) bool
+	// Extra are the extensions' claims of files kept as their results
+	// (step 2.3), by file; nil reads none.
+	Extra func(ctx context.Context, files []c.FileID) (map[c.FileID][]Extra, error)
+	// Versions are the extensions that find sources, each
+	// "<id>@<version>", folded into the reads' version (VersionWith); nil
+	// folds none.
+	Versions func(ctx context.Context) ([]string, error)
 }
 
 // Pass is one run of the reader over files; it lists each folder once.
@@ -55,6 +62,8 @@ type Pass struct {
 	r       Reader
 	names   map[string]map[string]string // folder -> lower-case name -> name
 	artists map[string]bool              // the known artists' keys, read once a pass; nil until then
+	version string                       // the reads' version, read once a pass; "" until then
+	extra   map[c.FileID][]Extra         // the extensions' claims of the chunk being read
 }
 
 // NewPass starts a pass.
@@ -83,6 +92,12 @@ func (p *Pass) Read(ctx context.Context, ids []c.FileID) (Tally, error) {
 		return t, err
 	}
 	if err := p.knownArtists(ctx); err != nil {
+		return t, err
+	}
+	if err := p.readVersion(ctx); err != nil {
+		return t, err
+	}
+	if p.extra, err = p.extras(ctx, ids); err != nil {
 		return t, err
 	}
 	for _, f := range files {
@@ -131,9 +146,11 @@ func (p *Pass) one(ctx context.Context, f c.File) (bool, error) {
 	}
 	in := Input{
 		File: f.ID, Name: f.Name, MD5: strings.ToLower(f.MD5), Origin: o, HasOrigin: has,
-		Sidecars: p.sidecars(ctx, path), Artists: p.artists,
+		Sidecars: p.sidecars(ctx, path), Artists: p.artists, Extra: p.extra[f.ID],
 	}
-	return true, ignoreGone(p.r.Lib.SaveSourceRead(ctx, Derive(in)))
+	r := Derive(in)
+	r.Version = p.version
+	return true, ignoreGone(p.r.Lib.SaveSourceRead(ctx, r))
 }
 
 // knownArtists reads the keys of the artists the library knows, once a

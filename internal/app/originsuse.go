@@ -17,11 +17,14 @@ import (
 // UseSources has the sources read in the background: held with the
 // backlog, kicked by what the scans find, and saying through
 // sources.changed what a pass changed and waking the merge, whenever that
-// is set up.
+// is set up. Call it after UseExtensions, whose claims the reads weigh.
 func (k *Core) UseSources(s *origins.Sources) {
 	k.Origins.Sources = s
 	s.Files = k.Origins.SourceFiles
 	s.Fault = thumbwork.WriteFault
+	if k.Extensions != nil { // the extensions' claims weighed, their versions folded in (step 2.3)
+		s.UseExtensions(k.Extensions.Extra, k.Extensions.SourceVersions)
+	}
 	k.Runner.Add(s)
 	s.Changed.Add(func(struct{}) {
 		k.SourcesChanged.Reset()

@@ -99,6 +99,7 @@ describe("BlockFrame", () => {
     );
     const fold = screen.getByRole("button", { name: /Source lookup/ });
     expect(fold.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("heading", { level: 3 }).contains(fold)).toBe(true);
     expect(container.textContent).toContain("Not asked yet");
     expect(container.textContent).not.toContain("blocks");
     fireEvent.click(fold);
@@ -143,5 +144,12 @@ describe("ExtensionIcon", () => {
     fireEvent.error(img!);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector(".ap-icon")).not.toBeNull();
+  });
+
+  it("tries a new picture again after one failed", () => {
+    const { container, rerender } = render(<ExtensionIcon src="/ext/a/icon.svg" size={24} />);
+    fireEvent.error(container.querySelector("img")!);
+    rerender(<ExtensionIcon src="/ext/b/icon.svg" size={24} />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/ext/b/icon.svg");
   });
 });

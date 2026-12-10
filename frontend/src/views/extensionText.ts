@@ -6,6 +6,7 @@
 import type { ApiError, Extension, ExtensionCall, ExtensionCheck, ExtensionRun } from "../api";
 import { nameOf } from "../extensions";
 import {
+  groupedKey,
   PERM_GROUPS,
   profileOf,
   stateOf,
@@ -61,6 +62,8 @@ function detailOf(code: StateCode, e: Extension): string {
       return t("ext.state.review.detail");
     case "asksMore":
       return formatList(e.asksMore);
+    case "updateWaiting":
+      return t("ext.state.updateWaiting.detail", { version: e.waiting });
     case "on":
       return e.seenMs > 0 ? t("ext.state.on.seen", { time: formatTime(e.seenMs) }) : "";
     default:
@@ -172,6 +175,7 @@ export function addErrorText(err: ApiError): string {
     const finding = textFor(`ext.finding.${code}`);
     if (finding !== undefined) return path === "" ? finding : t("ext.finding.at", { finding, path });
   }
+  if (err.reason === "extension_signer") return signerText(err);
   if (err.reason === "extension_unreachable") {
     return t("ext.add.unreachable", {
       failure: failureText(String(err.values?.["kind"] ?? ""), String(err.values?.["code"] ?? "")),
@@ -183,3 +187,34 @@ export function addErrorText(err: ApiError): string {
 /** The title of the review: Install, or Review for one added already. */
 export const reviewTitle = (e: Extension, fresh: boolean): string =>
   t(fresh ? "ext.review.title" : "ext.review.again", { name: nameOf(e) });
+
+/** An update refused for its key (board 192): signed by someone else, or not signed when the installed one was. */
+export function signerText(err: ApiError): string {
+  const before = groupedKey(String(err.values?.["before"] ?? ""));
+  const signer = String(err.values?.["signer"] ?? "");
+  return signer === ""
+    ? t("ext.update.signer.none", { before })
+    : t("ext.update.signer.other", { before, signer: groupedKey(signer) });
+}
+
+/** The permissions an update asks anew (board 192), each marked New, ticked as `ticked` says. */
+export function newPermissionGroups(asked: readonly string[], ticked: readonly string[]): PermissionGroup[] {
+  const of = (g: PermGroup): string[] => asked.filter((p) => profileOf(p).group === g);
+  return PERM_GROUPS.filter((g) => of(g).length > 0).map((g) => ({
+    title: t(`ext.perm.group.${g}`),
+    items: of(g).map((p) => {
+      const offered = profileOf(p).offered;
+      const line = textFor(`ext.perm.${p}.line`);
+      return {
+        id: p,
+        label: textFor(`ext.perm.${p}`) ?? p,
+        ...(line !== undefined ? { line } : {}),
+        kind: profileOf(p).group === "write" ? "write" : "give",
+        granted: ticked.includes(p) || offered === "always",
+        always: offered === "always",
+        added: true,
+        warn: offered === "warned" || offered === "unticked",
+      } satisfies Permission;
+    }),
+  }));
+}

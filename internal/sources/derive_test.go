@@ -119,3 +119,64 @@ func TestDeriveTweetPage(t *testing.T) {
 		t.Errorf("origin claim %+v", cl)
 	}
 }
+
+// TestDeriveExtensionClaims: an extension's kept claims settle a site and
+// a post, at most at their cap; the read writes no evidence of them, so a
+// read again leaves the extension's own row as it is (SaveSourceRead
+// replaces only c.SourceProducers').
+func TestDeriveExtensionClaims(t *testing.T) {
+	extra := Extra{Model: ExtraModel("lookup", "1.0.0"), Claims: []c.SourceClaim{
+		{
+			Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/9", Artist: "ink", Confidence: 0.99,
+			Names: []c.RawTag{{Text: "ink", Kind: c.TagArtist, KindSource: c.KindStated, Score: 0.99}},
+		},
+	}}
+	r := Derive(Input{File: 1, Name: "a.png", Extra: []Extra{extra}})
+	if r.Site != "pixiv" || !near(r.Confidence, c.ExtensionCapDefault) {
+		t.Fatalf("read %+v", r)
+	}
+	if len(r.Sources) != 1 || r.Sources[0].PostURL != "https://www.pixiv.net/artworks/9" || r.Sources[0].Author != "ink" {
+		t.Errorf("sources %+v", r.Sources)
+	}
+	if _, ok := claimOf(t, r, c.ProducerExtension); ok || len(r.Evidence) != 0 {
+		t.Errorf("a read wrote the extension's evidence: %+v", r.Evidence)
+	}
+	if again := Derive(Input{File: 1, Name: "a.png", Extra: []Extra{extra}}); again.Site != r.Site || !near(again.Confidence, r.Confidence) {
+		t.Errorf("read again %+v", again)
+	}
+}
+
+// TestDeriveExtensionLosesToASidecar: a sidecar's 0.8 beats an
+// extension's claim at the default cap; raised, it may count to 0.9.
+func TestDeriveExtensionLosesToASidecar(t *testing.T) {
+	extra := Extra{Model: "lookup@1", Claims: []c.SourceClaim{{Site: "danbooru", Confidence: 1}}}
+	side := Sidecar{Format: FormatJSON, PostURL: "https://www.pixiv.net/artworks/9"}
+	if r := Derive(Input{File: 1, Name: "a.png", Sidecars: []Sidecar{side}, Extra: []Extra{extra}}); r.Site != "pixiv" {
+		t.Errorf("default cap: site %q", r.Site)
+	}
+	extra.Cap = 1
+	if r := Derive(Input{File: 1, Name: "a.png", Sidecars: []Sidecar{side}, Extra: []Extra{extra}}); r.Site != "danbooru" || !near(r.Confidence, c.ExtensionCapMost) {
+		t.Errorf("raised cap: site %q at %v", r.Site, r.Confidence)
+	}
+}
+
+func TestExtraEvidenceFoldsTheClaims(t *testing.T) {
+	extra := Extra{Model: "lookup@1", Claims: []c.SourceClaim{
+		{Site: "danbooru", Confidence: 0.4, Names: []c.RawTag{{Text: "b", Kind: c.TagCharacter}}},
+		{Site: "pixiv", Confidence: 0.95, Names: []c.RawTag{{Text: "a", Kind: c.TagArtist}}},
+	}}
+	ev, ok := ExtraEvidence(7, extra)
+	var cl c.SourceClaim
+	if !ok || ev.Producer != c.ProducerExtension || ev.Model != "lookup@1" || json.Unmarshal(ev.Payload, &cl) != nil {
+		t.Fatalf("evidence %+v", ev)
+	}
+	if cl.Site != "pixiv" || !near(cl.Confidence, c.ExtensionCapDefault) || len(cl.Names) != 2 || cl.Names[1].Score != 0.4 {
+		t.Errorf("folded %+v", cl)
+	}
+	if _, ok := ExtraEvidence(7, Extra{Model: "lookup@1"}); ok {
+		t.Error("no claim made a row")
+	}
+	if v := VersionWith([]string{"b@1", "a@2"}); v != Version()+"+a@2,b@1" || VersionWith(nil) != Version() {
+		t.Errorf("version %q", v)
+	}
+}

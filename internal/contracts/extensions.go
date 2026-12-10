@@ -82,6 +82,14 @@ func (e Extension) Stored() Extension {
 	return e
 }
 
+// The confidence an extension's source claims count with (ADR 0012): at
+// most ExtensionCapDefault, below a sidecar's, unless the owner raises the
+// extension's Cap, never past ExtensionCapMost.
+const (
+	ExtensionCapDefault = 0.75
+	ExtensionCapMost    = 0.9
+)
+
 // ExtensionResult is an extension's answer for a file at one hook point
 // (source.find's claims): one per file, extension and hook.
 type ExtensionResult struct {
@@ -126,6 +134,11 @@ type ExtensionStore interface {
 	// SetExtensionSeen writes the time of its last handshake; ErrNoRow when
 	// there is no such extension.
 	SetExtensionSeen(ctx context.Context, id string, at time.Time) error
+	// SetExtensionServed writes what a handshake changed, and only that:
+	// the version, and with a manifest not nil the manifest and the name.
+	// ErrNoRow when there is no such extension, ErrBadExtension for a
+	// manifest that is not JSON.
+	SetExtensionServed(ctx context.Context, id, version string, manifest json.RawMessage, name string) error
 	// RemoveExtension removes an extension's row, and with dropResults its
 	// results, returning the files whose results went (so their sources
 	// are read again). An unknown ID removes nothing.

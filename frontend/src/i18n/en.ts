@@ -5704,6 +5704,10 @@ export const en = defineMessages({
   "ext.command.cancel": "Cancel",
   "ext.ran.from": "{text} (from {extension})",
   "ext.ran.tagged": { one: "{extension} tagged {count} file", other: "{extension} tagged {count} files" },
+  "ext.ran.found": {
+    one: "{extension} found a source for {count} file",
+    other: "{extension} found a source for {count} files",
+  },
   "ext.ran.done": "{extension} finished {command}",
   "ext.ran.cancelled": "{command} was cancelled; what it wrote before stays",
   "ext.ran.failed": "{command} stopped: {why}",
@@ -6388,6 +6392,11 @@ export const en = defineMessages({
   "assistants.part.note": "note",
   "assistants.part.sequence": "sequence",
   "assistants.part.thumbnail": "thumbnail",
+  "assistants.part.md5": "MD5",
+  "assistants.part.location": "place",
+  "assistants.part.preview": "preview",
+  "assistants.part.fullPath": "full path",
+  "assistants.part.refs": "reference only",
 
   // Settings › Privacy, board 106
   "privacy.lead":
@@ -6425,6 +6434,7 @@ export const en = defineMessages({
   "viewer.sent.times": { one: "{count} time", other: "{count} times" },
   "viewer.sent.when": "{host} · {when}",
   "viewer.sent.what": "Sent: {parts}",
+  "viewer.sent.given": "Given to {name}: {parts}",
 
   // The tray's line while assistants are on (board 106)
   "tray.assistants.on": "Assistants: on",
@@ -6468,6 +6478,8 @@ export const en = defineMessages({
     one: '{client} rejected "{tag}" on {count} file',
     other: '{client} rejected "{tag}" on {count} files',
   },
+  // An extension's step names the extension (ADR 0072, step 3.3)
+  "undo.step.extension": "{extension}: {step}",
   // ---- the Descriptions tab (board 96) ----
   "descriptions.title": "Descriptions",
   "search.suggest.descriptions": "Search in the descriptions",
@@ -7414,6 +7426,7 @@ export const en = defineMessages({
   "ext.scope.hint": "A file outside is never given or named.",
   "ext.scope.all": "Every library folder",
   "ext.scope.chosen": "Chosen folders",
+  "ext.scope.noneYet": "Until a folder is ticked, it sees every library folder.",
   "ext.activity": "Activity",
   "ext.activity.lead": "Each call is a line of logs\\extensions.jsonl. The latest 20 calls.",
   "ext.check": "Check",
@@ -7501,6 +7514,52 @@ export const en = defineMessages({
   "ext.toast.keepOn": "Keep them on",
   "error.extension_runtime": "It cannot start: {runtime} is not ready ({status})",
   "error.extension_start": "Its tool could not be started, or did not answer within 15 s",
+  "ext.state.updateWaiting": "Update waiting",
+  "ext.state.updateWaiting.detail": "{version}, to review",
+  "ext.update.title": "Update {name} to {version}?",
+  "ext.update.lead":
+    "{file} · {installed} is installed. Only what changed is shown; what you granted to {installed} stays granted.",
+  "ext.update.older":
+    "This is older than the installed {installed}. What it found stays, and {installed} is kept as the previous version.",
+  "ext.update.same": "{version} is installed already. Update installs it again, for a damaged folder.",
+  "ext.update.replace": "Replace {installed} with {version}? Their versions do not say which is newer.",
+  "ext.update.key.same": "Signed by the same key as before",
+  "ext.update.key.first": "Signed by {signer}. The installed one was not; this key is remembered from now on",
+  "ext.update.key.none": "Not signed, as the installed one was not",
+  "ext.update.permsSame": "It asks for nothing new. What you granted to {installed} stays granted.",
+  "ext.update.hostsNew": "It names new services: {hosts}. The app cannot see what a tool sends.",
+  "ext.update.hostsSame": "The services it names are unchanged.",
+  "ext.update.commandsNew": "It adds commands: {commands}.",
+  "ext.update.runChanged":
+    "How it starts its tool changed: it stays off until you agree to the new command on its page.",
+  "ext.update.runSame": "How it starts its tool is unchanged.",
+  "ext.update.iconFallback": "Its own icon could not be used; the app shows one of its own instead.",
+  "ext.update.confirm": "Update",
+  "ext.update.review": "Review",
+  "ext.update.forget": "Forget {version}",
+  "ext.update.waiting.title": "Update to {version} waiting.",
+  "ext.update.waiting": "{version} runs until you update.",
+  "ext.update.signer.other":
+    "It is signed by another key ({signer}) than the installed one ({before}), so it may not be from the same publisher. To use it anyway, remove the extension and install this file as a new one.",
+  "ext.update.signer.none":
+    "It is not signed, but the installed one was ({before}), so nothing says it is from the same publisher. To use it anyway, remove the extension and install this file as a new one.",
+  "ext.goBack.title": "Go back to {version}?",
+  "ext.goBack.lead":
+    "{name} goes back to {to}, and {from} is kept as the previous version, so you can return to it. What you granted and what it found stay.",
+  "ext.goBack.confirm": "Go back",
+  "ext.goBack.button": "Go back to {version}",
+  "ext.version": "Version",
+  "ext.version.lead": "Updates come as a file: choose Add, then From a file…",
+  "ext.version.installed": "Installed",
+  "ext.version.previous": "Previous",
+  "ext.version.none": "None kept",
+  "ext.version.folder": "Folder",
+  "ext.toast.updated": "{name} is updated to {version}",
+  "ext.toast.wentBack": "{name} is back at {version}",
+  "error.extension_signer": "It is signed by someone else than the installed one",
+  "error.extension_no_update": "No update of it waits",
+  "error.extension_no_back": "No earlier version of it is kept",
+  "error.extension_not_package": "It was not installed from a file, so a file does not update it",
   "error.extension_command_unknown": "This extension no longer has that command",
   "error.extension_command_running": "That command is already running",
   "error.extension_too_many": "Too many files for this command at once",

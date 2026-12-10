@@ -42,37 +42,29 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 }
 
 // AddPackage adds the .smidja-extension at path: checked as the family's
-// container, then unpacked into extensions\<id>\ of the data folder.
+// container, then unpacked into extensions\<id>\<version>\ of the data
+// folder. An ID added already is refused: ReviewFile tells an update.
 func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, error) {
-	data, err := readPackage(ctx, x.b.Files, path)
+	v, err := x.readVerdict(ctx, path)
 	if err != nil {
-		return c.Extension{}, apierr.Disk(path, err)
-	}
-	v := pack.Read(data, pack.DefaultLimits)
-	if !v.Accepted {
-		return c.Extension{}, errRefused(string(v.Reason), "", errText(v.Err))
+		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
 	if err := x.free(ctx, id); err != nil {
 		return c.Extension{}, err
 	}
-	dir, err := unpack(x.b.DataDir, id, v.Package.Files)
-	if err != nil {
+	if err := removeUnpacked(x.b.DataDir, id); err != nil { // what an earlier install left
 		return c.Extension{}, apierr.Disk(path, err)
 	}
-	r, err := readFolder(ctx, x.b.Files, dir)
-	if err == nil && r.checked.Refused() {
-		err = errFindings(r.checked.Findings)
-	}
+	r, dir, err := x.unpackRead(ctx, path, v, "")
 	if err != nil {
-		removeQuietly(x.b.DataDir, id)
 		return c.Extension{}, err
 	}
 	row := x.rowOf(r, c.ExtensionArchive, dir)
 	row.Signer = v.Key
 	e, err := x.register(ctx, row, r.checked.Findings)
 	if err != nil {
-		removeQuietly(x.b.DataDir, id)
+		removeQuietly(x.b.DataDir, dir)
 	}
 	return e, err
 }
@@ -81,7 +73,7 @@ func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, 
 // with a manifest for this app.
 func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extension, error) {
 	key := newKey()
-	client, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts})
+	client, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts, Backoff: x.Backoff})
 	if err != nil {
 		return c.Extension{}, errAddress(address)
 	}

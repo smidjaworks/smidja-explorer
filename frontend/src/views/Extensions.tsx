@@ -5,7 +5,7 @@
 // layout.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import { FILTERS, attentionCount, shownBy, type Filter } from "../extensionstate";
@@ -15,21 +15,19 @@ import { Banner, EmptyState, Heading, MenuButton, SegmentedControl, Switch, Tabl
 import type { MenuEntry, Point, TableColumn, TableRow } from "../ui";
 import { ExtensionDialogs } from "./ExtensionDialogs";
 import { ExtensionPage } from "./ExtensionPage";
+import { VersionDialogs } from "./ExtensionVersions";
 import { ExtensionName, ExtensionStatus, ExtensionTrust } from "./ExtensionParts";
 import { MenuAt } from "./MenuAt";
 import { RefusedBanner } from "./RefusedBanner";
 
-/** The section: the list, or an extension's page in its place; read when it opens, followed while it is open. */
+/** The section: the list, or an extension's page in its place; the list is kept up to date app-wide (extensions.ts). */
 export function ExtensionsSection(): JSX.Element {
-  useEffect(() => {
-    void x.load();
-    return x.listen();
-  }, []);
   const e = x.byId(x.shown.value);
   return (
     <section class="settings__section">
-      {e ? <ExtensionPage e={e} /> : <ExtensionList />}
+      {e ? <ExtensionPage key={e.id} e={e} /> : <ExtensionList />}
       <ExtensionDialogs />
+      <VersionDialogs />
     </section>
   );
 }
@@ -164,26 +162,32 @@ export interface ExtensionTableProps {
 /** The Table of the extensions the filter shows, by name; a click or Enter opens one, its menu switches or removes it. */
 function ExtensionTable({ list }: ExtensionTableProps): JSX.Element {
   const [menu, setMenu] = useState<RowMenu | null>(null);
+  const clicked = useRef(false);
   const allOn = x.list.value?.on ?? true;
   const rows = list
     .filter((e) => shownBy(x.filter.value, e, allOn))
     .sort((a, b) => compareText(x.nameOf(a), x.nameOf(b)));
+  // A row is chosen by a click and by the arrow keys; only the click opens it (Enter and a double click too).
+  const choose = (e: Extension): void => {
+    if (clicked.current) x.open(e.id);
+    clicked.current = false;
+  };
   return (
-    <>
+    <div onClickCapture={() => (clicked.current = true)}>
       <Table
         aria-label={t("ext.table")}
         columns={columns()}
         rows={rows}
         draw={draw}
         sort={{ key: "name", dir: "ascending" }}
-        onChoose={(e) => x.open(e.id)}
+        onChoose={choose}
         onOpen={(e) => x.open(e.id)}
         onContextMenu={(e, at) => setMenu({ e, at })}
         empty={{ title: t("ext.filter.none") }}
         sticky
       />
       {menu ? <RowMenuView menu={menu} onClose={() => setMenu(null)} /> : null}
-    </>
+    </div>
   );
 }
 

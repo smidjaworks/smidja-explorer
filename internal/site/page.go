@@ -67,7 +67,7 @@ func (b *builder) newPage(lang, pagePath, title, current string) *Page {
 	p.Home = p.href("")
 	p.Download = p.href("download/")
 	for _, l := range []struct{ key, label string }{
-		{"screenshots", t.Nav.Screenshots}, {"guide", t.Nav.Guide}, {download, t.Nav.Download}, {"privacy", t.Nav.Privacy},
+		{"screenshots", t.Nav.Screenshots}, {"features", t.Nav.Features}, {"guide", t.Nav.Guide}, {download, t.Nav.Download}, {"privacy", t.Nav.Privacy},
 	} {
 		p.Links = append(p.Links, Link{Label: l.label, Href: p.href(l.key + "/"), Current: l.key == current})
 	}
@@ -96,6 +96,7 @@ func (b *builder) footer(p *Page) []FootCol {
 	return []FootCol{
 		{Title: t.Footer.Product, Links: []Link{
 			{Label: t.Nav.Screenshots, Href: p.href("screenshots/")},
+			{Label: t.Nav.Features, Href: p.href("features/")},
 			{Label: t.Nav.Download, Href: p.href("download/")},
 			{Label: t.Footer.ReleaseNotes, Href: p.href("download/") + "#release-notes"},
 			{Label: t.Footer.Requirements, Href: p.href("download/") + "#requirements"},

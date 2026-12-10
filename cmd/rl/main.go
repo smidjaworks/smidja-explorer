@@ -7,7 +7,8 @@
 // commands with their lines from the capabilities file; --json prints the
 // app's answer in the shape of ADR 0062. rl extension check never asks
 // the app: it checks an extension's folder or its running tool
-// for the author (internal/extensions/conform). A tool the app called
+// for the author (internal/extensions/conform); nor do rl extension pack
+// and keygen, which pack and sign an extension's folder (extpack.go). A tool the app called
 // sets SMIDJA_CALL for the rl it runs during the call; rl hands it on,
 // and the app makes those writes the extension's (ADR 0072).
 //

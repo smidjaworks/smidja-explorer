@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 3.1 and 3.2): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2 and 3.3): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -14,8 +14,14 @@
 //     checked (internal/extensions), the row written, the key made.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
-//   - extensionfiles.go: an archive unpacked into the data folder's
-//     extensions\<id>\, every path checked, and removed again.
+//   - extensionfiles.go: a package unpacked into the data folder's
+//     extensions\<id>\<version>\, every path checked, the versions kept
+//     listed, and removed again.
+//   - versions.go: a package of an installed ID reviewed as an update
+//     (step 2.6, board 192), the key first installed with required, the
+//     update held until Update or Forget, the previous version kept for
+//     GoBack.
+//   - versionservice.go: the service's calls of the versions.
 //   - handshake.go: the handshake on add, on Reach, at the start and every
 //     ten minutes (the job), and the comparison of smidja-extensions'
 //     core/protocol.md §4: another id refused, a new version kept, a hook
@@ -26,12 +32,14 @@
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
-//   - switches.go: on and off, the switch for all, Grant, Scope, Remove.
+//   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
+//   - agreedrow.go: what Agree agreed to written onto the row read again.
 //   - tools.go: Tools, the tools with run started when a call needs them
 //     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
 //     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped
 //     when idle, switched off, removed or when the app quits (docker's
-//     container by its stops), three exits a minute switching it off.
+//     container by its stops; in the background, the quit waiting for all),
+//     three exits a minute switching it off, one only per crash.
 //   - dockerpull.go: a docker tool's image inspected, and pulled on a
 //     line of the Queue of its own, before its first start.
 //   - commands.go: Commands, the commands the owner may run now (the
@@ -43,6 +51,12 @@
 //   - replies.go: what a run's replies write (step 3.2): their tags, in
 //     one step of undo a run, a declared tag made on first use, each
 //     write checked against the grant; claims as results; the Sent rows.
+//   - sourcefind.go: Find source online, a command whose hook is
+//     source.find: one file a call, a file held back not sent, what was
+//     given recorded in Sent, the answer kept, the sources read again.
+//   - claims.go: the claims checked, kept in extension_results and written
+//     as the extension's evidence; Extra and SourceVersions, what the
+//     sources' pass reads of them.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
 //     program's hash, checked before a start and a switch on; CheckRun.
 //   - marker.go: the crash marker, extensions-calling.json, written while
@@ -50,6 +64,15 @@
 //   - conformance.go: Test, the conformance checks against the tool, and
 //     Reach, the handshake now (Try again).
 //   - refusals.go: the UI's errors of the extensions.
+//   - events.go: the six events (step 3.3): Change, Tell and Listening,
+//     the extensions that listen (on, asked, granted events.files or
+//     events.tags) built again when the extensions change, the scope, who
+//     made a change (by) and the loop guard; FromRL marks rl's commands.
+//   - eventhub.go: one extension's batches, sent through Do at most every
+//     2 s, one at a time with seq, folded into resets past 2,000 or after
+//     a batch dropped, held by the pause, dropped at a quit.
+//   - eventlib.go, eventtags.go: Watched, the library as the events see
+//     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.
 package extensions
 

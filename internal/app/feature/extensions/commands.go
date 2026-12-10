@@ -33,7 +33,7 @@ func (x *Extensions) manifestOf(e c.Extension) extensions.Manifest {
 }
 
 // byFilesCommand says whether a command of m is called through the hook
-// point files.command; Find source online (source.find) is step 2.3's.
+// point files.command; Find source online is source.find (sourcefind.go).
 func byFilesCommand(m extensions.Manifest, cmd extensions.Command) bool {
 	return (cmd.Hook == "" || cmd.Hook == call.HookFilesCommand) && slices.Contains(m.Hooks, call.HookFilesCommand)
 }
@@ -75,13 +75,13 @@ func (x *Extensions) entriesOf(e c.Extension) []api.ExtensionCommandEntry {
 	m := x.manifestOf(e)
 	var out []api.ExtensionCommandEntry
 	for _, cmd := range m.Commands {
-		if !byFilesCommand(m, cmd) {
+		if !listed(m, cmd) {
 			continue
 		}
 		out = append(out, api.ExtensionCommandEntry{
 			Extension: e.ID, ExtensionName: texts(m.Name), Icon: iconName(m.Icon), ID: cmd.ID, Scope: cmd.Scope,
 			Label: texts(cmd.Label), Max: extensions.MaxOf(cmd), Asks: len(cmd.Ask) > 0,
-			Running: x.runs.running(runKey(e.ID, cmd.ID)),
+			Running: x.runs.running(runKey(e.ID, cmd.ID)), Hook: hookOf(cmd),
 		})
 	}
 	return out
@@ -100,7 +100,7 @@ func (x *Extensions) commandOf(ctx context.Context, id, command string) (c.Exten
 		return c.Extension{}, extensions.Manifest{}, extensions.Command{}, err
 	}
 	m := x.manifestOf(e)
-	i := slices.IndexFunc(m.Commands, func(cmd extensions.Command) bool { return cmd.ID == command && byFilesCommand(m, cmd) })
+	i := slices.IndexFunc(m.Commands, func(cmd extensions.Command) bool { return cmd.ID == command && listed(m, cmd) })
 	if i < 0 {
 		return c.Extension{}, extensions.Manifest{}, extensions.Command{}, errCommandUnknown(id, command)
 	}

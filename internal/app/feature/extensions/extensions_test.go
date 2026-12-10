@@ -48,7 +48,7 @@ func TestAToolIsAddedByItsAddress(t *testing.T) {
 }
 
 // A folder's manifest is read, its texts resolved from its locales; a
-// change of the file turns it off until Grant agrees again.
+// change of the file turns it off until Agree agrees again.
 func TestAFolderChangedIsOffUntilAgreed(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -74,10 +74,39 @@ func TestAFolderChangedIsOffUntilAgreed(t *testing.T) {
 	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffChanged {
 		t.Errorf("on %v, off %q", e.On, v.Off)
 	}
-	must(t, r.x.Grant(tctx, e.ID, nil))
+	must(t, r.x.Agree(tctx, e.ID, nil))
 	must(t, r.x.Switch(tctx, e.ID, true))
 	if e, _ = r.lib.Extension(tctx, e.ID); !e.On || e.Version != "1.1.0" {
 		t.Errorf("after agreeing: on %v, version %q", e.On, e.Version)
+	}
+}
+
+// Grant from the page agrees to nothing: a changed manifest stays changed
+// and its new version unagreed, and more asked stays asked, until Agree.
+func TestGrantDoesNotAgreeToAChange(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	dir := t.TempDir()
+	m := manifest()
+	writeJSON(t, filepath.Join(dir, "extension.json"), m)
+	must(t, os.MkdirAll(filepath.Join(dir, "dial"), 0o755))
+	must(t, os.WriteFile(filepath.Join(dir, "dial", "index.html"), []byte("<p>dial</p>"), 0o644))
+	e, err := r.x.AddFolder(tctx, dir)
+	must(t, err)
+	must(t, r.x.Agree(tctx, e.ID, nil))
+	m.Version = "1.1.0"
+	m.Permissions = append(m.Permissions, extensions.PermMD5)
+	writeJSON(t, filepath.Join(dir, "extension.json"), m)
+	if err := r.x.Switch(tctx, e.ID, true); reason(err) != api.ReasonExtensionChanged {
+		t.Fatalf("switched on after a change: %v", err)
+	}
+	must(t, r.x.Grant(tctx, e.ID, []string{extensions.PermMD5}))
+	e, _ = r.lib.Extension(tctx, e.ID)
+	if v := r.x.View(e); v.Off != api.ExtensionOffChanged || e.Version == "1.1.0" || slices.Contains(v.Granted, extensions.PermMD5) {
+		t.Errorf("after Grant: off %q, version %q, granted %v", v.Off, e.Version, v.Granted)
+	}
+	if err := r.x.Switch(tctx, e.ID, true); reason(err) != api.ReasonExtensionChanged {
+		t.Errorf("switched on after Grant alone: %v", err)
 	}
 }
 
@@ -91,10 +120,10 @@ func TestAPackageIsUnpackedAndRemoved(t *testing.T) {
 	e, err := r.x.AddPackage(tctx, filepath.Join(vectors, "good-signed.smidja-extension"))
 	must(t, err)
 	want := filepath.Join(r.x.b.DataDir, datafiles.ExtensionDir(e.ID))
-	if e.Form != c.ExtensionArchive || e.Path != want || e.Signer == "" {
+	if e.Form != c.ExtensionArchive || filepath.Dir(e.Path) != want || filepath.Base(e.Path) != e.Version || e.Signer == "" {
 		t.Errorf("added %+v", e)
 	}
-	if _, err := os.Stat(filepath.Join(want, "META", "files.sha256")); err != nil {
+	if _, err := os.Stat(filepath.Join(e.Path, "META", "files.sha256")); err != nil {
 		t.Error(err)
 	}
 	must(t, r.x.Remove(tctx, e.ID, true))
@@ -165,7 +194,7 @@ func TestAHookGoneIsDropped(t *testing.T) {
 }
 
 // More permissions asked by the tool are not granted until the owner
-// agrees with Grant.
+// agrees with Agree.
 func TestMorePermissionsAskedAreNotGranted(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -179,10 +208,10 @@ func TestMorePermissionsAskedAreNotGranted(t *testing.T) {
 	if !slices.Equal(v.AsksMore, []string{extensions.PermMD5}) || slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Fatalf("asks more %v, granted %v", v.AsksMore, v.Granted)
 	}
-	must(t, r.x.Grant(tctx, id, []string{extensions.PermMD5}))
+	must(t, r.x.Agree(tctx, id, []string{extensions.PermMD5}))
 	e, _ = r.lib.Extension(tctx, id)
 	if v = r.x.View(e); len(v.AsksMore) != 0 || !slices.Contains(v.Granted, extensions.PermMD5) {
-		t.Errorf("after Grant: asks more %v, granted %v", v.AsksMore, v.Granted)
+		t.Errorf("after Agree: asks more %v, granted %v", v.AsksMore, v.Granted)
 	}
 }
 

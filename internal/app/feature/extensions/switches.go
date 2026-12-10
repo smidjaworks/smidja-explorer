@@ -25,7 +25,7 @@ func ScopeOf(raw json.RawMessage) Scope {
 }
 
 // Switch switches the extension id on or off. One whose manifest file
-// changed stays off until Grant agrees to it; one switched on is reached
+// changed stays off until Agree agrees to it; one switched on is reached
 // at once, and its failures start again from none.
 func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 	e, err := x.store.Extension(ctx, id)
@@ -61,7 +61,7 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 		return storeError(err)
 	}
 	if !on && x.tools != nil {
-		x.tools.StopAll()
+		x.tools.stopEvery()
 	}
 	x.answerNotice("", on)
 	x.changed(nil)
@@ -71,12 +71,32 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 	return nil
 }
 
-// Grant grants the extension id the permissions ticked among those its
-// manifest asks now (those always given are given), and agrees to that
-// manifest: a changed file's, or what its tool serves beyond the agreed;
-// and for a tool the app starts, to its program and the command it starts
-// with now, when its runtime is ready (consent.go).
+// Grant grants the extension id the permissions ticked among those of the
+// manifest agreed to (those always given are given), from its page. It
+// agrees to nothing: a changed file, more asked or a changed command stay
+// for the review's Agree.
 func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) error {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return storeError(err)
+	}
+	var m extensions.Manifest
+	if err := json.Unmarshal(e.Manifest, &m); err != nil {
+		return storeError(err)
+	}
+	if err := x.store.SetExtensionGrant(ctx, id, grantJSON(extensions.NewGrant(m.Permissions, ticked))); err != nil {
+		return storeError(err)
+	}
+	x.changed(nil)
+	return nil
+}
+
+// Agree is the review's: it grants the extension id the permissions ticked
+// among those its manifest asks now (those always given are given), and
+// agrees to that manifest: a changed file's, or what its tool serves
+// beyond the agreed; and for a tool the app starts, to its program and the
+// command it starts with now, when its runtime is ready (consent.go).
+func (x *Extensions) Agree(ctx context.Context, id string, ticked []string) error {
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)
@@ -91,7 +111,7 @@ func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) erro
 	}
 	next.Granted = grantJSON(extensions.NewGrant(m.Permissions, ticked))
 	next = x.agreeCommand(ctx, next)
-	if err := x.store.PutExtension(ctx, next); err != nil {
+	if err := x.putAgreed(ctx, next); err != nil {
 		return storeError(err)
 	}
 	x.with(id, func(h *held) {
@@ -110,12 +130,9 @@ func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) erro
 func (x *Extensions) agreed(ctx context.Context, e c.Extension) (c.Extension, []extensions.Finding, error) {
 	if e.Form == c.ExtensionAddress {
 		var served *extensions.Manifest
-		x.with(e.ID, func(h *held) { served = h.served })
+		var raw []byte
+		x.with(e.ID, func(h *held) { served, raw = h.served, h.servedRaw })
 		if served != nil {
-			raw, err := json.Marshal(served)
-			if err != nil {
-				return e, nil, storeError(err)
-			}
 			e.Manifest, e.Version, e.Name = raw, served.Version, english(served.Name)
 		}
 		return e, nil, nil
@@ -163,17 +180,22 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 	if err != nil {
 		return storeError(err)
 	}
-	x.stopTool(id)
+	x.stopToolOf(e)
 	files, err := x.store.RemoveExtension(ctx, id, dropResults)
 	if err != nil {
 		return storeError(err)
 	}
 	if e.Form == c.ExtensionArchive {
-		removeQuietly(x.b.DataDir, id)
+		if err := removeUnpacked(x.b.DataDir, id); err != nil {
+			logger.Error("remove an extension's files", "extension", id, "err", err)
+		}
 	}
 	x.mu.Lock()
 	delete(x.held, id)
 	x.mu.Unlock()
+	if err := x.dropEvidence(ctx, id, files); err != nil {
+		logger.Error("drop the evidence of an extension's results", "extension", id, "err", err)
+	}
 	if len(files) > 0 && x.Reread != nil {
 		x.Reread(ctx, files)
 	}

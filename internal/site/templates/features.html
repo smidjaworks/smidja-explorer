@@ -1,0 +1,28 @@
+{{define "main"}}{{$d := .Data}}{{$t := .T.Features}}
+<div class="site-band site-band--top"><div class="site-band__inner">
+{{template "heading1" (dict "Title" $t.Title "Body" $d.Lead)}}
+<div class="site-features__bar">
+<div class="ap-seg" role="radiogroup" aria-label="{{$t.Show}}" data-features-filter hidden>{{range $i, $c := $d.Filters}}<button type="button" role="radio" data-show="{{$c.Value}}" data-label="{{$c.Label}}" data-short="{{$c.Short}}" aria-checked="{{if eq $i 0}}true{{else}}false{{end}}" tabindex="{{if eq $i 0}}0{{else}}-1{{end}}">{{$c.Label}}</button>{{end}}</div>
+<div class="site-features__legend">{{range $d.Legend}}{{template "statusmark" .}}{{end}}</div>
+</div>
+<div class="site-features__panel site-features__wide"><div class="ap-table site-features__table" role="table" aria-label="{{$t.Title}}">
+<div class="ap-lrow ap-lrow--wrap is-header" role="row"><span role="columnheader">{{$t.Feature}}</span><span role="columnheader">{{$t.What}}</span><span role="columnheader">{{$t.Status}}</span><span role="columnheader">{{$t.Card}}</span></div>
+<div class="ap-table__body">{{range $d.Groups}}<div class="ap-table__group" role="rowgroup" aria-label="{{.Title}}" data-features-group>
+<div class="ap-heading ap-heading--l4"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.Title}}</h2>{{if .Note}}<span class="ap-heading__end"><span class="ap-heading__note">{{.Note}}</span></span>{{end}}</div></div>
+{{range .Rows}}<div class="ap-lrow ap-lrow--wrap" role="row" data-status="{{.Status}}"><span role="cell">{{.Name}}</span><span role="cell">{{.What}}</span><span role="cell">{{template "statusmark" (dict "Tone" .Mark.Tone "Label" .Mark.Label)}}</span><span role="cell"{{if .CardTone}} class="ap-lrow__cell--{{.CardTone}}"{{end}}>{{.Card}}</span></div>
+{{end}}</div>
+{{end}}</div>
+</div></div>
+<div class="site-features__narrow">{{range $d.Groups}}<section class="site-features__panel" data-features-group>
+<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.Title}}</h2>{{if .Note}}<span class="ap-heading__end"><span class="ap-heading__note">{{.Note}}</span></span>{{end}}</div></div>
+<dl class="ap-facts ap-facts--rows">{{range .Rows}}<div class="ap-fact" data-status="{{.Status}}"><dt>{{.Name}}</dt><dd>{{template "statusmark" (dict "Tone" .Mark.Tone "Label" .Mark.Label)}}</dd><dd class="ap-fact__note">{{.Note}}</dd></div>{{end}}</dl>
+</section>
+{{end}}</div>
+<section class="site-features__panel site-features__notdoing">
+{{template "heading2" (dict "Title" $t.NotDoing "Body" $t.NotDoingLead)}}
+<dl class="ap-facts ap-facts--rows">{{range $d.NotDoing}}<div class="ap-fact"><dt>{{.Name}}</dt><dd>{{.What}}</dd></div>{{end}}</dl>
+</section>
+</div></div>
+{{end}}
+
+{{define "statusmark"}}<span class="ap-status ap-status--{{.Tone}}"><i></i><span>{{.Label}}</span>{{if .Detail}}<span class="ap-status__detail">{{.Detail}}</span>{{end}}</span>{{end}}

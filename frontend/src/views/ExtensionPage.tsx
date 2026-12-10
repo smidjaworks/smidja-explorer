@@ -13,6 +13,7 @@ import { ExtensionActivity, ExtensionCheck } from "./ExtensionActivity";
 import { ExtensionStatus, ExtensionTrust, iconOf, WhatItStarts, type ExtensionPartProps } from "./ExtensionParts";
 import { ExtensionScope } from "./ExtensionScope";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
+import { ExtensionVersion } from "./ExtensionVersions";
 import { contactsOf, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
 import { RefusedBanner } from "./RefusedBanner";
 
@@ -36,6 +37,7 @@ export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
       <ExtensionStateBanner e={e} />
       <Overview e={e} />
       <Permissions e={e} />
+      <ExtensionVersion e={e} />
       <ExtensionActivity e={e} />
       <ExtensionCheck e={e} />
     </>
@@ -89,8 +91,9 @@ function Overview({ e }: ExtensionPartProps): JSX.Element {
   );
 }
 
-/** Permissions and scope: what it is given, editable (each change a Grant), and which files it may see. */
+/** Permissions and scope: what it is given, editable (each change a Grant), and which files it may see; only read while it awaits the review, which the notice above opens. */
 function Permissions({ e }: ExtensionPartProps): JSX.Element {
+  const locked = x.awaitsReview(e);
   return (
     <div class="settings__part settings__part--ruled">
       <Heading level={2} title={t("ext.permissions")}>
@@ -102,7 +105,8 @@ function Permissions({ e }: ExtensionPartProps): JSX.Element {
         {...permissionSummary(e, e.granted)}
         findLabel={t("ext.perm.find")}
         aria-label={t("ext.permissions.label", { name: x.nameOf(e) })}
-        onChange={(name, on) => void x.grantOne(e, name, on)}
+        readOnly={locked}
+        {...(locked ? {} : { onChange: (name: string, on: boolean) => void x.grantOne(e, name, on) })}
       />
       <ExtensionScope e={e} />
       <WhatItStarts run={e.run} />

@@ -9,7 +9,7 @@ import (
 )
 
 // blocks draws the parts of a page that are the design system's components: Callout, Figure, KeyHints,
-// PropertyList, Facts, key Badges and the download block. goldmark draws the rest.
+// PropertyList, Facts, Snippet, key Badges, the download block and the extension blocks. goldmark draws the rest.
 type blocks struct {
 	r Resolver
 }
@@ -94,6 +94,15 @@ func (b *blocks) fence(w util.BufWriter, src []byte, n ast.Node, entering bool) 
 		return ast.WalkSkipChildren, nil
 	}
 	f, _ := n.(*ast.FencedCodeBlock)
+	lang := string(f.Language(src))
+	if x, ok := extensionFences[lang]; ok {
+		_, _ = w.WriteString(x.html(b.r.Nav))
+		return ast.WalkSkipChildren, nil
+	}
+	if lang == "json" {
+		_, _ = w.WriteString(jsonSnippet(f, src))
+		return ast.WalkSkipChildren, nil
+	}
 	var lines []string
 	for i := 0; i < f.Lines().Len(); i++ {
 		line := f.Lines().At(i)
@@ -101,7 +110,7 @@ func (b *blocks) fence(w util.BufWriter, src []byte, n ast.Node, entering bool) 
 			lines = append(lines, s)
 		}
 	}
-	switch string(f.Language(src)) {
+	switch lang {
 	case "keys":
 		_, _ = w.WriteString(keyHints(lines))
 	case "props":

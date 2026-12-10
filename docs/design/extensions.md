@@ -293,7 +293,7 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `commands` | `[{"id", "scope": "files" \| "folder" \| "app", "label": {en, cs}, "max"?, "hook"?, "ask"?}]`: `max` is the most files a call takes (at most 500); `hook` names a hook point the app runs on the picked files instead of `files.command` (`source.find`); `ask` a `form` shown before the call |
 | `places` | `[{"id", "in": "viewer" \| "tab" \| "settings", "title": {en, cs}, "kinds"?, "wantsPreview"?}]`: `kinds` limits a viewer part to file kinds (`image`, …); `wantsPreview` gives the viewer's file its 2,048 px preview |
 | `sourceFind` | `{"onDemand": true, "background": bool, "perMinute": n}`, when `source.find` is served |
-| `icon` | An icon of the design system by name (`"search"`), or the extension's own picture: `{"file": "icon.svg", "fallback"?: "search"}`, a file of the package (SVG or PNG, square, at most 64 KiB, a PNG at least 128 px), listed in `META/files.sha256` and signed with the rest. The app checks it (an SVG with a script, an outside reference or `foreignObject` fails), serves it from its own route and draws it as an image through ExtensionIcon; a failed or missing picture shows `fallback`, else `extension`. Only where the extension as a whole is named; its commands and views keep the system's icons |
+| `icon` | An icon of the design system by name (`"search"`), or the extension's own picture: `{"file": "icon.svg", "fallback"?: "search"}`, a file of the package (SVG or PNG, square, at most 64 KiB, a PNG at least 128 px), listed in `META/files.sha256` and signed with the rest. The app checks it (an SVG holding anything but shapes, paint and text, by an allowlist: a style, a script, an animation, `foreignObject` or an outside reference fails), serves it from its own route and draws it as an image through ExtensionIcon; a failed or missing picture shows `fallback`, else `extension`. Only where the extension as a whole is named; its commands and views keep the system's icons |
 | `permissions` | What it asks for ([§4.2](#42-permissions)) |
 | `declaresHosts` | The services it says it contacts; shown, not enforced |
 | `components` | `[{"id", "entry", "height"?}]`: its canvas components ([§10.3](#103-canvas)) |
@@ -540,7 +540,7 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Component | Package | Holds | Reuses |
 |---|---|---|---|
 | Types and rules | `internal/extensions` (pure; depguard `extensions-pure`) | The schema embedded and the validation through it; the manifest (parse, the checks a schema cannot make, fuzzed), the `locales` and `%key%` resolved, the icon's picture checked, the envelope, the claims, the permissions, the grant and what each lets the app send | `capabilities.Parse`'s style; `internal/shape` |
-| Packages | `internal/extensions/pack` (pure, the same rule) | A `.smidja-extension` read and checked as the family's container (paths, links, case twins, limits, the list, every hash, the Ed25519 signature), its manifests checked, the verdict with the shared vectors' reason codes; ported from smidja-marketplace's `internal/container` | — |
+| Packages | `internal/extensions/pack` (pure, the same rule) | A `.smidja-extension` read and checked as the family's container (paths, a part ending in a dot or a space, links, case twins, limits, the list, every hash, the Ed25519 signature), its manifests checked, the verdict with the shared vectors' reason codes; ported from smidja-marketplace's `internal/container` | — |
 | Runtimes | `internal/extensions/runtime` (the table, pure) and `contracts.Platform` (finding a program, reading its version, the job object) | The table of runtimes: their programs, version commands and pattern, download pages, how each starts; `requires` compared; `needs.programs` found | `program.File`; `worker.StartProcess` |
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard `extensions-requests`: under `internal/extensions` and the feature, `net/http` only here and in `exttest` | — |
@@ -592,7 +592,7 @@ The other blocks use components the system has: `Heading`, `Snippet`, `PropertyL
 5. A dialog view after a command
 6. The notices: switched off, asks for more, needs a newer app
 
-**The guide**: `docs/guide/{en,cs}/extensions.md` when built: what an extension is, adding one, what it is sent, and for authors a link to this document.
+**The guide**: chapter 12, Extensions (`docs/guide/{en,cs}/`): adding one, using one, and for authors writing one, the blocks beside their JSON and the ideas, the last two drawn by `design/extensions-page`'s scripts, which `cmd/site` copies in; the home page's Extensions band links it (board 204).
 
 ## 17. Testing
 

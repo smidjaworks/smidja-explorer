@@ -1,7 +1,7 @@
 // The site's behaviours: the narrow header's menu and its line once scrolled, a screenshot seen whole, the section
 // in view in On this page, the guide's search over guide/search.json, and v2's movements (boards 185 to 188): the
 // parts that rise in, the showcase, the story (its v3, board 203: the points lit in turn, the frame moving in on
-// each), the search to try and the screenshots' stage. Every page works without it: then the menu's pages show
+// each), the search to try, the screenshots' stage and the Features page's filter. Every page works without it: then the menu's pages show
 // under the header, a picture opens on its own, the search fields are hidden and the home page is v1's, every part
 // in its place and still. Under reduced motion nothing moves.
 (function () {
@@ -480,6 +480,42 @@
     show(Math.max(0, named), "first");
   }
 
+  // Features (board 202, D6): the SegmentedControl shows only the rows of one status, in their groups, and drops a
+  // group left empty; arrow keys move along it as a radio group. Without script it stays hidden and every row shows.
+  // Narrow, it fills the width (SegmentedControl's fill) with its shorter words (D7).
+  function featureFilter(seg) {
+    var buttons = all("button", seg);
+    var rows = all("[data-status]");
+    var groups = all("[data-features-group]");
+    var narrow = window.matchMedia("(max-width: 640px)");
+    function fit() {
+      seg.classList.toggle("ap-seg--fill", narrow.matches);
+      buttons.forEach(function (b) { b.textContent = b.getAttribute(narrow.matches ? "data-short" : "data-label"); });
+    }
+    function choose(b, focus) {
+      var show = b.getAttribute("data-show");
+      buttons.forEach(function (o) {
+        o.setAttribute("aria-checked", String(o === b));
+        o.tabIndex = o === b ? 0 : -1;
+      });
+      rows.forEach(function (r) { r.hidden = show !== "all" && r.getAttribute("data-status") !== show; });
+      groups.forEach(function (g) { g.hidden = !g.querySelector("[data-status]:not([hidden])"); });
+      if (focus) b.focus();
+    }
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { choose(b, false); });
+      b.addEventListener("keydown", function (e) {
+        var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        choose(buttons[(i + step + buttons.length) % buttons.length], true);
+      });
+    });
+    if (narrow.addEventListener) narrow.addEventListener("change", fit);
+    fit();
+    seg.hidden = false;
+  }
+
   menu();
   headLine();
   reveals();
@@ -490,4 +526,5 @@
   all("[data-story]").forEach(story);
   all("[data-demo]").forEach(demo);
   all("[data-stage]").forEach(stage);
+  all("[data-features-filter]").forEach(featureFilter);
 })();

@@ -177,7 +177,8 @@ func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
 	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Sent.Since(since)}, err
 }
 
-// sentLines are what assistants were sent of a file, newest first.
+// sentLines are what assistants were sent of a file, and what extensions
+// were given, newest first.
 func (k *Core) sentLines(ctx context.Context, file c.FileID) ([]api.SentLine, error) {
 	rows, err := k.Lib.SentFor(ctx, file)
 	if err != nil {
@@ -185,8 +186,10 @@ func (k *Core) sentLines(ctx context.Context, file c.FileID) ([]api.SentLine, er
 	}
 	out := []api.SentLine{}
 	for _, r := range slices.Backward(rows) {
-		if r.Producer == ProducerMCP {
-			out = append(out, api.SentLine{Host: r.Host, AtMs: r.At.UnixMilli(), What: splitWhat(r.What)})
+		if r.Producer == ProducerMCP || r.Producer == c.ProducerExtension {
+			out = append(out, api.SentLine{
+				Host: r.Host, AtMs: r.At.UnixMilli(), What: splitWhat(r.What), Extension: r.Producer == c.ProducerExtension,
+			})
 		}
 	}
 	return out, nil

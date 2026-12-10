@@ -172,14 +172,20 @@
   CATALOGUE.find((c) => c.type === "image").block.data = svgData(MAP_SVG);
 
   const shown = (b) => (b.type === "image" ? { ...b, data: `${b.data.slice(0, 24)}…` } : b);
+  // Each part is drawn where the page has its place: this page has all of them; the site's guide
+  // (internal/site) shows the catalogue and the sample on pages of its own, with these same files.
+  const fill = (selector, html) => {
+    const el = document.querySelector(selector);
+    if (el) el.innerHTML = html;
+  };
   const catalogue = document.querySelector("[data-catalogue]");
-  catalogue.innerHTML = CATALOGUE.map(
+  fill("[data-catalogue]", CATALOGUE.map(
     (c) =>
       `<h3 id="block-${esc(c.type)}"><code>${esc(c.type)}</code></h3><p class="xp-block-meta"><span>Drawn by ${esc(c.by)}</span><span>Changes: ${esc(c.vary)}</span></p><div class="xp-pair"><div class="xp-place">${renderBlocks([c.block])}</div><div class="ap-snippet"><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">${json(shown(c.block))}</pre></div></div></div>`,
-  ).join("");
-  document.querySelector("[data-block-rail]").innerHTML = CATALOGUE.map(
+  ).join(""));
+  fill("[data-block-rail]", CATALOGUE.map(
     (c) => `<a class="ap-row" href="#block-${esc(c.type)}"><span class="ap-row__label">${esc(c.type)}</span></a>`,
-  ).join("");
+  ).join(""));
 
   // ---- The rails and the tables made from data -------------------------------------------------
   const SECTIONS = [
@@ -192,11 +198,11 @@
       `<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h3 class="ap-heading__title">${esc(title)}</h3></div></div><div class="site-rows">${links.map(([id, label]) => `<a class="ap-row" href="#${esc(id)}"><span class="ap-row__label">${esc(label)}</span></a>`).join("")}</div>`,
   ).join("");
   for (const el of document.querySelectorAll("[data-rail]")) el.innerHTML = rail;
-  document.querySelector('[data-json="manifest"]').innerHTML = json(MANIFEST);
-  document.querySelector('[data-json="locale-en"]').innerHTML = json(LOCALE_EN);
-  document.querySelector("[data-permissions]").innerHTML = PERMISSIONS.map(
+  fill('[data-json="manifest"]', json(MANIFEST));
+  fill('[data-json="locale-en"]', json(LOCALE_EN));
+  fill("[data-permissions]", PERMISSIONS.map(
     ([p, what, when]) => `<tr><td><code>${esc(p)}</code></td><td>${esc(what)}</td><td>${esc(when)}</td></tr>`,
-  ).join("");
+  ).join(""));
 
   // ---- The toast -------------------------------------------------------------------------------
   let toastTimer = 0;
@@ -307,12 +313,14 @@
     },
   };
 
-  place.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-action]");
-    if (b && ACTIONS[b.dataset.action]) ACTIONS[b.dataset.action](b.dataset.item);
-  });
-  wire("The request: the viewer showed the picture, so the app called view", envelope(++calls, "view", { place: "source", file: { ref: 42 } }), VIEWS.start);
-  show(VIEWS.start);
+  if (place) {
+    place.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-action]");
+      if (b && ACTIONS[b.dataset.action]) ACTIONS[b.dataset.action](b.dataset.item);
+    });
+    wire("The request: the viewer showed the picture, so the app called view", envelope(++calls, "view", { place: "source", file: { ref: 42 } }), VIEWS.start);
+    show(VIEWS.start);
+  }
 
   // ---- The compare component, drawn here directly (in the app it is the sample's own page) ------
   function drawCompare(box, data) {
@@ -324,7 +332,7 @@
       (data ? '<button type="button" class="ap-btn ap-btn--sm ap-btn--primary" data-action="use" data-item="' + esc(data.item) + '">Use this source</button>' : "");
     let mode = "side";
     const g = cv.getContext("2d");
-    const css = getComputedStyle(root);
+    const css = getComputedStyle(document.documentElement);
     const col = (n) => css.getPropertyValue(n).trim() || "#888";
     const pic = (x, y, w, h, shift) => {
       g.fillStyle = col("--thumb-cool");
@@ -364,24 +372,26 @@
     draw();
   }
 
-  for (const box of catalogue.querySelectorAll("[data-canvas]")) drawCompare(box, null);
-  catalogue.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-toggle]");
-    if (t) {
-      const on = t.getAttribute("aria-checked") !== "true";
-      t.setAttribute("aria-checked", String(on));
-      const box = t.querySelector(".ap-check__box");
-      if (box) box.innerHTML = on ? icon(ICONS.check, 12) : "";
-      return;
-    }
-    const a = e.target.closest("[data-action],[data-open]");
-    if (a) {
+  if (catalogue) {
+    for (const box of catalogue.querySelectorAll("[data-canvas]")) drawCompare(box, null);
+    catalogue.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-toggle]");
+      if (t) {
+        const on = t.getAttribute("aria-checked") !== "true";
+        t.setAttribute("aria-checked", String(on));
+        const box = t.querySelector(".ap-check__box");
+        if (box) box.innerHTML = on ? icon(ICONS.check, 12) : "";
+        return;
+      }
+      const a = e.target.closest("[data-action],[data-open]");
+      if (a) {
+        e.preventDefault();
+        toast(a.dataset.open ? `Opens ${FILES[a.dataset.open] ?? a.dataset.open} in the viewer.` : `Sends the action ${a.dataset.action}${a.dataset.value ? ` with ${a.dataset.value}` : ""}.`);
+      }
+    });
+    catalogue.addEventListener("submit", (e) => {
       e.preventDefault();
-      toast(a.dataset.open ? `Opens ${FILES[a.dataset.open] ?? a.dataset.open} in the viewer.` : `Sends the action ${a.dataset.action}${a.dataset.value ? ` with ${a.dataset.value}` : ""}.`);
-    }
-  });
-  catalogue.addEventListener("submit", (e) => {
-    e.preventDefault();
-    toast("Sends the form's values with the action search.");
-  });
+      toast("Sends the form's values with the action search.");
+    });
+  }
 }
