@@ -2,8 +2,8 @@
 
 import type { JSX } from "preact";
 import { t } from "../../i18n";
-import { cx } from "../cx";
 import { Heading } from "../Heading";
+import { Prose } from "../Prose";
 import { Snippet } from "../Snippet";
 import type { BlockProps } from "./env";
 import { headingLevel } from "./host";
@@ -19,12 +19,19 @@ export function HeadingBlockView({ block, env }: BlockProps<HeadingBlock>): JSX.
 
 /** Words, plain with their line breaks, or the Markdown subset Go parsed, drawn as elements and never as HTML. */
 export function TextBlockView({ block, env }: BlockProps<TextBlock>): JSX.Element {
-  const cls = cx("xb-text", env.place === "tab" && "xb-text--reading", block.muted === true && "xb-text--muted");
-  if (block.markdown !== true || block.tree === undefined) return <p class={cls}>{block.text}</p>;
+  const variant = env.place === "tab" ? "reading" : "body";
+  const muted = block.muted === true;
+  if (block.markdown !== true || block.tree === undefined) {
+    return (
+      <Prose as="p" variant={variant} muted={muted}>
+        {block.text}
+      </Prose>
+    );
+  }
   return (
-    <div class={cls}>
+    <Prose variant={variant} muted={muted}>
       <MarkNodes nodes={block.tree} openLink={env.openLink} />
-    </div>
+    </Prose>
   );
 }
 

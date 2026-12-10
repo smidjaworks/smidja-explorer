@@ -1,0 +1,185 @@
+// The words Settings › Extensions makes of Go's codes (boards 189 to 201):
+// a row's state, a failure, a permission and its group, a check of Test, a
+// line of the call log, a refusal of Add. Each code's words are the
+// catalogue's, read by the code; one the catalogue lacks shows as Go sent it.
+
+import type { ApiError, Extension, ExtensionCall, ExtensionCheck, ExtensionRun } from "../api";
+import { nameOf } from "../extensions";
+import {
+  PERM_GROUPS,
+  profileOf,
+  stateOf,
+  toneOf,
+  type PermGroup,
+  type StateCode,
+  type StateTone,
+} from "../extensionstate";
+import { errorText, formatList, formatTime, t, textFor } from "../i18n";
+import type { Permission, PermissionGroup, PermissionWords } from "../ui";
+
+/** A runtime by name: Node.js, Python, Docker; one the catalogue lacks as Go sent it. */
+export const runtimeName = (runtime: string): string => textFor(`ext.run.runtime.${runtime}`) ?? runtime;
+
+/** The runtime's check in words: Node 22.11.0 found, or what is wrong with what it needs. */
+export function runtimeText(run: ExtensionRun): string {
+  const runtime = runtimeName(run.runtime);
+  if (run.status === "ready") return t("ext.run.found", { runtime, version: run.version });
+  const said = textFor(`ext.run.status.${run.status}`, { runtime, requires: run.requires, version: run.version });
+  return said ?? t("ext.run.notChecked", { runtime });
+}
+
+/** A row's state as one Status: its tone, its words and a few more after them. */
+export interface StateText {
+  code: StateCode;
+  tone: StateTone;
+  label: string;
+  detail: string;
+}
+
+/** A failure's kind in words, with the tool's code when it sent one: Timed out, Error: internal. */
+export function failureText(kind: string, code: string): string {
+  const said = textFor(`ext.failure.${kind}`) ?? kind;
+  return code === "" ? said : t("ext.failure.withCode", { failure: said, code });
+}
+
+/** The few words after a state: since when, where, what it needs. */
+function detailOf(code: StateCode, e: Extension): string {
+  switch (code) {
+    case "allOff":
+      return t("ext.state.allOff.detail");
+    case "changed":
+      return t("ext.state.changed.detail");
+    case "needs":
+      return e.needs[0]?.what ?? "";
+    case "notReachable":
+      return e.address;
+    case "failing":
+      return failureText(e.failure, e.failureCode);
+    case "needsRuntime":
+      return runtimeText(e.run);
+    case "review":
+      return t("ext.state.review.detail");
+    case "asksMore":
+      return formatList(e.asksMore);
+    case "on":
+      return e.seenMs > 0 ? t("ext.state.on.seen", { time: formatTime(e.seenMs) }) : "";
+    default:
+      return "";
+  }
+}
+
+/** An extension's state in words, for its row and its page. */
+export function stateText(e: Extension, allOn: boolean): StateText {
+  const code = stateOf(e, allOn);
+  return { code, tone: toneOf(code), label: t(`ext.state.${code}`), detail: detailOf(code, e) };
+}
+
+/** The line under a permission: the tags it may add when it declares them, else what the permission gives. */
+function lineOf(e: Extension, name: string): string | undefined {
+  if (name === "tags.add" && e.tags.length > 0) return t("ext.perm.tags.add.named", { tags: formatList(e.tags) });
+  return textFor(`ext.perm.${name}.line`);
+}
+
+/** One permission as the list draws it. */
+function permissionOf(e: Extension, name: string, ticked: readonly string[]): Permission {
+  const offered = profileOf(name).offered;
+  const line = lineOf(e, name);
+  return {
+    id: name,
+    label: textFor(`ext.perm.${name}`) ?? name,
+    ...(line !== undefined ? { line } : {}),
+    kind: profileOf(name).group === "write" ? "write" : "give",
+    granted: ticked.includes(name) || offered === "always",
+    always: offered === "always",
+    added: e.asksMore.includes(name),
+    warn: offered === "warned" || offered === "unticked",
+  };
+}
+
+/** What an extension asks for, grouped as the owner reads it, ticked as `ticked` says. */
+export function permissionGroups(e: Extension, ticked: readonly string[]): PermissionGroup[] {
+  const asked = [...e.asked, ...e.asksMore.filter((p) => !e.asked.includes(p))];
+  const of = (g: PermGroup): string[] => asked.filter((p) => profileOf(p).group === g);
+  return PERM_GROUPS.filter((g) => of(g).length > 0).map((g) => ({
+    title: t(`ext.perm.group.${g}`),
+    items: of(g).map((p) => permissionOf(e, p, ticked)),
+  }));
+}
+
+/** The words of a long list of permissions. */
+export const permissionWords = (): PermissionWords => ({
+  newLabel: t("ext.perm.new"),
+  givenLabel: (given, of) => t("ext.perm.given", { given, count: of }),
+  allLabel: t("ext.perm.all"),
+  moreLabel: (count) => t("ext.perm.more", { count }),
+  noneLabel: t("ext.perm.none"),
+});
+
+/** The most permissions a list shows whole; past it the groups fold, with a summary over them (board 201). */
+export const FOLD_AT = 12;
+
+/** The summary over a long list: how many are asked, may change the library, are off; nothing for a short one. */
+export function permissionSummary(e: Extension, ticked: readonly string[]): { summary?: string } {
+  if (e.asked.length <= FOLD_AT) return {};
+  const writes = e.asked.filter((p) => profileOf(p).group === "write").length;
+  const off = e.asked.filter((p) => !ticked.includes(p) && profileOf(p).offered !== "always").length;
+  return { summary: t("ext.perm.summary", { count: e.asked.length, writes, off }) };
+}
+
+/** The services it says it contacts: its hosts, and the sites of the files' sources when it says so. */
+export function contactsOf(e: Extension): string[] {
+  const out = [...e.declaresHosts];
+  if (e.declaresSourceHosts) out.push(t("ext.contacts.sourceSites"));
+  return out;
+}
+
+/** A check of Test in words: its name with the hook point, its result, and what it says. */
+export function checkText(c: ExtensionCheck): { name: string; result: string; message: string } {
+  const named = textFor(`ext.check.${c.check}`) ?? c.check;
+  const name = c.hook === "" ? named : t("ext.check.withHook", { check: named, hook: c.hook });
+  const result = textFor(`ext.check.status.${c.status}`) ?? c.status;
+  const why = c.kind === "" ? "" : failureText(c.kind, c.code);
+  return { name, result, message: c.detail !== "" ? c.detail : why };
+}
+
+/** A line of the call log's result: ok, or a failure in words. */
+export const callResult = (c: ExtensionCall): string =>
+  c.result === "ok"
+    ? t("ext.calls.ok")
+    : (textFor(`ext.failure.${c.result}`) ??
+      t("ext.failure.withCode", { failure: t("ext.failure.error"), code: c.result }));
+
+/** What the review and the page say of the command a tool starts: the runtime found, how long it stays idle. */
+export function runFacts(run: ExtensionRun): { label: string; value: string }[] {
+  const out = [{ label: t("ext.run.runtime"), value: runtimeText(run) }];
+  if (run.image !== "")
+    out.push({
+      label: t("ext.run.image"),
+      value: t(run.pinned ? "ext.run.pinned" : "ext.run.tagOnly", { image: run.image }),
+    });
+  out.push({
+    label: t("ext.run.now"),
+    value: t(run.running ? "ext.run.running" : "ext.run.stopped", { count: run.idleMinutes }),
+  });
+  return out;
+}
+
+/** Why an add was refused: a finding of the manifest or the package in words, else the reason's sentence. */
+export function addErrorText(err: ApiError): string {
+  if (err.reason === "extension_refused") {
+    const code = String(err.values?.["code"] ?? "");
+    const path = String(err.values?.["path"] ?? "");
+    const finding = textFor(`ext.finding.${code}`);
+    if (finding !== undefined) return path === "" ? finding : t("ext.finding.at", { finding, path });
+  }
+  if (err.reason === "extension_unreachable") {
+    return t("ext.add.unreachable", {
+      failure: failureText(String(err.values?.["kind"] ?? ""), String(err.values?.["code"] ?? "")),
+    });
+  }
+  return errorText(err);
+}
+
+/** The title of the review: Install, or Review for one added already. */
+export const reviewTitle = (e: Extension, fresh: boolean): string =>
+  t(fresh ? "ext.review.title" : "ext.review.again", { name: nameOf(e) });

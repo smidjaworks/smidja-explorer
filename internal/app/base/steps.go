@@ -48,14 +48,47 @@ const (
 	StepByClient = "client"
 )
 
-// byWhom is a step's info naming the assistant ctx carries, if any.
+// The arguments of a step an extension made through rl during one of its
+// calls (ADR 0072, step 2.4): by names the extension, extension its ID,
+// call the call's ID, for the loop guard of its events.
+const (
+	StepByExtension = "extension"
+	StepExtension   = "extension"
+	StepCall        = "call"
+)
+
+// extensionKey carries the extension's call a command runs in.
+type extensionKey struct{}
+
+// extensionCall is the extension and the call a command runs in.
+type extensionCall struct{ id, call string }
+
+// AsExtension is ctx making the writes of the extension id, during its
+// call callID.
+func AsExtension(ctx context.Context, id, callID string) context.Context {
+	return context.WithValue(ctx, extensionKey{}, extensionCall{id: id, call: callID})
+}
+
+// ExtensionOf is the extension and its call ctx writes for; "" for none.
+func ExtensionOf(ctx context.Context) (id, callID string) {
+	e, _ := ctx.Value(extensionKey{}).(extensionCall)
+	return e.id, e.call
+}
+
+// byWhom is a step's info naming the assistant or the extension ctx
+// carries, if any.
 func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
 	client := mcp.ClientOf(ctx)
-	if client == "" {
+	id, callID := ExtensionOf(ctx)
+	if client == "" && id == "" {
 		return info
 	}
 	if info.Args == nil {
 		info.Args = map[string]string{}
+	}
+	if id != "" {
+		info.Args[StepBy], info.Args[StepExtension], info.Args[StepCall] = StepByExtension, id, callID
+		return info
 	}
 	info.Args[StepBy], info.Args[StepByClient] = StepByMCP, client
 	return info

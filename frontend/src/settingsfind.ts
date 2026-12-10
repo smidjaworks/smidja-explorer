@@ -58,6 +58,7 @@ export const findable: readonly Findable[] = [
   { section: "privacy", label: "privacy.tags" },
   { section: "privacy", label: "privacy.fetch.switch", hint: "privacy.fetch.hint" },
   { section: "assistants", label: "assistants.access", hint: "assistants.lead" },
+  { section: "extensions", label: "ext.all", hint: "ext.lead" },
   { section: "keyboard", label: "settings.section.keyboard", hint: "settings.keyboard.hint" },
   { section: "updates", label: "updates.every", hint: "updates.every.hint" },
   { section: "about", label: "about.copy" },

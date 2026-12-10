@@ -168,6 +168,7 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		Asked: strs(m.Permissions), Granted: strs(grantOf(e.Granted)), AsksMore: strs(h.asksMore),
 		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
+		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
 		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
 		Run: x.runOfView(e, h),
 	}
@@ -246,4 +247,24 @@ func strs(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+// declaredTags are the tags m may make, each with its kind ("general" when
+// it names none).
+func declaredTags(tags []extensions.DeclaredTag) []api.ExtensionTag {
+	return conv.Map(tags, func(t extensions.DeclaredTag) api.ExtensionTag {
+		kind := t.Kind
+		if kind == "" {
+			kind = "general"
+		}
+		return api.ExtensionTag{Name: t.Name, Kind: kind}
+	})
+}
+
+// publisherOf is m's publisher, the zero value for none.
+func publisherOf(p *extensions.Publisher) api.ExtensionPublisher {
+	if p == nil {
+		return api.ExtensionPublisher{}
+	}
+	return api.ExtensionPublisher{ID: p.ID, Name: p.Name}
 }

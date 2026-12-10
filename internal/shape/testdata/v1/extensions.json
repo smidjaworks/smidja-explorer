@@ -1,0 +1,29 @@
+{
+  "shape": 1,
+  "data": {
+    "on": true,
+    "extensions": [
+      {
+        "id": "dead-links",
+        "name": "Dead links",
+        "version": "1.0.0",
+        "form": "folder",
+        "fullPath": "C:\\Tools\\dead-links",
+        "on": true,
+        "reach": "reachable"
+      },
+      {
+        "id": "source-lookup",
+        "name": "Source lookup",
+        "version": "0.2.0",
+        "form": "address",
+        "address": "http://127.0.0.1:7890",
+        "on": false,
+        "off": "failures",
+        "reach": "failing",
+        "failure": "error",
+        "failureCode": "internal"
+      }
+    ]
+  }
+}

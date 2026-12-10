@@ -1,0 +1,76 @@
+// The marks every view of an extension shares (boards 189 to 193): its
+// icon and name, its trust, its state as one Status.
+
+import type { JSX } from "preact";
+import type { Extension, ExtensionRun } from "../api";
+import * as x from "../extensions";
+import { trustOf } from "../extensionstate";
+import { t } from "../i18n";
+import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
+import { runFacts, runtimeText, stateText } from "./extensionText";
+
+/** The icon of the system its manifest names; the extension icon for one the system lacks. */
+export const iconOf = (e: Extension): IconName => (isIconName(e.icon) ? e.icon : "extension");
+
+export interface ExtensionPartProps {
+  e: Extension;
+}
+
+/** Its icon and its name, in a row of the list. */
+export function ExtensionName({ e }: ExtensionPartProps): JSX.Element {
+  return (
+    <span class="extensions__name">
+      <ExtensionIcon name={iconOf(e)} />
+      {x.nameOf(e)}
+    </span>
+  );
+}
+
+/** Its trust: Not signed, or Signed with the key's fingerprint; the tooltip says what the level means. */
+export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
+  const level = trustOf(e);
+  return (
+    <TrustMark
+      level={level}
+      label={t(`ext.trust.${level}`)}
+      title={t(`ext.trust.${level}.line`)}
+      {...(e.signer !== "" ? { detail: e.signer, mono: true } : {})}
+    />
+  );
+}
+
+/** Its state as one Status, the switch for all counted. */
+export function ExtensionStatus({ e }: ExtensionPartProps): JSX.Element {
+  const s = stateText(e, x.list.value?.on ?? true);
+  return (
+    <Status tone={s.tone} {...(s.detail !== "" ? { detail: s.detail } : {})}>
+      {s.label}
+    </Status>
+  );
+}
+
+export interface WhatItStartsProps {
+  run: ExtensionRun;
+}
+
+/** What it starts (boards 190, 191): the exact command as a Snippet, the runtime's check as a Status, and the facts. */
+export function WhatItStarts({ run }: WhatItStartsProps): JSX.Element | null {
+  if (run.runtime === "") return null;
+  return (
+    <>
+      <Heading level={3} flush title={t("ext.run.title")} />
+      {run.command !== "" ? (
+        <Snippet
+          label={t("ext.run.command")}
+          copyLabel={t("ext.copy")}
+          copiedLabel={t("ext.copied")}
+          onCopy={() => void x.copy(run.command)}
+        >
+          {run.command}
+        </Snippet>
+      ) : null}
+      <Status tone={run.status === "ready" ? "ok" : "warn"}>{runtimeText(run)}</Status>
+      <PropertyList items={runFacts(run)} />
+    </>
+  );
+}

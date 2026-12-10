@@ -354,8 +354,31 @@ export interface ExtensionRanTold {
   command: string;
 }
 
+/** An extension switched off after three failures in a minute (board 193), or one installed after its review (board 190). */
+export interface ExtensionOff {
+  kind: "extensionOff";
+  id: string;
+  name: string;
+}
+export interface ExtensionAdded {
+  kind: "extensionAdded";
+  id: string;
+  name: string;
+  on: boolean;
+}
+
+/** The app ended during a call to an extension (board 193): switch them off, or keep them on. */
+export interface ExtensionsCrashed {
+  kind: "extensionsCrashed";
+  id: string;
+  name: string;
+}
+
 export type Notice =
   | ExtensionRanTold
+  | ExtensionsCrashed
+  | ExtensionOff
+  | ExtensionAdded
   | Updated
   | UpdateNotInstalled
   | UpdateCheckFailed

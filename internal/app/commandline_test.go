@@ -184,6 +184,8 @@ func TestTheCommandLineAnswersOnlyWhatRLIsGiven(t *testing.T) {
 	cmds := []string{
 		instance.CmdList, instance.CmdFind, instance.CmdInfo, instance.CmdTags, instance.CmdSimilar,
 		instance.CmdTagAdd, instance.CmdTagRm, instance.CmdStatus, instance.CmdRestore,
+		instance.CmdExtensions, instance.CmdExtensionsOn, instance.CmdExtensionsOff,
+		"extension check", // rl's own, never sent to the app
 	}
 	given := conv.Map(capabilities.For(capabilities.RL), func(c capabilities.Capability) string { return c.Surfaces[capabilities.RL] })
 	slices.Sort(cmds)

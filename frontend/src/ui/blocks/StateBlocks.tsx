@@ -185,19 +185,18 @@ function ItemBanner({ tone, action, env, children }: NoticeBannerProps & { actio
   );
 }
 
-/** How far something is; with no value, going with its length unknown, said as a state. */
+/** How far something is; with no value, going with its length unknown: the bar moves. */
 export function ProgressBlockView({ block, env }: BlockProps<ProgressBlock>): JSX.Element {
   const text = block.text ?? "";
-  const bar =
-    block.value === null ? (
-      <Status tone={block.tone === "warning" ? "warn" : "ok"}>{text || t("ext.progress.going")}</Status>
-    ) : (
-      <Progress
-        value={block.value * 100}
-        tone={block.tone === "warning" ? "warn" : "accent"}
-        {...(text ? { label: text } : { "aria-label": t("ext.progress.label") })}
-      />
-    );
+  const bar = (
+    <Progress
+      {...(block.value === null ? {} : { value: block.value * 100 })}
+      tone={block.tone === "warning" ? "warn" : "accent"}
+      {...(text
+        ? { label: text }
+        : { "aria-label": t(block.value === null ? "ext.progress.going" : "ext.progress.label") })}
+    />
+  );
   if (!block.cancel) return bar;
   return (
     <div class="xb-row">

@@ -6,12 +6,12 @@ How far a background job has got.
 
 ## Props
 
-| Prop         | Type                 | Notes                                         |
-|--------------|----------------------|-----------------------------------------------|
-| `value`      | `number`             | How far, from 0 to `max`.                     |
-| `max`        | `number`             | Default 100.                                  |
-| `tone`       | `'accent' \| 'warn'` | `warn` for a paused job.                      |
-| `label`      | `string`             | What is being done, and how many of how many. |
-| `aria-label` | `string`             | Names the bar when it has no label.           |
+| Prop         | Type                 | Notes                                                                                                    |
+|--------------|----------------------|----------------------------------------------------------------------------------------------------------|
+| `value`      | `number`             | How far, from 0 to `max`. Leave out when the length is not known: the bar moves to say the work goes on. |
+| `max`        | `number`             | Default 100.                                                                                             |
+| `tone`       | `'accent' \| 'warn'` | `warn` for a paused job.                                                                                 |
+| `label`      | `string`             | What is being done, and how many of how many.                                                            |
+| `aria-label` | `string`             | Names the bar when it has no label.                                                                      |
 
 Mount it as `AtelierPaper.Progress`.

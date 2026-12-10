@@ -2,8 +2,8 @@ import type { JSX } from "preact";
 import { cx } from "./cx";
 
 export interface ProgressProps {
-  /** How far, from 0 to max. */
-  value: number;
+  /** How far, from 0 to max; left out when the length is not known, and the bar moves. */
+  value?: number;
   /** Default 100. */
   max?: number;
   /** warn for a paused job. */
@@ -16,7 +16,7 @@ export interface ProgressProps {
 
 const FULL = 100;
 
-/** How far a job is. */
+/** How far a job is; with no value, a job going on whose length is not known. */
 export function Progress({
   value,
   max = FULL,
@@ -24,20 +24,22 @@ export function Progress({
   label,
   "aria-label": ariaLabel = label,
 }: ProgressProps): JSX.Element {
+  const going = value === undefined;
   // A max of zero or less is not a scale: the default stands in for it.
   const top = max > 0 ? max : FULL;
-  const done = Math.max(0, Math.min(top, value));
+  const done = Math.max(0, Math.min(top, value ?? 0));
   return (
-    <div class={cx("ap-progress", tone === "warn" && "ap-progress--warn")}>
+    <div class={cx("ap-progress", tone === "warn" && "ap-progress--warn", going && "ap-progress--going")}>
       <div
         class="ap-progress__track"
         role="progressbar"
-        aria-valuenow={done}
+        aria-valuenow={going ? undefined : done}
         aria-valuemin={0}
-        aria-valuemax={top}
+        aria-valuemax={going ? undefined : top}
+        aria-busy={going ? true : undefined}
         aria-label={ariaLabel}
       >
-        <i style={{ width: `${(done / top) * 100}%` }} />
+        <i style={going ? undefined : { width: `${(done / top) * 100}%` }} />
       </div>
       {label ? <span class="ap-progress__label">{label}</span> : null}
     </div>

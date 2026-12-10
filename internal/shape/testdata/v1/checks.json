@@ -1,0 +1,27 @@
+{
+  "shape": 1,
+  "data": {
+    "target": "http://127.0.0.1:7890",
+    "passed": false,
+    "checks": [
+      {
+        "check": "manifest",
+        "path": "name",
+        "status": "warn",
+        "code": "key-missing",
+        "detail": "cs:name"
+      },
+      {
+        "check": "handshake",
+        "status": "pass"
+      },
+      {
+        "check": "hook",
+        "hook": "source.find",
+        "status": "fail",
+        "kind": "timed_out",
+        "detail": "no answer within 60s"
+      }
+    ]
+  }
+}

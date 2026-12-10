@@ -37,7 +37,9 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	x.calls.begin(id)
 	x.touch(id)
 	start := x.now()
+	done := x.underway(in.ID, id)
 	rep, err := call.Do[Req, Rep](ctx, client, in)
+	done()
 	x.touch(id)
 	x.calls.end(id)
 	line := Call{

@@ -100,6 +100,7 @@ import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
 import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
+import { fakeExtensions } from "./fakeExtensions";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -178,6 +179,8 @@ export interface Controls {
   storageMeasured: () => void;
   /** A program tried to connect while assistants are off (board 106). */
   assistantRefused: (client: string, atMs: number) => void;
+  /** Puts these extensions in Settings › Extensions' list and sends extensions.changed, with a notice when given. */
+  extensions: ReturnType<typeof fakeExtensions>["set"];
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -2037,12 +2040,14 @@ export async function fakeApi() {
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
   const assistantParts = fakeAssistants();
+  const extensionParts = fakeExtensions();
   const workParts = fakeWork();
   const parts = [
     describing,
     suggesting,
     storageParts,
     assistantParts,
+    extensionParts,
     workParts,
     queueParts,
     modelParts,
@@ -2109,6 +2114,7 @@ export async function fakeApi() {
     ...queueParts.spies,
     ...storageParts.spies,
     ...assistantParts.spies,
+    ...extensionParts.spies,
     ...workParts.spies,
   };
   const controls: Controls = {
@@ -2198,6 +2204,7 @@ export async function fakeApi() {
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
     assistantRefused: assistantParts.refusedAttempt,
+    extensions: extensionParts.set,
     work: workParts.data,
     sendWork: workParts.sendWork,
     descriptions: describing.data,

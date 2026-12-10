@@ -72,7 +72,9 @@ export type Act =
   | { id: "showSaved"; folder: string; dir: number }
   | { id: "openSettings"; section: "files" | "updates" | "privacy" }
   | { id: "showSuggested"; checked: boolean }
-  | { id: "putBackDefaults"; what: "limits" | "tagDisplay" };
+  | { id: "putBackDefaults"; what: "limits" | "tagDisplay" }
+  | { id: "switchOnExtension"; extension: string }
+  | { id: "openExtension"; extension: string };
 
 /** The buttons that need nothing from the notice. */
 export type PlainAct =
@@ -88,7 +90,9 @@ export type PlainAct =
   | "whatsNew"
   | "openLogFolder"
   | "openSequences"
-  | "openPeople";
+  | "openPeople"
+  | "switchOffExtensions"
+  | "keepExtensionsOn";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -191,6 +195,31 @@ const UPDATES = ["updated", "updateNotInstalled", "updateCheckFailed"] as const;
 type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
 const isUpdate = kindIn(UPDATES);
 
+/** The toasts of extensions (boards 190 and 193). */
+const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionsCrashed"] as const;
+type ExtensionTold = Extract<Told, { kind: (typeof EXTENSIONS)[number] }>;
+const isExtension = kindIn(EXTENSIONS);
+
+/** What an extension's toast says. */
+function extensionSentence(told: ExtensionTold): Sentence {
+  if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
+  if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  return say(told.on ? "ext.toast.addedOn" : "ext.toast.addedOff", { name: told.name });
+}
+
+/** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
+function extensionOffers(told: ExtensionTold): Offered[] {
+  const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
+  if (told.kind === "extensionAdded") return [open];
+  if (told.kind === "extensionsCrashed") {
+    return [
+      { label: say("ext.toast.allOff"), act: { id: "switchOffExtensions" } },
+      { label: say("ext.toast.keepOn"), act: { id: "keepExtensionsOn" } },
+    ];
+  }
+  return [{ label: say("ext.toast.switchOn"), act: { id: "switchOnExtension", extension: told.id } }, open];
+}
+
 /** Every other toast. */
 type OtherTold = Exclude<
   Told,
@@ -204,37 +233,38 @@ type OtherTold = Exclude<
   | DefaultsBack
   | BulkKept
   | ExtensionRanTold
+  | ExtensionTold
 >;
 
 /** The words of why a run failed, by a call's failure kind or a refusal's reason. */
 type FailureKey =
-  | "ext.failure.timed_out"
-  | "ext.failure.refused"
-  | "ext.failure.dropped"
-  | "ext.failure.error"
-  | "ext.failure.invalid"
-  | "ext.failure.extension_start"
-  | "ext.failure.extension_off"
-  | "ext.failure.extensions_off"
-  | "ext.failure.extension_no_files"
-  | "ext.failure.other";
+  | "ext.ran.why.timed_out"
+  | "ext.ran.why.refused"
+  | "ext.ran.why.dropped"
+  | "ext.ran.why.error"
+  | "ext.ran.why.invalid"
+  | "ext.ran.why.extension_start"
+  | "ext.ran.why.extension_off"
+  | "ext.ran.why.extensions_off"
+  | "ext.ran.why.extension_no_files"
+  | "ext.ran.why.other";
 const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>([
-  ["timed_out", "ext.failure.timed_out"],
-  ["refused", "ext.failure.refused"],
-  ["dropped", "ext.failure.dropped"],
-  ["error", "ext.failure.error"],
-  ["invalid", "ext.failure.invalid"],
-  ["not_json", "ext.failure.invalid"],
-  ["too_large", "ext.failure.invalid"],
-  ["extension_start", "ext.failure.extension_start"],
-  ["extension_off", "ext.failure.extension_off"],
-  ["extensions_off", "ext.failure.extensions_off"],
-  ["extension_no_files", "ext.failure.extension_no_files"],
+  ["timed_out", "ext.ran.why.timed_out"],
+  ["refused", "ext.ran.why.refused"],
+  ["dropped", "ext.ran.why.dropped"],
+  ["error", "ext.ran.why.error"],
+  ["invalid", "ext.ran.why.invalid"],
+  ["not_json", "ext.ran.why.invalid"],
+  ["too_large", "ext.ran.why.invalid"],
+  ["extension_start", "ext.ran.why.extension_start"],
+  ["extension_off", "ext.ran.why.extension_off"],
+  ["extensions_off", "ext.ran.why.extensions_off"],
+  ["extension_no_files", "ext.ran.why.extension_no_files"],
 ]);
 
 /** Why a run failed, in a few words. */
 const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
-  say(failureKeys.get(ran.failure) ?? "ext.failure.other");
+  say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
 
 /** What the run's replies wrote: the files tagged, or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {
@@ -499,6 +529,7 @@ export function sentenceOf(told: Told): Said {
   if (told.kind === "extensionRan") return extensionRanSentence(told);
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (told.kind === "bulkKept") return bulkKeptSentence(told);
+  if (isExtension(told)) return extensionSentence(told);
   if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
@@ -534,6 +565,7 @@ function groupOffers(told: Told): Offered[] | null {
   if (told.kind === "bulkKept") return told.recycled > 0 ? [undoOffer()] : [];
   if (isSuggest(told)) return suggestOffers(told);
   if (isUpdate(told)) return updateOffers(told);
+  if (isExtension(told)) return extensionOffers(told);
   return null;
 }
 
@@ -604,6 +636,8 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "updateNotInstalled",
   "updateCheckFailed",
   "webRefused",
+  "extensionOff",
+  "extensionsCrashed",
 ]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
