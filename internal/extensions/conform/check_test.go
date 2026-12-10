@@ -9,8 +9,24 @@ import (
 	"reflib/internal/extensions/exttest"
 )
 
-// opts are the options a check of the fake runs with.
-var opts = Options{Key: exttest.DefaultKey, AppVersion: "0.9.0"}
+// opts are the options a check of the fake runs with: short times, so a
+// call this machine's loopback filter stalls fails fast instead of
+// waiting out a hook point's whole time.
+var opts = Options{Key: exttest.DefaultKey, AppVersion: "0.9.0", Timeouts: quickTimeouts()}
+
+// quickTimeouts are short times for every hook point and event, the
+// handshake's left as it is (its tries are short).
+func quickTimeouts() map[string]time.Duration {
+	const quick = 5 * time.Second
+	out := map[string]time.Duration{}
+	for _, h := range append([]string{
+		extensions.HookSourceFind, extensions.HookFilesCommand, extensions.HookView,
+		extensions.HookAction, extensions.HookCanvasCall,
+	}, extensions.Events()...) {
+		out[h] = quick
+	}
+	return out
+}
 
 // failing names the checks of res that failed: check, or check:hook.
 func failing(res []Result) map[string]bool {

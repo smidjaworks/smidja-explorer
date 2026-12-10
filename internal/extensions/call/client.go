@@ -196,3 +196,7 @@ func (c *Client) exchange(req *http.Request, s hookSpec, progress func(extension
 	}
 	return readAll(resp.Body, s.limit)
 }
+
+// CloseIdle closes the client's connections kept for a next call: for a
+// client used once, then dropped.
+func (c *Client) CloseIdle() { c.hc.CloseIdleConnections() }

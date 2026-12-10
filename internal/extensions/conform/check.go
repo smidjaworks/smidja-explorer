@@ -71,6 +71,7 @@ func Check(ctx context.Context, address string, o Options) []Result {
 	if err != nil {
 		return []Result{failed(CheckHandshake, "", err)}
 	}
+	defer c.CloseIdle() // the check's own, dropped after
 	hello, err := c.Handshake(ctx)
 	if err != nil {
 		return []Result{failed(CheckHandshake, "", err)}

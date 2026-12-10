@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"context"
 	"slices"
 	"sync"
 	"testing"
@@ -12,6 +13,8 @@ import (
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
+
+	c "reflib/internal/contracts"
 )
 
 var (
@@ -42,6 +45,10 @@ var quick = []time.Duration{time.Millisecond}
 // tried again soon, and still longer than a call that answers takes.
 const eventTime = 5 * time.Second
 
+// callTime is a call's time in a test, for the hook points a test does not
+// slow on purpose: short, still longer than a call that answers takes.
+const callTime = 5 * time.Second
+
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	lib := memlib.New()
@@ -51,14 +58,35 @@ func newRig(t *testing.T) *rig {
 	x := NewExtensions(b, lib)
 	log := &memLog{}
 	x.Log = log
-	x.Timeouts = map[string]time.Duration{extensions.Handshake: slow, extensions.HookAction: slow, extensions.HookView: slow}
+	// Short times for the hook points a test does not slow on purpose
+	// (one that does sets its own): a call this machine's loopback filter
+	// stalls fails fast instead of waiting out the hook point's time.
+	x.Timeouts = map[string]time.Duration{
+		extensions.HookAction: callTime, extensions.HookView: callTime,
+		extensions.HookSourceFind: callTime, extensions.HookFilesCommand: callTime, extensions.HookCanvasCall: callTime,
+	}
 	for _, ev := range extensions.Events() {
 		x.Timeouts[ev] = eventTime
 	}
 	x.Backoff = quick
+	x.RefsIn = func(ctx context.Context, scope []c.DirID, refs []c.FileID) (shown, inScope map[c.FileID]bool, err error) {
+		return refsIn(ctx, lib, scope, refs)
+	}
 	r := &rig{x: x, lib: lib, events: events, log: log}
 	t.Cleanup(r.stop)
 	return r
+}
+
+// refsIn answers as the assembly's RefsIn does: a file of lib is shown,
+// and in scope when the scope is every folder or holds its folder.
+func refsIn(ctx context.Context, lib *memlib.Library, scope []c.DirID, refs []c.FileID) (shown, inScope map[c.FileID]bool, err error) {
+	files, err := lib.Files(ctx, refs)
+	shown, inScope = map[c.FileID]bool{}, map[c.FileID]bool{}
+	for _, f := range files {
+		shown[f.ID] = true
+		inScope[f.ID] = len(scope) == 0 || slices.Contains(scope, f.Dir)
+	}
+	return shown, inScope, err
 }
 
 // stop stops the rig's job, once: before the fakes it calls are closed

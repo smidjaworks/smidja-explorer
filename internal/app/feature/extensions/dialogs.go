@@ -66,9 +66,10 @@ type dialog struct {
 	// dropped.
 	ctx    context.Context
 	cancel context.CancelFunc
-	// press is held through a press, so presses go one at a time and each
-	// patches the view the one before left.
-	press sync.Mutex
+	// press is a slot of one, held through a press, so presses go one at
+	// a time and each patches the view the one before left; a press waiting
+	// for it gives up when its caller does or the dialog closes.
+	press chan struct{}
 
 	mu    sync.Mutex
 	view  blocks.View
@@ -89,6 +90,22 @@ func (d *dialog) show(v blocks.View) {
 	d.view = v
 	d.mu.Unlock()
 }
+
+// takePress waits for the dialog's press slot: an error when ctx, the
+// caller's, ends first, or the dialog is no longer kept.
+func (d *dialog) takePress(ctx context.Context) error {
+	select {
+	case d.press <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return context.Canceled // the caller gave up, whatever ended it: cancelled
+	case <-d.ctx.Done():
+		return errDialogGone(d.id)
+	}
+}
+
+// givePress lets the next press go.
+func (d *dialog) givePress() { <-d.press }
 
 // closed says whether the dialog is no longer kept.
 func (d *dialog) closed() bool { return d.ctx.Err() != nil }
@@ -205,7 +222,7 @@ func (ds *dialogs) dropOf(id string) {
 // the dialog's ID; "" when the view is not drawn (refused by its check, or
 // too big), which is logged, or the app quits.
 func (x *Extensions) keepView(r *commandRun) string {
-	d := &dialog{id: r.id, key: r.key, ext: r.ext.ID, cmd: r.cmd, in: extensions.PlaceDialog}
+	d := &dialog{id: r.id, key: r.key, ext: r.ext.ID, cmd: r.cmd, in: extensions.PlaceDialog, press: make(chan struct{}, 1)}
 	files := slices.Compact(slices.Sorted(slices.Values(r.gave)))
 	var refs []int64
 	if r.cmd.Scope == extensions.ScopeFiles {
@@ -250,42 +267,74 @@ func logProblems(id string, problems []extensions.Problem) {
 
 // viewEnv is what a view in a place of the kind in is checked against:
 // the refs the library shows, those in the extension's scope, the names of
-// its tags.
+// its tags. A patch asks once a block, so the answers are kept by ref and
+// only refs not asked before are read; the tags are read once.
 func (x *Extensions) viewEnv(ctx context.Context, in string, scope []c.DirID) blocks.Env {
-	var shown, inScope map[c.FileID]bool
-	var once sync.Once
-	look := func(refs []int64) {
-		once.Do(func() {
-			if x.RefsIn == nil {
-				return
-			}
-			var err error
-			if shown, inScope, err = x.RefsIn(ctx, scope, conv.Typed[c.FileID](refs)); err != nil {
-				logger.Error("read the files of an extension's view", "err", err)
-			}
-		})
-	}
-	answer := func(of *map[c.FileID]bool) func([]int64) map[int64]bool {
-		return func(refs []int64) map[int64]bool {
-			look(refs)
-			out := map[int64]bool{}
-			for _, r := range refs {
-				out[r] = (*of)[c.FileID(r)]
-			}
-			return out
+	k := &refsKnown{x: x, ctx: ctx, scope: scope, shown: map[c.FileID]bool{}, inScope: map[c.FileID]bool{}, asked: map[c.FileID]bool{}}
+	return blocks.Env{Place: in, Library: k.answer(k.shown), Scope: k.answer(k.inScope), Tags: x.tagsKnown(ctx)}
+}
+
+// refsKnown are the library's answers about refs, kept by ref for one
+// view's check.
+type refsKnown struct {
+	x              *Extensions
+	ctx            context.Context
+	scope          []c.DirID
+	mu             sync.Mutex
+	shown, inScope map[c.FileID]bool
+	asked          map[c.FileID]bool
+}
+
+// look reads the refs not asked before.
+func (k *refsKnown) look(refs []int64) {
+	var unseen []c.FileID
+	for _, r := range conv.Typed[c.FileID](refs) {
+		if !k.asked[r] {
+			k.asked[r] = true
+			unseen = append(unseen, r)
 		}
 	}
-	return blocks.Env{Place: in, Library: answer(&shown), Scope: answer(&inScope), Tags: x.tagsKnown(ctx)}
+	if len(unseen) == 0 || k.x.RefsIn == nil {
+		return
+	}
+	shown, inScope, err := k.x.RefsIn(k.ctx, k.scope, unseen)
+	if err != nil {
+		logger.Error("read the files of an extension's view", "err", err)
+	}
+	for _, r := range unseen {
+		k.shown[r], k.inScope[r] = shown[r], inScope[r]
+	}
+}
+
+// answer answers refs from of, reading those not asked before.
+func (k *refsKnown) answer(of map[c.FileID]bool) func([]int64) map[int64]bool {
+	return func(refs []int64) map[int64]bool {
+		k.mu.Lock()
+		defer k.mu.Unlock()
+		k.look(refs)
+		out := map[int64]bool{}
+		for _, r := range refs {
+			out[r] = of[c.FileID(r)]
+		}
+		return out
+	}
 }
 
 // tagsKnown answers which names the library's tags have, by name or other
-// name, as a reply's tags are matched.
+// name, as a reply's tags are matched. The tags are read once, at the
+// first ask, for all the asks of the func given.
 func (x *Extensions) tagsKnown(ctx context.Context) func(names []string) map[string]bool {
+	w := &runWrite{}
+	var once sync.Once
+	var err error
 	return func(names []string) map[string]bool {
-		w := &runWrite{}
+		once.Do(func() {
+			if err = x.readNames(ctx, w); err != nil {
+				logger.Error("read the tags for an extension's view", "err", err)
+			}
+		})
 		out := map[string]bool{}
-		if err := x.readNames(ctx, w); err != nil {
-			logger.Error("read the tags for an extension's view", "err", err)
+		if err != nil {
 			return out
 		}
 		for _, n := range names {

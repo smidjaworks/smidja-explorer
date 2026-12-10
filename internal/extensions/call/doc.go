@@ -8,13 +8,15 @@
 //
 // Files:
 //   - client.go: Options, Client and New (the address checked, the
-//     connections kept only for a literal loopback address), the requests
-//     and their headers, one exchange read within its limits.
+//     connections kept only for a literal loopback address, CloseIdle for
+//     a client used once), the requests and their headers, one exchange
+//     read within its limits.
 //   - hooks.go: the hook points' table (their names, the handshake's and
 //     the events' are internal/extensions'): the reply's definition, the time and the
 //     reply's limit of each; the request's limit.
-//   - handshake.go: Handshake, GET /extension: the manifest or the tool's
-//     error, the versions both serve.
+//   - handshake.go: Handshake, GET /extension, in up to three tries on
+//     connections of their own: the manifest or the tool's error, the
+//     versions both serve.
 //   - do.go: Call, Do (a hook call, retried with the same call ID when it
 //     runs in the background), Raw (a body sent as it is, for the
 //     conformance check), Envelope and NewID.

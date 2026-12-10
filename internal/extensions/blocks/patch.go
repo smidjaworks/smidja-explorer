@@ -53,7 +53,7 @@ type Patched struct {
 // and a block inside a section or a card is checked at that depth. An
 // error (ErrRefused) is a patch the app does not take, the view staying as
 // it was: an id the view lacks, a block left out by its check (or given
-// as more than one), or the view patched past MaxViewBytes.
+// as more than one), no id, or the view patched past MaxViewBytes.
 func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 	out := Patched{View: v, Blocks: make([]Block, len(patches))}
 	var known []string
@@ -78,6 +78,9 @@ func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
 // patchOne checks one patch's block in the view it goes into: the block,
 // and the checker that checked it (its problems and tags).
 func patchOne(v View, p PatchBlock, env Env, path string) (Block, *checker, error) {
+	if p.ID == "" {
+		return nil, &checker{}, fmt.Errorf("%w: a patch without an id", ErrRefused)
+	}
 	depth, ok := depthOf(v.Blocks, p.ID, 0)
 	if !ok {
 		return nil, &checker{}, fmt.Errorf("%w: no block %q to patch", ErrRefused, p.ID)

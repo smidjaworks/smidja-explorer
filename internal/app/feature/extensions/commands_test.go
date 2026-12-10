@@ -38,7 +38,6 @@ func commandRig(t *testing.T) (*rig, *exttest.Fake, string) {
 	t.Helper()
 	r := newRig(t)
 	r.x.b.Jobs = job.NewJobBoard(r.lib)
-	r.x.Timeouts[extensions.HookFilesCommand] = slow
 	f, address := r.served(t, commandManifest())
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)

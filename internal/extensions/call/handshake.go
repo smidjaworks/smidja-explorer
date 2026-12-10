@@ -3,11 +3,14 @@ package call
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"reflib/internal/extensions"
+	"reflib/internal/loopback"
 )
 
 // Hello is what the handshake gave: the manifest as served and checked,
@@ -19,28 +22,68 @@ type Hello struct {
 	Profile  int
 }
 
+// handshakeTries are the tries the handshake's time is split into.
+const handshakeTries = 3
+
+// errTryTimedOut is the cause of a handshake's try ended by its own share
+// of the time: the next try is made.
+var errTryTimedOut = errors.New("the handshake's try ran out of time")
+
 // Handshake reads the extension's manifest (GET /extension) within 3 s:
 // checked against the schema, made for this app, and sharing a protocol
 // and a profile version with it. A tool that cannot work answers an error
 // (unavailable, with what it needs): a Failure of KindError.
+//
+// The time is split into handshakeTries tries (1 s each by default), each
+// on a connection of its own, closed after: a loopback filter (an
+// antivirus's was seen to) may hold a connection after it is made, and
+// nothing else ends a request written but never answered. A try that runs
+// out of its share, or whose connection drops, is made again while time
+// is left; the GET changes nothing, so a second one is safe.
 func (c *Client) Handshake(ctx context.Context) (Hello, error) {
-	ctx, cancel := context.WithTimeoutCause(ctx, c.timeout(extensions.Handshake, handshakeSpec), errTimedOut)
+	total := c.timeout(extensions.Handshake, handshakeSpec)
+	ctx, cancel := context.WithTimeoutCause(ctx, total, errTimedOut)
 	defer cancel()
+	share := total / handshakeTries
+	for try := 1; ; try++ {
+		b, err := c.handshakeTry(ctx, share, try == handshakeTries)
+		if err == nil {
+			return readManifest(b)
+		}
+		if f := classify(ctx, err); try == handshakeTries || ctx.Err() != nil || !againAfter(err) {
+			return Hello{}, f
+		}
+	}
+}
+
+// handshakeTry is one try of the handshake under ctx, ending past share
+// unless it is the last: the answer's body.
+func (c *Client) handshakeTry(ctx context.Context, share time.Duration, last bool) ([]byte, error) {
+	if !last {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeoutCause(ctx, share, errTryTimedOut)
+		defer cancel()
+	}
 	req, err := c.request(ctx, http.MethodGet, "/extension", nil, "")
 	if err != nil {
-		return Hello{}, classify(ctx, err)
+		return nil, &Failure{Kind: KindInvalid, Err: err}
 	}
 	req.Header.Set("X-Smidja-App", extensions.AppID+"; profile="+strconv.Itoa(extensions.Profile)+"; version="+c.version)
-	// A connection of its own, closed after: a pooled keep-alive one may
-	// have been stalled meanwhile (an antivirus's loopback filter was seen
-	// to), and the handshake's short time has no room for that; only a new
-	// dial is retried.
 	req.Close = true
 	b, err := c.exchange(req, handshakeSpec, nil)
-	if err != nil {
-		return Hello{}, classify(ctx, err)
+	if err != nil && errors.Is(context.Cause(ctx), errTryTimedOut) {
+		return nil, errTryTimedOut
 	}
-	return readManifest(b)
+	return b, err
+}
+
+// againAfter says whether a handshake's try that failed with err is made
+// again: its share of the time ran out, or its connection dropped.
+func againAfter(err error) bool {
+	if errors.Is(err, errTryTimedOut) {
+		return true
+	}
+	return AsFailure(err) == nil && !isDial(err) && !errors.Is(err, loopback.ErrNotLoopback) && !errors.Is(err, loopback.ErrRedirect)
 }
 
 // served is the top of a handshake's answer: enough to tell a manifest
