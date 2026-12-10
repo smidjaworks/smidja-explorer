@@ -29,13 +29,20 @@ import (
 
 // toolPlat is the fake platform whose jobs serve exttest's fake as
 // cmd/extfake does when the app starts it: on SMIDJA_PORT, taking
-// SMIDJA_KEY. It records each start and each short run.
+// SMIDJA_KEY. It records each start, its fake and each short run.
 type toolPlat struct {
 	*platformtest.Fake
 
-	mu   sync.Mutex
-	jobs []*platformtest.FakeJob
-	ran  [][]string
+	mu    sync.Mutex
+	jobs  []*platformtest.FakeJob
+	fakes []*exttest.Fake
+	ran   [][]string
+	// listenAfter is waited before a job listens; squat ends each job at
+	// once while its port still answers, as another program's would.
+	listenAfter time.Duration
+	squat       bool
+	stopTakes   time.Duration // how long docker stop takes
+	closers     []func()
 }
 
 func (p *toolPlat) StartInJob(s c.JobStart) (c.JobProcess, error) {
@@ -52,23 +59,59 @@ func (p *toolPlat) StartInJob(s c.JobStart) (c.JobProcess, error) {
 		k, v, _ := strings.Cut(kv, "=")
 		env[k] = v
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:"+env["SMIDJA_PORT"])
-	if err != nil {
-		return nil, err
-	}
 	f := exttest.New()
 	f.SetManifest(manifest())
 	f.SetKey(env["SMIDJA_KEY"])
 	srv := &http.Server{Handler: f, ReadHeaderTimeout: slow}
-	go func() { _ = srv.Serve(ln) }()
+	p.mu.Lock()
+	p.fakes = append(p.fakes, f)
+	after, squat := p.listenAfter, p.squat
+	p.closers = append(p.closers, func() { _ = srv.Close() })
+	p.mu.Unlock()
+	listen := func() error {
+		ln, err := net.Listen("tcp", "127.0.0.1:"+env["SMIDJA_PORT"])
+		if err == nil {
+			go func() { _ = srv.Serve(ln) }()
+		}
+		return err
+	}
+	if after > 0 {
+		time.AfterFunc(after, func() { _ = listen() })
+	} else if err := listen(); err != nil {
+		return nil, err
+	}
+	if squat {
+		job.Exit(errors.New("the port was taken"))
+		return proc, nil
+	}
 	go func() { <-proc.Done(); _ = srv.Close() }()
 	return proc, nil
+}
+
+// fake is the fake the i-th job serves.
+func (p *toolPlat) fake(i int) *exttest.Fake {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.fakes[i]
+}
+
+// closeAll closes every server the jobs started.
+func (p *toolPlat) closeAll() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, c := range p.closers {
+		c()
+	}
 }
 
 func (p *toolPlat) ProgramOutput(ctx context.Context, path string, args ...string) (string, error) {
 	p.mu.Lock()
 	p.ran = append(p.ran, append([]string{path}, args...))
+	takes := p.stopTakes
 	p.mu.Unlock()
+	if len(args) > 0 && args[0] == "stop" {
+		time.Sleep(takes)
+	}
 	return p.Fake.ProgramOutput(ctx, path, args...)
 }
 
@@ -102,6 +145,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	x.Timeouts = map[string]time.Duration{call.Handshake: slow, call.HookAction: slow}
 	tools := x.UseTools()
 	tools.Minute = 100 * time.Millisecond
+	t.Cleanup(plat.closeAll)
 	t.Cleanup(x.Job().Stop)
 	plat.Found = map[string]c.FoundProgram{
 		filepath.Join(dir, "extfake.exe"): {Path: filepath.Join(dir, "extfake.exe")},
@@ -117,7 +161,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	r := &toolRig{x: x, lib: lib, plat: plat, dir: dir, data: data}
 	e, err := x.AddFolder(tctx, dir)
 	must(t, err)
-	must(t, x.Grant(tctx, e.ID, nil))
+	must(t, x.Agree(tctx, e.ID, nil))
 	must(t, x.Switch(tctx, e.ID, true))
 	return r, e.ID
 }
@@ -201,7 +245,7 @@ func TestThreeExitsSwitchAToolOff(t *testing.T) {
 }
 
 // A program that changed is not started: the extension is off until
-// Grant agrees to it again.
+// Agree agrees to it again.
 func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, exeRun())
@@ -216,7 +260,7 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
 		t.Errorf("switched on before agreeing: %v", err)
 	}
-	must(t, r.x.Grant(tctx, id, nil))
+	must(t, r.x.Agree(tctx, id, nil))
 	must(t, r.x.Switch(tctx, id, true))
 	must(t, r.action(id))
 }
@@ -225,7 +269,8 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 // name; switched off, its container is stopped by name.
 func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
 	t.Parallel()
-	r, id := newToolRig(t, &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080})
+	r, id := newToolRig(t, dockerRun())
+	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]"
 	must(t, r.action(id))
 	s := r.plat.started()[0].Start
 	name := s.Args[3]
@@ -239,11 +284,12 @@ func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
 		}
 	}
 	must(t, r.x.Switch(tctx, id, false))
+	within(t, "the job stopped", r.plat.started()[0].Stopped)
 	r.plat.mu.Lock()
 	ran := slices.Clone(r.plat.ran)
 	r.plat.mu.Unlock()
 	stop := []string{`C:\docker\docker.exe`, "stop", "--time", "5", name}
-	if !slices.ContainsFunc(ran, func(a []string) bool { return slices.Equal(a, stop) }) || !r.plat.started()[0].Stopped() {
+	if !slices.ContainsFunc(ran, func(a []string) bool { return slices.Equal(a, stop) }) {
 		t.Errorf("stops %v", ran)
 	}
 }
@@ -281,4 +327,33 @@ func TestTheCrashMarkerNamesTheCallUnderWay(t *testing.T) {
 		t.Error("the notice stays after switching off")
 	}
 	r.x.calls.end(id)
+}
+
+// dockerRun is the run of the dead-link checker's image.
+func dockerRun() *extensions.Run {
+	return &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080}
+}
+
+// An image the engine lacks is pulled before the first start, so the
+// handshake's 15 s do not have to cover the download; a pull that fails
+// refuses the start with why pull.
+func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, dockerRun())
+	pull := []string{`C:\docker\docker.exe`, "pull", dockerRun().Image}
+	err := r.action(id)
+	if reason(err) != api.ReasonExtensionStart || apiValue(err, "why") != whyPull || len(r.plat.started()) != 0 {
+		t.Fatalf("started with a pull that failed: %v", err)
+	}
+	r.plat.Outputs[strings.Join(pull, " ")] = "pulled"
+	must(t, r.action(id))
+	r.plat.mu.Lock()
+	ran := slices.Clone(r.plat.ran)
+	r.plat.mu.Unlock()
+	inspect := []string{`C:\docker\docker.exe`, "image", "inspect", dockerRun().Image}
+	at := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, inspect) })
+	pulled := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, pull) })
+	if at < 0 || pulled < at || len(r.plat.started()) != 1 {
+		t.Errorf("ran %v, started %d", ran, len(r.plat.started()))
+	}
 }

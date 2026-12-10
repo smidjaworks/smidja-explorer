@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -22,6 +22,7 @@ export interface ExtensionIconProps {
 /** An extension's mark wherever the extension as a whole is named: an icon of the system, or its own picture. */
 export function ExtensionIcon({ name = "extension", src, size = 16, label, title }: ExtensionIconProps): JSX.Element {
   const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]); // a new picture is tried again
   const pic = src !== undefined && src !== "" && !broken;
   const tile = size >= 24;
   return (

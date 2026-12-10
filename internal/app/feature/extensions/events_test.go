@@ -3,13 +3,16 @@ package extensions
 import (
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 
 	c "reflib/internal/contracts"
@@ -47,8 +50,9 @@ func sentEvents(f *exttest.Fake) []eventRequest {
 	return out
 }
 
+// isEvent says whether hook is an event's, not a command's.
 func isEvent(hook string) bool {
-	return strings.HasPrefix(hook, "files.") || strings.Contains(hook, "tags.") || strings.HasPrefix(hook, "vocabulary.")
+	return (strings.HasPrefix(hook, "files.") && hook != call.HookFilesCommand) || strings.Contains(hook, "tags.") || strings.HasPrefix(hook, "vocabulary.")
 }
 
 // waitEvents waits until the fake got n events.
@@ -160,4 +164,41 @@ func TestTooManyChangesFoldIntoAReset(t *testing.T) {
 		t.Errorf("queue %+v", h.queue)
 	}
 	h.close()
+}
+
+// The loop guard over a command's replies: the tags its reply writes (and
+// the tag it makes) are not sent back to the extension, the owner's later
+// write is.
+func TestACommandsOwnWritesAreNotSentBack(t *testing.T) {
+	t.Parallel()
+	r, f, id, files := replyRig(t)
+	must(t, r.x.Grant(tctx, id, []string{extensions.PermCommand, extensions.PermSources, "tags.add", extensions.PermEventsTags}))
+	r.x.ev.mu.Lock()
+	r.x.ev.every = 20 * time.Millisecond
+	r.x.ev.mu.Unlock()
+	w := Watch(r.lib)
+	w.Use(r.x)
+	r.x.store = w
+	reply(f, `{"tags":{"add":[{"refs":`+refsJSON(files)+`,"names":["dead link"]}]}}`)
+	run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "walk", Folder: 1})
+	must(t, err)
+	if ran := r.ranOf(t, run); ran.Written.Added != len(files) {
+		t.Fatalf("ran %+v", ran)
+	}
+	step, err := r.lib.NewStep(tctx, base.StepOf("tag", 1))
+	must(t, err)
+	tag, err := w.PutTag(tctx, step, c.Tag{Type: c.TagGeneral, Name: "owner"})
+	must(t, err)
+	must(t, w.SetState(tctx, step, files[:1], tag, c.TagConfirmed))
+	apptest.Eventually(t, "the owner's tags", func() bool {
+		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Event == EvTagsChanged })
+	})
+	time.Sleep(100 * time.Millisecond) // a batch of the extension's own would have come
+	for _, e := range sentEvents(f) {
+		raw, err := json.Marshal(e.Changes)
+		must(t, err)
+		if e.By != byOwner || strings.Contains(string(raw), "dead link") {
+			t.Errorf("sent back: %+v", e)
+		}
+	}
 }

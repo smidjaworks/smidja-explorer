@@ -20,6 +20,8 @@
 //   - text.go: the fields that are a string or an object: Localised, Icon,
 //     Entry, and the generic helper they share.
 //   - file.go: GivenFile, Folder, Claim, and source.find's request and reply.
+//   - command.go: files.command's request (with a folder's Batch) and
+//     reply (Toast, TagWrite, Open, RefClaims), the command scopes, MaxOf.
 //   - check.go: CheckManifest, Check and CheckServed, the checks a schema
 //     cannot make (smidja-extensions, core/manifest.md §6), as Findings
 //     with stable codes; Checked.
@@ -27,6 +29,8 @@
 //   - locales.go: Files and FileMap, Locales read and checked, Resolve,
 //     the manifest's Texts and their %key%s.
 //   - icon.go: an icon's own picture checked as smidja-marketplace does.
+//   - svg.go: an SVG read as XML, only shapes, paint and text allowed (CheckSVG);
+//     icons and views' images.
 //   - permissions.go: the profile's table of permissions, Grant, Allowed,
 //     AsksMore, and Give, the given file as a grant lets the app send it.
 //

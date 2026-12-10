@@ -87,7 +87,7 @@ var writeAreas = map[string]c.Area{
 	"RecordWritten": 0, "ForgetWritten": 0, "RepathWritten": 0,
 	// the extensions and what they found (no count; a result changes a
 	// site only through SaveSourceRead, which marks it)
-	"PutExtension": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0,
+	"PutExtension": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0,
 	"RemoveExtension": 0, "PutExtensionResult": 0, "DropExtensionResults": 0, "DropExtensionResultsOf": 0,
 }
 

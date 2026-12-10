@@ -121,3 +121,14 @@ func TestAPropertyInBackticksIsMono(t *testing.T) {
 		}
 	}
 }
+
+// A json block keeps its indentation, as a Snippet.
+func TestJSONBlockKeepsIndentation(t *testing.T) {
+	out, err := Render([]byte("# T\n\n```json\n{\n  \"a\": 1\n}\n```\n"), Resolver{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out.HTML), "{\n  &#34;a&#34;: 1\n}") && !strings.Contains(string(out.HTML), "{\n  &quot;a&quot;: 1\n}") {
+		t.Errorf("json block: %s", out.HTML)
+	}
+}

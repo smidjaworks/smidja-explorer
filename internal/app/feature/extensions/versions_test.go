@@ -1,0 +1,165 @@
+package extensions
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"reflib/internal/api"
+	"reflib/internal/datafiles"
+	"reflib/internal/extensions"
+	"reflib/internal/extensions/pack"
+)
+
+var (
+	keyA = ed25519.NewKeyFromSeed(bytes.Repeat([]byte{1}, ed25519.SeedSize))
+	keyB = ed25519.NewKeyFromSeed(bytes.Repeat([]byte{2}, ed25519.SeedSize))
+)
+
+// packageFile writes a package of the extension "versions" at version,
+// asking for perms, signed by key (nil unsigned), and gives its path.
+func packageFile(t *testing.T, version string, key ed25519.PrivateKey, perms ...string) string {
+	t.Helper()
+	asked := `"` + strings.Join(append([]string{extensions.PermCommand}, perms...), `","`) + `"`
+	m := `{"protocol":[1],"app":"explorer","profile":[1],"id":"versions","version":"` + version + `",` +
+		`"name":{"en":"Versions"},"about":{"en":"A test."},"hooks":["files.command"],"permissions":[` + asked + `],` +
+		`"commands":[{"id":"check","scope":"folder","label":{"en":"Check"}}],"run":{"runtime":"node","entry":"server.mjs"}}`
+	data, err := pack.Build(map[string][]byte{"extension.json": []byte(m), "server.mjs": []byte("// " + version + "\n")}, key)
+	must(t, err)
+	path := filepath.Join(t.TempDir(), "versions-"+version+".smidja-extension")
+	must(t, os.WriteFile(path, data, 0o644))
+	return path
+}
+
+// installed is the extension "versions" added from its package at version.
+func (r *rig) installed(t *testing.T, version string, key ed25519.PrivateKey) {
+	t.Helper()
+	_, err := r.x.AddPackage(tctx, packageFile(t, version, key))
+	must(t, err)
+}
+
+// view is the extension "versions" as the UI sees it.
+func (r *rig) view(t *testing.T) api.Extension {
+	t.Helper()
+	e, err := r.lib.Extension(tctx, "versions")
+	must(t, err)
+	return r.x.View(e)
+}
+
+// An update is reviewed by what changed, installed beside the version in
+// use, which is kept for Go back; Go back swaps them; the next update
+// removes the one before.
+func TestAnUpdateKeepsThePreviousForGoBack(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.1.0", keyA)
+	rev, err := r.x.ReviewFile(tctx, packageFile(t, "0.2.0", keyA, extensions.PermFacts))
+	must(t, err)
+	if rev.Case != api.ExtensionCaseUpdate || rev.Installed != "0.1.0" || !slices.Equal(rev.NewPermissions, []string{extensions.PermFacts}) || rev.RunChanged {
+		t.Fatalf("review %+v", rev)
+	}
+	if v := r.view(t); v.Waiting != "0.2.0" {
+		t.Errorf("waiting %q", v.Waiting)
+	}
+	must(t, r.x.Update(tctx, "versions", []string{extensions.PermFacts}))
+	v := r.view(t)
+	if v.Version != "0.2.0" || v.Previous != "0.1.0" || v.Waiting != "" || !slices.Contains(v.Granted, extensions.PermFacts) {
+		t.Fatalf("after the update %+v", v)
+	}
+	if filepath.Base(v.Path) != "0.2.0" {
+		t.Errorf("in use %s", v.Path)
+	}
+	must(t, r.x.GoBack(tctx, "versions"))
+	if v := r.view(t); v.Version != "0.1.0" || v.Previous != "0.2.0" {
+		t.Fatalf("after Go back: %s, previous %s", v.Version, v.Previous)
+	}
+	_, err = r.x.ReviewFile(tctx, packageFile(t, "0.3.0", keyA))
+	must(t, err)
+	must(t, r.x.Update(tctx, "versions", nil))
+	if got := versionFolders(r.x.b.DataDir, "versions"); len(got) != 2 {
+		t.Errorf("version folders %v, want 0.3.0 and 0.1.0", got)
+	}
+	must(t, r.x.Remove(tctx, "versions", true))
+	if _, err := os.Stat(filepath.Join(r.x.b.DataDir, datafiles.ExtensionDir("versions"))); !os.IsNotExist(err) {
+		t.Errorf("the folder stays: %v", err)
+	}
+}
+
+// The key of the first install is required of every update: another key,
+// or none, is refused; an unsigned install takes a signed update, whose
+// key is then remembered.
+func TestAnUpdateSignedBySomeoneElseIsRefused(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.1.0", keyA)
+	before := r.view(t).Signer
+	for name, key := range map[string]ed25519.PrivateKey{"another key": keyB, "unsigned": nil} {
+		_, err := r.x.ReviewFile(tctx, packageFile(t, "0.2.0", key))
+		if reason(err) != api.ReasonExtensionSigner || apiValue(err, "before") != before {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := r.x.PendingUpdate(tctx, "versions"); reason(err) != api.ReasonExtensionNoUpdate {
+		t.Errorf("an update waits after a refusal: %v", err)
+	}
+
+	r2 := newRig(t)
+	r2.installed(t, "0.1.0", nil)
+	_, err := r2.x.ReviewFile(tctx, packageFile(t, "0.2.0", keyB))
+	must(t, err)
+	must(t, r2.x.Update(tctx, "versions", nil))
+	if s := r2.view(t).Signer; s == "" {
+		t.Error("the key is not remembered")
+	}
+	_, err = r2.x.ReviewFile(tctx, packageFile(t, "0.3.0", keyA))
+	if reason(err) != api.ReasonExtensionSigner {
+		t.Errorf("another key after the first: %v", err)
+	}
+}
+
+// An older version is reviewed as one, and installs; the same version is
+// said, and goes beside the one in use; an update forgotten waits no more.
+func TestOlderSameAndForget(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.2.0", keyA)
+	rev, err := r.x.ReviewFile(tctx, packageFile(t, "0.1.0", keyA))
+	must(t, err)
+	if rev.Case != api.ExtensionCaseOlder {
+		t.Errorf("case %q", rev.Case)
+	}
+	must(t, r.x.Forget(tctx, "versions"))
+	if err := r.x.Update(tctx, "versions", nil); reason(err) != api.ReasonExtensionNoUpdate {
+		t.Errorf("update after Forget: %v", err)
+	}
+	rev, err = r.x.ReviewFile(tctx, packageFile(t, "0.2.0", keyA))
+	must(t, err)
+	if rev.Case != api.ExtensionCaseSame {
+		t.Errorf("case %q", rev.Case)
+	}
+	must(t, r.x.Update(tctx, "versions", nil))
+	if v := r.view(t); v.Version != "0.2.0" || v.Previous != "0.2.0" || filepath.Base(v.Path) == "0.2.0" {
+		t.Errorf("installed again: %s in %s, previous %s", v.Version, v.Path, v.Previous)
+	}
+	if rev, err := r.x.ReviewFile(tctx, packageFile(t, "0.1.0", keyA)); err != nil || rev.Case != api.ExtensionCaseOlder {
+		t.Errorf("review %+v, %v", rev, err)
+	}
+	if err := r.x.GoBack(tctx, "nobody"); reason(err) != api.ReasonExtensionUnknown {
+		t.Errorf("Go back of none: %v", err)
+	}
+}
+
+// A package of an ID not added is new: nothing is held.
+func TestANewPackageIsSaidNew(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	rev, err := r.x.ReviewFile(tctx, packageFile(t, "0.1.0", nil))
+	must(t, err)
+	if rev.Case != api.ExtensionCaseNew || rev.Installed != "" {
+		t.Errorf("review %+v", rev)
+	}
+}

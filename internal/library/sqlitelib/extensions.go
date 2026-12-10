@@ -120,10 +120,27 @@ func (l *Library) SetExtensionSeen(ctx context.Context, id string, at time.Time)
 	return l.setExtension(ctx, id, "seen_at = ?", nanos(at))
 }
 
+func (l *Library) SetExtensionServed(ctx context.Context, id, version string, manifest json.RawMessage, name string) error {
+	if manifest == nil {
+		return l.setExtension(ctx, id, "version = ?", version)
+	}
+	if !json.Valid(manifest) {
+		return c.ErrBadExtension
+	}
+	q := l.db.NewUpdate().Model((*extensionRow)(nil)).
+		Set("version = ?", version).Set("manifest = ?", string(manifest)).Set("name = ?", name).
+		Where("id = ?", id)
+	return rowChanged(q.Exec(ctx))
+}
+
 // setExtension writes one column of an extension's row; ErrNoRow when
 // there is none.
 func (l *Library) setExtension(ctx context.Context, id, set string, value any) error {
-	res, err := l.db.NewUpdate().Model((*extensionRow)(nil)).Set(set, value).Where("id = ?", id).Exec(ctx)
+	return rowChanged(l.db.NewUpdate().Model((*extensionRow)(nil)).Set(set, value).Where("id = ?", id).Exec(ctx))
+}
+
+// rowChanged is an update's error, ErrNoRow when it changed no row.
+func rowChanged(res sql.Result, err error) error {
 	if err != nil {
 		return err
 	}

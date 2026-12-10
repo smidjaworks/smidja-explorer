@@ -29,12 +29,25 @@ const (
 )
 
 // stores are what the extensions read and write: their rows, their
-// results, the switch for all, and the library folders a scope names.
+// results, the switch for all, the library folders a scope names, and
+// for the commands' replies (step 3.2) the tags, the steps of undo and
+// the sent list.
 type stores interface {
 	c.ExtensionStore
 	c.ExtensionResultStore
 	c.SettingsStore
 	c.FileLookup
+	c.TagNames
+	tagWriter
+	c.SentLog
+	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
+}
+
+// tagWriter is the part of c.TagStore a reply's tags write through.
+type tagWriter interface {
+	PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error)
+	SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error
+	TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error
 }
 
 // Extensions is the registry of the extensions the owner added (ADR
@@ -59,12 +72,17 @@ type Extensions struct {
 	// Backoff replaces the waits before a background call's retries
 	// (call.Options.Backoff): tests.
 	Backoff []time.Duration
+	// Give and FolderFiles build what a command is given (step 3.1): set
+	// by the assembly; nil gives no file.
+	Give        Give
+	FolderFiles FolderFiles
 
 	look  job.Periodic
 	revs  event.Sequence
 	tools *Tools // the tools the app starts; nil before UseTools
 	calls calls  // the hook calls under way, and the crash marker
 	ev    events // the extensions that listen to events, and their batches (events.go)
+	runs  commandRuns
 
 	mu     sync.Mutex
 	held   map[string]*held
@@ -79,7 +97,9 @@ type held struct {
 	// served is the manifest its tool served at the last handshake that
 	// matched; nil before one.
 	served *extensions.Manifest
-	reach  string // api.ExtensionReach...
+	// servedRaw is that manifest's bytes as served, which Agree agrees to.
+	servedRaw []byte
+	reach     string // api.ExtensionReach...
 	// failure and code are the last failure's kind and the tool's code.
 	failure, code string
 	needs         []extensions.Need
@@ -94,6 +114,9 @@ type held struct {
 	// line its tool would start with then (runtime.Shown).
 	run     *runtime.Result
 	command string
+	// waiting is a package read for an update and not installed yet; nil
+	// for none (versions.go).
+	waiting *waiting
 }
 
 // NewExtensions is the extensions of store over the base: its Files read
@@ -118,10 +141,11 @@ func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start()       { j.x.look.Start() }
 func (j extensionsJob) Kick()        { j.x.look.Kick() }
 
-// Stop ends the handshakes, waits for one under way, stops the tools the
-// app started, and closes the log.
+// Stop ends the handshakes, waits for one under way, cancels the
+// commands' runs, stops the tools the app started, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	j.x.runs.stopAll()
 	j.x.closeEvents()
 	if j.x.tools != nil {
 		j.x.tools.StopAll()

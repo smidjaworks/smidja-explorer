@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site: extensions on the home page, the chapter and the authors' pages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner, 2026-12-10: "the artifacts we have regarding extensions should be included in the guide, make it look good, also extensions should be mentioned on the site". -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built: the band in internal/site/templates/home.html and site/text; the chapter in docs/guide; the authors' pages drawn by design/extensions-page's own scripts" style="display: flex">Agreed by recommendation, built</x-import></div>
+
+<div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The home page at 1,440: the Extensions band after Your pictures stay with you, before Try it on your own folders; a FeatureBlock whose figure is an extension's panel as the app draws it (D1 to D4)</span>
+<div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden">
+<div style="padding: 40px 24px; opacity: 0.45"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Your pictures stay with you" style="display: block">What the app does with your pictures, and what it doesn't.</x-import></div></div>
+<div style="padding: 72px 24px; background: var(--panel)"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Extensions" title="Add your own tools" points="{{points}}" actions="{{actions}}" figure="{{panel}}" style="display: block">An extension is a small program of yours, on this computer. The app asks it for help at the moments it's made for, and draws what it answers in the app's own style, so its panels look like the rest of the app.</x-import></div></div>
+<div style="padding: 72px 24px; opacity: 0.45"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">It's free. You need 64-bit Windows 11, and an NVIDIA graphics card for the features that use models.</x-import></div></div>
+</div></div>
+
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<div style="flex: 0 0 390px; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Narrow, 390: the words over the panel, as every FeatureBlock stacks (D5)</span><x-import component-from-global-scope="AtelierPaper.FeatureBlock" kicker="Extensions" title="Add your own tools" points="{{points}}" actions="{{actions}}" figure="{{panel}}" stacked="{{yes}}" style="display: block">An extension is a small program of yours, on this computer.</x-import></div>
+
+<div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The guide's new chapter, 12. Extensions: two articles for the owner, three for authors; Read about extensions opens the first (D6)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Extensions" count="5" style="display: block">Your own tools in the app, and how to write one.</x-import>
+<sc-for list="{{chapter}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" columns="minmax(0, 2fr) minmax(0, 3fr) 96px" style="display: block"></x-import></sc-for>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Blocks, each beside its JSON: an article of the guide whose catalogue, played-back sample and ideas are drawn by the Extensions pages' own blocks.js, page.js and use-cases.js, copied in by cmd/site; one block shown (D7, D8)</span>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1100px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="Possible sources" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Possible sources" count="2" style="display: block"></x-import></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="JSON" style="display: block">{ "type": "heading", "text": "Possible sources", "count": "2" }</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note" style="display: block; max-width: 680px">The panels on this page are drawn by a small copy of the app's renderer, from the same JSON. The examples are in English. This version of the app doesn't draw image, chart and canvas yet.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3400}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper, R = window.React;
+const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
+const span = (style, ...k) => R.createElement('span', { style }, ...k);
+// On the site the rows are three pictures of the demo library (CC0, The Cleveland Museum of Art), with the credit under
+// the panel; here their tones.
+const found = [
+  { tone: '#3f4a55', title: 'Cuirassier\'s Armor', detail: 'pinterest.com · Not found (404)' },
+  { tone: '#927a6a', title: 'Portrait of Tieleman Roosterman', detail: 'tumblr.com · Gone (410)' },
+  { tone: '#c9b79c', title: 'Study of Hands', detail: 'oldsketchblog.net · No such site' },
+];
+const row = (f, i) => R.createElement('div', { key: i, className: 'ap-lrow ap-lrow--wrap', style: { gridTemplateColumns: '54px minmax(0, 1fr)', alignItems: 'center' } },
+  el('GridTile', { tone: f.tone, height: 54 }),
+  span({ display: 'flex', flexDirection: 'column' }, span({ color: 'var(--text)', fontWeight: 600 }, f.title), span(null, f.detail)));
+const frame = el('BlockFrame', { title: 'Dead link checker', viewTitle: 'Dead links: 3' },
+  el('Status', { tone: 'warn' }, 'Links checked: 120 of 120'),
+  R.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, found.map(row)),
+  R.createElement('div', { style: { display: 'flex', gap: 8 } }, el('Button', { size: 'sm', variant: 'primary' }, 'Tag them "dead link"'), el('Button', { size: 'sm' }, 'Close')));
+const panel = R.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+  R.createElement('div', { style: { padding: 12, borderRadius: 10, background: 'var(--bg)', boxShadow: '0 0 0 1px var(--line)' } }, frame,
+    span({ display: 'block', paddingTop: 8, fontSize: 12, color: 'var(--mute)' }, 'From Dead link checker')),
+  span({ color: 'var(--mute)' }, 'The pictures are public-domain works from The Cleveland Museum of Art\'s Open Access collection (CC0). ', R.createElement('a', { href: '#' }, 'Picture credits')));
+const points = ['You choose what each one is given, and see what was sent', 'It runs only after you\'ve seen the command that starts it', 'For example, one that finds pictures whose page has gone'];
+const actions = [el('Button', { key: 'g', variant: 'plain', icon: 'book' }, 'Read about extensions')];
+const chapter = [
+  ['Adding an extension', 'What one is; from a file, a folder or an address; permissions; the command', 'Owner'],
+  ['Using extensions', 'The dead-link checker; switching off; failures; what was sent; rl extensions', 'Owner'],
+  ['Writing an extension', 'The folder, the manifest, hook points, replies, the icon, rl extension check', 'Authors'],
+  ['Blocks, each beside its JSON', 'Every block drawn beside its JSON; the source lookup played back', 'Authors'],
+  ['Ideas for extensions', 'Twenty-five ideas, each with its panel and manifest', 'Authors'],
+].map((c, i) => ({ key: 'c' + i, cells: [c[0], c[1], { text: c[2], align: 'end' }] }));
+const decide = [
+  { n: 'D1', text: 'Where on the site?', rec: 'a band of the home page, after Your pictures stay with you and before Try it: the privacy band says what stays on the computer, this one what you may add to it. Not a page of its own and not a fifth tab of the header: extensions are one feature among several.' },
+  { n: 'D2', text: 'Which component?', rec: 'a FeatureBlock, as the story\'s steps, with its words at the left and a link to the guide; its figure is no screenshot but an extension\'s panel drawn as the app draws it, a BlockFrame with ListRows, so the band shows what an extension looks like in the app.' },
+  { n: 'D3', text: 'Which extension in the figure?', rec: 'the dead-link checker\'s answer, the first extension built: three pictures whose page has gone and Tag them "dead link". Its pictures are the demo library\'s, CC0 from The Cleveland Museum of Art, with the credit line under the panel.' },
+  { n: 'D4', text: 'The bands\' ground and panel take turns?', rec: 'yes: the new band is a panel, so Try it on your own folders moves to the ground, as the footer\'s band. The page keeps one band in two on the panel.' },
+  { n: 'D5', text: 'Narrow?', rec: 'the FeatureBlock stacks, the words over the panel, as every one does under 900 px.' },
+  { n: 'D6', text: 'One article or a chapter?', rec: 'a chapter, 12. Extensions, of five: adding one and using one for the owner, then writing one, the blocks and the ideas for authors. Each article stays within the guide\'s length; the authors\' part sits in the guide, not in docs/, because the owner asked for it there.' },
+  { n: 'D7', text: 'How do the Extensions pages get into the guide without a copy that drifts?', rec: 'cmd/site copies design/extensions-page\'s blocks.js, page.js, use-cases.js and page.css into assets/extensions/, and an article places them by a fenced block (extension-blocks, extension-playback, extension-ideas, extension-cases, extension-not); the scripts fill only the places a page has. The published pages and the guide draw from the same files.' },
+  { n: 'D8', text: 'Czech?', rec: 'every article in both languages; the examples the scripts draw stay in English, which a note says, as an author reads the schema in English anyway.' },
+];
+return { yes: true, points, actions, panel, chapter, decide };
+}
+}
+</script>
+</body>
+</html>

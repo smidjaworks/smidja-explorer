@@ -6,6 +6,7 @@
     "menu": "Stránky",
     "home": "Úvod",
     "screenshots": "Snímky obrazovky",
+    "features": "Funkce",
     "guide": "Příručka",
     "download": "Stažení",
     "privacy": "Soukromí",
@@ -24,7 +25,8 @@
     "minutes": { "one": "{n} minuta", "few": "{n} minuty", "many": "{n} minuty", "other": "{n} minut" },
     "note": "Poznámka",
     "tip": "Tip",
-    "caution": "Upozornění"
+    "caution": "Upozornění",
+    "script": "Příklady tady kreslí skript; bez skriptu text pořád říká, co který z nich je."
   },
   "home": {
     "title": "Průzkumník souborů a knihovna referencí pro Windows",
@@ -110,7 +112,28 @@
     "demoCount": "{n} z {count} obrázků",
     "demoAll": "24 obrázků z ukázkové knihovny",
     "demoEmpty": "Tomu neodpovídá žádný z těchto obrázků.",
-    "demoCredit": "Obrázky: Clevelandské muzeum umění, Open Access (CC0)."
+    "demoCredit": "Obrázky: Clevelandské muzeum umění, Open Access (CC0).",
+    "extensions": {
+      "kicker": "Rozšíření",
+      "title": "Přidejte si vlastní nástroje",
+      "text": "Rozšíření je malý program, který máte u sebe v počítači. Aplikace ho požádá o pomoc ve chvílích, pro které je udělaný, a co odpoví, vykreslí ve vlastním stylu, takže jeho panely vypadají jako zbytek aplikace.",
+      "points": ["Sami určíte, co které dostane, a uvidíte, co bylo odesláno", "Spustí se, až když uvidíte příkaz, kterým se spouští", "Například takové, které najde obrázky, jejichž stránka zmizela"],
+      "more": "Přečtěte si o rozšířeních",
+      "alt": "Odpověď kontroly mrtvých odkazů v aplikaci: tři obrázky, jejichž stránky už neexistují, a tlačítko, které je označí štítkem",
+      "panel": {
+        "name": "Kontrola mrtvých odkazů",
+        "view": "Nefunkční odkazy: 3",
+        "status": "Zkontrolované odkazy: 120 z 120",
+        "rows": [
+          { "picture": 1, "detail": "pinterest.com · Nenalezeno (404)" },
+          { "picture": 9, "detail": "tumblr.com · Odstraněno (410)" },
+          { "picture": 18, "detail": "oldsketchblog.net · Web neexistuje" }
+        ],
+        "tag": "Označit štítkem „mrtvý odkaz“",
+        "close": "Zavřít",
+        "from": "Od rozšíření Kontrola mrtvých odkazů"
+      }
+    }
   },
   "shots": {
     "title": "Snímky obrazovky",
@@ -126,6 +149,29 @@
       { "file": "tags-popover.jpg", "alt": "Štítky jednoho obrázku v malém okně nad mřížkou", "caption": "Označte štítkem jeden obrázek nebo mnoho najednou." },
       { "file": "language.jpg", "alt": "Nastavení, Jazyk: English nebo Čeština", "caption": "Celá aplikace je česky i anglicky." }
     ]
+  },
+  "features": {
+    "title": "Funkce",
+    "lead": "Co smidja explorer umí dnes, co si můžete vyzkoušet, i když se to ještě testuje, a co je v plánu. Bez termínů: plánovaná funkce přijde, až bude hotová.",
+    "show": "Zobrazit",
+    "all": "Vše",
+    "short": ["Vše", "Nyní", "Zkušební", "V plánu"],
+    "now": "Ve verzi {version}",
+    "nowDetail": "ve verzi ke stažení",
+    "trying": "Experimentální",
+    "tryingDetail": "funguje, ještě se testuje",
+    "planned": "V plánu",
+    "plannedDetail": "rozhodnuto, bez termínu",
+    "feature": "Funkce",
+    "what": "Co dělá",
+    "status": "Stav",
+    "card": "Bez karty NVIDIA",
+    "works": "Funguje",
+    "needsCard": "Potřebuje kartu",
+    "needsCardNote": "Potřebuje kartu NVIDIA.",
+    "notDoing": "Co aplikace dělat nebude",
+    "notDoingLead": "Rozhodnuto, takže na to nemusíte čekat.",
+    "more": "Všechny funkce v jedné tabulce"
   },
   "download": {
     "title": "Stažení",
@@ -174,6 +220,7 @@
     { "key": "Keeping things safe", "title": "Bezpečí vašich dat", "lead": "Zpět, protokol souborů, koš a kopie knihovny." },
     { "key": "Settings", "title": "Nastavení", "lead": "Každá část nastavení, jazyk a klávesy." },
     { "key": "For power users", "title": "Pro pokročilé", "lead": "Příkazový řádek a asistenti." },
-    { "key": "The app itself", "title": "O aplikaci", "lead": "Aktualizace, odinstalace, soukromí a co je nového." }
+    { "key": "The app itself", "title": "O aplikaci", "lead": "Aktualizace, odinstalace, soukromí a co je nového." },
+    { "key": "Extensions", "title": "Rozšíření", "lead": "Vlastní nástroje v aplikaci a jak jeden napsat." }
   ]
 }

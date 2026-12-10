@@ -1,7 +1,7 @@
 // The toast: what just happened, shown for a few seconds.
 
 import { signal } from "@preact/signals";
-import type { MetadataResult, Step, UndoLeft } from "./api";
+import type { ExtensionRan, MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import { isUndoToast, offersOf } from "./noticetext";
 
@@ -346,6 +346,14 @@ export interface UpdateCheckFailed {
   version: string;
 }
 
+/** An extension's command ended (board 195, 5, 6 and 9): how, with the names of the extension and the command as the owner reads them; Undo while it wrote. */
+export interface ExtensionRanTold {
+  kind: "extensionRan";
+  ran: ExtensionRan;
+  extension: string;
+  command: string;
+}
+
 /** An extension switched off after three failures in a minute (board 193), or one installed after its review (board 190). */
 export interface ExtensionOff {
   kind: "extensionOff";
@@ -358,6 +366,14 @@ export interface ExtensionAdded {
   name: string;
   on: boolean;
 }
+/** An extension updated to a version, or gone back to the one kept (board 192). */
+export interface ExtensionVersion {
+  kind: "extensionVersion";
+  id: string;
+  name: string;
+  version: string;
+  back: boolean;
+}
 
 /** The app ended during a call to an extension (board 193): switch them off, or keep them on. */
 export interface ExtensionsCrashed {
@@ -367,9 +383,11 @@ export interface ExtensionsCrashed {
 }
 
 export type Notice =
+  | ExtensionRanTold
   | ExtensionsCrashed
   | ExtensionOff
   | ExtensionAdded
+  | ExtensionVersion
   | Updated
   | UpdateNotInstalled
   | UpdateCheckFailed

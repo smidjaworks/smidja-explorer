@@ -38,6 +38,17 @@ func TestAnIconPictureIsCheckedAsTheMarketplaceDoes(t *testing.T) {
 		{"icon.svg", []byte(`<svg><image href="https://example.com/a.png"/></svg>`), IconUnsafe},
 		{"icon.svg", []byte(`<svg><rect style="fill:url(https://x/y)"/></svg>`), IconUnsafe},
 		{"icon.svg", []byte(`<svg><style>@import "x.css";</style></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><rect fill="u\72l(https://x/y)"/></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><rect fill="&#117;rl(https://x/y)"/></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><style>rect{fill:&#117;rl(https://x/y)}</style></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><rect fill="image-set('https://x/y' 1x)"/></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><a><set attributeName="href" to="https://x"/></a></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><use><animate attributeName="href" values="https://x"/></use></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="https://x/a.svg#b"/></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg xmlns:xlink="http://www.w3.org/1999/xlink"><defs><path id="p" d="M0 0"/></defs><use xlink:href="#p"/></svg>`), ""},
+		{"icon.svg", []byte(`<svg><rect clip-path="url(#c)" fill="url( https://x )"/></svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>`), IconUnsafe},
+		{"icon.svg", []byte(`<svg><rect`), IconUnsafe},
 		{"icon.svg", append([]byte("<svg>"), bytes.Repeat([]byte(" "), MaxIconPicture)...), IconTooLarge},
 	}
 	for _, c := range cases {

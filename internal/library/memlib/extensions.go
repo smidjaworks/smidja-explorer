@@ -85,6 +85,18 @@ func (l *Library) SetExtensionSeen(_ context.Context, id string, at time.Time) e
 	return l.editExtension(id, func(e *c.Extension) { e.Seen = at })
 }
 
+func (l *Library) SetExtensionServed(_ context.Context, id, version string, manifest json.RawMessage, name string) error {
+	if manifest != nil && !json.Valid(manifest) {
+		return c.ErrBadExtension
+	}
+	return l.editExtension(id, func(e *c.Extension) {
+		e.Version = version
+		if manifest != nil {
+			e.Manifest, e.Name = slices.Clone(manifest), name
+		}
+	})
+}
+
 // editExtension changes the extension of the ID; ErrNoRow when there is
 // none.
 func (l *Library) editExtension(id string, fn func(*c.Extension)) error {

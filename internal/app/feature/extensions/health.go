@@ -23,8 +23,10 @@ const (
 // Do makes a hook call to the extension id, on and reachable, and logs
 // it: files is how many files it gives. A failure that counts (a time
 // out, a reply that breaks the protocol, the error invalid or internal)
-// is one towards the switch-off; one not reachable is not. Refusals before
-// the call are the UI's errors.
+// is one towards the switch-off; one not reachable is not, nor a call
+// dropped because its tool exited (the exit is counted). A background
+// call's retry asks for the client again: a tool started again listens
+// elsewhere. Refusals before the call are the UI's errors.
 func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Call[Req], files int) (Rep, error) {
 	var zero Rep
 	client, err := x.ready(ctx, id)
@@ -34,6 +36,8 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	if in.ID == "" {
 		in.ID = call.NewID()
 	}
+	in.Resolve = func(ctx context.Context) (*call.Client, error) { return x.ready(ctx, id) }
+	r := x.toolOf(id)
 	x.calls.begin(id)
 	x.touch(id)
 	start := x.now()
@@ -50,7 +54,9 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 		line.Got = jsonSize(rep)
 	}
 	x.logCall(line)
-	x.answered(ctx, id, err)
+	if !lostToExit(r, err) {
+		x.answered(ctx, id, err)
+	}
 	return rep, err
 }
 
