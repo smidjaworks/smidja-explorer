@@ -80,6 +80,12 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 	if err != nil {
 		return c.Extension{}, errAddress(address)
 	}
+	kept := false
+	defer func() {
+		if !kept {
+			client.CloseIdle() // not the extension's: dropped
+		}
+	}()
 	start := x.now()
 	hello, err := client.Handshake(ctx)
 	if err != nil {
@@ -100,6 +106,7 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 	e, err := x.register(ctx, row, findings)
 	x.installing.Unlock()
 	if err == nil {
+		kept = true
 		x.with(e.ID, func(h *held) { h.client, h.clientFor = client, address })
 		if err = x.compare(ctx, e, hello); err == nil {
 			return x.store.Extension(ctx, e.ID)

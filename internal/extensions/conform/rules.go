@@ -106,6 +106,7 @@ func (r *run) key() Result {
 	if err != nil {
 		return failed(CheckKey, "", err)
 	}
+	defer wrong.CloseIdle() // used once
 	h := r.m.Hooks[0]
 	d, err := data(r.m, h)
 	if err != nil {

@@ -21,7 +21,8 @@ import (
 // file shown, given as the grant lets the app send it (the preview only
 // for a place that wants it). A file the never-send rules hold back, or
 // one outside the extension's folders, is not given: the tool is not
-// called. What a call gave goes into Sent. The view is checked for its
+// called, and the file is no longer the place's; a press gives it again
+// first and is refused when it is not. What a call gave goes into Sent. The view is checked for its
 // place and kept as a dialog's is (dialogs.go), one a place and a tab's
 // aim, so its presses go through Act; a later ask for the same place drops
 // one under way. An action's run, source.find, asks about the viewer's
@@ -103,7 +104,7 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 	}
 	d := &dialog{
 		id: call.NewID(), key: placeKey(e.ID, p.ID, ask.Aim), ext: e.ID, in: p.In, place: p, aim: ask.Aim,
-		file: c.FileID(ask.File), width: max(ask.Width, 0), theme: themeOf(ask.Theme),
+		file: c.FileID(ask.File), width: max(ask.Width, 0), theme: themeOf(ask.Theme), press: make(chan struct{}, 1),
 	}
 	actx, a, done := x.dialogs.ask(ctx, e.ID, d.key)
 	defer done()
@@ -188,15 +189,33 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 		grant = slices.DeleteFunc(slices.Clone(grant), func(p string) bool { return p == extensions.PermPreview })
 	}
 	given, err := x.Give(ctx, ScopeOf(e.Scope).Folders, grant, []c.FileID{d.file})
-	if err != nil || len(given) == 0 {
+	if err != nil || len(given) == 0 || given[0].Held {
 		d.setFiles(nil, nil) // no longer the place's: neither named nor written
-		return nil, err
+		return given[:min(len(given), 1)], err
 	}
 	if k := d.place.Kinds; len(k) > 0 && !slices.Contains(k, given[0].Kind) {
 		return nil, errNoPlace(e.ID, d.place.ID)
 	}
 	d.setFiles([]int64{int64(d.file)}, []c.FileID{d.file})
 	return given[:1], nil
+}
+
+// stillGiven gives the viewer's file to a place's press again, as the
+// grant, the never-send rules and the extension's folders let it now: a
+// press about a file no longer given is refused, nothing sent. Another
+// place's press needs no file.
+func (x *Extensions) stillGiven(ctx context.Context, d *dialog, e c.Extension) error {
+	if d.in != blocks.PlaceViewer {
+		return nil
+	}
+	given, err := x.giveShown(ctx, d, e)
+	if err != nil {
+		return err
+	}
+	if len(given) == 0 || given[0].Held {
+		return errNoFiles(e.ID, d.place.ID)
+	}
+	return nil
 }
 
 // runFromPlace makes an action's run under ctx, a press's: source.find on

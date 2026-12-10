@@ -33,7 +33,6 @@ func newFindRig(t *testing.T, granted ...string) *findRig {
 	t.Helper()
 	r := newRig(t)
 	r.x.b.Jobs = job.NewJobBoard(r.lib)
-	r.x.Timeouts[extensions.HookSourceFind] = slow
 	m := manifest()
 	m.Permissions = append(m.Permissions, extensions.PermMD5, extensions.PermThumbnail)
 	en := func(s string) extensions.Localised { return extensions.Localised{Text: map[string]string{"en": s}} }

@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"reflib/internal/extensions"
 )
@@ -96,5 +98,60 @@ func TestAToolThatCannotWorkSaysWhatItNeeds(t *testing.T) {
 	f := wantKind(t, err, KindError)
 	if f.Code != extensions.CodeUnavailable || len(f.Needs) != 1 || f.Needs[0].What != "pillow>=10" {
 		t.Fatalf("%+v", f)
+	}
+}
+
+func TestAHeldHandshakeIsTriedAgainOnANewConnection(t *testing.T) {
+	t.Parallel()
+	manifest := testdata(t, "manifest.json")
+	var tries atomic.Int32
+	c := server(t, func(w http.ResponseWriter, r *http.Request) {
+		if tries.Add(1) < handshakeTries {
+			<-r.Context().Done() // held: the try's own time ends it
+			return
+		}
+		_, _ = w.Write(manifest)
+	}, Options{Timeouts: map[string]time.Duration{extensions.Handshake: 600 * time.Millisecond}})
+	if _, err := c.Handshake(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := tries.Load(); n != handshakeTries {
+		t.Fatalf("%d tries, want %d", n, handshakeTries)
+	}
+}
+
+func TestADroppedHandshakeIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	manifest := testdata(t, "manifest.json")
+	var tries atomic.Int32
+	c := server(t, func(w http.ResponseWriter, _ *http.Request) {
+		if tries.Add(1) == 1 {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
+		_, _ = w.Write(manifest)
+	}, Options{})
+	if _, err := c.Handshake(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := tries.Load(); n != 2 {
+		t.Fatalf("%d tries, want 2", n)
+	}
+}
+
+func TestARefusedHandshakeIsNotTriedAgain(t *testing.T) {
+	t.Parallel()
+	var tries atomic.Int32
+	c := server(t, func(w http.ResponseWriter, _ *http.Request) {
+		tries.Add(1)
+		w.WriteHeader(http.StatusForbidden)
+	}, Options{})
+	_, err := c.Handshake(context.Background())
+	wantKind(t, err, KindInvalid)
+	if n := tries.Load(); n != 1 {
+		t.Fatalf("%d tries, want 1", n)
 	}
 }

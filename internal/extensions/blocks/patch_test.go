@@ -60,3 +60,11 @@ func TestAPatchInsideAGroupKeepsItsDepth(t *testing.T) {
 		t.Errorf("patched %+v, the view before changed too", s.Blocks[0])
 	}
 }
+
+// A patch without an id is refused, even when a block of the view has none.
+func TestAPatchWithoutAnIDIsRefused(t *testing.T) {
+	v, _ := checked(t, view(`{"type":"text","text":"x"}`), testEnv(PlaceTab))
+	if _, err := Patch(v, patch("", `{"type":"text","text":"y"}`), testEnv(PlaceTab)); !errors.Is(err, ErrRefused) {
+		t.Fatalf("got %v, want ErrRefused", err)
+	}
+}
