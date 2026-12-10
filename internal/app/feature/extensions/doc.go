@@ -14,7 +14,8 @@
 //   - manifest.go: the manifest the app goes by (the served, else the
 //     agreed) and the agreed one read from the row.
 //   - add.go: AddFolder, AddPackage and AddAddress: the manifest read and
-//     checked (internal/extensions), the row written, the key made.
+//     checked (internal/extensions), the row written, the key made; one
+//     install at a time with Update and GoBack.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
 //   - extensionfiles.go: a package unpacked into the data folder's
@@ -30,13 +31,15 @@
 //     core/protocol.md §4: another id refused, a new version kept, a hook
 //     point gone dropped, more permissions asked not granted, a changed
 //     manifest file off until agreed.
-//   - health.go: a call made and logged (Do), the failures counted and the
-//     switch-off after three within a minute.
+//   - health.go: a call made and logged (Do), a dropped call told apart
+//     from its tool's exit, the failures counted and the switch-off after
+//     three within a minute.
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
 //   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
-//   - agreedrow.go: what Agree agreed to written onto the row read again.
+//   - agreedrow.go: what Agree agreed to written onto the row (only its
+//     columns: SetExtensionAgreed), and the manifest's columns of a row.
 //   - tools.go: Tools, the tools with run started when a call needs them
 //     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
 //     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped
@@ -53,17 +56,22 @@
 //     event extensions.ran (a last call's view is not kept until 4.6).
 //   - replies.go: what a run's replies write (step 3.2): their tags, in
 //     one step of undo a run, a declared tag made on first use, each
-//     write checked against the grant; claims as results; the Sent rows.
+//     write checked against the grant; claims as results.
 //   - sourcefind.go: Find source online, a command whose hook is
 //     source.find: one file a call, a file held back not sent, what was
-//     given recorded in Sent, the answer kept, the sources read again.
+//     given recorded in Sent (sent.go), the answer kept, the sources read
+//     again.
+//   - sent.go: the Sent rows, what a call of source.find or of a command
+//     gave of each file, written when its request went out.
 //   - claims.go: the claims checked, kept in extension_results and written
 //     as the extension's evidence; Extra and SourceVersions, what the
 //     sources' pass reads of them.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
 //     program's hash, checked before a start and a switch on; CheckRun.
-//   - marker.go: the crash marker, extensions-calling.json, written while
-//     a hook call runs and read at the start (the notice crashed).
+//   - marker.go: the crash marker, extensions-calling.json, naming the
+//     hook calls under way, written by one writer in the background (tried
+//     again on a failure, empty at the quit) and read at the start (the
+//     notice crashed).
 //   - conformance.go: Test, the conformance checks against the tool, and
 //     Reach, the handshake now (Try again).
 //   - refusals.go: the UI's errors of the extensions.
@@ -73,8 +81,10 @@
 //     events.tags) built again when the extensions change, the scope, who
 //     made a change (by) and the loop guard; FromRL marks rl's commands.
 //   - eventhub.go: one extension's batches, sent through Do at most every
-//     2 s, one at a time with seq, folded into resets past 2,000 or after
-//     a batch dropped, held by the pause, dropped at a quit.
+//     2 s (longer after failures in a row, up to a minute), one at a time
+//     with seq, folded into resets past 2,000 or after a batch dropped,
+//     held by the pause, dropped when a call is refused before it is sent
+//     and at a quit.
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
 //     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.

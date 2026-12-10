@@ -8,7 +8,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 )
 
 // The service gives plain DTOs: texts by language, every list a list
@@ -18,7 +17,7 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	s := NewExtensionService(r.x)
-	_, address := served(t, manifest())
+	_, address := r.served(t, manifest())
 	added, err := s.AddAddress(tctx, address)
 	must(t, err)
 	list, err := s.List(tctx)
@@ -46,7 +45,7 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 	}
 	calls, err := s.Calls(e.ID)
 	must(t, err)
-	if len(calls) != 1 || calls[0].Hook != call.Handshake || calls[0].AtMs == 0 {
+	if len(calls) != 1 || calls[0].Hook != extensions.Handshake || calls[0].AtMs == 0 {
 		t.Errorf("calls %+v", calls)
 	}
 	must(t, s.SwitchAll(false))

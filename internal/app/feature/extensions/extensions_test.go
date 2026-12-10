@@ -24,7 +24,7 @@ import (
 func TestAToolIsAddedByItsAddress(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	_, address := served(t, manifest())
+	_, address := r.served(t, manifest())
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
 	if e.Form != c.ExtensionAddress || e.On || e.Address != address || len(e.CallKey) != 64 || e.Name != "Fake" {
@@ -36,7 +36,7 @@ func TestAToolIsAddedByItsAddress(t *testing.T) {
 	if v := r.x.View(e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 {
 		t.Errorf("reach %q, seen %d", v.Reach, v.SeenMs)
 	}
-	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != call.Handshake || calls[0].Result != resultOK {
+	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != extensions.Handshake || calls[0].Result != resultOK {
 		t.Errorf("calls %+v", calls)
 	}
 	if _, err := r.x.AddAddress(tctx, address); reason(err) != api.ReasonExtensionExists {

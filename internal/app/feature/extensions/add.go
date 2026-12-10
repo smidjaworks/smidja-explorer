@@ -31,9 +31,9 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 	if r.checked.Refused() {
 		return c.Extension{}, errFindings(r.checked.Findings)
 	}
-	x.adding.Lock()
+	x.installing.Lock()
 	e, err := x.register(ctx, x.rowOf(r, c.ExtensionFolder, path), r.checked.Findings)
-	x.adding.Unlock()
+	x.installing.Unlock()
 	if err == nil && e.Address != "" {
 		_ = x.handshake(ctx, e.ID) // a tool not running yet is no reason to refuse
 	}
@@ -51,8 +51,8 @@ func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, 
 		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
-	x.adding.Lock()
-	defer x.adding.Unlock()
+	x.installing.Lock()
+	defer x.installing.Unlock()
 	if err := x.free(ctx, id); err != nil {
 		return c.Extension{}, err
 	}
@@ -86,7 +86,7 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 		return c.Extension{}, errUnreachable(err)
 	}
 	m := hello.Manifest
-	defer x.logCall(Call{At: start, Extension: m.ID, Hook: call.Handshake, Result: resultOK, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
+	defer x.logCall(Call{At: start, Extension: m.ID, Hook: extensions.Handshake, Result: resultOK, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
 	findings := extensions.CheckAddressed(m)
 	if extensions.Refusing(findings) {
 		return c.Extension{}, errFindings(findings)
@@ -96,9 +96,9 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 		Manifest: json.RawMessage(hello.Raw), ManifestSHA256: sum(hello.Raw), Granted: grantJSON(extensions.NewGrant(m.Permissions, nil)),
 		CallKey: key, Added: x.now(),
 	}
-	x.adding.Lock()
+	x.installing.Lock()
 	e, err := x.register(ctx, row, findings)
-	x.adding.Unlock()
+	x.installing.Unlock()
 	if err == nil {
 		x.with(e.ID, func(h *held) { h.client, h.clientFor = client, address })
 		if err = x.compare(ctx, e, hello); err == nil {

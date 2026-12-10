@@ -21,7 +21,6 @@ import (
 // and outlives its extension unless dropped.
 var extensionTests = map[string]func(*testing.T, Store){
 	"ExtensionsAreKeptAsGiven":               testExtensionsAreKeptAsGiven,
-	"AnExtensionReplacedKeepsWhenItWasAdded": testAnExtensionReplacedKeepsWhenItWasAdded,
 	"ExtensionsAreChangedByID":               testExtensionsAreChangedByID,
 	"ExtensionsRefuseWhatIsNotOne":           testExtensionsRefuseWhatIsNotOne,
 	"ExtensionResultsAreOneAFileAndHook":     testExtensionResultsAreOneAFileAndHook,
@@ -72,8 +71,8 @@ func extensionOf(t *testing.T, l Store, id string) c.Extension {
 func testExtensionsAreKeptAsGiven(t *testing.T, l Store) {
 	full := anExtension("source-lookup")
 	bare := c.Extension{ID: "dead-links", Form: c.ExtensionAddress, Address: "http://127.0.0.1:7000", Manifest: json.RawMessage(`{}`)}
-	must(t, l.PutExtension(ctx, full))
-	must(t, l.PutExtension(ctx, bare))
+	must(t, l.InsertExtension(ctx, full))
+	must(t, l.InsertExtension(ctx, bare))
 	sameExtension(t, "an extension with everything", extensionOf(t, l, "source-lookup"), full)
 	// No grant and no scope are kept as none: [] and {}.
 	got := extensionOf(t, l, "dead-links")
@@ -91,22 +90,10 @@ func testExtensionsAreKeptAsGiven(t *testing.T, l Store) {
 	}
 }
 
-func testAnExtensionReplacedKeepsWhenItWasAdded(t *testing.T, l Store) {
-	e := anExtension("source-lookup")
-	must(t, l.PutExtension(ctx, e))
-	next := e
-	next.Version, next.Added, next.On = "0.2.0", t0.Add(time.Hour), false
-	next.Manifest = json.RawMessage(`{"id":"source-lookup","version":"0.2.0"}`)
-	must(t, l.PutExtension(ctx, next))
-	want := next
-	want.Added = t0
-	sameExtension(t, "a new version", extensionOf(t, l, "source-lookup"), want)
-}
-
 func testExtensionsAreChangedByID(t *testing.T, l Store) {
 	e := anExtension("source-lookup")
-	must(t, l.PutExtension(ctx, e))
-	must(t, l.PutExtension(ctx, anExtension("other")))
+	must(t, l.InsertExtension(ctx, e))
+	must(t, l.InsertExtension(ctx, anExtension("other")))
 	seen := t0.Add(2 * time.Hour)
 	must(t, l.SetExtensionOn(ctx, e.ID, false))
 	must(t, l.SetExtensionGrant(ctx, e.ID, json.RawMessage(`["file.facts"]`)))
@@ -144,11 +131,11 @@ func testExtensionsRefuseWhatIsNotOne(t *testing.T, l Store) {
 		"a broken scope": {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{}`), Scope: json.RawMessage(`{`)},
 	}
 	for name, e := range bad {
-		if err := l.PutExtension(ctx, e); !errors.Is(err, c.ErrBadExtension) {
+		if err := l.InsertExtension(ctx, e); !errors.Is(err, c.ErrBadExtension) {
 			t.Errorf("%s: %v, want ErrBadExtension", name, err)
 		}
 	}
-	must(t, l.PutExtension(ctx, anExtension("x")))
+	must(t, l.InsertExtension(ctx, anExtension("x")))
 	if err := l.SetExtensionGrant(ctx, "x", json.RawMessage(`[`)); !errors.Is(err, c.ErrBadExtension) {
 		t.Errorf("a broken grant: %v, want ErrBadExtension", err)
 	}
@@ -234,7 +221,7 @@ func testExtensionResultsAreOneAFileAndHook(t *testing.T, l Store) {
 func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
 	files := libFiles(t, l, 2)
 	for _, id := range []string{"kept", "dropped"} {
-		must(t, l.PutExtension(ctx, anExtension(id)))
+		must(t, l.InsertExtension(ctx, anExtension(id)))
 		for _, f := range files {
 			must(t, l.PutExtensionResult(ctx, result(f, id, "source.find")))
 		}
@@ -294,7 +281,7 @@ func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {
 
 func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
 	e := anExtension("source-lookup")
-	must(t, l.PutExtension(ctx, e))
+	must(t, l.InsertExtension(ctx, e))
 	must(t, l.SetExtensionOn(ctx, e.ID, false)) // a switch meanwhile stays
 	read := c.ExtensionRead{
 		Name: "Lookup", Version: "0.2.0", Address: "http://127.0.0.1:7001",

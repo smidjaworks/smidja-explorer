@@ -18,8 +18,6 @@ const (
 	LargeReply = 8 << 20
 	// HandshakeTime is how long the handshake may take.
 	HandshakeTime = 3 * time.Second
-	// Handshake names the handshake in Options.Timeouts.
-	Handshake = "extension"
 )
 
 // hookSpec is how a hook point is called: its reply's definition in the

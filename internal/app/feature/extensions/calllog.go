@@ -8,7 +8,7 @@ import (
 
 // Call is a line of the extensions' call log, logs\extensions.jsonl
 // (docs/design/extensions.md §13): when, which extension, the hook point
-// (call.Handshake for the handshake), the call's ID, how many files, the
+// (extensions.Handshake for the handshake), the call's ID, how many files, the
 // result ("ok", or the failure's kind, or the tool's error code), the
 // milliseconds, and the bytes each way (the request's data and the reply's
 // as JSON). Never the caller's key.

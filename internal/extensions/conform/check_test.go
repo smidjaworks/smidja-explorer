@@ -49,7 +49,7 @@ var broken = map[string]struct {
 }{
 	"a manifest off the schema": {
 		setup: func(f *exttest.Fake) {
-			f.Script(exttest.Handshake, exttest.Script{Reply: []byte(`{"protocol":[1],"app":"explorer","profile":[1],"id":"x"}`)})
+			f.Script(extensions.Handshake, exttest.Script{Reply: []byte(`{"protocol":[1],"app":"explorer","profile":[1],"id":"x"}`)})
 		},
 		want: []string{"handshake"},
 	},
