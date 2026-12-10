@@ -114,7 +114,7 @@ export function FrameHead(props: FrameHeadProps): JSX.Element {
   return (
     <div class="ap-bframe__head">
       {folds ? (
-        <span class="ap-bframe__fold" role="heading" aria-level={level}>
+        <span class="ap-bframe__heading" role="heading" aria-level={level}>
           <button type="button" class="ap-bframe__fold ap-ring" aria-expanded={shown} onClick={toggle}>
             <Icon name={shown ? "chevron-down" : "chevron-right"} size={12} />
             {mark}

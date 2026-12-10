@@ -251,3 +251,46 @@ describe("a toast that says something failed", () => {
     expect(isFailure({ kind: "deleted", count: 3 })).toBe(false);
   });
 });
+
+describe("a run's failure", () => {
+  const ran = (failure: string, code: string): Parameters<typeof sentenceOf>[0] => ({
+    kind: "extensionRan",
+    extension: "Lookup",
+    command: "Find",
+    ran: {
+      run: "r1",
+      extension: "lookup",
+      command: "find",
+      state: "failed",
+      done: 0,
+      calls: 1,
+      files: 1,
+      failure,
+      code,
+      message: "",
+      toast: "",
+      openSearch: "",
+      openFile: 0,
+      hasView: false,
+      written: { added: 0, removed: 0, files: 0, made: [], claims: 0, step: 0 },
+      refused: [],
+    },
+  });
+  const why = (said: ReturnType<typeof sentenceOf>): unknown => ("key" in said ? said.values["why"] : undefined);
+
+  it("says the kind with the tool's code, and a kind the catalogue lacks as the other failure", () => {
+    expect(why(sentenceOf(ran("error", "E42")))).toEqual({
+      write: "sentence",
+      said: say("ext.failure.withCode", {
+        failure: { write: "sentence", said: say("ext.failure.error"), inside: false },
+        code: "E42",
+      }),
+      inside: true,
+    });
+    expect(why(sentenceOf(ran("brand_new", "")))).toEqual({
+      write: "sentence",
+      said: say("ext.failure.other"),
+      inside: true,
+    });
+  });
+});

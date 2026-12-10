@@ -17,7 +17,7 @@ describe("files", () => {
     expect(container.textContent).toContain("3 files are not shown");
   });
 
-  it("names the tiles in a tab at medium, and opens one with a double click or Enter", () => {
+  it("names the tiles in a tab at medium, and opens one with a double click, Enter or Space", () => {
     const host = testHost("tab");
     const { container } = drawBlocks([{ type: "files", refs: [101, 102], size: "medium" }], host);
     expect(container.querySelector(".xb-tiles--medium .ap-tile__name")?.textContent).toBe("knight_01.jpg");
@@ -25,6 +25,9 @@ describe("files", () => {
     expect(host.openFile).toHaveBeenCalledWith(101);
     fireEvent.keyDown(screen.getByRole("button", { name: "knight_02.jpg" }), { key: "Enter" });
     expect(host.openFile).toHaveBeenCalledWith(102);
+    host.openFile.mockClear();
+    fireEvent.keyDown(screen.getByRole("button", { name: "knight_01.jpg" }), { key: " " });
+    expect(host.openFile).toHaveBeenCalledWith(101);
   });
 
   it("ticks files with select many and sends them with every press", () => {
@@ -217,6 +220,17 @@ describe("library fields", () => {
     expect(screen.getByText("cat")).toBeTruthy();
   });
 
+  it("draws a disabled tag field as a disabled Field, its chips not removable, never the app's tag field", () => {
+    const env = fieldEnv({ tagInput: testTagInput });
+    const { container } = render(
+      <TagValueField field={{ ...tagField, disabled: true }} value={["cat"]} onChange={() => undefined} env={env} />,
+    );
+    const box = container.querySelector("input");
+    expect(box?.disabled).toBe(true);
+    expect(box?.readOnly).toBe(false);
+    expect(screen.queryByRole("button", { name: "Remove cat" })).toBeNull();
+  });
+
   it("chooses a folder through the app's chooser, held to the extension's folders", async () => {
     const chooseFolder = vi.fn<(current: string) => Promise<string | null>>().mockResolvedValue("Refs/anatomy");
     const env = fieldEnv({ chooseFolder });
@@ -285,7 +299,11 @@ describe("library fields", () => {
     const { unmount } = render(
       <FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv({ chooseFolder })} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
+    const picker = screen.getByRole("button", { name: "Choose a folder" });
+    // It opens the app's chooser, a dialog: no menu popup to announce.
+    expect(picker.hasAttribute("aria-haspopup")).toBe(false);
+    expect(picker.hasAttribute("aria-expanded")).toBe(false);
+    fireEvent.click(picker);
     await waitFor(() => expect(screen.getByText("The chooser could not be opened. Try again.")).toBeTruthy());
     unmount();
     render(<FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv()} />);

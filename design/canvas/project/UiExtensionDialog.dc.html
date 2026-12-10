@@ -114,7 +114,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The settings place, small: Settings › Extensions › Rule engine, under the app's own rows</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Rule engine" meta="smidja · 0.3.0" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{appRows}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Rule engine" view-title="Its own settings" level="{{two}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Rule engine" view-title="Its own settings" level="{{two}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="last run 14:02, 12 files tagged">12 rules</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Rules file" value="C:\Users\you\rules\smidja-rules.py" spellcheck="{{no}}" style="display: block"></x-import>
@@ -277,7 +277,8 @@ const questions = [
   { n: "D6", text: "Timeout of an action in a dialog: 10 s, as other actions. Recommended: yes; a tool needing longer answers at once and reports through a toast or a tab." },
   { n: "D7", text: "The undo step's name: \"<extension>: <the pressed control's label>\", as Rule engine: Save rule. Recommended: yes." },
 ];
-return { yes: true, no: false, noop: () => {}, w620: 620, zero: 0, two: 2, three: 3, px100: 100, px800: 800, px4000: 4000, preview, trCols, trRows, appRows, keepCols, keepRows, goCalls, rules, questions };
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+return { frameMenu, yes: true, no: false, noop: () => {}, w620: 620, zero: 0, two: 2, three: 3, px100: 100, px800: 800, px4000: 4000, preview, trCols, trRows, appRows, keepCols, keepRows, goCalls, rules, questions };
 }
 }
 </script>

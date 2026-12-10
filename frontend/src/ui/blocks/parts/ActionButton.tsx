@@ -70,7 +70,7 @@ export function usePresser(env: BlockEnv): Presser {
       <Dialog
         title={ask.title}
         confirm={ask.confirm}
-        cancel={t("ext.action.cancel")}
+        cancel={t("ext.cancel")}
         onConfirm={() => {
           setAsked(null);
           send(env, asked);

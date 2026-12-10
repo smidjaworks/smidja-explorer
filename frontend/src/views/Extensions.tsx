@@ -122,7 +122,7 @@ function Installed({ list }: InstalledProps): JSX.Element {
 /** A filter's words; Needs attention with its count. */
 function filterLabel(f: Filter, list: readonly Extension[]): string {
   if (f !== "attention") return t(`ext.filter.${f}`);
-  const n = attentionCount(list, x.list.value?.on ?? true);
+  const n = attentionCount(list, x.allOn.value);
   return n > 0 ? t("ext.filter.attentionCount", { count: n }) : t("ext.filter.attention");
 }
 
@@ -163,7 +163,7 @@ export interface ExtensionTableProps {
 /** The Table of the extensions the filter shows, by name; a click or Enter opens one, not the arrow keys; its menu switches or removes it. */
 function ExtensionTable({ list }: ExtensionTableProps): JSX.Element {
   const [menu, setMenu] = useState<RowMenu | null>(null);
-  const allOn = x.list.value?.on ?? true;
+  const allOn = x.allOn.value;
   const rows = list
     .filter((e) => shownBy(x.filter.value, e, allOn))
     .sort((a, b) => compareText(x.nameOf(a), x.nameOf(b)));
@@ -196,18 +196,22 @@ export interface RowMenuViewProps {
   onClose: () => void;
 }
 
-/** A row's menu (board 189, 8): Open, Switch on or off, Remove…. */
+/** A row's menu (board 189, 8): Open, Switch on or off (greyed while all are off, as the page's switch), Remove…. */
 function RowMenuView({ menu, onClose }: RowMenuViewProps): JSX.Element {
   const { e } = menu;
   const items: MenuEntry<RowAction>[] = [
     { value: "open", label: t("ext.menu.open") },
-    { value: "switch", label: t(e.on ? "ext.menu.switchOff" : "ext.menu.switchOn") },
+    {
+      value: "switch",
+      label: t(e.on ? "ext.menu.switchOff" : "ext.menu.switchOn"),
+      ...(x.allOn.value ? {} : { disabled: true }),
+    },
     "-",
     { value: "remove", label: t("ext.menu.remove"), danger: true },
   ];
   const act = (a: RowAction): void => {
     if (a === "open") x.open(e.id);
-    else if (a === "switch") void x.switchOne(e.id, !e.on);
+    else if (a === "switch" && x.allOn.value) void x.switchOne(e.id, !e.on);
     else x.startRemove(e.id);
   };
   return <MenuAt at={menu.at} label={x.nameOf(e)} items={items} onSelect={act} onClose={onClose} />;

@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-10T08:32:00Z", "via": "Claude Code", "note": "Field gains control (a control that is not typed in, under its label, the group named by it and described by the error or hint line, aria-invalid) and counts maxLength in code points; Picker gains disabled; Banner, Status and EmptyState gain actionState (their button disabled with its reason, or busy), for an extension's blocks (board 198)."}
+  "lastChange": {"by": "Claude", "at": "2026-12-10T09:29:00Z", "via": "Claude Code", "note": "Review pass 2: Disclosure gains look (a level 3 section in a panel, without the sidebar's indent); PermissionList takes its words in one object and groups only (the update review groups its new permissions too); BlockFrame documents copyLabel, copiedLabel, onCopy and menuLabel, draws no menu unless given one, puts the fold's button inside the heading (ap-bframe__heading) and gives its states role status or alert; Picker carries aria-haspopup and aria-expanded only for a menu (expanded); Slider is always kept by its parent; Prose gains as; Table documents onClear and onRange and unpicks on Escape."}
 }

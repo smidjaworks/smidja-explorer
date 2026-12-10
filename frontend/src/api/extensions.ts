@@ -70,7 +70,6 @@ export interface Extension extends Omit<
 
 /** Settings › Extensions' list: the switch for all, every extension, the notice of a crash at the last run, and the profile's table of permissions. */
 export interface ExtensionList {
-  rev: number;
   on: boolean;
   extensions: Extension[];
   notice: ExtensionNotice | null;
@@ -85,7 +84,7 @@ export const textOf = (m: { [_ in string]?: string } | null | undefined): Extens
 };
 
 /** An extension with its lists never null. */
-export const extensionOf = (e: ExtensionDTO): Extension => ({
+const extensionOf = (e: ExtensionDTO): Extension => ({
   ...e,
   name: textOf(e.name),
   about: textOf(e.about),
@@ -106,7 +105,6 @@ export const extensionOf = (e: ExtensionDTO): Extension => ({
 
 export const extensionList = (): Promise<ExtensionList> =>
   ExtensionService.List().then((l) => ({
-    rev: l.rev,
     on: l.on,
     extensions: (l.extensions ?? []).map(extensionOf),
     notice: l.notice,

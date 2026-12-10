@@ -25,7 +25,7 @@ body{margin:0}
 </div>
 
 <div style="margin-top: -8px; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" view-title="pose, 30 seconds, 20 pictures" icon="brush" icon-src="{{pics.gestureTimer}}" level="{{two}}" panel="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Gesture timer" view-title="pose, 30 seconds, 20 pictures" icon="brush" icon-src="{{pics.gestureTimer}}" level="{{two}}" panel="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h640}}" from="Gesture timer" focused="{{yes}}" escape-hint="Esc gives the focus back" style="display: block">
 <div style="position: absolute; inset: 0; background: #17191c; color: #e9e6df; display: flex; gap: 0; font-family: Georgia, 'Times New Roman', serif">
@@ -64,7 +64,7 @@ body{margin:0}
 <div style="flex: 0 0 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px">
 <sc-for list="{{parts}}" as="p" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{p.title}}" summary="{{p.summary}}" default-open="{{no}}" flush="{{yes}}" style="display: block"></x-import></sc-for>
 <div style="padding-top: 8px; border-top: 1px solid var(--line)">
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="Compare" icon="search" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="Compare" icon="search" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h420}}" from="Source lookup" hovered="{{yes}}" style="display: block">
 <div style="position: absolute; inset: 0; background: #efece6; display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box; font-family: 'Trebuchet MS', sans-serif; color: #3a352d">
@@ -120,14 +120,14 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Loading</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" view-title="pose, 30 seconds" icon="brush" icon-src="{{pics.gestureTimer}}" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Gesture timer" view-title="pose, 30 seconds" icon="brush" icon-src="{{pics.gestureTimer}}" state="loading" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.CanvasFrame" height="{{h120}}" style="display: block"></x-import>
 <span style="color: var(--mute)">First the view (the frame's three bars, after 150 ms); then the component's frame at its block's height, empty on the panel until it draws. No spinner of the app's inside it.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The component cannot be served</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Gesture timer" icon="brush" icon-src="{{pics.gestureTimer}}" state="failed" state-title="Gesture timer could not answer" reason="Its component timer is missing: ui/timer/index.html" action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Gesture timer" icon="brush" icon-src="{{pics.gestureTimer}}" state="failed" state-title="Gesture timer could not answer" reason="Its component timer is missing: ui/timer/index.html" action="Try again" style="display: block"></x-import>
 <span style="color: var(--mute)">An entry not in the folder, an inline html over 1 MiB, a component the manifest does not list. Counted as a failure.</span>
 </div>
 
@@ -253,7 +253,8 @@ const questions = [
   { n: "D6", text: "Is the corner name shown while focused as well as on hover? Recommended: yes, so a keyboard user knows whose keys these are." },
   { n: "D7", text: "A call in flight when the place closes (the viewer moves on): dropped, its reply never handed. Recommended: yes; writes already made stay, as one step of undo." },
 ];
-return { pics, yes: true, no: false, two: 2, h120: 120, h180: 180, h420: 420, h640: 640, parts, askCols, askRows, never, told, goCalls, rules, questions };
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+return { frameMenu, pics, yes: true, no: false, two: 2, h120: 120, h180: 180, h420: 420, h640: 640, parts, askCols, askRows, never, told, goCalls, rules, questions };
 }
 }
 </script>

@@ -84,7 +84,7 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Its settings" style="display: block">Drawn by the app from what Source lookup sends; the words in the frame are the extension's.</x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" view-title="Settings" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" level="2" title="Source lookup" view-title="Settings" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">Without an API key the matches are made up. Set SAUCENAO_KEY in your environment for real ones.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="In a terminal, then start the app again" style="display: flex">setx SAUCENAO_KEY "your key"</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 200px">Service</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="SauceNAO,IQDB" default-value="SauceNAO" aria-label="Service"></x-import></div>
@@ -160,8 +160,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Its settings while it is off, or failing</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" state="off" state-title="Source lookup is switched off" action="Switch on" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" level="2" title="Source lookup" state="failed" state-title="Source lookup could not answer" reason="The settings view timed out after 10 s." action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" level="2" title="Source lookup" state="off" state-title="Source lookup is switched off" action="Switch on" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" level="2" title="Source lookup" state="failed" state-title="Source lookup could not answer" reason="The settings view timed out after 10 s." action="Try again" style="display: block"></x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -344,7 +344,8 @@ const questions = [
   { n: 'D9', text: 'Export as a file packs the installed folder with its files.sha256 and signature as installed, so it verifies on another machine; refused while it is Changed on disk. Recommended: yes.' },
   { n: 'D10', text: 'Its settings place drawn below the app\'s own rows, in the BlockFrame, rather than mixed among them. Recommended: yes (views §2); the owner sees where the app ends and the extension begins.' },
 ];
-return { pics, yes: true, no: false, iconSize: 24, sections, overviewFacts, changelog, perms, command, runFacts, activityFacts, callCols, calls, noRows, noCalls, resultFacts, versionFacts, pipText, folders, goCalls, rules, questions };
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+return { frameMenu, pics, yes: true, no: false, iconSize: 24, sections, overviewFacts, changelog, perms, command, runFacts, activityFacts, callCols, calls, noRows, noCalls, resultFacts, versionFacts, pipText, folders, goCalls, rules, questions };
 }
 }
 </script>

@@ -188,14 +188,15 @@
 
   function Slider(p) {
     var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, disabled: p.disabled || undefined, 'aria-label': p['aria-label'] || p.label, 'aria-valuetext': p.valueText, title: p.title || p.valueText };
-    if (p.onChange) { input.value = p.value; input.onChange = function (e) { p.onChange(Number(e.target.value)); }; }
-    else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
+    // The parent keeps the value, as in the app: the thumb shows a new one only once the parent sets it.
+    input.value = p.value !== undefined ? p.value : 0;
+    input.onChange = function (e) { if (p.onChange) p.onChange(Number(e.target.value)); };
     return h('label', { className: cx('ap-slider', p.fill && 'ap-slider--fill', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
   }
 
   function Picker(p) {
     var whole = has(p.title) ? p.title : typeof p.value === 'string' ? p.value : undefined;
-    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, disabled: p.disabled || undefined, title: whole, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
+    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, disabled: p.disabled || undefined, title: whole, 'aria-haspopup': p.expanded === undefined ? undefined : 'menu', 'aria-expanded': p.expanded === undefined ? undefined : !!p.expanded },
       p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
       h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
       h(Icon, { name: 'chevron-down', size: 12 }));
@@ -842,6 +843,8 @@
       if (cur >= 0 && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); if (p.onContextMenu) p.onContextMenu(keys[cur], e); return; }
       if (e.key === ' ' && cur >= 0) { e.preventDefault(); pick(keys[cur], e.ctrlKey, 'key'); return; }
       if (e.key === 'Enter' && cur >= 0 && !e.ctrlKey) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[cur]); return; }
+      // Escape unpicks every row of a table that picks several; when something was picked, the key goes no further.
+      if (e.key === 'Escape' && !e.ctrlKey && !e.shiftKey && p.onClear) { if (p.onClear()) { e.preventDefault(); e.stopPropagation(); } return; }
       var to = keys.length ? tableStep(e.key, cur, keys.length, win.on ? win.page : tablePage(box.current)) : -1;
       if (to < 0) return;
       e.preventDefault();
@@ -966,7 +969,7 @@
   }
 
   function Prose(p) {
-    return h('div', { className: cx('ap-prose', p.variant === 'reading' && 'ap-prose--reading', p.muted && 'ap-prose--muted', p.className) }, p.children);
+    return h(p.as === 'p' ? 'p' : 'div', { className: cx('ap-prose', p.variant === 'reading' && 'ap-prose--reading', p.muted && 'ap-prose--muted', p.className) }, p.children);
   }
 
   function Banner(p) {
@@ -1041,12 +1044,13 @@
   }
 
   // A section that folds: a folding Heading (level 2 by default, 3 in a sidebar) and its body, drawn only while open.
+  // At level 3, look 'panel' drops the sidebar's indent: a group inside a panel or a dialog.
   // Given drop, the whole section is a DropTarget (its edge inside), such as the sidebar's Pinned.
   function Disclosure(p) {
     var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
     var open = !!st[0];
     var drop = p.drop && typeof p.drop === 'object' ? p.drop : null;
-    return h('section', Object.assign({ className: cx('ap-disclosure', Number(p.level) === 3 && 'ap-disclosure--l3', open && 'is-open', drop && 'ap-drop', drop && drop.over && 'is-over', p.className) }, dropHandlers(drop)),
+    return h('section', Object.assign({ className: cx('ap-disclosure', Number(p.level) === 3 && p.look !== 'panel' && 'ap-disclosure--l3', open && 'is-open', drop && 'ap-drop', drop && drop.over && 'is-over', p.className) }, dropHandlers(drop)),
       h(Heading, { level: p.level || 2, title: p.title, meta: p.meta, count: p.count, summary: p.summary, action: p.action, onAction: p.onAction, end: p.end, toggleLabel: p.toggleLabel, open: open, onToggle: function (v) { st[1](v); } }),
       open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
   }
@@ -1921,29 +1925,32 @@
     var fold = p.open !== undefined || p.defaultOpen !== undefined || !!p.onToggle;
     var openSt = useValue(p.open, p.defaultOpen, p.onToggle);
     var open = !fold || !!openSt[0];
+    var titleClass = cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2');
+    var after = !open && has(p.summary) ? p.summary : p.viewTitle;
+    var titles = h('span', { className: titleClass, role: fold ? undefined : 'heading', 'aria-level': fold ? undefined : level }, p.title,
+      has(after) ? h('span', { className: 'ap-bframe__view' }, after) : null);
+    var mark = h(ExtensionIcon, { name: p.icon, src: p.iconSrc });
+    // With a fold the heading holds the button: the chevron, the mark and the titles are one button inside it.
     var head = h('div', { className: 'ap-bframe__head' },
-      fold ? h('button', { type: 'button', className: 'ap-bframe__fold ap-ring', 'aria-expanded': open, onClick: function () { openSt[1](!open); } },
-        h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h(ExtensionIcon, { name: p.icon, src: p.iconSrc }),
-        h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
-          !open && has(p.summary) ? h('span', { className: 'ap-bframe__view' }, p.summary) : (has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null)))
-      : h(ExtensionIcon, { name: p.icon, src: p.iconSrc }),
-      fold ? null : h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
-        has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null),
+      fold ? h('span', { className: 'ap-bframe__heading', role: 'heading', 'aria-level': level },
+        h('button', { type: 'button', className: 'ap-bframe__fold ap-ring', 'aria-expanded': open, onClick: function () { openSt[1](!open); } },
+          h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), mark, titles)) : mark,
+      fold ? null : titles,
       state === 'loading' && p.children ? h('span', { className: 'ap-bframe__wait', 'aria-live': 'polite' }, p.loadingLabel || 'Loading') : null,
-      p.menu === false ? null : h(MenuButton, { iconOnly: true, icon: 'more', size: 'xs', variant: 'plain', align: 'end', 'aria-label': p.menuLabel || 'More', items: p.menu || ['Refresh', 'Open log', 'Settings of this extension'], onSelect: p.onMenu }));
+      Array.isArray(p.menu) && p.menu.length ? h(MenuButton, { iconOnly: true, icon: 'more', size: 'xs', variant: 'plain', align: 'end', 'aria-label': p.menuLabel || 'More', items: p.menu, onSelect: p.onMenu }) : null);
     var body;
     if (!open) body = null;
     else if (state === 'ready' || (state === 'loading' && p.children)) {
       body = h('div', { className: cx('ap-bframe__body', state === 'loading' && 'is-waiting') }, p.children);
     } else if (state === 'loading') {
-      body = h('div', { className: 'ap-bframe__body' }, h('div', { className: 'ap-bframe__skeleton', 'aria-label': p.loadingLabel || 'Loading' }, h('span'), h('span'), h('span')));
+      body = h('div', { className: 'ap-bframe__body' }, h('div', { className: 'ap-bframe__skeleton', role: 'status', 'aria-label': p.loadingLabel || 'Loading' }, h('span'), h('span'), h('span')));
     } else {
-      body = h('div', { className: cx('ap-bframe__state', 'ap-bframe__state--' + st.tone) },
+      body = h('div', { className: cx('ap-bframe__state', 'ap-bframe__state--' + st.tone), role: state === 'failed' ? 'alert' : 'status' },
         h(Icon, { name: st.icon }),
         h('div', { className: 'ap-bframe__statetext' },
           h('span', { className: 'ap-bframe__statetitle' }, p.stateTitle),
           has(p.reason) ? h('span', { className: 'ap-bframe__reason' }, p.reason) : null,
-          p.needs ? h(Snippet, { 'aria-label': p.stateTitle, copied: p.copied }, p.needs) : null),
+          p.needs ? h(Snippet, { 'aria-label': p.stateTitle, copied: p.copied, copyLabel: p.copyLabel, copiedLabel: p.copiedLabel, onCopy: p.onCopy }, p.needs) : null),
         has(p.action) ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
     }
     return h('section', { className: cx('ap-bframe', p.panel && 'ap-bframe--panel', p.className), 'aria-label': p['aria-label'] || p.title, 'aria-busy': state === 'loading' || undefined }, head, body,
@@ -2104,10 +2111,10 @@
       p.resizing ? h('span', { className: 'ap-canvas__limit' }) : null);
   }
 
-  // What an extension asks for, each permission a Checkbox with the line that says what it gives or allows, its name in
-  // mono; a write (a change the extension may make) carries the warn mark. Grouped by kind, as the screen hands them.
-  // What an extension asks for. Short lists show whole; a long one (more rows than foldAt) folds its groups:
-  // a group with a write, a warning or a new permission opens, the rest show "n of m given" and a tick for all.
+  // What an extension asks for, grouped as the screen hands them: each permission a Checkbox with the line that says
+  // what it gives or allows, its name in mono; a write carries the pencil, one asked with a warning the alert. Short
+  // lists show whole; a long one (more rows than foldAt) folds its groups: a group with a write, a warning or a new
+  // permission opens, the rest show "n of m given" and a tick for all. Its words come in one object, `words`.
   function permRow(p, it) {
     var write = it.kind === 'write';
     return h('div', { key: it.id, className: cx('ap-perms__row', it.added && 'is-added') },
@@ -2116,7 +2123,7 @@
       h('div', { className: 'ap-perms__text' },
         h('span', { className: 'ap-perms__label' },
           write ? h(Icon, { name: 'pencil', size: 12, className: 'ap-perms__write' }) : it.warn ? h(Icon, { name: 'alert', size: 12, className: 'ap-perms__write' }) : null,
-          it.label, it.added ? h('span', { className: 'ap-perms__new' }, p.newLabel || 'New') : null),
+          it.label, it.added ? h('span', { className: 'ap-perms__new' }, p.words.newLabel || 'New') : null),
         has(it.line) ? h('span', { className: 'ap-perms__line' }, it.line) : null),
       h('span', { className: 'ap-perms__id ap-mono' }, it.id));
   }
@@ -2130,7 +2137,7 @@
     if (!some) return rows;
     var n = shown.length - key.length;
     return rows.concat(h('div', { key: '_more', className: 'ap-perms__more' },
-      h(Button, { variant: 'plain', size: 'sm', onClick: function () { every[1](true); } }, p.moreLabel ? p.moreLabel(n) : 'Show the other ' + n)));
+      h(Button, { variant: 'plain', size: 'sm', onClick: function () { every[1](true); } }, p.words.moreLabel ? p.words.moreLabel(n) : 'Show the other ' + n)));
   }
   function PermGroup(p) {
     var g = p.group, items = g.items || [];
@@ -2147,25 +2154,26 @@
     if (!p.long) return h('div', { className: 'ap-perms__group' }, has(g.title) ? h('span', { className: 'ap-perms__title' }, g.title) : null, shown.map(function (it) { return permRow(p, it); }));
     return h('div', { className: cx('ap-perms__group', 'ap-perms__group--fold', open && 'is-open') },
       h('div', { className: 'ap-perms__head' },
-        p.readOnly || !free.length ? h('span', { className: 'ap-perms__mark' }) : h(Checkbox, { checked: all ? true : none ? false : 'mixed', 'aria-label': p.allLabel ? p.allLabel(g.title) : 'All of ' + g.title,
+        p.readOnly || !free.length ? h('span', { className: 'ap-perms__mark' }) : h(Checkbox, { checked: all ? true : none ? false : 'mixed', 'aria-label': p.words.allLabel ? p.words.allLabel(g.title) : 'All of ' + g.title,
           onChange: function (v) { if (p.onChange) free.forEach(function (it) { p.onChange(it.id, v); }); } }),
         h('button', { type: 'button', className: 'ap-perms__fold ap-ring', 'aria-expanded': open, onClick: function () { st[1](!open); } },
           h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h('span', { className: 'ap-perms__title' }, g.title)),
-        h('span', { className: 'ap-perms__given' }, p.givenLabel ? p.givenLabel(given, items.length) : given + ' of ' + items.length + ' given')),
+        h('span', { className: 'ap-perms__given' }, p.words.givenLabel ? p.words.givenLabel(given, items.length) : given + ' of ' + items.length + ' given')),
       open ? h('div', { className: 'ap-perms__rows' }, permShown(p, shown, key, every)) : null);
   }
   function PermissionList(p) {
-    var groups = Array.isArray(p.groups) ? p.groups : [{ items: p.items || [] }];
+    var groups = Array.isArray(p.groups) ? p.groups : [];
+    var words = p.words || {};
     var total = groups.reduce(function (n, g) { return n + (g.items || []).length; }, 0);
-    var long = Array.isArray(p.groups) && total > (p.foldAt || 12);
+    var long = total > (p.foldAt || 12);
     var q = useState(p.defaultQuery || '');
     var query = long && p.findLabel ? q[0].trim().toLowerCase() : '';
-    var rows = groups.map(function (g, gi) { return h(PermGroup, { key: g.title || gi, group: g, long: long, query: query, readOnly: p.readOnly, onChange: p.onChange, newLabel: p.newLabel, givenLabel: p.givenLabel, allLabel: p.allLabel, moreLabel: p.moreLabel }); });
+    var rows = groups.map(function (g, gi) { return h(PermGroup, { key: g.title || gi, group: g, long: long, query: query, readOnly: p.readOnly, onChange: p.onChange, words: words }); });
     var found = query ? groups.reduce(function (n, g) { return n + (g.items || []).filter(function (it) { return permMatch(it, query); }).length; }, 0) : -1;
     return h('div', { className: cx('ap-perms', long && 'ap-perms--long', p.className), role: 'group', 'aria-label': p['aria-label'] },
       has(p.summary) ? h('div', { className: 'ap-perms__summary' }, p.summary) : null,
-      long && p.findLabel ? h(Field, { search: true, placeholder: p.findLabel, value: q[0], onChange: q[1] }) : null,
-      found === 0 ? h('span', { className: 'ap-perms__none' }, p.noneLabel || 'No permission matches') : null,
+      long && p.findLabel ? h(Field, { search: true, 'aria-label': p.findLabel, placeholder: p.findLabel, value: q[0], onChange: q[1] }) : null,
+      found === 0 ? h('span', { className: 'ap-perms__none' }, words.noneLabel || 'No permission matches') : null,
       rows);
   }
 

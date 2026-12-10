@@ -39,7 +39,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Blocks, each beside its JSON: an article of the guide whose catalogue, played-back sample and ideas are drawn by the Extensions pages' own blocks.js, page.js and use-cases.js, copied in by cmd/site; one block shown (D7, D8)</span>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1100px">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="Possible sources" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Possible sources" count="2" style="display: block"></x-import></x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="Possible sources" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Possible sources" count="2" style="display: block"></x-import></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="JSON" style="display: block">{ "type": "heading", "text": "Possible sources", "count": "2" }</x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Callout" tone="note" label="Note" style="display: block; max-width: 680px">The panels on this page are drawn by a small copy of the app's renderer, from the same JSON. The examples are in English. This version of the app doesn't draw image, chart and canvas yet.</x-import>
@@ -96,7 +96,8 @@ const decide = [
   { n: 'D7', text: 'How do the Extensions pages get into the guide without a copy that drifts?', rec: 'cmd/site copies design/extensions-page\'s blocks.js, page.js, use-cases.js and page.css into assets/extensions/, and an article places them by a fenced block (extension-blocks, extension-playback, extension-ideas, extension-cases, extension-not); the scripts fill only the places a page has. The published pages and the guide draw from the same files.' },
   { n: 'D8', text: 'Czech?', rec: 'every article in both languages; the examples the scripts draw stay in English, which a note says, as an author reads the schema in English anyway.' },
 ];
-return { yes: true, points, actions, panel, chapter, decide };
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+return { frameMenu, yes: true, points, actions, panel, chapter, decide };
 }
 }
 </script>

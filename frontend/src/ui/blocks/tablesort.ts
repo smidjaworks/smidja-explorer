@@ -11,15 +11,19 @@ export const kindOf = (column: TableColumnSpec): NonNullable<TableColumnSpec["ki
 export const firstWay = (column: TableColumnSpec): SortDir =>
   kindOf(column) === "number" || kindOf(column) === "date" ? "descending" : "ascending";
 
-/** The table's starting sort: sortBy when it names a column, else the first column its first way. */
+/** The table's starting sort: sortBy when it names a column, else the first sortable column its first way; none sortable, the tool's order (no key). */
 export function startSort(block: TableBlock): TableSort<string> {
   const by = block.sortBy;
   if (by && block.columns.some((c) => c.id === by.column)) {
     return { key: by.column, dir: by.descending === true ? "descending" : "ascending" };
   }
-  const first = block.columns[0];
-  return { key: first.id, dir: firstWay(first) };
+  const first = block.columns.find((c) => c.sort !== false);
+  return first ? { key: first.id, dir: firstWay(first) } : { key: "", dir: "ascending" };
 }
+
+/** The sort kept across a patch while its column is still there; else the table's starting sort. */
+export const keptSort = (block: TableBlock, sort: TableSort<string>): TableSort<string> =>
+  block.columns.some((c) => c.id === sort.key) ? sort : startSort(block);
 
 /** What a cell is sorted by: a number for numbers, dates and refs' names aside, else its words. */
 export function sortValue(cell: TableCellValue): string | number {

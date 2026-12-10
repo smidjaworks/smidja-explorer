@@ -1,7 +1,6 @@
 // The text blocks of a view (components §4): heading, text, snippet.
 
 import type { JSX } from "preact";
-import { t } from "../../i18n";
 import { Heading } from "../Heading";
 import { Prose } from "../Prose";
 import { Snippet } from "../Snippet";
@@ -9,6 +8,7 @@ import type { BlockProps } from "./env";
 import { headingLevel } from "./host";
 import { ExtLink } from "./parts/ExtLink";
 import type { HeadingBlock, MarkNode, SnippetBlock, TextBlock } from "./types";
+import { copyWords } from "./copywords";
 
 /** A title over the blocks that follow, its level set by the place so a part of the viewer never shouts. */
 export function HeadingBlockView({ block, env }: BlockProps<HeadingBlock>): JSX.Element {
@@ -42,7 +42,7 @@ export interface MarkNodesProps {
 }
 
 /** A run of Markdown nodes. */
-export function MarkNodes({ nodes, openLink }: MarkNodesProps): JSX.Element {
+function MarkNodes({ nodes, openLink }: MarkNodesProps): JSX.Element {
   return (
     <>
       {nodes.map((node, i) => (
@@ -58,7 +58,7 @@ export interface MarkNodeViewProps {
 }
 
 /** One Markdown node as its element; a link only to http or https, opened in the default browser. */
-export function MarkNodeView({ node, openLink }: MarkNodeViewProps): JSX.Element {
+function MarkNodeView({ node, openLink }: MarkNodeViewProps): JSX.Element {
   switch (node.kind) {
     case "text":
       return <>{node.text}</>;
@@ -113,12 +113,7 @@ function MarkLink({ href, nodes, openLink }: MarkLinkProps): JSX.Element {
 /** Text to copy as it is, through the app's clipboard. */
 export function SnippetBlockView({ block, env }: BlockProps<SnippetBlock>): JSX.Element {
   return (
-    <Snippet
-      {...(block.label ? { label: block.label } : {})}
-      copyLabel={t("ext.copy")}
-      copiedLabel={t("ext.copied")}
-      onCopy={() => env.copy(block.text)}
-    >
+    <Snippet {...(block.label ? { label: block.label } : {})} {...copyWords()} onCopy={() => env.copy(block.text)}>
       {block.text}
     </Snippet>
   );

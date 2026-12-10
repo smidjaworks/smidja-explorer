@@ -33,6 +33,16 @@ describe("ViewFrame", () => {
     expect(onMenu).toHaveBeenCalledWith("log");
   });
 
+  it("counts the names the view's check found in the library as known tags", () => {
+    const view: View = { ...VIEW, blocks: [{ type: "tags", names: ["dog"] }], knownTags: ["dog"] };
+    const host = testHost();
+    render(
+      <ViewFrame name="N" title="T" view={view} status={{ state: "ready" }} host={host} onRetry={() => undefined} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /dog/ }));
+    expect(host.openTag).toHaveBeenCalledWith("dog");
+  });
+
   it("says a failure in its words with Try again, and Start again for a tool the app starts", () => {
     const onRetry = vi.fn<() => void>();
     const onStart = vi.fn<() => void>();

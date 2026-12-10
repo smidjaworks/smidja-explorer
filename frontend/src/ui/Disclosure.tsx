@@ -9,6 +9,8 @@ export interface DisclosureProps {
   title: string;
   /** The heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. */
   level?: 2 | 3;
+  /** Level 3 only: where the section stands. `sidebar` (default) indents its rows under the heading's words; `panel` keeps the body's gap and no indent, for a group inside a panel or a dialog. */
+  look?: "sidebar" | "panel";
   /** As Heading: a few words beside the title. */
   meta?: string;
   /** As Heading: how many, beside the title, formatted. */
@@ -36,7 +38,7 @@ export interface DisclosureProps {
 
 /** A section that folds: a folding Heading and its body, drawn only while open; at level 3 a section of a sidebar; with drop, a drop target. */
 export function Disclosure(props: DisclosureProps): JSX.Element {
-  const { title, level = 2, open, defaultOpen = false, onToggle, drop, children, ...heading } = props;
+  const { title, level = 2, look = "sidebar", open, defaultOpen = false, onToggle, drop, children, ...heading } = props;
   const fold = useFold(open, defaultOpen, onToggle);
   const target = useDrop<HTMLElement>(drop);
   const shown = fold.open || target.over;
@@ -44,7 +46,12 @@ export function Disclosure(props: DisclosureProps): JSX.Element {
     <section
       {...target.attributes}
       ref={target.ref}
-      class={cx("ap-disclosure", level === 3 && "ap-disclosure--l3", shown && "is-open", target.classes)}
+      class={cx(
+        "ap-disclosure",
+        level === 3 && look === "sidebar" && "ap-disclosure--l3",
+        shown && "is-open",
+        target.classes,
+      )}
       aria-label={title}
       {...target.handlers}
     >

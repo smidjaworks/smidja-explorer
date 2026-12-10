@@ -251,6 +251,63 @@ describe("Settings › Extensions", () => {
     expect(x.dialog.value).toBeNull();
   });
 
+  it("greys Switch off in a row's menu while all extensions are off, as the page's switch", async () => {
+    const { api } = await opened();
+    const x = await import("../extensions");
+    await x.switchAll(false);
+    await x.load();
+    const table = await screen.findByRole("grid", { name: "Installed extensions" });
+    fireEvent.contextMenu(within(table).getByText("Dead links"));
+    const item = await screen.findByRole("menuitem", { name: "Switch off" });
+    expect(item).toHaveProperty("disabled", true);
+    fireEvent.click(item);
+    expect(api.switchExtension).not.toHaveBeenCalled();
+  });
+
+  it("keeps a refusal shown when a copy goes well", async () => {
+    const { api } = await opened();
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    const x = await import("../extensions");
+    vi.mocked(api.switchExtension).mockRejectedValueOnce(rejection("internal", ""));
+    await x.switchOne("dead-links", false);
+    expect(x.refused.value).not.toBeNull();
+    await x.copy("npm install");
+    expect(x.refused.value).not.toBeNull();
+  });
+
+  it("leaves a dialog opened while a review checked the runtime, and closes a review of one gone", async () => {
+    const { api } = await opened([extensionFixture({ run: { ...noRun, runtime: "node", command: "node a.js" } })]);
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    const x = await import("../extensions");
+    let checked: (r: typeof noRun) => void = () => undefined;
+    vi.mocked(api.checkExtensionRun).mockImplementationOnce(() => new Promise((done) => (checked = done)));
+    const reviewing = x.startReview(x.byId("dead-links")!);
+    x.startRemove("dead-links");
+    checked(noRun);
+    await reviewing;
+    expect(x.dialog.value?.kind).toBe("remove");
+    await x.startReview(x.byId("dead-links")!);
+    expect(x.dialog.value?.kind).toBe("review");
+    await api.removeExtension("dead-links", false);
+    await x.load();
+    await vi.waitFor(() => expect(x.dialog.value).toBeNull());
+  });
+
+  it("opens no review for an add whose dialog was cancelled and opened again meanwhile", async () => {
+    const { api } = await opened([]);
+    const x = await import("../extensions");
+    let answer: (e: ReturnType<typeof extensionFixture>) => void = () => undefined;
+    vi.mocked(api.addExtensionFolder).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    x.startAdd("folder", "J:\\ext\\dead-links");
+    const adding = x.confirmAdd();
+    x.closeDialog();
+    x.startAdd("address");
+    answer(extensionFixture({ on: false, off: "owner" }));
+    await adding;
+    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true);
+    expect(x.dialog.value?.kind).toBe("add");
+  });
+
   it("shows a toast's switch refused as the window's problem", async () => {
     const { api } = await opened();
     const problem = await import("../problem");

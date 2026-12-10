@@ -7,7 +7,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionRun } from "./api";
 import { patchDialog } from "./dialogpatch";
-import { byId, change, load, nameOf, profile } from "./extensionlist";
+import { byId, change, list, load, nameOf, profile } from "./extensionlist";
 import { shown } from "./extensionpage";
 import { reviewTicks, tick } from "./extensionstate";
 import { openUpdate } from "./extensionupdates";
@@ -59,8 +59,12 @@ export const runReady = (run: ExtensionRun | null): boolean => run === null || r
 const runOf = (e: Extension): Promise<ExtensionRun | null> =>
   e.run.runtime === "" ? Promise.resolve(null) : api.checkExtensionRun(e.id).catch(() => null);
 
+/** Counts the Add dialogs opened: an add on its way belongs to the one it was started in. */
+let adds = 0;
+
 /** Opens Add's dialog for one way in; the folder's field starts with the folder open in the browser. */
 export function startAdd(way: AddWay, openFolder = ""): void {
+  adds += 1;
   dialog.value = { kind: "add", way, value: way === "folder" ? openFolder : "", error: null, busy: false };
 }
 
@@ -72,14 +76,14 @@ const ADDS: Readonly<Record<AddWay, (value: string) => Promise<Extension>>> = {
   address: api.addExtensionAddress,
 };
 
-/** Whether Add's dialog is still open: Cancel while it runs takes it away. */
-const adding = (): boolean => dialog.value?.kind === "add";
+/** Whether the Add dialog an add was started in (by its count) is still open: Cancel while it runs takes it away, and another Add is another. */
+const adding = (add: number): boolean => dialog.value?.kind === "add" && adds === add;
 
 /** A file of an extension installed already: its update review (board 192) in place of Add's; false for a new one. */
-async function updated(path: string): Promise<boolean> {
+async function updated(path: string, add: number): Promise<boolean> {
   const review = await api.reviewExtensionFile(path);
   if (review.case === "new") return false;
-  if (adding()) {
+  if (adding(add)) {
     dialog.value = null;
     openUpdate(review); // Go holds it as the update waiting either way
   }
@@ -87,10 +91,10 @@ async function updated(path: string): Promise<boolean> {
 }
 
 /** The review of one just added, unless Add was cancelled meanwhile: then it is taken back, as Cancel of its review would. */
-async function reviewAdded(e: Extension): Promise<void> {
+async function reviewAdded(e: Extension, add: number): Promise<void> {
   await load();
   const run = await runOf(e);
-  if (!adding()) {
+  if (!adding(add)) {
     await change(() => api.removeExtension(e.id, true));
     return;
   }
@@ -102,18 +106,21 @@ export async function confirmAdd(): Promise<void> {
   const d = dialog.value;
   if (d?.kind !== "add" || d.busy || d.value.trim() === "") return;
   const path = d.value.trim();
+  const add = adds;
   patchDialog(dialog, "add", () => ({ busy: true }));
   try {
-    if (d.way === "file" && (await updated(path))) return;
-    await reviewAdded(await ADDS[d.way](path));
+    if (d.way === "file" && (await updated(path, add))) return;
+    await reviewAdded(await ADDS[d.way](path), add);
   } catch (err) {
-    patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
+    if (adding(add)) patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
   }
 }
 
-/** Opens the review of an extension added: Review on its page, when it changed, its command changed or it asks for more. */
+/** Opens the review of an extension added, unless a dialog was opened while its runtime was checked: Review on its page, when it changed, its command changed or it asks for more. */
 export async function startReview(e: Extension): Promise<void> {
+  const before = dialog.value;
   const run = await runOf(e);
+  if (dialog.value !== before) return; // another dialog was opened meanwhile: it stays
   dialog.value = {
     kind: "review",
     id: e.id,
@@ -150,6 +157,14 @@ export async function cancelReview(): Promise<void> {
   const d = dialog.value;
   dialog.value = null;
   if (d?.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
+}
+
+/** A review or Remove of an extension no longer in the list (removed elsewhere): it closes, and a fresh add is taken back. */
+export async function dropLost(): Promise<void> {
+  const d = dialog.value;
+  if (d === null || d.kind === "add" || list.value === null || byId(d.id)) return;
+  dialog.value = null;
+  if (d.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
 }
 
 /** Asks before removing; what it found stays unless ticked. */

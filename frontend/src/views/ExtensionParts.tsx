@@ -8,6 +8,7 @@ import { groupedKey, trustOf } from "../extensionstate";
 import { formatList, t } from "../i18n";
 import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
 import { contactsOf, runFacts, runtimeText, stateText } from "./extensionText";
+import { copyWords } from "../ui/blocks/copywords";
 
 /** The icon of the system its manifest names; the extension icon for one the system lacks. */
 export const iconOf = (e: Extension): IconName => (isIconName(e.icon) ? e.icon : "extension");
@@ -47,7 +48,7 @@ export function Contacts({ e }: ExtensionPartProps): JSX.Element {
 
 /** Its state as one Status, the switch for all counted. */
 export function ExtensionStatus({ e }: ExtensionPartProps): JSX.Element {
-  const s = stateText(e, x.list.value?.on ?? true);
+  const s = stateText(e, x.allOn.value);
   return (
     <Status tone={s.tone} {...(s.detail !== "" ? { detail: s.detail } : {})}>
       {s.label}
@@ -66,12 +67,7 @@ export function WhatItStarts({ run }: WhatItStartsProps): JSX.Element | null {
     <>
       <Heading level={3} flush title={t("ext.run.title")} />
       {run.command !== "" ? (
-        <Snippet
-          label={t("ext.run.command")}
-          copyLabel={t("ext.copy")}
-          copiedLabel={t("ext.copied")}
-          onCopy={() => void x.copy(run.command)}
-        >
+        <Snippet label={t("ext.run.command")} {...copyWords()} onCopy={() => void x.copy(run.command)}>
           {run.command}
         </Snippet>
       ) : null}

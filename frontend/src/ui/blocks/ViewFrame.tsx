@@ -6,6 +6,7 @@ import type { MenuEntry } from "../Menu";
 import type { BlockHost } from "./host";
 import type { View } from "./types";
 import { ViewBlocks } from "./ViewBlocks";
+import { copyWords } from "./copywords";
 
 /** Where a place's view is: shown, on its way, or one of the frame's states (components §2), with what each says. */
 export type FrameStatus =
@@ -29,6 +30,10 @@ export interface ViewFrameProps {
   view?: View;
   status: FrameStatus;
   host: BlockHost;
+  /** The last reply's errors, by "<form>.<field>" (ViewBlocks). */
+  errors?: Readonly<Record<string, string>>;
+  /** Counts the whole views the place drew; a new count drops the forms' values (ViewBlocks). */
+  viewCount?: number;
   /** Try again (failed, not reachable), Start again (a tool the app starts), Switch on (off). */
   onRetry: () => void;
   onStart?: () => void;
@@ -94,13 +99,20 @@ function stateOf(props: ViewFrameProps): Partial<BlockFrameProps> {
   return {
     ...("reason" in status && status.reason ? { reason: status.reason } : {}),
     ...words,
-    ...(needs ? { copyLabel: t("ext.copy"), copiedLabel: t("ext.copied"), onCopy: () => host.copy(needs) } : {}),
+    ...(needs ? { ...copyWords(), onCopy: () => host.copy(needs) } : {}),
   };
+}
+
+/** The host with the names the view's check found in the library added to the place's own. */
+function withViewTags(host: BlockHost, view: View): BlockHost {
+  const more = view.knownTags ?? [];
+  if (more.length === 0) return host;
+  return { ...host, knownTags: new Set([...host.knownTags, ...more]) };
 }
 
 /** An extension's view in its place: the app's frame, its states in the app's words, and the view's blocks. */
 export function ViewFrame(props: ViewFrameProps): JSX.Element {
-  const { name, title, view, status, host } = props;
+  const { name, title, view, status, host, errors, viewCount } = props;
   return (
     <BlockFrame
       title={title}
@@ -112,7 +124,14 @@ export function ViewFrame(props: ViewFrameProps): JSX.Element {
       {...headOf(props)}
       {...stateOf(props)}
     >
-      {view ? <ViewBlocks blocks={view.blocks} host={host} /> : null}
+      {view ? (
+        <ViewBlocks
+          blocks={view.blocks}
+          host={withViewTags(host, view)}
+          {...(errors ? { errors } : {})}
+          {...(viewCount !== undefined ? { viewCount } : {})}
+        />
+      ) : null}
     </BlockFrame>
   );
 }

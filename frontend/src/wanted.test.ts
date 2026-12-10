@@ -51,4 +51,15 @@ describe("the latest list wanted", () => {
     expect(await l.set("a", [5], (v) => v)).toBe(true);
     expect(send).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps one slot per ID: a change of another made at once sends both", async () => {
+    const send = vi.fn(async (_id: string, _v: readonly number[]) => true);
+    const l = wanted(send);
+    void l.set("a", [], add(1));
+    expect(await l.set("b", [], add(2))).toBe(true);
+    expect(send).toHaveBeenCalledWith("a", [1]);
+    expect(send).toHaveBeenCalledWith("b", [2]);
+    expect(l.of("a")).toEqual([1]);
+    expect(l.of("b")).toEqual([2]);
+  });
 });

@@ -9,9 +9,8 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { ExtensionReview } from "./api";
 import { patchDialog } from "./dialogpatch";
-import { change, profile } from "./extensionlist";
-import { offeredTicked, profileOf, textIn, tick } from "./extensionstate";
-import { language } from "./i18n";
+import { change, ownText, profile } from "./extensionlist";
+import { offeredTicks, tick } from "./extensionstate";
 import { say } from "./notice";
 
 /** The update review open: the package's review, the new permissions ticked, whether Update runs. */
@@ -33,12 +32,8 @@ export interface BackDialog {
 
 export const versionDialog = signal<UpdateDialog | BackDialog | null>(null);
 
-/** The new permissions the review ticks at first: those the profile offers ticked. */
-export const updateTicks = (r: ExtensionReview): string[] =>
-  r.newPermissions.filter((p) => offeredTicked(profileOf(profile.value, p)));
-
-/** The extension's name in the app's language. */
-export const reviewName = (r: ExtensionReview): string => textIn(r.name, language.value, r.id);
+/** The new permissions the review ticks at first: those the profile offers ticked, as Install's review ticks what is new. */
+export const updateTicks = (r: ExtensionReview): string[] => offeredTicks(profile.value, r.newPermissions);
 
 /** Opens the update review of a package read. */
 export function openUpdate(review: ExtensionReview): void {
@@ -64,7 +59,7 @@ export async function confirmUpdate(): Promise<void> {
     say({
       kind: "extensionVersion",
       id: d.review.id,
-      name: reviewName(d.review),
+      name: ownText(d.review.name, d.review.id),
       version: d.review.version,
       back: false,
     });

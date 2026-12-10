@@ -7136,7 +7136,6 @@ export const en = defineMessages({
   "ext.frame.startAgain": "Start again",
   "ext.frame.switchOn": "Switch on",
   "ext.frame.from": "From {name}",
-  "ext.action.cancel": "Cancel",
   "ext.copy": "Copy",
   "ext.copied": "Copied",
   "ext.showAll": "Show all",
@@ -7151,7 +7150,7 @@ export const en = defineMessages({
     other: "{text} And {count} more notices.",
   },
   // Under a form's folder or file field when the app's chooser failed to open or to answer
-  "ext.block.chooserFailed": "The chooser could not be opened. Try again.",
+  "ext.form.chooserFailed": "The chooser could not be opened. Try again.",
   // A progress block with no value: going, its length unknown
   "ext.progress.going": "Working",
   "ext.progress.label": "Progress",
@@ -7165,9 +7164,9 @@ export const en = defineMessages({
   "ext.files.pick": "Pick {name}",
   // A swatch of an extension's colours: a press searches the library by it
   "ext.swatch.search": "Search by {hex}",
-  "ext.field.removeTag": "Remove {name}",
-  "ext.field.chooseFolder": "Choose a folder",
-  "ext.field.chooseFile": "Choose a file",
+  "ext.form.removeTag": "Remove {name}",
+  "ext.form.chooseFolder": "Choose a folder",
+  "ext.form.chooseFile": "Choose a file",
   "ext.form.required": "Fill this in.",
   "ext.form.number": "Enter a number.",
   "ext.form.range": "Enter a number from {min} to {max}.",
@@ -7319,6 +7318,8 @@ export const en = defineMessages({
   "ext.perm.none": "No permission matches",
   "ext.perm.find": "Find a permission",
   "ext.perm.summary": "Asked: {count}. May change your library: {writes}. Off until you tick them: {off}.",
+  "ext.perm.summaryNew":
+    "Asked: {count}. New: {added}. May change your library: {writes}. Off until you tick them: {off}.",
   "ext.contacts.sourceSites": "the sites named in the files' sources",
   "ext.check.handshake": "Handshake",
   "ext.check.hook": "Hook point",

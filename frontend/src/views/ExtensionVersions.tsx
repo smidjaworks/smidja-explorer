@@ -6,13 +6,13 @@
 import type { JSX } from "preact";
 import { textOf, type Extension, type ExtensionReview } from "../api";
 import * as x from "../extensions";
-import { groupedKey, textIn } from "../extensionstate";
+import { groupedKey } from "../extensionstate";
 import * as v from "../extensionupdates";
 import type { BackDialog, UpdateDialog } from "../extensionupdates";
-import { formatList, language, t } from "../i18n";
+import { formatList, t } from "../i18n";
 import { Banner, Button, Dialog, Facts, Heading, PermissionList, Status } from "../ui";
 import type { FactItem } from "../ui";
-import { newPermissionGroups, permissionWords } from "./extensionText";
+import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords } from "./extensionText";
 
 /** The dialog of a version open, if any. */
 export function VersionDialogs(): JSX.Element | null {
@@ -60,7 +60,7 @@ function NewParts({ r }: ReviewPartProps): JSX.Element {
       {r.newCommands.length > 0 ? (
         <p>
           {t("ext.update.commandsNew", {
-            commands: formatList(r.newCommands.map((c) => textIn(textOf(c.label), language.value, c.id))),
+            commands: formatList(r.newCommands.map((c) => x.ownText(textOf(c.label), c.id))),
           })}
         </p>
       ) : null}
@@ -73,7 +73,7 @@ function NewParts({ r }: ReviewPartProps): JSX.Element {
 /** The update review (board 192, 1): only what changed; Cancel keeps the update waiting. */
 function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
   const r = d.review;
-  const name = v.reviewName(r);
+  const name = x.ownText(r.name, r.id);
   return (
     <Dialog
       title={t("ext.update.title", { name, version: r.version })}
@@ -92,6 +92,8 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
         <PermissionList
           groups={newPermissionGroups(r.newPermissions, d.ticked)}
           words={permissionWords()}
+          foldAt={FOLD_AT}
+          {...newPermissionSummary(r.newPermissions, d.ticked)}
           findLabel={t("ext.perm.find")}
           aria-label={t("ext.review.asksLabel", { name })}
           onChange={v.tickUpdate}

@@ -8,7 +8,7 @@ import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
-import { failureKey } from "./extensionstate";
+import { failureWords } from "./extensionstate";
 import type {
   BulkKept,
   CopiedUp,
@@ -241,8 +241,11 @@ type OtherTold = Exclude<
   | ExtensionTold
 >;
 
-/** Why a run failed, in a few words: a call's failure kind or a refusal's reason, as Settings › Extensions says it. */
-const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence => say(failureKey(ran.failure) ?? "ext.failure.other");
+/** Why a run failed, in a few words: a call's failure kind or a refusal's reason with the tool's code, as Settings › Extensions says it. */
+function failureSaid(ran: ExtensionRanTold["ran"]): Sentence {
+  const { key, values } = failureWords(ran.failure, ran.code);
+  return values.code === "" ? say(key) : say("ext.failure.withCode", { failure: within(say(key)), code: values.code });
+}
 
 /** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {

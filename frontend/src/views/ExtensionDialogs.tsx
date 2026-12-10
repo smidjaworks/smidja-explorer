@@ -4,21 +4,33 @@
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
 import { trustOf } from "../extensionstate";
 import { t } from "../i18n";
 import { Banner, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
-import { addErrorText, permissionGroups, permissionSummary, permissionWords, reviewTitle } from "./extensionText";
+import {
+  addErrorText,
+  FOLD_AT,
+  permissionGroups,
+  permissionSummary,
+  permissionWords,
+  reviewTitle,
+} from "./extensionText";
 import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
 
-/** The dialog open in the section, if any. */
+/** The dialog open in the section, if any; one of an extension gone from the list closes. */
 export function ExtensionDialogs(): JSX.Element | null {
   const d = x.dialog.value;
+  const e = d === null || d.kind === "add" ? undefined : x.byId(d.id);
+  const lost = d !== null && d.kind !== "add" && e === undefined;
+  useEffect(() => {
+    if (lost) void x.dropLost();
+  }, [lost, d]);
   if (d === null) return null;
   if (d.kind === "add") return <AddDialogView d={d} />;
-  const e = x.byId(d.id);
   if (!e) return null;
   return d.kind === "review" ? <ReviewDialogView d={d} e={e} /> : <RemoveDialogView d={d} e={e} />;
 }
@@ -83,7 +95,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       onCancel={() => void x.cancelReview()}
     >
       <ReviewHead e={e} />
-      <p>{x.aboutOf(e)}</p>
+      <p>{x.ownText(e.about)}</p>
       {trustOf(e) === "unsigned" ? (
         <Banner tone="warn" title={t("ext.review.unsigned.title")}>
           {t("ext.review.unsigned")}
@@ -95,6 +107,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       <PermissionList
         groups={permissionGroups(e, d.ticked)}
         words={permissionWords()}
+        foldAt={FOLD_AT}
         {...permissionSummary(e, d.ticked)}
         findLabel={t("ext.perm.find")}
         aria-label={t("ext.review.asksLabel", { name: x.nameOf(e) })}

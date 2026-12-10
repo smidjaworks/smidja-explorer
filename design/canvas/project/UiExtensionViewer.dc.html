@@ -58,7 +58,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Collections" summary="In no collection" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Colours" summary="5 colours" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="pixiv, kurogane_ink">Source saved</x-import>
 <sc-for list="{{matches}}" as="m" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{m.site}}" note="{{m.note}}" actions="{{m.actions}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
@@ -82,14 +82,14 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Folded, as it starts: nothing is sent</span>
 <div style="width: 332px; display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" default-open="{{no}}" summary="Not looked up yet" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" default-open="{{no}}" summary="Not looked up yet" style="display: block"></x-import>
 </div>
 <span style="color: var(--mute)">BlockFrame folds as every part does (board 102), keeping its icon and menu when folded. The summary is the last view's title for this file, or Not looked up yet; the tool is called only once the part is open.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Open, before a lookup</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" style="display: block">
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Not looked up yet" action="Find source online">Looking up sends this picture's thumbnail to SauceNAO.</x-import>
 </div>
@@ -99,7 +99,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The matches, before one is chosen</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Card" title="pixiv" note="91%" actions="{{busyActions}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <div style="width: 72px"><x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The match on pixiv: a knight in plate armour" width="72" height="100" tone="#6f7a84" style="display: block"></x-import></div>
@@ -114,7 +114,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Loading: a refresh keeps the last view, dimmed</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" state="loading" style="display: block">
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="3 matches" icon="search" level="3" state="loading" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="pixiv, kurogane_ink">Source saved</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other matches" count="2" style="display: block"></x-import>
@@ -125,31 +125,31 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Failed</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="failed" state-title="Source lookup could not answer" reason="SauceNAO's daily limit is reached." action="Try again" style="display: block"></x-import></div>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" state="failed" state-title="Source lookup could not answer" reason="SauceNAO's daily limit is reached." action="Try again" style="display: block"></x-import></div>
 <span style="color: var(--mute)">A call that failed, timed out or answered what the app could not read. The reason is the tool's message, or the app's: Took longer than 5 seconds. Three failures in a minute switch the extension off.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Not reachable</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="unreachable" state-title="Not reachable" reason="server.mjs ended on its own at 14:30. Its log says why." action="Start again" style="display: block"></x-import></div>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" state="unreachable" state-title="Not reachable" reason="server.mjs ended on its own at 14:30. Its log says why." action="Start again" style="display: block"></x-import></div>
 <span style="color: var(--mute)">Start again for a tool the app starts (node server.mjs); Try again for one at an address the owner runs. Not counted as a failure.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. Needs something to run</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="needs" state-title="Needs something to run" reason="Node 18 or later. Node 16.20.2 was found." needs="winget install OpenJS.NodeJS.LTS" action="Try again" style="display: block"></x-import></div>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" state="needs" state-title="Needs something to run" reason="Node 18 or later. Node 16.20.2 was found." needs="winget install OpenJS.NodeJS.LTS" action="Try again" style="display: block"></x-import></div>
 <span style="color: var(--mute)">The app checks and says; it never installs. The command to copy is the runtime table's, or the tool's own how from the handshake.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. Switched off</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" state="off" state-title="Source lookup is switched off" reason="Switched off after three failures in a minute, at 14:31." action="Switch on" style="display: block"></x-import></div>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" state="off" state-title="Source lookup is switched off" reason="Switched off after three failures in a minute, at 14:31." action="Switch on" style="display: block"></x-import></div>
 <span style="color: var(--mute)">With every extension off (Settings › Extensions › Extensions on), no extension's part is drawn at all.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. A block this app does not know</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" view-title="3 matches" icon="search" level="3" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn">This extension needs a newer smidja explorer.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other matches" count="2" style="display: block"></x-import>
@@ -160,7 +160,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. A file the privacy rules hold back</span>
-<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Source lookup" icon="search" level="3" style="display: block">
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="shield" title="Not given to Source lookup" action="Open Privacy">Your privacy rules hold this file back: it is under D:\Refs\_inbox\private.</x-import>
 </x-import></div>
 <span style="color: var(--mute)">The app's own words in the frame (D4); the tool is not called for this file, and Find source online is disabled on it with the same reason.</span>

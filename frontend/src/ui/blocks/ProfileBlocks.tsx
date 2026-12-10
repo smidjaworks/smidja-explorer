@@ -45,9 +45,10 @@ export interface FileTileProps {
 }
 
 /**
- * One file's tile: a double click or Enter opens the viewer. With select
- * many the tile is a group holding its tick, not a button around it: Enter
- * and Space on the tile itself open and tick, on the tick only tick.
+ * One file's tile: a double click, Enter or Space (a button) opens the
+ * viewer. With select many the tile is a group holding its tick, not a
+ * button around it: Enter and Space on the tile itself open and tick, on the
+ * tick only tick. A tile that opens nothing is a group.
  */
 function FileTile({ refId, file, env, medium, many, opens }: FileTileProps): JSX.Element {
   const picked = env.pickedFiles.includes(refId);
@@ -58,13 +59,20 @@ function FileTile({ refId, file, env, medium, many, opens }: FileTileProps): JSX
     // A key on the tick is the tick's own: Space ticks it through its click.
     if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" && opens) open();
-    if (event.key === " " && many) {
-      event.preventDefault();
-      tick();
-    }
+    if (event.key !== " " || (!many && !opens)) return;
+    event.preventDefault();
+    // A group ticks with Space; a tile that is a button opens with it, as a button does.
+    if (many) tick();
+    else open();
   };
   return (
-    <div class="xb-tile ap-ring" role={many ? "group" : "button"} tabIndex={0} aria-label={file.name} onKeyDown={onKey}>
+    <div
+      class="xb-tile ap-ring"
+      role={many || !opens ? "group" : "button"}
+      tabIndex={0}
+      aria-label={file.name}
+      onKeyDown={onKey}
+    >
       <GridTile
         state={picked ? "selected" : "default"}
         title={file.name}

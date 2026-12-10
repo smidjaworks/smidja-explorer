@@ -7,10 +7,11 @@ Running text written by someone else: an extension's text block, drawn from a sm
 
 ## Props
 
-| Prop       | Type                  | Notes                                                                                                    |
-|------------|-----------------------|----------------------------------------------------------------------------------------------------------|
-| `children` | `ComponentChildren`   | Paragraphs and lists: `p`, `ul`, `ol`, `li`, `strong`, `em`, `code`, `a`; never raw HTML from elsewhere. |
-| `variant`  | `'body' \| 'reading'` | `body` (13/20) by default; `reading` (15/24) for a long text in its own tab.                             |
-| `muted`    | `boolean`             | In `mute`, for a note under something else.                                                              |
+| Prop       | Type                  | Notes                                                                                                                      |
+|------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `children` | `ComponentChildren`   | Paragraphs and lists: `p`, `ul`, `ol`, `li`, `strong`, `em`, `code`, `a`; never raw HTML from elsewhere.                   |
+| `variant`  | `'body' \| 'reading'` | `body` (13/20) by default; `reading` (15/24) for a long text in its own tab.                                               |
+| `muted`    | `boolean`             | In `mute`, for a note under something else.                                                                                |
+| `as`       | `'p' \| 'div'`        | `div` (default) for parsed paragraphs and lists; `p` for one plain paragraph, so the text is not a paragraph inside a box. |
 
 Mount it as `AtelierPaper.Prose`.

@@ -19,6 +19,8 @@ export const list = signal<ExtensionList | null>(null);
 export const filter = signal<Filter>("all");
 /** The profile's permissions, as Go sends the table; empty until the list is read. */
 export const profile = computed<Profile>(() => profileFrom(list.value?.profile ?? []));
+/** The switch for all extensions; on until the list is read. */
+export const allOn = computed<boolean>(() => list.value?.on ?? true);
 
 const reading = failure();
 const refusal = failure();
@@ -78,16 +80,28 @@ export function resetList(): void {
 export const byId = (id: string | null): Extension | undefined =>
   id === null ? undefined : list.value?.extensions.find((e) => e.id === id);
 
-/** Its name in the app's language. */
-export const nameOf = (e: Extension): string => textIn(e.name, language.value, e.id);
+/** An extension's own text (its name, what it is, a command's label) in the app's language, else English, else any, else `fallback`. */
+export const ownText = (text: Readonly<Record<string, string>>, fallback = ""): string =>
+  textIn(text, language.value, fallback);
 
-/** What it is, in the app's language. */
-export const aboutOf = (e: Extension): string => textIn(e.about, language.value, "");
+/** Its name in the app's language. */
+export const nameOf = (e: Extension): string => ownText(e.name, e.id);
+
+/** A call beside the changes: its failure is shown as theirs, but it never puts away a refusal shown for another. */
+async function aside(run: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await run();
+    return true;
+  } catch (err) {
+    refusal.fail(err);
+    return false;
+  }
+}
 
 /** Puts a command or what a tool lacks on the clipboard. */
-export const copy = (text: string): Promise<boolean> => refusal.run(() => api.copyText(text));
+export const copy = (text: string): Promise<boolean> => aside(() => api.copyText(text));
 /** Opens a runtime's download page in the browser. */
-export const openPage = (url: string): Promise<boolean> => refusal.run(() => api.openURL(url));
+export const openPage = (url: string): Promise<boolean> => aside(() => api.openURL(url));
 
 export const switchAll = (on: boolean): Promise<boolean> => change(() => api.switchAllExtensions(on));
 export const switchOne = (id: string, on: boolean): Promise<boolean> => change(() => api.switchExtension(id, on));
