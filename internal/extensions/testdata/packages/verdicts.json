@@ -1,0 +1,170 @@
+{
+  "format": 1,
+  "note": "Test vectors for smidja packages. The keys are TEST KEYS derived from constant seeds (internal/vectors in smidja-marketplace): a package signed with them proves nothing.",
+  "keys": {
+    "other": {
+      "public": "U+8E6SAAmrOp1sx50ts6p7mas465Pag286Kc0sByksc=",
+      "fingerprint": "ed25519:fw6tbxb4rjr7la2r33pixpzsr4"
+    },
+    "test": {
+      "public": "tm3KcJyzZ//zhLmonsglKxUBl0IzSqO1TVgUb6QrLuE=",
+      "fingerprint": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4"
+    }
+  },
+  "reasons": {
+    "case-twin": "a path in the zip twice, letter case ignored",
+    "hash-mismatch": "a file whose bytes do not match its hash",
+    "icon": "the icon's picture missing or failing its checks",
+    "limits": "over the size, entry or unpacked limits",
+    "link": "an entry that is neither a folder nor a regular file (a link)",
+    "list-format": "META/files.sha256 missing, not LF, not sorted or malformed",
+    "manifest": "a manifest missing, unreadable or failing the checks",
+    "manifests-differ": "the apps' manifests differ in id, version or publisher",
+    "missing-file": "a file META/files.sha256 lists that is not in the zip",
+    "path": "a path climbing out, absolute, or with \\, :, NUL or an empty, . or .. part",
+    "signature": "META/signature unreadable or not verifying over META/files.sha256",
+    "unlisted-file": "a file META/files.sha256 does not list",
+    "zip": "not a zip"
+  },
+  "packages": [
+    {
+      "file": "good-signed.smidja-extension",
+      "about": "a good package signed by the test key",
+      "accepted": true,
+      "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4"
+    },
+    {
+      "file": "good-unsigned.smidja-extension",
+      "about": "a good package, not signed",
+      "accepted": true
+    },
+    {
+      "file": "good-other-key.smidja-extension",
+      "about": "a good package signed by the other test key: accepted, a reader's same-publisher check tells it from good-signed",
+      "accepted": true,
+      "key": "ed25519:fw6tbxb4rjr7la2r33pixpzsr4"
+    },
+    {
+      "file": "good-two-apps.smidja-extension",
+      "about": "extension.explorer.json and extension.notes.json agreeing on id and version",
+      "accepted": true,
+      "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4"
+    },
+    {
+      "file": "good-icon-svg.smidja-extension",
+      "about": "an icon picture of its own, a clean SVG",
+      "accepted": true,
+      "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4"
+    },
+    {
+      "file": "good-icon-png.smidja-extension",
+      "about": "an icon picture of its own, a 128 by 128 PNG",
+      "accepted": true,
+      "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4"
+    },
+    {
+      "file": "changed-file.smidja-extension",
+      "about": "server.mjs changed after packing; the list and signature are the packer's",
+      "accepted": false,
+      "reason": "hash-mismatch"
+    },
+    {
+      "file": "unlisted-file.smidja-extension",
+      "about": "extra.js is in the zip but not in the list",
+      "accepted": false,
+      "reason": "unlisted-file"
+    },
+    {
+      "file": "missing-file.smidja-extension",
+      "about": "README.md is listed but not in the zip",
+      "accepted": false,
+      "reason": "missing-file"
+    },
+    {
+      "file": "path-dotdot.smidja-extension",
+      "about": "an entry ../escape.txt, listed",
+      "accepted": false,
+      "reason": "path"
+    },
+    {
+      "file": "path-absolute.smidja-extension",
+      "about": "an entry /absolute.txt, listed",
+      "accepted": false,
+      "reason": "path"
+    },
+    {
+      "file": "path-backslash.smidja-extension",
+      "about": "an entry bin\\tool.txt, listed",
+      "accepted": false,
+      "reason": "path"
+    },
+    {
+      "file": "case-twin.smidja-extension",
+      "about": "readme.md beside README.md, both listed",
+      "accepted": false,
+      "reason": "case-twin"
+    },
+    {
+      "file": "symlink.smidja-extension",
+      "about": "an entry link.txt that is a symbolic link to ../outside.txt, listed",
+      "accepted": false,
+      "reason": "link"
+    },
+    {
+      "file": "list-crlf.smidja-extension",
+      "about": "META/files.sha256 with CRLF line endings, signed as it is",
+      "accepted": false,
+      "reason": "list-format"
+    },
+    {
+      "file": "list-unsorted.smidja-extension",
+      "about": "META/files.sha256 not sorted by path, signed as it is",
+      "accepted": false,
+      "reason": "list-format"
+    },
+    {
+      "file": "bad-signature.smidja-extension",
+      "about": "META/signature by the test key over other bytes than META/files.sha256",
+      "accepted": false,
+      "reason": "signature"
+    },
+    {
+      "file": "manifests-differ-id.smidja-extension",
+      "about": "extension.explorer.json and extension.notes.json differ in id",
+      "accepted": false,
+      "reason": "manifests-differ"
+    },
+    {
+      "file": "manifests-differ-version.smidja-extension",
+      "about": "extension.explorer.json and extension.notes.json differ in version",
+      "accepted": false,
+      "reason": "manifests-differ"
+    },
+    {
+      "file": "manifest-bad-version.smidja-extension",
+      "about": "extension.json's version is \"1.0\", not semantic",
+      "accepted": false,
+      "reason": "manifest"
+    },
+    {
+      "file": "icon-missing.smidja-extension",
+      "about": "the manifest names icon.svg, which is not in the package",
+      "accepted": false,
+      "reason": "icon"
+    },
+    {
+      "file": "icon-svg-script.smidja-extension",
+      "about": "icon.svg holds a script",
+      "accepted": false,
+      "reason": "icon",
+      "iconFallback": true
+    },
+    {
+      "file": "icon-png-not-square.smidja-extension",
+      "about": "icon.png is 128 by 96 px",
+      "accepted": false,
+      "reason": "icon",
+      "iconFallback": true
+    }
+  ]
+}

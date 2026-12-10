@@ -10,17 +10,33 @@
   "id": "dead-links",
   "version": "0.1.0",
   "name": {
-    "en": "Dead link checker"
+    "en": "Dead link checker",
+    "cs": "Kontrola mrtvých odkazů"
   },
   "about": {
-    "en": "Checks the post addresses your pictures were saved from and lists those that are gone, so you can find another copy while you still can."
+    "en": "Checks the addresses your pictures were saved from and tags the pictures whose page is gone, so you can find another copy while you still can. It contacts the sites named in the pictures' sources."
   },
-  "icon": { "file": "icon.svg", "fallback": "link" },
+  "icon": {
+    "file": "icon.svg",
+    "fallback": "link"
+  },
+  "publisher": {
+    "id": "smidja",
+    "name": "smidja"
+  },
+  "license": "MIT",
   "permissions": [
     "file.facts",
     "file.sources",
     "tags.add",
     "ui.command"
+  ],
+  "declaresSourceHosts": true,
+  "tags": [
+    {
+      "name": "dead link",
+      "kind": "meta"
+    }
   ],
   "hooks": [
     "files.command",
@@ -31,18 +47,25 @@
       "id": "check-links",
       "scope": "folder",
       "label": {
-        "en": "Check saved links"
-      }
+        "en": "Check links"
+      },
+      "max": 100
+    },
+    {
+      "id": "check-links-files",
+      "scope": "files",
+      "label": {
+        "en": "Check links"
+      },
+      "max": 100
     }
   ],
+  "concurrency": 1,
+  "checksKey": true,
   "run": {
-    "runtime": "node",
-    "requires": ">=18",
-    "entry": "server.mjs",
-    "args": [
-      "--port",
-      "{port}"
-    ],
+    "runtime": "docker",
+    "image": "smidja/dead-links:0.1.0@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "port": 8080,
     "idleAfterMinutes": 10
   }
 }

@@ -211,6 +211,8 @@ linters:
             - "!**/internal/suite/**"
             - "!**/internal/metadata/metatest/**"
             - "!**/internal/app/apptest/**"
+            - "!**/internal/extensions/exttest/**"
+            - "!**/cmd/extfake/**"
           deny:
             - pkg: reflib/internal/platform/platformtest
               desc: "Test support, the fakes of the platform and of the owner's files: only a _test file imports it."
@@ -240,6 +242,8 @@ linters:
               desc: "Test support, the runner of the shared test suites: only a _test file imports it."
             - pkg: reflib/internal/app/apptest
               desc: "Test support, the helpers the tests of internal/app share: only a _test file imports it."
+            - pkg: reflib/internal/extensions/exttest
+              desc: "Test support, the fake extension: only a _test file and cmd/extfake import it."
         # Bun's models and types stay inside the stores and the package that
         # opens their files (AGENTS.md); cmd/dbtool runs the migrations.
         bun:
@@ -319,11 +323,13 @@ linters:
               desc: "A pure package knows nothing of the machine."
         # The extensions' schema and types (ADR 0072) are pure as well: they
         # check and read what the client sends and receives, and reach
-        # nothing themselves. The packages below it (the client, the fake)
+        # nothing themselves. The package reader (pack) is held too: bytes in,
+        # a verdict out. The other packages below it (the client, the fake)
         # are not held by this rule.
         extensions-pure:
           files:
             - "**/internal/extensions/*.go"
+            - "**/internal/extensions/pack/*.go"
             - "**/internal/extensions/blocks/*.go"
             - "!$test"
           deny:
@@ -341,6 +347,19 @@ linters:
               desc: "internal/extensions knows nothing of the app's services."
             - pkg: reflib/internal/platform
               desc: "internal/extensions knows nothing of the machine."
+        # Only the extensions' client makes requests to an extension (ADR
+        # 0072): below internal/extensions and in the feature, net/http is
+        # the client's (internal/extensions/call) and the fake's (exttest).
+        extensions-requests:
+          files:
+            - "**/internal/extensions/**"
+            - "**/internal/app/feature/extensions/**"
+            - "!**/internal/extensions/call/**"
+            - "!**/internal/extensions/exttest/**"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: "Only internal/extensions/call makes requests to an extension; use call.Do or Client.Handshake."
         # The leaves of internal/app, which every feature's package uses (ADR
         # 0069 §3, §4): they import nothing of internal/app, not the assembly
         # and not one another. A prefix: the package and all below it.

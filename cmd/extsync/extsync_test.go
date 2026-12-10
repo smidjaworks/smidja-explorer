@@ -84,7 +84,7 @@ func TestABrokenSourceIsRefused(t *testing.T) {
 	}
 }
 
-func TestPickCopiesTheSchemaTheExamplesAndTheUseCases(t *testing.T) {
+func TestPickCopiesTheSchemaTheExamplesTheUseCasesAndThePackages(t *testing.T) {
 	got := pick([]string{
 		"schema/explorer-1.json",
 		"schema/core-1.json",
@@ -92,11 +92,16 @@ func TestPickCopiesTheSchemaTheExamplesAndTheUseCases(t *testing.T) {
 		"examples/explorer/notes.md",
 		"examples/explorer/use-cases/index.json",
 		"examples/explorer/use-cases/deeper/x.json",
+		"testdata/packages/verdicts.json",
+		"testdata/packages/good-signed.smidja-extension",
+		"testdata/other/x.json",
 	})
 	want := []Copy{
 		{"schema/explorer-1.json", "internal/extensions/schema/explorer-1.json"},
 		{"examples/explorer/manifest.json", "internal/extensions/testdata/manifest.json"},
 		{"examples/explorer/use-cases/index.json", "internal/extensions/testdata/use-cases/index.json"},
+		{"testdata/packages/verdicts.json", "internal/extensions/testdata/packages/verdicts.json"},
+		{"testdata/packages/good-signed.smidja-extension", "internal/extensions/testdata/packages/good-signed.smidja-extension"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("picked %v, want %v", got, want)

@@ -1,6 +1,6 @@
 # The extensions' shared design, copied from the smidja-extensions repository
 # by `wails3 task ext:sync` (cmd/extsync). Change them there, never here.
-commit eec2868c45287162ad38f38f4e08ec2debc8c248
+commit 25a19c011295ac2561aea9e45c975777f017c923
 examples/explorer/action-reply.json -> internal/extensions/testdata/action-reply.json
 examples/explorer/action-request.json -> internal/extensions/testdata/action-request.json
 examples/explorer/manifest.json -> internal/extensions/testdata/manifest.json
@@ -55,3 +55,28 @@ examples/explorer/use-cases/wiki.manifest.json -> internal/extensions/testdata/u
 examples/explorer/use-cases/wiki.view.json -> internal/extensions/testdata/use-cases/wiki.view.json
 examples/explorer/view-source.json -> internal/extensions/testdata/view-source.json
 schema/explorer-1.json -> internal/extensions/schema/explorer-1.json
+testdata/packages/README.md -> internal/extensions/testdata/packages/README.md
+testdata/packages/bad-signature.smidja-extension -> internal/extensions/testdata/packages/bad-signature.smidja-extension
+testdata/packages/case-twin.smidja-extension -> internal/extensions/testdata/packages/case-twin.smidja-extension
+testdata/packages/changed-file.smidja-extension -> internal/extensions/testdata/packages/changed-file.smidja-extension
+testdata/packages/good-icon-png.smidja-extension -> internal/extensions/testdata/packages/good-icon-png.smidja-extension
+testdata/packages/good-icon-svg.smidja-extension -> internal/extensions/testdata/packages/good-icon-svg.smidja-extension
+testdata/packages/good-other-key.smidja-extension -> internal/extensions/testdata/packages/good-other-key.smidja-extension
+testdata/packages/good-signed.smidja-extension -> internal/extensions/testdata/packages/good-signed.smidja-extension
+testdata/packages/good-two-apps.smidja-extension -> internal/extensions/testdata/packages/good-two-apps.smidja-extension
+testdata/packages/good-unsigned.smidja-extension -> internal/extensions/testdata/packages/good-unsigned.smidja-extension
+testdata/packages/icon-missing.smidja-extension -> internal/extensions/testdata/packages/icon-missing.smidja-extension
+testdata/packages/icon-png-not-square.smidja-extension -> internal/extensions/testdata/packages/icon-png-not-square.smidja-extension
+testdata/packages/icon-svg-script.smidja-extension -> internal/extensions/testdata/packages/icon-svg-script.smidja-extension
+testdata/packages/list-crlf.smidja-extension -> internal/extensions/testdata/packages/list-crlf.smidja-extension
+testdata/packages/list-unsorted.smidja-extension -> internal/extensions/testdata/packages/list-unsorted.smidja-extension
+testdata/packages/manifest-bad-version.smidja-extension -> internal/extensions/testdata/packages/manifest-bad-version.smidja-extension
+testdata/packages/manifests-differ-id.smidja-extension -> internal/extensions/testdata/packages/manifests-differ-id.smidja-extension
+testdata/packages/manifests-differ-version.smidja-extension -> internal/extensions/testdata/packages/manifests-differ-version.smidja-extension
+testdata/packages/missing-file.smidja-extension -> internal/extensions/testdata/packages/missing-file.smidja-extension
+testdata/packages/path-absolute.smidja-extension -> internal/extensions/testdata/packages/path-absolute.smidja-extension
+testdata/packages/path-backslash.smidja-extension -> internal/extensions/testdata/packages/path-backslash.smidja-extension
+testdata/packages/path-dotdot.smidja-extension -> internal/extensions/testdata/packages/path-dotdot.smidja-extension
+testdata/packages/symlink.smidja-extension -> internal/extensions/testdata/packages/symlink.smidja-extension
+testdata/packages/unlisted-file.smidja-extension -> internal/extensions/testdata/packages/unlisted-file.smidja-extension
+testdata/packages/verdicts.json -> internal/extensions/testdata/packages/verdicts.json

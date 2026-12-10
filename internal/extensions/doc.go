@@ -2,24 +2,36 @@
 // (ADR 0072), checked against the explorer profile's schema of the shared
 // design (the smidja-extensions repository): the schema embedded and the
 // validator over it, the types of the envelope, the manifest, the errors,
-// the given file and the claims, and the versions. It is pure: it reads no
-// file and reaches no network; the client (later internal/extensions/call)
-// sends what it builds.
+// the given file and the claims, the versions, the manifest's checks after
+// the schema and the permissions. It is pure: it reads no file and reaches
+// no network; the caller hands it the bytes and the extension's files
+// (Files), and the client, internal/extensions/call, sends what it
+// builds. The package file is read in pack/, the runtimes in runtime/.
 //
 // Files:
 //   - schema.go: the schema embedded and compiled, Validate, Encode, and the
 //     generic Decode and DecodeReply that validate, then unmarshal; Problem.
 //   - pattern.go: the schema's patterns compiled, with the leading negative
 //     lookaheads Go's regexp lacks.
-//   - versions.go: Protocol, Profile, the app's ID, and Highest, the version
-//     both sides serve.
+//   - versions.go: Protocol, Profile, the app's ID, its Languages, and
+//     Highest, the version both sides serve.
 //   - envelope.go: Request, Reply, App, Call, Error and its codes, Progress.
 //   - manifest.go: Manifest and its parts (commands, places, components, run).
 //   - text.go: the fields that are a string or an object: Localised, Icon,
 //     Entry, and the generic helper they share.
 //   - file.go: GivenFile, Folder, Claim, and source.find's request and reply.
+//   - check.go: CheckManifest, Check and CheckServed, the checks a schema
+//     cannot make (smidja-extensions, core/manifest.md §6), as Findings
+//     with stable codes; Checked.
+//   - rules.go: those checks: hook points, permissions, entries, locales.
+//   - locales.go: Files and FileMap, Locales read and checked, Resolve,
+//     the manifest's Texts and their %key%s.
+//   - icon.go: an icon's own picture checked as smidja-marketplace does.
+//   - permissions.go: the profile's table of permissions, Grant, Allowed,
+//     AsksMore, and Give, the given file as a grant lets the app send it.
 //
 // schema/ holds the copy of smidja-extensions' schema/explorer-1.json and
-// SOURCE, the commit it came from; testdata/ the examples and the use cases.
-// Both are copied by cmd/extsync (wails3 task ext:sync), never edited here.
+// SOURCE, the commit it came from; testdata/ the examples, the use cases
+// and the shared package vectors (packages/). All are copied by
+// cmd/extsync (wails3 task ext:sync), never edited here.
 package extensions
