@@ -49,13 +49,13 @@ The first week, to stage 1 done. Every step is a worktree under `.claude/worktre
 
 ### The first extension: the dead-link checker
 
-The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The tool reads the files' sources through `rl --json` and asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Node tool, written as a sample in smidja-extensions (`samples/explorer/dead-links/`) beside the source lookup.
+The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The app sends the files with their sources (`file.sources`), at most the command's `max` a call, and the tool asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Go tool that **runs in Docker** (the owner, 2026-12-10), in its own repository beside this one, `../smidja-explorer-extensions` (`dead-links/`), where the family's extensions live, one folder each; it does not call `rl`, as a container cannot reach the app's pipe.
 
 It needs `files.command` and a dialog view, not `source.find`, so it changes the order after stage 1:
 
 | Milestone | The owner gets | Steps, in order |
 |---|---|---|
-| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2, 2.4 (with `SMIDJA_CALL`, from 3.3), 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker |
+| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime (8.1, moved here; the runtime table has it from 1.6), 2.4, 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker (Docker Desktop running on the machine, not in Windows Sandbox: the live check of M1 runs on generated folders on this machine) |
 | **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3 (`list`, `actions`), 4.5 (`files`), 4.6 (the dialog place and `action` only) |
 | **M1c** | Find source online, through the source lookup sample | 2.3, the viewer's part of 2.5, 2.6 (packages) |
 
@@ -430,7 +430,7 @@ In the `smidja-extensions` repository, published only when the owner says so.
 
 | # | Runtime | Holds | Size |
 |---|---|---|---|
-| 8.1 | `docker` | The image pinned by digest; `docker version` with the engine answering; `-p 127.0.0.1:{port}:<port>`, the key, `--rm`; the digest as the hash | 200 to 400 |
+| 8.1 | `docker` | Moved to M1 (the dead-link checker runs in Docker): the table in 1.6, the start in 2.2. The image pinned by digest (a tag accepted and shown as not pinned); `docker version` with the engine answering; `-p 127.0.0.1:{port}:<port>`, the key, `--rm`, no privileges or mounts; the digest as the hash | 200 to 400 |
 | 8.2 | `uv` | A Python tool with its own `pyproject.toml`, run by `uv run`; the app checks `uv` and still installs nothing itself | 100 to 200 |
 
 ## 11. Stage 9: profile 2
