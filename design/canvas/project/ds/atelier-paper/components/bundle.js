@@ -919,12 +919,17 @@
 
   function Progress(p) {
     var max = parseFloat(p.max) || 100;
+    var going = p.value === undefined || p.value === null;
     var val = parseFloat(p.value) || 0;
     var pct = Math.max(0, Math.min(100, (val / max) * 100));
-    return h('div', { className: cx('ap-progress', p.tone === 'warn' && 'ap-progress--warn', p.className) },
-      h('div', { className: 'ap-progress__track', role: 'progressbar', 'aria-valuenow': val, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-label': p['aria-label'] || p.label || p.children },
-        h('i', { style: { width: pct + '%' } })),
+    return h('div', { className: cx('ap-progress', p.tone === 'warn' && 'ap-progress--warn', going && 'ap-progress--going', p.className) },
+      h('div', { className: 'ap-progress__track', role: 'progressbar', 'aria-valuenow': going ? undefined : val, 'aria-valuemin': 0, 'aria-valuemax': going ? undefined : max, 'aria-busy': going ? 'true' : undefined, 'aria-label': p['aria-label'] || p.label || p.children },
+        h('i', { style: going ? null : { width: pct + '%' } })),
       p.label || p.children ? h('span', { className: 'ap-progress__label' }, p.label || p.children) : null);
+  }
+
+  function Prose(p) {
+    return h('div', { className: cx('ap-prose', p.variant === 'reading' && 'ap-prose--reading', p.muted && 'ap-prose--muted', p.className) }, p.children);
   }
 
   function Banner(p) {
@@ -2169,7 +2174,7 @@
     StatusBar: StatusBar, Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
-    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet,
+    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet, Prose: Prose,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
