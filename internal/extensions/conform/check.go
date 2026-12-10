@@ -99,6 +99,7 @@ type run struct {
 	address string
 	o       Options
 	viewErr error
+	dialog  *dialog // the first view a command's reply carried
 }
 
 // handshake checks what the schema cannot: every text resolved, in English
@@ -120,20 +121,31 @@ func handshake(m extensions.Manifest) Result {
 }
 
 // hooks calls each hook point served but the events with its generated
-// request.
+// request; action last, so that a view a command returned can be acted on.
 func (r *run) hooks() []Result {
 	var out []Result
 	for _, h := range r.m.Hooks {
-		if !extensions.IsEvent(h) {
+		if !extensions.IsEvent(h) && h != extensions.HookAction {
 			out = append(out, r.hook(h))
 		}
+	}
+	if slices.Contains(r.m.Hooks, extensions.HookAction) {
+		out = append(out, r.hook(extensions.HookAction))
 	}
 	return out
 }
 
 // hook calls h: a pass when it answers ok, or an error that is not the
 // tool failing (internal) or refusing a hook point it serves (unsupported).
+// files.command runs every command; action with no place presses a
+// command's view.
 func (r *run) hook(h string) Result {
+	switch {
+	case h == extensions.HookFilesCommand:
+		return r.commands()
+	case h == extensions.HookAction && len(r.m.Places) == 0:
+		return r.pressDialog()
+	}
 	d, err := data(r.m, h)
 	if err != nil {
 		return Result{Check: CheckHook, Hook: h, Status: Fail, Detail: err.Error()}
