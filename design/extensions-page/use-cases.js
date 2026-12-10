@@ -416,18 +416,24 @@ ${c.limits?.length ? `<h4>Limits</h4><ul>${c.limits.map((l) => `<li>${esc(l)}</l
 </section>`;
   };
 
+  // Each part is drawn where the page has its place: this page has all of them; the site's guide (internal/site)
+  // places them in its article of ideas, with these same files.
+  const fill = (selector, html) => {
+    const el = document.querySelector(selector);
+    if (el) el.innerHTML = html;
+  };
   const counts = Object.fromEntries(Object.keys(VERDICT).map((k) => [k, CASES.filter((c) => c.verdict === k).length]));
-  document.querySelector("[data-counts]").innerHTML = `<dl class="ap-facts" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[
+  fill("[data-counts]", `<dl class="ap-facts" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[
     ["Ideas", String(CASES.length), "in five groups"],
     ["As extensions", String(counts.ext), "with the hook points designed now"],
     ["Need a later hook point", String(counts.later), "tag.view, faces.view, tags.suggest, files.create"],
     ["Better in the app", String(counts.app), "drawn as extensions only to try them"],
-  ].map(([l, v, n]) => `<div class="ap-fact"><dt>${esc(l)}</dt><dd>${esc(v)}</dd><dd class="ap-fact__note">${esc(n)}</dd></div>`).join("")}</dl>`;
-  document.querySelector("[data-overview]").innerHTML = overview();
-  document.querySelector("[data-cases]").innerHTML = GROUPS.map(
+  ].map(([l, v, n]) => `<div class="ap-fact"><dt>${esc(l)}</dt><dd>${esc(v)}</dd><dd class="ap-fact__note">${esc(n)}</dd></div>`).join("")}</dl>`);
+  fill("[data-overview]", overview());
+  fill("[data-cases]", GROUPS.map(
     ([g, title]) => `<h2 id="g-${g}">${esc(title)}</h2>${CASES.filter((c) => c.group === g).map(caseSection).join("")}`,
-  ).join("");
-  document.querySelector("[data-not]").innerHTML = NOT.map(([what, why, instead]) => `<tr><td>${esc(what)}</td><td>${esc(why)}</td><td>${esc(instead)}</td></tr>`).join("");
+  ).join(""));
+  fill("[data-not]", NOT.map(([what, why, instead]) => `<tr><td>${esc(what)}</td><td>${esc(why)}</td><td>${esc(instead)}</td></tr>`).join(""));
 
   const rail = [["Overview", [["overview", "All the ideas"], ["how", "How to read a case"]]], ...GROUPS.map(([g, t]) => [t, CASES.filter((c) => c.group === g).map((c) => [`uc-${c.id}`, c.name])]), ["And", [["not", "What cannot be one"]]]]
     .map(([title, links]) => `<div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h3 class="ap-heading__title">${esc(title)}</h3></div></div><div class="site-rows">${links.map(([id, label]) => `<a class="ap-row" href="#${esc(id)}"><span class="ap-row__label">${esc(label)}</span></a>`).join("")}</div>`)

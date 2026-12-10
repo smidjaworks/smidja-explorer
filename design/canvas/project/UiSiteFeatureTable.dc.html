@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 4400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ask of 2026-12-09: one table of the features, what is in the version now, what is being tried out and what is planned, to compare at a glance. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn from docs/plan.md and the ADRs; nothing built yet. The statuses and the graphics-card column to be checked against the code before the page is built (D3, D4)" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site from site/features.json (both languages) and site/text: the page Features, the filter in site/assets/site.js, Facts rows under 640 px; the groups are the guide's chapters, Extensions among them as Planned while it is being built" style="display: flex">Agreed by recommendation, built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: every feature in one table, grouped as the guide's chapters; its status, and whether it works without an NVIDIA card (D1 to D5)</span>
 <div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
@@ -63,7 +63,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4400}}'>
 class Component extends DCLogic {
 renderVals() {
 const A = window.AtelierPaper, R = window.React;
@@ -73,58 +73,93 @@ const trying = () => el('Status', { tone: 'warn' }, 'Experimental');
 const planned = () => el('Status', { tone: 'mute' }, 'Planned');
 const S = { now, trying, planned };
 const data = [
+  ['Getting started', [
+    ['Library folders, kept up to date', 'Folders you add are read and watched; leave out the subfolders you don\'t want', 'now', 'Works'],
+    ['Keeps working in the tray', 'Close the window and the app can finish its work in the tray', 'now', 'Works'],
+  ]],
   ['Browsing', [
-    ['Folders, tabs and pinned places', 'Any folder on your PC, in tabs, with a folder tree and pins', 'now', 'Works'],
-    ['Grid, cards, list and details', 'Four views, the tile size on a slider', 'now', 'Works'],
-    ['The viewer', 'Zoom, turn, full screen, the picture\'s facts beside it', 'now', 'Works'],
-    ['Animated pictures in the grid', 'They play where you browse', 'now', 'Works'],
-    ['Photoshop, Clip Studio Paint and camera raw', 'Their previews, without opening the program; some file variants not checked yet', 'trying', 'Works'],
+    ['Folders, tabs and pins', 'Any folder on your PC, in tabs, with a folder tree and pinned places', 'now', 'Works'],
+    ['Grid, cards, list and details', 'Four views, sorting by up to three keys, one tile size on a slider', 'now', 'Works'],
+    ['Favourites, collections and saved searches', 'Pictures at hand without copying them anywhere', 'now', 'Works'],
+    ['Copy, move and rename', 'It asks what to do when a name is taken; drag files in from Explorer', 'now', 'Works'],
+    ['The viewer', 'Zoom, turn, full screen, the picture\'s facts and palette beside it', 'now', 'Works'],
+    ['Where a photo was taken', 'Shown in the viewer when the file says so', 'now', 'Works'],
+    ['Animated pictures in the grid', 'They play where you browse, or stay still if you choose', 'now', 'Works'],
+    ['Photoshop, Clip Studio Paint and camera raw', 'Their previews, without opening the program; some kinds of file not checked yet', 'trying', 'Works'],
     ['Compare picked pictures side by side', 'Two or more next to each other', 'planned', '—'],
     ['Video and more animated formats', 'Video, APNG, animated AVIF and JPEG XL', 'planned', '—'],
   ]],
   ['Tags and review', [
-    ['Tags by hand and the tag manager', 'Your own tags, merged, renamed and grouped by kind', 'now', 'Works'],
-    ['Suggested tags, answered in Review', 'Models suggest; you accept or reject with Y and N', 'now', 'Needs the card'],
-    ['Tags learned from your examples', 'Tag a few pictures and it suggests the tag for others like them', 'now', 'Needs the card'],
+    ['Tags by hand', 'Your own tags, each of a kind such as artist or character', 'now', 'Works'],
+    ['The tag manager', 'Rename and merge tags, give them other names and descriptions', 'now', 'Works'],
+    ['Which tags show where', 'Choose the kinds of tag for the sidebar, the tiles and the viewer', 'now', 'Works'],
+    ['Suggested tags, answered in Review', 'Models suggest; you accept or reject with one key', 'now', 'Needs the card'],
+    ['Tags learned from your answers', 'Your answers teach it a tag, and it suggests that tag for pictures like them', 'now', 'Needs the card'],
     ['Recognising a person by face', 'Name a face once and it finds that person again', 'now', 'Needs the card'],
+    ['Naming the people in your photos', 'Faces grouped together, so you name a whole group at once', 'now', 'Needs the card'],
   ]],
   ['Searching', [
-    ['Words, tags, sites and batches', 'Names, tags and text in the files, with minus to leave out', 'now', 'Works'],
-    ['Colour and size', 'A colour, a palette, a width, a ratio', 'now', 'Works'],
+    ['Words, tags, sites and batches', 'Names, tags and text in the files; a minus leaves a word out', 'now', 'Works'],
+    ['Colour', 'A colour, a hex code, or a palette like this one', 'now', 'Works'],
+    ['Size', 'At least so big; portrait, landscape or square', 'now', 'Works'],
     ['A whole sentence', '"a knight on a horse at dusk" finds pictures by what they show', 'now', 'Needs the card'],
-    ['Find similar', 'From any picture, or one from outside the library', 'now', 'Needs the card'],
-    ['Find similar by descriptions too', 'Pictures alike in what they show, not only how they look', 'planned', '—'],
+    ['Find similar', 'From any picture, or one dropped in from outside the library', 'now', 'Needs the card'],
+    ['Find similar by descriptions too', 'Pictures alike in what they show, not only in how they look', 'planned', '—'],
     ['Search by place, a map of the library', 'For photos whose files say where they were taken', 'planned', '—'],
   ]],
   ['Sorting out', [
-    ['Duplicates', 'Exact copies and the same picture saved again, with which to keep', 'now', 'Works'],
+    ['Duplicates', 'Exact copies and the same picture saved again, with which one to keep', 'now', 'Works'],
     ['Look-alike groups', 'Pictures that are nearly the same, grouped', 'now', 'Needs the card'],
     ['Sequences', 'The steps of one drawing, from sketch to final, found and kept in order', 'now', 'Works'],
+    ['Missing files', 'A file that moved or came back is found again', 'now', 'Works'],
   ]],
-  ['Descriptions', [
+  ['Models and descriptions', [
+    ['Models on your own PC', 'Downloaded when you choose, each after you\'ve read its licence', 'now', 'Needs the card'],
     ['Descriptions by a local model', 'A sentence or two about every picture, searchable, written on your PC', 'trying', 'Needs the card'],
+    ['Background work that gives way', 'It waits while a full-screen program runs, on battery or outside your hours', 'now', 'Works'],
+  ]],
+  ['Bringing in and taking out', [
+    ['Import a folder with tags', 'Tags taken from its subfolders\' names', 'now', 'Works'],
+    ['Sources, sites and batches', 'Where a file came from, its site and its post', 'now', 'Works'],
+    ['Export and import', 'Your tags and answers, taken to another computer', 'now', 'Works'],
+    ['Metadata files beside the pictures', 'Sidecar files that other programs read too', 'now', 'Works'],
   ]],
   ['Keeping things safe', [
-    ['Undo, the file log and the recycle bin', 'Every change can be undone; deleting goes to the recycle bin', 'now', 'Works'],
-    ['Copies of the library and export', 'Scheduled copies, a restore, and an export of your work', 'now', 'Works'],
+    ['Undo and redo', 'Every change can be undone, from its toast or with Ctrl+Z', 'now', 'Works'],
+    ['The file log', 'Every change to your files, found by day or by file', 'now', 'Works'],
+    ['Deleting only to the recycle bin', 'Off until you allow it; nothing is ever deleted for good', 'now', 'Works'],
+    ['Copies of the library', 'Scheduled copies, and a restore when you need one', 'now', 'Works'],
+  ]],
+  ['Settings', [
+    ['English and Czech', 'The whole app and this guide in both', 'now', 'Works'],
+    ['The keyboard everywhere', 'Press ? to see every key of the screen you\'re on', 'now', 'Works'],
   ]],
   ['For power users', [
     ['rl, the command line', 'Search, read and tag from a terminal', 'now', 'Works'],
     ['Assistants (MCP)', 'Let a program such as Claude Desktop read and tag what you allow', 'trying', 'Works'],
-    ['Extensions', 'Your own tools, called by the app, their panels drawn in it', 'planned', '—'],
   ]],
   ['The app itself', [
-    ['English and Czech', 'The whole app and this guide in both', 'now', 'Works'],
     ['Updates', 'Checked when you ask, or once a day if you choose', 'now', 'Works'],
-    ['The guide inside the app', 'F1 opens the article for the screen you are on', 'planned', '—'],
+    ['Nothing leaves your PC', 'Every time the app uses the network is listed for you', 'now', 'Works'],
+    ['The guide inside the app', 'F1 opens the article for the screen you\'re on', 'planned', '—'],
     ['A signed installer', 'No SmartScreen warning when you install', 'planned', '—'],
     ['Linux', 'Later; Windows comes first', 'planned', '—'],
   ]],
+  ['Extensions · Being built now', [
+    ['Adding from a file, a folder or an address', 'You see what each one asks for before it can run', 'planned', '—'],
+    ['Your own tools, called by the app', 'At the moments they\'re made for, such as a command you pick', 'planned', '—'],
+    ['Permissions you grant, and the Sent list', 'It\'s given only what you tick, and what went to it is recorded', 'planned', '—'],
+    ['Docker, Node, Python or its own program', 'The app checks what it runs on and starts it; it never installs anything', 'planned', '—'],
+    ['Panels and commands drawn by the app', 'Its lists, tables and buttons look and behave like the rest of the app', 'planned', '—'],
+    ['rl extension check, for authors', 'Checks an extension the way the app does, without the app', 'planned', '—'],
+    ['The dead-link checker', 'The first example: finds pictures whose page has gone and tags them', 'planned', '—'],
+  ]],
 ];
-const row = (g, f, i) => ({ key: g + i, group: { key: g, title: g }, cells: [f[0], { text: f[1] }, { text: S[f[2]]() }, { text: f[3], tone: f[3] === 'Works' ? 'ok' : undefined }] });
+const groupOf = (g) => { const [title, note] = g.split(' · '); return note ? { key: g, title, note } : { key: g, title }; };
+const row = (g, f, i) => ({ key: g + i, group: groupOf(g), cells: [f[0], { text: f[1] }, { text: S[f[2]]() }, { text: f[3], tone: f[3] === 'Works' ? 'ok' : undefined }] });
 const rows = [].concat(...data.map(([g, fs]) => fs.map((f, i) => row(g, f, i))));
 const plannedRows = [].concat(...data.map(([g, fs]) => fs.map((f, i) => [f, i]).filter(([f]) => f[2] === 'planned').map(([f, i]) => row(g, f, i))));
-const narrow = data.slice(0, 2).map(([g, fs]) => ({ group: g, items: fs.slice(0, 4).map((f) => ({ label: f[0], value: S[f[2]](), note: f[1] + (f[3] === 'Needs the card' ? '. Needs an NVIDIA card.' : '.') })) }));
+const narrow = data.slice(1, 3).map(([g, fs]) => ({ group: groupOf(g).title, items: fs.slice(0, 4).map((f) => ({ label: f[0], value: S[f[2]](), note: f[1] + (f[3] === 'Needs the card' ? '. Needs an NVIDIA card.' : '.') })) }));
 const cols = [
   { key: 'feature', label: 'Feature', width: 'minmax(0, 3fr)' },
   { key: 'what', label: 'What it does', width: 'minmax(0, 4fr)' },
@@ -132,10 +167,12 @@ const cols = [
   { key: 'card', label: 'Without an NVIDIA card', width: '180px' },
 ];
 const notDoing = [
-  { label: 'A Mac version', value: 'Windows first; Linux later, macOS not at all.' },
+  { label: 'A Mac version', value: 'Windows first, Linux later, macOS not at all.' },
   { label: 'Usage tracking or crash reports', value: 'Nothing about you or your library is ever sent. The log stays on your PC.' },
-  { label: 'Finding a picture\'s source online', value: 'No reverse image search: your pictures are never uploaded anywhere.' },
+  { label: 'Looking a picture up online', value: 'The app never sends a picture, or a fingerprint of one, to find where it came from. An extension you add could, with only what you let it have.' },
   { label: 'Downloading from websites', value: 'No downloader built in. Drag pictures in from your browser instead.' },
+  { label: 'Library folders on network drives', value: 'Library folders are on this PC\'s own drives.' },
+  { label: 'Several separate libraries', value: 'One library, with as many folders as you like.' },
 ];
 const srcCols = [
   { key: 'status', label: 'Status', width: '140px' },
@@ -163,7 +200,7 @@ const decide = [
   { n: 'D5', text: 'Compare with other apps?', rec: 'no: claims about other programs go stale and invite argument; the page compares the app\'s own features and the two setups. Say if you want a column for another program anyway.' },
   { n: 'D6', text: 'Filtering?', rec: 'a SegmentedControl, All first; a choice hides the other rows, keeping their groups, and drops an empty group. Without script the control is hidden and every row shows.' },
   { n: 'D7', text: 'A narrow page?', rec: 'under 640 px the table becomes Facts rows per group: the name, its Status, the line about it under them with "Needs an NVIDIA card." where it does.' },
-  { n: 'D8', text: 'Kept true how?', rec: 'the rows in site/text/<language>.json with a status each; a test holds every Planned row to an open item in docs/plan.md by a short id, and every In 0.1.0 row to a guide article, so the page cannot run ahead of the plan.' },
+  { n: 'D8', text: 'Kept true how?', rec: 'the rows in site/features.json, both languages in one file, with a status each; the build refuses an In 0.1.0 row without a guide article, a Planned row without a line of docs/plan.md, a chapter the guide does not have; a test holds every Planned and Won\'t do row to its line of docs/plan.md, so the page cannot run ahead of the plan.' },
 ];
 const wordmark = el('Wordmark', { name: 'smidja explorer', title: 'smidja explorer' });
 const links = [ { label: 'Screenshots' }, { label: 'Features', current: true }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];

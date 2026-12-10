@@ -200,12 +200,14 @@ What it writes and what uninstall takes away is board 121's table: the program f
 ```
 site/site.json            the name, the version, the release's files (empty until published: the download page says so)
 site/text/<lang>.json     every sentence of the site's own pages
+site/features.json        the Features page: every feature, grouped as the guide's chapters, its status (in the version, experimental, planned), whether it needs an NVIDIA card, the guide's article or the plan's line that keeps it true, both languages; and what the app won't do (board 202)
 site/pages/<lang>/*.md    Download and Privacy, in the guide's Markdown
 site/img/<lang>/          the screenshots, the English one where a language has none
 site/credits.json         the demo library's pictures, shown on Picture credits
 site/demo.json            the home page's wall and search to try: 24 pictures of the demo library, their words and palettes (cmd/sitedemo), and the searches offered (by hand)
 site/img/demo/            their thumbnails, 240 pixels high (cmd/sitedemo)
-site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, and v2's movements: boards 185 to 188)
+site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, v2's movements: boards 185 to 188, and the Features page's filter: board 202)
+design/extensions-page/   blocks.js, page.js, use-cases.js, page.css: copied to assets/extensions/ for the guide's articles for authors (board 204)
 docs/guide/               the articles; only those written in both languages are published
 ```
 
@@ -215,7 +217,7 @@ To look at it as it will be published:
 wails3 task site:serve        the site built into bin/site and served on http://localhost:8080; Ctrl+C stops it
 ```
 
-CI publishes it: `.github/workflows/site.yml` runs on every push to main that changes `site/`, `docs/guide/`, `internal/site/`, `cmd/site/` or the design system's files the site copies, tests `internal/site`, builds the site and publishes it on GitHub Pages with GitHub's Pages actions (it can also be run by hand from the Actions tab). Nothing built is kept in git. Once, the repository's Settings › Pages › Build and deployment › Source: GitHub Actions. The address is `<user>.github.io/<repo>`; a domain later is the same setting's Custom domain.
+CI publishes it: `.github/workflows/site.yml` runs on every push to main that changes `site/`, `docs/guide/`, `internal/site/`, `cmd/site/`, `design/extensions-page/` or the design system's files the site copies, tests `internal/site`, builds the site and publishes it on GitHub Pages with GitHub's Pages actions (it can also be run by hand from the Actions tab). Nothing built is kept in git. Once, the repository's Settings › Pages › Build and deployment › Source: GitHub Actions. The address is `<user>.github.io/<repo>`; a domain later is the same setting's Custom domain.
 
 `go run ./cmd/sitedemo` writes `site/demo.json` and `site/img/demo/` again: it takes the first pictures of each folder of the demo library as `site/credits.json` lists them, reads each one's record from the Cleveland Museum of Art's Open Access API (`openaccess-api.clevelandart.org`), keeps only a CC0 one, makes its thumbnail and its palette as the app does (`internal/palette`), and keeps the searches already in `demo.json`. It is run by hand when the demo changes; the site's build makes no request. A test holds each search to finding some of the pictures and not all.
 

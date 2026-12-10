@@ -327,7 +327,7 @@ As built, where it differs:
 - From boards 189, 191, 193, 194, 196 and 201: the list; Add with the notice, the command, the hosts and the permissions (folded past 12, board 201); the extension's page; Test; the log; runtimes found; developer mode.
 - Find source online in the viewer and the context menu; "found by <extension>" on a claim in Sources; Sent showing "given to".
 - `frontend/src/api/extensions.ts` alone calls the service; `frontend/src/extensions.ts` holds the state; text in `frontend/src/i18n` in English and Czech.
-- The guide's chapter `docs/guide/{en,cs}/extensions.md`.
+- The guide's chapter 12, Extensions, is written ahead of the interface from the boards (`docs/guide/{en,cs}/extensions.md`, `extensions-in-use.md`, and for authors `writing-extensions.md`, `extension-blocks.md`, `extension-ideas.md`): bring its words on screen in step with the interface as built.
 
 **Tests**: Vitest for each view and the state module. The app run on generated folders with `cmd/extfake`, looked at against the boards. **About 900 lines.**
 
