@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import type { Extension, ExtensionRun } from "../api";
 import * as x from "../extensions";
-import { trustOf } from "../extensionstate";
+import { groupedKey, trustOf } from "../extensionstate";
 import { t } from "../i18n";
 import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
 import { runFacts, runtimeText, stateText } from "./extensionText";
@@ -34,7 +34,7 @@ export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
       level={level}
       label={t(`ext.trust.${level}`)}
       title={t(`ext.trust.${level}.line`)}
-      {...(e.signer !== "" ? { detail: e.signer, mono: true } : {})}
+      {...(e.signer !== "" ? { detail: groupedKey(e.signer), mono: true } : {})}
     />
   );
 }

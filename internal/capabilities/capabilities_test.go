@@ -15,7 +15,7 @@ func TestTheFileHoldsTheDecision(t *testing.T) {
 	if len(For(RL)) == len(All()) {
 		t.Error("rl may use every capability; it gets the important ones only")
 	}
-	for _, name := range []string{"library.restore", "status", "files.list", "extensions.list", "extensions.on", "extensions.off", "extension.check"} {
+	for _, name := range []string{"library.restore", "status", "files.list", "extensions.list", "extensions.on", "extensions.off", "extension.check", "extension.pack", "extension.keygen"} {
 		if c := byName(t, name); c.Surfaces[MCP] != "" || c.Surfaces[RL] == "" {
 			t.Errorf("%s: %v; rl's, not MCP's", name, c.Surfaces)
 		}

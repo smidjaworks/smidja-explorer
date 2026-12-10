@@ -14,6 +14,7 @@ export type StateCode =
   | "needsRuntime"
   | "review"
   | "asksMore"
+  | "updateWaiting"
   | "notReachable"
   | "otherExtension"
   | "needsNewerApp"
@@ -34,6 +35,7 @@ const TONES: Readonly<Record<StateCode, StateTone>> = {
   needsRuntime: "warn",
   review: "warn",
   asksMore: "warn",
+  updateWaiting: "warn",
   notReachable: "warn",
   otherExtension: "warn",
   needsNewerApp: "warn",
@@ -80,6 +82,7 @@ export function stateOf(e: Extension, allOn: boolean): StateCode {
   if (e.reach === "needs_runtime") return "needsRuntime";
   if (needsReview(e)) return "review";
   if (e.asksMore.length > 0) return "asksMore";
+  if (e.waiting !== "") return "updateWaiting";
   if (!e.on) return "off";
   return reachState(e) ?? "on";
 }
@@ -162,4 +165,10 @@ export function tick(ticked: readonly string[], name: string, on: boolean): stri
   if (profileOf(name).offered === "always") return [...ticked];
   const rest = ticked.filter((p) => p !== name);
   return on ? [...rest, name] : rest;
+}
+
+/** A key's fingerprint as a person reads it (board 192): its body in groups of four, upper case; "" stays "". */
+export function groupedKey(fingerprint: string): string {
+  const body = fingerprint.replace(/^ed25519:/, "").toUpperCase();
+  return (body.match(/.{1,4}/g) ?? []).join(" ");
 }

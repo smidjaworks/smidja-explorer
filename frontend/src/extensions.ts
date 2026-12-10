@@ -8,6 +8,7 @@ import * as api from "./api";
 import type { Extension, ExtensionCall, ExtensionCheck, ExtensionList, ExtensionNotice, ExtensionRun } from "./api";
 import { failure } from "./apiError";
 import { needsReview, reviewTicks, textIn, tick, type Filter } from "./extensionstate";
+import { openUpdate } from "./extensionupdates";
 import { language } from "./i18n";
 import { live } from "./live";
 import { say } from "./notice";
@@ -239,12 +240,22 @@ const ADDS: Readonly<Record<AddWay, (value: string) => Promise<Extension>>> = {
   address: api.addExtensionAddress,
 };
 
+/** A file of an extension installed already: its update review (board 192) in place of Add's; false for a new one. */
+async function updated(path: string): Promise<boolean> {
+  const review = await api.reviewExtensionFile(path);
+  if (review.case === "new") return false;
+  dialog.value = null;
+  openUpdate(review);
+  return true;
+}
+
 /** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
 export async function confirmAdd(): Promise<void> {
   const d = dialog.value;
   if (d?.kind !== "add" || d.value.trim() === "") return;
   editAdd({ busy: true });
   try {
+    if (d.way === "file" && (await updated(d.value.trim()))) return;
     const e = await ADDS[d.way](d.value.trim());
     await load();
     const run = await runOf(e);

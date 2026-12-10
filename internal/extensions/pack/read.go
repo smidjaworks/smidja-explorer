@@ -7,8 +7,9 @@
 // and smidja-marketplace never disagree on a package. The container's code
 // is ported from smidja-marketplace's internal/container (both MIT).
 //
-// It is pure: bytes in, a verdict out; unpacking into the data folder is
-// the caller's, later.
+// It is pure: bytes in, a verdict out, and a folder's files out as a
+// package (Build, for rl extension pack); unpacking into the data folder
+// is the caller's (internal/app/feature/extensions).
 //
 // Files:
 //   - read.go: Read and Verdict: the container, the app's manifest checked
@@ -16,8 +17,11 @@
 //   - container.go: Check, Package, Limits: paths, links, case twins,
 //     limits, the list and every hash.
 //   - sign.go: Signature, Verify, Fingerprint and Grouped.
+//   - build.go: Build, a folder's files packed and signed, and the key
+//     files (PrivateText, PublicText, ParsePrivate).
 //   - reason.go: Reason, the stable codes, and Error.
-//   - version.go: the semantic version a package's manifest needs.
+//   - version.go: the semantic version a package's manifest needs, and
+//     Older, two versions compared.
 package pack
 
 import (

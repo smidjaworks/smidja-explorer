@@ -13,11 +13,11 @@ func TestUnpackRefusesATrailingDotOrSpace(t *testing.T) {
 	for _, name := range []string{"run.exe.", "run.exe ", "lib./a.js", "lib /a.js"} {
 		data := t.TempDir()
 		files := map[string][]byte{"extension.json": []byte("{}"), name: []byte("x")}
-		if _, err := unpack(data, "test", files); err == nil {
+		if _, err := unpack(data, "test", "1.0.0", "", files); err == nil {
 			t.Errorf("%q unpacked", name)
 		}
 	}
-	dir, err := unpack(t.TempDir(), "test", map[string][]byte{"lib/a.js": []byte("x")})
+	dir, err := unpack(t.TempDir(), "test", "1.0.0", "", map[string][]byte{"lib/a.js": []byte("x")})
 	must(t, err)
 	if _, err := os.Stat(filepath.Join(dir, "lib", "a.js")); err != nil {
 		t.Errorf("a good path: %v", err)

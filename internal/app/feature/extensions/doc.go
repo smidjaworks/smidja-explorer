@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 3.1 and 3.2): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.6, 3.1 and 3.2): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -14,8 +14,14 @@
 //     checked (internal/extensions), the row written, the key made.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
-//   - extensionfiles.go: an archive unpacked into the data folder's
-//     extensions\<id>\, every path checked, and removed again.
+//   - extensionfiles.go: a package unpacked into the data folder's
+//     extensions\<id>\<version>\, every path checked, the versions kept
+//     listed, and removed again.
+//   - versions.go: a package of an installed ID reviewed as an update
+//     (step 2.6, board 192), the key first installed with required, the
+//     update held until Update or Forget, the previous version kept for
+//     GoBack.
+//   - versionservice.go: the service's calls of the versions.
 //   - handshake.go: the handshake on add, on Reach, at the start and every
 //     ten minutes (the job), and the comparison of smidja-extensions'
 //     core/protocol.md §4: another id refused, a new version kept, a hook

@@ -366,6 +366,14 @@ export interface ExtensionAdded {
   name: string;
   on: boolean;
 }
+/** An extension updated to a version, or gone back to the one kept (board 192). */
+export interface ExtensionVersion {
+  kind: "extensionVersion";
+  id: string;
+  name: string;
+  version: string;
+  back: boolean;
+}
 
 /** The app ended during a call to an extension (board 193): switch them off, or keep them on. */
 export interface ExtensionsCrashed {
@@ -379,6 +387,7 @@ export type Notice =
   | ExtensionsCrashed
   | ExtensionOff
   | ExtensionAdded
+  | ExtensionVersion
   | Updated
   | UpdateNotInstalled
   | UpdateCheckFailed

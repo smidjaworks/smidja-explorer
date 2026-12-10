@@ -11,6 +11,7 @@ import type {
   ExtensionNotice,
   ExtensionPlace,
   ExtensionRun,
+  ExtensionReview as ExtensionReviewDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import { on } from "./internal";
@@ -73,7 +74,8 @@ export interface ExtensionList {
   notice: ExtensionNotice | null;
 }
 
-const textOf = (m: { [_ in string]?: string } | null): ExtensionText => {
+/** A text by language from Go, its missing languages left out. */
+export const textOf = (m: { [_ in string]?: string } | null): ExtensionText => {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(m ?? {})) if (v !== undefined) out[k] = v;
   return out;
@@ -144,3 +146,36 @@ export const onExtensionsChanged = (fn: (notice: ExtensionNotice | null) => void
   on("extensions.changed", (data) => {
     fn(data.notice ?? null);
   });
+
+/** A package checked against the extension installed with its ID (board 192): only what changed; its lists never null. */
+export interface ExtensionReview extends Omit<
+  ExtensionReviewDTO,
+  "name" | "newPermissions" | "newHosts" | "newCommands"
+> {
+  name: ExtensionText;
+  newPermissions: string[];
+  newHosts: string[];
+  newCommands: ExtensionCommand[];
+}
+
+const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
+  ...r,
+  name: textOf(r.name),
+  newPermissions: r.newPermissions ?? [],
+  newHosts: r.newHosts ?? [],
+  newCommands: r.newCommands ?? [],
+});
+
+/** Checks a .smidja-extension against the one installed with its ID; an update is held until Update or Forget. */
+export const reviewExtensionFile = (path: string): Promise<ExtensionReview> =>
+  ExtensionService.ReviewFile(path).then(reviewOf);
+/** The review of the update waiting: Review again. */
+export const pendingExtensionUpdate = (id: string): Promise<ExtensionReview> =>
+  ExtensionService.PendingUpdate(id).then(reviewOf);
+/** Installs the update waiting; of its new permissions, those ticked are granted. */
+export const updateExtension = (id: string, ticked: readonly string[]): Promise<void> =>
+  ExtensionService.Update(id, [...ticked]);
+/** Drops the update waiting; the file opened stays. */
+export const forgetExtensionUpdate = (id: string): Promise<void> => ExtensionService.Forget(id);
+/** Swaps the version in use and the previous one kept. */
+export const goBackExtension = (id: string): Promise<void> => ExtensionService.GoBack(id);

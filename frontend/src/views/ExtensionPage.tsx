@@ -13,6 +13,7 @@ import { ExtensionActivity, ExtensionCheck } from "./ExtensionActivity";
 import { ExtensionStatus, ExtensionTrust, iconOf, WhatItStarts, type ExtensionPartProps } from "./ExtensionParts";
 import { ExtensionScope } from "./ExtensionScope";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
+import { ExtensionVersion } from "./ExtensionVersions";
 import { contactsOf, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
 import { RefusedBanner } from "./RefusedBanner";
 
@@ -36,6 +37,7 @@ export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
       <ExtensionStateBanner e={e} />
       <Overview e={e} />
       <Permissions e={e} />
+      <ExtensionVersion e={e} />
       <ExtensionActivity e={e} />
       <ExtensionCheck e={e} />
     </>

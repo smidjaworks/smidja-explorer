@@ -15,6 +15,7 @@ import { Banner, EmptyState, Heading, MenuButton, SegmentedControl, Switch, Tabl
 import type { MenuEntry, Point, TableColumn, TableRow } from "../ui";
 import { ExtensionDialogs } from "./ExtensionDialogs";
 import { ExtensionPage } from "./ExtensionPage";
+import { VersionDialogs } from "./ExtensionVersions";
 import { ExtensionName, ExtensionStatus, ExtensionTrust } from "./ExtensionParts";
 import { MenuAt } from "./MenuAt";
 import { RefusedBanner } from "./RefusedBanner";
@@ -26,6 +27,7 @@ export function ExtensionsSection(): JSX.Element {
     <section class="settings__section">
       {e ? <ExtensionPage key={e.id} e={e} /> : <ExtensionList />}
       <ExtensionDialogs />
+      <VersionDialogs />
     </section>
   );
 }

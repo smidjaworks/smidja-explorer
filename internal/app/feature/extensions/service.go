@@ -166,7 +166,7 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		m = &extensions.Manifest{}
 		_ = json.Unmarshal(e.Manifest, m) // the store keeps what was checked
 	}
-	return api.Extension{
+	out := api.Extension{
 		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
 		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,
 		On: e.On, Off: offReason(e.On, h), Reach: h.reach, Failure: h.failure, FailureCode: h.code,
@@ -178,6 +178,8 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
 		Run: x.runOfView(e, h),
 	}
+	out.Previous, out.Waiting = x.versionsOf(e, h)
+	return out
 }
 
 // runOfView is how the app starts e's tool, the zero value for a tool the

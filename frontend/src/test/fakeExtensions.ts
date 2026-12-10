@@ -51,6 +51,8 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     places: [],
     key: "",
     signer: "",
+    previous: "",
+    waiting: "",
     addedMs: 1_764_770_000_000,
     seenMs: 0,
     warnings: [],
