@@ -263,6 +263,15 @@ linters:
           deny:
             - pkg: reflib/
               desc: "internal/contracts and internal/api import no package of this module."
+        # The loopback check is a leaf the model servers and the extensions'
+        # client share: it imports nothing of this module.
+        loopback-leaf:
+          files:
+            - "**/internal/loopback/**"
+            - "!$test"
+          deny:
+            - pkg: reflib/
+              desc: "internal/loopback imports no package of this module; the model servers and the extensions' client import it."
         # The contracts say what a program started in the background needs
         # (Platform.WindowlessChild), not how a program is started.
         contracts-start-nothing:
