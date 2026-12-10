@@ -29,12 +29,25 @@ const (
 )
 
 // stores are what the extensions read and write: their rows, their
-// results, the switch for all, and the library folders a scope names.
+// results, the switch for all, the library folders a scope names, and
+// for the commands' replies (step 3.2) the tags, the steps of undo and
+// the sent list.
 type stores interface {
 	c.ExtensionStore
 	c.ExtensionResultStore
 	c.SettingsStore
 	c.FileLookup
+	c.TagNames
+	tagWriter
+	c.SentLog
+	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
+}
+
+// tagWriter is the part of c.TagStore a reply's tags write through.
+type tagWriter interface {
+	PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error)
+	SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error
+	TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error
 }
 
 // Extensions is the registry of the extensions the owner added (ADR

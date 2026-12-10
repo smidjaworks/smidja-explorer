@@ -4258,6 +4258,11 @@ export const en = defineMessages({
     one: "Added tags and notes to {count} file from {name}",
     other: "Added tags and notes to {count} files from {name}",
   },
+  // An extension's command (board 195): the step of a run's tags is named after it
+  "undo.step.extension.command": {
+    one: "{extension}: {command}, {count} file",
+    other: "{extension}: {command}, {count} files",
+  },
 
   // The export and the import (board 43, ADR 0046 §4, §5)
   "exchange.settings.export.title": "Export the library",

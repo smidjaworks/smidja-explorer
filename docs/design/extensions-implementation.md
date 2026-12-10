@@ -379,6 +379,15 @@ As built, where it differs:
 
 **Tests**: one reply, one undo step; a write not granted refused and logged; undo restores. **About 350 lines.**
 
+As built, where it differs:
+
+- **One step per run, not per reply**: as the profile's §5.2 has it, every batch's tags go into the one step of the run (`extension.command`, its args the extension's and the command's English names and the extension's id; the UI says "<extension>: <command>, N files"), made at the first write; a run that wrote nothing makes none. A cancelled or failed run keeps what its earlier batches wrote, in that step.
+- **The checks** (`replies.go`): `tags.add` for add, `tags.remove` for remove, `sources.claim` for claims, else the write is refused as `denied` with the permission, logged as a warning and as a row of the call log with the result `denied`; a ref the call did not give is refused (`not_given`, counted); a name is matched as the library matches one (`tagkey.Alias` over the names and the other names); a name the library lacks is made with its kind only under add and only when the manifest's `tags` declares it (`PutTag` in the run's step, so undo takes it away again while no file has it); any other is refused (`unknown_tag`), and a name two tags answer to too (`ambiguous_tag`). The closest names the profile's error could suggest are not given yet. Tags are put on confirmed (`SetState`) or taken off (`TakeOff`); the store's writes mark the counts' areas (ADR 0051); the UI hears `tags.changed` for the files and `undo.changed` once at the end.
+- **Claims** go to the extension's results (`PutExtensionResult`, hook `files.command`) per file given, for 4.x to show; they are not evidence of a source yet.
+- **The Sent list**: each call's files given (not those held back) get a row: producer `extension`, host the extension's id, what the permissions that sent a part (`file.facts,file.sources`, ...).
+- **The end**: `extensions.ran` carries what was written (`added`, `removed`, `files`, the tags `made`, `claims`, the `step`) and what was refused; the toast says it, offers Undo while there is a step, and adds the first refusal ("… was left out"). The tool's toast is shown as "<text> (from <extension>)". A reply's `run` (a command started by a reply) is not taken: `FilesCommandReply` has no such member, as the profile's §5.2 has none; `view` is kept for 4.6.
+
+
 ### 3.3 Events
 
 - Per extension: a hub on `event.IDHub`'s pattern, the six events by the grant (`events.files`, `events.tags`), batched every 2 s after commit, in order across events with `seq`, at most 2,000 changes, a `reset` past it or after a dropped batch; held by the pause; nothing kept across a quit.

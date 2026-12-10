@@ -5281,6 +5281,13 @@ export const cs = defineLanguage({
     many: "Štítky a poznámky přidány z exportu {name}: {count} souboru",
     other: "Štítky a poznámky přidány z exportu {name}: {count} souborů",
   },
+  // Příkaz rozšíření (tabule 195)
+  "undo.step.extension.command": {
+    one: "{extension}: {command}, {count} soubor",
+    few: "{extension}: {command}, {count} soubory",
+    many: "{extension}: {command}, {count} souboru",
+    other: "{extension}: {command}, {count} souborů",
+  },
   "exchange.settings.export.title": "Export knihovny",
   "exchange.settings.export.text":
     "Vaše štítky, poznámky, kolekce a zobrazení v jednom souboru, abyste mohli knihovnu přenést do jiného počítače.",

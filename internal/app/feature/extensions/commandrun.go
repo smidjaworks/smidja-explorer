@@ -51,6 +51,7 @@ type commandRun struct {
 	done    int // the calls answered
 	files   int // the files given
 	last    extensions.FilesCommandReply
+	write   *runWrite // what the replies wrote (replies.go)
 }
 
 // commandRuns are the runs under way, by runKey, and the views of the
