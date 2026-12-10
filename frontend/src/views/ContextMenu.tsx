@@ -32,12 +32,20 @@ import {
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { similarOffer } from "./pictureLines";
 import { paletteOffered } from "../palettelike";
+import {
+  extensionsSubmenu,
+  isExtensionPick,
+  load as loadExtensionCommands,
+  type ExtensionPick,
+} from "../extensioncommands";
+import { useEffect } from "preact/hooks";
+import { runPick } from "../extensionruns";
 
 /** A command of the browser. */
 type Browse = CommandId<"browser">;
 
 /** What a line of the menu is: a command of the browser, of a folder or of undo, or a pick of a submenu. */
-type MenuCommand = Browse | FolderCommand | UndoCommand | CollectionPick | PhotoPick;
+type MenuCommand = Browse | FolderCommand | UndoCommand | CollectionPick | PhotoPick | ExtensionPick;
 
 /** A command of the browser as a line. */
 const line = (id: Browse, look?: LineLook): MenuEntry<MenuCommand> => commandItem("browser", id, look);
@@ -59,6 +67,20 @@ const recycleItem = (id: "delete" | "recycle"): MenuEntry<MenuCommand> =>
 /** Last in the menu while a file is selected; greyed, with the reason, while deleting is switched off (board 129). */
 const deleteItems = (): MenuEntry<MenuCommand>[] =>
   act.selectedFiles().length === 0 ? [] : ["-", recycleItem("delete")];
+
+/** "Extensions ›" on the files selected (board 195, 1), or on the one folder selected (11), before the recycle bin. */
+function extensionItems(): MenuEntry<MenuCommand>[] {
+  const files = act.selectedFiles();
+  if (files.length > 0) return extensionsSubmenu<MenuCommand>("files", files.length);
+  const dir = act.oneDir();
+  return dir?.library ? extensionsSubmenu<MenuCommand>("folder", 0) : [];
+}
+
+/** Runs a line of "Extensions ›" on the files selected, else on the folder selected. */
+function runExtension(pick: ExtensionPick): void {
+  const files = act.selectedFiles();
+  void runPick(pick, files.length > 0 ? { files } : { folder: act.oneDir()?.id ?? 0 });
+}
 
 /** Find similar ("Find images like these" on several), greyed with the reason while it cannot run; none for files that are not images. */
 function similarItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<MenuCommand>[] {
@@ -128,6 +150,7 @@ function ownItems(): MenuEntry<MenuCommand>[] {
     line("rename"),
     ...tagItems(),
     ...photoItems(),
+    ...extensionItems(),
     ...deleteItems(),
   ];
 }
@@ -173,7 +196,8 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   if (isFolderCommand(command)) {
     const dir = onEntry ? act.oneDir() : s.location.value?.dir;
     if (dir) runFolderCommand(command, dir);
-  } else if (isUndoCommand(command)) runUndo(command);
+  } else if (isExtensionPick(command)) runExtension(command);
+  else if (isUndoCommand(command)) runUndo(command);
   else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
   else if (isCommand("browser", command)) act.run(command);
   else chooseCollection(command);
@@ -182,6 +206,10 @@ function choose(command: MenuCommand, onEntry: boolean): void {
 /** The open context menu, or nothing. */
 export function ContextMenu(): JSX.Element | null {
   const open = act.menu.value;
+  // the extensions' commands read again as a menu opens: one switched on since shows in it
+  useEffect(() => {
+    if (open) void loadExtensionCommands();
+  }, [open]);
   if (!open) return null;
   const onEntry = open.on === "entry";
   return (

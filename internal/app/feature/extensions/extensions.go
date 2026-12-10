@@ -29,12 +29,25 @@ const (
 )
 
 // stores are what the extensions read and write: their rows, their
-// results, the switch for all, and the library folders a scope names.
+// results, the switch for all, the library folders a scope names, and
+// for the commands' replies (step 3.2) the tags, the steps of undo and
+// the sent list.
 type stores interface {
 	c.ExtensionStore
 	c.ExtensionResultStore
 	c.SettingsStore
 	c.FileLookup
+	c.TagNames
+	tagWriter
+	c.SentLog
+	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
+}
+
+// tagWriter is the part of c.TagStore a reply's tags write through.
+type tagWriter interface {
+	PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error)
+	SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error
+	TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error
 }
 
 // Extensions is the registry of the extensions the owner added (ADR
@@ -56,11 +69,16 @@ type Extensions struct {
 	Now func() time.Time
 	// Timeouts replace hook points' times (call.Options.Timeouts): tests.
 	Timeouts map[string]time.Duration
+	// Give and FolderFiles build what a command is given (step 3.1): set
+	// by the assembly; nil gives no file.
+	Give        Give
+	FolderFiles FolderFiles
 
 	look  job.Periodic
 	revs  event.Sequence
 	tools *Tools // the tools the app starts; nil before UseTools
 	calls calls  // the hook calls under way, and the crash marker
+	runs  commandRuns
 
 	mu     sync.Mutex
 	held   map[string]*held
@@ -114,10 +132,11 @@ func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start()       { j.x.look.Start() }
 func (j extensionsJob) Kick()        { j.x.look.Kick() }
 
-// Stop ends the handshakes, waits for one under way, stops the tools the
-// app started, and closes the log.
+// Stop ends the handshakes, waits for one under way, cancels the
+// commands' runs, stops the tools the app started, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	j.x.runs.stopAll()
 	if j.x.tools != nil {
 		j.x.tools.StopAll()
 	}
