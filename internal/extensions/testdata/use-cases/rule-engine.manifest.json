@@ -31,9 +31,9 @@
     "tags.changed"
   ],
   "run": {
-    "runtime": "python",
-    "requires": ">=3.11",
-    "entry": "rules.py",
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
     "args": [
       "--port",
       "{port}"

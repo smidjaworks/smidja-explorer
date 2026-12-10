@@ -1,6 +1,6 @@
 # The extensions' shared design, copied from the smidja-extensions repository
 # by `wails3 task ext:sync` (cmd/extsync). Change them there, never here.
-commit 80041313ddef6367c4727e75ba1acd9f965b81ad
+commit 4c99b5771c194b901a50214746e4991d42eda342
 examples/explorer/action-reply.json -> internal/extensions/testdata/action-reply.json
 examples/explorer/action-request.json -> internal/extensions/testdata/action-request.json
 examples/explorer/manifest.json -> internal/extensions/testdata/manifest.json
@@ -77,6 +77,7 @@ testdata/packages/missing-file.smidja-extension -> internal/extensions/testdata/
 testdata/packages/path-absolute.smidja-extension -> internal/extensions/testdata/packages/path-absolute.smidja-extension
 testdata/packages/path-backslash.smidja-extension -> internal/extensions/testdata/packages/path-backslash.smidja-extension
 testdata/packages/path-dotdot.smidja-extension -> internal/extensions/testdata/packages/path-dotdot.smidja-extension
+testdata/packages/path-trailing-dot.smidja-extension -> internal/extensions/testdata/packages/path-trailing-dot.smidja-extension
 testdata/packages/symlink.smidja-extension -> internal/extensions/testdata/packages/symlink.smidja-extension
 testdata/packages/unlisted-file.smidja-extension -> internal/extensions/testdata/packages/unlisted-file.smidja-extension
 testdata/packages/verdicts.json -> internal/extensions/testdata/packages/verdicts.json
