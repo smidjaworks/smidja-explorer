@@ -222,7 +222,8 @@ type MemoryUse struct {
 
 // Platform is the small set of OS-specific operations on the machine: places,
 // activity, the card, processes, the proxy, message boxes, the data folder,
-// free space. The owner's files are reached through Files (ADR 0050). The
+// free space, and the programs extensions run on (Programs). The owner's
+// files are reached through Files (ADR 0050). The
 // interface is the same on every operating system; internal/platform gives
 // the implementation of the running one (a package per system below it),
 // and platformtest a fake. Nothing outside internal/platform may ask which
@@ -346,6 +347,74 @@ type Platform interface {
 	// so the file manager pastes them: copied, or cut to be moved. No
 	// paths empties the clipboard.
 	SetClipboardFiles(files ClipboardFiles) error
+	Programs
+}
+
+// Programs is the part of Platform that finds the programs an extension
+// runs on and starts them (internal/extensions/runtime): a runtime such as
+// node or python found and its version read, and a tool started in a job
+// of its own. Programs are named as the code names them, without the
+// system's ending ("node").
+type Programs interface {
+	// FindProgram finds the program called name on PATH, or, when at is
+	// set, checks the program file at that path instead (the path the
+	// owner set for a runtime, an extension's own program).
+	// ErrProgramNotFound when there is none. On Windows a stand-in of the
+	// Store's that only offers to install the program (the "python" App
+	// Execution Alias) is found with StoreAlias set.
+	FindProgram(name, at string) (FoundProgram, error)
+	// ProgramOutput runs a program briefly, without a window, and gives
+	// what it wrote to stdout and stderr, the first few kilobytes: a
+	// version read with "--version". It is ended when ctx ends, which the
+	// caller gives a short timeout; a non-zero exit is an error, with the
+	// output still given.
+	ProgramOutput(ctx context.Context, path string, args ...string) (string, error)
+	// StartInJob starts a program without a window in a job of its own:
+	// its memory and its number of processes capped, its output written to
+	// Out, and it and every process it starts ended with the job, by
+	// JobProcess.Stop or when the app ends however it ends.
+	// A system without jobs yet answers with an error and starts nothing.
+	StartInJob(start JobStart) (JobProcess, error)
+}
+
+// FoundProgram is a program FindProgram found.
+type FoundProgram struct {
+	Path string
+	// StoreAlias: the file is the Windows Store's stand-in, which runs
+	// nothing but offers to install the program; it is not the program.
+	StoreAlias bool
+}
+
+// ErrProgramNotFound: FindProgram found no such program.
+var ErrProgramNotFound = errors.New("the program is not found")
+
+// JobStart is how StartInJob starts a program.
+type JobStart struct {
+	Path string   // the program file, as FindProgram found it
+	Args []string // its arguments
+	Dir  string   // the folder it runs in; "" for the app's
+	// Env is added to the app's environment ("SMIDJA_PORT=51234").
+	Env []string
+	// Out takes its stdout and stderr; nil discards them.
+	Out io.Writer
+	// MemoryBytes caps the memory of all its processes together;
+	// Processes caps how many run at once. 0 sets no cap.
+	MemoryBytes uint64
+	Processes   int
+}
+
+// JobProcess is a program StartInJob started.
+type JobProcess interface {
+	// PID is the ID of the program's own process.
+	PID() int
+	// Done is closed when the program has exited and the job has ended
+	// the processes it left.
+	Done() <-chan struct{}
+	// Err is how it exited: nil for code 0. Read it once Done is closed.
+	Err() error
+	// Stop ends the job: the program and every process it started. Done
+	// is closed once they have gone; a second Stop does nothing.
+	Stop()
 }
 
 // ClipboardFiles are files and folders on the system's clipboard by their

@@ -869,6 +869,8 @@ type Library interface {
 	DescriptionStore
 	SequenceStore
 	WrittenStore
+	ExtensionStore
+	ExtensionResultStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

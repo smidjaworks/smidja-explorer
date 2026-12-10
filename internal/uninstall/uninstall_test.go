@@ -51,13 +51,16 @@ var ownData = []string{
 	"updates/smidja-explorer-1.2.0-amd64-installer.exe.part",
 	"logs/reflib.log", "logs/reflib.old.log", "logs/files.jsonl", "logs/files.3.jsonl", "logs/mcp.12.jsonl",
 	"standins/812-1a2b-kx3e9f0-psd2.jpg", "webview/EBWebView/Default/Cookies",
+	"logs/extensions.jsonl", "logs/extensions.2.jsonl", "logs/extensions/dead-links.log",
+	"extensions/source-lookup/extension.json", "extensions/source-lookup/ui/compare/index.html",
 }
 
 // The owner's, or nobody's: never taken.
 var notOurs = []string{
 	"notes.txt", "library.db.mine", "my-library.db", "logs/diary.txt", "logs/files.old.jsonl",
 	"pictures/cat.png", "Pictures/library.db", "pasted-1.png", "export-2.scratch",
-	"updates/notes.txt", "webview/mine.txt",
+	"updates/notes.txt", "webview/mine.txt", "extensions/notes.txt", "extensions/My Tools/run.exe",
+	"logs/extensions/notes.txt",
 }
 
 func TestDataFilesTakesOnlyTheAppsByName(t *testing.T) {
@@ -88,7 +91,7 @@ func TestRemoveKeepsWhatIsNotOurs(t *testing.T) {
 			t.Fatalf("%s was taken: %v", rel, err)
 		}
 	}
-	for _, gone := range []string{"standins", "webview/EBWebView"} {
+	for _, gone := range []string{"standins", "webview/EBWebView", "extensions/source-lookup"} {
 		if _, err := os.Stat(filepath.Join(dir, gone)); !os.IsNotExist(err) {
 			t.Fatalf("%s stayed: %v", gone, err)
 		}

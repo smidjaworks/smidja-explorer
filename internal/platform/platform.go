@@ -18,7 +18,9 @@
 // Another system is one new package beside windows that returns an
 // anyos.System, and one file here of one line that picks it
 // (native_<system>.go, as native_windows.go); other.go's build tag then
-// leaves that system out. The conformance it must pass is filestest, run
+// leaves that system out. Its Programs (finding a program, its
+// short run) can be anyos's; its StartInJob needs the system's own way to
+// cap and end a group of processes (a cgroup on Linux). The conformance it must pass is filestest, run
 // here over NewFiles (files_test.go), and native_test.go.
 //
 // Desktop is the window's side: the owner of the system's questions and the
