@@ -137,6 +137,20 @@ func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotIm
 func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
 func (machine) OpenURL(string) error                           { return ErrNotImplemented }
 
+func (machine) FindProgram(name, at string) (contracts.FoundProgram, error) {
+	return anyos.FindProgram(name, at)
+}
+
+func (machine) ProgramOutput(ctx context.Context, path string, args ...string) (string, error) {
+	return anyos.ProgramOutput(ctx, nil, path, args...)
+}
+
+// StartInJob is not written for these systems yet: a cgroup is the plan
+// for Linux. Extensions' tools do not start here meanwhile.
+func (machine) StartInJob(contracts.JobStart) (contracts.JobProcess, error) {
+	return nil, ErrNotImplemented
+}
+
 // BindLifetime does nothing here: Windows comes first (the port is
 // deferred); the worker still exits when its stdin closes.
 func (machine) BindLifetime(int) error { return nil }

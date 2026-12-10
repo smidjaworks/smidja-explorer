@@ -207,10 +207,10 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 
 ### 1.6 Runtimes
 
-- `internal/extensions/runtime` (pure): the table of runtimes (`exe`, `node`, `python`, `command`): their program, version command and its pattern, the download page, how each starts; `requires` compared on dotted numbers; `{port}` in `args`.
+- `internal/extensions/runtime` (pure): the table of runtimes (`exe`, `node`, `python`, `command`, and `docker`, moved here from stage 8 on 2026-12-10 as the dead-link checker runs in Docker): their program, version command and its pattern, the download page, how each starts; `requires` compared on dotted numbers; `{port}` in `args`; for `docker`, the engine answering (`engine_down` apart from missing), the image pinned or only tagged, the port bound to 127.0.0.1, the key passed by name, never by value, and the container stopped by name.
 - `contracts.Platform` gains what the table needs: find a program on `PATH` or a set path, read its version (a short run with a timeout), start a process bound to a job object with a memory cap and a process count, without a window. On Windows in `internal/platform/windows`; the fake platform answers from a table.
 
-**Tests**: the table against fake answers (missing, too old, `py -3` versus `python3`); on Windows, a test program started in a job object and ended with it. **About 450 lines.**
+**Tests**: the table against fake answers (missing, too old, `py -3` versus `python3`, the Store alias, Docker's engine up and down); on Windows, a test program started in a job object and ended with it. **About 450 lines.**
 
 ### 1.7 The stores
 

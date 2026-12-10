@@ -192,7 +192,7 @@ The command as it will run (the runtime's program with its path and version, the
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
 | `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` or the path set for it | `node <entry> <args>` |
 | `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
-| `docker` (later) | `image` pinned by digest (`…@sha256:…`), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-<id> -p 127.0.0.1:{port}:<port> -e SMIDJA_KEY <image>`; stopped by `docker stop` |
+| `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
 **Recommended** for sharing: `exe`, nothing for the owner to install. **Not a runtime**: Go (`go run` compiles at every start and may download modules; a Go tool ships as an `exe`, and while developing one the folder form points `exe` at the owner's own build).
