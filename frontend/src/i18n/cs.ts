@@ -9049,6 +9049,9 @@ export const cs = defineLanguage({
   "ext.dialog.misfit": "Odpověď rozšíření se nevešla do jeho pohledu.",
   "ext.dialog.off": "{name} bylo vypnuto. Nic dalšího se neposílá.",
   "ext.dialog.refused": "{name} není dostupné. {why}",
+  "ext.dialog.refusedOther": "{name} to odmítlo. {why}",
+  "ext.dialog.gone": "Tento pohled už není otevřený.",
+  "ext.dialog.showAgain": "Zobrazit znovu",
   "ext.dialog.close": "Zavřít",
   "settings.section.extensions": "Rozšíření",
   "ext.lead":

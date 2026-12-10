@@ -11,7 +11,7 @@ import { run, type CommandId } from "../commands";
 import { hintOf } from "../commandtext";
 import { t } from "../i18n";
 import * as x from "../extensions";
-import { placesIn, placeTitle, tabPlace } from "../extensionshown";
+import { placesIn, placeTitle, type PlaceOf } from "../extensionshown";
 import * as keyhelp from "../keyhelp";
 import * as missing from "../missing";
 import "../tabcommands";
@@ -50,11 +50,18 @@ const OPEN: Readonly<Record<Tool, CommandId<"tabs"> | (() => void)>> = {
 /** What the menu chooses: a tool, an extension's tab place by its tab's path, or the extensions' page. */
 export type ToolChoice = Tool | "manageExtensions" | `ext:${string}`;
 
-/** Opens an extension's tab place from its tab's path. */
+/** The extensions' tab places the menu lists, each with its tab's place and aim and the path its value names. */
+function tabPlaces(): { at: PlaceOf; on: tabs.ExtensionTabOf; path: string }[] {
+  return placesIn(x.list.value?.extensions ?? [], x.allOn.value, "tab").map((at) => {
+    const on = { extension: at.e.id, place: at.place.id, aim: "" };
+    return { at, on, path: tabs.extensionTabPath(on) };
+  });
+}
+
+/** Opens the extension's tab place the menu's value names. */
 function openPlace(path: string): void {
-  const on = tabs.extensionTabOf({ kind: "extension", path, name: "" });
-  const found = on ? tabPlace(x.list.value?.extensions ?? [], on) : undefined;
-  if (on && found) tabs.openExtensionTab(on, placeTitle(found.place));
+  const found = tabPlaces().find((p) => p.path === path);
+  if (found) tabs.openExtensionTab(found.on, placeTitle(found.at.place));
 }
 
 /** Whether a choice is one of the app's tools. */
@@ -111,13 +118,10 @@ export const ORDER: readonly (Tool | "extensions" | "-")[] = [
 /** Extensions ›: each extension's tab place by its title, its extension's name as the hint, then Manage extensions…; the one in front drawn active. */
 function extensionItems(): MenuSubmenu<ToolChoice> {
   const front = tabs.activeTab();
-  const places = placesIn(x.list.value?.extensions ?? [], x.allOn.value, "tab").map(
-    ({ e, place }): MenuEntry<ToolChoice> => {
-      const path = tabs.extensionTabPath({ extension: e.id, place: place.id, aim: "" });
-      const active = front?.kind === "extension" && front.path === path;
-      return { value: `ext:${path}`, label: placeTitle(place), hint: x.nameOf(e), active };
-    },
-  );
+  const places = tabPlaces().map(({ at: { e, place }, path }): MenuEntry<ToolChoice> => {
+    const active = front?.kind === "extension" && front.path === path;
+    return { value: `ext:${path}`, label: placeTitle(place), hint: x.nameOf(e), active };
+  });
   const manage: MenuEntry<ToolChoice> = { value: "manageExtensions", label: t("tools.manageExtensions") };
   return { label: t("tools.extensions"), items: places.length > 0 ? [...places, "-", manage] : [manage] };
 }

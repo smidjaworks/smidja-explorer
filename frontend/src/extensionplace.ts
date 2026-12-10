@@ -73,8 +73,9 @@ function viewAfter(shown: PlaceShown, reply: ExtensionActReply): { view: View; w
   return { view: { ...shown.view, blocks: patched(shown.view.blocks, reply.patch), knownTags: known }, whole: false };
 }
 
-/** What a place shows after a reply to a press. */
+/** What a place shows after a reply to a press; a call the app gave up (cancelled) changes nothing. */
 export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: Press): PlaceShown {
+  if (reply.failure === "cancelled") return shown;
   if (reply.failure !== "") {
     const { failure, code, message } = reply;
     return { ...shown, problem: { kind: "failed", failure, code, message, retry: press } };
@@ -83,6 +84,10 @@ export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: P
   const { view, whole } = viewAfter(shown, reply);
   return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply), problem: null };
 }
+
+/** Whether a refusal says the tool could not be reached: its runtime missing, its start failed, no address. */
+export const unreachable = (err: ApiError): boolean =>
+  err.reason === "extension_runtime" || err.reason === "extension_start" || err.reason === "extension_no_address";
 
 /** What a place shows when a press was refused before it left: switched off, or the error to try again. */
 export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): PlaceShown {
@@ -164,8 +169,10 @@ export function toastReplied(reply: ExtensionActReply, extension: string, comman
 /** How a place sends a press and is told the reply: the call, and what to do once it took the reply (close it). */
 export interface PlaceWays {
   send: (press: Press) => Promise<ExtensionActReply>;
-  /** The reply taken: shown already; close, toast and opening are the holder's. */
+  /** The reply taken: shown already; close, toast and opening are the holder's. Not called for a press the place dropped. */
   replied: (reply: ExtensionActReply) => void;
+  /** A press is done, taken or dropped; the place may be busy with others still. */
+  settled?: () => void;
 }
 
 /** One place's view and its presses: what it shows, the presses waiting, a press, Try again. */
@@ -180,11 +187,19 @@ export interface Place {
   clear: () => void;
 }
 
-/** A place: its view and its presses, each sent once while it waits. */
+/** The place's view as a press finds it when its reply comes: still the one it was pressed on, or another (shown or cleared since). */
+interface Turn {
+  shown: { value: PlaceShown | null };
+  /** Whether the place still shows what the press was pressed on. */
+  current: () => boolean;
+}
+
+/** A place: its view and its presses, each sent once while it waits; a reply to a view shown or cleared since is dropped. */
 export function place(ways: PlaceWays): Place {
   const shown = signal<PlaceShown | null>(null);
   const busy = signal<ReadonlySet<string>>(new Set());
   const files = signal<ReadonlyMap<number, FileInfo>>(new Map());
+  let turn = 0; // bumped by show and clear: a press of an earlier turn is dropped
   const readFiles = (): void => {
     const now = shown.value;
     if (now)
@@ -197,12 +212,20 @@ export function place(ways: PlaceWays): Place {
     next.delete(key);
     busy.value = next;
   };
+  const anew = (): void => {
+    turn++;
+    busy.value = new Set();
+  };
   const press = (p: Press): void => {
     if (busy.value.has(p.key) || shown.value === null) return;
     busy.value = new Set(busy.value).add(p.key);
-    void sendPress(ways, shown, p).finally(() => {
-      settle(p.key);
-      readFiles();
+    const mine = turn;
+    void sendPress(ways, { shown, current: () => turn === mine }, p).finally(() => {
+      if (turn === mine) {
+        settle(p.key);
+        readFiles();
+      }
+      ways.settled?.();
     });
   };
   return {
@@ -210,6 +233,7 @@ export function place(ways: PlaceWays): Place {
     files,
     busy,
     show: (view) => {
+      anew();
       shown.value = { view, viewCount: (shown.value?.viewCount ?? -1) + 1, errors: {}, problem: null };
       readFiles();
     },
@@ -218,18 +242,22 @@ export function place(ways: PlaceWays): Place {
       const p = shown.value?.problem;
       if (p && (p.kind === "failed" || p.kind === "refused")) press(p.retry);
     },
-    clear: () => (shown.value = null),
+    clear: () => {
+      anew();
+      shown.value = null;
+    },
   };
 }
 
-/** Sends a press and puts its reply into the place, if it is still shown. */
-async function sendPress(ways: PlaceWays, shown: { value: PlaceShown | null }, press: Press): Promise<void> {
+/** Sends a press and puts its reply into the place, if the place still shows what it was pressed on. */
+async function sendPress(ways: PlaceWays, at: Turn, press: Press): Promise<void> {
   try {
     const reply = await ways.send(press);
-    if (shown.value === null) return;
-    shown.value = shownAfter(shown.value, reply, press);
-    ways.replied(reply);
+    if (!at.current() || at.shown.value === null) return;
+    at.shown.value = shownAfter(at.shown.value, reply, press);
+    if (reply.failure !== "cancelled") ways.replied(reply);
   } catch (err) {
-    if (shown.value !== null) shown.value = shownRefused(shown.value, api.toApiError(err), press);
+    if (at.current() && at.shown.value !== null)
+      at.shown.value = shownRefused(at.shown.value, api.toApiError(err), press);
   }
 }

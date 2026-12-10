@@ -5,6 +5,7 @@
 // its tag field. A press that leads elsewhere in the window goes through
 // `leave` first (the dialog closes).
 
+import { computed } from "@preact/signals";
 import type { JSX } from "preact";
 import * as api from "../api";
 import * as colours from "../colours";
@@ -15,6 +16,9 @@ import * as tagging from "../tagging";
 import type { BlockHost, Place as PlaceKind } from "../ui/blocks/host";
 import * as viewer from "../viewer";
 import { ExtensionTagInput } from "./ExtensionTagInput";
+
+/** The names of the library's tags, made once per vocabulary rather than per place and draw. */
+const libraryNames = computed<ReadonlySet<string>>(() => new Set(tagging.vocabulary.value.map((tag) => tag.name)));
 
 /** Does `go` after `leave`. */
 const after =
@@ -37,7 +41,7 @@ export function placeHost(place: Place, kind: PlaceKind, leave: () => void = () 
     openLink: (url) => void problem.attempt(() => api.openURL(url)),
     file: (ref) => files.get(ref),
     openFile: away((ref: number) => viewer.openInItsFolder(ref)),
-    knownTags: new Set(tagging.vocabulary.value.map((tag) => tag.name)),
+    knownTags: libraryNames.value,
     openTag: away((name: string) => {
       const tag = tagging.vocabulary.value.find((x) => x.name === name);
       if (tag) void tabs.showTagged(tag.id);
