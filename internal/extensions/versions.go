@@ -8,7 +8,13 @@ const (
 	// AppID is the app's ID in the smidja family: a manifest's app, the
 	// envelope's app.id.
 	AppID = "explorer"
+	// English is the language every text has, the fallback of the others.
+	English = "en"
 )
+
+// Languages are the profile's languages, English first: a manifest's texts
+// are resolved to these, from locales/<language>.json.
+var Languages = []string{English, "cs"}
 
 // Highest is the highest version both ours and theirs list; ok is false
 // when they share none, and the extension is refused.

@@ -2256,6 +2256,33 @@
         "folder": {
           "$ref": "#/$defs/folder"
         },
+        "batch": {
+          "type": "object",
+          "required": [
+            "run",
+            "index",
+            "count"
+          ],
+          "properties": {
+            "run": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The same for every batch of one run of the command"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "This batch's number, from 1"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many batches the run has; the last is index = count"
+            }
+          },
+          "additionalProperties": false,
+          "description": "For scope folder: which part of the folder's files this call gives"
+        },
         "search": {
           "type": "string",
           "maxLength": 2000
@@ -2264,7 +2291,28 @@
           "type": "object"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "folder"
+              }
+            },
+            "required": [
+              "scope"
+            ]
+          },
+          "then": {
+            "required": [
+              "folder",
+              "files",
+              "batch"
+            ]
+          }
+        }
+      ]
     },
     "folder": {
       "type": "object",
@@ -3157,6 +3205,42 @@
             }
           },
           "additionalProperties": false
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^\\S(.*\\S)?$"
+              },
+              "kind": {
+                "enum": [
+                  "character",
+                  "series",
+                  "person",
+                  "artist",
+                  "medium",
+                  "subject",
+                  "general",
+                  "meta"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Tags the extension's replies may create when the library lacks them; kind general when not given. Shown when the owner grants tags.add; names unique (checked by the app)"
+        },
+        "declaresSourceHosts": {
+          "type": "boolean",
+          "description": "The tool contacts the addresses in the given files' sources; shown to the owner, not enforced"
         }
       },
       "additionalProperties": false

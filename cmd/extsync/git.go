@@ -32,7 +32,7 @@ func gitHead(dir string) (string, error) {
 
 // gitFiles are the paths of the files of the commit that copies may pick.
 func gitFiles(dir, commit string) ([]string, error) {
-	out, err := git(dir, "ls-tree", "-r", "--name-only", commit, "--", schemaPath, examples)
+	out, err := git(dir, "ls-tree", "-r", "--name-only", commit, "--", schemaPath, examples, packages)
 	if err != nil {
 		return nil, err
 	}
