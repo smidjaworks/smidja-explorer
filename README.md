@@ -22,6 +22,8 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 - **PSD, Clip Studio Paint and camera raw** shown through their embedded previews; **colour palettes** and search by colour.
 - **Descriptions** of every image by a local model in `llama-server`, searchable by words and by meaning; sequences of one drawing's steps.
 - **A command line and an MCP server** (`rl`), so a script or an assistant can search, read and tag the library.
+- **Faces**: a person tag can recognise its person in photos by face, and a Faces view groups the faces no one is named for.
+- **Extensions**: your own tools on this machine, called by the app at fixed moments, their panels and dialogs drawn by the app.
 - **A library that remembers.** Library folders are indexed into local SQLite files and watched. Files that disappear are marked missing, not forgotten.
 - **A separate worker process** decodes images; a crash loses no job.
 
@@ -32,8 +34,9 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 | Phase   | You get                                                                                        |
 |---------|------------------------------------------------------------------------------------------------|
 | 1a to 5 | Built: see [What works today](#what-works-today)                                               |
-| 7       | Built: a command line (`rl`) and an MCP server. Left: the app's own name                       |
-| 8       | The release: updates, copies of the library and Czech built; the installer written, not built  |
+| 7       | Built: a command line (`rl`), an MCP server, the app's name and icon                           |
+| 8       | The release: updates, copies of the library and Czech built; the installer written, not built; the user guide and the site |
+| Ext     | Extensions: built through panels and dialogs; pictures, charts and a canvas next                |
 
 ## Getting started
 
@@ -103,6 +106,7 @@ Settings › Data and thumbnails moves the data folder; `data-folder.json` in th
 | [docs/build.md](docs/build.md)                                                                       | Toolchains, dependencies, the build, what is on disk, the tables |
 | [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md)                                     | The shell and the worker in detail                               |
 | [docs/measured-targets.md](docs/measured-targets.md), [docs/failure-paths.md](docs/failure-paths.md) | The targets as measured; what the code does when something fails |
+| [docs/faces.md](docs/faces.md)                                                                       | How faces are found and matched, in plain words                  |
 | [docs/diagrams](docs/diagrams)                                                                       | Architecture, pipeline and dependency diagrams                   |
 | [design/README.md](design/README.md)                                                                 | The design canvas and the design system "Atelier Paper"          |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md)                                           | How a change gets in; the rules the code follows                 |

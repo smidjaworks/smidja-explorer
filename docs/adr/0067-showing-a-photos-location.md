@@ -1,6 +1,6 @@
 # 0067: Showing a photo's location
 
-Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and to go with the recommendations). Built on branch `feat/photo-location`, [board 149](../../design/canvas/project/UiPhotoLocation.dc.html). "Open in maps" (section 6) waits for the owner.
+Status: Accepted (by recommendation: the owner asked for it on 2026-12-05 and to go with the recommendations). Built on branch `feat/photo-location`, [board 149](../../design/canvas/project/UiPhotoLocation.dc.html). There is no "Open in maps": the owner chose not to have it (section 6).
 
 ## Context
 
