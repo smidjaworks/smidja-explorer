@@ -25,7 +25,7 @@
 </nav>
 <div class="site-paper">
 <article class="ap-article">
-<header class="ap-article__head"><span class="ap-article__kicker">Extensions · ADR 0072, proposed</span><h1 class="ap-article__title">Your own tools, drawn by the app</h1><p class="ap-article__lead">An extension is a small program of yours on this machine. The app calls it over HTTP at fixed moments and draws what it answers from the design system, so it looks and behaves like the rest of the app. This page lists the parts an extension is made of, how each can be changed, how one is defined, and a sample you can run.</p><span class="ap-article__meta">8 December 2026 · the design in docs/design/extensions.md · the sample in docs/design/extensions/sample/source-lookup</span></header>
+<header class="ap-article__head"><span class="ap-article__kicker">Extensions · ADR 0072, proposed</span><h1 class="ap-article__title">Your own tools, drawn by the app</h1><p class="ap-article__lead">An extension is a small program of yours on this machine. The app calls it over HTTP at fixed moments and draws what it answers from the design system, so it looks and behaves like the rest of the app. This page lists the parts an extension is made of, how each can be changed, how one is defined, and a sample you can run.</p><span class="ap-article__meta">8 December 2026 · the design in docs/design/extensions.md · the sample in smidja-extensions, samples/explorer/source-lookup</span></header>
 <div class="ap-article__body">
 
 <aside class="ap-callout" role="note"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.5V11M8 5.2v.01"/></svg><div class="ap-callout__text"><span class="ap-callout__label">Nothing here is built yet</span><div class="ap-callout__body"><p>This is the plan for owner review. The sample's tool runs and its replies pass the schema; the app's side waits on the decision. The panels on this page are drawn by a small copy of the renderer the app would have, from the same JSON you see beside them.</p></div></div></aside>
@@ -240,7 +240,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>action</code></td><td>As a button of the view would</td><td>—</td></tr>
 <tr><td><code>open</code>, <code>resize</code>, <code>toast</code></td><td>Opens a file, sets its height, shows a toast</td><td>—</td></tr>
 </tbody></table></div>
-<p>To the component: <code>reply</code>, <code>data</code>, <code>theme</code>, <code>selection</code>, <code>file.changed</code>. At most 8 calls at once and about 20 a second. A component never calls the internet itself: its requests would leave no record. The kit <code>@smidja/canvas</code> wraps the bridge; without it, it is thirty lines:</p>
+<p>To the component: <code>reply</code>, <code>data</code>, <code>theme</code>, <code>selection</code>, <code>item.changed</code>. At most 8 calls at once and about 20 a second. A component never calls the internet itself: its requests would leave no record. The kit <code>@smidja/canvas</code> wraps the bridge; without it, it is thirty lines:</p>
 <div class="ap-snippet"><span class="ap-snippet__label">ui/compare/index.html, the bridge</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">const waiting = new Map();
 let next = 1;
 function ask(type, body) {
@@ -308,10 +308,10 @@ async function runAction(data, lang) {
 }</pre></div></div>
 
 <h3 id="sample-try">Running it</h3>
-<div class="ap-snippet"><span class="ap-snippet__label">In docs/design/extensions/sample/source-lookup</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">node server.mjs --port 7811
+<div class="ap-snippet"><span class="ap-snippet__label">In smidja-extensions, samples/explorer/source-lookup</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">node server.mjs --port 7811
 curl http://127.0.0.1:7811/extension
 curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-find-request.json</pre></div></div>
-<p>Every reply the sample gives (the manifest it serves, both views, the three actions, the claims, the canvas call and an unknown hook point) was checked against <code>schema.json</code>.</p>
+<p>Every reply the sample gives (the manifest it serves, both views, the three actions, the claims, the canvas call and an unknown hook point) was checked against <code>explorer-1.json</code>, the explorer profile's schema.</p>
 
 <h2 id="plan">The plan</h2>
 <div class="xp-table"><table>
@@ -352,7 +352,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <footer class="ap-site-foot">
 <div class="ap-site-foot__cols">
 <div class="ap-site-foot__col"><a class="ap-wordmark" href="#top"><span class="ap-wordmark__mark" aria-hidden="true"><img src="assets/mark.svg" alt="" width="32" height="32"></span><span class="ap-wordmark__name">smidja explorer</span></a><p class="ap-site-foot__about">A Windows file explorer and reference-image library.</p></div>
-<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>docs/design/extensions/schema.json</li><li>docs/design/extensions/sample/</li></ul></div>
+<div class="ap-site-foot__col"><span class="ap-site-foot__label">In the repository</span><ul><li>docs/adr/0072-extensions-hooks-and-blocks.md</li><li>docs/design/extensions.md</li><li>docs/design/extensions/components.md</li><li>docs/design/extensions/hooks.md</li><li>internal/extensions/schema/ (a copy of smidja-extensions' schema)</li><li>smidja-extensions: docs/, schema/, examples/explorer/, samples/explorer/source-lookup/</li></ul></div>
 </div>
 <div class="ap-site-foot__note">A proposal. The names, limits and messages may change before anything is built.</div>
 </footer>

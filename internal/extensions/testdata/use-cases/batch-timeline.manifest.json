@@ -1,0 +1,47 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "batch-timeline",
+  "version": "0.1.0",
+  "name": {
+    "en": "Batch timeline"
+  },
+  "about": {
+    "en": "Shows when pictures came in, by week and by site, to see your collecting over time."
+  },
+  "icon": "chart",
+  "permissions": [
+    "file.facts",
+    "library.read",
+    "ui.tab"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "timeline",
+      "in": "tab",
+      "title": {
+        "en": "Batch timeline"
+      }
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "main",
+  "title": "2 possible sources",
+  "blocks": [
+    {
+      "type": "list",
+      "items": [
+        {
+          "id": "m1",
+          "title": "Sleeping cat study",
+          "detail": "example_artist · 91 %",
+          "actions": [
+            {
+              "id": "use",
+              "label": "Use this source",
+              "variant": "primary"
+            },
+            {
+              "id": "compare",
+              "label": "Compare"
+            }
+          ]
+        },
+        {
+          "id": "m2",
+          "title": "danbooru post 4720011",
+          "detail": "other_artist · 64 %",
+          "actions": [
+            {
+              "id": "use",
+              "label": "Use"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "muted": true,
+      "text": "Looking up sends this picture's thumbnail to SauceNAO."
+    }
+  ]
+}

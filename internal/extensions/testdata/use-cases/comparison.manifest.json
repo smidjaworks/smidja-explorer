@@ -1,0 +1,54 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "comparison",
+  "version": "0.1.0",
+  "name": {
+    "en": "Drawing comparison"
+  },
+  "about": {
+    "en": "Lays your drawing over the reference, with opacity and alignment, to see where proportions went off."
+  },
+  "icon": "layers",
+  "permissions": [
+    "file.facts",
+    "library.read",
+    "ui.tab"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "compare",
+      "in": "tab",
+      "title": {
+        "en": "Compare a drawing"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "overlay",
+      "entry": "ui/overlay/index.html",
+      "height": 600
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

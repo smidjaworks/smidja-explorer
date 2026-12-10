@@ -1,0 +1,42 @@
+{
+  "id": "main",
+  "title": "Last six weeks",
+  "blocks": [
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Pictures added each week",
+      "series": [
+        {
+          "name": "Added",
+          "points": [
+            {
+              "x": "w44",
+              "y": 120
+            },
+            {
+              "x": "w45",
+              "y": 340
+            },
+            {
+              "x": "w46",
+              "y": 90
+            },
+            {
+              "x": "w47",
+              "y": 610
+            },
+            {
+              "x": "w48",
+              "y": 210
+            },
+            {
+              "x": "w49",
+              "y": 160
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "source-lookup",
+    "later": false
+  },
+  {
+    "id": "archive-matcher",
+    "later": false
+  },
+  {
+    "id": "dead-links",
+    "later": false
+  },
+  {
+    "id": "wayback",
+    "later": false
+  },
+  {
+    "id": "artist-card",
+    "later": true
+  },
+  {
+    "id": "own-tagger",
+    "later": true
+  },
+  {
+    "id": "rule-engine",
+    "later": false
+  },
+  {
+    "id": "tag-translator",
+    "later": false
+  },
+  {
+    "id": "wiki",
+    "later": true
+  },
+  {
+    "id": "tag-sync",
+    "later": false
+  },
+  {
+    "id": "pose",
+    "later": false
+  },
+  {
+    "id": "notan",
+    "later": false
+  },
+  {
+    "id": "harmony",
+    "later": false
+  },
+  {
+    "id": "composition",
+    "later": false
+  },
+  {
+    "id": "depth",
+    "later": false
+  },
+  {
+    "id": "gesture",
+    "later": false
+  },
+  {
+    "id": "comparison",
+    "later": false
+  },
+  {
+    "id": "study-sheet",
+    "later": false
+  },
+  {
+    "id": "sequence-steps",
+    "later": false
+  },
+  {
+    "id": "similarity-map",
+    "later": false
+  },
+  {
+    "id": "batch-timeline",
+    "later": false
+  },
+  {
+    "id": "quality",
+    "later": false
+  },
+  {
+    "id": "upscale",
+    "later": true
+  },
+  {
+    "id": "export",
+    "later": false
+  },
+  {
+    "id": "face-names",
+    "later": true
+  }
+]

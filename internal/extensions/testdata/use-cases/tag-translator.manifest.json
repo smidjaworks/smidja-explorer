@@ -1,0 +1,49 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "tag-translator",
+  "version": "0.1.0",
+  "name": {
+    "en": "Tag translator"
+  },
+  "about": {
+    "en": "Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep."
+  },
+  "icon": "language",
+  "permissions": [
+    "file.facts",
+    "file.sources",
+    "tags.add",
+    "ui.command"
+  ],
+  "hooks": [
+    "files.command",
+    "action"
+  ],
+  "commands": [
+    {
+      "id": "translate",
+      "scope": "files",
+      "label": {
+        "en": "Translate tags"
+      },
+      "max": 200
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

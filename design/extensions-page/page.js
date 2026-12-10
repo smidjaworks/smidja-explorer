@@ -3,7 +3,7 @@
 {
   const { esc, icon, ICONS, json, tone, svgData, MAP_SVG, FILES, renderBlocks, renderPlace } = window.SmidjaBlocks;
 
-  // ---- The sample's manifest (docs/design/extensions/sample/source-lookup/extension.json) --------
+  // ---- The sample's manifest (smidja-extensions, samples/explorer/source-lookup/extension.json) --------
   const MANIFEST = {
     "$schema": "https://smidja.app/schema/extension-1.json",
     "protocol": [

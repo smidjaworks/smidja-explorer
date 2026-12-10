@@ -1,0 +1,56 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "archive-matcher",
+  "version": "0.1.0",
+  "name": {
+    "en": "Local archive matcher"
+  },
+  "about": {
+    "en": "Matches pictures against archives you already keep (gallery-dl's database, a Hydrus or Eagle library) by MD5 and file name, and gives each match's post and artist as a source."
+  },
+  "icon": "archive",
+  "permissions": [
+    "file.facts",
+    "file.md5",
+    "sources.claim",
+    "ui.settings"
+  ],
+  "hooks": [
+    "source.find",
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "archives",
+      "in": "settings",
+      "title": {
+        "en": "Archives"
+      }
+    }
+  ],
+  "sourceFind": {
+    "onDemand": true,
+    "background": true,
+    "perMinute": 600
+  },
+  "concurrency": 4,
+  "run": {
+    "runtime": "exe",
+    "entry": {
+      "windows-amd64": "bin/archive-matcher.exe"
+    },
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 30
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "tag-sync",
+  "version": "0.1.0",
+  "name": {
+    "en": "Tag sync to another program"
+  },
+  "about": {
+    "en": "Keeps another program's tags (Eagle, digiKam, a Lightroom catalogue) in step with yours, one way."
+  },
+  "icon": "sync",
+  "permissions": [
+    "file.facts",
+    "events.files",
+    "events.tags"
+  ],
+  "hooks": [
+    "tags.changed",
+    "vocabulary.changed",
+    "files.moved",
+    "files.removed"
+  ],
+  "events": [
+    "tags.changed",
+    "vocabulary.changed",
+    "files.moved",
+    "files.removed"
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "sync.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

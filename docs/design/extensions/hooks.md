@@ -1,6 +1,6 @@
 # Extensions: the hook points
 
-The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `rl extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the [schema](schema.json) holds every request and reply written here, and [the components](components.md) design what a view is made of.
+The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `rl extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's hook points in `docs/core/hooks.md`, the profile's in `docs/profiles/explorer.md` §5, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every request and reply written here, and [the components](components.md) design what a view is made of.
 
 ## Contents
 
@@ -114,7 +114,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 
 **When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use; after `unsupported`.
 
-**Request**: `GET {base}/extension` with `X-Smidja-Key` and `Accept-Language: en` or `cs`.
+**Request**: `GET {base}/extension` with `X-Smidja-Key`, `X-Smidja-App: explorer; profile=1; version=<version>` and `Accept-Language: en` or `cs`.
 
 **Reply**: the manifest ([design §5.3](../extensions.md#53-the-handshake)), its texts resolved to `{en, cs}`, without `run`; or `error` with `needs` when the tool cannot work.
 
@@ -276,7 +276,7 @@ Tell the tool something was pressed.
 
 **Started by**: a button, a row's action, a chip, a swatch, a hotspot, a chart's point, a form's submit, a switch with `sends`, a canvas's `smidja.action`.
 
-**Request `data`**: `place`, `view` (the view's `id`), `action`, `values` ([components §3](components.md#what-an-action-sends)), `files` (the place's refs), `point` (an image's), `state`.
+**Request `data`**: `place`, `view` (the view's `id`), `action`, `values` ([components §3](components.md#what-an-action-sends)), `refs` (the place's files), `point` (an image's), `state`.
 
 **Reply `ok`**: [design §9](../extensions.md#9-actions): `view` or `patch` or `close`, and any of `toast`, `tags`, `claims`, `open`, `run`, `data`, `errors`.
 
@@ -290,7 +290,7 @@ A canvas component asks its own tool.
 
 **Started by**: `smidja.tool(name, payload)` in a component ([design §10.3](../extensions.md#103-canvas)).
 
-**Request `data`**: `{"component", "name", "payload", "files"}`: the payload as the component gave it (at most 1 MiB), the place's files (refs).
+**Request `data`**: `{"component", "name", "payload", "refs"}`: the payload as the component gave it (at most 1 MiB), the place's files.
 
 **Reply `ok`**: any JSON, at most 8 MiB, handed to the component as the call's value; an `error` is handed as a rejected call with its code and message.
 

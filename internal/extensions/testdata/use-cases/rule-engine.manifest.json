@@ -1,0 +1,43 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "rule-engine",
+  "version": "0.1.0",
+  "name": {
+    "en": "Rule engine"
+  },
+  "about": {
+    "en": "Tags pictures by your own rules as they arrive: everything under Refs/anatomy gets anatomy; a picture tagged hands and feet gets extremities; a new file from pixiv gets to check."
+  },
+  "icon": "tag",
+  "permissions": [
+    "file.facts",
+    "events.files",
+    "events.tags",
+    "tags.add"
+  ],
+  "hooks": [
+    "files.added",
+    "tags.changed"
+  ],
+  "events": [
+    "files.added",
+    "tags.changed"
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "rules.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

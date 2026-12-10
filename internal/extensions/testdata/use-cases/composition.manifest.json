@@ -1,0 +1,51 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "composition",
+  "version": "0.1.0",
+  "name": {
+    "en": "Composition guides"
+  },
+  "about": {
+    "en": "Draws thirds, the golden section, diagonals and the picture's focal point over it."
+  },
+  "icon": "grid",
+  "permissions": [
+    "file.facts",
+    "file.preview",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "guides",
+      "in": "viewer",
+      "title": {
+        "en": "Guides"
+      },
+      "kinds": [
+        "image"
+      ],
+      "wantsPreview": true
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

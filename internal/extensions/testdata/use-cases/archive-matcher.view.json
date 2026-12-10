@@ -1,0 +1,46 @@
+{
+  "id": "main",
+  "title": "Archives",
+  "blocks": [
+    {
+      "type": "facts",
+      "items": [
+        {
+          "label": "Posts indexed",
+          "value": "48,210"
+        },
+        {
+          "label": "Matched",
+          "value": "9,804"
+        },
+        {
+          "label": "Last read",
+          "value": "Today"
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "id": "paths",
+      "fields": [
+        {
+          "name": "gallery-dl",
+          "kind": "text",
+          "label": "gallery-dl archive",
+          "value": "D:\\Archive\\gallery-dl.sqlite3"
+        },
+        {
+          "name": "hydrus",
+          "kind": "text",
+          "label": "Hydrus database folder",
+          "placeholder": "Not set"
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "label": "Save and read again",
+        "variant": "primary"
+      }
+    }
+  ]
+}

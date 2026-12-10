@@ -1,0 +1,64 @@
+{
+  "id": "main",
+  "title": "Session",
+  "blocks": [
+    {
+      "type": "form",
+      "id": "session",
+      "fields": [
+        {
+          "name": "search",
+          "kind": "text",
+          "label": "Pictures",
+          "value": "tag:figure tag:photo"
+        },
+        {
+          "name": "time",
+          "kind": "segmented",
+          "label": "Each",
+          "value": "60",
+          "options": [
+            {
+              "value": "30",
+              "label": "30 s"
+            },
+            {
+              "value": "60",
+              "label": "1 min"
+            },
+            {
+              "value": "120",
+              "label": "2 min"
+            },
+            {
+              "value": "300",
+              "label": "5 min"
+            }
+          ]
+        },
+        {
+          "name": "count",
+          "kind": "number",
+          "label": "How many",
+          "value": 20,
+          "min": 1,
+          "max": 200
+        }
+      ],
+      "submit": {
+        "id": "start",
+        "label": "Start",
+        "variant": "primary"
+      }
+    },
+    {
+      "type": "canvas",
+      "component": "timer",
+      "height": 300,
+      "data": {
+        "search": "tag:figure tag:photo",
+        "each": 60
+      }
+    }
+  ]
+}

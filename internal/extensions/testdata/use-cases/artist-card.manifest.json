@@ -1,0 +1,38 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "artist-card",
+  "version": "0.1.0",
+  "name": {
+    "en": "Artist profile card"
+  },
+  "about": {
+    "en": "Shows a card for an artist tag: their profiles, other names and recent posts, from your own notes or a site's public profile."
+  },
+  "icon": "person",
+  "permissions": [
+    "file.facts",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action",
+    "tag.view"
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

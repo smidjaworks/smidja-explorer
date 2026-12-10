@@ -1,0 +1,51 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "pose",
+  "version": "0.1.0",
+  "name": {
+    "en": "Pose and anatomy overlay"
+  },
+  "about": {
+    "en": "Draws the figure's skeleton over a picture and finds pictures with a similar pose."
+  },
+  "icon": "figure",
+  "permissions": [
+    "file.facts",
+    "file.preview",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "pose",
+      "in": "viewer",
+      "title": {
+        "en": "Pose"
+      },
+      "kinds": [
+        "image"
+      ],
+      "wantsPreview": true
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

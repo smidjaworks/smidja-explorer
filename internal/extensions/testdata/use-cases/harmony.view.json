@@ -1,0 +1,60 @@
+{
+  "id": "main",
+  "title": "Split complementary",
+  "blocks": [
+    {
+      "type": "swatches",
+      "strip": true,
+      "colours": [
+        {
+          "hex": "#6b7f93",
+          "share": 0.52
+        },
+        {
+          "hex": "#8c7767",
+          "share": 0.31
+        },
+        {
+          "hex": "#e9e4dc",
+          "share": 0.17
+        }
+      ]
+    },
+    {
+      "type": "chart",
+      "kind": "bar",
+      "title": "Hue, by share of the picture",
+      "series": [
+        {
+          "name": "Share",
+          "points": [
+            {
+              "x": "Red",
+              "y": 4
+            },
+            {
+              "x": "Orange",
+              "y": 31
+            },
+            {
+              "x": "Yellow",
+              "y": 6
+            },
+            {
+              "x": "Green",
+              "y": 2
+            },
+            {
+              "x": "Blue",
+              "y": 52
+            },
+            {
+              "x": "Violet",
+              "y": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

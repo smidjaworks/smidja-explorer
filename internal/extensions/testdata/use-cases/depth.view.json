@@ -1,0 +1,14 @@
+{
+  "id": "main",
+  "title": "",
+  "blocks": [
+    {
+      "type": "image",
+      "mime": "image/svg+xml",
+      "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzIwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImQiIGN4PSIuNTIiIGN5PSIuNDUiIHI9Ii42Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjFiMWIiLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjMyMCIgZmlsbD0idXJsKCNkKSIvPjxlbGxpcHNlIGN4PSIyNDAiIGN5PSIzMDAiIHJ4PSIyNjAiIHJ5PSI3MCIgZmlsbD0iI2Q5ZDlkOSIvPjwvc3ZnPg==",
+      "width": 480,
+      "height": 320,
+      "alt": "The picture's estimated depth, near in white"
+    }
+  ]
+}

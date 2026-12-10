@@ -1,0 +1,73 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "export",
+  "version": "0.1.0",
+  "name": {
+    "en": "Export to other tools"
+  },
+  "about": {
+    "en": "Sends a selection to PureRef as a board, to Krita as a reference set, or to Anki as cards with their tags."
+  },
+  "icon": "export",
+  "permissions": [
+    "file.facts",
+    "file.path",
+    "ui.command"
+  ],
+  "hooks": [
+    "files.command"
+  ],
+  "commands": [
+    {
+      "id": "export",
+      "scope": "files",
+      "label": {
+        "en": "Export to…"
+      },
+      "max": 500,
+      "ask": {
+        "type": "form",
+        "id": "export",
+        "fields": [
+          {
+            "name": "target",
+            "kind": "segmented",
+            "label": "To",
+            "value": "pureref",
+            "options": [
+              {
+                "value": "pureref",
+                "label": "PureRef"
+              },
+              {
+                "value": "krita",
+                "label": "Krita"
+              },
+              {
+                "value": "anki",
+                "label": "Anki"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}
