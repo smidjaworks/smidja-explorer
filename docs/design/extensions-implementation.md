@@ -1,121 +1,62 @@
-# Extensions: the implementation plan
+# Extensions: how they were built, and what is left
 
-How extensions get built, step by step, from the owner accepting the design to the kits, the later hook points and the marketplace. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the sample, the distribution). The marketplace these extensions are later listed in is the `smidja-marketplace` repository, one service for every smidja product and kind of item (its contract: `docs/openapi.yaml` there). This plan says **what to build, in what order, and how each step is shown to be done**. It does not change the design.
+The record of building extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md)): each step as it was built and where it differs from the design, what is still open, and the plan of the stages not started. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the samples, the distribution). The marketplace these extensions are later listed in is the `smidja-marketplace` repository, one service for every smidja product and kind of item (its contract: `docs/openapi.yaml` there).
 
-**State (2026-12-10)**: building; 0.1 done (ADR 0072 accepted). The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
+**State (2026-12-10)**: stages 0 to 4 are built and merged, steps 0.1 to 4.7: the foundations, the feature, the dead-link checker's command and its dialog, the source lookup, commands and events, blocks and places. A milestone is marked reached only when its live check has run, and none has yet ([Open](#open)). Stages 5 to 10 are not started.
 
-Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, as every change here. A step that changes the interface runs the app on generated folders and is looked at against its boards. Sizes are lines including tests.
+Each step was one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing. A step that changes the interface runs the app on generated folders and is looked at against its boards. Sizes are lines including tests.
 
 ## Contents
 
-0. [Starting on 2026-12-10](#0-starting-on-2026-12-10)
-1. [The shape of it](#1-the-shape-of-it)
-2. [Stage 0: decisions and design](#2-stage-0-decisions-and-design)
-3. [Stage 1: foundations](#3-stage-1-foundations)
-4. [Stage 2: the feature and the source lookup](#4-stage-2-the-feature-and-the-source-lookup)
-5. [Stage 3: commands and events](#5-stage-3-commands-and-events)
-6. [Stage 4: blocks and places](#6-stage-4-blocks-and-places)
-7. [Stage 5: pictures](#7-stage-5-pictures)
-8. [Stage 6: the canvas](#8-stage-6-the-canvas)
-9. [Stage 7: kits, in smidja-extensions](#9-stage-7-kits-in-smidja-extensions)
-10. [Stage 8: more runtimes](#10-stage-8-more-runtimes)
-11. [Stage 9: profile 2](#11-stage-9-profile-2)
-    - [Stage 10: the marketplace](#11a-stage-10-the-marketplace)
-12. [Order, parallel work and the critical path](#12-order-parallel-work-and-the-critical-path)
-13. [What runs through every step](#13-what-runs-through-every-step)
-14. [Risks](#14-risks)
-15. [Questions for the owner before stage 1](#15-questions-for-the-owner)
+- [Open](#open)
+- [The first extension and the milestones](#the-first-extension-and-the-milestones)
+- [Stage 0: decisions and design](#stage-0-decisions-and-design)
+- [Stage 1: foundations](#stage-1-foundations)
+- [Stage 2: the feature and the source lookup](#stage-2-the-feature-and-the-source-lookup)
+- [Stage 3: commands and events](#stage-3-commands-and-events)
+- [Stage 4: blocks and places](#stage-4-blocks-and-places)
+- [Stages 5 to 10: not started](#stages-5-to-10-not-started)
+- [What runs through every step](#what-runs-through-every-step)
+- [Risks](#risks)
 
-## 0. Starting on 2026-12-10
+## Open
 
-The first week, to stage 1 done. Every step is a worktree under `.claude/worktrees/<name>` on the branch named; parallel steps run in separate worktrees and merge one at a time, each after `fmt`, `lint`, `build` and `test`.
+- **The live checks**, which mark the milestones reached; each runs the app on generated folders and is left to the owner's run:
+  - **M1**: [2.7](#27-the-live-check), the dead-link checker in Docker on this computer, with `cmd/fakesites`' folder.
+  - **M2**: the rule engine on generated files, and the Queue line and the menus held to board 195 ([3.5](#35-the-rule-engine-example-and-the-boards-queue-line)).
+  - **M3**: the viewer's part opened and Use this source pressed ([4.7](#47-the-samples-panel)).
+- **The chooser**: the app has no chooser of its own of library folders or files. Add's ways type a path or an address in the app's own dialog ([2.5](#25-settings--extensions-and-the-viewers-sources)), and a form's `folder` and `file` fields show their value and do not open ([4.5](#45-the-profiles-blocks-and-fields), [4.6](#46-places-and-the-round-trip)). It needs a board and the design system's component first.
+- **A stall detector for the POST hooks**, for the owner to decide ([1.4](#14-internalextensionscall-the-client)).
+- **`ask`** on a command: shown disabled with "Needs a newer smidja explorer" until it is switched on ([3.1](#31-filescommand-and-the-menus), [4.4](#44-forms)).
+- **M4**, pictures (stage 5: `image` and `chart`), and **M5**, the canvas (stage 6); then the kits, `uv`, profile 2 and the marketplace (stages 7 to 10). [Stages 5 to 10](#stages-5-to-10-not-started).
+- **Smaller pieces the built steps left**, each in its step's note: `file.bytes`, the per-extension switch of the never-send rules and `concurrency` above 1 (2.3, 3.4); the list's Publisher column and the page's README, changelog, Results and log buttons, developer mode and the start's dialog after a crash (2.5); an update waiting kept across starts, the drop on the window, the double-click, Export (2.6); the command palette and keys bound to commands (3.1); the closest names suggested for an unknown tag (3.2); events recorded in Sent (3.3); Pause on the background line and its daily budget (3.4); a tile's menu in a `files` block (4.5); and 4.7's list of what it did not build.
+- **For smidja-extensions to fix**: its example manifest's `settings` place without `ui.settings` (1.2); its profile's §5.1 on which files the background line asks (3.4); the archive matcher's settings view holding `facts` (4.1); its SVG check, which should follow this app's allowlist (1.2).
 
-| Day | Step | Branch (worktree) | Done when |
-|---|---|---|---|
-| 1 | **0.1** The decisions recorded: ADR 0072 Accepted, the edits to 0032, 0012, 0016, 0028; the table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) answered with its recommendations; the phase "Ext" scheduled in `docs/phases.md` and `docs/plan.md` | `docs/extensions-accept` (`ext-accept`) | Merged; nothing else starts before it |
-| 1 | **0.2** The shared names taken from smidja-extensions; the schema and examples copied with `SOURCE`; `wails3 task ext:sync` and its test | `feat/ext-sync` (`ext-sync`) | The sync test passes against `../smidja-extensions` |
-| 1 | **1.3** The loopback check shared with `internal/models/serve` | `refactor/loopback` (`loopback`) | The serve tests pass unchanged |
-| 1 | **1.7** The stores: migration, contracts, `sqlitelib`, `memlib`, `libtest` | `feat/ext-stores` (`ext-stores`) | The shared suite passes on both |
-| 2 | **1.1** Schema and types (after 0.2) | `feat/ext-schema` (`ext-schema`) | Every example passes, every negative case fails with its path |
-| 2–3 | **1.2** Manifest, permissions, the package container | `feat/ext-manifest` (`ext-manifest`) | The shared package vectors give the marketplace's verdicts |
-| 2–3 | **1.4** The client | `feat/ext-client` (`ext-client`) | Every limit tested against `httptest` |
-| 3 | **1.5** The fake and the conformance check | `feat/ext-fake` (`ext-fake`) | The check passes the fake and fails each broken one |
-| 3–4 | **1.6** Runtimes and the platform's process start | `feat/ext-runtimes` (`ext-runtimes`) | A test program runs and ends in a job object |
-| 5 | Stage 1 review: `go doc` of the new packages, the package docs, `docs/plan.md` | on `main` | Stage 1 complete; stage 2 starts |
-
-0.1, 0.2, 1.3 and 1.7 are independent of each other and run in parallel on day 1 (1.7 needs only the contracts, 1.3 only `internal/models/serve`). 1.1 needs 0.2's copies; 1.2, 1.4, 1.5 and 1.6 need 1.1's types.
-
-**What the owner is asked, and when**: nothing for stage 1. The decisions of 0.1 take the recommended answers (the owner's rule: go with the recommendation, ask only real trade-offs); each is listed with the step it first matters to, so a change of mind is cheap until then. The one open question with a cost, the UI types generator (§15), matters first at 4.2.
-
-### The first extension: the dead-link checker
+## The first extension and the milestones
 
 The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The app sends the files with their sources (`file.sources`), at most the command's `max` a call, and the tool asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Go tool that **runs in Docker** (the owner, 2026-12-10), in its own repository beside this one, `../smidja-explorer-extensions` (`dead-links/`), where the family's extensions live, one folder each; it does not call `rl`, as a container cannot reach the app's pipe.
 
-It needs `files.command` and a dialog view, not `source.find`, so it changes the order after stage 1:
-
-| Milestone | The owner gets | Steps, in order |
-|---|---|---|
-| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime (8.1, moved here; the runtime table has it from 1.6), 2.4, 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker (Docker Desktop running on the machine, not in Windows Sandbox: the live check of M1 runs on generated folders on this machine) |
-| **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3 (`list`, `actions`), 4.5 (`files`), 4.6 (the dialog place and `action` only) |
-| **M1c** | Find source online, through the source lookup sample | 2.3, the viewer's part of 2.5, 2.6 (packages) |
-
-After these, stages 3 and 4 go on as written (events, the background line, the viewer part, tabs, forms). The tool's first version replies with `tags` and `toast` alone, so it works at M1 without the blocks; at M1b it answers with the dialog's view instead. Stage 1 is unchanged by this choice.
-
-## 1. The shape of it
-
-| Stage | Holds | Steps | Size | The owner gets |
-|---|---|---|---|---|
-| 0 | Decisions, the shared names and schema, the design system's new components, the boards | 4 | 200 | The design agreed (0.3, 0.4 done) |
-| 1 | Pure Go: schema, manifest, client, fake, runtimes, stores | 7 | 2,600 to 3,300 | Nothing visible; everything after stands on it |
-| 2 | The feature, starting tools, `source.find`, `rl`, Settings › Extensions, packages and versions | 7 | 2,900 to 3,700 | **M1** with 3.1 and 3.2: the dead-link checker tags dead links ([§0](#the-first-extension-the-dead-link-checker)); **M1c**: Find source online |
-| 3 | `files.command`, writes, events, the background line, the menus | 6 | 1,400 to 1,900 | **M2**: a rule engine tags new files |
-| 4 | Blocks checked in Go, the renderer, places, actions | 7 | 2,600 to 3,400 | **M3**: panels in the viewer, tabs, dialogs |
-| 5 | `image` with hotspots, `chart` | 3 | 900 to 1,400 | **M4**: maps and charts |
-| 6 | The canvas, the bridge, `canvas.call` | 3 | 1,200 to 1,800 | **M5**: the sample's Compare, a gesture timer |
-| 7 | Kits for authors (in smidja-extensions) | 4 | 900 to 1,400 | Extensions written in a few lines |
-| 8 | `docker`, `uv` | 2 | 300 to 600 | Tools in containers |
-| 9 | Profile 2: `tags.suggest`, `file.preview`, `tag.view`, `faces.view`, `files.create` | 5 | 1,800 to 2,600 | The later use cases |
-| 10 | The marketplace: its documents read and verified, Browse, an item's page, Install, Updates, revocation, a minimum level | 5 | 2,000 to 2,800 | Extensions found and kept current in the app |
-
-Stages 1 to 6 are about 11,600 to 15,500 lines; with stages 7 and 8, about 12,200 to 16,700. The design's estimate (8,700 to 11,100) counted phases 1 to 8 without the stores' shared tests, the conformance check's own tests and the interface tests; this plan counts them.
+| Milestone | The owner gets | Steps | State |
+|---|---|---|---|
+| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime, 2.4, 2.5, 3.1, 3.2, then 2.7's live check | Built; the live check waits |
+| **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3, 4.5, 4.6 | Built |
+| **M1c** | Find source online, through the source lookup sample | 2.3, 2.6, the viewer's part (4.7) | Built |
+| **M2** | A rule engine tags new files; commands of extensions in the menus | 3.1 to 3.5 | Built; the live check waits |
+| **M3** | An extension's panel in the viewer, its tabs and dialogs | 4.1 to 4.7 | Built; the live check waits |
+| **M4** | Maps and charts | 5.1 to 5.3 | Not started |
+| **M5** | The sample's Compare, a gesture timer | 6.1 to 6.3 | Not started |
 
 Each milestone is usable alone: the owner may stop after any of them.
 
-## 2. Stage 0: decisions and design
-
-No code. Nothing in stage 1 starts before 0.1 and 0.2.
+## Stage 0: decisions and design
 
 ### 0.1 The decisions
 
-- ADR 0072 from Proposed to Accepted (the owner's go-ahead of 2026-12-09 to start building); ADR 0032, 0012, 0016 and 0028 edited for what it changes (an extension as a producer of claims, loopback tools beside the model servers, `rl extension check`).
-- The table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) answered with its recommendations, each with the step it first matters to:
-
-| Decision (recommended answer) | First matters at |
-|---|---|
-| The never-send rules apply, with a switch per extension | 2.3 |
-| `file.bytes` up to 256 MiB, one file a call | 2.3 |
-| The app keeps no secrets of an extension | 2.5 |
-| The background `source.find` line in stage 3, not 2 | 3.4 |
-| No picture from an address in an image block | 5.1 |
-| The app starts a tool after the owner saw the command | 2.2 |
-| The app never installs a package or a runtime | 1.6 |
-| Docker in stage 8 | 8.1 |
-| `files.create` after its boards (stage 9) | 9.5 |
-| No "before" hook, ever | — |
-| Events not kept across a quit; a `reset` after a gap | 3.3 |
-| A canvas never reaches the network | 6.2 |
-| `rl` carries the call ID | 3.3 |
-
-- The questions of [§15](#15-questions-for-the-owner): the first is settled (the library is already a test dependency); the others take their recommendations and matter first at 1.1 and 4.2.
-
-**Done when** merged: the ADR row in `docs/adr/README.md` says Accepted, `docs/phases.md` schedules the phase.
+Done (2026-12-10): ADR 0072 accepted; ADRs 0032, 0012, 0016 and 0028 edited for what it changes (an extension as a producer of claims, loopback tools beside the model servers, `rl extension check`); the phase Ext in `docs/phases.md` and `docs/plan.md`. Every question of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) took its recommendation, and so did the plan's own: the JSON Schema library is `github.com/santhosh-tekuri/jsonschema/v6` (Apache-2.0, draft 2020-12, no cgo), already in `go.mod` for the worker protocol's tests; the schema is copied with the commit it came from (0.2); the UI's types are generated from it by `json-schema-to-typescript` (MIT, a dev dependency; 4.2).
 
 ### 0.2 One design, two places
 
-- `docs/design/extensions.md` and `docs/design/extensions/` take the shared names of smidja-extensions (`docs/differences.md` there): `app` and `profile` in the manifest, the envelope's `app` object, `ref` and `refs`, `item.changed`.
-- The schema, the examples and the use-case views are **copied** from smidja-extensions into `internal/extensions/schema/` (embedded) and `internal/extensions/testdata/`, with the commit they came from in `internal/extensions/schema/SOURCE`; a task `wails3 task ext:sync` copies them again from `../smidja-extensions`, and a test fails when the copies differ from the files `SOURCE` names, if that folder is present.
-- `docs/design/extensions/` keeps the app's own parts (the code map, the stores, the phases) and points to smidja-extensions for the protocol.
-- **Shared package vectors**: smidja-extensions gains `testdata/packages/`, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal: a changed file, an extra file, a path climbing out, a case twin, a CRLF list, a bad signature, a manifest per app that disagree), each with the verdict expected (`verdicts.json`). The marketplace's tests and this app's (1.2) run the same files, so the two never disagree on a package. Copied here with the schema.
+Done: the shared names of smidja-extensions taken (`app` and `profile` in the manifest, the envelope's `app` object, `ref` and `refs`, `item.changed`); the schema, the examples and the use-case views copied into `internal/extensions/schema/` (embedded) and `internal/extensions/testdata/`, with the commit they came from in `internal/extensions/schema/SOURCE`; `wails3 task ext:sync` copies them again from `../smidja-extensions`. The shared package vectors, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal) with the verdict expected of each (`verdicts.json`), are run by the marketplace's tests and this app's (1.2), so the two never disagree on a package.
 
 As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips when the folder is missing or at another commit. smidja-extensions had no `testdata/packages/` at the commit copied, so the vectors were copied with 1.2, into `internal/extensions/testdata/packages/`. The old sample (`docs/design/extensions/sample/`) went too; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
 
@@ -123,23 +64,11 @@ As built: the copies are read from smidja-extensions' commit (`git show`), never
 
 ### 0.3 The design system's new components
 
-**Done and agreed (2026-12-09)**: BlockFrame, ImageMap, Chart, CanvasFrame, PermissionList (with its long-list mode: a summary, folded groups, find) and TrustMark, `from` on Toast and Dialog, the chart tokens `chart-1` to `chart-6`, six icons. On the design system "Atelier Paper", page Components, synced to `design/system/project/`:
-
-| Component | States to draw |
-|---|---|
-| Block frame | Head (the ExtensionIcon, title, view title, menu); loading; failed with Try again; not reachable; needs something; off; busy |
-| Extension icon | The system's icon on a tile or the extension's own picture, 16 to 48 px; a failed picture falling back (added 2026-12-10) |
-| Image with hotspots | Rest, hover, focus ring, a ref hotspot's preview, the zoom; keyboard order |
-| Chart | Bar, line, scatter, heatmap; the categorical palette checked in both themes; hover and focus of a point; Show as table |
-| Canvas frame | The edge, the corner name on hover, the focus inside, the resize limit |
-| Permission list | A permission with its line, ticked or not, a warning look for writes; past 12 rows a summary, groups folded with a tick for all, find |
-| Attribution | "From <extension>" in a toast and in a dialog's foot |
-
-Each is on the system's page with its states, light and dark.
+Done and agreed (2026-12-09), on the design system "Atelier Paper", page Components, synced to `design/system/project/`: `BlockFrame` (the head with the extension's icon, title and menu; loading, failed, not reachable, needs, off, busy), `ExtensionIcon`, `ImageMap` (the image with hotspots), `Chart`, `CanvasFrame`, `PermissionList` (with its long-list mode: a summary, folded groups, find), `TrustMark`, `from` on `Toast` and `Dialog`, the chart tokens `chart-1` to `chart-6`, and the new icons, each with its states, light and dark. Building added `Prose`, a `Progress` without a value, and new props on `Field`, `Slider`, `Picker`, `Banner`, `Status` and `EmptyState` (4.2, 4.4).
 
 ### 0.4 The boards
 
-**Done and agreed (2026-12-09)**: on the design canvas, page **Extensions**, boards 189 to 201, from the components of 0.3 only. Each interface step names the boards it builds:
+Done and agreed (2026-12-09): on the design canvas, page **Extensions**, boards 189 to 201, from the components of 0.3 only. The steps that built each:
 
 | Board | Shows | Built at |
 |---|---|---|
@@ -157,18 +86,13 @@ Each is on the system's page with its states, light and dark.
 | 199 | An extension's own component: the canvas | 6.2 |
 | 200 | Later: a catalogue of verified extensions | 10.3 (new boards first) |
 
-## 3. Stage 1: foundations
+## Stage 1: foundations
 
-Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in parallel after 1.1, which the others import.
+Pure Go and the stores; no interface, no feature.
 
 ### 1.1 `internal/extensions`: the schema and the types
 
-- The schema embedded (`schema/explorer-1.json` from 0.2) and a validator over it with `github.com/santhosh-tekuri/jsonschema/v6`, already in `go.mod` for the worker protocol's tests; its rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md` change from "Go tests only" to the app.
-- The types of the envelope, the manifest, the errors and their codes, the given file and the claims, as plain structs; a request built and a reply read through one generic `Decode[T](def string, b []byte) (T, []Problem)`: validated, then unmarshalled.
-- The versions: `Protocol = 1`, `Profile = 1`, and the choice of the highest shared version.
-- Depguard: `internal/extensions` is pure (no `net`, no `os`).
-
-**Tests**: every example of `testdata/` passes as its def; every negative case of smidja-extensions' `check.py` fails with the same path. **About 500 lines.**
+The schema embedded (`schema/explorer-1.json`) and a validator over it; the types of the envelope, the manifest, the errors and their codes, the given file and the claims as plain structs, read through one generic `Decode[T](def, b)`: validated, then unmarshalled; `Protocol = 1`, `Profile = 1` and the choice of the highest shared version. Depguard keeps `internal/extensions` pure (no `net`, no `os`).
 
 As built, where it differs:
 
@@ -180,15 +104,7 @@ As built, where it differs:
 
 ### 1.2 The manifest and its checks
 
-- Parse a manifest from a folder, an archive or bytes served; `locales/<lang>.json`; every `%key%` resolved per language, English required.
-- The checks a schema cannot make (smidja-extensions, `docs/core/manifest.md` §6): a command's `hook` is served, `ui.<kind>` and `ui.command` asked, the entries and `locales/en.json` exist, a served manifest asks for nothing more than the file.
-- The permissions: the profile's table as data (what each gives, its default, always given), the grant and its check `Allowed(grant, permission) bool`.
-- The icon: a name of the system's icons, or `{"file"}`: the file present, SVG or PNG, square, at most 64 KiB, a PNG at least 128 px, an SVG without scripts, outside references or `foreignObject`; a failure keeps the extension and shows the fallback, with a line in the review. Served at `/ext/<id>/icon` (5.1's route pattern, earlier).
-- Hashes: the manifest's and the program's SHA-256; for `node` and `python`, every file of the folder.
-- The package: `.smidja-extension` checked as the family's container, by the same rules as smidja-marketplace's `internal/container` (paths relative with `/`, no `.` `..` or empty part, no `\` `:` or NUL, no case twins, no links; limits of 256 MiB, 5,000 entries, 1 GiB unpacked; `META/files.sha256` sorted, LF, complete, every hash matching; `META/signature` over it). The code is ported from there (both MIT, standard library only) into `internal/extensions/pack`, then unpacked with every path checked to stay inside the folder.
-- The key and the fingerprint as the family has them: Ed25519, `ed25519:` and the first 16 bytes of the SHA-256 in lower-case base32 without padding, shown in groups of four.
-
-**Tests**: fuzzing of the manifest, the locales and the package reader; the shared package vectors of 0.2 give the expected verdicts; each check's failure. **About 650 lines.**
+The checks a schema cannot make (smidja-extensions, `docs/core/manifest.md` §6), the `locales` and every `%key%` resolved (English required), the permissions and the grant, the icon's picture, and the package: `.smidja-extension` checked as the family's container (ported from smidja-marketplace's `internal/container`) with its Ed25519 signature, and the key's fingerprint as the family has it.
 
 As built, where it differs:
 
@@ -203,20 +119,11 @@ As built, where it differs:
 
 ### 1.3 The loopback check, shared
 
-- The check of `internal/models/serve` (`loopbackClient`, the address check behind `OwnServer`) moved into one small package both use: an address is loopback after resolving, no proxy, no redirect.
-- `internal/models/serve` uses it unchanged in behaviour.
-
-**Tests**: the existing serve tests pass; names resolving elsewhere, `0.0.0.0`, IPv6 forms. **About 150 lines.**
+Built as planned: `internal/loopback`, the address check of `internal/models/serve` moved into one package (an address is loopback after resolving, no proxy, no redirect; `FreePort` for a server started there), used by the model servers unchanged in behaviour and by the extensions' client.
 
 ### 1.4 `internal/extensions/call`: the client
 
-- `POST /hooks/<hook>` and `GET /extension`; the envelope; headers (`User-Agent`, `X-Smidja-Key`, `X-Smidja-Call`, `X-Smidja-App`); the loopback check per call.
-- Limits on the body each way, timeouts per hook point, the `ndjson` progress lines read at most every 250 ms, 204 for events.
-- Retries for background calls after 2 s, 10 s and 60 s with the same call ID; `retryAfter` honoured, at most an hour.
-- A failed call classified: refused, timed out, too large, not JSON, invalid, an `error` with its code.
-- Depguard: `net/http` only here, in `internal/models/serve` and `internal/models/fetch`.
-
-**Tests**: against `httptest` servers: each limit, a redirect refused, a slow server, a body that never ends, progress lines, retries with one call ID. **About 600 lines.**
+`POST /hooks/<hook>` and `GET /extension` with the envelope, the headers and the loopback check per call; the limits and timeouts per hook point (`call/hooks.go`); the `ndjson` progress lines; the background calls' retries after 2 s, 10 s and 60 s with one call ID, `retryAfter` honoured up to an hour; a failed call classified.
 
 As built, where it differs:
 
@@ -234,11 +141,7 @@ As built, where it differs:
 
 ### 1.5 `internal/extensions/exttest`: the fake and the conformance check
 
-- A fake extension on `httptest`, scripted per hook point (an answer, a delay, an error, a crash), recording every request; the profile's examples as its default answers.
-- The conformance check as a library (`Check(ctx, address) []Result`): the checks of `core/hooks.md` §9 in smidja-extensions, against generated data only; used by `rl extension check` (2.4) and by the tests.
-- The fake also built as a small program (`cmd/extfake`) for live checks.
-
-**Tests**: the check passes the fake, and fails a fake scripted to break each rule. **About 500 lines.**
+A fake extension on `httptest`, scripted per hook point and recording every request, also served as a program (`cmd/extfake`) for checks by hand; the conformance checks of smidja-extensions' `core/hooks.md` §9 as a library, for `rl extension check` and the tests.
 
 As built, where it differs:
 
@@ -250,30 +153,17 @@ As built, where it differs:
 
 ### 1.6 Runtimes
 
-- `internal/extensions/runtime` (pure): the table of runtimes (`exe`, `node`, `python`, `command`, and `docker`, moved here from stage 8 on 2026-12-10 as the dead-link checker runs in Docker): their program, version command and its pattern, the download page, how each starts; `requires` compared on dotted numbers; `{port}` in `args`; for `docker`, the engine answering (`engine_down` apart from missing), the image pinned or only tagged, the port bound to 127.0.0.1, the key passed by name, never by value, and the container stopped by name.
-- `contracts.Platform` gains what the table needs: find a program on `PATH` or a set path, read its version (a short run with a timeout), start a process bound to a job object with a memory cap and a process count, without a window. On Windows in `internal/platform/windows`; the fake platform answers from a table.
-
-**Tests**: the table against fake answers (missing, too old, `py -3` versus `python3`, the Store alias, Docker's engine up and down); on Windows, a test program started in a job object and ended with it. **About 450 lines.**
+Built as planned: `internal/extensions/runtime` (pure), the table of runtimes (`exe`, `node`, `python`, `command`, and `docker`, moved here from stage 8 as the dead-link checker runs in Docker): each one's programs, version command and pattern, download page and how it starts; `requires` compared on dotted numbers; `{port}` in `args`; for `docker`, the engine answering (`engine_down` apart from missing), the image pinned or only tagged, the port bound to 127.0.0.1, the key passed by name, never by value, and the container stopped by name. The platform's part is `contracts.Programs` (`FindProgram`, `ProgramOutput`, `StartInJob`: no window, a job with a memory cap and a process count), on Windows in `internal/platform/windows`; the fake platform answers from a table. Not built: a path the owner sets for a runtime by hand; a runtime is found on `PATH`.
 
 ### 1.7 The stores
 
-- A migration pair in `library.db`: `extensions` (id, form, where, address, manifest JSON, its hash, the program's hash, the grant, the scope, on, added, seen, the key) and `extension_results` (file, extension, hook, extension version, payload JSON, at; one per file, extension and hook).
-- `contracts.ExtensionStore` and `contracts.ExtensionResultStore`; `sqlitelib`, `memlib`, `libtest`; `libtest/changes.go` rows with the areas they mark.
-- The data folder: `logs/extensions/<id>.log` and `logs/extensions.jsonl` named in `internal/datafiles`, removed by `internal/uninstall`; `extensions/<id>/` for unpacked archives.
+Built as planned: the migration `20261231000070_extensions` in `library.db`, the tables `extensions` and `extension_results` ([extensions.md §14](extensions.md#14-storage-and-the-data-folder)); `contracts.ExtensionStore` and `contracts.ExtensionResultStore` in `sqlitelib`, `memlib` and `libtest`, with their rows in `libtest/changes.go`; `logs/extensions.jsonl`, `logs/extensions/<id>.log`, `extensions/<id>/` and the crash marker `extensions-calling.json` named in `internal/datafiles`.
 
-**Tests**: the shared suite on both stores; the migration down and up. **About 500 lines.**
-
-## 4. Stage 2: the feature and the source lookup
-
-The milestone **M1c** (after M1 and M1b, [§0](#the-first-extension-the-dead-link-checker)): the owner adds the source lookup sample, agrees to its command, and Find source online fills Sources from it.
+## Stage 2: the feature and the source lookup
 
 ### 2.1 The feature
 
-- `internal/app/feature/extensions`: `Extensions` over `base.Base`, taking only the stores it uses. The registry: add from a folder, an archive or an address; the handshake on add, on start, every 10 minutes while in use; the comparison of smidja-extensions' `docs/core/protocol.md` §4; on and off; one switch for all; the switch-off after three failures a minute; the call log (one JSON line a call, rotated as `mcp.jsonl` is).
-- `ExtensionService` in `internal/api`: list, add, test, switch, grant, scope, remove (keep or drop results), log lines; DTOs in plain types and Unix milliseconds; `live("extensions")` events.
-- The assembly in `internal/app/extensionsuse.go`, wired in `internal/shell`.
-
-**Tests**: with `exttest`: add, handshake refused for another `id`, a new version kept, a hook gone dropped, more permissions asked not granted, three failures switching off. **About 800 lines.**
+`internal/app/feature/extensions`: the registry (add from a folder, an archive or an address), the handshakes and the comparison of smidja-extensions' `docs/core/protocol.md` §4, on and off and the switch for all, the switch-off after three failures a minute, the call log; `ExtensionService` in `internal/api` with `live("extensions")` events; the assembly in `internal/app/extensionsuse.go`, wired in `internal/shell`.
 
 As built, where it differs:
 
@@ -289,11 +179,7 @@ As built, where it differs:
 
 ### 2.2 Starting a tool
 
-- A tool with `run` started when first needed: the runtime checked (1.6), a free loopback port, `SMIDJA_PORT` and `SMIDJA_KEY`, its output to its log, ready when the handshake answers within 15 s; stopped when idle, switched off or the app quits; three exits a minute switch it off.
-- The owner's consent to the exact command, kept with the program's hash; a change turns the extension off until agreed again.
-- The start after a crash: a marker written while a call runs; at the next start, if it is there, the app offers to switch extensions off and names the one.
-
-**Tests**: with `cmd/extfake` as the program: started, ready, idle stop, a crash counted, a changed hash. **About 500 lines.**
+A tool with `run` started when first needed (the runtime checked, a free loopback port, `SMIDJA_PORT` and `SMIDJA_KEY`, its output to its log, ready when the handshake answers within 15 s), stopped when idle, switched off or the app quits; the owner's consent to the exact command, kept with the program's hash; the crash marker.
 
 As built, where it differs:
 
@@ -326,10 +212,7 @@ As built, where it differs:
 
 ### 2.4 `rl`
 
-- `rl extensions list|on|off`, `rl extension check <folder or address>` (the library of 1.5, its report as text and `--json`).
-- Rows in `internal/capabilities/capabilities.json`: `rl` may use them, `mcp` may not.
-
-**Tests**: the commands against the fake; the capabilities test. **About 250 lines.**
+`rl extensions list|on|off` and `rl extension check`, their rows in `internal/capabilities/capabilities.json` (`rl` may use them, `mcp` may not), and the call ID.
 
 As built, where it differs:
 
@@ -340,33 +223,20 @@ As built, where it differs:
 
 ### 2.5 Settings › Extensions and the viewer's sources
 
-- From boards 189, 191, 193, 194, 196 and 201: the list; Add with the notice, the command, the hosts and the permissions (folded past 12, board 201); the extension's page; Test; the log; runtimes found; developer mode.
-- Find source online in the viewer and the context menu; "found by <extension>" on a claim in Sources; Sent showing "given to".
-- `frontend/src/api/extensions.ts` alone calls the service; `frontend/src/extensions.ts` holds the state; text in `frontend/src/i18n` in English and Czech.
-- The guide's chapter 12, Extensions, is written ahead of the interface from the boards (`docs/guide/{en,cs}/extensions.md`, `extensions-in-use.md`, and for authors `writing-extensions.md`, `extension-blocks.md`, `extension-ideas.md`): bring its words on screen in step with the interface as built.
+Settings › Extensions from boards 189, 190, 191, 193, 194 and 201: the list, Add with the review, the extension's page, Test, the log. The viewer's part came with 4.7. The guide's chapter 12, Extensions (`docs/guide/{en,cs}/extensions.md`, `extensions-in-use.md`, and for authors `writing-extensions.md`, `extension-blocks.md`, `extension-ideas.md`), was written from the boards and is kept in step with the interface as built.
 
-**Tests**: Vitest for each view and the state module. The app run on generated folders with `cmd/extfake`, looked at against the boards. **About 900 lines.**
+As built:
 
-As built (M1's part: the list, Add, the page; the viewer's part and the guide's chapter wait for M1c):
-
-- **Where**: Settings › Extensions, after Assistants (MCP); its row counts what needs attention as an alert. `api/extensions.ts` alone calls `ExtensionService`; `extensions.ts` holds the list, the page shown, the filter, the calls, the last Test and the dialogs, and registers `live("extensions")` (it reads the list at the start, so the notice of a crash is said even with Settings closed); `extensionstate.ts` is the pure part: the state of a row in the order they win (all off, switched off after failures, changed, needs, needs a runtime, to review, asks for more, then the reach while on), the filters, the trust, the profile's permissions with their group and default (a copy of `internal/extensions/permissions.go`'s table, which Go does not send). The views: `Extensions.tsx` (the list), `ExtensionPage.tsx`, `ExtensionDialogs.tsx` (Add, the review, Remove), `ExtensionStateBanner.tsx`, `ExtensionScope.tsx`, `ExtensionActivity.tsx` (Activity and Check), `ExtensionParts.tsx` (name, trust, state, What it starts), `extensionText.ts` (every code's words). The design system's `PermissionList` and `TrustMark` are ported to `ui/`.
+- **Where**: Settings › Extensions, after Assistants (MCP); its row counts what needs attention as an alert. `api/extensions.ts` alone calls `ExtensionService`; `extensions.ts` is the one door to the list (`extensionlist.ts`), the page shown with its calls and its last Test (`extensionpage.ts`) and the dialogs (`extensiondialogs.ts`), and registers `live("extensions")` (it reads the list at the start, so the notice of a crash is said even with Settings closed); `extensionstate.ts` is the pure part: the state of a row in the order they win (all off, switched off after failures, changed, needs, needs a runtime, to review, asks for more, then the reach while on), the filters, the trust, the profile's permissions with their group and default (`internal/extensions/permissions.go`'s table, as Go sends it). The views: `Extensions.tsx` (the list), `ExtensionPage.tsx`, `ExtensionDialogs.tsx` (Add, the review, Remove), `ExtensionStateBanner.tsx`, `ExtensionScope.tsx`, `ExtensionActivity.tsx` (Activity and Check), `ExtensionParts.tsx` (name, trust, state, What it starts), `extensionText.ts` (every code's words). The design system's `PermissionList` and `TrustMark` are ported to `ui/`.
 - **The list** (board 189): Extensions on, the Banner while off, Installed with Add (From a file…, From a folder…, By address…) and the filters All, On, Needs attention (n); one Table (the icon and name, version, trust, state), sorted by name; a row opens the page, its menu has Open, Switch on or off and Remove…. No extension: the empty state with Add from a file.
 - **Add** (boards 190, 194): each way is a Dialog with a Field (the folder's starts with the folder open in the browser), never the system's dialog; a refusal is worded under the field (a manifest's finding or a package's reason by its code). Go adds the extension off; the review (board 190) follows: the head with its trust, the notice (Not signed as a warn Banner), What it asks for as a `PermissionList` ticked as the profile offers (the declared tags on `tags.add`'s line), What it starts (`CheckRun`'s command and runtime, with Switch on after installing disabled while the runtime is not ready), the services it names (with "the sites named in the files' sources" when declared), Switch on after installing. Install is `Grant` (and `Switch` when asked) and a toast with Open; Cancel removes what was just added. A changed command or manifest, or a tool asking for more, opens the same review from the page's Banner (Agree).
 - **The page** (board 191): back, the head (icon at 32 px, the name with form and version, On, Remove…), the trust and the state, the state's Banner with its one action (board 193), Overview (about, where, contacts, homepage, added, last answered), Permissions and scope (the list editable, each change a `Grant` of the granted with one more or one less; Which files with the library folders, the last one ticked kept; What it starts), Activity (the latest 20 calls), Check (`Test` with the results in a Table). Remove asks, with Also remove what it found.
 - **Notices**: `switched_off` is a danger toast wherever the owner is, Switch on again and Open; the crash at the last run (`ExtensionList.Notice`, `crashed`) a danger toast with Switch extensions off and Keep them on (`DismissNotice`).
-- Where it differs from the boards: the Add ways type a path or an address in the app's own dialog (the app has no folder or file chooser of its own yet, and the boards' chooser is the system's); From a folder… shows without developer mode, which Go does not keep yet, and Check (board 194) shows on every page; the list has no Publisher column and the page no README, changelog, Results, Version, never-send switch or log buttons (the service sends none of them yet); the crash notice is a toast, not the start's dialog; `extensions.changed` is not registered with a type in `internal/shell`, so its notice is read as unknown and narrowed; the declared tags and `declaresSourceHosts` are read the same way until the DTO names them.
+- Where it differs from the boards: the Add ways type a path or an address in the app's own dialog (the app has no folder or file chooser of its own yet, and the boards' chooser is the system's); From a folder… shows without developer mode, which Go does not keep yet, and Check (board 194) shows on every page; the list has no Publisher column (the service sends the publisher, the list does not show it yet) and the page no README, changelog, Results, never-send switch or log buttons (the service sends none of them yet; the Version part came with 2.6); the crash notice is a toast, not the start's dialog.
 
 ### 2.6 Packages and versions
 
-From smidja-extensions' `docs/distribution.md`:
-
-- `rl extension pack <folder> [--key]` writes `META/files.sha256` and the signature; `rl extension keygen` makes an Ed25519 key pair and shows its fingerprint.
-- Reading a package: every file listed with its hash and nothing more, the signature verified, the key remembered on first install and required of every update (`crypto/ed25519`, no dependency).
-- Versions side by side in `extensions/<id>/<version>/`; the previous one kept for Go back; Remove deletes the app's own folders only.
-- The ways in: the file chooser, a drop on the window, and a double-click (the installer registers `.smidja-extension`, the file reaches the running app through `internal/instance`'s pipe).
-- The review before installing (board 190) and the update review (board 192), the permissions as board 201 when long; Export as a file.
-
-**Tests**: the shared package vectors (0.2); a signature by another key refused on update; a downgrade; Go back and Remove; the double-click through the pipe. **About 600 lines.**
+From smidja-extensions' `docs/distribution.md`: `rl extension pack` and `rl extension keygen`; a package read with every file listed and hashed and its signature verified, the key remembered on first install and required of every update; versions side by side with Go back; the update review (board 192).
 
 As built (the file chooser's way; the drop, the double-click and Export wait):
 
@@ -378,9 +248,7 @@ As built (the file chooser's way; the drop, the double-click and Export wait):
 
 ### 2.7 The live check
 
-- `wails3 task livecheck` gains a check `extensions`: generated folders, the sample added from its folder, the consent given by UI Automation, Find source on a file, the claim in the viewer, the line in Sent. No system dialog (the folder is given by `REFLIB_PLACES` and the check's own path field).
-
-**Done when** the check passes in Windows Sandbox. **About 150 lines.** **M1 reached.**
+Not built. The plan: `wails3 task livecheck` gains a check `extensions`, on generated folders: the dead-link checker added from its folder, the consent given by UI Automation, Check links on `cmd/fakesites`' folder, the dead links' pictures tagged and the toast's counts those of its `expected.json`; then the source lookup sample: Find source on a file, the claim in the viewer, the line in Sent. No system dialog (the folder is given by `REFLIB_PLACES` and the Add dialog's own path field). The run with Docker is on this computer, not in Windows Sandbox. **Done when** the check passes: M1 reached. About 150 lines.
 
 **Fixtures, prepared** (for M1's run with the dead-link checker, on this computer with Docker Desktop): `cmd/fakesites`.
 
@@ -390,34 +258,24 @@ As built (the file chooser's way; the drop, the double-click and Export wait):
 - A container reaches this computer as `host.docker.internal`, not `127.0.0.1`, hence `-base`'s default; Docker Desktop passes it on to the loopback, where `serve` listens. With an engine that does not, `serve -addr 0.0.0.0:8790` (Windows' firewall may ask once: start it before the check, never during) and `-base` the address the container sees. The checker asks at most two addresses of one host at once, so the folder's slow addresses take about 10 s each, two at a time.
 - The tool's own end-to-end test with the same answers: smidja-explorer-extensions, `dead-links/internal/server/e2e_test.go`.
 
-## 5. Stage 3: commands and events
-
-**M2**: an example rule engine tags new files as they come; commands of extensions in the menus.
+## Stage 3: commands and events
 
 ### 3.1 `files.command` and the menus
 
-- Commands from manifests in a scope `extension` of `commands.ts`, added while running, labelled with the manifest's words; "Extensions ›" in the context menu; the palette; key help.
-- The call with the picked files (scope `files`, `folder`, `app`, the manifest's `max`); a Queue line with the streamed progress; Cancel closes the connection.
-- `ask` waits for the form block (4.4): until then a command with `ask` is shown disabled with "Needs a newer smidja explorer". Board 195.
-
-**Tests**: the scope's entries appear and go with the extension; progress lines; cancel. **About 450 lines.**
+The manifests' commands in "Extensions ›" of the context menus, a run with the picked files, a folder's files or none on a Queue line with the tool's streamed progress and Cancel, and the end said in a toast (board 195).
 
 As built, where it differs:
 
 - **The types** (`internal/extensions/command.go`): `FilesCommandRequest` with `Batch {run, index, count}`, `FilesCommandReply` (`Toast`, `TagWrite`, `Open`, `View` as raw JSON, `RefClaims`), the scopes and `MaxOf` (the command's `max`, else 500, never past 500). A folder's request always carries `files` (`[]` for a folder of none), an app's none.
-- **The feed**: `ExtensionService.Commands` (`api.ExtensionCommandAPI`, in `internal/api/extensioncommands.go`): the commands of the extensions on, granted `ui.command`, served through `files.command` (a command with `hook: source.find` is 2.3's), while the switch for all is on, by the extensions' names; each with its label and its extension's name by language, `max`, `asks` and `running`. The UI reads it at the start, when a context menu opens, and after each run (`frontend/src/extensioncommands.ts`, through `src/api/extensioncommands.ts`, as `src/api/extensions.ts` was not on `main` yet). They are not a scope of `commands.ts`'s typed tables, which are fixed at build time: the menus read them from `extensioncommands.ts`.
-- **The menus**: "Extensions ›" after the app's lines, before the recycle bin, in the menu of the files selected (scope `files`) and of one library folder selected, and in the tree's menu of a library folder (scope `folder`); a line's hint is its extension's name, or the reason it is greyed ("Takes at most 100 files", "Already running", and "Needs a newer smidja explorer" for `ask`). Not yet: the command palette (the app has none; board 195's Ctrl Shift P waits for its own component), the key help's group (left out while no key is bound, and binding a key is the extension's page, 2.5), Manage extensions… (Settings › Extensions is 2.5's).
-- **A run**: `RunCommand` checks the extension and the command (`extension_command_unknown`, `extension_needs_newer`, `extension_denied` for `ui.command`, `extension_too_many` past `max`, `extension_command_running` while the same command runs), plans the calls (a selection in one; a folder's files under it within the scope in path order, in batches of `max`; the app's one call) and runs them in the background, one after another. The given files come from the assembly (`internal/app/extensiongive.go`: `Give` and `FolderFiles`): the files in the extension's scope, a file the never-send rules hold back as `{ref, kind, held}`, the parts by `extensions.Give`: the facts, `md5`, `origin`, `sources` (the public shape) and `sidecars` (read now, `sources.Pass.Sidecars`), the model's description, the note, the path; metadata, location and the thumbnail come with 2.3.
+- **The feed**: `ExtensionService.Commands` (`api.ExtensionCommandAPI`, in `internal/api/extensioncommands.go`): the commands of the extensions on, granted `ui.command`, served through `files.command` (a command with `hook: source.find` is 2.3's), while the switch for all is on, by the extensions' names; each with its label and its extension's name by language, `max`, `asks` and `running`. The UI reads it at the start, when a context menu opens, and after each run (`frontend/src/extensioncommands.ts`, through `src/api/extensioncommands.ts`). They are not a scope of `commands.ts`'s typed tables, which are fixed at build time: the menus read them from `extensioncommands.ts`.
+- **The menus**: "Extensions ›" after the app's lines, before the recycle bin, in the menu of the files selected (scope `files`) and of one library folder selected, and in the tree's menu of a library folder (scope `folder`); a line's hint is its extension's name, or the reason it is greyed ("Takes at most 100 files", "Already running", and "Needs a newer smidja explorer" for `ask`). Not yet: the command palette (the app has none; board 195's Ctrl Shift P waits for its own component), the key help's group (left out while no key is bound, and binding a key is the extension's page, 2.5), Manage extensions… (it is in Tools › Extensions ›, 4.7).
+- **A run**: `RunCommand` checks the extension and the command (`extension_command_unknown`, `extension_needs_newer`, `extension_denied` for `ui.command`, `extension_too_many` past `max`, `extension_command_running` while the same command runs), plans the calls (a selection in one; a folder's files under it within the scope in path order, in batches of `max`; the app's one call) and runs them in the background, one after another. The given files come from the assembly (`internal/app/extensiongive.go`: `Give` and `FolderFiles`): the files in the extension's scope, a file the never-send rules hold back as `{ref, kind, held}`, the parts by `extensions.Give`: the facts, `md5`, `origin`, `sources` (the public shape) and `sidecars` (read now, `sources.Pass.Sidecars`), the model's description, the note, the path; since 2.3 also the metadata, the location and the thumbnail.
 - **The Queue**: one line of the kind `extension` per command (`api.JobExtension`, its model `<extension>/<command>`), Done of Total the calls, the tool's streamed progress as `Now` (`api.NowExtension`: its text, else its count), with Cancel; it is shown under Started elsewhere while it runs, not in a group of its own as board 195 (4) draws it (an open point for 3.5, which checks the Queue line against the board). Cancel ends the call under way (its late reply is dropped) and sends no further batch; the extensions' job stopping cancels every run.
 - **The end**: the event `extensions.ran` (`api.ExtensionRan`): `done`, `failed` (the call's failure kind and the tool's code, or a refusal's reason) or `cancelled`, the calls made of their count, and from the last call its toast, what to open and whether it has a view (kept for its dialog since 4.6). The UI's toast says it (the tool's words "(from <extension>)", else the app's), and opens the search or the file asked for.
 
-
 ### 3.2 The profile's replies and writes
 
-- A reply's `tags` (add and remove), `claims`, `open` (a search, a file) and `run` applied after the checks: each write against the grant, refused with `denied` naming the permission; all writes of one reply as one undo step named "<extension>: <command>" through `base.StepOf`; the counts' areas marked.
-- A toast "From <extension>".
-
-**Tests**: one reply, one undo step; a write not granted refused and logged; undo restores. **About 350 lines.**
+A reply's `tags` and `claims` checked against the grant and written as one undo step, `open` taken, the toast "(from <extension>)".
 
 As built, where it differs:
 
@@ -427,14 +285,9 @@ As built, where it differs:
 - **The Sent list**: each call's files given get a row through 2.3's `recordGiven`, the one writer of an extension's Sent rows: producer `extension`, host the extension's id, what the parts given (`facts`, `md5`, ...; `refs` for a file held back).
 - **The end**: `extensions.ran` carries what was written (`added`, `removed`, `files`, the tags `made`, `claims`, the `step`) and what was refused; the toast says it, offers Undo while there is a step, and adds the first refusal ("… was left out"). The tool's toast is shown as "<text> (from <extension>)". A reply's `run` (a command started by a reply) is not taken: `FilesCommandReply` has no such member, as the profile's §5.2 has none; `view` is kept for 4.6.
 
-
 ### 3.3 Events
 
-- Per extension: a hub on `event.IDHub`'s pattern, the six events by the grant (`events.files`, `events.tags`), batched every 2 s after commit, in order across events with `seq`, at most 2,000 changes, a `reset` past it or after a dropped batch; held by the pause; nothing kept across a quit.
-- `by` from the change's actor; the loop guard: a change made by this extension's reply, or by `rl` during one of its calls (`SMIDJA_CALL` handed to the tool and read back by `rl`), left out of its own events.
-- Scope: a file outside the extension's folders never named; leaving the scope sent as a removal.
-
-**Tests**: batches and `seq`; a gap after failures becomes `reset`; the loop guard through a reply and through `rl`. **About 500 lines.**
+The six events per extension, by the grant (`events.files`, `events.tags`), batched every 2 s in order with `seq`, a `reset` past 2,000 changes or after a dropped batch, held by the pause, nothing kept across a quit; `by` from the change's actor and the loop guard; the scope.
 
 As built, where it differs:
 
@@ -447,15 +300,13 @@ As built, where it differs:
 - **The loop guard**: a change whose context carries `base.AsExtension(id, call)` is not sent to `id`; `rl` run by the tool during one of its calls carries it (2.4), and 3.2's reply writes run under it: `answer` writes with `base.AsExtension(ctx, id, callID)`, the ID of the call that replied.
 - **The hub** (`eventhub.go`): per extension, changes appended to the last batch while event and `by` match; the first change starts a 2 s timer; one batch at a time, in order, each with the next `seq` (from 1 in each run), through `Do` with `Background` (the client's 2 s, 10 s, 60 s retries with one call ID; a failure counted for the switch-off as any call's). A batch that fails after its retries is dropped and leaves its `seq` unused; it and those after it come back as one reset per event. Flushes that fail in a row wait longer, the 2 s doubled for each up to a minute; one that works waits 2 s again. More than 2,000 waiting fold into one reset per event; a reset change replaces the batches of its event. A call refused before it is sent (any refusal of the UI's from `ready`: the extension unknown or off, the switch for all off, its runtime missing, its tool not started or its image not pulled, no address) drops what waits, as does the app quitting or the hub closing while it sends (no timer is armed on a closed hub); after the quit no listener is built again and no tool is started (`Tools.Launch` refuses), and the quit waits at most 5 s for the hubs being closed. Held while the governor holds the light work (`UseEventHold`), then sent in order.
 - **Not kept across a quit**: the hubs are closed with the job (`closeEvents`); `seq` starting again at 1 tells the tool the app started again. No marker says whether changes were dropped at the quit, so the first batch of a run is not a reset.
-- **Not built here**: the Sent record of events (`refs`) waits for 2.3's `sent_log` rows; `files.added` does not wait for the thumbnail.
+- **Not built**: the Sent record of events (`refs`): no event writes a `sent_log` row yet. `files.added` does not wait for the thumbnail.
 - **The undo history** (2.4's left-over): a step with `by: extension` reads "<extension ID>: <the step's words>" (`undo.step.extension`, en and cs; `stepText.ts`).
 - **Tests**: batches in order with `seq` and the names (a tag made and confirmed through `Watched`); a dropped batch makes the next a reset with `seq` 2; a call refused for a missing runtime drops what waits (the runtime is not looked for again at each flush); the backoff; a closed hub not armed again; the loop guard (the extension's own change left out, `rl`'s sent with `by: rl`; a command's reply's tags and the tag it made not sent back, the owner's next write sent); the scope; more than 2,000 folding into a reset.
 
 ### 3.4 The background `source.find` line
 
-- A job `extensions` in `job/jobplan.go`, its lines made at run time, one per extension with the background switch on; held by the pause and the light hold; `rate_limited` and `retryAfter` respected; files without a result first.
-
-**Tests**: the job suite; the pause; a rate limit. **About 250 lines.**
+A line per extension that offers it and is switched on, asking about files with no settled site, newest first; held by the pause and the light hold; `rate_limited` and `retryAfter` respected.
 
 As built, where it differs:
 
@@ -469,10 +320,9 @@ As built, where it differs:
 
 ### 3.5 The rule engine example and the boards' Queue line
 
-- `examples/rule-engine` in smidja-extensions (Node, no dependencies): rules in a JSON file, events in, tags out.
-- The Queue line and the menus checked against board 2.
+An example rule engine in smidja-extensions (Node, no dependencies): rules in a JSON file, events in, tags out; and the Queue line and the menus checked against board 195.
 
-**Done when** the live check runs the rule engine on generated files. **About 250 lines.** **M2 reached.**
+**Done when** the live check runs the rule engine on generated files: M2 reached (open).
 
 As built, where it differs:
 
@@ -482,16 +332,11 @@ As built, where it differs:
 - **Tests**: its own, `node --test` in the folder: the rules, the engine against a library in memory, and the tool end to end over loopback with a fake `rl` (`tests/fake-rl.mjs`); smidja-extensions' `check.py --sample` runs them and calls the tool live against the schema. `rl extension check <folder> --address` passes every check (the views skipped: it serves none).
 - **Not done yet**: the live check on generated files and the Queue line and menus held to board 2 need the app running; they wait for the next live check round, so M2 is not marked reached.
 
-## 6. Stage 4: blocks and places
-
-**M3**: an extension's panel in the viewer, its tabs and dialogs, drawn from the design system.
+## Stage 4: blocks and places
 
 ### 4.1 `internal/extensions/blocks`
 
-- A view parsed and checked: types, limits, ids unique, refs against the library and the scope (through funcs handed in), tag names against the vocabulary, the Markdown subset parsed to a small tree, icons by name; what fails left out with its path and logged; unknown types turned into the "needs a newer app" notice.
-- Every use-case view of smidja-extensions in `testdata` as a golden test: the checked view written and compared.
-
-**Tests**: fuzzing of a view; each limit. **About 700 lines.**
+A view parsed and checked before anything is drawn: types, limits, ids unique, refs against the library and the scope, tag names against the vocabulary, the Markdown subset parsed to a small tree, icons by name; what fails left out or mended and named by its path; unknown types turned into the "needs a newer app" notice. Every use-case view of smidja-extensions is a golden test.
 
 As built, where it differs:
 
@@ -499,49 +344,37 @@ As built, where it differs:
 - **Refused or mended**: the error (`ErrRefused`) is the frame's Failed: not JSON, a bad view id, no blocks, `state` past 8 KiB, past 256 KiB without its images. Everything else is mended or left out and named in the problems: texts cut with "…", numbers clamped, a bad enum to its default, an unknown icon or a bad optional id dropped, an unknown field ignored; an element whose required part fails (an id, a label, a kind) left out; a duplicate block id leaves the later block out. An action whose `confirm` has no text is left out, so nothing is sent unasked.
 - **The checked view** keeps the schema's shape, so the UI's types generated from the schema fit; the app adds `View.knownTags` (the names the library has, for the chips), `Text.tree` (the Markdown subset as nodes: paragraph, bullets, numbers, item, text, strong, em, code, link), `Files.hidden` (the "N files are not shown" line), and on its own notices `code` (`newer`, `place`, `image`, the words in the UI's i18n), `about` (the block type) and `more` (the notices past three). A `confirm` given as text is written as `{text}`.
 - **One primary a view** counts the blocks' actions, the forms' submits and the cards' feet; in a row of a `list` or `table` only the row's first action may be primary.
-- **Icons**: the names of `frontend/src/ui/Icon.tsx`, the set the UI draws (59 icons; a test keeps the list in step).
+- **Icons**: the names of `frontend/src/ui/Icon.tsx`, the set the UI draws (66 icons; a test keeps the list in step).
 - **The use cases**: the golden files (`internal/extensions/blocks/testdata/golden/`, `go test -update`) check each view in its manifest's first place (a dialog without places). The archive matcher's settings view holds `facts`, which a settings page does not draw (it becomes the `place` notice); smidja-extensions' example or the settings list should change.
 - Depguard `extensions-pure` covers `internal/extensions/blocks`.
 
 ### 4.2 The frame and the text blocks
 
-- `frontend/src/ui/blocks/`: types generated from the schema at build time (a dev dependency, [§15](#15-questions-for-the-owner)); the frame and its states (0.3); `heading`, `text`, `snippet`, `fields`, `facts`, `status`, `notice`, `progress`, `empty`.
-
-**Tests**: each block's Vitest (labels, keys, both themes' classes). **About 600 lines.**
+`frontend/src/ui/blocks/`: the types generated from the schema, the frame and its states, and `heading`, `text`, `snippet`, `fields`, `facts`, `status`, `notice`, `progress`, `empty`.
 
 As built: `npm run gen:blocks` (`frontend/scripts/blocktypes.mjs`, `json-schema-to-typescript` 16, MIT) writes `ui/blocks/schema.gen.ts` from `internal/extensions/schema/explorer-1.json`, not kept in git; `pretypecheck`, `prebuild`, `prebuild:dev` and `predev` run it. The generator cannot read the schema's `if`/`then` choice of a block, so `types.ts` writes the union by hand over the generated block types, with the fields Go's check adds: a text's `tree` (`MarkNode`: `paragraph`, `list` with `ordered`, `item`, `text`, `strong`, `em`, `code`, `link` with `href`; 4.1 writes the same shape), a files block's `hidden`, a notice's `code` (`newer`, `place`, `image`), `about` and `more`, the view's `knownTags`. The design system's `BlockFrame` and `ExtensionIcon` are ported to `ui/` (with the seven icons of 0.3 and `Button`'s `busy`); `ui/blocks/ViewFrame` gives the frame the app's words for each state (`FrameStatus`), `ViewBlocks` draws a view and keeps its folds and ticks, `BlockView` maps a block's type to its component and draws any other as the "needs a newer smidja explorer" notice (so far also `image`, `chart` and `canvas`, which come in stage 5; `form` came in 4.4). A place hands its blocks a `BlockHost` (`ui/blocks/host.ts`): the place kind, `press` (an action with its values and the key that marks its control busy), `busy`, copy, open a link or a file, the files' names and thumbnails, the library's tags, search by colour and the choosers. Where it differs from the boards: a `notice`'s, a `status`'s and an `empty`'s button is their component's own (no busy look, as `Banner`, `Status` and `EmptyState` have none); the design system gained `Prose` (the `text` block) and a `Progress` without a value that moves (a `progress` of unknown length); the frame's "needs" state copies every `how` as one `Snippet`, one command a line, as the design system's `BlockFrame` takes one.
 
 ### 4.3 Structure
 
-- `list`, `table` (sort, a chosen row, row actions, the `ref` and `tags` columns), `section`, `card`, `actions`.
-
-**About 600 lines.**
+`list`, `table` (sort, a chosen row, row actions, the `ref` and `tags` columns), `section`, `card`, `actions`.
 
 As built: `ListBlock`, `TableBlock` (its order in `tablesort.ts`, pure), `GroupBlocks` (`section`, `card`, `actions`), with the parts `FileRef` (a file's thumbnail at `thumb-xs` and its name) and `TagChips` (a library tag as its chip, which opens its files; another name, or one with a confidence, as a suggested chip; with `action` each sends `{"tag"}`), and `usePresser` (any action item's press, its confirm asked in a `Dialog` first, never twice while its control waits). A `table` sorts in the app (numbers by size, dates, refs by the files' names, words by `compareText`), keeps its sort and chosen row across a patch (blocks are keyed by `id`), sends `choose` on a double click or Enter, presses the action whose `keys` is Enter or Delete on the focused row, opens `menu` and a row's other actions on a right click, the menu key or Shift+F10, draws a row's `iconOnly` actions in a last column, and is windowed past 200 rows. A `section`'s fold is kept by `id` in `ViewBlocks`; a group inside a group is drawn as its blocks; cards next to each other wrap into columns (`column-md`) in a tab. The ticks of a `files` or `table` block with `select: many` go with every press as `values.files` and `values.items` (a tick a patch took away is dropped; Go refuses a form field named `files` or `items`). A row's actions keep their clicks from the row, and their confirm is asked outside the rows; a chip's and a swatch's press is not sent again while it waits; a file tile with ticks is a group holding its tick, not a button around it. Where it differs from the boards and components.md: a `list` is a grid of `ListRow`s (role `grid`; `ListRow` is a row, so not `role=list`), the row focused last its one Tab stop (at first the first), named by the heading or the section's title over it; a `table` with `select: many` picks rows as the app's tables do (a click, Ctrl and a click, Shift and the keys), without tick boxes; a `section` is a level 2 `Disclosure` in every place, as boards 196 and 197 draw it (components.md says level 3 in a panel); `actions` wrap onto more lines, with no More menu yet; a tag's chip has no kind word or icon until the host gives the tags' kinds.
 
 ### 4.4 Forms
 
-- `form` and the core's field kinds; the checks before sending; `errors` under fields; values kept across a `patch`.
-- Then `ask` for commands (3.1) switched on.
-
-**About 500 lines.**
+`form` and the core's field kinds, the checks before sending, `errors` under fields, values kept across a `patch`.
 
 As built: `FormBlock` (the block, its foot and keys), `FormFields` (a field by its kind), `formvalues.ts` (pure: a field's starting value by kind, the checks, the values sent) and `forms.ts` (`useForms`, held by `ViewBlocks` and handed on as `BlockEnv.forms`). Every kind is drawn: `text`, `number` and `textarea` in `Field` (a number with `numeric`, a textarea with its `rows`, a text with its `maxLength`, a disabled field `disabled`); `select` in a `MenuButton` with a value (the Picker's look, the options as `menuitemradio`); `segmented` in a `SegmentedControl` under its label; `checkbox`, `switch` (with `sends`, the submit at once with the new value); `slider` stretched (`fill`) with its value and unit beside it in mono (`ext.form.withUnit`); `tag`, `folder` and `file` through `LibraryFields` (4.5). The values are kept by `<form>.<field>` across a patch, the owner's only while they fit the field's kind; `ViewBlocks` takes `viewCount` (a new whole view drops them, as a `view` reply keeps only folds) and `errors` (the reply's, by `<form>.<field>`). Before a press the app checks required, a number and its `min`, `max` and `step` (a comma read as the point), `maxLength` in characters (code points, as `Field` counts them as typed), an option's membership and a tag field's `max`; a disabled field is not checked; `pattern` and the library's tags and folders are Go's. A failed check sends nothing and shows its words (`ext.form.*`) under the field in `Field`'s own error line, a control that is not typed in standing in a `Field` (`control`), the group named by the label and described by the line; the focus moves to the first field in error (`takeFocus`); an error line clears when its field changes. The submit sends its form's fields by name, the primary button of `actions` every form without a submit by `<form>.<field>` (the other buttons send none, so a field in error holds only the primary; a field in error inside a folded section opens it) (`ActionButton`'s `values` may be gathered at the press, null sending nothing); `cancel` sends nothing of the form. Enter in a single-line field and Ctrl+Enter in a textarea press the submit, through the same confirm and busy rules. The design system gained what the form needs: `Field`'s `disabled`, `numeric`, `rows`, `maxLength` and `control`, `Slider`'s `disabled` and `fill`, `Picker`'s `disabled` (no chooser in the place), and `actionState` on `Banner`, `Status` and `EmptyState` (an action's disabled, why and busy). A chooser that fails says so under its field (`ext.form.chooserFailed`). `ask` for commands is not switched on here: 3.1 draws the command's form in a `Dialog` with these parts (`FormFieldView`, `checkForm`).
 
 ### 4.5 The profile's blocks and fields
 
-- `files`, `tags`, `swatches` through `GridTile`, `Chip`, `Swatch`, `PaletteStrip`; the `tag`, `folder` and `file` fields through the app's own choosers (never the system's dialog).
+`files`, `tags`, `swatches`, and the `tag`, `folder` and `file` fields through the app's own choosers (never the system's dialog).
 
-**About 350 lines.**
-
-As built: `ProfileBlocks` (`files`, `tags`, `swatches`) and `LibraryFields` (`TagValueField`, `FolderValueField`, `FileValueField`, each taking its value and its change, for 4.4's form to keep). A `files` block draws the files the host names (`BlockHost.file`) as `GridTile`s, `thumb-sm` without names (always in the viewer's panel) or `thumb-md` with them, each a focusable button: a double click or Enter opens the viewer, with `select: many` a tick (and Space) picks it; the refs left out (`hidden`, and any the host does not name) are one line, "3 files are not shown". `tags` are `TagChips` (4.3). `swatches` are `Swatch`es with their code and share, and with `strip` a `PaletteStrip` over them; a press sends `{"colour"}` or searches the library by it. The choosers come from the host, which 4.6 fills: `tagInput` draws the app's tag field with the names as chips (names the library has; a new one only with `create`; at most `max`, 50), `chooseFolder` the app's folder chooser held to the extension's folders, `chooseFile` the app's file chooser of the library; a field whose chooser is missing, or disabled, shows its value and does not open. Where it differs from boards 197 and 198: a folder's or a file's `Picker` is named by the group around it (its label above it, as the board draws it), not by its own label; a tile's menu (Open, Show in folder, Copy path) waits for 4.6, which has the app's file menu.
+As built: `ProfileBlocks` (`files`, `tags`, `swatches`) and `LibraryFields` (`TagValueField`, `FolderValueField`, `FileValueField`, each taking its value and its change, for 4.4's form to keep). A `files` block draws the files the host names (`BlockHost.file`) as `GridTile`s, `thumb-sm` without names (always in the viewer's panel) or `thumb-md` with them, each a focusable button: a double click or Enter opens the viewer, with `select: many` a tick (and Space) picks it; the refs left out (`hidden`, and any the host does not name) are one line, "3 files are not shown". `tags` are `TagChips` (4.3). `swatches` are `Swatch`es with their code and share, and with `strip` a `PaletteStrip` over them; a press sends `{"colour"}` or searches the library by it. The choosers come from the host, which 4.6 fills: `tagInput` draws the app's tag field with the names as chips (names the library has; a new one only with `create`; at most `max`, 50), `chooseFolder` the app's folder chooser held to the extension's folders, `chooseFile` the app's file chooser of the library; a field whose chooser is missing, or disabled, shows its value and does not open. Where it differs from boards 197 and 198: a folder's or a file's `Picker` is named by the group around it (its label above it, as the board draws it), not by its own label; a tile's menu (Open, Show in folder, Copy path) is not built yet.
 
 ### 4.6 Places and the round trip
 
-- The viewer part (`views/ExtensionPart.tsx`, collapsed until opened, called again when the file changes), the tab kind `extension` in `tabs.ts`, `views/ExtensionDialog.tsx`, the settings place below the app's own rows.
-- `view` and `action` through the service; `state`, `refresh` only while shown and the window in view; the busy control; `view`, `patch`, `close`, `errors`, `toast`.
-
-**Tests**: the round trip with a fake service; a patch keeps form values and folds. **About 650 lines.**
+The places (the viewer's part, the tab kind `extension`, the dialog, the settings place) and the round trip: `view` and `action` through the service, `state`, `refresh`, the busy control, and a reply's `view`, `patch`, `close`, `errors` and `toast`.
 
 As built, the dialog place and the round trip (M1b); the viewer's part, the tab kind and the settings place are 4.7's, on the same host:
 
@@ -569,48 +402,52 @@ As built (4.6's host reused: `extensionplace.ts`'s `place`, `act.go`, `blocks.Pa
 - **Not built**: the Source part's "Found by" chip with Ask again and Forget (2.3's deferred piece); moving the extensions' parts in Settings › Viewer; a failed refresh shows Failed rather than the last view with a notice; the toast when a removed extension's tab closes.
 - **Tests**: Go, `places_test.go` (a viewer part's round trip: shown, the refresh with the state, Find source online from the part then the view again, Use this source's claim kept; a place refused, denied or missing; a press after close); Vitest, `extensionshown.test.ts` (asks, gives up, states, refresh, a part's fold surviving a reload of the setting), `ui/blocks/golden.test.tsx` (every use case's golden view drawn in its place's frame), `tabs.test.ts` (an extension's tab, kept). The live check is left to the owner's run.
 
-## 7. Stage 5: pictures
+## Stages 5 to 10: not started
 
-### 5.1 `image`
+The plan as agreed; each step a branch, as the others were.
+
+### Stage 5: pictures
+
+#### 5.1 `image`
 
 - `/ext/<id>/image/<token>` in `internal/app/routes.go`, served as `serveMade` serves made pictures; the bytes sniffed (PNG, JPEG, WebP, SVG without scripts), capped; never an outside address.
 - Hotspots (`rect`, `poly`) scaled with the picture, focus in order, a `ref` hotspot's preview; a click outside hotspots sends `point` when clickable.
 
 **About 450 lines.**
 
-### 5.2 The chart component
+#### 5.2 The chart component
 
 - In the design system first (0.3), then `frontend/src/ui/Chart.tsx`: bar, line, scatter, heatmap in SVG, no library unless one is agreed; Show as table.
 
 **About 600 lines.**
 
-### 5.3 `chart`
+#### 5.3 `chart`
 
 - The block over the component; a point's `ref` and `action`; ticks dropped in a panel.
 
 **Done when** a batch timeline and a similarity map work from the use cases' views. **About 300 lines.** **M4 reached.**
 
-## 8. Stage 6: the canvas
+### Stage 6: the canvas
 
-### 6.1 Serving components
+#### 6.1 Serving components
 
 - `/ext/<id>/component/<component>/…` from the extension's folder, `/ext/<id>/canvas/<token>/` for an inline one; the Content-Security-Policy of `core/canvas.md` §2; the design system's token stylesheet added first.
 
 **Tests**: paths kept inside the folder; the headers on every answer. **About 350 lines.**
 
-### 6.2 The frame and the bridge
+#### 6.2 The frame and the bridge
 
 - `frontend/src/ui/blocks/CanvasFrame.tsx`: `<iframe sandbox="allow-scripts">`, `event.source` checked, every message's shape checked, 8 in flight and about 20 a second; `resize`, `open`, `toast`, `action`, and the profile's operations each checked against the grant and logged as a call.
 
 **About 650 lines.**
 
-### 6.3 `canvas.call`
+#### 6.3 `canvas.call`
 
 - `tool` messages sent to the extension's `canvas.call`, 60 s, 8 at once, cancelled on leaving the place.
 
 **Done when** the sample's Compare works in the viewer, and a gesture timer in a tab. **About 300 lines.** **M5 reached.**
 
-## 9. Stage 7: kits, in smidja-extensions
+### Stage 7: kits, in smidja-extensions
 
 In the `smidja-extensions` repository, published only when the owner says so.
 
@@ -623,14 +460,13 @@ In the `smidja-extensions` repository, published only when the owner says so.
 
 **Done when** the sample is rewritten with the kit, and `check.py --sample` passes both versions.
 
-## 10. Stage 8: more runtimes
+### Stage 8: more runtimes
 
 | # | Runtime | Holds | Size |
 |---|---|---|---|
-| 8.1 | `docker` | Moved to M1 (the dead-link checker runs in Docker): the table in 1.6, the start in 2.2. The image pinned by digest (a tag accepted and shown as not pinned); `docker version` with the engine answering; `-p 127.0.0.1:{port}:<port>`, the key, `--rm`, no privileges or mounts; the digest as the hash | 200 to 400 |
 | 8.2 | `uv` | A Python tool with its own `pyproject.toml`, run by `uv run`; the app checks `uv` and still installs nothing itself | 100 to 200 |
 
-## 11. Stage 9: profile 2
+### Stage 9: profile 2
 
 Each a design step in smidja-extensions first (the profile's version 2, its schema, examples), then a step here.
 
@@ -642,7 +478,7 @@ Each a design step in smidja-extensions first (the profile's version 2, its sche
 | 9.4 | `faces.view` | A part in a face group's panel | 300 to 400 |
 | 9.5 | `files.create` | A tool's result as a new file (an upscale, a study sheet), with the file log's actor and its own undo | 500 to 700 |
 
-## 11a. Stage 10: the marketplace
+### Stage 10: the marketplace
 
 The service exists in its first phase: `smidja-marketplace`, one marketplace for every smidja product and kind of item, its contract in `docs/openapi.yaml` there and its documents in `docs/formats.md`. For explorer, the product is `explorer` and the kind `extension`; themes or tag sets would be further kinds, each needing its own reader here first. Development runs against a local marketplace on generated packages; the owners reach the public one when it is hosted (the marketplace's phase 5).
 
@@ -656,27 +492,9 @@ The service exists in its first phase: `smidja-marketplace`, one marketplace for
 
 **Before 10.1**: the marketplace's decisions Q1 to Q6 (its `docs/plan.md`), and the marketplace's key made and built into the app. **Q3** changes 2.6: an update signed by another key of the same publisher, when the index lists that key as the publisher's, is accepted with "Signed by a new key of <publisher>".
 
-## 12. Order, parallel work and the critical path
+Order: stage 5 and stage 6 each after M3, beside each other; stage 7 after the blocks are settled (its block builders need them); 9 after M3; 10 after the marketplace's decisions (its `docs/plan.md`, Q1 to Q6). `docker` (8.1) was built at M1, in 1.6 and 2.2.
 
-```
-0.1 ─ 0.2 ─── 1.1 ─┬─ 1.2 ─┐
-1.3 (day 1) ───────┤        │
-                   ├─ 1.4 ─┼─ 2.1 ─ 2.2 ─ 2.3 ─┬─ 2.4
-                   ├─ 1.5 ─┤                    ├─ 2.5 ─ 2.6 ─ 2.7 (M1)
-                   ├─ 1.6 ─┘                    │
-1.7 (day 1) ───────────────────────────────────┘
-0.3, 0.4: done (boards 189 to 201 agreed)
-2.7 ─┬─ 3.1 ─ 3.2 ─ 3.3 ─ 3.4 ─ 3.5 (M2)
-     └─ 4.1 ─ 4.2 ─ 4.3 ─ 4.4 ─ 4.5 ─ 4.6 ─ 4.7 (M3) ─┬─ 5.1 ─ 5.2 ─ 5.3 (M4)
-                                                        └─ 6.1 ─ 6.2 ─ 6.3 (M5)
-7.x after 4.7 (the kit's block builders need the blocks settled); 8.x after 2.2; 9.x after M3; 10.x after M1 and the marketplace's decisions
-```
-
-- **The critical path** to M1, the dead-link checker: 0.1, 0.2, 1.1, 1.4, 2.1, 2.2, 2.4, 2.5, 3.1, 3.2, 2.7; to M1b, 4.1, 4.2, 4.3, 4.5, 4.6: about four weeks in all at one step a day or two. The graph below keeps the steps' dependencies; [§0](#the-first-extension-the-dead-link-checker) gives the order.
-- **In parallel**: 1.3 and 1.7 from day 1; after 1.1, the steps 1.2, 1.4, 1.5 and 1.6 in separate worktrees (one agent each, as the owner allows); stages 3 and 4 beside each other after M1, as they touch different packages (3 the feature and `commands.ts`, 4 `blocks` and `ui/blocks`), meeting at 3.1's `ask` and 4.4.
-- **A merge conflict** is resolved in the step's worktree, never in the main checkout.
-
-## 13. What runs through every step
+## What runs through every step
 
 - **Design first**: no interface code before its board is agreed; a difference found while building changes the board in the same step.
 - **Privacy**: every part given is recorded in `sent_log`; no image block or canvas reaches the network; the app opens no port.
@@ -684,29 +502,16 @@ The service exists in its first phase: `smidja-marketplace`, one marketplace for
 - **Text**: the app's words only in `frontend/src/i18n`; Go sends codes.
 - **Platform**: process, job object and program finding only through `contracts.Platform`.
 - **Tests on generated data only**; the live checks in Windows Sandbox; no measurement unless the owner asks.
-- **Docs in step**: `docs/plan.md`, `docs/phases.md`, the package docs, the diagrams (a new one for the call path at 2.1), the guide at 2.5 and each milestone.
+- **Docs in step**: `docs/plan.md`, `docs/phases.md`, the package docs, the diagrams, the guide at each milestone, and this file's note of each step.
 - **smidja-extensions in step**: a change to a name or a payload is made there first, then synced (0.2).
 
-## 14. Risks
+## Risks
 
 | Risk | Where | Answer |
 |---|---|---|
-| A Go JSON Schema library's draft 2020-12 support differs from Python's `jsonschema` | 1.1 | Run every example and negative case of smidja-extensions through both; a difference fails 1.1's test |
 | The job object or the version read behaves differently with a runtime installed by a store (the Windows Store's Python alias) | 1.6, 2.2 | Detect the alias and say so; the test table includes it |
 | Antivirus slows the start of an `exe` tool past 15 s | 2.2 | The first start's limit raised to 30 s, later ones 15 s |
-| Event batches lag the library on large imports | 3.3 | Batching after commit, folded to `reset` past 2,000; nothing waits on a tool |
-| The renderer's size grows past the components' limits | 4.x | One component a block, as the linter limits require; shared parts in `ui/blocks/parts` |
 | WebView2's iframe sandbox differs from Chrome's | 6.2 | A live check that a canvas cannot fetch, cannot reach `window.parent`, and cannot read storage |
 | The two repositories drift | 0.2 on | The sync test; the differences file |
 | The app and the marketplace disagree on a package | 1.2, 2.6, 10.3 | The shared package vectors run in both; the container code ported, not rewritten |
 | The marketplace's documents change shape | 10.1 | Their `format` field; the app refuses a format it does not know and says the app needs updating |
-
-## 15. Questions for the owner
-
-| Question | Recommended | Why |
-|---|---|---|
-| Which JSON Schema library in Go? | **Settled**: `github.com/santhosh-tekuri/jsonschema/v6` (Apache-2.0, draft 2020-12, no cgo), already in `go.mod` for the worker's tests; 1.1 moves its rows from tests to the app | One schema file for authors and the app |
-| How does the schema reach the app? | Copied, with the source commit and a sync task (0.2) | The app builds without the other repository; the sync test catches drift |
-| UI types from the schema? (matters at 4.2) | Generated at build time by `json-schema-to-typescript` (MIT, a dev dependency) | The renderer stays strictly typed against the one schema |
-
-The table of [extensions.md §21](extensions.md#21-decisions-left-to-the-owner) is answered in 0.1. The marketplace's own questions (its `docs/plan.md`, Q1 to Q6) matter at stage 10.
