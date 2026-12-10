@@ -1,6 +1,6 @@
 # Extensions, protocol version 1
 
-The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Proposed): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). The protocol, the names, the schema and the examples are shared by the smidja family and live in the `smidja-extensions` repository, which wins where the two differ: the core (`docs/core/`), the explorer profile (`docs/profiles/explorer.md`), the profile's schema (`schema/explorer-1.json`, the exact shape of every message), the examples (`examples/explorer/`) and the sample extension, Source lookup (`samples/explorer/source-lookup/`), which shows every part. The app keeps copies of the schema and the examples, with the commit they came from: [internal/extensions/schema](../../internal/extensions/schema/SOURCE) and [internal/extensions/testdata](../../internal/extensions/testdata), copied again by `wails3 task ext:sync`. In order of authority: the ADR (the decision), smidja-extensions (the shared design and the schema), and this document (the app's part: the meaning and the rules as the app builds them). The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
+The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Accepted; how it was built and what is left: [extensions-implementation.md](extensions-implementation.md)): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). The protocol, the names, the schema and the examples are shared by the smidja family and live in the `smidja-extensions` repository, which wins where the two differ: the core (`docs/core/`), the explorer profile (`docs/profiles/explorer.md`), the profile's schema (`schema/explorer-1.json`, the exact shape of every message), the examples (`examples/explorer/`) and the sample extension, Source lookup (`samples/explorer/source-lookup/`), which shows every part. The app keeps copies of the schema and the examples, with the commit they came from: [internal/extensions/schema](../../internal/extensions/schema/SOURCE) and [internal/extensions/testdata](../../internal/extensions/testdata), copied again by `wails3 task ext:sync`. In order of authority: the ADR (the decision), smidja-extensions (the shared design and the schema), and this document (the app's part: the meaning and the rules as the app builds them). The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
 
 **Contents**
 
@@ -31,11 +31,11 @@ The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md)
 
 The owner asked, on 2026-12-08, for extensions that automate the library, add producers (the first: find an image's source, online if need be) and add panels and commands, written by the owner first. After weighing plugin runtimes ([§22](#22-alternatives-considered-and-prior-art)), the owner chose hooks: "It would just do http calls, it can call local tools, we dont need to solve sandboxing or anything", the interface drawn by the app with the logic "from external calls", and "a canvas type" for custom visuals.
 
-**An extension is**: a program of the owner's that serves HTTP on this machine; any language; started by the owner (or, later, by the app, [§21](#21-decisions-left-to-the-owner)); trusted as `rl` is.
+**An extension is**: a program of the owner's that serves HTTP on this machine; any language; started by the app when its manifest has `run` ([§4.3](#43-starting-a-tool)), else by the owner; trusted as `rl` is.
 
 **An extension is not**: code loaded into the app; sandboxed; given the owner's files to change; given a port of the app's to call (it calls back through `rl --json`); able to draw anything but blocks, an image, a chart, or its own canvas inside the app's frame.
 
-**Out of scope for protocol version 1**: extensions on another machine; extensions that push to the app (no server in the app); writing files; settings, models, roles, library folders; the tag manager's edits; a store or catalogue of extensions; signing.
+**Out of scope for protocol version 1**: extensions on another machine; extensions that push to the app (no server in the app); writing files; settings, models, roles, library folders; the tag manager's edits; a store or catalogue of extensions (the marketplace, later: stage 10 of [the plan](extensions-implementation.md#stage-10-the-marketplace)).
 
 ## 2. Overview
 
@@ -118,8 +118,8 @@ An extension is defined by **`extension.json`**, the schema's `manifest`. The sa
 
 | Form | Added by | Where it lives | For |
 |---|---|---|---|
-| **Folder** | Add from folder | Left where it is; the app watches `extension.json` and offers to reload | Developing one |
-| **Archive** `.smidja-extension` (a zip of the folder) | Add from file, or dropped on the window | Unpacked into `<data>\extensions\<id>\`; its SHA-256 kept | Sharing |
+| **Folder** | Add from folder | Left where it is; a changed manifest or program turns it off until the owner agrees again (watching the folder and offering to reload is not built) | Developing one |
+| **Archive** `.smidja-extension` (a zip of the folder with `META/files.sha256` and an optional Ed25519 signature) | Add from file (dropped on the window and a double-click: not built) | Unpacked into `<data>\extensions\<id>\<version>\`, the version before kept for Go back; the signer's key remembered and required of every update | Sharing |
 | **Address** | Add by address | Nothing on disk; the manifest from `GET /extension`, its texts already resolved ([§5.3](#53-the-handshake)) | A tool the owner runs elsewhere (WSL, Docker, a service) |
 
 A folder or archive holds:
@@ -128,7 +128,7 @@ A folder or archive holds:
 extension.json          the manifest
 locales/en.json         its words in English (required when the manifest names a key)
 locales/cs.json         and in Czech
-README.md               shown on the extension's page (optional)
+README.md               for the extension's page (optional; not shown yet)
 server.mjs              the tool, or bin/<name>.exe, server.py, …
 ui/<component>/…        its canvas components' files
 ```
@@ -175,7 +175,7 @@ When the manifest has `run`, the app starts the tool the first time it is needed
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
 - ready when `GET /extension` answers with its manifest, within 15 seconds; an answer `unavailable` with `needs` is shown as the tool's missing dependencies and the extension stays off;
 - stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
-- in a Windows job object (through `contracts.Platform`): its memory capped (1 GiB unless the owner raises it), at most 16 processes, all of them ended with it;
+- in a Windows job object (through `contracts.Platform`): its memory capped at 1 GiB, at most 16 processes, all of them ended with it;
 - three exits within a minute switch the extension off, as three failed calls do ([§13](#13-failures)).
 
 The command as it will run (the runtime's program with its path and version, the entry, the arguments) is shown when the extension is added, and nothing starts before the owner agrees. Without `run`, the manifest's `address` (or the one typed) is used, and the owner runs the tool.
@@ -192,9 +192,9 @@ The command as it will run (the runtime's program with its path and version, the
 | Runtime | The manifest gives | The app checks | Started as |
 |---|---|---|---|
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
-| `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` or the path set for it | `node <entry> <args>` |
+| `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` | `node <entry> <args>` |
 | `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
-| `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop`, then `docker rm -f` |
+| `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop --time 5`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
 **Recommended** for sharing: `exe`, nothing for the owner to install. **Not a runtime**: Go (`go run` compiles at every start and may download modules; a Go tool ships as an `exe`, and while developing one the folder form points `exe` at the owner's own build).
@@ -209,7 +209,7 @@ The command as it will run (the runtime's program with its path and version, the
 
 The app never runs `npm install`, `pip install` or a pull of an image itself: that would be network, a changing environment and failures far from the app. A Python tool uses the standard library, ships as an `exe` (PyInstaller), or, later, runs under a `uv` runtime that reads the dependencies declared inside the script.
 
-**Settings › Extensions › Runtimes** shows each runtime found, its version and path, and takes a path by hand. What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
+The review before Agree and the extension's page show What it starts: the runtime found, its version and the command (a Settings › Extensions › Runtimes list, and a runtime's path set by hand, are not built). What the owner agrees to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)".
 
 **Hashes** ([§4](#4-life-cycle)): for `exe`, the program and the manifest; for `node` and `python`, every file of the folder, as the entry imports the others; for `docker`, the image's digest. A change turns the extension off until the owner agrees again.
 
@@ -234,7 +234,7 @@ After the schema passes, the app checks what a schema cannot, and `rl extension 
 ### 5.1 Transport
 
 - HTTP/1.1 over TCP to the registered address. `http://` only: the address is loopback ([§12](#12-privacy-and-trust)), and a certificate on loopback adds nothing.
-- The address must be `127.0.0.1`, `::1` or `localhost` (resolved once and checked to be loopback), with a port and an optional path prefix. The check is `serve.OwnServer`'s, moved to `internal/extensions` and shared.
+- The address must be `127.0.0.1`, `::1` or `localhost` (resolved once and checked to be loopback), with a port and an optional path prefix. The check is `internal/loopback`'s, shared with the model servers.
 - Redirects are not followed. Proxies from the environment are not used.
 - `GET {base}/extension` for the manifest; `POST {base}/hooks/{hook point}` for every call.
 
@@ -300,23 +300,23 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `run` | `{"runtime", "entry"? , "requires"?, "image"?, "port"?, "command"?, "args"?, "idleAfterMinutes"?}`: how the app starts it ([§4.4](#44-runtimes-and-what-the-app-checks)); never served |
 | `needs` | `{"programs": [name]}`: programs it calls, which the app finds on `PATH` |
 | `address` | Where it listens, when the app does not start it |
-| `concurrency` | Calls at once, 1 to 4; default 1 |
+| `concurrency` | Calls at once, 1 to 4; default 1 (read, not used yet: the app makes one call at a time) |
 | `checksKey` | The tool refuses a wrong `X-Smidja-Key`; `rl extension check` tests it |
 
 ### 5.4 The caller's key
 
-When an extension is registered, the app makes a random key and shows it on the extension's settings page (Copy). Every request carries `X-Smidja-Key: <key>`. A tool that checks it knows the call is the app's and not another program on the machine. The app does not require the tool to check it.
+When an extension is registered, the app makes a random key; a tool the app starts gets it as `SMIDJA_KEY` (showing it on the extension's page with Copy, for a tool the owner runs, is not built). Every request carries `X-Smidja-Key: <key>`. A tool that checks it knows the call is the app's and not another program on the machine. The app does not require the tool to check it.
 
 ### 5.5 Limits and timeouts
 
 | | Limit |
 |---|---|
 | Request body | 16 MiB (thumbnails are at most 512 px, about 60 KiB each, in base64); with `file.bytes`, `multipart/form-data` (the envelope as the part `call`, the original as the part `file`) up to 256 MiB, one file a call ([§21](#21-decisions-left-to-the-owner)) |
-| Reply body | 256 KiB; 8 MiB when it carries an `image` block or a canvas |
-| A view | 200 blocks, nesting none (blocks are flat; a form holds its fields) |
+| Reply body | 256 KiB for the handshake, `source.find` and the events; 8 MiB for `view`, `action`, `files.command` and `canvas.call`, which may carry an `image` block or a canvas (`internal/extensions/call/hooks.go`) |
+| A view | 256 KiB of JSON past its images; 200 blocks, nested ones counted; one level of grouping (`section`, `card`) |
 | Text | 500 characters a label or message, 20,000 a `text` block |
 | Handshake | 3 s |
-| `view` | 5 s (the place shows the loading state from 300 ms) |
+| `view` | 5 s (the place shows the loading state from 150 ms) |
 | `action` | 15 s |
 | `source.find` | 60 s a file |
 | `files.command` | 10 minutes; the Queue line shows it working (with the tool's progress when it streams it, [hooks §3.4](extensions/hooks.md#34-the-calls-life)) and Cancel closes the connection |
@@ -352,9 +352,9 @@ Every hook point that names files gives each as one **given file**: the public `
 | Place `in` | Where | Called with | Refreshed |
 |---|---|---|---|
 | `viewer` | A part of the viewer's info panel, titled with the place's title and the extension's name; collapsed until opened, as the other parts | The file shown | When the file changes and the part is open; by `refresh` |
-| `tab` | A tool tab, opened from Extensions › *name* › *place* or Tools | The tab's `aim` (kept with the tab) | When shown; by `refresh` |
+| `tab` | A tool tab, opened from Tools › Extensions › | The tab's `aim` (kept with the tab) | When shown; by `refresh` |
 | `dialog` | A dialog, opened by a command's reply `view` | The picked files | Only by actions |
-| `settings` | The extension's page in Settings › Extensions, below the app's own rows (address or command, permissions, scope, log) | — | When opened |
+| `settings` | The extension's page in Settings › Extensions, under "Its settings" below Permissions and scope | — | When opened |
 
 A place draws the view inside the app's frame: its head, and the states loading (from the wait-slow token, 150 ms), failed, not reachable, needs something, off and busy ([components §2](extensions/components.md#2-the-view-and-the-frame)). The widths of each place and what changes in them are in [components §12](extensions/components.md#12-places-and-widths).
 
@@ -381,16 +381,16 @@ Every block has `type` and an optional `id` (needed for a patch, [§9](#9-action
 | | `empty` | `EmptyState` | Nothing to show, with one action |
 | The library's things | `files` | `GridTile` | Files as tiles, opened or ticked |
 | | `tags` | `Chip` | Tag names, with confidence, pressable |
-| | `swatches` | `Swatch`, `Palette` | Colours, pressable |
+| | `swatches` | `Swatch`, `PaletteStrip` | Colours, pressable |
 | Lists | `list` | `ListRow` | Up to 100 rows with actions |
 | | `table` | `Table` | Up to 1,000 rows with columns, sorting, ticks, a menu |
 | Input | `form` | `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, the tag field, `Picker` | Eleven field kinds, checked by the app |
-| | `actions` | `Button` | Up to six buttons, More past what fits |
+| | `actions` | `Button` | Up to six buttons, wrapping onto more lines |
 | Grouping | `section` | `Disclosure` | A group that folds, one level |
 | | `card` | `Card` | A raised box with its actions |
-| Pictures | `image` | The image block (new) | A picture with hotspots |
-| | `chart` | The chart (new) | Bar, line, scatter, heatmap |
-| | `canvas` | The canvas frame (new) | The extension's own component ([§10.3](#103-canvas)) |
+| Pictures | `image` | `ImageMap` | A picture with hotspots (stage 5, not built) |
+| | `chart` | `Chart` | Bar, line, scatter, heatmap (stage 5, not built) |
+| | `canvas` | `CanvasFrame` | The extension's own component ([§10.3](#103-canvas); stage 6, not built) |
 
 **Accessibility**: every block is reachable by the keyboard in its order; images and hotspots need `alt` and `label`; a view without them is drawn, and the missing labels are logged.
 
@@ -428,7 +428,7 @@ While an action waits, its control shows the system's busy state; the rest of th
 
 ## 10. Image, chart and canvas
 
-Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's.
+Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. None is built yet (stages 5 and 6 of [the plan](extensions-implementation.md#stages-5-to-10-not-started)): the app checks their blocks in Go and draws them as "needs a newer smidja explorer".
 
 ### 10.1 `image`
 
@@ -440,7 +440,7 @@ The app checks the bytes' type by sniffing, never by `mime` alone, and serves th
 
 Its fields and behaviour: [components §10](extensions/components.md#chart).
 
-Drawn by the system's chart component (not yet in the design system, [§16](#16-interface-and-design)) in its own colours, light and dark. A point with `ref` opens the viewer; with `action`, sends it.
+Drawn by the design system's `Chart` in its own colours, light and dark. A point with `ref` opens the viewer; with `action`, sends it.
 
 ### 10.3 `canvas`
 
@@ -479,8 +479,8 @@ A component never calls the internet itself: its requests would leave no record,
 ## 11. Results and the pipeline
 
 - **`extension_results`** keeps each `source.find` answer (and an action's `claims`): file, extension, hook point, the extension's version, the claims, when.
-- **In the sources**: the sources pass (`sources.Pass.one`) reads a file's results and adds them to `Derive` as claims of producer `extension`, model `<id>@<version>`. Their evidence is not one of `c.SourceProducers`, so `SaveSourceRead` keeps it apart; `sources.Version()` is not changed by extensions, as their results are stored, not computed in the pass.
-- **Weight**: trust rank 3 in the merge ([0012](../adr/0012-evidence-and-merge-pipeline.md)); a claim's confidence is capped at 0.75, below a sidecar's 0.8, unless the owner raises the cap for that extension (at most 0.9). A site settles by `sites.Combine` with the other claims, as today.
+- **In the sources**: the sources pass reads a file's results (`Reader.Extra`) and adds them to `Derive` as `Input.Extra`, model `<id>@<version>`. The extension's evidence is one row a file of producer `extension` (`c.ProducerExtension`), not one of `c.SourceProducers`, so `SaveSourceRead` never touches it; the reads' version folds in each extension's `id@version` (`sources.VersionWith`), so adding, updating or removing one has the library read again.
+- **Weight**: trust rank 3 in the merge ([0012](../adr/0012-evidence-and-merge-pipeline.md)); a claim's confidence is capped at 0.75, below a sidecar's 0.8, unless the owner raises the cap for that extension (at most 0.9; the row's `cap`, with no control for it yet). A site settles by `sites.Combine` with the other claims, as today.
 - **Sites**: a claim's `site` must be in the site list; otherwise the site is found from `postURL` (`sites.OnSite`); otherwise the claim keeps its post address and artist with no site, shown as a link.
 - **Versions**: a result of an older version still counts, marked "found by an older version" in the viewer with Ask again; the background line asks again only for files whose result is older when the owner chooses Ask again for all.
 - **Removed extension**: Keep what it found leaves its results (they are the owner's facts now); Remove what it found deletes them and reads the files' sources again.
@@ -489,8 +489,8 @@ A component never calls the internet itself: its requests would leave no record,
 
 - **Nothing leaves the machine through the app**: loopback only, checked when registered and on every call (the name is resolved again).
 - **What a call sends** is listed per hook point ([§6](#6-hook-points)) and governed by the permissions granted ([§4.2](#42-permissions)); a canvas's calls through the bridge are checked against the same grant.
-- **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the permission used. Events (refs only) are recorded as `refs`.
-- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; the never-send rules of Settings › Privacy apply unless the owner turns them off for that extension.
+- **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the parts given. Events (refs only) are not recorded yet.
+- **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
 - **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `rl` offers through `rl`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
@@ -524,7 +524,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 ## 14. Storage and the data folder
 
-`library.db`, one migration pair in `internal/library/sqlitelib/migrations`, with its in-memory version (`memlib`), its shared tests (`libtest`) and its rows in `libtest/changes.go`:
+`library.db`, one migration pair in `internal/library/sqlitelib/migrations` (`20261231000070_extensions`), with its in-memory version (`memlib`), its shared tests (`libtest`) and its rows in `libtest/changes.go`:
 
 | Table | Columns | Notes |
 |---|---|---|
@@ -533,7 +533,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 `sent_log`: no change of schema; producer `extension`.
 
-The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log`, and an archive unpacked in `extensions/<id>/`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
+The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log` (one file, started again past 2 MiB), an archive unpacked in `extensions/<id>/<version>/`, and the crash marker `extensions-calling.json`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
 
 ## 15. Code map
 
@@ -541,17 +541,17 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 |---|---|---|---|
 | Types and rules | `internal/extensions` (pure; depguard `extensions-pure`) | The schema embedded and the validation through it; the manifest (parse, the checks a schema cannot make, fuzzed), the `locales` and `%key%` resolved, the icon's picture checked, the envelope, the claims, the permissions, the grant and what each lets the app send | `capabilities.Parse`'s style; `internal/shape` |
 | Packages | `internal/extensions/pack` (pure, the same rule) | A `.smidja-extension` read and checked as the family's container (paths, a part ending in a dot or a space, links, case twins, limits, the list, every hash, the Ed25519 signature), its manifests checked, the verdict with the shared vectors' reason codes; ported from smidja-marketplace's `internal/container` | — |
-| Runtimes | `internal/extensions/runtime` (the table, pure) and `contracts.Platform` (finding a program, reading its version, the job object) | The table of runtimes: their programs, version commands and pattern, download pages, how each starts; `requires` compared; `needs.programs` found | `program.File`; `worker.StartProcess` |
+| Runtimes | `internal/extensions/runtime` (the table, pure) and `contracts.Platform` (finding a program, reading its version, the job object) | The table of runtimes: their programs, version commands and pattern, download pages, how each starts; `requires` compared; `needs.programs` found | `program.File`; `contracts.Programs` (`StartInJob`) |
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard `extensions-requests`: under `internal/extensions` and the feature, `net/http` only here and in `exttest` | — |
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`; `cmd/extfake` serves it as a program) | A fake extension (`httptest`) scripted per hook point | `workertest`'s scripted fake |
 | Conformance | `internal/extensions/conform` | The conformance checks of [§17](#17-testing) as a library, for `rl extension check` and the tests | `call` |
-| Feature | `internal/app/feature/extensions` | `Extensions` over `base.Base`: the registry, on and off, the handshake, the switch-off rule, the log, the events' batches and loop guard, `ExtensionService` (Wails) | `job.Parts`, `datafolder`'s rotated `CallFile`, `event.IDHub` |
-| Job | same | One job `extensions` in `job/jobplan.go`, its lines one per extension (the plan's entry holds lines made at run time); held by the pause and the light hold | `job.Loop` |
+| Feature | `internal/app/feature/extensions` | `Extensions` over `base.Base`: the registry, on and off, the handshake, the switch-off rule, the log, the events' batches and loop guard, `ExtensionService` (Wails) | `job.Parts`, `datafolder.CallLog[T]` (the MCP's call log made generic), the event hub's pattern |
+| Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
-| Routes | `internal/app/routes.go` | `/ext/<id>/image/<token>`, `/ext/<id>/canvas/<token>/` with their headers | `serveMade` |
-| Assembly | `internal/app/extensionsuse.go`, `internal/shell` | The feature handed: the tag writes as undo steps (`Assistant`'s), the results' reader to the sources pass, the menu's feed, the routes | ADR 0069's rules |
+| Routes (stages 5 and 6, not built) | `internal/app/routes.go` | `/ext/<id>/image/<token>`, `/ext/<id>/component/<component>/`, `/ext/<id>/canvas/<token>/` with their headers | `serveMade` |
+| Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `rl`'s commands | ADR 0069's rules |
 
 Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.
 
@@ -559,38 +559,18 @@ Frontend:
 
 | Component | File | Holds |
 |---|---|---|
-| Calls | `frontend/src/api/extensions.ts` | The only module calling `ExtensionService` |
-| State | `frontend/src/extensions.ts` | The list, reachability, the places, kept up to date (`live("extensions", …)`) |
-| Commands | `commands.ts`, `ContextMenu.tsx`, `keyhelp.ts` | A scope `extension` whose entries are added while running, labelled with the manifest's text |
-| Blocks | `frontend/src/ui/blocks/` | One component per block, each typed exactly, with tests; the form's state; the action round trip |
-| Places | `views/ExtensionPart.tsx`, a tab kind `extension` in `tabs.ts`, `views/ExtensionDialog.tsx`, `views/ExtensionSettings.tsx` | |
-| Settings | `views/Extensions.tsx` | The list, Add (folder, archive, address), Test, on and off, permissions and scope, the command, the log |
-| Canvas host | `frontend/src/ui/blocks/CanvasFrame.tsx` | The iframe, the bridge, the checks |
-| Text | `frontend/src/i18n` | The frame's own words in English and Czech |
+| Calls | `frontend/src/api/extensions.ts`, `api/extensioncommands.ts` | The only modules calling `ExtensionService` |
+| State | `frontend/src/extensions.ts` (the door), `extensionlist.ts`, `extensionpage.ts`, `extensiondialogs.ts`, `extensionupdates.ts`, `extensionstate.ts` (pure) | The list, the page shown, the dialogs and reviews, kept up to date by `live("extensions")` |
+| Commands | `extensioncommands.ts`, `extensionruns.ts`, `views/ContextMenu.tsx`, `views/ToolsMenu.tsx` | "Extensions ›" in the context menus, a run and its end; Tools › Extensions › for the tabs |
+| Blocks | `frontend/src/ui/blocks/` | One component per block, typed from the schema (`schema.gen.ts`, generated), with tests; the form's state |
+| Places | `extensionplace.ts` (the round trip), `extensionshown.ts`, `extensiondialog.ts`; `views/ViewerExtensions.tsx`, `ExtensionShownFrame.tsx`, `ExtensionTab.tsx` (the tab kind `extension` in `tabs.ts`), `ExtensionDialog.tsx`, `ExtensionSettingsPlace.tsx` | |
+| Settings | `views/Extensions.tsx`, `ExtensionPage.tsx`, `ExtensionDialogs.tsx`, `ExtensionVersions.tsx`, `ExtensionActivity.tsx`, `ExtensionScope.tsx`, `ExtensionBackground.tsx` | The list, Add (folder, file, address), the review, the page: permissions and scope, the background line, Activity and Check, the version |
+| Canvas host (stage 6) | `frontend/src/ui/blocks/CanvasFrame.tsx` | The iframe, the bridge, the checks |
+| Text | `frontend/src/i18n`, `views/extensionText.ts` | The app's own words in English and Czech |
 
 ## 16. Interface and design
 
-Before any interface code (the design rules of `AGENTS.md`), in Claude Design:
-
-**Design system (new components)**
-
-| Component | States |
-|---|---|
-| Block frame | Title with the extension's name; loading; failed with Try again; Not reachable; off |
-| Image with hotspots | Rest, hover, focus, a file hotspot's preview; keyboard order |
-| Chart | Bar, line, scatter, heatmap; light and dark; a point's hover and focus |
-| Canvas frame | The frame around foreign content, its resize limit; marked as the one exception to drawing from the system |
-
-The other blocks use components the system has: `Heading`, `Snippet`, `PropertyList`, `GridTile`, `Chip`, `ListRow`, `Field`, `Checkbox`, `Switch`, `Slider`, `Picker`, `Button`, `Banner`, `Progress`, `EmptyState`, `LoadFailed`, `Dialog`, `Toast`.
-
-**Boards**
-
-1. Settings › Extensions: the list, Add (folder, archive or address; the manifest shown, the command it starts, the permissions to grant), an extension's page (permissions, scope, the background line, the cap, the log)
-2. Extensions › in the context menu and the command palette; the Queue line
-3. The viewer's part: the source lookup (Find source, matches, Use this source), the claim in Sources ("found by …"), Sent
-4. A tool tab with a view (the similarity map) and with a canvas (the gesture timer)
-5. A dialog view after a command
-6. The notices: switched off, asks for more, needs a newer app
+Drawn and agreed in Claude Design before the code (2026-12-09). The design system's new components: `BlockFrame`, `ExtensionIcon`, `ImageMap`, `Chart`, `CanvasFrame` (marked as the one exception to drawing from the system), `PermissionList`, `TrustMark`, and `from` on `Toast` and `Dialog`; the other blocks use components the system had. The boards: page Extensions of the design canvas, boards 189 to 201 (the list, Add and the review, an extension's page, updates, failures and notices, developer mode, many permissions, commands and the Queue, the viewer's part, a tool tab, a dialog, the canvas, a later catalogue); which step built each is in [the plan, 0.4](extensions-implementation.md#04-the-boards).
 
 **The guide**: chapter 12, Extensions (`docs/guide/{en,cs}/`): adding one, using one, and for authors writing one, the blocks beside their JSON and the ideas, the last two drawn by `design/extensions-page`'s scripts, which `cmd/site` copies in; the home page's Extensions band links it (board 204).
 
@@ -605,8 +585,8 @@ The other blocks use components the system has: `Heading`, `Snippet`, `PropertyL
 | Sources and merge | `derive_test`: extension claims settle a site; `SaveSourceRead` keeps them; the cap; an older version still counts |
 | Stores | `libtest` on SQLite and in memory; `changes.go` |
 | Frontend | Vitest: each block (keyboard, labels), the form's checks, the action round trip, the canvas bridge (source checked, unknown messages ignored) |
-| Conformance for authors | `rl extension check <address>` (a later row in `capabilities.json` for `rl`): runs the handshake and each hook point the manifest names against fixed files, and reports what fails |
-| Live check | `REFLIB_DATA`, `REFLIB_PLACES` on generated folders, `REFLIB_BACKGROUND=1`; `exttest`'s fake served as a program; Find source on a file, the claim in the viewer, the line in Sent (UI Automation, no system dialogs) |
+| Conformance for authors | `rl extension check <folder>|<address>` (`extension.check`, `rl` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, views against the schema) |
+| Live check (not built) | `REFLIB_DATA`, `REFLIB_PLACES` on generated folders, `REFLIB_BACKGROUND=1`; the dead-link checker against `cmd/fakesites`; Find source on a file, the claim in the viewer, the line in Sent (UI Automation, no system dialogs) |
 
 ## 18. Examples
 
@@ -681,25 +661,11 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-Each its own branch and merge; sizes are lines with tests. The steps, their order and what shows each done: [extensions-implementation.md](extensions-implementation.md).
-
-| # | Phase | Holds | Size | Done when |
-|---|---|---|---|---|
-| 0 | Design | The boards and the design-system components of [§16](#16-interface-and-design) agreed; ADR 0072 accepted and 0032, 0012, 0016, 0028 edited | — | The owner agrees |
-| 1 | Hooks and the source lookup | `internal/extensions` (the schema embedded, the manifest, `locales`, permissions), `call`, `exttest`, the three forms, the runtimes `exe`, `node`, `python` and `command` with their checks, starting a tool, `rl extension check`, the feature and its job, the stores, `source.find` (on demand), the sources and merge, Sent, the log, the switch-off rule, Settings › Extensions | 4,000 to 5,000 | Find source on generated files against the fake fills Sources and Sent |
-| 2 | Commands and events | `files.command` with `ask` and streamed progress, the six events with `seq`, `reset` and the loop guard, tags as undo steps, the menu's scope, the background `source.find` line | 1,100 to 1,600 | A rule-engine example tags new files |
-| 3 | Blocks and places | `blocks`, the frame and its states, the renderer of the eighteen blocks of [the components](extensions/components.md) other than the pictures, the viewer part, the tab kind, the dialog, the settings page, actions, patches and `errors` | 2,400 to 3,200 | The source lookup's viewer part as on board 3 |
-| 4 | Image with hotspots | The block, its route, the sniffing | 300 to 500 | A similarity map opens files |
-| 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
-| 6 | Canvas | The frame, components served from the folder, the route and headers, the bridge with its checks, `canvas.call` | 1,200 to 1,800 | The sample's Compare |
-| 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, `say` over `locales/`, the dependency check, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
-| 8 | More runtimes | `uv` (`docker` moved to phase 1: the dead-link checker runs in a container) | 150 to 300 | A Python tool run through `uv` answers `files.command` |
-
-About 8,700 to 11,100 lines in all with the kits and the later runtimes.
+The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 are built (the foundations, the feature, commands and events, blocks and places); stages 5 to 10 (pictures, the canvas, the kits, `uv`, profile 2, the marketplace) are not started.
 
 ## 21. Decisions left to the owner
 
-Decided (2026-12-10): every row takes its recommendation ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md#decided)).
+Decided (2026-12-10): every row took its recommendation; "phase" in the rows means the first plan's phases, now the stages of [the plan](extensions-implementation.md) ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md#decided)).
 
 | Question | Recommended | Why |
 |---|---|---|
@@ -708,12 +674,12 @@ Decided (2026-12-10): every row takes its recommendation ([ADR 0072](../adr/0072
 | Does the app keep an extension's secrets (an API key)? | No: the tool keeps its own | Nothing to protect in the app, no settings schema for secrets |
 | Is the background `source.find` line in phase 1? | No, phase 2 | On demand proves the path; the background line needs rate rules and the pause |
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |
-| May the app start a tool (`run`, through `worker.StartProcess`)? | Yes, in phase 1, after the owner has seen the command | A folder or archive is useless if the owner has to start it by hand |
+| May the app start a tool (`run`, through `contracts.Programs.StartInJob`)? | Yes, in phase 1, after the owner has seen the command | A folder or archive is useless if the owner has to start it by hand |
 | Does the app install a tool's packages or a runtime? | Never: it checks and says what is missing | Network, a changing environment and failures far from the app; the tool reports its own packages |
 | Is Docker a runtime in phase 1? | Yes (the owner, 2026-12-10) | The first extension, the dead-link checker, runs in a container; the port is published on 127.0.0.1 only, with no privileges and no mounts |
 | `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
 | May a tool hold back or change a file operation or the owner's write (a "before" hook)? | Never | A move, a rename or a trip to the recycle bin would wait on a program the app cannot see; a tool reacts after, by an event ([hooks §13](extensions/hooks.md#13-what-is-not-a-hook-point-and-why)) |
-| Are events kept across a quit, to be sent at the next start? | No: the first batch after a start is a `reset` when any were dropped | A queue on disk for each extension buys little over a tool reading again through `rl` |
+| Are events kept across a quit, to be sent at the next start? | No: as built, `seq` starts again at 1 at each start, which tells the tool the app started again | A queue on disk for each extension buys little over a tool reading again through `rl` |
 | May a canvas reach the network (`canvas.network`)? | Never | Its requests would leave no record; the bridge's `tool` reaches any service through the tool |
 | Does `rl` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
 

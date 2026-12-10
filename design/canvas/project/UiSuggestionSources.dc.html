@@ -117,7 +117,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{shortHead}}" columns="minmax(0, 1fr) 140px" style="display: block"></x-import>
 <sc-for list="{{shortNames}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="minmax(0, 1fr) 140px" style="display: block"></x-import></sc-for>
-<span style="color: var(--mute)">Agreed 2026-12-02, round C. Each catalogue entry gets a short name beside its name, sent with the names (ModelNames); without one the name is used. The short name goes where a model says where something came from: the source chips, Found from's lines and button, the Why lines. The whole name stays where the model itself is the subject: Settings › Models, the Queue, Taggers on this file, Made with on the look-alikes, and every source's tooltip. Built 2026-12-02: short_name in the catalogue, Model.shortName, shortNameOf in the UI.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. Each catalogue entry gets a short name beside its name, sent with each model (Model.ShortName); without one the name is used. The short name goes where a model says where something came from: the source chips, Found from's lines and button, the Why lines. The whole name stays where the model itself is the subject: Settings › Models, the Queue, Taggers on this file, Made with on the look-alikes, and every source's tooltip. Built 2026-12-02: short_name in the catalogue, Model.shortName, shortNameOf in the UI.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">

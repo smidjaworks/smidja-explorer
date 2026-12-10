@@ -35,7 +35,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Processes and data</h2>
 <figure>
-<svg viewBox="0 0 1700 790" role="img" aria-label="The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg viewBox="0 0 1700 790" role="img" aria-label="An MCP client and the command line reach the app only through rl.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <defs><marker id="arr-architecture" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1700" height="790"/>
 
@@ -57,7 +57,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- MCP and the command line (ADR 0028): rl.exe relays an MCP client, or asks one command, over the app's pipe -->
 <rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
 <text x="300" y="106" class="t" text-anchor="middle">MCP and commands</text>
-<text x="300" y="124" class="s" text-anchor="middle">12 tools, 8 commands</text>
+<text x="300" y="124" class="s" text-anchor="middle">12 tools, 12 commands</text>
 <rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
 <text x="85" y="106" class="t" text-anchor="middle">rl.exe</text>
 <text x="85" y="124" class="s" text-anchor="middle">mcp, ls, find, tag…</text>
@@ -83,7 +83,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="660" y="279" class="s" text-anchor="middle">list, walk, watch, prune</text>
 <rect x="770" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="850" y="261" class="t" text-anchor="middle">Image routes</text>
-<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon</text>
+<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon…</text>
 <rect x="960" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1040" y="261" class="t" text-anchor="middle">Job scheduler</text>
 <text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>
@@ -208,7 +208,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="760" y="249" class="s" text-anchor="middle">gathers IDs, numbers each event</text>
 <rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="351" class="t" text-anchor="middle">Routes</text>
-<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon, outside</text>
+<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, anim, icon, outside</text>
 <rect x="940" y="80" width="220" height="70" rx="6" class="node inner"/>
 <text x="1050" y="111" class="t" text-anchor="middle">Core</text>
 <text x="1050" y="129" class="s" text-anchor="middle">library, scheduler, pipeline</text>
@@ -279,7 +279,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="610" y="369" class="s" text-anchor="middle">WebView2 host</text>
 <rect x="520" y="440" width="180" height="70" rx="6" class="ext"/>
 <text x="610" y="471" class="t" text-anchor="middle">Asset server</text>
-<text x="610" y="489" class="s" text-anchor="middle">embedded UI files first</text>
+<text x="610" y="489" class="s" text-anchor="middle">embedded UI files, after routes</text>
 
 <!-- shell -->
 <rect x="810" y="80" width="280" height="70" rx="6" class="node inner"/>
@@ -293,7 +293,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="950" y="369" class="s" text-anchor="middle">start-up, close to tray, shutdown</text>
 <rect x="810" y="440" width="280" height="70" rx="6" class="node inner"/>
 <text x="950" y="471" class="t" text-anchor="middle">Asset routes</text>
-<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, icon, outside</text>
+<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, anim, icon, outside</text>
 
 <!-- core -->
 <rect x="1180" y="200" width="200" height="70" rx="6" class="node"/>
@@ -367,82 +367,82 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="165" y="198" class="t" text-anchor="middle">Governor</text>
 <text x="165" y="218" class="s" text-anchor="middle">looks every 2 s</text>
 <text x="165" y="236" class="s" text-anchor="middle">background.state</text>
-<text x="272" y="186" class="s" text-anchor="end">stop 3</text>
+<text x="272" y="186" class="s" text-anchor="end">stop 4</text>
 <rect x="330" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="198" class="t" text-anchor="middle">Library watch</text>
 <text x="445" y="218" class="s" text-anchor="middle">one per library folder</text>
 <text x="445" y="236" class="s" text-anchor="middle">dirs.changed, files.changed</text>
-<text x="552" y="186" class="s" text-anchor="end">stop 16</text>
+<text x="552" y="186" class="s" text-anchor="end">stop 17</text>
 <rect x="610" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="198" class="t" text-anchor="middle">Open-folder watch</text>
 <text x="725" y="218" class="s" text-anchor="middle">the open folder, if outside</text>
 <text x="725" y="236" class="s" text-anchor="middle">dirs.changed</text>
-<text x="832" y="186" class="s" text-anchor="end">stop 5</text>
+<text x="832" y="186" class="s" text-anchor="end">stop 6</text>
 <rect x="890" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="198" class="t" text-anchor="middle">Walks</text>
 <text x="1005" y="218" class="s" text-anchor="middle">the expanded view, with Stop</text>
 <text x="1005" y="236" class="s" text-anchor="middle">walk.progress</text>
-<text x="1112" y="186" class="s" text-anchor="end">stop 17</text>
+<text x="1112" y="186" class="s" text-anchor="end">stop 18</text>
 <rect x="1170" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="198" class="t" text-anchor="middle">Counts and refills</text>
 <text x="1285" y="218" class="s" text-anchor="middle">counts.changed after writes;</text>
 <text x="1285" y="236" class="s" text-anchor="middle">refills after a thumbnail setting</text>
-<text x="1392" y="186" class="s" text-anchor="end">stop 20</text>
+<text x="1392" y="186" class="s" text-anchor="end">stop 21</text>
 <rect x="1450" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="198" class="t" text-anchor="middle">Search indexer</text>
 <text x="1565" y="218" class="s" text-anchor="middle">due files, 64 at a time</text>
 <text x="1565" y="236" class="s" text-anchor="middle">search.index; held as the backlog</text>
-<text x="1672" y="186" class="s" text-anchor="end">stop 15</text>
+<text x="1672" y="186" class="s" text-anchor="end">stop 16</text>
 <rect x="1730" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="198" class="t" text-anchor="middle">Merge</text>
 <text x="1845" y="218" class="s" text-anchor="middle">evidence into suggestions</text>
 <text x="1845" y="236" class="s" text-anchor="middle">tags.changed, counts.changed</text>
-<text x="1952" y="186" class="s" text-anchor="end">stop 7</text>
+<text x="1952" y="186" class="s" text-anchor="end">stop 8</text>
 
 <!-- row B -->
 <rect x="50" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
 <text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
 <text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
-<text x="272" y="356" class="s" text-anchor="end">stop 23</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 25</text>
 <rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
 <text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
 <text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
-<text x="552" y="356" class="s" text-anchor="end">stop 29</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 31</text>
 <rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
 <text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
-<text x="832" y="356" class="s" text-anchor="end">stop 24</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 26</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="368" class="t" text-anchor="middle">Pruner, purge</text>
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days,</text>
 <text x="1005" y="406" class="s" text-anchor="middle">undo past 50 steps; rows only</text>
-<text x="1112" y="356" class="s" text-anchor="end">stops 18, 19</text>
+<text x="1112" y="356" class="s" text-anchor="end">stops 19, 20</text>
 <rect x="1170" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="368" class="t" text-anchor="middle">Sources</text>
 <text x="1285" y="388" class="s" text-anchor="middle">origin, name, sidecars; sites</text>
 <text x="1285" y="406" class="s" text-anchor="middle">then batches; held as the backlog</text>
-<text x="1392" y="356" class="s" text-anchor="end">stop 6</text>
+<text x="1392" y="356" class="s" text-anchor="end">stop 7</text>
 <rect x="1450" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="368" class="t" text-anchor="middle">MD5 hasher</text>
 <text x="1565" y="388" class="s" text-anchor="middle">files the worker does not read</text>
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
-<text x="1672" y="356" class="s" text-anchor="end">stop 13</text>
+<text x="1672" y="356" class="s" text-anchor="end">stop 14</text>
 <rect x="1730" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="368" class="t" text-anchor="middle">Palettes</text>
 <text x="1845" y="388" class="s" text-anchor="middle">from the normal thumbnail</text>
 <text x="1845" y="406" class="s" text-anchor="middle">light; held as the backlog</text>
-<text x="1952" y="356" class="s" text-anchor="end">stop 14</text>
+<text x="1952" y="356" class="s" text-anchor="end">stop 15</text>
 
 <!-- worker, llama-server and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
 <text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
-<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 30</text>
+<text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 33</text>
 <rect x="295" y="566" width="160" height="50" rx="25" class="ext"/>
 <text x="375" y="587" class="t" text-anchor="middle">llama-server</text>
-<text x="375" y="605" class="s" text-anchor="middle">per model; stop 30</text>
+<text x="375" y="605" class="s" text-anchor="middle">per model; stop 33</text>
 <path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
 <path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
 <text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
@@ -512,32 +512,32 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="305" y="788" class="t" text-anchor="middle">Model lines</text>
 <text x="305" y="808" class="s" text-anchor="middle">one per model in a role: embed, tag, describe, text vectors,</text>
 <text x="305" y="826" class="s" text-anchor="middle">tag checks, new names, faces; the taggers' comparison on request</text>
-<text x="552" y="776" class="s" text-anchor="end">stops 21, 22</text>
+<text x="552" y="776" class="s" text-anchor="end">stops 22, 23</text>
 <rect x="610" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="788" class="t" text-anchor="middle">Census</text>
 <text x="725" y="808" class="s" text-anchor="middle">the taggers' unknown names</text>
 <text x="725" y="826" class="s" text-anchor="middle">counted; the 20-file gate</text>
-<text x="832" y="776" class="s" text-anchor="end">stop 8</text>
+<text x="832" y="776" class="s" text-anchor="end">stop 9</text>
 <rect x="890" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="788" class="t" text-anchor="middle">Classifier, tag match</text>
 <text x="1005" y="808" class="s" text-anchor="middle">rules fitted, vectors scored;</text>
 <text x="1005" y="826" class="s" text-anchor="middle">tags matched to descriptions</text>
-<text x="1112" y="776" class="s" text-anchor="end">stop 9</text>
+<text x="1112" y="776" class="s" text-anchor="end">stop 10</text>
 <rect x="1170" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="788" class="t" text-anchor="middle">Look-alikes</text>
 <text x="1285" y="808" class="s" text-anchor="middle">look-alike and face groups when quiet;</text>
 <text x="1285" y="826" class="s" text-anchor="middle">sequences: steps per folder</text>
-<text x="1392" y="776" class="s" text-anchor="end">stops 10 to 12</text>
+<text x="1392" y="776" class="s" text-anchor="end">stops 11 to 13</text>
 <rect x="1450" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="788" class="t" text-anchor="middle">Vector repair</text>
 <text x="1565" y="808" class="s" text-anchor="middle">markers against vectors,</text>
 <text x="1565" y="826" class="s" text-anchor="middle">at start, both files</text>
-<text x="1672" y="776" class="s" text-anchor="end">stops 26, 27</text>
+<text x="1672" y="776" class="s" text-anchor="end">stops 28, 29</text>
 <rect x="1730" y="760" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="788" class="t" text-anchor="middle">Model downloads</text>
 <text x="1845" y="808" class="s" text-anchor="middle">parts kept, checked by hash</text>
 <text x="1845" y="826" class="s" text-anchor="middle">models.changed</text>
-<text x="1952" y="776" class="s" text-anchor="end">stop 28</text>
+<text x="1952" y="776" class="s" text-anchor="end">stop 30</text>
 
 <!-- model work: up to the worker, the server and library.db -->
 <path d="M165 760 V621" class="edge" marker-end="url(#arr-background)"/>
@@ -584,27 +584,27 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="445" y="1103" class="t" text-anchor="middle">Library check</text>
 <text x="445" y="1123" class="s" text-anchor="middle">quick a minute after start,</text>
 <text x="445" y="1141" class="s" text-anchor="middle">full on request; check</text>
-<text x="552" y="1091" class="s" text-anchor="end">stop 33</text>
+<text x="552" y="1091" class="s" text-anchor="end">stop 35</text>
 <rect x="610" y="1075" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="1103" class="t" text-anchor="middle">Library copies</text>
 <text x="725" y="1123" class="s" text-anchor="middle">when due, looked at hourly</text>
 <text x="725" y="1141" class="s" text-anchor="middle">copy</text>
-<text x="832" y="1091" class="s" text-anchor="end">stop 25</text>
+<text x="832" y="1091" class="s" text-anchor="end">stop 27</text>
 <rect x="890" y="1075" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="1103" class="t" text-anchor="middle">Metadata files</text>
 <text x="1005" y="1123" class="s" text-anchor="middle">asked: sidecars, sequence files</text>
 <text x="1005" y="1141" class="s" text-anchor="middle">metadata</text>
-<text x="1112" y="1091" class="s" text-anchor="end">stop 20</text>
+<text x="1112" y="1091" class="s" text-anchor="end">stop 21</text>
 <rect x="1170" y="1075" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="1103" class="t" text-anchor="middle">Export and import</text>
 <text x="1285" y="1123" class="s" text-anchor="middle">asked: one file of JSON lines</text>
 <text x="1285" y="1141" class="s" text-anchor="middle">export, import</text>
-<text x="1392" y="1091" class="s" text-anchor="end">stop 20</text>
+<text x="1392" y="1091" class="s" text-anchor="end">stop 21</text>
 <rect x="1450" y="1075" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="1103" class="t" text-anchor="middle">Copies and moves</text>
 <text x="1565" y="1123" class="s" text-anchor="middle">asked: one file at a time</text>
 <text x="1565" y="1141" class="s" text-anchor="middle">transfer</text>
-<text x="1672" y="1091" class="s" text-anchor="end">stop 4</text>
+<text x="1672" y="1091" class="s" text-anchor="end">stop 5</text>
 <rect x="1730" y="1075" width="230" height="80" rx="6" class="node inner"/>
 <text x="1845" y="1103" class="t" text-anchor="middle">Updates</text>
 <text x="1845" y="1123" class="s" text-anchor="middle">daily check; signed download</text>
@@ -633,7 +633,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1845 1155 V1240" class="edge" marker-end="url(#arr-background)"/>
 <text x="1853" y="1205" class="l">check, download</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet; the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At the bottom, the upkeep. At start, before the first scan, the stand-in sweep marks unread the files of each extension whose stand-in adapter is newer than the one last swept, so the backlog reads them again (ADR 0056). A minute after start the library check runs the quick check of <code>library.db</code>, the full one on request, and a damaged file holds the backlog (board 44). The scheduled copies look every hour and write a whole copy of <code>library.db</code> beside it when one is due, keeping the newest (board 122). Asked by the owner, the writing of metadata files beside the pictures (ADR 0061 §5), the export and import (ADR 0046) and the copies and moves change the owner's files only through <code>Files</code>, under the file log (ADR 0050). The update check asks GitHub Releases two minutes after start and then once a day while the setting says so, never when the build names no address; a release is downloaded and checked only when the owner presses Install, and installing waits for a running export, import, metadata writing, copy or move, or copy of the library (ADR 0058, board 120). At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 1 is the updates, 2 the assistants' calls, 3 the governor, 4 the copies and moves, 5 the open folder's watch; 6 to 14, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags, the tag match with the classifier; 15 to 19 the scans, the walks, the pruner, the purge and the core's own work (the counts, and an export, import or metadata writing under way); 20 to 28 the model work and the upkeep, the thumbnails being made last; 29 is the hubs, 30 the worker and <code>llama-server</code> together, 31 the stand-in images' files, 32 the library check, 33 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five thumbnail jobs at a time, the governor holds it while a full-screen program is in front, the machine runs on battery or another program uses the card, and what is on screen is made first all the same. The sources part reads, for each library file not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches. The MD5 hasher reads each library file the worker does not read (videos, documents, the images it does not draw), only reading, then runs the match of file identity. The palettes part takes each image's colours from its normal thumbnail in <code>thumbs.db</code> into <code>library.db</code> (ADR 0057). The merge takes the library files whose evidence, vocabulary or rules changed, 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected. The search indexer writes the full-text rows of the files marked due and says through <code>search.index</code> how many the index covers. The counts are counted again once a burst of writes settles and sent in <code>counts.changed</code> (ADR 0051). The sources, the hasher, the palettes, the merge and the indexer stop for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's; the purge also drops the steps of undo past the last 50 or older than 30 days. Below, the model work (ADR 0047, 0048): a line per model in a role takes the library's files newest first in batches, the embedder and the taggers on the worker, the description model and the text model on <code>llama-server</code>, which the app starts for them and stops a minute after; it writes evidence to <code>library.db</code> and the vectors to <code>vectors.db</code> or <code>textvectors.db</code>, and the same lines run the tag checks, the new names' reading and, on request, the taggers' comparison. The census counts the taggers' unknown names for the 20-file gate; the classifier fits a rule per tag and scores the stored vectors, and beside it, stopped with it, the tags of a describing kind are read by the text model into <code>textvectors.db</code> and matched against each description, by its vector and by their words, as evidence for the merge (ADR 0036, board 111); the look-alike job groups the files once the embedder is quiet; the repair at start puts each vector file in step with the markers in <code>library.db</code>; the downloads keep their parts between runs. All model work is heavy: held by the owner's pause and by the governor, and the card is freed at once. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code> through one that always says reset. At the bottom, the upkeep. At start, before the first scan, the stand-in sweep marks unread the files of each extension whose stand-in adapter is newer than the one last swept, so the backlog reads them again (ADR 0056). A minute after start the library check runs the quick check of <code>library.db</code>, the full one on request, and a damaged file holds the backlog (board 44). The scheduled copies look every hour and write a whole copy of <code>library.db</code> beside it when one is due, keeping the newest (board 122). Asked by the owner, the writing of metadata files beside the pictures (ADR 0061 §5), the export and import (ADR 0046) and the copies and moves change the owner's files only through <code>Files</code>, under the file log (ADR 0050). The update check asks GitHub Releases two minutes after start and then once a day while the setting says so, never when the build names no address; a release is downloaded and checked only when the owner presses Install, and installing waits for a running export, import, metadata writing, copy or move, or copy of the library (ADR 0058, board 120). At shutdown the shell first halts every background part at once, so their batches wind down together, then stops the parts in the numbered order, each waiting for what it ran, every part before what it uses: 1 is the updates, 2 the extensions' handshakes and call log, 3 the assistants' calls, 4 the governor, 5 the copies and moves, 6 the open folder's watch; 7 to 16, the readers of the library, stop before the scans and the hubs their work would wake, the merge before the indexer since it changes indexed tags, the tag match with the classifier; 17 to 21 the scans, the walks, the pruner, the purge and the core's own work (the counts, and an export, import or metadata writing under way); 22 to 31 the model work and the upkeep (24, not drawn, the sweep of the animations' headers), the thumbnails being made last; 32 is the hubs, 33 the worker and <code>llama-server</code> together, 34 the stand-in images' files, 35 the library check, 36 the jobs' progress, and the databases close last, <code>library.db</code> after the others.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>
@@ -1139,7 +1139,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="46" y="179" class="s">npm ci, vite build</text>
 <rect x="340" y="140" width="440" height="150" rx="10" class="group"/>
 <text x="356" y="162" class="g">App build</text>
-<text x="356" y="179" class="s">wails build, cgo off, 64-bit</text>
+<text x="356" y="179" class="s">wails3 build, cgo off, 64-bit</text>
 <rect x="810" y="140" width="670" height="150" rx="10" class="group"/>
 <text x="826" y="162" class="g">Worker build</text>
 <text x="826" y="179" class="s">zig build, target x86_64-windows-gnu</text>
@@ -1147,7 +1147,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- build-time sources -->
 <rect x="70" y="30" width="200" height="50" rx="25" class="ext"/>
 <text x="170" y="51" class="t" text-anchor="middle">npm registry</text>
-<text x="170" y="69" class="s" text-anchor="middle">Preact, Vite, virtual list</text>
+<text x="170" y="69" class="s" text-anchor="middle">Preact, signals, Vite</text>
 <rect x="565" y="30" width="200" height="50" rx="25" class="ext"/>
 <text x="665" y="51" class="t" text-anchor="middle">Go module proxy</text>
 <text x="665" y="69" class="s" text-anchor="middle">Wails v3, modernc sqlite</text>

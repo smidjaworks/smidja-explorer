@@ -183,7 +183,7 @@ const rules = [
   { n: '10', text: 'Nothing leaves the machine: the block says "on this computer only" with the address.' },
 ];
 const goSide = [
-  { n: '1', text: 'Built against fakes: ModelServer (Start, Stop, Health, BaseURL), LlamaServer, OwnServer (loopback only), ServerCaptioner, ServerEmbedder, models.HoldServer.' },
+  { n: '1', text: 'Built against fakes: ModelServer (Start, Stop, Health, BaseURL), LlamaServer, OwnServer (loopback only), ServerCaptioner, ServerEmbedder, serve.HoldServer.' },
   { n: '2', text: 'Built: ServerStatus {Rev, Kind, Address, KeySet, Program, Listed, Reason, Models} and per model {State, Address, PID, SinceMs, MemoryMB (the PDH GPU Process Memory counter), NeedMB, Stopped (idle, held, by_you), StoppedMs, Restarts, Reason}; the event server.changed; EndpointAPI with SetServerKey, StopServer and StartServer.' },
   { n: '3', text: 'Built: llama-server b12774 (CUDA 13.5) is the catalogue\'s runtime entry llama-server-b12774, downloaded and checked like the GPU pack, using the pack\'s cuBLAS; its three licences (llama.cpp MIT, nlohmann/json MIT, LLVM OpenMP) in THIRD-PARTY-NOTICES and About › Licences. Locked down: --no-webui, CORS to its own origin, a new API key at each start.' },
   { n: '4', text: 'Reasons are codes: not_loopback, no_answer, no_model, ended_twice, gpu_memory.' },
