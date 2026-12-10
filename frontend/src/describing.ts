@@ -10,9 +10,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as ask from "./describeask";
 import { say } from "./notice";
-import { folderPath } from "./folderpath";
 import * as resume from "./resumenow";
-import { sentenceTerm } from "./searchterms";
 import * as problem from "./problem";
 import { live } from "./live";
 
@@ -78,16 +76,6 @@ resume.onDescribePast(describePast);
 /** "Copy the description": its text on the clipboard. */
 export async function copy(text: string): Promise<void> {
   if (await problem.attempt(() => api.copyText(text))) say({ kind: "descriptionCopied" });
-}
-
-/** "Search with this description" (board 83): a new browser tab in the picture's folder, the whole library searched by its text as a sentence, best match first (board 86). */
-export async function searchWith(file: number, text: string): Promise<void> {
-  let path = "";
-  if (!(await problem.attempt(async () => (path = (await api.detail(file)).path)))) return;
-  const dir = folderPath(path);
-  if (dir === "") return;
-  const { openSearchIn } = await import("./tabs"); // not at the top: the tabs reach the viewer, which needs this module first
-  await openSearchIn(dir, (f) => ({ ...f, text: "", terms: [sentenceTerm(text)], scope: "library", bestMatch: true }));
 }
 
 /** Your words being written over a file's description from the viewer (board 96): the file and the text; null while none is. */
