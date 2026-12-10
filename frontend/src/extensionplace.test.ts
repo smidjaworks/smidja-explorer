@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ExtensionActReply } from "./api";
-import { patched, place, refsOf, shownAfter, type PlaceShown } from "./extensionplace";
+import {
+  isOffRefusal,
+  isStopped,
+  patched,
+  place,
+  refsOf,
+  shownAfter,
+  toastReplied,
+  type PlaceShown,
+} from "./extensionplace";
+import { say } from "./notice";
 import type { Press } from "./ui/blocks/host";
 import type { Block, View } from "./ui/blocks/types";
 
@@ -137,5 +147,48 @@ describe("a place's round trip", () => {
     expect(p.shown.value?.problem).toBeNull();
     expect(replied).not.toHaveBeenCalled();
     expect(shownAfter(SHOWN, reply({ failure: "cancelled" }), PRESS)).toBe(SHOWN);
+  });
+
+  it("still tells the toast of a dropped reply that wrote, with its Undo; one that wrote nothing is not told", async () => {
+    const answers: ((r: ExtensionActReply) => void)[] = [];
+    const send = vi.fn(() => new Promise<ExtensionActReply>((resolve) => answers.push(resolve)));
+    const told = vi.fn();
+    const p = place({ send, replied: vi.fn(), told });
+    p.show(VIEW);
+    p.press(PRESS);
+    p.press({ ...PRESS, key: "other" });
+    p.clear();
+    const wrote = reply({ written: { added: 2, removed: 0, files: 2, made: [], claims: 0, step: 4 } });
+    answers[0]?.(wrote);
+    answers[1]?.(reply({}));
+    await vi.waitFor(() => expect(told).toHaveBeenCalledWith(wrote));
+    expect(told).toHaveBeenCalledOnce();
+  });
+
+  it("asks the view again when Go no longer keeps it, if the place can; else shows it gone and stopped", async () => {
+    const gone = (): Promise<ExtensionActReply> =>
+      Promise.reject(new Error("gone", { cause: { code: "not_found", reason: "extension_dialog_gone", message: "" } }));
+    const again = vi.fn();
+    const shown = place({ send: gone, replied: vi.fn(), gone: again });
+    shown.show(VIEW);
+    shown.press(PRESS);
+    await vi.waitFor(() => expect(again).toHaveBeenCalledOnce());
+    expect(shown.shown.value?.problem).toBeNull();
+    const dialog = place({ send: gone, replied: vi.fn() });
+    dialog.show(VIEW);
+    dialog.press(PRESS);
+    await vi.waitFor(() => expect(isStopped(dialog.shown.value?.problem)).toBe(true));
+  });
+
+  it("reads an off refusal once, and toasts a reply as a place's, not a run's", () => {
+    expect(isOffRefusal({ code: "refused", reason: "extensions_off", message: "" })).toBe(true);
+    expect(isOffRefusal({ code: "refused", reason: "extension_start", message: "" })).toBe(false);
+    toastReplied(reply({ toast: "Saved." }), "Rules", "New rule");
+    expect(say).toHaveBeenCalledWith({
+      kind: "placeReplied",
+      reply: { toast: "Saved.", written: reply({}).written, refused: [] },
+      extension: "Rules",
+      command: "New rule",
+    });
   });
 });

@@ -18,6 +18,7 @@ import type {
   FilesClipped,
   Hinted,
   Notice,
+  PlaceReplied,
   Reviewed,
   WebRefused,
 } from "./notice";
@@ -246,45 +247,52 @@ type OtherTold = Exclude<
   | DefaultsBack
   | BulkKept
   | ExtensionRanTold
+  | PlaceReplied
   | ExtensionTold
 >;
 
-/** Why a run failed, in a few words: a call's failure kind or a refusal's reason with the tool's code, as Settings › Extensions says it. */
-function failureSaid(ran: ExtensionRanTold["ran"]): Sentence {
-  const { key, values } = failureWords(ran.failure, ran.code);
-  return values.code === "" ? say(key) : say("ext.failure.withCode", { failure: within(say(key)), code: values.code });
+/** A failure in words as a sentence, the twin of extensionstate's failureText: the tool's own message for an error when it sent one, else the app's words for its kind, with the tool's code. */
+export function failureSentence(kind: string, code: string, message = ""): Sentence {
+  const { key, values } = failureWords(kind, code);
+  const said = kind === "error" && message !== "" ? say("ext.failure.said", { message }) : say(key);
+  return values.code === "" ? said : say("ext.failure.withCode", { failure: within(said), code: values.code });
 }
 
-/** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
-function writtenSentence(told: ExtensionRanTold): Sentence | null {
-  const { ran, extension } = told;
-  if (ran.toast !== "") return say("ext.ran.from", { text: ran.toast, extension });
-  if (ran.written.files > 0) return say("ext.ran.tagged", { extension, count: ran.written.files });
-  if (ran.written.claims > 0) return say("ext.ran.found", { extension, count: ran.written.claims });
+/** What a reply or a run wrote, said, and refused, as the toast reads it. */
+type Replied = Pick<PlaceReplied["reply"], "toast" | "written" | "refused">;
+
+/** What the replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
+function writtenSentence(r: Replied, extension: string): Sentence | null {
+  if (r.toast !== "") return say("ext.ran.from", { text: r.toast, extension });
+  if (r.written.files > 0) return say("ext.ran.tagged", { extension, count: r.written.files });
+  if (r.written.claims > 0) return say("ext.ran.found", { extension, count: r.written.claims });
   return null;
 }
 
 /** What was refused, the first refusal named; null for none. */
-function refusedSentence(told: ExtensionRanTold): Sentence | null {
-  const first = told.ran.refused[0];
+function refusedSentence(r: Replied, extension: string): Sentence | null {
+  const first = r.refused[0];
   if (!first) return null;
   if (first.why === "denied")
-    return say("ext.ran.denied", {
-      extension: told.extension,
-      permission: { write: "permission", name: first.permission },
-    });
+    return say("ext.ran.denied", { extension, permission: { write: "permission", name: first.permission } });
   if (first.why === "not_given") return say("ext.ran.notGiven", { count: first.count });
   return say("ext.ran.unknownNames", { count: first.names.length });
+}
+
+/** What a reply said: what it wrote or the tool's words, else done, and the first refusal. */
+function repliedSentence(r: Replied, extension: string, command: string): Sentence {
+  const said = writtenSentence(r, extension) ?? say("ext.ran.done", { extension, command });
+  const refused = refusedSentence(r, extension);
+  return refused ? say("ext.ran.withRefused", { said: within(said), refused: within(refused) }) : said;
 }
 
 /** What the toast of a run says (board 195, 5, 6 and 9). */
 function extensionRanSentence(told: ExtensionRanTold): Sentence {
   const { ran, command, extension } = told;
   if (ran.state === "cancelled") return say("ext.ran.cancelled", { command });
-  if (ran.state === "failed") return say("ext.ran.failed", { command, why: inside(failureSaid(ran)) });
-  const said = writtenSentence(told) ?? say("ext.ran.done", { extension, command });
-  const refused = refusedSentence(told);
-  return refused ? say("ext.ran.withRefused", { said: within(said), refused: within(refused) }) : said;
+  if (ran.state === "failed")
+    return say("ext.ran.failed", { command, why: inside(failureSentence(ran.failure, ran.code, ran.message)) });
+  return repliedSentence(ran, extension, command);
 }
 
 /** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
@@ -521,6 +529,7 @@ function bulkKeptSentence(told: BulkKept): Sentence {
 /** What the toast says. */
 export function sentenceOf(told: Told): Said {
   if (told.kind === "extensionRan") return extensionRanSentence(told);
+  if (told.kind === "placeReplied") return repliedSentence(told.reply, told.extension, told.command);
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (told.kind === "bulkKept") return bulkKeptSentence(told);
   if (isExtension(told)) return extensionSentence(told);
@@ -606,6 +615,7 @@ function leadOffers(told: Told): Offered[] {
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function offersOf(told: Told): readonly Offered[] {
   if (told.kind === "extensionRan") return told.ran.written.step > 0 ? [undoOffer()] : [];
+  if (told.kind === "placeReplied") return told.reply.written.step > 0 ? [undoOffer()] : [];
   const own = groupOffers(told);
   if (own) return own;
   if (told.kind === "copiedTo" || told.kind === "movedTo" || told.kind === "webSaved") {

@@ -748,6 +748,12 @@ export function close(id: number): void {
 
 export const closeActive = (): void => close(active.value);
 
+/** Closes a tab whose content is gone (an extension's tab whose extension was removed), pinned or not: unpinned first. */
+export function drop(id: number): void {
+  if (isPinned(id)) setPinned(id, false);
+  close(id);
+}
+
 /** Shows the tab to the right (1) or the left (-1), round the end. */
 export function step(by: -1 | 1): void {
   const list = tabs.value;

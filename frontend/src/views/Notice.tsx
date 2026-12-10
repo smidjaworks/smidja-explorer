@@ -40,6 +40,7 @@ import * as tm from "../tagmanager";
 import * as undo from "../undo";
 import * as updates from "../updates";
 import { permissionLabel } from "./extensionText";
+import { openExtensionPage } from "./openExtension";
 import { offText } from "./similarText";
 import { partlyText, refusedText, stepText } from "./stepText";
 
@@ -88,12 +89,6 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   keepExtensionsOn: () => void extensions.fromToast.keepOn(),
 };
 
-/** Opens an extension's page in Settings › Extensions. */
-function openExtension(id: string): void {
-  openSettingsAt("extensions");
-  extensions.open(id);
-}
-
 /** Does what a button of a toast does. */
 export function run(act: Act): void {
   switch (act.id) {
@@ -114,7 +109,7 @@ export function run(act: Act): void {
     case "switchOnExtension":
       return void extensions.fromToast.switchOne(act.extension, true);
     case "openExtension":
-      return openExtension(act.extension);
+      return openExtensionPage(act.extension);
     case "putBackDefaults":
       return void (act.what === "limits" ? limits.putBack() : tagDisplay.putBack());
     default:

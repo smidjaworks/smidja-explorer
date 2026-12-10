@@ -32,8 +32,17 @@ const opened = signal<OpenDialog | null>(null);
 /** The dialog open, null for none. */
 export const openDialog: ReadonlySignal<OpenDialog | null> = opened;
 
+/** The dialog let go last (closed, or replaced by another): a reply to a press of it that wrote is still told in its name. */
+let left: OpenDialog | null = null;
+
 /** The dialog's view and its presses. */
-export const dialogPlace = place({ send, replied });
+export const dialogPlace = place({ send, replied, told });
+
+/** A reply to a dialog let go that wrote or had a write refused: its toast, with Undo, in that dialog's names. */
+function told(reply: ExtensionActReply): void {
+  const d = left ?? opened.value;
+  if (d) toastReplied(reply, d.name, d.label);
+}
 
 /** A press of the open dialog's view, sent as an action. */
 function send(press: Press): Promise<ExtensionActReply> {
@@ -60,6 +69,7 @@ function replied(reply: ExtensionActReply): void {
 
 /** Takes the dialog away here; Go has let it go already or is told by close. */
 function shut(): void {
+  left = opened.value ?? left;
   opened.value = null;
   dialogPlace.clear();
 }
@@ -82,7 +92,10 @@ export async function openFrom(ran: ExtensionRan): Promise<void> {
     return;
   }
   const prev = opened.value;
-  if (prev && prev.dialog !== got.dialog) void problem.attempt(() => api.closeExtensionDialog(prev.dialog));
+  if (prev && prev.dialog !== got.dialog) {
+    left = prev;
+    void problem.attempt(() => api.closeExtensionDialog(prev.dialog));
+  }
   opened.value = {
     dialog: got.dialog,
     extension: got.extension,
