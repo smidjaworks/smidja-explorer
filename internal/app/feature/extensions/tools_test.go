@@ -225,7 +225,8 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 // name; switched off, its container is stopped by name.
 func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
 	t.Parallel()
-	r, id := newToolRig(t, &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080})
+	r, id := newToolRig(t, dockerRun())
+	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]"
 	must(t, r.action(id))
 	s := r.plat.started()[0].Start
 	name := s.Args[3]
@@ -281,4 +282,33 @@ func TestTheCrashMarkerNamesTheCallUnderWay(t *testing.T) {
 		t.Error("the notice stays after switching off")
 	}
 	r.x.calls.end(id)
+}
+
+// dockerRun is the run of the dead-link checker's image.
+func dockerRun() *extensions.Run {
+	return &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080}
+}
+
+// An image the engine lacks is pulled before the first start, so the
+// handshake's 15 s do not have to cover the download; a pull that fails
+// refuses the start with why pull.
+func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, dockerRun())
+	pull := []string{`C:\docker\docker.exe`, "pull", dockerRun().Image}
+	err := r.action(id)
+	if reason(err) != api.ReasonExtensionStart || apiValue(err, "why") != whyPull || len(r.plat.started()) != 0 {
+		t.Fatalf("started with a pull that failed: %v", err)
+	}
+	r.plat.Outputs[strings.Join(pull, " ")] = "pulled"
+	must(t, r.action(id))
+	r.plat.mu.Lock()
+	ran := slices.Clone(r.plat.ran)
+	r.plat.mu.Unlock()
+	inspect := []string{`C:\docker\docker.exe`, "image", "inspect", dockerRun().Image}
+	at := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, inspect) })
+	pulled := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, pull) })
+	if at < 0 || pulled < at || len(r.plat.started()) != 1 {
+		t.Errorf("ran %v, started %d", ran, len(r.plat.started()))
+	}
 }
