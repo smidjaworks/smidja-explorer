@@ -34,10 +34,14 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	if in.ID == "" {
 		in.ID = call.NewID()
 	}
+	x.calls.begin(id)
+	x.touch(id)
 	start := x.now()
 	done := x.underway(in.ID, id)
 	rep, err := call.Do[Req, Rep](ctx, client, in)
 	done()
+	x.touch(id)
+	x.calls.end(id)
 	line := Call{
 		At: start, Extension: id, Hook: in.Hook, ID: in.ID, Files: files, Result: result(err),
 		Ms: x.now().Sub(start).Milliseconds(), Sent: jsonSize(in.Data),
@@ -94,6 +98,13 @@ func (x *Extensions) address(ctx context.Context, e c.Extension) (string, error)
 		return "", errNoAddress(e.ID)
 	}
 	return x.Launch(ctx, e)
+}
+
+// touch notes a call of id's tool now, for its idle time.
+func (x *Extensions) touch(id string) {
+	if x.tools != nil {
+		x.tools.touch(id)
+	}
 }
 
 // client is the client of id at address, made once per address.
@@ -175,6 +186,7 @@ func (h *held) count(now time.Time) bool {
 // switchedOff switches id off after its failures and tells the UI, with
 // the notice.
 func (x *Extensions) switchedOff(ctx context.Context, id string) {
+	x.stopTool(id)
 	if err := x.store.SetExtensionOn(ctx, id, false); err != nil && !errors.Is(err, c.ErrNoRow) {
 		logger.Error("switch an extension off after its failures", "extension", id, "err", err)
 	}

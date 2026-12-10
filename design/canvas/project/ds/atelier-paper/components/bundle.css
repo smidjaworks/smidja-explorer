@@ -253,6 +253,16 @@
 .ap-progress__label{color:var(--mute, #5a5a5a)}
 .ap-progress--warn .ap-progress__track i{background:var(--warn, #8a5a00)}
 .ap-progress--warn .ap-progress__label{color:var(--warn, #8a5a00)}
+.ap-progress--going .ap-progress__track i{width:30%;animation:ap-going 1.6s ease-in-out infinite}
+@keyframes ap-going{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.ap-progress--going .ap-progress__track i{width:100%;animation:none;opacity:.35}}
+.ap-prose{display:flex;flex-direction:column;gap:var(--space-2, 8px);margin:0;color:var(--text, #151515);font-size:13px;line-height:20px;overflow-wrap:anywhere;white-space:pre-line}
+.ap-prose--reading{font-size:15px;line-height:24px}
+.ap-prose--muted{color:var(--mute, #5a5a5a)}
+.ap-prose p,.ap-prose ul,.ap-prose ol{margin:0}
+.ap-prose ul,.ap-prose ol{padding-left:24px;white-space:normal}
+.ap-prose code{padding:0 var(--space-1, 4px);border-radius:var(--radius-sm, 6px);background:var(--raised, #f2f2f2);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
+.ap-prose a{color:inherit;text-decoration:underline}
 
 .ap-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);color:var(--text, #151515)}
 .ap-banner__text{flex:1 1 180px}

@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/setting"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
+	"reflib/internal/extensions/runtime"
 
 	c "reflib/internal/contracts"
 )
@@ -48,18 +49,22 @@ type Extensions struct {
 	// extension removed were dropped; nil reads nothing again.
 	Reread func(ctx context.Context, files []c.FileID)
 	// Launch starts the tool of an extension with run and gives its
-	// address (step 2.2); nil starts none, and such a tool is not reached.
+	// address (step 2.2): UseTools sets it; nil starts none, and such a
+	// tool is not reached.
 	Launch func(ctx context.Context, e c.Extension) (address string, err error)
 	// Now is the clock; nil is time.Now.
 	Now func() time.Time
 	// Timeouts replace hook points' times (call.Options.Timeouts): tests.
 	Timeouts map[string]time.Duration
 
-	look job.Periodic
-	revs event.Sequence
+	look  job.Periodic
+	revs  event.Sequence
+	tools *Tools // the tools the app starts; nil before UseTools
+	calls calls  // the hook calls under way, and the crash marker
 
-	mu   sync.Mutex
-	held map[string]*held
+	mu     sync.Mutex
+	held   map[string]*held
+	notice *api.ExtensionNotice // a crash during a call in the last run; nil for none
 	// open are the hook calls under way: the call's ID to the extension's
 	// (underway.go).
 	open sync.Map
@@ -81,13 +86,17 @@ type held struct {
 	failures      []time.Time // the failures of the last minute
 	client        *call.Client
 	clientFor     string // the address client calls
+	// run is its runtime as last checked, nil before; command the command
+	// line its tool would start with then (runtime.Shown).
+	run     *runtime.Result
+	command string
 }
 
 // NewExtensions is the extensions of store over the base: its Files read
 // the extensions' folders, DataDir holds the archives unpacked, Version is
 // sent in each call and Emit tells the UI.
 func NewExtensions(b *base.Base, store stores) *Extensions {
-	x := &Extensions{b: b, store: store, held: map[string]*held{}}
+	x := &Extensions{b: b, store: store, held: map[string]*held{}, calls: calls{dataDir: b.DataDir}}
 	x.look = job.NewPeriodic(KindExtensions, firstLook, lookEvery, x.lookAll)
 	return x
 }
@@ -105,9 +114,13 @@ func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start()       { j.x.look.Start() }
 func (j extensionsJob) Kick()        { j.x.look.Kick() }
 
-// Stop ends the handshakes, waits for one under way, and closes the log.
+// Stop ends the handshakes, waits for one under way, stops the tools the
+// app started, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	if j.x.tools != nil {
+		j.x.tools.StopAll()
+	}
 	if closer, ok := j.x.Log.(interface{ Close() error }); ok {
 		if err := closer.Close(); err != nil {
 			logger.Error("close the call log", "err", err)

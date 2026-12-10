@@ -110,3 +110,25 @@ func TestDockerArgs(t *testing.T) {
 		t.Error("two starts share a container name")
 	}
 }
+
+// Shown is the same line at every start: {port} and {random} stand for
+// what each start chooses, and a path with a space is quoted.
+func TestShownIsTheCommandAgreedTo(t *testing.T) {
+	run := dockerRun()
+	checked := Check(context.Background(), dockerMachine("27.3.1|27.3.1"), run, Where{})
+	shown, err := Shown(run, checked, Where{}, "dead-links")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := quoted(dockerPath) + " run --rm --name smidja-ext-dead-links-{random} -p 127.0.0.1:{port}:8080 -e SMIDJA_PORT=8080 -e SMIDJA_KEY " +
+		pinnedImage + " --verbose"
+	if again, _ := Shown(run, checked, Where{}, "dead-links"); shown != want || again != shown {
+		t.Errorf("shown %q, want %q", shown, want)
+	}
+	if got := quoted(`C:\Program Files\node.exe`); got != `"C:\\Program Files\\node.exe"` {
+		t.Errorf("quoted %s", got)
+	}
+	if _, err := Shown(run, Result{Status: Missing}, Where{}, "x"); err == nil {
+		t.Error("shown for a runtime not ready")
+	}
+}

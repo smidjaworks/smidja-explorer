@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"io"
 
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/extensions"
@@ -10,9 +11,11 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The extensions' ties to the rest of the app (ADR 0072, step 2.1): their
-// call log in the logs folder, the sources read again when an extension's
-// results are dropped, and the job of their handshakes.
+// The extensions' ties to the rest of the app (ADR 0072, steps 2.1 and
+// 2.2): their call log in the logs folder, the tools the app starts with
+// their output there, the crash marker read at the start, the sources read
+// again when an extension's results are dropped, and the job of their
+// handshakes, whose stop also stops the tools.
 
 // UseExtensions makes the extensions over the core's library and base,
 // with their call log when the core has a data folder, and registers their
@@ -27,6 +30,12 @@ func (k *Core) UseExtensions() {
 			x.Log = calls
 		}
 	}
+	tools := x.UseTools()
+	if k.DataDir != "" {
+		logs := datafolder.LogDir(k.DataDir)
+		tools.Log = func(id string) (io.WriteCloser, error) { return datafolder.OpenToolLog(logs, id) }
+	}
+	x.ReadCrashMarker()
 	x.Reread = func(ctx context.Context, files []c.FileID) {
 		if k.Origins.Sources != nil {
 			k.Origins.Sources.Reread(ctx, files)

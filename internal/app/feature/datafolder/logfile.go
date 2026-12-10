@@ -105,6 +105,87 @@ func (l *LogFile) Close() error {
 	return err
 }
 
+// toolLogLimit is the most bytes a tool's own output file holds: past it
+// the file starts again, empty.
+const toolLogLimit = 2 << 20
+
+// ToolLog is an extension's tool's own output, logs\extensions\<id>.log
+// (datafiles.ToolLog; step 2.2): appended to while the tool runs, and
+// started again, empty, when a write would take it past toolLogLimit, so
+// one file of a capped size is all it ever takes. Safe for concurrent use.
+type ToolLog struct {
+	path string
+
+	mu   sync.Mutex
+	f    *os.File
+	size int64
+}
+
+// OpenToolLog opens the output file of the tool id below the logs folder
+// dir, making its folder when missing.
+func OpenToolLog(dir, id string) (*ToolLog, error) {
+	rel := datafiles.ToolLog(id)
+	if !filepath.IsLocal(rel) || filepath.Base(rel) != id+".log" {
+		return nil, fmt.Errorf("a tool's log of %q: %w", id, os.ErrInvalid)
+	}
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, fmt.Errorf("make the tools' logs folder: %w", err)
+	}
+	l := &ToolLog{path: path}
+	return l, l.open(0)
+}
+
+// open opens the file to append, emptied first with flag os.O_TRUNC.
+func (l *ToolLog) open(flag int) error {
+	f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND|flag, 0o644)
+	if err != nil {
+		return fmt.Errorf("open a tool's log: %w", err)
+	}
+	st, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	l.f, l.size = f, st.Size()
+	return nil
+}
+
+// Write adds p, starting the file again first when p would take it past
+// the limit; what is past the limit in one write is cut.
+func (l *ToolLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.f == nil {
+		return 0, os.ErrClosed
+	}
+	if l.size+int64(len(p)) > toolLogLimit {
+		_ = l.f.Close()
+		l.f = nil
+		if err := l.open(os.O_TRUNC); err != nil {
+			return 0, err
+		}
+	}
+	n, err := l.f.Write(p[:min(len(p), toolLogLimit)])
+	l.size += int64(n)
+	if err == nil {
+		n = len(p)
+	}
+	return n, err
+}
+
+// Close closes the file; later writes fail.
+func (l *ToolLog) Close() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.f == nil {
+		return nil
+	}
+	err := l.f.Close()
+	l.f = nil
+	return err
+}
+
 // LogDir is the folder of the log in the data folder.
 func LogDir(dataDir string) string { return filepath.Join(dataDir, "logs") }
 

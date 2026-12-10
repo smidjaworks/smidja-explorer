@@ -1,7 +1,7 @@
 // Package loopback holds the check that a server is on this computer (ADR
 // 0016, ADR 0059 §2), shared by the model servers (internal/models/serve)
 // and the extensions' client: loopback.go, the address check (Host without
-// resolving, Resolve after it); client.go, the HTTP client that dials only
+// resolving, Resolve after it, FreePort for a server started there); client.go, the HTTP client that dials only
 // a loopback address, never through a proxy, and follows no redirect, or
 // with SameHost one to the host first asked only.
 package loopback
@@ -75,4 +75,19 @@ func allLoopback(host string, addrs []net.IPAddr) ([]net.IP, error) {
 // literal is host as an address, its brackets dropped; nil for a name.
 func literal(host string) net.IP {
 	return net.ParseIP(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]"))
+}
+
+// FreePort is a port free on 127.0.0.1 now, for a server the app starts
+// there: a model server or an extension's tool.
+func FreePort() (int, error) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = l.Close() }()
+	addr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return 0, fmt.Errorf("loopback: no port in %s", l.Addr())
+	}
+	return addr.Port, nil
 }

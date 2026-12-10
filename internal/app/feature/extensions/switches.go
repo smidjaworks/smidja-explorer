@@ -36,10 +36,17 @@ func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 		if err := x.checkFile(ctx, e); err != nil {
 			return err
 		}
+		if err := x.switchOnRun(ctx, e); err != nil {
+			return err
+		}
 	}
 	if err := x.store.SetExtensionOn(ctx, id, on); err != nil {
 		return storeError(err)
 	}
+	if !on {
+		x.stopTool(id)
+	}
+	x.answerNotice(id, on)
 	x.with(id, func(h *held) { h.failedOff, h.failures = false, nil })
 	x.changed(nil)
 	if on {
@@ -53,6 +60,10 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 	if err := setting.Write(ctx, x.store, KeyOn, on); err != nil {
 		return storeError(err)
 	}
+	if !on && x.tools != nil {
+		x.tools.StopAll()
+	}
+	x.answerNotice("", on)
 	x.changed(nil)
 	if on {
 		x.look.Kick()
@@ -62,7 +73,9 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 
 // Grant grants the extension id the permissions ticked among those its
 // manifest asks now (those always given are given), and agrees to that
-// manifest: a changed file's, or what its tool serves beyond the agreed.
+// manifest: a changed file's, or what its tool serves beyond the agreed;
+// and for a tool the app starts, to its program and the command it starts
+// with now, when its runtime is ready (consent.go).
 func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) error {
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
@@ -77,6 +90,7 @@ func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) erro
 		return storeError(err)
 	}
 	next.Granted = grantJSON(extensions.NewGrant(m.Permissions, ticked))
+	next = x.agreeCommand(ctx, next)
 	if err := x.store.PutExtension(ctx, next); err != nil {
 		return storeError(err)
 	}
@@ -149,6 +163,7 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 	if err != nil {
 		return storeError(err)
 	}
+	x.stopTool(id)
 	files, err := x.store.RemoveExtension(ctx, id, dropResults)
 	if err != nil {
 		return storeError(err)

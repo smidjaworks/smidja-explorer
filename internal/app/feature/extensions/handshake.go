@@ -37,7 +37,7 @@ func (x *Extensions) lookAll(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if e.On {
+		if e.On && (e.Address != "" || x.toolRunning(e.ID)) { // a tool the app starts is not started for it
 			if err := x.handshake(ctx, e.ID); err != nil {
 				logger.Debug("an extension's handshake", "extension", e.ID, "err", err)
 			}
@@ -125,6 +125,7 @@ func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 			return storeError(err)
 		}
 	}
+	x.stopTool(e.ID)
 	x.changed(nil)
 	return errChanged(e.ID)
 }

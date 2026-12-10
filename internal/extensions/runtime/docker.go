@@ -28,13 +28,19 @@ func imageRef(image string) (pinned, ok bool) {
 // start so a container left by the last one never stands in the way:
 // smidja-ext-<id>-<random>, the id kept to what Docker allows in a name.
 func containerName(id string) string {
+	return containerBase(id) + strings.ToLower(rand.Text()[:10])
+}
+
+// containerBase is a container's name before its random end:
+// smidja-ext-<id>-.
+func containerBase(id string) string {
 	safe := strings.Map(func(r rune) rune {
 		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '_' || r == '-' {
 			return r
 		}
 		return '-'
 	}, id)
-	return "smidja-ext-" + safe + "-" + strings.ToLower(rand.Text()[:10])
+	return "smidja-ext-" + safe + "-"
 }
 
 // dockerArgs are the docker CLI's arguments for a tool: the container
@@ -44,11 +50,11 @@ func containerName(id string) string {
 // its environment as for every tool, so no log or process list shows it.
 // No flag widens what the container may do: no --privileged, no volume,
 // no host network.
-func dockerArgs(run Run, name string, port int, args []string) []string {
+func dockerArgs(run Run, name, port string, args []string) []string {
 	inside := strconv.Itoa(run.Port)
 	out := []string{
 		"run", "--rm", "--name", name,
-		"-p", "127.0.0.1:" + strconv.Itoa(port) + ":" + inside,
+		"-p", "127.0.0.1:" + port + ":" + inside,
 		"-e", "SMIDJA_PORT=" + inside,
 		"-e", KeyVariable,
 		run.Image,
