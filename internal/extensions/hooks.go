@@ -1,5 +1,9 @@
 package extensions
 
+// Handshake names the handshake (GET /extension) where hook points are
+// named: a call's time, the call log, a fake's script.
+const Handshake = "extension"
+
 // The hook points of profile 1, by name (docs/design/extensions/hooks.md).
 const (
 	HookSourceFind   = "source.find"

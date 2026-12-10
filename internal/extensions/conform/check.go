@@ -111,7 +111,7 @@ func handshake(m extensions.Manifest) Result {
 		texts[fmt.Sprintf("places[%d].title", i)] = p.Title
 	}
 	for _, path := range sortedKeys(texts) {
-		if l := texts[path]; l.Key != "" || l.Text["en"] == "" {
+		if l := texts[path]; l.Key != "" || l.Text[extensions.English] == "" {
 			return Result{Check: CheckHandshake, Status: Fail, Detail: path + " is not resolved to English text"}
 		}
 	}

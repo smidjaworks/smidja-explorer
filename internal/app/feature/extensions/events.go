@@ -195,7 +195,7 @@ func payload(ch Change) any {
 	case extensions.EventFilesRemoved:
 		return removedChange{Ref: ch.Ref, Path: ch.Path, Trashed: ch.Trashed}
 	case extensions.EventTagsChanged:
-		return tagsChange{Ref: ch.Ref, Added: nonNil(ch.Added), Removed: nonNil(ch.Removed)}
+		return tagsChange{Ref: ch.Ref, Added: strs(ch.Added), Removed: strs(ch.Removed)}
 	case extensions.EventVocabularyChanged:
 		return vocabularyChange{Kind: ch.Kind, Tag: ch.Tag, To: ch.To}
 	}
@@ -229,14 +229,6 @@ type vocabularyChange struct {
 	Kind string `json:"kind"`
 	Tag  string `json:"tag"`
 	To   string `json:"to,omitempty"`
-}
-
-// nonNil is s, or an empty list for nil: the schema wants a list.
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
 }
 
 // rlKey marks a command of rl.

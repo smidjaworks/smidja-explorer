@@ -126,18 +126,6 @@ func NewGrant(asked, ticked []string) Grant {
 	return g
 }
 
-// DefaultGrant is the grant offered for asked: each permission as its
-// default says, the ticked and the always given.
-func DefaultGrant(asked []string) Grant {
-	var ticked []string
-	for _, name := range asked {
-		if p, ok := PermissionOf(name); ok && p.Default == Ticked {
-			ticked = append(ticked, name)
-		}
-	}
-	return NewGrant(asked, ticked)
-}
-
 // Allowed says whether g grants permission; the app checks it at every call,
 // so a permission taken back takes effect at once.
 func Allowed(g Grant, permission string) bool {

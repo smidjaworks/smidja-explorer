@@ -39,7 +39,7 @@ func commandRig(t *testing.T) (*rig, *exttest.Fake, string) {
 	r := newRig(t)
 	r.x.b.Jobs = job.NewJobBoard(r.lib)
 	r.x.Timeouts[extensions.HookFilesCommand] = slow
-	f, address := served(t, commandManifest())
+	f, address := r.served(t, commandManifest())
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
 	must(t, r.x.Grant(tctx, e.ID, []string{extensions.PermCommand, extensions.PermSources, "tags.add"}))

@@ -3,7 +3,6 @@ package extensions
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -131,64 +130,10 @@ func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.Sour
 	return nil
 }
 
-// sent says whether a call's request went out, so Sent records what it
-// gave: on any end but a request the app could not build, a connection
-// refused, or a refusal before the call (an *api.APIError).
-func sent(err error) bool {
-	if err == nil {
-		return true
-	}
-	f := call.AsFailure(err)
-	return f != nil && f.Kind != call.KindRequest && f.Kind != call.KindRefused
-}
-
 // foundInto puts into out what a run of source.find kept: the files with
 // claims.
 func foundInto(r *commandRun, out *api.ExtensionRan) {
 	if r.find != nil {
 		out.Written.Claims += r.find.found
 	}
-}
-
-// recordGiven notes in Sent what a call gave of each file: "given to"
-// the extension, with the parts given. It is the one way an extension's
-// Sent rows are written, for source.find and for a command's calls.
-func (x *Extensions) recordGiven(ctx context.Context, id string, given []extensions.GivenFile) {
-	if len(given) == 0 {
-		return
-	}
-	at := x.now()
-	rows := make([]c.SentRecord, 0, len(given))
-	for _, f := range given {
-		rows = append(rows, c.SentRecord{
-			File: c.FileID(f.Ref), Producer: c.ProducerExtension, Host: id, What: strings.Join(partsGiven(f), ","), At: at,
-		})
-	}
-	if err := x.store.RecordSents(context.WithoutCancel(ctx), rows); err != nil {
-		logger.Error("record what an extension was given", "extension", id, "err", err)
-	}
-}
-
-// partsGiven are the parts of a given file that were sent, by the names
-// Sent shows: "refs" alone for a file held back.
-func partsGiven(f extensions.GivenFile) []string {
-	if f.Held {
-		return []string{"refs"}
-	}
-	out := []string{"facts"}
-	add := func(has bool, name string) {
-		if has {
-			out = append(out, name)
-		}
-	}
-	add(f.MD5 != "", "md5")
-	add(f.Origin != nil || len(f.Sources) > 0 || len(f.Sidecars) > 0, "sources")
-	add(len(f.Metadata) > 0, "metadata")
-	add(f.Location != nil, "location")
-	add(f.Description != nil, "description")
-	add(f.Note != "", "note")
-	add(f.Thumbnail != nil, "thumbnail")
-	add(f.Preview != nil, "preview")
-	add(f.FullPath != "", "fullPath")
-	return out
 }

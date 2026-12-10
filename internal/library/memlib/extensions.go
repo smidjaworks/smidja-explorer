@@ -30,19 +30,6 @@ func owned(e c.Extension) c.Extension {
 	return e
 }
 
-func (l *Library) PutExtension(_ context.Context, e c.Extension) error {
-	if !e.Valid() {
-		return c.ErrBadExtension
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if was, ok := l.extensions[e.ID]; ok {
-		e.Added = was.Added
-	}
-	l.extensions[e.ID] = owned(e.Stored())
-	return nil
-}
-
 func (l *Library) InsertExtension(_ context.Context, e c.Extension) error {
 	if !e.Valid() {
 		return c.ErrBadExtension

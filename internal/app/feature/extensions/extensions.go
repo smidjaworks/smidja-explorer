@@ -81,7 +81,7 @@ type Extensions struct {
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 
-	adding sync.Mutex // one add at a time (add.go)
+	installing sync.Mutex // one add, update or go back at a time (add.go, versions.go)
 
 	mu     sync.Mutex
 	held   map[string]*held
@@ -141,7 +141,8 @@ func (j extensionsJob) Start()       { j.x.look.Start() }
 func (j extensionsJob) Kick()        { j.x.look.Kick() }
 
 // Stop ends the handshakes, waits for one under way, cancels the
-// commands' runs, stops the tools the app started, and closes the log.
+// commands' runs, stops the tools the app started, writes the crash
+// marker empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
 	j.x.runs.stopAll()
@@ -149,6 +150,7 @@ func (j extensionsJob) Stop() {
 	if j.x.tools != nil {
 		j.x.tools.StopAll()
 	}
+	j.x.calls.stop()
 	if closer, ok := j.x.Log.(interface{ Close() error }); ok {
 		if err := closer.Close(); err != nil {
 			logger.Error("close the call log", "err", err)

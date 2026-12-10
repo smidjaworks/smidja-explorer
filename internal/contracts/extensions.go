@@ -142,10 +142,6 @@ func CompareExtensionResults(a, b ExtensionResult) int {
 // ExtensionStore keeps the registered extensions. Every write marks no
 // area: no count reads them (ADR 0051 §1).
 type ExtensionStore interface {
-	// PutExtension adds an extension or replaces the one of its ID; one
-	// replaced keeps the time it was first added. ErrBadExtension when it
-	// is not valid.
-	PutExtension(ctx context.Context, e Extension) error
 	// InsertExtension adds an extension; ErrExists when one of its ID is
 	// there (nothing is written), ErrBadExtension when it is not valid.
 	InsertExtension(ctx context.Context, e Extension) error

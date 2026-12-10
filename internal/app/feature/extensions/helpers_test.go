@@ -9,7 +9,6 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform/platformtest"
@@ -32,7 +31,16 @@ type rig struct {
 	lib    *memlib.Library
 	events *apptest.Events
 	log    *memLog
+	once   sync.Once
 }
+
+// quick are the waits of a background call's retries in a test: a call
+// that stalls on this machine's loopback is tried again at once.
+var quick = []time.Duration{time.Millisecond}
+
+// eventTime is an event's time in a test: short, so a stalled call is
+// tried again soon, and still longer than a call that answers takes.
+const eventTime = 5 * time.Second
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
@@ -43,10 +51,19 @@ func newRig(t *testing.T) *rig {
 	x := NewExtensions(b, lib)
 	log := &memLog{}
 	x.Log = log
-	x.Timeouts = map[string]time.Duration{call.Handshake: slow, extensions.HookAction: slow, extensions.HookView: slow}
-	t.Cleanup(x.Job().Stop)
-	return &rig{x: x, lib: lib, events: events, log: log}
+	x.Timeouts = map[string]time.Duration{extensions.Handshake: slow, extensions.HookAction: slow, extensions.HookView: slow}
+	for _, ev := range extensions.Events() {
+		x.Timeouts[ev] = eventTime
+	}
+	x.Backoff = quick
+	r := &rig{x: x, lib: lib, events: events, log: log}
+	t.Cleanup(r.stop)
+	return r
 }
+
+// stop stops the rig's job, once: before the fakes it calls are closed
+// (rig.served), so no call is left waiting on a server that is closing.
+func (r *rig) stop() { r.once.Do(r.x.Job().Stop) }
 
 // manifest is the fake's manifest asking for what its hook points,
 // command and place need, and file.facts.
@@ -59,19 +76,22 @@ func manifest() extensions.Manifest {
 	return m
 }
 
-// served is a fake serving m, and its address.
-func served(t *testing.T, m extensions.Manifest) (*exttest.Fake, string) {
+// served is a fake serving m, and its address; the rig is stopped before
+// the fake closes.
+func (r *rig) served(t *testing.T, m extensions.Manifest) (*exttest.Fake, string) {
 	t.Helper()
 	f := exttest.New()
 	f.SetManifest(m)
 	f.SetKey("") // the app makes its own key
-	return f, f.Serve(t)
+	address := f.Serve(t)
+	t.Cleanup(r.stop)
+	return f, address
 }
 
 // added is the fake added by its address, and the fake.
 func (r *rig) added(t *testing.T) (*exttest.Fake, string) {
 	t.Helper()
-	f, address := served(t, manifest())
+	f, address := r.served(t, manifest())
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
 	return f, e.ID

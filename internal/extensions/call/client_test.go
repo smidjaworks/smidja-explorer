@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"testing"
+	"time"
 
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
@@ -101,5 +102,35 @@ func TestTheFailureSaysWhatTheToolSaid(t *testing.T) {
 	f := wantKind(t, err, KindError)
 	if f.Code != extensions.CodeNotFound || f.Message != exttest.FailureMessage {
 		t.Fatalf("%+v", f)
+	}
+}
+
+// The client keeps its own copy of the times: a caller changing its map
+// later changes nothing of a client made.
+func TestNewCopiesTheTimeouts(t *testing.T) {
+	t.Parallel()
+	times := map[string]time.Duration{extensions.HookAction: time.Second}
+	c, err := New(Options{Address: "http://127.0.0.1:9", Timeouts: times})
+	if err != nil {
+		t.Fatal(err)
+	}
+	times[extensions.HookAction] = time.Hour
+	if got := c.timeouts[extensions.HookAction]; got != time.Second {
+		t.Fatalf("timeout %v, want 1s", got)
+	}
+}
+
+// A literal loopback address keeps its connections; a name is dialled,
+// resolved and checked, at each call.
+func TestOnlyALiteralLoopbackAddressKeepsItsConnections(t *testing.T) {
+	t.Parallel()
+	for address, keeps := range map[string]bool{"http://127.0.0.1:9": true, "http://[::1]:9": true, "http://localhost:9": false} {
+		c, err := New(Options{Address: address})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := !c.hc.Transport.(*http.Transport).DisableKeepAlives; got != keeps {
+			t.Errorf("%s keeps its connections: %v, want %v", address, got, keeps)
+		}
 	}
 }

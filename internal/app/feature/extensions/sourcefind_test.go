@@ -36,7 +36,7 @@ func newFindRig(t *testing.T, granted ...string) *findRig {
 	m.Permissions = append(m.Permissions, extensions.PermMD5, extensions.PermThumbnail)
 	en := func(s string) extensions.Localised { return extensions.Localised{Text: map[string]string{"en": s}} }
 	m.Commands = []extensions.Command{{ID: "find", Scope: extensions.ScopeFiles, Label: en("Find source online"), Max: 2, Hook: extensions.HookSourceFind}}
-	_, address := served(t, m)
+	_, address := r.served(t, m)
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
 	must(t, r.x.Grant(tctx, e.ID, granted))

@@ -29,8 +29,9 @@
 //     as Findings with stable codes; Checked; ManifestNames and
 //     ReadManifest, the manifest in a folder.
 //   - rules.go: those checks: hook points, permissions, entries, locales.
-//   - hooks.go: the hook points' and the events' names, Events, IsEvent
-//     and EventPermission, the permission each event needs.
+//   - hooks.go: the hook points' and the events' names, Handshake (the
+//     handshake where hook points are named), Events, IsEvent and
+//     EventPermission, the permission each event needs.
 //   - locales.go: Files and FileMap, Locales read and checked, Resolve,
 //     the manifest's Texts and their %key%s.
 //   - icon.go: an icon's own picture checked as smidja-marketplace does.

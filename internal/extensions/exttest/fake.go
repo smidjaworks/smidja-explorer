@@ -13,7 +13,7 @@ import (
 )
 
 // Script is how the fake answers one hook point, or the handshake
-// (Handshake), instead of its default.
+// (extensions.Handshake), instead of its default.
 type Script struct {
 	// Status is the answer's status instead of 200 (204 for an event).
 	Status int
@@ -35,9 +35,6 @@ type Script struct {
 	// Lenient answers a request the schema refuses as if it were right.
 	Lenient bool
 }
-
-// Handshake names the handshake in Fake.Script.
-const Handshake = "extension"
 
 // Request is a request the fake got.
 type Request struct {

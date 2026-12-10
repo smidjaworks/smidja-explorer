@@ -54,6 +54,10 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	return rep, err
 }
 
+// exitNoticed is how long after a dropped call the tool's exit is looked
+// for (settle).
+const exitNoticed = 2 * time.Second
+
 // settle notes how a call of id to the tool r ended (answered). A call
 // whose connection dropped as the tool exited is the exit's, counted once
 // as an exit (lost), not again as the call's failure; an exit not seen

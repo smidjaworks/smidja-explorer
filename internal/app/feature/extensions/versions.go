@@ -173,8 +173,11 @@ func (x *Extensions) Forget(ctx context.Context, id string) error {
 // version unpacked beside the one in use, which is kept as the previous;
 // the one before that goes. What was granted stays granted among what it
 // asks; of the permissions new to it, those ticked are granted. Only the
-// version's columns are written: a switch changed meanwhile stays.
+// version's columns are written: a switch changed meanwhile stays. One
+// install at a time (installing): a second Update finds none waiting.
 func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
+	x.installing.Lock()
+	defer x.installing.Unlock()
 	e, w, err := x.waitingOf(ctx, id)
 	if err != nil {
 		return err
@@ -235,8 +238,11 @@ func grantAfter(e c.Extension, ticked []string) []string {
 
 // GoBack swaps the version of id in use and the previous one kept: what is
 // granted stays as it is (a permission the older one asks and lacks stays
-// not granted until the owner grants it).
+// not granted until the owner grants it). One install at a time
+// (installing).
 func (x *Extensions) GoBack(ctx context.Context, id string) error {
+	x.installing.Lock()
+	defer x.installing.Unlock()
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)

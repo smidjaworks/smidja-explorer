@@ -30,26 +30,40 @@ func Inside(dataDir, path string) bool {
 // one, never half of one. It refuses any path that is not inside dataDir:
 // it never writes a file of the owner's.
 func Write(dataDir, path string, data []byte) error {
+	return write(dataDir, path, data, true)
+}
+
+// WriteUnsynced is Write without the flush to the disk: for a file written
+// often whose loss to a power cut costs nothing (a marker that is read as
+// none when it is not whole). A crash of the app alone still leaves the
+// old file or the new one.
+func WriteUnsynced(dataDir, path string, data []byte) error {
+	return write(dataDir, path, data, false)
+}
+
+// write writes path through a temporary file beside it, flushed to the
+// disk first when synced.
+func write(dataDir, path string, data []byte, synced bool) error {
 	if !Inside(dataDir, path) {
 		return fmt.Errorf("write %s: %w", path, ErrOutside)
 	}
 	tmp := path + ".new"
-	if err := writeSynced(tmp, data); err != nil {
+	if err := writeFile(tmp, data, synced); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
 }
 
-// writeSynced writes data to path and flushes it to the disk before it
-// returns: the rename after it is journalled, the bytes are not, and a
-// power cut must not leave the new name over a file of zeros.
-func writeSynced(path string, data []byte) error {
+// writeFile writes data to path, and when synced flushes it to the disk
+// before it returns: the rename after it is journalled, the bytes are not,
+// and a power cut must not leave the new name over a file of zeros.
+func writeFile(path string, data []byte, synced bool) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(data)
-	if err == nil {
+	if err == nil && synced {
 		err = f.Sync()
 	}
 	return errors.Join(err, f.Close())

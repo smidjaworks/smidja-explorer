@@ -63,24 +63,6 @@ func (r extensionRow) extension() c.Extension {
 	}
 }
 
-// PutExtension adds or replaces an extension; one replaced keeps its
-// added_at.
-func (l *Library) PutExtension(ctx context.Context, e c.Extension) error {
-	if !e.Valid() {
-		return c.ErrBadExtension
-	}
-	row := extensionRowOf(e)
-	_, err := l.db.NewInsert().Model(&row).
-		On("CONFLICT (id) DO UPDATE").
-		Set("name = EXCLUDED.name, version = EXCLUDED.version, form = EXCLUDED.form, path = EXCLUDED.path").
-		Set("address = EXCLUDED.address, manifest = EXCLUDED.manifest, manifest_sha256 = EXCLUDED.manifest_sha256").
-		Set("program_sha256 = EXCLUDED.program_sha256, command = EXCLUDED.command, granted = EXCLUDED.granted").
-		Set("scope = EXCLUDED.scope, enabled = EXCLUDED.enabled, call_key = EXCLUDED.call_key").
-		Set("signer = EXCLUDED.signer, seen_at = EXCLUDED.seen_at").
-		Exec(ctx)
-	return err
-}
-
 // InsertExtension adds an extension; ErrExists when its ID has a row.
 func (l *Library) InsertExtension(ctx context.Context, e c.Extension) error {
 	if !e.Valid() {
