@@ -2,6 +2,8 @@ package conform
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -177,5 +179,89 @@ func TestAnAddressElsewhereFailsTheHandshake(t *testing.T) {
 	res := Check(context.Background(), "http://10.0.0.1:80", opts)
 	if len(res) != 1 || res[0].Check != CheckHandshake || res[0].Status != Fail {
 		t.Fatalf("%+v", res)
+	}
+}
+
+// requestsTo are the data of the fake's requests to hook.
+func requestsTo(t *testing.T, f *exttest.Fake, hook string) []map[string]any {
+	t.Helper()
+	var out []map[string]any
+	for _, r := range f.Requests() {
+		if r.Path != "/hooks/"+hook {
+			continue
+		}
+		var env struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(r.Body, &env); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, env.Data)
+	}
+	return out
+}
+
+func TestEachCommandScopeIsCalledAsTheAppCallsIt(t *testing.T) {
+	t.Parallel()
+	f := exttest.New()
+	m := exttest.Manifest()
+	en := extensions.Localised{Text: map[string]string{"en": "Run"}}
+	m.Commands = []extensions.Command{
+		{ID: "on-files", Scope: extensions.ScopeFiles, Label: en},
+		{ID: "on-folder", Scope: extensions.ScopeFolder, Label: en},
+		{ID: "on-app", Scope: extensions.ScopeApp, Label: en},
+	}
+	f.SetManifest(m)
+	if got := failing(Check(context.Background(), f.Serve(t), opts)); len(got) > 0 {
+		t.Fatalf("failed %v", got)
+	}
+	seen := map[string]map[string]any{}
+	for _, d := range requestsTo(t, f, extensions.HookFilesCommand) {
+		seen[d["scope"].(string)] = d
+	}
+	if d := seen[extensions.ScopeFolder]; d == nil || d["folder"] == nil || d["batch"] == nil || d["files"] == nil {
+		t.Errorf("folder request %v, want its folder, batch and files", d)
+	}
+	if d := seen[extensions.ScopeApp]; d == nil || d["files"] != nil {
+		t.Errorf("app request %v, want no files", d)
+	}
+}
+
+func TestAnActionIsPressedInTheViewACommandReturned(t *testing.T) {
+	t.Parallel()
+	f := exttest.New()
+	m := exttest.Manifest()
+	m.Places = nil
+	m.Hooks = slices.DeleteFunc(m.Hooks, func(h string) bool { return h == extensions.HookView })
+	m.Commands[0].Scope = extensions.ScopeFolder
+	f.SetManifest(m)
+	f.Script(extensions.HookFilesCommand, exttest.Script{Reply: []byte(`{"protocol":1,"ok":{"view":{"id":"report","state":"s1","blocks":[
+		{"type":"text","text":"Checked."},
+		{"type":"actions","items":[{"id":"close","label":"Close"}]}]}}}`)})
+	res := Check(context.Background(), f.Serve(t), opts)
+	if got := failing(res); len(got) > 0 {
+		t.Fatalf("failed %v", got)
+	}
+	acts := requestsTo(t, f, extensions.HookAction)
+	if len(acts) == 0 {
+		t.Fatal("no action pressed")
+	}
+	a := acts[0]
+	if a["place"] != extensions.PlaceDialog || a["view"] != "report" || a["action"] != "close" || a["state"] != "s1" || a["refs"] == nil {
+		t.Errorf("action %v, want close pressed in the dialog report with its state and refs", a)
+	}
+}
+
+func TestAnActionWithNothingToPressIsSkipped(t *testing.T) {
+	t.Parallel()
+	f := exttest.New()
+	m := exttest.Manifest()
+	m.Places = nil
+	m.Hooks = slices.DeleteFunc(m.Hooks, func(h string) bool { return h == extensions.HookView })
+	f.SetManifest(m)
+	for _, r := range Check(context.Background(), f.Serve(t), opts) {
+		if r.Check == CheckHook && r.Hook == extensions.HookAction && r.Status != Skip || r.Status == Fail {
+			t.Errorf("%+v", r)
+		}
 	}
 }

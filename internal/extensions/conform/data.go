@@ -9,6 +9,7 @@ import (
 	"image/png"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/call"
 )
 
 // The generated data's names.
@@ -71,20 +72,48 @@ func data(m extensions.Manifest, hook string) (any, error) {
 
 // commandData calls the first command that files.command runs.
 func commandData(m extensions.Manifest) (any, error) {
-	for _, c := range m.Commands {
-		if c.Hook != "" {
-			continue
-		}
-		d := map[string]any{"command": c.ID, "scope": c.Scope}
-		switch c.Scope {
-		case "files":
-			d["files"] = []extensions.GivenFile{file()}
-		case "folder":
-			d["folder"] = extensions.Folder{Path: folder, Name: folder, Files: 1}
-		}
-		return d, nil
+	cmds := commandsRun(m)
+	if len(cmds) == 0 {
+		return nil, errNothingToCall
 	}
-	return nil, errNothingToCall
+	return commandRequest(cmds[0]), nil
+}
+
+// commandsRun are the commands of m that files.command runs (no hook of
+// their own).
+func commandsRun(m extensions.Manifest) []extensions.Command {
+	var out []extensions.Command
+	for _, c := range m.Commands {
+		if c.Hook == "" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// commandRequest calls c as the app does for its scope (profile §5.2): a
+// selection of the file; a folder of it in one batch of one; the app
+// with no files.
+func commandRequest(c extensions.Command) extensions.FilesCommandRequest {
+	req := extensions.FilesCommandRequest{Command: c.ID, Scope: c.Scope}
+	switch c.Scope {
+	case extensions.ScopeFiles:
+		req.Files = []extensions.GivenFile{file()}
+	case extensions.ScopeFolder:
+		req.Files = []extensions.GivenFile{file()}
+		req.Folder = &extensions.Folder{Path: folder, Name: folder, Files: 1}
+		req.Batch = &extensions.Batch{Run: call.NewID(), Index: 1, Count: 1}
+	}
+	return req
+}
+
+// refsOf are the refs of the files req gave.
+func refsOf(req extensions.FilesCommandRequest) []int64 {
+	var out []int64
+	for _, f := range req.Files {
+		out = append(out, f.Ref)
+	}
+	return out
 }
 
 // viewData shows place, with the file when it is in the viewer.
