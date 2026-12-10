@@ -54,7 +54,9 @@ type Tools struct {
 	// minutes.
 	PullWithin time.Duration
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// closed is the quit (StopAll): no tool is started after it.
+	closed   bool
 	running  map[string]*tool
 	starting map[string]*starting
 	ending   map[*tool]chan struct{} // the tools being ended, closed when each has
@@ -95,10 +97,14 @@ func (x *Extensions) UseTools() *Tools {
 
 // Launch is the address of the tool of e: the one running, else one
 // started now. Two calls at once start it once; a start stopped is the
-// extension off for both.
+// extension off for both, as is any after the quit.
 func (t *Tools) Launch(ctx context.Context, e c.Extension) (string, error) {
 	for {
 		t.mu.Lock()
+		if t.closed {
+			t.mu.Unlock()
+			return "", errOff(e.ID)
+		}
 		if r, ok := t.running[e.ID]; ok {
 			t.mu.Unlock()
 			return r.address, nil
@@ -323,8 +329,9 @@ func (t *Tools) watch(r *tool) {
 				timer.Reset(left)
 				continue
 			}
-			logger.Info("an extension's tool was stopped after being idle", "extension", r.id)
-			t.Stop(r.id)
+			if t.stopIf(r) {
+				logger.Info("an extension's tool was stopped after being idle", "extension", r.id)
+			}
 			return
 		}
 	}
@@ -365,16 +372,26 @@ func (t *Tools) Stop(id string) {
 		s.cancel()
 	}
 	r, ok := t.running[id]
-	var done chan struct{}
-	if ok {
-		r.stopping = true
-		delete(t.running, id)
-		done = t.endingLocked(r)
-	}
 	t.mu.Unlock()
-	if !ok {
-		return
+	if ok {
+		t.stopIf(r)
 	}
+}
+
+// stopIf stops the tool r when it is the one of its extension running,
+// not one started after it (its idle watch may wake late); false when it
+// is not. It returns at once.
+func (t *Tools) stopIf(r *tool) bool {
+	id := r.id
+	t.mu.Lock()
+	if t.running[id] != r {
+		t.mu.Unlock()
+		return false
+	}
+	r.stopping = true
+	delete(t.running, id)
+	done := t.endingLocked(r)
+	t.mu.Unlock()
 	go t.ended(r, done)
 	t.x.with(id, func(h *held) {
 		if h.reach == api.ExtensionReachable {
@@ -382,11 +399,15 @@ func (t *Tools) Stop(id string) {
 		}
 	})
 	t.x.changed(nil)
+	return true
 }
 
 // StopAll stops every tool and waits for them together, at most
-// quitWithin: the app quits.
+// quitWithin: the app quits, and no tool starts after it.
 func (t *Tools) StopAll() {
+	t.mu.Lock()
+	t.closed = true
+	t.mu.Unlock()
 	t.stopEvery()
 	t.wait("", quitWithin)
 }
@@ -541,24 +562,8 @@ func (x *Extensions) toolOf(id string) *tool {
 	return x.tools.running[id]
 }
 
-// lostToExit says whether a call to the tool r failed because the tool
-// exited: its connection dropped and the tool ended. That exit is counted
-// once, as an exit (lost), not again as the call's failure.
-func lostToExit(r *tool, err error) bool {
-	f := call.AsFailure(err)
-	if r == nil || f == nil || f.Kind != call.KindDropped {
-		return false
-	}
-	select {
-	case <-r.proc.Done():
-		return true
-	case <-time.After(exitNoticed):
-		return false
-	}
-}
-
 // exitNoticed is how long after a dropped call the tool's exit is looked
-// for.
+// for (settle).
 const exitNoticed = 2 * time.Second
 
 // toolRunning says whether the app started id's tool and it runs.

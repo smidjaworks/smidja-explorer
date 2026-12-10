@@ -357,3 +357,36 @@ func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
 		t.Errorf("ran %v, started %d", ran, len(r.plat.started()))
 	}
 }
+
+// The crash marker is written outside the lock, in order: a write older
+// than the last is dropped, and calls at once leave it naming what is
+// under way at the end.
+func TestTheCrashMarkerIsWrittenInOrder(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	cs := &calls{dataDir: dir}
+	read := func() string {
+		data, err := os.ReadFile(filepath.Join(dir, datafiles.ExtensionCalling))
+		must(t, err)
+		return string(data)
+	}
+	cs.write(2, []string{"b"})
+	cs.write(1, []string{"a"})
+	if got := read(); got != `{"calling":["b"]}` {
+		t.Errorf("after an older write: %s", got)
+	}
+	var wg sync.WaitGroup
+	for i := range 30 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			id := "x" + itoa(i%3)
+			cs.begin(id)
+			cs.end(id)
+		}()
+	}
+	wg.Wait()
+	if got := read(); got != `{"calling":[]}` {
+		t.Errorf("after the calls: %s", got)
+	}
+}

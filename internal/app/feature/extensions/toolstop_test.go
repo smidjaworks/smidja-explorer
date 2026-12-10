@@ -92,3 +92,46 @@ func TestAnAnswerAfterTheToolExitedIsNotIt(t *testing.T) {
 		t.Error("another program's port kept as the tool")
 	}
 }
+
+// An idle watch that wakes after its tool was stopped and another started
+// leaves the newer one running.
+func TestAnIdleWatchStopsOnlyItsOwnTool(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	tools := r.x.UseTools()
+	newer := &tool{id: "a"}
+	tools.mu.Lock()
+	tools.running["a"] = newer
+	tools.mu.Unlock()
+	if tools.stopIf(&tool{id: "a"}) {
+		t.Error("an older tool's watch stopped the newer")
+	}
+	if address, ok := tools.Running("a"); !ok || tools.running["a"] != newer {
+		t.Errorf("running %q %v", address, ok)
+	}
+	tools.mu.Lock()
+	delete(tools.running, "a")
+	tools.mu.Unlock()
+}
+
+// A dropped call of a tool that still runs returns at once; it counts as
+// a failure once the tool is seen not to exit.
+func TestADroppedCallDoesNotWaitForTheExit(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.tools.Minute = time.Minute // not stopped as idle meanwhile
+	must(t, r.action(id))
+	r.plat.fake(0).Script(call.HookAction, exttest.Script{Crash: true})
+	start := time.Now()
+	if f := call.AsFailure(r.action(id)); f == nil || f.Kind != call.KindDropped {
+		t.Fatalf("the call: %v", f)
+	}
+	if took := time.Since(start); took >= exitNoticed {
+		t.Errorf("the call took %v", took)
+	}
+	within(t, "the failure counted", func() bool {
+		var n int
+		r.x.with(id, func(h *held) { n = len(h.failures) })
+		return n == 1
+	})
+}

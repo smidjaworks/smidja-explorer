@@ -7,9 +7,18 @@ import (
 )
 
 // Test runs the conformance checks (internal/extensions/conform) against
-// the tool of the extension id, on or off: with generated data only, never
-// a file of the library. A tool the app starts must be running.
+// the tool of the extension id, on or off, while the switch for all is
+// on: with generated data only, never a file of the library. A tool the
+// app starts is started for it, and counted as called while the checks
+// run (the crash marker, its idle time).
 func (x *Extensions) Test(ctx context.Context, id string) ([]conform.Result, error) {
+	all, err := x.AllOn(ctx)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	if !all {
+		return nil, errAllOff()
+	}
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return nil, storeError(err)
@@ -18,6 +27,12 @@ func (x *Extensions) Test(ctx context.Context, id string) ([]conform.Result, err
 	if err != nil {
 		return nil, err
 	}
+	x.calls.begin(id)
+	x.touch(id)
+	defer func() {
+		x.touch(id)
+		x.calls.end(id)
+	}()
 	return conform.Check(ctx, address, conform.Options{Key: e.CallKey, AppVersion: x.b.Version, Timeouts: x.Timeouts}), nil
 }
 

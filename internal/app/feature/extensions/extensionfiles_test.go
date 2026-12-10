@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"reflib/internal/platform/platformtest"
 )
 
 // A path with a part ending in a dot or a space is not written: Windows
@@ -21,5 +23,20 @@ func TestUnpackRefusesATrailingDotOrSpace(t *testing.T) {
 	must(t, err)
 	if _, err := os.Stat(filepath.Join(dir, "lib", "a.js")); err != nil {
 		t.Errorf("a good path: %v", err)
+	}
+}
+
+// A folder's sum is each file's SHA-256 and path, hashed again; each file
+// streamed through the hash.
+func TestAFolderIsHashedFileByFile(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(dir, "lib"), 0o755))
+	must(t, os.WriteFile(filepath.Join(dir, "a.js"), []byte("x"), 0o644))
+	must(t, os.WriteFile(filepath.Join(dir, "lib", "b.js"), []byte("yy"), 0o644))
+	got, err := folderSum(tctx, platformtest.NewFake(), dir)
+	must(t, err)
+	if want := sum([]byte(sum([]byte("x")) + "  a.js\n" + sum([]byte("yy")) + "  lib/b.js\n")); got != want {
+		t.Errorf("sum %s, want %s", got, want)
 	}
 }

@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"slices"
 	"sync"
@@ -51,17 +50,17 @@ type commandRun struct {
 	done    int // the calls answered
 	files   int // the files given
 	last    extensions.FilesCommandReply
-	write   *runWrite // what the replies wrote (replies.go)
-	find    *finding  // a run of source.find (sourcefind.go); nil for files.command
+	write   *runWrite  // what the replies wrote (replies.go)
+	find    *finding   // a run of source.find (sourcefind.go); nil for files.command
+	reread  []c.FileID // the files whose claims were kept, read again at the end (claims.go)
 }
 
-// commandRuns are the runs under way, by runKey, and the views of the
-// last calls kept for their dialog (step 4.6).
+// commandRuns are the runs under way, by runKey. A last call's view is
+// not kept: its dialog comes with step 4.6.
 type commandRuns struct {
-	mu    sync.Mutex
-	runs  map[string]*commandRun
-	views map[string]json.RawMessage
-	wg    sync.WaitGroup
+	mu   sync.Mutex
+	runs map[string]*commandRun
+	wg   sync.WaitGroup
 }
 
 // add holds r as running; false when its command runs already.
@@ -117,27 +116,8 @@ func (rs *commandRuns) stopAll() {
 	rs.wg.Wait()
 }
 
-// keepView keeps the view a run's last call answered, for its dialog.
-func (rs *commandRuns) keepView(run string, view json.RawMessage) {
-	rs.mu.Lock()
-	defer rs.mu.Unlock()
-	if rs.views == nil {
-		rs.views = map[string]json.RawMessage{}
-	}
-	rs.views[run] = view
-}
-
-// RunView is the view the last call of run answered, for its dialog (step
-// 4.6); false for none.
-func (x *Extensions) RunView(run string) (json.RawMessage, bool) {
-	x.runs.mu.Lock()
-	defer x.runs.mu.Unlock()
-	v, ok := x.runs.views[run]
-	return v, ok
-}
-
 // RunCommand starts a run of the command asked for and gives its ID; it
-// goes on in the background and ends with extensions.ran.
+// goes on in the background, past ctx's end, and ends with extensions.ran.
 func (x *Extensions) RunCommand(ctx context.Context, req api.ExtensionCommandRun) (string, error) {
 	e, m, cmd, err := x.commandOf(ctx, req.Extension, req.Command)
 	if err != nil {
@@ -153,7 +133,7 @@ func (x *Extensions) RunCommand(ctx context.Context, req api.ExtensionCommandRun
 	if err := prepare(r); err != nil {
 		return "", err
 	}
-	r.ctx, r.cancel = context.WithCancel(context.Background())
+	r.ctx, r.cancel = context.WithCancel(context.WithoutCancel(ctx)) // the run outlives the call that started it
 	if !x.runs.add(r) {
 		r.cancel()
 		return "", errRunning(e.ID, cmd.ID)
@@ -217,6 +197,7 @@ func (x *Extensions) runCommand(r *commandRun) {
 	r.line.Start(len(r.batches))
 	r.line.Progress(0, len(r.batches))
 	err := x.runCalls(r)
+	x.readAgain(r)
 	x.closeWrite(r)
 	r.line.Doing("", "", 0)
 	r.line.End(err)
@@ -258,7 +239,7 @@ func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, 
 	r.files += len(req.Files)
 	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: call.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
-	if err == nil {
+	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, req.Files)
 	}
 	return answered{call: in.ID, given: req.Files, rep: rep}, err
@@ -325,7 +306,7 @@ func (x *Extensions) ran(r *commandRun, err error) {
 }
 
 // lastSaid puts into out what the last call said: its toast, what to
-// open, and whether it has a view, which is kept.
+// open, and whether it has a view (not kept until step 4.6).
 func (x *Extensions) lastSaid(r *commandRun, out *api.ExtensionRan) {
 	if t := r.last.Toast; t != nil {
 		out.Toast = t.Text
@@ -333,10 +314,7 @@ func (x *Extensions) lastSaid(r *commandRun, out *api.ExtensionRan) {
 	if o := r.last.Open; o != nil {
 		out.OpenSearch, out.OpenFile = o.Search, o.File
 	}
-	if len(r.last.View) > 0 {
-		x.runs.keepView(r.id, r.last.View)
-		out.HasView = true
-	}
+	out.HasView = len(r.last.View) > 0
 }
 
 // failed puts into out how the run failed, or that it was cancelled.

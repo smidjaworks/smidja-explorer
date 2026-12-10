@@ -17,9 +17,9 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 	r := newRig(t)
 	s := NewExtensionService(r.x)
 	_, address := served(t, manifest())
-	added, err := s.AddAddress(address)
+	added, err := s.AddAddress(tctx, address)
 	must(t, err)
-	list, err := s.List()
+	list, err := s.List(tctx)
 	must(t, err)
 	if !list.On || len(list.Extensions) != 1 {
 		t.Fatalf("list %+v", list)
@@ -42,30 +42,38 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 		t.Errorf("calls %+v", calls)
 	}
 	must(t, s.SwitchAll(false))
-	if list, _ = s.List(); list.On {
+	if list, _ = s.List(tctx); list.On {
 		t.Error("the switch for all stays on")
 	}
-	if _, err := s.Reach(e.ID); reason(err) != api.ReasonExtensionsOff {
+	if _, err := s.Reach(tctx, e.ID); reason(err) != api.ReasonExtensionsOff {
 		t.Errorf("reached with all off: %v", err)
 	}
 	must(t, s.SwitchAll(true))
 	if err := s.Scope(e.ID, []int64{99}); reason(err) != api.ReasonExtensionScope {
 		t.Errorf("a scope outside the library: %v", err)
 	}
-	must(t, s.Remove(e.ID, false))
-	if list, _ = s.List(); len(list.Extensions) != 0 {
+	must(t, s.Remove(tctx, e.ID, false))
+	if list, _ = s.List(tctx); len(list.Extensions) != 0 {
 		t.Errorf("removed, still %+v", list.Extensions)
 	}
 }
 
-// Test runs the conformance checks against the tool.
+// Test runs the conformance checks against the tool; with the switch for
+// all off it is refused.
 func TestTestRunsTheConformanceChecks(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	_, id := r.added(t)
-	checks, err := NewExtensionService(r.x).Test(id)
+	checks, err := NewExtensionService(r.x).Test(tctx, id)
 	must(t, err)
 	if len(checks) < 2 || checks[0].Check != "handshake" || checks[0].Status != "pass" {
 		t.Errorf("checks %+v", checks)
+	}
+	if r.x.calls.under(id) {
+		t.Error("the checks are still counted as a call")
+	}
+	must(t, r.x.SwitchAll(tctx, false))
+	if _, err := NewExtensionService(r.x).Test(tctx, id); reason(err) != api.ReasonExtensionsOff {
+		t.Errorf("with all off: %v", err)
 	}
 }

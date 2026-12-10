@@ -28,6 +28,9 @@ var extensionTests = map[string]func(*testing.T, Store){
 	"ExtensionResultsAreDropped":             testExtensionResultsAreDropped,
 	"RemovingAnExtensionKeepsOrDropsResults": testRemovingAnExtensionKeepsOrDropsResults,
 	"ExtensionResultsFollowTheirFiles":       testExtensionResultsFollowTheirFiles,
+	"AnExtensionIsInsertedOnce":              testAnExtensionIsInsertedOnce,
+	"AgreedAndVersionWriteOnlyTheirColumns":  testAgreedAndVersionWriteOnlyTheirColumns,
+	"TagsAreReadByIDAndByName":               testTagsAreReadByIDAndByName,
 }
 
 // anExtension is an extension of the ID, an archive with every field set.
@@ -297,4 +300,64 @@ func testExtensionResultsFollowTheirFiles(t *testing.T, l Store) {
 	_, err := l.RemoveMissing(ctx, []c.FileID{d})
 	must(t, err)
 	sameResults(t, "after d's row went", resultsOf(t, l, "x"), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
+}
+
+func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {
+	first := anExtension("source-lookup")
+	must(t, l.InsertExtension(ctx, first))
+	second := anExtension("source-lookup")
+	second.Version, second.Path = "9.9.9", `C:\elsewhere`
+	if err := l.InsertExtension(ctx, second); !errors.Is(err, c.ErrExists) {
+		t.Errorf("a second insert: %v, want ErrExists", err)
+	}
+	sameExtension(t, "the first kept", extensionOf(t, l, first.ID), first)
+	if err := l.InsertExtension(ctx, c.Extension{ID: "x"}); !errors.Is(err, c.ErrBadExtension) {
+		t.Errorf("one not valid: %v, want ErrBadExtension", err)
+	}
+}
+
+func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
+	e := anExtension("source-lookup")
+	must(t, l.PutExtension(ctx, e))
+	must(t, l.SetExtensionOn(ctx, e.ID, false)) // a switch meanwhile stays
+	read := c.ExtensionRead{
+		Name: "Lookup", Version: "0.2.0", Address: "http://127.0.0.1:7001",
+		Manifest: json.RawMessage(`{"id":"source-lookup","version":"0.2.0"}`), ManifestSHA256: "cc33", ProgramSHA256: "dd44",
+	}
+	must(t, l.SetExtensionAgreed(ctx, e.ID, c.ExtensionAgreed{ExtensionRead: read, Granted: json.RawMessage(`["file.md5"]`), Command: "node x.mjs"}))
+	want := e
+	want.On, want.Name, want.Version, want.Address, want.Manifest = false, read.Name, read.Version, read.Address, read.Manifest
+	want.ManifestSHA256, want.ProgramSHA256, want.Granted, want.Command = read.ManifestSHA256, read.ProgramSHA256, json.RawMessage(`["file.md5"]`), "node x.mjs"
+	sameExtension(t, "after the agreement", extensionOf(t, l, e.ID), want)
+	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`}))
+	want.Path = `C:\v2`
+	sameExtension(t, "a version keeping the grant and the signer", extensionOf(t, l, e.ID), want)
+	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
+	want.Path, want.Granted, want.Signer = `C:\v3`, json.RawMessage(`[]`), "ed25519:ffff"
+	sameExtension(t, "a version with a grant and a signer", extensionOf(t, l, e.ID), want)
+	if err := l.SetExtensionAgreed(ctx, "nobody", c.ExtensionAgreed{ExtensionRead: read}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown extension agreed: %v, want ErrNoRow", err)
+	}
+	if err := l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: c.ExtensionRead{Manifest: json.RawMessage(`{`)}}); !errors.Is(err, c.ErrBadExtension) {
+		t.Errorf("a broken manifest: %v, want ErrBadExtension", err)
+	}
+}
+
+func testTagsAreReadByIDAndByName(t *testing.T, l Store) {
+	step := newStep(t, l, "tag")
+	cat, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "Cat"})
+	must(t, err)
+	dog, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "dog"})
+	must(t, err)
+	got, err := l.TagsByID(ctx, []c.TagID{cat, dog, 9999})
+	must(t, err)
+	if len(got) != 2 || got[cat].Name != "Cat" || got[dog].Name != "dog" || got[cat].Type != c.TagGeneral {
+		t.Errorf("by ID: %+v", got)
+	}
+	if id, err := l.TagNamed(ctx, c.TagGeneral, "cat"); err != nil || id != cat {
+		t.Errorf("by name in another case: %d, %v; want %d", id, err, cat)
+	}
+	if _, err := l.TagNamed(ctx, c.TagArtist, "cat"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("of another type: %v, want ErrNoRow", err)
+	}
 }

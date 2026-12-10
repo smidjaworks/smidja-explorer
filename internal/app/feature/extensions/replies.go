@@ -3,7 +3,6 @@ package extensions
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"slices"
 
 	"reflib/internal/api"
@@ -283,8 +282,9 @@ func (x *Extensions) put(ctx context.Context, r *commandRun, files []c.FileID, t
 	}
 }
 
-// keepClaims keeps a reply's claims as the extension's results, each of
-// a file the call gave, with sources.claim.
+// keepClaims keeps a reply's claims as the extension's results
+// (keepResult), each of a file the call gave, with sources.claim; a file
+// with a claim kept is counted.
 func (x *Extensions) keepClaims(ctx context.Context, r *commandRun, given map[c.FileID]bool, claims []extensions.RefClaims) {
 	if len(claims) == 0 {
 		return
@@ -297,17 +297,14 @@ func (x *Extensions) keepClaims(ctx context.Context, r *commandRun, given map[c.
 		if len(r.onlyGiven(given, []int64{rc.Ref})) == 0 {
 			continue
 		}
-		payload, err := json.Marshal(rc.Claims)
-		if err == nil {
-			err = x.store.PutExtensionResult(ctx, c.ExtensionResult{
-				File: c.FileID(rc.Ref), Extension: r.ext.ID, Hook: call.HookFilesCommand, Version: r.ext.Version, Payload: payload, At: x.now(),
-			})
-		}
+		n, err := x.keepResult(ctx, r, call.HookFilesCommand, c.FileID(rc.Ref), extensions.SourceFindReply{Claims: rc.Claims})
 		if err != nil {
 			logger.Error("keep an extension's claims", "extension", r.ext.ID, "file", rc.Ref, "err", err)
 			continue
 		}
-		r.writeOf().claims++
+		if n > 0 {
+			r.writeOf().claims++
+		}
 	}
 }
 
