@@ -47,13 +47,43 @@ export interface BlockListProps {
   env: BlockEnv;
 }
 
-/** Blocks top to bottom, space-3 apart. */
+/** Runs of blocks: a run of cards side by side in a tab, each other block alone. */
+export function blockRuns(blocks: readonly Block[], cardsSideBySide: boolean): { at: number; blocks: Block[] }[] {
+  const runs: { at: number; blocks: Block[] }[] = [];
+  blocks.forEach((block, i) => {
+    const last = runs.at(-1);
+    const card = cardsSideBySide && block.type === "card";
+    if (card && last && last.blocks[0]?.type === "card") last.blocks.push(block);
+    else runs.push({ at: i, blocks: [block] });
+  });
+  return runs;
+}
+
+/** Blocks top to bottom, space-3 apart; cards next to each other wrap into columns in a tab. */
 export function BlockList({ blocks, env }: BlockListProps): JSX.Element {
+  const runs = blockRuns(blocks, env.place === "tab" && !env.nested);
   return (
     <div class="xb-view">
-      {blocks.map((block, i) => (
-        <BlockView key={blockKey(block, i)} block={block} env={env} />
+      {runs.map((run) => (
+        <RunView key={runKey(run)} run={run} env={env} />
       ))}
     </div>
   );
+}
+
+/** A run's key: its block's when alone, so a patch keeps the block's state wherever the run is. */
+function runKey(run: { at: number; blocks: readonly Block[] }): string {
+  const first = run.blocks[0];
+  return first && run.blocks.length === 1 ? blockKey(first, run.at) : `cards#${run.at}`;
+}
+
+export interface RunViewProps {
+  run: { at: number; blocks: readonly Block[] };
+  env: BlockEnv;
+}
+
+/** One run: a block alone, or cards side by side. */
+function RunView({ run, env }: RunViewProps): JSX.Element {
+  const drawn = run.blocks.map((block, i) => <BlockView key={blockKey(block, run.at + i)} block={block} env={env} />);
+  return run.blocks.length === 1 ? <>{drawn}</> : <div class="xb-cards">{drawn}</div>;
 }

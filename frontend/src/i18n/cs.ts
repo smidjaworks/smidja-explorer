@@ -8937,4 +8937,8 @@ export const cs = defineLanguage({
   },
   "ext.progress.going": "Pracuje se",
   "ext.progress.label": "Průběh",
+  "ext.list.label": "Položky",
+  "ext.table.menu": "Akce řádku",
+  "ext.file.open": "Otevřít {name}",
+  "ext.tags.open": "Zobrazit soubory se štítkem {name}",
 });

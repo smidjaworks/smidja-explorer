@@ -1,5 +1,7 @@
 import type { JSX } from "preact";
 import type { BlockProps } from "./env";
+import { ActionsBlockView, CardBlockView, SectionBlockView } from "./GroupBlocks";
+import { ListBlockView } from "./ListBlock";
 import {
   EmptyBlockView,
   FactsBlockView,
@@ -8,6 +10,7 @@ import {
   ProgressBlockView,
   StatusBlockView,
 } from "./StateBlocks";
+import { TableBlockView } from "./TableBlock";
 import { HeadingBlockView, SnippetBlockView, TextBlockView } from "./TextBlocks";
 import type { Block } from "./types";
 
@@ -37,6 +40,24 @@ export function BlockView({ block, env }: BlockProps<Block>): JSX.Element {
       return <ProgressBlockView block={block} env={env} />;
     case "empty":
       return <EmptyBlockView block={block} env={env} />;
+    default:
+      return <StructureBlockView block={block} env={env} />;
+  }
+}
+
+/** The blocks of structure: lists, tables, groups and buttons; another type as the newer notice. */
+function StructureBlockView({ block, env }: BlockProps<Block>): JSX.Element {
+  switch (block.type) {
+    case "list":
+      return <ListBlockView block={block} env={env} />;
+    case "table":
+      return <TableBlockView block={block} env={env} />;
+    case "section":
+      return <SectionBlockView block={block} env={env} />;
+    case "card":
+      return <CardBlockView block={block} env={env} />;
+    case "actions":
+      return <ActionsBlockView block={block} env={env} />;
     default:
       return <NewerBlockView env={env} />;
   }

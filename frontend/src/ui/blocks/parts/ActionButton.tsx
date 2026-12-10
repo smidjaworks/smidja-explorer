@@ -22,7 +22,53 @@ export function confirmOf(item: ActionItem): { title: string; text: string; conf
   return { title: c.title ?? item.label, text: c.text, confirm: c.confirmLabel ?? item.label };
 }
 
-/** A press of an action item: whether it waits, the press (its confirm first), and the confirm's dialog while asked. */
+/** A press asked for: the item, what it sends, and what it was pressed on. */
+interface Asked {
+  item: ActionItem;
+  values: Values;
+  on: string | number | undefined;
+}
+
+/** Presses of any action item, each asking its confirm first: the press, and the confirm's dialog while asked. */
+export interface Presser {
+  pressItem: (item: ActionItem, values?: Values, on?: string | number) => void;
+  dialog: JSX.Element | null;
+}
+
+/** Sends an item's action, unless it is disabled or its control already waits. */
+function send(env: BlockEnv, { item, values, on }: Asked): void {
+  const key = pressKey(item.id, on);
+  if (item.disabled === true || env.busy.has(key)) return;
+  env.press({ action: item.id, values, key });
+}
+
+/** The presses of a block's items (a row's menu, a button's own): a confirm is asked in a Dialog first. */
+export function usePresser(env: BlockEnv): Presser {
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const pressItem = (item: ActionItem, values: Values = {}, on?: string | number): void => {
+    if (confirmOf(item) === null) send(env, { item, values, on });
+    else setAsked({ item, values, on });
+  };
+  const ask = asked ? confirmOf(asked.item) : null;
+  const dialog =
+    asked && ask ? (
+      <Dialog
+        title={ask.title}
+        confirm={ask.confirm}
+        cancel={t("ext.action.cancel")}
+        onConfirm={() => {
+          setAsked(null);
+          send(env, asked);
+        }}
+        onCancel={() => setAsked(null)}
+      >
+        {ask.text}
+      </Dialog>
+    ) : null;
+  return { pressItem, dialog };
+}
+
+/** A press of one action item: whether it waits, the press (its confirm first), and the confirm's dialog while asked. */
 export interface ItemPress {
   busy: boolean;
   press: () => void;
@@ -31,36 +77,12 @@ export interface ItemPress {
 
 /**
  * The press of an action item as a component's own button takes it (Banner's,
- * Status's, EmptyState's, a menu's entry): `values` go with it, `on` tells
- * its busy state from another row's. A disabled or waiting item sends nothing.
+ * Status's, EmptyState's): `values` go with it, `on` tells its busy state from
+ * another row's.
  */
 export function useItemPress(item: ActionItem, env: BlockEnv, values: Values = {}, on?: string | number): ItemPress {
-  const [asking, setAsking] = useState(false);
-  const key = pressKey(item.id, on);
-  const busy = env.busy.has(key);
-  const send = (): void => env.press({ action: item.id, values, key });
-  const ask = confirmOf(item);
-  const press = (): void => {
-    if (busy || item.disabled === true) return;
-    if (ask) setAsking(true);
-    else send();
-  };
-  const dialog =
-    ask && asking ? (
-      <Dialog
-        title={ask.title}
-        confirm={ask.confirm}
-        cancel={t("ext.action.cancel")}
-        onConfirm={() => {
-          setAsking(false);
-          send();
-        }}
-        onCancel={() => setAsking(false)}
-      >
-        {ask.text}
-      </Dialog>
-    ) : null;
-  return { busy, press, dialog };
+  const { pressItem, dialog } = usePresser(env);
+  return { busy: env.busy.has(pressKey(item.id, on)), press: () => pressItem(item, values, on), dialog };
 }
 
 export interface ActionButtonProps {

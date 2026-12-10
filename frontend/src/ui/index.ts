@@ -3,6 +3,7 @@
 export { type UiAction } from "./action";
 export { Badge, type BadgeProps } from "./Badge";
 export { Banner, type BannerProps } from "./Banner";
+export { BlockFrame, type BlockFrameProps, type FrameMenuValue, type FrameState } from "./BlockFrame";
 export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ButtonLook, type ButtonProps } from "./Button";
@@ -24,6 +25,7 @@ export {
 } from "./drop";
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { ExtensionIcon, type ExtensionIconProps, type ExtensionIconSize } from "./ExtensionIcon";
 export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
 export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
 export { Facts, type FactItem, type FactsProps } from "./Facts";

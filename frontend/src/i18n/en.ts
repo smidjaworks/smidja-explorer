@@ -7107,4 +7107,10 @@ export const en = defineMessages({
   // A progress block with no value: going, its length unknown
   "ext.progress.going": "Working",
   "ext.progress.label": "Progress",
+  "ext.list.label": "Items",
+  "ext.table.menu": "Row actions",
+  // A press on a file's thumbnail in an extension's list or table: it opens in the viewer
+  "ext.file.open": "Open {name}",
+  // A press on a chip of a tag the library has: it opens the files with it
+  "ext.tags.open": "Show files tagged {name}",
 });
