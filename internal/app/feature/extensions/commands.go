@@ -55,7 +55,8 @@ func storeErrorOrNil(err error) error {
 	return storeError(err)
 }
 
-// entriesOf are e's commands called through files.command.
+// entriesOf are e's commands the menus list (listed): those called
+// through files.command and those of source.find, hookOf telling which.
 func (x *Extensions) entriesOf(e c.Extension) []api.ExtensionCommandEntry {
 	m := x.manifestOf(e)
 	var out []api.ExtensionCommandEntry

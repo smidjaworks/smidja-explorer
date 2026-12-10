@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
-	extcall "reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/instance"
 	"reflib/internal/shape"
@@ -20,7 +19,7 @@ import (
 // times.
 func init() {
 	slow := 30 * time.Second
-	checkTimeouts = map[string]time.Duration{extcall.Handshake: slow, extensions.HookSourceFind: slow, extensions.HookFilesCommand: slow, extensions.HookView: slow, extensions.HookAction: slow, extensions.HookCanvasCall: slow}
+	checkTimeouts = map[string]time.Duration{extensions.Handshake: slow, extensions.HookSourceFind: slow, extensions.HookFilesCommand: slow, extensions.HookView: slow, extensions.HookAction: slow, extensions.HookCanvasCall: slow}
 	for _, e := range extensions.Events() {
 		checkTimeouts[e] = slow
 	}

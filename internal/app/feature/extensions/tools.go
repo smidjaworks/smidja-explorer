@@ -555,10 +555,6 @@ func (x *Extensions) toolOf(id string) *tool {
 	return x.tools.running[id]
 }
 
-// exitNoticed is how long after a dropped call the tool's exit is looked
-// for (settle).
-const exitNoticed = 2 * time.Second
-
 // toolRunning says whether the app started id's tool and it runs.
 func (x *Extensions) toolRunning(id string) bool {
 	if x.tools == nil {

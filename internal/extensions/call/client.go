@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"net"
 	"net/http"
@@ -40,7 +41,7 @@ type Options struct {
 	// Resolver resolves a name at each call; nil is net.DefaultResolver.
 	Resolver loopback.Resolver
 	// Timeouts replace a hook point's time, by its name, or the handshake's
-	// (Handshake): for the conformance check and tests.
+	// (extensions.Handshake): for the conformance check and tests.
 	Timeouts map[string]time.Duration
 	// Backoff are the waits before a background call's retries; nil is 2 s,
 	// 10 s and 60 s. A tool's retryAfter replaces the wait it falls on.
@@ -77,11 +78,16 @@ func New(o Options) (*Client, error) {
 		r = net.DefaultResolver
 	}
 	hc := loopback.Client(0, r)
-	// A connection per call: the address is resolved and checked each time.
-	hc.Transport.(*http.Transport).DisableKeepAlives = true
+	// A name gets a connection per call: it is resolved and checked each
+	// time. A literal loopback address cannot change, so its connections
+	// are kept: each new one is still checked when it is dialled, and no
+	// redirect is followed.
+	if !literalLoopback(base.Hostname()) {
+		hc.Transport.(*http.Transport).DisableKeepAlives = true
+	}
 	c := &Client{
 		base: base, key: o.Key, version: o.AppVersion, hc: hc,
-		timeouts: o.Timeouts, backoff: o.Backoff, wait: o.Wait, every: o.ProgressEvery,
+		timeouts: maps.Clone(o.Timeouts), backoff: o.Backoff, wait: o.Wait, every: o.ProgressEvery,
 	}
 	if c.backoff == nil {
 		c.backoff = defaultBackoff
@@ -93,6 +99,12 @@ func New(o Options) (*Client, error) {
 		c.every = defaultEvery
 	}
 	return c, nil
+}
+
+// literalLoopback says whether host is a loopback IP address, not a name.
+func literalLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // parseAddress checks an extension's address and drops a trailing slash.

@@ -257,7 +257,7 @@ func grantOf(raw json.RawMessage) extensions.Grant {
 	return g
 }
 
-// strs is s, never nil.
+// strs is s, never nil: the schema and the UI want a list.
 func strs(s []string) []string {
 	if s == nil {
 		return []string{}

@@ -102,7 +102,6 @@ func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
 func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	r.x.Backoff = []time.Duration{time.Millisecond}
 	f, _, _ := r.listened(t, 20*time.Millisecond)
 	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 500})
 	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
@@ -315,5 +314,62 @@ func TestNewFilesAreNotKeptForever(t *testing.T) {
 	must(t, w.MarkMissing(tctx, []c.FileID{2}))
 	if len(w.fresh) != 0 {
 		t.Errorf("kept %v", w.fresh)
+	}
+}
+
+// A listener whose call is refused before it is sent (its runtime gone)
+// drops what waits: its runtime is not checked again at every flush.
+func TestARefusedEventCallDropsWhatWaits(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	must(t, r.x.Grant(tctx, id, []string{extensions.PermEventsTags}))
+	r.x.ev.mu.Lock()
+	r.x.ev.every = 10 * time.Millisecond
+	r.x.ev.mu.Unlock()
+	r.plat.mu.Lock()
+	r.plat.missing = true
+	r.plat.mu.Unlock()
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
+	needs := func() bool {
+		var reach string
+		r.x.with(id, func(h *held) { reach = h.reach })
+		return reach == api.ExtensionNeedsRuntime
+	}
+	apptest.EventuallyWithin(t, slow, "the runtime refused", needs)
+	looked := r.plat.looks()
+	time.Sleep(200 * time.Millisecond)
+	if again := r.plat.looks(); again != looked {
+		t.Errorf("the runtime looked for %d times more after the refusal", again-looked)
+	}
+}
+
+// Flushes that fail in a row wait longer, doubling up to a minute; one
+// that works waits as before.
+func TestFailedFlushesBackOff(t *testing.T) {
+	t.Parallel()
+	h := newHub(nil, "", time.Second)
+	for failed, want := range map[int]time.Duration{0: time.Second, 1: 2 * time.Second, 3: 8 * time.Second, 6: time.Minute, 1000: time.Minute} {
+		h.failed = failed
+		if got := h.wait(); got != want {
+			t.Errorf("after %d failures: %v, want %v", failed, got, want)
+		}
+	}
+	h.close()
+}
+
+// A flush under way when the hub closes leaves nothing to send: no timer
+// is armed again.
+func TestAClosedHubIsNotArmedAgain(t *testing.T) {
+	t.Parallel()
+	h := newHub(nil, "", time.Hour)
+	h.add(extensions.EventTagsChanged, byOwner, "", tagsChange{Ref: 1})
+	h.close()
+	h.mu.Lock()
+	h.queue = []*batch{{event: extensions.EventTagsChanged}}
+	h.schedule()
+	armed := h.timer != nil
+	h.mu.Unlock()
+	if armed {
+		t.Error("a closed hub armed its timer")
 	}
 }

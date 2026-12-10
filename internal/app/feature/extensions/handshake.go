@@ -67,7 +67,7 @@ func (x *Extensions) handshake(ctx context.Context, id string) error {
 	start := x.now()
 	hello, err := client.Handshake(ctx)
 	x.logCall(Call{
-		At: start, Extension: id, Hook: call.Handshake, Result: result(err),
+		At: start, Extension: id, Hook: extensions.Handshake, Result: result(err),
 		Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw)),
 	})
 	if err != nil {

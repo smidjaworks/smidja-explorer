@@ -7,10 +7,11 @@
 // caller's key is sent, never logged and never put in an error.
 //
 // Files:
-//   - client.go: Options, Client and New (the address checked), the
-//     requests and their headers, one exchange read within its limits.
-//   - hooks.go: the hook points' table (their names and the events are
-//     internal/extensions'): the reply's definition, the time and the
+//   - client.go: Options, Client and New (the address checked, the
+//     connections kept only for a literal loopback address), the requests
+//     and their headers, one exchange read within its limits.
+//   - hooks.go: the hook points' table (their names, the handshake's and
+//     the events' are internal/extensions'): the reply's definition, the time and the
 //     reply's limit of each; the request's limit.
 //   - handshake.go: Handshake, GET /extension: the manifest or the tool's
 //     error, the versions both serve.

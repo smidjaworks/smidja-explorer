@@ -24,7 +24,7 @@ type Hello struct {
 // and a profile version with it. A tool that cannot work answers an error
 // (unavailable, with what it needs): a Failure of KindError.
 func (c *Client) Handshake(ctx context.Context) (Hello, error) {
-	ctx, cancel := context.WithTimeoutCause(ctx, c.timeout(Handshake, handshakeSpec), errTimedOut)
+	ctx, cancel := context.WithTimeoutCause(ctx, c.timeout(extensions.Handshake, handshakeSpec), errTimedOut)
 	defer cancel()
 	req, err := c.request(ctx, http.MethodGet, "/extension", nil, "")
 	if err != nil {

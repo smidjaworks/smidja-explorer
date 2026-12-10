@@ -157,7 +157,7 @@ func TestASlowToolTimesOut(t *testing.T) {
 
 func TestTheHandshakeHasItsOwnTime(t *testing.T) {
 	t.Parallel()
-	c := server(t, stall, Options{Timeouts: map[string]time.Duration{Handshake: 50 * time.Millisecond}})
+	c := server(t, stall, Options{Timeouts: map[string]time.Duration{extensions.Handshake: 50 * time.Millisecond}})
 	_, err := c.Handshake(context.Background())
 	wantKind(t, err, KindTimedOut)
 }

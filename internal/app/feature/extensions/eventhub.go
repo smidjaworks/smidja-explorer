@@ -15,11 +15,17 @@ import (
 // event.IDHub's pattern: changes gathered and sent at most every 2 s, one
 // batch at a time and in order across events, each with the next seq;
 // more than 2,000 waiting fold into a reset per event, and a batch
-// dropped after its retries makes the next of its event a reset. Held
-// while the pause holds the light work.
+// dropped after its retries makes the next of its event a reset. A call
+// refused before it is sent (the extension off, its runtime missing, its
+// tool not started) drops what waits. Failures in a row space the flushes
+// out, doubling up to eventBackoffMax. Held while the pause holds the
+// light work.
 
 // eventCap is the most changes a batch names, and the most that wait.
 const eventCap = 2000
+
+// eventBackoffMax is the longest wait between flushes after failures.
+const eventBackoffMax = time.Minute
 
 // eventRequest is an event's request.
 type eventRequest struct {
@@ -53,6 +59,7 @@ type hub struct {
 	timer   *time.Timer
 	sending bool
 	closed  bool
+	failed  int            // flushes failed in a row
 	pending sync.WaitGroup // a flush that is due or running
 }
 
@@ -140,13 +147,27 @@ func count(queue []*batch) int {
 	return n
 }
 
-// schedule starts the timer of the next flush if none runs and none is
-// sending. The lock is held.
+// schedule starts the timer of the next flush if none runs, none is
+// sending and the hub is open. The lock is held.
 func (h *hub) schedule() {
-	if h.timer == nil && !h.sending && len(h.queue) > 0 {
-		h.pending.Add(1)
-		h.timer = time.AfterFunc(h.every, h.flush)
+	if h.closed || h.timer != nil || h.sending || len(h.queue) == 0 {
+		return
 	}
+	h.pending.Add(1)
+	h.timer = time.AfterFunc(h.wait(), h.flush)
+}
+
+// wait is how long the next flush waits: every, doubled for each flush
+// failed in a row, at most eventBackoffMax. The lock is held.
+func (h *hub) wait() time.Duration {
+	d := h.every
+	for range h.failed {
+		if d >= eventBackoffMax/2 {
+			return max(eventBackoffMax, h.every)
+		}
+		d *= 2
+	}
+	return d
 }
 
 // flush sends what waits, batch by batch; held by the pause, it waits for
@@ -167,29 +188,37 @@ func (h *hub) flush() {
 	queue := h.queue
 	h.queue, h.waiting, h.sending = nil, 0, true
 	h.mu.Unlock()
-	left := h.sendAll(queue)
+	left, err := h.sendAll(queue)
 	h.mu.Lock()
+	defer h.mu.Unlock()
 	h.sending = false
+	if h.closed { // the listener is gone: what is left is dropped
+		return
+	}
+	h.failed++
+	if err == nil {
+		h.failed = 0
+	}
 	if len(left) > 0 {
 		h.queue = append(folded(left), h.queue...)
 		h.waiting = count(h.queue)
 	}
 	h.schedule()
-	h.mu.Unlock()
 }
 
 // sendAll sends the batches in order; after one dropped, it and those
-// after it are given back to be sent as resets.
-func (h *hub) sendAll(queue []*batch) (left []*batch) {
+// after it are given back to be sent as resets, unless the failure drops
+// them all. err is the first failure.
+func (h *hub) sendAll(queue []*batch) (left []*batch, err error) {
 	for i, b := range queue {
 		if err := h.send(b); err != nil {
 			if dropsAll(err) {
-				return nil
+				return nil, err
 			}
-			return queue[i:]
+			return queue[i:], err
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // send makes one batch's call with the next seq, retried in the
@@ -210,14 +239,16 @@ func (h *hub) send(b *batch) error {
 	return err
 }
 
-// dropsAll says whether a failure drops what waits: the extension is off,
-// or the app quits; what it then missed is not kept.
+// dropsAll says whether a failure drops what waits: the app quits, or the
+// call was refused before it was sent (a refusal of the UI's: the
+// extension unknown or off, its runtime missing, its tool not started, no
+// address); what it then missed is not kept.
 func dropsAll(err error) bool {
 	if errors.Is(err, context.Canceled) {
 		return true
 	}
 	var e *api.APIError
-	return errors.As(err, &e) && (e.Reason == api.ReasonExtensionOff || e.Reason == api.ReasonExtensionsOff)
+	return errors.As(err, &e)
 }
 
 // close drops what waits, ends a call under way, and waits for it.

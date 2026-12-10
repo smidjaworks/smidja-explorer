@@ -29,7 +29,7 @@ func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // handshake answers the manifest.
 func (f *Fake) handshake(w http.ResponseWriter, r *http.Request, body []byte) {
-	st := f.record(r, body, Handshake)
+	st := f.record(r, body, extensions.Handshake)
 	if !st.keyOK(r) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return

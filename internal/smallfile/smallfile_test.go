@@ -29,6 +29,22 @@ func TestAFileIsWrittenWholeOnlyInsideTheDataFolder(t *testing.T) {
 	}
 }
 
+func TestAnUnsyncedFileIsWrittenWholeOnlyInsideTheDataFolder(t *testing.T) {
+	data := t.TempDir()
+	path := filepath.Join(data, "x.json")
+	for _, content := range []string{`{"a":1}`, `{}`} {
+		if err := smallfile.WriteUnsynced(data, path, []byte(content)); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(path); err != nil || string(got) != content {
+			t.Fatalf("read %q, %v, want %s", got, err, content)
+		}
+	}
+	if err := smallfile.WriteUnsynced(data, filepath.Join(t.TempDir(), "x.json"), nil); !errors.Is(err, smallfile.ErrOutside) {
+		t.Fatalf("outside: %v", err)
+	}
+}
+
 func TestAFileIsReadOnlyInsideTheDataFolder(t *testing.T) {
 	data := t.TempDir()
 	path := filepath.Join(data, "x.json")

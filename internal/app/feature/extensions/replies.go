@@ -229,7 +229,7 @@ func (x *Extensions) stepOf(ctx context.Context, r *commandRun) (c.StepID, bool)
 	if w.step != 0 {
 		return w.step, true
 	}
-	info := base.StepOf(stepAction, r.planned(), "extension", r.m.Name.Text["en"], "command", r.cmd.Label.Text["en"], "id", r.ext.ID)
+	info := base.StepOf(stepAction, r.planned(), "extension", english(r.m.Name), "command", english(r.cmd.Label), "id", r.ext.ID)
 	step, err := x.store.NewStep(ctx, info)
 	if err != nil {
 		logger.Error("make the step of an extension's command", "extension", r.ext.ID, "err", err)

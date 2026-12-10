@@ -24,7 +24,7 @@ func extensionRig(t *testing.T) (*assistantRig, *exttest.Fake, string) {
 	r := newAssistantRig(t)
 	r.k.UseExtensions()
 	slow := 30 * time.Second
-	r.k.Extensions.Timeouts = map[string]time.Duration{call.Handshake: slow, extdefs.HookAction: slow}
+	r.k.Extensions.Timeouts = map[string]time.Duration{extdefs.Handshake: slow, extdefs.HookAction: slow}
 	m := exttest.Manifest()
 	m.Permissions = []string{
 		extdefs.PermFacts, extdefs.PermClaim, extdefs.PermCommand, "ui.viewer", extdefs.PermEventsFiles, extdefs.PermEventsTags,

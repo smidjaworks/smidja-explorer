@@ -43,6 +43,27 @@ type toolPlat struct {
 	squat       bool
 	stopTakes   time.Duration // how long docker stop takes
 	closers     []func()
+	// missing finds no program; finds counts the looks for one.
+	missing bool
+	finds   int
+}
+
+func (p *toolPlat) FindProgram(name, at string) (c.FoundProgram, error) {
+	p.mu.Lock()
+	p.finds++
+	missing := p.missing
+	p.mu.Unlock()
+	if missing {
+		return c.FoundProgram{}, c.ErrProgramNotFound
+	}
+	return p.Fake.FindProgram(name, at)
+}
+
+// looks is how many times a program was looked for.
+func (p *toolPlat) looks() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.finds
 }
 
 func (p *toolPlat) StartInJob(s c.JobStart) (c.JobProcess, error) {
@@ -142,7 +163,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	b := &base.Base{Lib: lib, Files: plat, Plat: plat, DataDir: data, Version: "0.1.0", Emit: (&apptest.Events{}).Add}
 	x := NewExtensions(b, lib)
 	x.Log = &memLog{}
-	x.Timeouts = map[string]time.Duration{call.Handshake: slow, extensions.HookAction: slow}
+	x.Timeouts = map[string]time.Duration{extensions.Handshake: slow, extensions.HookAction: slow}
 	tools := x.UseTools()
 	tools.Minute = 100 * time.Millisecond
 	t.Cleanup(plat.closeAll)
@@ -301,6 +322,10 @@ func TestTheCrashMarkerNamesTheCallUnderWay(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, exeRun())
 	r.x.calls.begin(id)
+	apptest.EventuallyWithin(t, slow, "the marker naming the call", func() bool {
+		data, err := os.ReadFile(filepath.Join(r.data, datafiles.ExtensionCalling))
+		return err == nil && strings.Contains(string(data), id)
+	})
 	next := NewExtensions(&base.Base{Lib: r.lib, DataDir: r.data, Emit: (&apptest.Events{}).Add}, r.lib)
 	next.ReadCrashMarker()
 	if n := next.Notice(); n == nil || n.Code != api.ExtensionNoticeCrashed || n.Extension != id {
@@ -347,22 +372,19 @@ func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
 	}
 }
 
-// The crash marker is written outside the lock, in order: a write older
-// than the last is dropped, and calls at once leave it naming what is
-// under way at the end.
-func TestTheCrashMarkerIsWrittenInOrder(t *testing.T) {
+// The crash marker is written by the writer in the background, the
+// newest names last: calls at once leave it naming what is under way at
+// the end, and the quit writes it empty.
+func TestTheCrashMarkerIsWrittenInTheBackground(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	cs := &calls{dataDir: dir}
 	read := func() string {
 		data, err := os.ReadFile(filepath.Join(dir, datafiles.ExtensionCalling))
-		must(t, err)
+		if err != nil {
+			return ""
+		}
 		return string(data)
-	}
-	cs.write(2, []string{"b"})
-	cs.write(1, []string{"a"})
-	if got := read(); got != `{"calling":["b"]}` {
-		t.Errorf("after an older write: %s", got)
 	}
 	var wg sync.WaitGroup
 	for i := range 30 {
@@ -375,7 +397,33 @@ func TestTheCrashMarkerIsWrittenInOrder(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+	cs.begin("held")
+	apptest.EventuallyWithin(t, slow, "the marker naming the call", func() bool { return read() == `{"calling":["held"]}` })
+	cs.stop()
 	if got := read(); got != `{"calling":[]}` {
-		t.Errorf("after the calls: %s", got)
+		t.Errorf("after the quit: %s", got)
 	}
+	cs.end("held")
+	cs.begin("late")
+	if got := read(); got != `{"calling":[]}` {
+		t.Errorf("a call after the quit: %s", got)
+	}
+}
+
+// A write of the marker that fails is tried again by the writer: a marker
+// whose rename was refused a while ends naming what is under way.
+func TestAFailedMarkerWriteIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, datafiles.ExtensionCalling)
+	must(t, os.Mkdir(path, 0o755)) // the rename over a folder fails
+	cs := &calls{dataDir: dir}
+	cs.begin("x")
+	time.Sleep(markerRetry / 2)
+	must(t, os.Remove(path))
+	apptest.EventuallyWithin(t, slow, "the marker written", func() bool {
+		data, err := os.ReadFile(path)
+		return err == nil && string(data) == `{"calling":["x"]}`
+	})
+	cs.stop()
 }

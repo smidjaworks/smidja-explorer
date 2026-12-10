@@ -220,3 +220,30 @@ func cmpOr(errs ...error) error {
 	}
 	return nil
 }
+
+// Two updates at once are one install: the other finds none waiting, and
+// the version installed keeps its folder.
+func TestTwoUpdatesAtOnceAreOneInstall(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.1.0", keyA)
+	_, err := r.x.ReviewFile(tctx, packageFile(t, "0.2.0", keyA))
+	must(t, err)
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() { errs <- r.x.Update(tctx, "versions", nil) }()
+	}
+	first, second := <-errs, <-errs
+	if (first == nil) == (second == nil) || reason(cmpOr(first, second)) != api.ReasonExtensionNoUpdate {
+		t.Fatalf("the updates: %v, %v", first, second)
+	}
+	v := r.view(t)
+	if v.Version != "0.2.0" || v.Previous != "0.1.0" {
+		t.Fatalf("after the updates %+v", v)
+	}
+	for _, dir := range []string{v.Path, previousFolder(r.x.b.DataDir, "versions", v.Path)} {
+		if _, err := os.Stat(filepath.Join(dir, "extension.json")); err != nil {
+			t.Errorf("the files of %s: %v", dir, err)
+		}
+	}
+}
