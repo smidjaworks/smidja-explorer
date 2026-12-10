@@ -67,7 +67,7 @@ func kept(t *testing.T, r *findRig) map[c.FileID]string {
 func TestTheBackgroundLineAsksEachFileOnce(t *testing.T) {
 	t.Parallel()
 	r := newBackgroundRig(t, &atomic.Bool{})
-	view := r.x.View(mustExtension(t, r))
+	view := r.x.View(tctx, mustExtension(t, r))
 	if !view.Background.Offered || view.Background.On || view.Background.PerMinute != 60 {
 		t.Fatalf("background %+v", view.Background)
 	}
@@ -91,7 +91,7 @@ func TestTheBackgroundLineAsksEachFileOnce(t *testing.T) {
 	if n := len(findRequests(r)); n != 2 {
 		t.Errorf("asked again: %d requests", n)
 	}
-	if !r.x.View(mustExtension(t, r)).Background.On {
+	if !r.x.View(tctx, mustExtension(t, r)).Background.On {
 		t.Error("not shown on")
 	}
 }
@@ -220,4 +220,33 @@ func TestTheBackgroundSwitch(t *testing.T) {
 // settingIDs are the extensions whose line is switched on.
 func settingIDs(r *findRig) ([]string, error) {
 	return setting.Read[[]string](tctx, r.lib, KeyBackground)
+}
+
+// A change of the extensions that leaves a line's plan as it was does not
+// have it look for files again; WakeFinders, sources read, does.
+func TestTheBackgroundLineWakesOnlyWhenFilesMayBeDue(t *testing.T) {
+	t.Parallel()
+	r := newBackgroundRig(t, &atomic.Bool{})
+	var listed atomic.Int32
+	r.x.FindFiles = func(_ context.Context, _ []c.DirID) ([]c.FileID, error) {
+		listed.Add(1)
+		return slices.Clone(r.files), nil
+	}
+	must(t, r.x.SetBackground(tctx, r.id, true))
+	apptest.EventuallyWithin(t, slow, "the answers kept", func() bool { return len(kept(t, r)) == 2 })
+	apptest.EventuallyWithin(t, slow, "the line idle", func() bool {
+		before := listed.Load()
+		time.Sleep(30 * time.Millisecond)
+		return listed.Load() == before
+	})
+	before := listed.Load()
+	for range 3 {
+		r.x.changed(nil)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if n := listed.Load(); n != before {
+		t.Fatalf("listed %d more times after changes that kept its plan", n-before)
+	}
+	r.x.WakeFinders()
+	apptest.EventuallyWithin(t, slow, "the line woken", func() bool { return listed.Load() > before })
 }

@@ -59,6 +59,20 @@ type commandRun struct {
 	hook string
 }
 
+// runFor is a run of e's hook under ctx, given what e's grant and folders
+// let it now.
+func runFor(ctx context.Context, e c.Extension, m extensions.Manifest, hook string) *commandRun {
+	return &commandRun{ext: e, m: m, grant: grantOf(e.Granted), scope: ScopeOf(e.Scope).Folders, ctx: ctx, hook: hook}
+}
+
+// findRun is a run of source.find for reason (sourcefind.go): asked from
+// a place, or the background line's.
+func findRun(ctx context.Context, e c.Extension, m extensions.Manifest, reason string) *commandRun {
+	r := runFor(ctx, e, m, extensions.HookSourceFind)
+	r.find = &finding{reason: reason, background: reason == reasonBackground}
+	return r
+}
+
 // commandRuns are the runs under way, by runKey.
 type commandRuns struct {
 	mu   sync.Mutex

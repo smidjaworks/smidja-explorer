@@ -1,6 +1,7 @@
 package blocks
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -45,53 +46,120 @@ type Patched struct {
 	Problems  []extensions.Problem
 }
 
-// Patch checks a patch's blocks against env and puts them in place in v.
-// A block keeps the id it replaces when it gives none. An error
-// (ErrRefused) is a patch the app does not take, the view staying as it
-// was: an id the view lacks, or a block left out by its check.
+// Patch checks a patch's blocks against env and puts them in place in v,
+// one after the other. A block keeps the id it replaces when it gives none.
+// Each is checked as part of the view it goes into: the view's count of
+// blocks, its ids and its images' bytes go on from the blocks it keeps,
+// and a block inside a section or a card is checked at that depth. An
+// error (ErrRefused) is a patch the app does not take, the view staying as
+// it was: an id the view lacks, a block left out by its check (or given
+// as more than one), or the view patched past MaxViewBytes.
 func Patch(v View, patches []PatchBlock, env Env) (Patched, error) {
-	raws := make([]json.RawMessage, len(patches))
+	out := Patched{View: v, Blocks: make([]Block, len(patches))}
+	var known []string
 	for i, p := range patches {
-		if !holds(v.Blocks, p.ID) {
-			return Patched{}, fmt.Errorf("%w: no block %q to patch", ErrRefused, p.ID)
+		b, checked, err := patchOne(out.View, p, env, at("patch", i))
+		out.Problems = append(out.Problems, checked.problems...)
+		if err != nil {
+			return Patched{Problems: out.Problems}, err
 		}
-		raws[i] = withID(p.Block, p.ID)
+		out.Blocks[i] = b
+		out.View.Blocks = replaced(out.View.Blocks, p.ID, b)
+		known = union(known, checked.knownTags())
 	}
-	wire, err := json.Marshal(struct {
-		ID     string            `json:"id"`
-		Blocks []json.RawMessage `json:"blocks"`
-	}{v.ID, raws})
-	if err != nil {
-		return Patched{}, fmt.Errorf("%w: %w", ErrRefused, err)
+	if n := wireSize(out.View); n > MaxViewBytes {
+		return Patched{Problems: out.Problems}, fmt.Errorf("%w: patched, %d bytes past its images, at most %d", ErrRefused, n, MaxViewBytes)
 	}
-	checked, problems, err := Check(wire, env)
-	if err != nil {
-		return Patched{Problems: problems}, err
-	}
-	out := Patched{View: v, Blocks: make([]Block, len(patches)), KnownTags: checked.KnownTags, Problems: problems}
-	for i, p := range patches {
-		j := slices.IndexFunc(checked.Blocks, func(b Block) bool { return IDOf(b) == p.ID })
-		if j < 0 {
-			return Patched{Problems: problems}, fmt.Errorf("%w: the block of %q was left out", ErrRefused, p.ID)
-		}
-		out.Blocks[i] = checked.Blocks[j]
-		out.View.Blocks = replaced(out.View.Blocks, p.ID, out.Blocks[i])
-	}
-	out.View.KnownTags = union(v.KnownTags, checked.KnownTags)
+	out.KnownTags = known
+	out.View.KnownTags = union(v.KnownTags, known)
 	return out, nil
 }
 
-// holds says whether a block of bs, or one inside a group, has id.
-func holds(bs []Block, id string) bool {
+// patchOne checks one patch's block in the view it goes into: the block,
+// and the checker that checked it (its problems and tags).
+func patchOne(v View, p PatchBlock, env Env, path string) (Block, *checker, error) {
+	depth, ok := depthOf(v.Blocks, p.ID, 0)
+	if !ok {
+		return nil, &checker{}, fmt.Errorf("%w: no block %q to patch", ErrRefused, p.ID)
+	}
+	if len(p.Block) > MaxWireBytes {
+		return nil, &checker{}, fmt.Errorf("%w: a block of %d bytes", ErrRefused, len(p.Block))
+	}
+	raw := withID(p.Block, p.ID)
+	// As Check, a first pass gathers the refs and the names; the second
+	// checks with the library's answers.
+	first := seeded(env, nil, v.Blocks, p.ID)
+	first.block(path, raw, depth)
+	c := seeded(env, first.resolve(), v.Blocks, p.ID)
+	got := c.capNotices(c.block(path, raw, depth))
+	if len(got) != 1 || IDOf(got[0]) != p.ID {
+		return nil, c, fmt.Errorf("%w: the block of %q was left out", ErrRefused, p.ID)
+	}
+	return got[0], c, nil
+}
+
+// seeded is a checker that goes on from the blocks of bs a patch of id
+// keeps: their count, their ids, their images' bytes.
+func seeded(env Env, a *answers, bs []Block, id string) *checker {
+	c := newChecker(env, a)
+	c.seed(bs, id)
+	return c
+}
+
+// seed counts the blocks of bs, and those inside them, but the block of
+// id and what it holds.
+func (c *checker) seed(bs []Block, id string) {
+	for _, b := range bs {
+		base := b.base()
+		if base.ID == id {
+			continue
+		}
+		c.count++
+		if base.ID != "" {
+			c.ids[base.ID] = true
+		}
+		if img, ok := b.(*Image); ok {
+			c.images += base64.StdEncoding.DecodedLen(len(img.Data))
+		}
+		c.seed(innerOf(b), id)
+	}
+}
+
+// depthOf is the depth of the block of id in bs, 0 in the view and 1
+// inside a group; false when none has it.
+func depthOf(bs []Block, id string, depth int) (int, bool) {
 	for _, b := range bs {
 		if IDOf(b) == id {
-			return true
+			return depth, true
 		}
-		if inner := innerOf(b); inner != nil && holds(inner, id) {
-			return true
+		if inner := innerOf(b); inner != nil {
+			if d, ok := depthOf(inner, id, depth+1); ok {
+				return d, true
+			}
 		}
 	}
-	return false
+	return 0, false
+}
+
+// wireSize is a view's JSON's size past its images' data.
+func wireSize(v View) int {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return MaxWireBytes + 1
+	}
+	return len(b) - imageText(v.Blocks)
+}
+
+// imageText is the length of the images' data in bs.
+func imageText(bs []Block) int {
+	n := 0
+	for _, b := range bs {
+		if img, ok := b.(*Image); ok {
+			n += len(img.Data)
+		}
+		n += imageText(innerOf(b))
+	}
+	return n
 }
 
 // innerOf are the blocks a group holds, nil for another block.

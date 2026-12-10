@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -191,5 +192,24 @@ func TestTheCommandsAreThoseTheCapabilitiesGiveRL(t *testing.T) {
 		if _, _, ok := commandOf(strings.Fields(name)); !ok {
 			t.Errorf("capabilities.json gives rl %q (%s), which is no command", name, c.Name)
 		}
+	}
+}
+
+// A word of digits alone that names a file here too is refused: it could
+// be the ref or the file.
+func TestADigitsWordThatIsAFileHereIsRefused(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("2024", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"info", "2024"}, {"tag", "add", "cat", "2024"}} {
+		code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{}}, "", args...)
+		if code != exitUsage || !strings.Contains(errs, "./2024") || req.Command != "" {
+			t.Errorf("%v: exit %d, %q, sent %+v", args, code, errs, req)
+		}
+	}
+	code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}}, "", "tag", "add", "cat", "./2024", "42")
+	if code != exitOK || len(req.Files) != 2 || !filepath.IsAbs(req.Files[0]) || req.Files[1] != "42" {
+		t.Fatalf("exit %d: %s, files %q", code, errs, req.Files)
 	}
 }

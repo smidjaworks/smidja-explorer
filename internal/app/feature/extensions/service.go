@@ -40,8 +40,9 @@ func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) 
 	if err != nil {
 		return api.ExtensionList{}, storeError(err)
 	}
+	on := s.x.backgroundOn(ctx)
 	return api.ExtensionList{
-		Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View), Notice: s.x.Notice(),
+		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.view(e, on) }), Notice: s.x.Notice(),
 		Profile: conv.Map(extensions.Permissions(), profileRow),
 	}, nil
 }
@@ -58,17 +59,17 @@ func profileRow(p extensions.Permission) api.ExtensionPermission {
 
 // AddFolder adds the extension in the folder at path.
 func (s *ExtensionService) AddFolder(ctx context.Context, path string) (api.Extension, error) {
-	return s.viewOf(s.x.AddFolder(ctx, path))
+	return s.viewOf(ctx)(s.x.AddFolder(ctx, path))
 }
 
 // AddFile adds the .smidja-extension at path.
 func (s *ExtensionService) AddFile(ctx context.Context, path string) (api.Extension, error) {
-	return s.viewOf(s.x.AddPackage(ctx, path))
+	return s.viewOf(ctx)(s.x.AddPackage(ctx, path))
 }
 
 // AddAddress adds the tool at address.
 func (s *ExtensionService) AddAddress(ctx context.Context, address string) (api.Extension, error) {
-	return s.viewOf(s.x.AddAddress(ctx, address))
+	return s.viewOf(ctx)(s.x.AddAddress(ctx, address))
 }
 
 // Reach makes the handshake now and gives the extension as it then is; a
@@ -77,7 +78,7 @@ func (s *ExtensionService) Reach(ctx context.Context, id string) (api.Extension,
 	if err := s.x.Reach(ctx, id); err != nil {
 		return api.Extension{}, err
 	}
-	return s.viewOf(s.x.store.Extension(ctx, id))
+	return s.viewOf(ctx)(s.x.store.Extension(ctx, id))
 }
 
 // Test runs the conformance checks against the tool.
@@ -167,18 +168,26 @@ func (s *ExtensionService) DismissNotice() error {
 	return nil
 }
 
-// viewOf is the extension e as the UI gets it, or err.
-func (s *ExtensionService) viewOf(e c.Extension, err error) (api.Extension, error) {
-	if err != nil {
-		return api.Extension{}, err
+// viewOf gives the extension e as the UI gets it, or err.
+func (s *ExtensionService) viewOf(ctx context.Context) func(e c.Extension, err error) (api.Extension, error) {
+	return func(e c.Extension, err error) (api.Extension, error) {
+		if err != nil {
+			return api.Extension{}, err
+		}
+		return s.x.View(ctx, e), nil
 	}
-	return s.x.View(e), nil
 }
 
 // View is the extension e as Settings shows it: its row, and what this run
 // knows of it; the manifest its tool served last when there is one, so a
 // hook point, command or place gone is gone.
-func (x *Extensions) View(e c.Extension) api.Extension {
+func (x *Extensions) View(ctx context.Context, e c.Extension) api.Extension {
+	return x.view(e, x.backgroundOn(ctx))
+}
+
+// view is e as View shows it, bg the extensions whose background line is
+// on.
+func (x *Extensions) view(e c.Extension, bg []string) api.Extension {
 	var h held
 	x.with(e.ID, func(held *held) { h = *held })
 	m := servedOr(h.served, e)
@@ -192,7 +201,7 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
 		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
-		Run: x.runOfView(e, h), Background: x.backgroundView(e, m),
+		Run: x.runOfView(e, h), Background: backgroundView(e, m, bg),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)
 	return out

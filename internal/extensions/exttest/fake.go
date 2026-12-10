@@ -2,6 +2,7 @@ package exttest
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -106,9 +107,31 @@ func (f *Fake) Requests() []Request {
 // Serve serves the fake on loopback until the test ends: its address.
 func (f *Fake) Serve(tb testing.TB) string {
 	tb.Helper()
-	hs := httptest.NewServer(f)
+	hs := httptest.NewUnstartedServer(f)
+	hs.Config.ConnState = connLog(tb)
+	hs.Start()
 	tb.Cleanup(hs.Close)
 	return hs.URL
+}
+
+// connLog logs each connection's states to tb, shown when a test fails
+// (a call that hangs tells whether its connection was new or pooled);
+// nothing once the test's cleanup closed the server.
+func connLog(tb testing.TB) func(net.Conn, http.ConnState) {
+	var mu sync.Mutex
+	done := false
+	tb.Cleanup(func() { // registered before the server's close, so run after it
+		mu.Lock()
+		defer mu.Unlock()
+		done = true
+	})
+	return func(conn net.Conn, state http.ConnState) {
+		mu.Lock()
+		defer mu.Unlock()
+		if !done {
+			tb.Logf("fake extension: connection %s %s", conn.RemoteAddr(), state)
+		}
+	}
 }
 
 // state is what one request is answered from, read under the lock.

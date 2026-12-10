@@ -45,6 +45,7 @@ func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 	}
 	if !on {
 		x.stopTool(id)
+		x.dialogs.dropOf(id)
 	}
 	x.answerNotice(id, on)
 	x.with(id, func(h *held) { h.failedOff, h.failures = false, nil })
@@ -151,7 +152,8 @@ func (x *Extensions) agreed(ctx context.Context, e c.Extension) (c.Extension, []
 }
 
 // SetScope sets the library folders the extension id may see; none is
-// every library folder. A folder that is not one is refused.
+// every library folder. A folder that is not one is refused. Its dialogs
+// and places shown are forgotten.
 func (x *Extensions) SetScope(ctx context.Context, id string, folders []c.DirID) error {
 	dirs, err := x.store.LibraryDirs(ctx)
 	if err != nil {
@@ -169,6 +171,7 @@ func (x *Extensions) SetScope(ctx context.Context, id string, folders []c.DirID)
 	if err := x.store.SetExtensionScope(ctx, id, raw); err != nil {
 		return storeError(err)
 	}
+	x.dialogs.dropOf(id) // their files and views were checked against the folders before
 	x.changed(nil)
 	return nil
 }
@@ -190,6 +193,7 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 			logger.Error("remove an extension's files", "extension", id, "err", err)
 		}
 	}
+	x.dialogs.dropOf(id)
 	x.mu.Lock()
 	delete(x.held, id)
 	x.mu.Unlock()

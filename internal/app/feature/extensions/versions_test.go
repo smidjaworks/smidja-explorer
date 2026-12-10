@@ -47,7 +47,7 @@ func (r *rig) view(t *testing.T) api.Extension {
 	t.Helper()
 	e, err := r.lib.Extension(tctx, "versions")
 	must(t, err)
-	return r.x.View(e)
+	return r.x.View(tctx, e)
 }
 
 // An update is reviewed by what changed, installed beside the version in

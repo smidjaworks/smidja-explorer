@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 
 	"reflib/internal/api"
@@ -16,55 +17,116 @@ import (
 // components §3, board 198, rule 6): what the UI does not check itself, a
 // required field of the form sent, a text's pattern, the tags the library
 // has (a tag field without create), a folder or a file inside the
-// extension's folders. A value that fails is named by "<form>.<field>"
-// with its code (api.Check*); nothing is sent then.
+// extension's folders now. A value that fails is named by
+// "<form>.<field>" with its code (api.Check*); nothing is sent then. Only
+// what is checked is sent: an enabled field's value, and a press's own
+// (a row's item, a chip's tag, the files ticked in the scope; components
+// §3); a disabled field's, or a "<form>.<field>" the view lacks, is not.
 
 // fieldValue is a field of a form and the value a press gave it.
 type fieldValue struct {
 	key   string // "<form>.<field>"
+	name  string // its key in the press's values
 	field blocks.FormField
 	value any
 	given bool
 }
 
-// checkValues checks the values of a press against the view's forms.
-func (x *Extensions) checkValues(ctx context.Context, d *dialog, v blocks.View, req api.ExtensionAct) map[string]string {
-	out := map[string]string{}
-	for _, fv := range pressed(v, req) {
+// valuesFiles is the key of a files block's ticked refs in a press's
+// values.
+const valuesFiles = "files"
+
+// checkValues checks the values of a press against the view's forms, the
+// extension's folders being scope: the codes of those that fail, and the
+// values to send.
+func (x *Extensions) checkValues(ctx context.Context, d *dialog, scope []c.DirID, v blocks.View, req api.ExtensionAct) (checks map[string]string, values map[string]any) {
+	checks, values = map[string]string{}, map[string]any{}
+	fields, submit := pressed(v, req)
+	for _, fv := range fields {
 		if fv.field.Disabled {
 			continue
 		}
-		if code := x.checkField(ctx, d, fv); code != "" {
-			out[fv.key] = code
+		if code := x.checkField(ctx, d, scope, fv); code != "" {
+			checks[fv.key] = code
+		} else if fv.given {
+			values[fv.name] = fv.value
+		}
+	}
+	if submit {
+		return checks, values // a submit sends its form's fields alone
+	}
+	for name, value := range req.Values {
+		if strings.Contains(name, ".") {
+			continue // a field's, taken above when the view has it
+		}
+		if name == valuesFiles && !x.filesIn(ctx, d, scope, value) {
+			checks[name] = api.CheckOutside
+			continue
+		}
+		values[name] = value
+	}
+	return checks, values
+}
+
+// pressed are the fields a press gives values of, and whether it is a
+// form's submit: a submit gives its form's fields by name, any other
+// press the fields it names by "<form>.<field>".
+func pressed(v blocks.View, req api.ExtensionAct) ([]fieldValue, bool) {
+	forms := blocks.Forms(v.Blocks)
+	for _, f := range forms {
+		if f.Submit != nil && f.Submit.ID == req.Action {
+			return formValues(f, req, true), true
+		}
+	}
+	var out []fieldValue
+	for _, f := range forms {
+		out = append(out, formValues(f, req, false)...)
+	}
+	return out, false
+}
+
+// formValues are a form's fields with the values a press gave them: all
+// of them for its submit, else those it names.
+func formValues(f *blocks.Form, req api.ExtensionAct, submit bool) []fieldValue {
+	var out []fieldValue
+	for _, field := range f.Fields {
+		key := f.ID + "." + field.Name
+		name := key
+		if submit {
+			name = field.Name
+		}
+		value, given := req.Values[name]
+		if given || submit {
+			out = append(out, fieldValue{key: key, name: name, field: field, value: value, given: given})
 		}
 	}
 	return out
 }
 
-// pressed are the fields a press gives values of: a form's submit gives
-// its fields by name, any other press the fields it names by
-// "<form>.<field>".
-func pressed(v blocks.View, req api.ExtensionAct) []fieldValue {
-	var out []fieldValue
-	for _, f := range blocks.Forms(v.Blocks) {
-		submit := f.Submit != nil && f.Submit.ID == req.Action
-		for _, field := range f.Fields {
-			key := f.ID + "." + field.Name
-			name := key
-			if submit {
-				name = field.Name
-			}
-			value, given := req.Values[name]
-			if given || submit {
-				out = append(out, fieldValue{key: key, field: field, value: value, given: given})
-			}
-		}
+// filesIn checks that a press's files, refs, are shown and inside scope.
+func (x *Extensions) filesIn(ctx context.Context, d *dialog, scope []c.DirID, v any) bool {
+	list, ok := v.([]any)
+	if !ok || x.RefsIn == nil {
+		return false
 	}
-	return out
+	refs := make([]c.FileID, 0, len(list))
+	for _, r := range list {
+		n, ok := r.(float64)
+		if !ok {
+			return false
+		}
+		refs = append(refs, c.FileID(n))
+	}
+	_, in, err := x.RefsIn(ctx, scope, refs)
+	if err != nil {
+		logger.Error("read the files of an extension's press", "extension", d.ext, "err", err)
+		return false
+	}
+	return !slices.ContainsFunc(refs, func(r c.FileID) bool { return !in[r] })
 }
 
 // checkField is why a field's value cannot be sent, "" when it can.
-func (x *Extensions) checkField(ctx context.Context, d *dialog, fv fieldValue) string {
+func (x *Extensions) checkField(ctx context.Context, d *dialog, scope []c.DirID, fv fieldValue) string {
 	if empty(fv.value) {
 		if fv.field.Required && fv.field.Kind != "checkbox" && fv.field.Kind != "switch" {
 			return api.CheckRequired
@@ -77,9 +139,9 @@ func (x *Extensions) checkField(ctx context.Context, d *dialog, fv fieldValue) s
 	case "tag":
 		return x.checkTags(ctx, fv.field, fv.value)
 	case "folder":
-		return x.checkFolder(ctx, d, fv.value)
+		return x.checkFolder(ctx, d, scope, fv.value)
 	case "file":
-		return x.checkFileRef(ctx, d, fv.value)
+		return x.checkFileRef(ctx, d, scope, fv.value)
 	}
 	return ""
 }
@@ -129,12 +191,12 @@ func (x *Extensions) checkTags(ctx context.Context, field blocks.FormField, v an
 }
 
 // checkFolder checks that a folder lies inside the extension's folders.
-func (x *Extensions) checkFolder(ctx context.Context, d *dialog, v any) string {
+func (x *Extensions) checkFolder(ctx context.Context, d *dialog, scope []c.DirID, v any) string {
 	path, ok := v.(string)
 	if !ok || x.FolderIn == nil {
 		return api.CheckOutside
 	}
-	in, err := x.FolderIn(ctx, d.scope, path)
+	in, err := x.FolderIn(ctx, scope, path)
 	if err != nil {
 		logger.Error("read a folder of an extension's form", "extension", d.ext, "err", err)
 	}
@@ -146,13 +208,13 @@ func (x *Extensions) checkFolder(ctx context.Context, d *dialog, v any) string {
 
 // checkFileRef checks that a file is shown and inside the extension's
 // folders.
-func (x *Extensions) checkFileRef(ctx context.Context, d *dialog, v any) string {
+func (x *Extensions) checkFileRef(ctx context.Context, d *dialog, scope []c.DirID, v any) string {
 	n, ok := v.(float64)
 	if !ok || x.RefsIn == nil {
 		return api.CheckOutside
 	}
 	ref := c.FileID(n)
-	_, in, err := x.RefsIn(ctx, d.scope, []c.FileID{ref})
+	_, in, err := x.RefsIn(ctx, scope, []c.FileID{ref})
 	if err != nil {
 		logger.Error("read a file of an extension's form", "extension", d.ext, "err", err)
 	}

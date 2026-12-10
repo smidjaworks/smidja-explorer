@@ -1,5 +1,6 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2, 3.3, 3.4 and 4.6): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1,
+// 3.2, 3.3, 3.4, 4.6 and 4.7): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -60,7 +61,9 @@
 //   - dialogs.go: a command's dialog (step 4.6): the last reply's view
 //     checked (internal/extensions/blocks) and kept, at most one a command
 //     and maxDialogs in all (places shown counted), each at most
-//     maxDialogView; Dialog and CloseDialog; RefsIn and FolderIn, handed
+//     maxDialogView (the protocol's most); an extension's forgotten when
+//     it is removed, switched off or given other folders, none kept once
+//     the app quits; Dialog and CloseDialog; RefsIn and FolderIn, handed
 //     in by the assembly.
 //   - places.go: a place shown (step 4.7): ShowPlace asks view for a part
 //     of the viewer (its file given as the grant allows; a file held back
@@ -68,11 +71,13 @@
 //     view as a dialog's, one a place, and drops an ask a later one
 //     replaced; an action's run of source.find on the viewer's file.
 //   - act.go: Act, a press in a dialog or a place sent as an action with
-//     the place's files and the view's state, its reply's writes made as
-//     a command's are, then its run, view, patch or close taken.
+//     the place's files and the view's state, one at a time a dialog,
+//     under the caller's context and the dialog's; its reply's writes
+//     made as a command's are, then its run, view, patch or close taken.
 //   - checks.go: Go's own checks of a press's values (required, pattern,
-//     the library's tags, a folder or a file in scope) and the action's
-//     label for its step of undo.
+//     the library's tags, a folder or a file in the folders the row names
+//     now), only the values checked sent, and the action's label for its
+//     step of undo.
 //   - sourcefind.go: Find source online, a command whose hook is
 //     source.find: one file a call, a file held back not sent, what was
 //     given recorded in Sent (sent.go), the answer kept, the sources read
@@ -80,7 +85,8 @@
 //   - background.go: the background lines of source.find (step 3.4), off
 //     by default and switched on per extension (SetBackground, the setting
 //     extensionsBackground), started and stopped by a manager as the
-//     extensions change, held by the pause and the light hold.
+//     extensions change, woken when sources were read (WakeFinders), held
+//     by the pause and the light hold.
 //   - backgroundline.go: one line: the files due (those never answered by
 //     the extension, whatever its version), one a call paced by perMinute,
 //     the waits after rate_limited, unavailable and a tool not reachable,

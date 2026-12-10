@@ -72,7 +72,7 @@ func checkPermissions(m Manifest) []Finding {
 		need(PermSources, "declaresSourceHosts", false)
 	}
 	for i, p := range m.Places {
-		need("ui."+p.In, at("places", i, "in"), false)
+		need(PlacePermission(p.In), at("places", i, "in"), false)
 		if p.WantsPreview {
 			need(PermPreview, at("places", i, "wantsPreview"), true)
 		}

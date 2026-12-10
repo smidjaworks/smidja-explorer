@@ -63,7 +63,7 @@ func TestARefusedView(t *testing.T) {
 		"no blocks":       []byte(`{"id":"v"}`),
 		"a long state":    []byte(`{"id":"v","state":"` + strings.Repeat("s", MaxState+1) + `","blocks":[]}`),
 		"past 256 KiB":    view(many(14, func(int) string { return long })),
-		"past every wire": make([]byte, maxWireBytes+1),
+		"past every wire": make([]byte, MaxWireBytes+1),
 	}
 	for name, b := range cases {
 		if _, _, err := Check(b, testEnv(PlaceTab)); !errors.Is(err, ErrRefused) {
