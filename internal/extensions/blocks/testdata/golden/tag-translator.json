@@ -1,0 +1,68 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "6 names found",
+    "blocks": [
+      {
+        "type": "table",
+        "columns": [
+          {
+            "id": "raw",
+            "label": "Raw tag"
+          },
+          {
+            "id": "name",
+            "label": "Your tag"
+          },
+          {
+            "id": "files",
+            "label": "Pictures",
+            "kind": "number",
+            "align": "end",
+            "width": "short"
+          }
+        ],
+        "rows": [
+          {
+            "id": "a",
+            "cells": {
+              "files": 14,
+              "name": "cat",
+              "raw": "猫"
+            }
+          },
+          {
+            "id": "b",
+            "cells": {
+              "files": 6,
+              "name": "watercolour",
+              "raw": "水彩"
+            }
+          },
+          {
+            "id": "c",
+            "cells": {
+              "files": 3,
+              "name": "painterly",
+              "raw": "厚塗り"
+            }
+          }
+        ],
+        "select": "many"
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "accept",
+            "label": "Add the ticked tags",
+            "variant": "primary"
+          }
+        ],
+        "align": "end"
+      }
+    ]
+  },
+  "problems": []
+}

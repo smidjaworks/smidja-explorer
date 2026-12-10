@@ -1,0 +1,23 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "Nausicaä",
+    "blocks": [
+      {
+        "type": "fields",
+        "items": [
+          {
+            "label": "Series",
+            "value": "Nausicaä of the Valley of the Wind"
+          },
+          {
+            "label": "Also known as",
+            "value": "ナウシカ"
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

@@ -1,0 +1,43 @@
+{
+  "place": "viewer",
+  "view": {
+    "id": "main",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzIwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjMyMCIgZmlsbD0iIzZiN2Y5MyIvPjxlbGxpcHNlIGN4PSIyNDAiIGN5PSIzMDAiIHJ4PSIyNjAiIHJ5PSI3MCIgZmlsbD0iIzhjNzc2NyIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjEyMCIgcj0iNDYiIGZpbGw9IiNjOWI4YTYiLz48cGF0aCBkPSJNMjAwIDE3MHE1MC0yMCAxMDAgMGwyMCAxMTBoLTE0MHoiIGZpbGw9IiNhODkyN2UiLz48ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIuOSI+PHBhdGggZD0iTTE2MCAwdjMyME0zMjAgMHYzMjBNMCAxMDYuN2g0ODBNMCAyMTMuM2g0ODAiLz48L2c+PGcgc3Ryb2tlPSIjZmY1YzhhIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiPjxwYXRoIGQ9Ik0wIDMyMEw0ODAgME0wIDBMNDgwIDMyMCIvPjwvZz48Y2lyY2xlIGN4PSIzMjAiIGN5PSIxMDYuNyIgcj0iOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjMiLz48L3N2Zz4=",
+        "width": 480,
+        "height": 320,
+        "alt": "Thirds and diagonals over the picture"
+      },
+      {
+        "type": "form",
+        "id": "show",
+        "fields": [
+          {
+            "name": "kind",
+            "kind": "segmented",
+            "label": "Guides",
+            "value": "thirds",
+            "options": [
+              {
+                "value": "thirds",
+                "label": "Thirds"
+              },
+              {
+                "value": "golden",
+                "label": "Golden"
+              },
+              {
+                "value": "diagonal",
+                "label": "Diagonals"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

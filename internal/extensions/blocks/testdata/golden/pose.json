@@ -1,0 +1,26 @@
+{
+  "place": "viewer",
+  "view": {
+    "id": "main",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzIwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjMyMCIgZmlsbD0iIzZiN2Y5MyIvPjxlbGxpcHNlIGN4PSIyNDAiIGN5PSIzMDAiIHJ4PSIyNjAiIHJ5PSI3MCIgZmlsbD0iIzhjNzc2NyIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjEyMCIgcj0iNDYiIGZpbGw9IiNjOWI4YTYiLz48cGF0aCBkPSJNMjAwIDE3MHE1MC0yMCAxMDAgMGwyMCAxMTBoLTE0MHoiIGZpbGw9IiNhODkyN2UiLz48ZyBzdHJva2U9IiNmZjVjOGEiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMjUwIDEyMHY3MGwtNDAgOTBNMjUwIDE5MGw0MCA5ME0yNTAgMTUwbC02MCAzME0yNTAgMTUwbDYwIDI1Ii8+PC9nPjxnIGZpbGw9IiNmZjVjOGEiPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjEyMCIgcj0iNyIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjE5MCIgcj0iNyIvPjxjaXJjbGUgY3g9IjIxMCIgY3k9IjI4MCIgcj0iNyIvPjxjaXJjbGUgY3g9IjI5MCIgY3k9IjI4MCIgcj0iNyIvPjxjaXJjbGUgY3g9IjE5MCIgY3k9IjE4MCIgcj0iNyIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjE3NSIgcj0iNyIvPjwvZz48L3N2Zz4=",
+        "width": 480,
+        "height": 320,
+        "alt": "The figure's pose drawn over the picture"
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "similar",
+            "label": "Similar poses"
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

@@ -1,0 +1,41 @@
+{
+  "place": "settings",
+  "view": {
+    "id": "main",
+    "title": "Archives",
+    "blocks": [
+      {
+        "type": "notice",
+        "tone": "info",
+        "code": "place",
+        "about": "facts"
+      },
+      {
+        "type": "form",
+        "id": "paths",
+        "fields": [
+          {
+            "name": "gallery-dl",
+            "kind": "text",
+            "label": "gallery-dl archive",
+            "value": "D:\\Archive\\gallery-dl.sqlite3"
+          },
+          {
+            "name": "hydrus",
+            "kind": "text",
+            "label": "Hydrus database folder",
+            "placeholder": "Not set"
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "label": "Save and read again",
+          "variant": "primary"
+        }
+      }
+    ]
+  },
+  "problems": [
+    "blocks[0]: a settings page does not draw \"facts\"; drawn as a notice"
+  ]
+}

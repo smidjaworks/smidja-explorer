@@ -330,6 +330,7 @@ linters:
           files:
             - "**/internal/extensions/*.go"
             - "**/internal/extensions/pack/*.go"
+            - "**/internal/extensions/blocks/*.go"
             - "!$test"
           deny:
             - pkg: os$
