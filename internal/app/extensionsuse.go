@@ -12,7 +12,8 @@ import (
 )
 
 // The extensions' ties to the rest of the app (ADR 0072, steps 2.1 and
-// 2.2): their call log in the logs folder, the tools the app starts with
+// 2.2, 3.1): their call log in the logs folder, what their commands are
+// given (extensiongive.go), the tools the app starts with
 // their output there, the crash marker read at the start, the sources read
 // again when an extension's results are dropped, and the job of their
 // handshakes, whose stop also stops the tools.
@@ -41,6 +42,7 @@ func (k *Core) UseExtensions() {
 			k.Origins.Sources.Reread(ctx, files)
 		}
 	}
+	x.Give, x.FolderFiles = k.giveExtension, k.extensionFolder
 	k.Extensions = x
 	k.Runner.Add(x.Job())
 }

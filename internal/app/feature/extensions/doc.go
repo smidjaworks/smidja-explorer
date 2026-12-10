@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2 and 2.6): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.6, 3.1 and 3.2): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -32,12 +32,25 @@
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
-//   - switches.go: on and off, the switch for all, Grant, Scope, Remove.
+//   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
+//   - agreedrow.go: what Agree agreed to written onto the row read again.
 //   - tools.go: Tools, the tools with run started when a call needs them
 //     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
 //     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped
 //     when idle, switched off, removed or when the app quits (docker's
-//     container by its stops), three exits a minute switching it off.
+//     container by its stops; in the background, the quit waiting for all),
+//     three exits a minute switching it off, one only per crash.
+//   - dockerpull.go: a docker tool's image inspected, and pulled on a
+//     line of the Queue of its own, before its first start.
+//   - commands.go: Commands, the commands the owner may run now (the
+//     menus' feed), and the checks before a run.
+//   - commandrun.go: RunCommand and CancelCommand: the files given (Give,
+//     FolderFiles, handed in by the assembly), a folder in batches of the
+//     command's max, one line of the Queue with the tool's progress, the
+//     event extensions.ran; RunView, the last call's view for its dialog.
+//   - replies.go: what a run's replies write (step 3.2): their tags, in
+//     one step of undo a run, a declared tag made on first use, each
+//     write checked against the grant; claims as results; the Sent rows.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
 //     program's hash, checked before a start and a switch on; CheckRun.
 //   - marker.go: the crash marker, extensions-calling.json, written while

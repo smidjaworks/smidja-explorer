@@ -13,6 +13,7 @@ import type {
   CopiedUp,
   Counted,
   DefaultsBack,
+  ExtensionRanTold,
   FilesClipped,
   Hinted,
   Notice,
@@ -233,8 +234,66 @@ type OtherTold = Exclude<
   | UpdateTold
   | DefaultsBack
   | BulkKept
+  | ExtensionRanTold
   | ExtensionTold
 >;
+
+/** The words of why a run failed, by a call's failure kind or a refusal's reason. */
+type FailureKey =
+  | "ext.ran.why.timed_out"
+  | "ext.ran.why.refused"
+  | "ext.ran.why.dropped"
+  | "ext.ran.why.error"
+  | "ext.ran.why.invalid"
+  | "ext.ran.why.extension_start"
+  | "ext.ran.why.extension_off"
+  | "ext.ran.why.extensions_off"
+  | "ext.ran.why.extension_no_files"
+  | "ext.ran.why.other";
+const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>([
+  ["timed_out", "ext.ran.why.timed_out"],
+  ["refused", "ext.ran.why.refused"],
+  ["dropped", "ext.ran.why.dropped"],
+  ["error", "ext.ran.why.error"],
+  ["invalid", "ext.ran.why.invalid"],
+  ["not_json", "ext.ran.why.invalid"],
+  ["too_large", "ext.ran.why.invalid"],
+  ["extension_start", "ext.ran.why.extension_start"],
+  ["extension_off", "ext.ran.why.extension_off"],
+  ["extensions_off", "ext.ran.why.extensions_off"],
+  ["extension_no_files", "ext.ran.why.extension_no_files"],
+]);
+
+/** Why a run failed, in a few words. */
+const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
+  say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
+
+/** What the run's replies wrote: the files tagged, or the tool's own words; null for nothing. */
+function writtenSentence(told: ExtensionRanTold): Sentence | null {
+  const { ran, extension } = told;
+  if (ran.toast !== "") return say("ext.ran.from", { text: ran.toast, extension });
+  if (ran.written.files > 0) return say("ext.ran.tagged", { extension, count: ran.written.files });
+  return null;
+}
+
+/** What was refused, the first refusal named; null for none. */
+function refusedSentence(told: ExtensionRanTold): Sentence | null {
+  const first = told.ran.refused[0];
+  if (!first) return null;
+  if (first.why === "denied") return say("ext.ran.denied", { extension: told.extension, permission: first.permission });
+  if (first.why === "not_given") return say("ext.ran.notGiven", { count: first.count });
+  return say("ext.ran.unknownNames", { count: first.names.length });
+}
+
+/** What the toast of a run says (board 195, 5, 6 and 9). */
+function extensionRanSentence(told: ExtensionRanTold): Sentence {
+  const { ran, command, extension } = told;
+  if (ran.state === "cancelled") return say("ext.ran.cancelled", { command });
+  if (ran.state === "failed") return say("ext.ran.failed", { command, why: within(failureSaid(ran)) });
+  const said = writtenSentence(told) ?? say("ext.ran.done", { extension, command });
+  const refused = refusedSentence(told);
+  return refused ? say("ext.ran.withRefused", { said: within(said), refused: within(refused) }) : said;
+}
 
 /** A step of more files than this keeps its toast TOAST_LONG_MS and says Ctrl+Z (board 172). */
 export const BULK_STEP_FILES = 100;
@@ -469,6 +528,7 @@ function bulkKeptSentence(told: BulkKept): Sentence {
 
 /** What the toast says. */
 export function sentenceOf(told: Told): Said {
+  if (told.kind === "extensionRan") return extensionRanSentence(told);
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (told.kind === "bulkKept") return bulkKeptSentence(told);
   if (isExtension(told)) return extensionSentence(told);
@@ -553,6 +613,7 @@ function leadOffers(told: Told): Offered[] {
 
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function offersOf(told: Told): readonly Offered[] {
+  if (told.kind === "extensionRan") return told.ran.written.step > 0 ? [undoOffer()] : [];
   const own = groupOffers(told);
   if (own) return own;
   if (told.kind === "copiedTo" || told.kind === "movedTo" || told.kind === "webSaved") {
@@ -584,5 +645,6 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
 export const isFailure = (told: Told): boolean =>
   failures.has(told.kind) ||
+  (told.kind === "extensionRan" && told.ran.state === "failed") ||
   (told.kind === "checked" && told.failed > 0) ||
   (told.kind === "metadataWritten" && told.result.failed > 0);

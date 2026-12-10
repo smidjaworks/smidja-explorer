@@ -18,6 +18,7 @@ on:
       - "frontend/src/ui/fonts/**"
       - "frontend/src/ui/Icon.tsx"
       - "design/icons/07-loupe-pixel.svg"
+      - "design/extensions-page/**"
       - "go.mod"
       - ".github/workflows/site.yml"
   workflow_dispatch:

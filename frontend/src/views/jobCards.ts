@@ -8,6 +8,7 @@
 import * as api from "../api";
 import * as copies from "../copies";
 import * as exchange from "../exchange";
+import * as extensionRuns from "../extensionruns";
 import { stoppedText } from "../holds";
 import { formatSize, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
@@ -35,6 +36,12 @@ function openerOf(kind: string): (() => void) | null {
   if (kind === "transfer") return () => void (transfers.listOpen.value = true);
   return null;
 }
+
+/** Cancel on the line of an extension's command while it runs (board 195, 4). */
+const cancelAction = (l: api.JobStatus): UiAction | null =>
+  l.kind === "extension" && l.state === "working"
+    ? { label: t("ext.command.cancel"), onClick: () => extensionRuns.cancel(l.model) }
+    : null;
 
 /** The state in words: the line's own, "Paused by you", or the stop's. */
 function statusOf(l: api.JobStatus, state: lines.CardState): string {
@@ -111,7 +118,7 @@ export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] 
       : null;
   const open = openerOf(l.kind);
   const opens: UiAction | null = open ? { label: t("lines.open"), onClick: open } : null;
-  return [own, failed, opens ?? showThem(l)].filter((a): a is UiAction => a !== null);
+  return [cancelAction(l) ?? own, failed, opens ?? showThem(l)].filter((a): a is UiAction => a !== null);
 }
 
 /** A role no model holds (board 94, rule 4): idle, "Not in use", what the files get without it, and Open Models. */

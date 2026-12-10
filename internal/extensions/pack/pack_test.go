@@ -122,6 +122,18 @@ func TestNotAZipIsRefused(t *testing.T) {
 	wantReason(t, Read([]byte("not a zip at all"), DefaultLimits), ReasonZip)
 }
 
+// A path with a part ending in a dot or a space is refused: Windows drops
+// them, so it would unpack onto its twin (run.exe. onto run.exe).
+func TestATrailingDotOrSpaceIsRefused(t *testing.T) {
+	for _, name := range []string{"server.mjs.", "server.mjs ", "lib./a.js", "lib /a.js", "lib/a.js..."} {
+		t.Run(name, func(t *testing.T) {
+			files := goodFiles()
+			files[name] = []byte("x")
+			wantReason(t, Read(packed(t, files, nil), DefaultLimits), ReasonPath)
+		})
+	}
+}
+
 func TestABrokenListIsRefused(t *testing.T) {
 	files := goodFiles()
 	for name, l := range map[string]string{

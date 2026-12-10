@@ -36,6 +36,10 @@ type Call[T any] struct {
 	Background bool
 	// Progress is passed a streamed reply's progress, at most every 250 ms.
 	Progress func(extensions.ProgressState)
+	// Resolve, when not nil, gives the client of each retry: a tool that
+	// exited and was started again listens elsewhere. Its error ends the
+	// retries with the last attempt's failure (the tool is gone or off).
+	Resolve func(ctx context.Context) (*Client, error)
 }
 
 // Do makes the call: its request checked against the schema, sent, and the
@@ -45,14 +49,22 @@ type Call[T any] struct {
 func Do[Req, Rep any](ctx context.Context, c *Client, in Call[Req]) (Rep, error) {
 	in = in.withDefaults()
 	s := specOf(in.Hook)
+	to := c
 	for attempt := in.Attempt; ; attempt++ {
-		out, err := attemptOnce[Req, Rep](ctx, c, s, in, attempt)
+		out, err := attemptOnce[Req, Rep](ctx, to, s, in, attempt)
 		if err == nil {
 			return out, nil
 		}
 		wait, again := c.retryAfter(in.Background, attempt-in.Attempt, attempt, err)
 		if !again || c.wait(ctx, wait) != nil {
 			return out, err
+		}
+		if in.Resolve != nil {
+			next, rerr := in.Resolve(ctx)
+			if rerr != nil {
+				return out, err
+			}
+			to = next
 		}
 	}
 }

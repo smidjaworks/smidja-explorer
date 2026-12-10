@@ -133,9 +133,9 @@ func (x *Extensions) Forget(ctx context.Context, id string) error {
 	return nil
 }
 
-// Update installs the update of id waiting: its tool stopped, the version
-// unpacked beside the one in use, which is kept as the previous; the one
-// before that goes. What was granted stays granted among what it asks;
+// Update installs the update of id waiting: its tool stopped and ended,
+// the version unpacked beside the one in use, which is kept as the
+// previous; the one before that goes. What was granted stays granted among what it asks;
 // of the permissions new to it, those ticked are granted.
 func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
 	e, w, err := x.waitingOf(ctx, id)
@@ -145,7 +145,7 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	if err := updatable(e, w.verdict); err != nil {
 		return err
 	}
-	x.stopTool(id)
+	x.stopToolOf(e)
 	r, dir, err := x.unpackRead(ctx, w.file, w.verdict, e.Path)
 	if err != nil {
 		return err
@@ -192,7 +192,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if prev == "" {
 		return errNoBack(id)
 	}
-	x.stopTool(id)
+	x.stopToolOf(e)
 	r, err := readFolder(ctx, x.b.Files, prev)
 	if err == nil && r.checked.Refused() {
 		err = errFindings(r.checked.Findings)
@@ -210,7 +210,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 
 // swapped is e with the version read from dir in use: its manifest,
 // hashes, name and version; its key, grant, scope, switch and the command
-// agreed stay. A command that differs now keeps it off until Grant
+// agreed stay. A command that differs now keeps it off until Agree
 // (consent.go), as a changed folder does.
 func (x *Extensions) swapped(e c.Extension, r read, dir string) c.Extension {
 	row := x.rowOf(r, c.ExtensionArchive, dir)
@@ -256,7 +256,7 @@ func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
 	out.NewCommands = conv.Map(slices.DeleteFunc(slices.Clone(m.Commands), func(cmd extensions.Command) bool {
 		return slices.ContainsFunc(was.Commands, func(o extensions.Command) bool { return o.ID == cmd.ID })
 	}), command)
-	out.RunChanged = !sameJSON(was.Run, m.Run)
+	out.RunChanged = !sameWritten(was.Run, m.Run)
 	return out
 }
 
@@ -286,8 +286,8 @@ func added(before, now []string) []string {
 	return out
 }
 
-// sameJSON says whether a and b are written the same.
-func sameJSON(a, b any) bool {
+// sameWritten says whether a and b are written the same as JSON.
+func sameWritten(a, b any) bool {
 	ja, errA := json.Marshal(a)
 	jb, errB := json.Marshal(b)
 	return errA == nil && errB == nil && string(ja) == string(jb)

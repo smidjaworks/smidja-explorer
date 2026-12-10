@@ -35,7 +35,9 @@ export type LineKind =
   | "download"
   | "update"
   | "transfer"
-  | "compare";
+  | "compare"
+  | "extension"
+  | "pull";
 export const LINE_KINDS: readonly LineKind[] = [
   "scan",
   "thumbnail",
@@ -63,6 +65,8 @@ export const LINE_KINDS: readonly LineKind[] = [
   "update",
   "transfer",
   "compare",
+  "extension",
+  "pull",
 ];
 /** A line's state (api.JobWorking, ...). */
 export type LineState = "working" | "waiting" | "held" | "paused" | "idle";

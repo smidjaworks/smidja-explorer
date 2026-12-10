@@ -7,7 +7,7 @@ import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 import { openSettingsAt, startedApp } from "../test/app";
-import { extensionFixture } from "../test/fakeExtensions";
+import { extensionFixture, noRun } from "../test/fakeExtensions";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -15,6 +15,8 @@ async function opened(list = [extensionFixture()]) {
   const { api } = await startedApp();
   const fake = controlsOf(api);
   fake.extensions(list);
+  await import("../extensions");
+  (await import("../live")).partOf("extensions")?.listen?.(); // as app.tsx starts it, once for the app
   const set = await openSettingsAt();
   set.goTo("extensions");
   return { api, fake };
@@ -48,10 +50,8 @@ describe("Settings › Extensions", () => {
     fireEvent.click(within(review).getByRole("switch", { name: "Switch on after installing" }));
     fireEvent.click(within(review).getByRole("button", { name: "Install" }));
     await vi.waitFor(() => expect(api.switchExtension).toHaveBeenCalledWith("dead-links", true));
-    expect(api.grantExtension).toHaveBeenCalledWith("dead-links", ["file.facts", "tags.add", "ui.command"]);
+    expect(api.agreeExtension).toHaveBeenCalledWith("dead-links", ["file.facts", "tags.add", "ui.command"]);
     const { notice } = await import("../notice");
-    const xx = await import("../extensions");
-    console.log("DBG", JSON.stringify(xx.list.value?.notice), notice.value, xx.list.value?.extensions.length);
     await vi.waitFor(() =>
       expect(notice.value).toEqual({ kind: "extensionAdded", id: "dead-links", name: "Dead links", on: true }),
     );
@@ -81,13 +81,94 @@ describe("Settings › Extensions", () => {
     fireEvent.click(await screen.findByText("Dead links"));
     expect(await screen.findByRole("heading", { level: 1, name: /Dead links/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Add tags" }));
-    expect(api.grantExtension).toHaveBeenCalledWith("dead-links", ["file.facts", "tags.add"]);
+    await vi.waitFor(() => expect(api.grantExtension).toHaveBeenCalledWith("dead-links", ["file.facts", "tags.add"]));
     expect(await screen.findByText("Timed out")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove…" }));
     const remove = await screen.findByRole("dialog", { name: "Remove Dead links?" });
     fireEvent.click(within(remove).getByRole("checkbox", { name: "Also remove what it found" }));
     fireEvent.click(within(remove).getByRole("button", { name: "Remove" }));
     await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
+  });
+
+  it("sends ticks made at once as one Grant, each from the last one wanted", async () => {
+    const { api } = await opened();
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    const x = await import("../extensions");
+    const e = x.byId("dead-links")!;
+    void x.grantOne(e, "tags.add", true);
+    void x.grantOne(e, "ui.command", true);
+    await x.grantOne(e, "file.sources", true);
+    expect(api.grantExtension).toHaveBeenCalledTimes(1);
+    expect(api.grantExtension).toHaveBeenCalledWith("dead-links", [
+      "file.facts",
+      "tags.add",
+      "ui.command",
+      "file.sources",
+    ]);
+    await x.grantOne(x.byId("dead-links")!, "tags.add", false);
+    expect(api.grantExtension).toHaveBeenLastCalledWith("dead-links", ["file.facts", "ui.command", "file.sources"]);
+  });
+
+  it("opens a page by a click, not by the arrow keys", async () => {
+    await opened([extensionFixture(), extensionFixture({ id: "wayback", name: { en: "Wayback" } })]);
+    const table = await screen.findByRole("grid", { name: "Installed extensions" });
+    const row = within(table).getByText("Dead links").closest("[data-row]")!;
+    fireEvent.keyDown(row, { key: "ArrowDown" });
+    fireEvent.keyDown(row, { key: "End" });
+    expect(screen.queryByRole("heading", { level: 1, name: /Wayback/ })).toBeNull();
+    fireEvent.click(within(table).getByText("Wayback"));
+    expect(await screen.findByRole("heading", { level: 1, name: /Wayback/ })).toBeTruthy();
+  });
+
+  it("keeps the permissions to read while it awaits the review, which agrees to them", async () => {
+    const { api } = await opened([extensionFixture({ on: false, off: "changed" })]);
+    fireEvent.click(await screen.findByText("Dead links"));
+    await screen.findByRole("heading", { level: 1, name: /Dead links/ });
+    expect(screen.queryByRole("checkbox", { name: "Add tags" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const review = await screen.findByRole("dialog");
+    fireEvent.click(within(review).getByRole("checkbox", { name: "Add tags" }));
+    fireEvent.click(within(review).getByRole("button", { name: "Agree" }));
+    await vi.waitFor(() => expect(api.agreeExtension).toHaveBeenCalled());
+    expect(api.grantExtension).not.toHaveBeenCalled();
+  });
+
+  it("keeps Switch on after off, and switches nothing on, while the runtime is not ready", async () => {
+    const run = { ...noRun, runtime: "node", status: "missing", command: "node x.js", agreed: "" };
+    const { api } = await opened([extensionFixture({ on: true, run })]);
+    vi.mocked(api.checkExtensionRun).mockResolvedValue(run);
+    const x = await import("../extensions");
+    await x.startReview(x.byId("dead-links")!);
+    const review = await screen.findByRole("dialog");
+    const sw = within(review).getByRole("switch", { name: /Switch on/ });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    x.setSwitchOn(true);
+    fireEvent.click(within(review).getByRole("button", { name: "Agree" }));
+    await vi.waitFor(() => expect(api.agreeExtension).toHaveBeenCalled());
+    expect(api.switchExtension).not.toHaveBeenCalled();
+  });
+
+  it("drops the calls of a page left before they came", async () => {
+    const { api } = await opened([extensionFixture(), extensionFixture({ id: "wayback", name: { en: "Wayback" } })]);
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    let answer: (calls: never[]) => void = () => undefined;
+    vi.mocked(api.extensionCalls).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const x = await import("../extensions");
+    x.open("dead-links");
+    x.open("wayback");
+    await vi.waitFor(() => expect(x.calls.value.length).toBeGreaterThan(0));
+    answer([]);
+    await Promise.resolve();
+    expect(x.calls.value.length).toBeGreaterThan(0);
+  });
+
+  it("says Chosen folders with none ticked still sees every folder, and follows the events once", async () => {
+    const { api } = await opened();
+    fireEvent.click(await screen.findByText("Dead links"));
+    fireEvent.click(await screen.findByRole("radio", { name: "Chosen folders" }));
+    expect(await screen.findByText("Until a folder is ticked, it sees every library folder.")).toBeTruthy();
+    expect(api.scopeExtension).not.toHaveBeenCalled();
+    expect(api.onExtensionsChanged).toHaveBeenCalledTimes(1);
   });
 
   it("switches all off, with a banner that switches them on again", async () => {

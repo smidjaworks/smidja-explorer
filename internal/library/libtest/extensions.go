@@ -110,15 +110,21 @@ func testExtensionsAreChangedByID(t *testing.T, l Store) {
 	must(t, l.SetExtensionGrant(ctx, e.ID, json.RawMessage(`["file.facts"]`)))
 	must(t, l.SetExtensionScope(ctx, e.ID, json.RawMessage(`{"dirs":[1]}`)))
 	must(t, l.SetExtensionSeen(ctx, e.ID, seen))
+	must(t, l.SetExtensionServed(ctx, e.ID, "2.0.0", nil, "ignored"))
 	want := e
 	want.On, want.Granted, want.Scope, want.Seen = false, json.RawMessage(`["file.facts"]`), json.RawMessage(`{"dirs":[1]}`), seen
+	want.Version = "2.0.0"
 	sameExtension(t, "after the changes", extensionOf(t, l, e.ID), want)
+	must(t, l.SetExtensionServed(ctx, e.ID, "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"))
+	want.Version, want.Manifest, want.Name = "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"
+	sameExtension(t, "after the served manifest", extensionOf(t, l, e.ID), want)
 	sameExtension(t, "the other", extensionOf(t, l, "other"), anExtension("other"))
 	for name, err := range map[string]error{
-		"on":    l.SetExtensionOn(ctx, "nobody", true),
-		"grant": l.SetExtensionGrant(ctx, "nobody", json.RawMessage(`[]`)),
-		"scope": l.SetExtensionScope(ctx, "nobody", json.RawMessage(`{}`)),
-		"seen":  l.SetExtensionSeen(ctx, "nobody", seen),
+		"on":     l.SetExtensionOn(ctx, "nobody", true),
+		"grant":  l.SetExtensionGrant(ctx, "nobody", json.RawMessage(`[]`)),
+		"scope":  l.SetExtensionScope(ctx, "nobody", json.RawMessage(`{}`)),
+		"seen":   l.SetExtensionSeen(ctx, "nobody", seen),
+		"served": l.SetExtensionServed(ctx, "nobody", "1.0.0", json.RawMessage(`{}`), ""),
 	} {
 		if !errors.Is(err, c.ErrNoRow) {
 			t.Errorf("%s of an unknown extension: %v, want ErrNoRow", name, err)
@@ -144,6 +150,9 @@ func testExtensionsRefuseWhatIsNotOne(t *testing.T, l Store) {
 	must(t, l.PutExtension(ctx, anExtension("x")))
 	if err := l.SetExtensionGrant(ctx, "x", json.RawMessage(`[`)); !errors.Is(err, c.ErrBadExtension) {
 		t.Errorf("a broken grant: %v, want ErrBadExtension", err)
+	}
+	if err := l.SetExtensionServed(ctx, "x", "1.0.0", json.RawMessage(`{`), ""); !errors.Is(err, c.ErrBadExtension) {
+		t.Errorf("a broken served manifest: %v, want ErrBadExtension", err)
 	}
 	if err := l.PutExtensionResult(ctx, result(files[0], "x", "")); !errors.Is(err, c.ErrBadExtension) {
 		t.Errorf("a result without a hook: %v, want ErrBadExtension", err)

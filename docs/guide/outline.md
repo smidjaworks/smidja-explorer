@@ -106,6 +106,18 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Privacy (`privacy`, written)           | What stays on your computer; every time the app uses the network; assistants     | ADR 0016, 0032; the site's Privacy (board 145) |
 | What is new (`whats-new`, written)     | One section per version, newest first; the same text as the site's release notes | Board 120                                      |
 
+## 12. Extensions
+
+The owner's two articles first, then three for authors; the last two hold the Extensions pages' drawing (blocks beside their JSON, the sample played back, the ideas), built by `cmd/site` from `design/extensions-page` (board 204's link from the home page leads here).
+
+| Article                                             | Tasks                                                                                                                                                 | Shows                                    |
+|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| Adding an extension (`extensions`, written)          | What an extension is and can do; add one from a file, a folder or an address; the permissions you grant; the command you agree to and its runtime     | Boards 189, 190, 191, 201; ADR 0072      |
+| Using extensions (`extensions-in-use`, written)      | Run a command, the dead-link checker as the example; switch one or all off, remove one; when one fails; what was sent; `rl extensions`                | Boards 189, 191, 193, 195                |
+| Writing an extension (`writing-extensions`, written) | The folder; the manifest; hook points and the envelope; replies; views and blocks; the icon and the words; `rl extension check`                       | Boards 190, 194; smidja-extensions       |
+| Blocks, each beside its JSON (`extension-blocks`, written) | How a view is drawn; every block beside its JSON; actions and replies; the source lookup played back                                            | Boards 196 to 199; `design/extensions-page` |
+| Ideas for extensions (`extension-ideas`, written)    | The twenty-five ideas, each with its panel and manifest; what cannot be an extension                                                                  | `design/extensions-page/use-cases.js`    |
+
 ## Also
 
 - How to use the guide (`guide`): contents, search, F1, Learn more, the guide on the web. F1 in the Guide tab opens it.

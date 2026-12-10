@@ -36,7 +36,7 @@ const (
 const (
 	ExtensionOffByOwner  = "owner"    // the owner switched it off, or never on
 	ExtensionOffFailures = "failures" // three failures within a minute switched it off
-	ExtensionOffChanged  = "changed"  // its manifest file changed: Grant agrees again
+	ExtensionOffChanged  = "changed"  // its manifest file changed: Agree agrees again
 )
 
 // ExtensionNoticeSwitchedOff is the notice of an extension switched off
@@ -61,7 +61,7 @@ const (
 	// ReasonExtensionUnreachable: the handshake failed; values: kind (the
 	// failure's kind), code (the tool's error code).
 	ReasonExtensionUnreachable = "extension_unreachable"
-	ReasonExtensionChanged     = "extension_changed"    // switched on or started before Grant agrees to the changed manifest, program or command
+	ReasonExtensionChanged     = "extension_changed"    // switched on or started before Agree agrees to the changed manifest, program or command
 	ReasonExtensionsOff        = "extensions_off"       // the switch for all extensions is off
 	ReasonExtensionOff         = "extension_off"        // the extension is off; values: id
 	ReasonExtensionAddress     = "extension_address"    // not an address of a tool on this computer (http://, a port); values: address
@@ -71,7 +71,8 @@ const (
 	// ready; values: id, runtime, status (Run.Status), requires, download.
 	ReasonExtensionRuntime = "extension_runtime"
 	// ReasonExtensionStart: the tool could not be started, or did not
-	// answer within 15 s; values: id, why ("start", "exited", "not_ready").
+	// answer within 15 s; values: id, why ("start", "exited", "not_ready",
+	// "pull": docker could not pull its image).
 	ReasonExtensionStart = "extension_start"
 )
 
@@ -126,7 +127,7 @@ type Extension struct {
 	Needs []ExtensionNeed `json:"needs"`
 	// Asked are the permissions it asks for, Granted those granted, and
 	// AsksMore those its tool asks for beyond what the owner agreed to:
-	// not granted until Grant.
+	// not granted until Agree.
 	Asked    []string `json:"asked"`
 	Granted  []string `json:"granted"`
 	AsksMore []string `json:"asksMore"`
@@ -166,7 +167,7 @@ type Extension struct {
 // ExtensionRun is how the app starts an extension's tool, for the owner
 // to read and agree to (docs/design/extensions.md §4.3, §4.4): the
 // runtime as last checked, the command it would start with now, and the
-// command agreed to. Grant agrees to Command as it agrees to the manifest;
+// command agreed to. Agree agrees to Command as it agrees to the manifest;
 // a tool whose Command differs from Agreed, or whose program changed, is
 // not started and is off (Off "changed") until then.
 type ExtensionRun struct {
@@ -272,9 +273,13 @@ type ExtensionAPI interface {
 	Switch(id string, on bool) error
 	// SwitchAll is the one switch for all extensions.
 	SwitchAll(on bool) error
-	// Grant grants the permissions ticked among those asked (those always
-	// given are given), and agrees to the manifest as it is now.
+	// Grant grants the permissions ticked among those of the manifest
+	// agreed to (those always given are given), from the page; it agrees to
+	// nothing new.
 	Grant(id string, permissions []string) error
+	// Agree is the review's: it grants the permissions ticked among those
+	// asked now, and agrees to the manifest and the command as they are now.
+	Agree(id string, permissions []string) error
 	// Scope sets the library folders it may see; none is all of them.
 	Scope(id string, folders []int64) error
 	// Remove removes it; dropResults removes what it found too.
@@ -282,7 +287,7 @@ type ExtensionAPI interface {
 	// Calls are its latest calls, newest first.
 	Calls(id string) ([]ExtensionCall, error)
 	// CheckRun checks the runtime of a tool the app starts now and gives
-	// the command it would start with, for the owner to agree to (Grant).
+	// the command it would start with, for the owner to agree to (Agree).
 	CheckRun(id string) (ExtensionRun, error)
 	// DismissNotice keeps the extensions on after the notice of a crash
 	// during a call (ExtensionList.Notice).

@@ -1,0 +1,152 @@
+---
+id: guide.writing-extensions
+title: Psaní rozšíření
+chapter: Rozšíření
+lead: Rozšíření je složka s manifestem a malým webovým serverem v libovolném jazyce. Jak se skládá, co mu aplikace posílá a co smí odpovědět, a jak ho zkontrolovat, než ho přidáte.
+version: 0.1.0
+minutes: 6
+screens: [boards 190, 194]
+translatedFrom: cceccef5c32a414868055b1378b5e7d5ddac81bc43ca0ddf7fadb4965e6bfe1e
+---
+
+# Psaní rozšíření
+
+Váš nástroj naslouchá v tomto počítači a aplikace ho volá přes HTTP s JSON. Nepotřebujete žádnou sadu nástrojů a nic se do aplikace nepřekládá: každou zprávu popisuje schéma a aplikace podle něj každou ověří. Úplný popis je specifikace smidja extensions, její jádro a profil pro explorer; tento článek je krátká cesta dovnitř.
+
+## Složka
+
+```
+extension.json        manifest
+locales/en.json       jeho texty v angličtině
+locales/cs.json       a v češtině
+icon.svg              jeho vlastní ikona, pokud nějakou má
+nástroj               program, skript, nebo Dockerfile pro jeho obraz
+```
+
+Během psaní složku přidejte v **Nastavení**, v části **Rozšíření**, přes **Přidat** › **Ze složky…**. Aplikace ji nechá, kde je. Když pak změníte jeho program nebo soubory, vypne se jako **Změněno na disku**, dokud ho znovu neprojdete, a **Kontrola** na jeho stránce ho zavolá tak, jako by to udělala aplikace.
+
+## Manifest
+
+`extension.json` říká, kdo rozšíření je, o co žádá a jak se spouští. Manifest kontroly mrtvých odkazů:
+
+```json
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [1],
+  "app": "explorer",
+  "profile": [1],
+  "id": "dead-links",
+  "version": "0.1.0",
+  "name": "%name%",
+  "about": "%about%",
+  "icon": { "file": "icon.svg", "fallback": "link" },
+  "permissions": ["file.facts", "file.sources", "tags.add", "ui.command"],
+  "declaresSourceHosts": true,
+  "tags": [{ "name": "dead link", "kind": "meta" }],
+  "hooks": ["files.command", "action"],
+  "commands": [
+    { "id": "check-links", "scope": "folder", "label": "%command.check-links%", "max": 100 },
+    { "id": "check-links-files", "scope": "files", "label": "%command.check-links%", "max": 100 }
+  ],
+  "concurrency": 1,
+  "checksKey": true,
+  "run": { "runtime": "docker", "image": "smidja/dead-links:0.1.0@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
+}
+```
+
+```props
+id, version: Malá písmena, číslice a pomlčky; verze je libovolný text.
+name, about: Klíč %key% vyhledaný v locales/<jazyk>.json, nebo {"en": …, "cs": …}.
+permissions: O co žádá; vlastník povolí všechno, něco, nebo nic.
+hooks: Chvíle, kdy ho aplikace smí volat.
+commands: Jeho položky v nabídkách: rozsah files, folder nebo app a max, nejvíc souborů na jedno volání.
+tags: Štítky, které smějí jeho odpovědi vytvořit, když je knihovna nemá, i s jejich druhem.
+run: Běhové prostředí (exe, node, python, docker nebo command) a vstupní soubor nebo obraz; nástroji se nikdy neposílá.
+```
+
+## Body volání
+
+Při startu se aplikace zeptá `GET /extension` a čeká, že dostane manifest zpátky, bez `run`. Potom volá `POST /hooks/<hook>` v každé chvíli, kterou rozšíření obsluhuje:
+
+```props
+files.command: Vlastník zvolil některý z jeho příkazů, na souborech, na složce (po dávkách o velikosti max) nebo na aplikaci. Nejvýše 10 minut.
+source.find: Aplikace se ptá, odkud obrázek pochází; odpověď jsou tvrzení o příspěvku, webu a autorovi.
+view, action: Ukazuje se některý z jeho panelů, nebo se v něm použilo tlačítko, řádek či formulář. Pár sekund.
+files.added, files.changed, files.moved, files.removed: Soubory se změnily; posílá se po dávkách, až po změně.
+tags.changed, vocabulary.changed: Změnily se štítky souboru, nebo vznikl, se přejmenoval, sloučil či odstranil štítek.
+```
+
+Každé volání je obálka s klíčem aplikace v hlavičce `X-Smidja-Key`. Nástroj dostane svůj port a tento klíč jako `SMIDJA_PORT` a `SMIDJA_KEY`. Volání `files.command`:
+
+```json
+{
+  "protocol": 1,
+  "app": { "name": "smidja explorer", "version": "0.1.0", "shape": 1 },
+  "call": { "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11", "hook": "files.command", "attempt": 1, "at": "2026-12-10T14:05:00Z" },
+  "language": "cs",
+  "data": {
+    "command": "check-links-files",
+    "scope": "files",
+    "files": [
+      {
+        "ref": 42, "path": "Refs/cats/a.png", "name": "a.png", "folder": "Refs/cats", "kind": "image", "size": 123456,
+        "added": "2026-12-01T09:30:00Z", "modified": "2026-11-30T18:05:00Z", "tags": ["cat"]
+      }
+    ]
+  }
+}
+```
+
+## Odpovědi
+
+Odpověď je `{"protocol": 1, "ok": …}`, nebo `{"protocol": 1, "error": {"code": …, "message": …}}`. Dlouhé volání může napřed posílat řádky `{"progress": {"done", "total", "text"}}`, které ukazuje fronta.
+
+```json
+{
+  "protocol": 1,
+  "ok": {
+    "tags": { "add": [{ "refs": [42], "names": ["dead link"] }] },
+    "toast": { "text": "Zkontrolované odkazy: 1. Nefunkční: 1, obrázky s nimi: 1." }
+  }
+}
+```
+
+```props
+toast: Krátká zpráva se jménem rozšíření.
+tags: Štítky k přidání a odebrání, podle názvu, na souborech, které volání předalo; jeden krok zpět.
+claims: Odkud soubor pochází: příspěvek, web, autor a jak jisté to je.
+open: Hledání nebo soubor k otevření.
+view: Panel v dialogu, složený z bloků.
+```
+
+Vše, co odpověď zapisuje, se nejdřív ověří: štítek, který knihovna nemá, se odmítne, pokud ho manifest neuvádí v `tags`, a soubor, který volání nepředalo, nejde označit.
+
+## Pohledy a bloky
+
+Pohled je seznam bloků: nadpisy, text, údaje, seznam, tabulka, formulář, tlačítka, soubory, štítky, barvy a další. Aplikace každý vykreslí ze svého vlastního designového systému, takže vy říkáte, co ukázat, a aplikace jak. [Každý blok je vykreslený vedle svého JSON](extension-blocks.md) i s ukázkovým rozšířením přehraným krok za krokem.
+
+## Ikona a texty
+
+Ikona je některá z ikon aplikace podle názvu, například `"search"`, nebo vlastní obrázek rozšíření: `{"file": "icon.svg", "fallback": "link"}`, SVG nebo PNG, čtvercový, nejvýše 64 KiB. Ukazuje se jen tam, kde se jmenuje rozšíření jako celek; jeho příkazy si nechávají ikony aplikace.
+
+Každý text manifestu je klíč `%key%` v `locales/en.json` a pro češtinu v `locales/cs.json`. Angličtina je povinná a použije se pro každý klíč, který čeština nemá. Pole `language` volání říká, kterým jazykem vlastník čte, aby v něm nástroj mohl odpovídat i ve svých pohledech.
+
+## Zkontrolujte ho
+
+`rl extension check` provede kontroly, které aplikace dělá při přidání rozšíření, a to bez aplikace:
+
+```props
+rl extension check <folder>: Manifest podle schématu, jeho texty, jeho soubory, běhové prostředí a programy, které potřebuje
+rl extension check <address>: Zavolá běžící nástroj, jak by to udělala aplikace, jen s vymyšlenými soubory, a ověří každou odpověď
+rl extension check <folder> --address <address>: Obojí a navíc porovná manifest, který nástroj vrací, se souborem
+--key <key>: Klíč, který se pošle; výchozí je SMIDJA_KEY
+--json: Výsledky jako JSON, pro skript
+```
+
+Nic, co kontrola volá, se vaší knihovny nedotkne.
+
+## Related
+
+- [Bloky vedle svého JSON](extension-blocks.md)
+- [Nápady na rozšíření](extension-ideas.md)
+- [Přidání rozšíření](extensions.md)
