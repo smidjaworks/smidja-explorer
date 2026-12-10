@@ -1,0 +1,29 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "Hands: 6 references",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzQwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjM0MCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjIwIiB5PSI0MCIgd2lkdGg9IjEzNSIgaGVpZ2h0PSIxMjAiIGZpbGw9IiM4Yzc3NjciLz48cmVjdCB4PSIxNzAiIHk9IjQwIiB3aWR0aD0iMTM1IiBoZWlnaHQ9IjEyMCIgZmlsbD0iIzZiN2Y5MyIvPjxyZWN0IHg9IjMyMCIgeT0iNDAiIHdpZHRoPSIxMzUiIGhlaWdodD0iMTIwIiBmaWxsPSIjOGM3NzY3Ii8+PHJlY3QgeD0iMjAiIHk9IjE4MCIgd2lkdGg9IjEzNSIgaGVpZ2h0PSIxMjAiIGZpbGw9IiM2YjdmOTMiLz48cmVjdCB4PSIxNzAiIHk9IjE4MCIgd2lkdGg9IjEzNSIgaGVpZ2h0PSIxMjAiIGZpbGw9IiM4Yzc3NjciLz48cmVjdCB4PSIzMjAiIHk9IjE4MCIgd2lkdGg9IjEzNSIgaGVpZ2h0PSIxMjAiIGZpbGw9IiM2YjdmOTMiLz48dGV4dCB4PSIyMCIgeT0iMjYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjMTUxNTE1Ij5IYW5kczogNiByZWZlcmVuY2VzPC90ZXh0Pjwvc3ZnPg==",
+        "width": 480,
+        "height": 340,
+        "alt": "Six references laid out on a sheet"
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "save",
+            "label": "Save as PDF",
+            "variant": "primary"
+          }
+        ],
+        "align": "end"
+      }
+    ]
+  },
+  "problems": []
+}

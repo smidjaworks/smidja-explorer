@@ -1,0 +1,67 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "dead-links",
+    "title": "Dead links: 3",
+    "state": "refs:101,104,117",
+    "blocks": [
+      {
+        "type": "list",
+        "id": "links",
+        "items": [
+          {
+            "id": "l0",
+            "title": "https://www.pixiv.net/artworks/81234567",
+            "detail": "pose-study-03.png",
+            "ref": 101,
+            "status": {
+              "tone": "error",
+              "text": "Not found (404)"
+            }
+          },
+          {
+            "id": "l1",
+            "title": "https://twitter.com/someone/status/1234567890",
+            "detail": "sketch-0412.jpg",
+            "ref": 104,
+            "status": {
+              "tone": "error",
+              "text": "Gone (410)"
+            }
+          },
+          {
+            "id": "l2",
+            "title": "https://old-gallery.example/view/5521",
+            "detail": "landscape-ref.jpg",
+            "ref": 117,
+            "status": {
+              "tone": "error",
+              "text": "No such site"
+            }
+          }
+        ]
+      },
+      {
+        "type": "notice",
+        "tone": "info",
+        "text": "Could not check: 2. A site that is down or slow is not counted as dead."
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "tag-them",
+            "label": "Tag them \"dead link\"",
+            "variant": "primary"
+          },
+          {
+            "id": "close",
+            "label": "Close"
+          }
+        ],
+        "align": "end"
+      }
+    ]
+  },
+  "problems": []
+}

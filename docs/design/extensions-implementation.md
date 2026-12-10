@@ -117,7 +117,7 @@ No code. Nothing in stage 1 starts before 0.1 and 0.2.
 - `docs/design/extensions/` keeps the app's own parts (the code map, the stores, the phases) and points to smidja-extensions for the protocol.
 - **Shared package vectors**: smidja-extensions gains `testdata/packages/`, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal: a changed file, an extra file, a path climbing out, a case twin, a CRLF list, a bad signature, a manifest per app that disagree), each with the verdict expected (`verdicts.json`). The marketplace's tests and this app's (1.2) run the same files, so the two never disagree on a package. Copied here with the schema.
 
-As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips when the folder is missing or at another commit. smidja-extensions had no `testdata/packages/` at the commit copied, so the vectors are not copied yet: `cmd/extsync` takes them in 1.2. The old sample (`docs/design/extensions/sample/`) went too; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
+As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips when the folder is missing or at another commit. smidja-extensions had no `testdata/packages/` at the commit copied, so the vectors were copied with 1.2, into `internal/extensions/testdata/packages/`. The old sample (`docs/design/extensions/sample/`) went too; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
 
 **Done when** the copies are in, the sync task works, the old schema and examples here are gone or point there. About 200 lines of task and test, and the vectors in smidja-extensions.
 
@@ -190,6 +190,16 @@ As built, where it differs:
 
 **Tests**: fuzzing of the manifest, the locales and the package reader; the shared package vectors of 0.2 give the expected verdicts; each check's failure. **About 650 lines.**
 
+As built, where it differs:
+
+- **Two packages, both pure** (depguard `extensions-pure` holds both): the manifest's checks, the locales, the icon's picture and the permissions in `internal/extensions`; the package in `internal/extensions/pack`. Neither reads a disk: the checks take the extension's files as `Files` (`ReadFile`, which `os.DirFS` and a package's `FileMap` both give), nil for a manifest without files. Parsing a folder, unpacking an archive with every path checked, and the folder's hashes (the manifest's, the program's, every file's for `node` and `python`) come with the step that reads the disk (2.1, 2.6).
+- **The manifest**: `CheckManifest(b, files) Checked`: the schema, then the checks after it as `Finding`s, each a stable code for the interface's words (`hook-not-served`, `event-not-wanted`, `not-asked`, `later`, `host`, `file-missing`, `locales-missing`, `locales-invalid`, `key-missing`, `icon-missing`, `icon-picture`, `versions`, `id-twice`, `tag-twice`, `schema`), its path and the value concerned, some only warnings (a key missing in Czech, `wantsPreview` without `file.preview`, a permission only a later app gives, the icon's picture failing). `CheckServed(file, served)` adds the served manifest's: the same id and app, nothing more asked, no `run`, its texts resolved. The rules: a command with `hook` needs that hook point, one without needs `files.command`; a place needs `view` and `ui.<in>`; `sourceFind` needs `source.find`, which needs `sources.claim`; `files.command` and commands need `ui.command`; an event is named in both `events` and `hooks` and needs `events.files` or `events.tags`; `declaresSourceHosts` needs `file.sources`; the declared `tags` have each name once, letter case ignored; a declared host is a host name. `run` per runtime is the schema's; the entries (each per-platform one too) and the components' are looked for in the files.
+- **The permissions**: the profile's table as data (`Permissions`, each with its default and the given file's fields it lets the app send), `Grant` (the store's JSON list), `NewGrant` and `DefaultGrant` from what is asked, `Allowed(grant, permission)`, `AsksMore` (a changed or served manifest's extra), and `Give(file, grant)`, the given file with only what is granted. A test holds the table to the schema's names and to `GivenFile`'s fields.
+- **The package**: `pack.Read(data, limits) Verdict`: `Check` (the container, ported from smidja-marketplace with the hashes visited in path order, so a package wrong twice is always refused for the same), then the manifests by app (`extension.json` or `extension.<app>.json`), the app's checked in full with a semantic version, the others agreeing on id, version and publisher. The reason codes are the vectors' (`zip`, `limits`, `path`, `case-twin`, `link`, `list-format`, `unlisted-file`, `missing-file`, `hash-mismatch`, `signature`, `manifest`, `manifests-differ`, `icon`); a test runs every vector against `verdicts.json` and the fingerprints of its keys. `Fingerprint` and `Grouped` as the family has them.
+- **The icon**: a missing `icon.file` refuses the package (`icon`); a picture failing its checks (the marketplace's, ported) is accepted with `IconFallback` and a warning finding, where the vectors (`iconFallback: true`) record the marketplace's refusal.
+- **The copies again**: synced at smidja-extensions' `25a19c0` (declared tags, a folder in batches, `declaresSourceHosts`): `Manifest` gains `Tags` and `DeclaresSourceHosts`, and their negative cases of `check.py` are in the tests; the `files.command` request's `batch` comes with its type in 3.1.
+- **Found in smidja-extensions**: the profile's example manifest (`examples/explorer/manifest.json`) has a `settings` place without `ui.settings` asked; its test lists that finding as known, to fix there.
+
 ### 1.3 The loopback check, shared
 
 - The check of `internal/models/serve` (`loopbackClient`, the address check behind `OwnServer`) moved into one small package both use: an address is loopback after resolving, no proxy, no redirect.
@@ -207,6 +217,17 @@ As built, where it differs:
 
 **Tests**: against `httptest` servers: each limit, a redirect refused, a slow server, a body that never ends, progress lines, retries with one call ID. **About 600 lines.**
 
+As built, where it differs:
+
+- **The API**: `call.New(Options)` checks the address (`http://`, a port, the host `127.0.0.1`, `::1` or `localhost`, an optional path prefix, nothing else); `(*Client).Handshake` gives the manifest checked, its bytes and the versions shared; `call.Do[Req, Rep](ctx, c, Call[Req])` makes a hook call and returns the reply's `ok`; `call.Raw` sends a body as it is, for the conformance check only. A failure is a `*call.Failure` with its `Kind`: `refused`, `dropped` (the connection closed before a reply), `timed_out`, `cancelled` (the caller gave up), `too_large`, `not_json`, `invalid` (the schema, a status, a redirect, a stream with no reply), `error` (the tool's, with its code, message, `retryAfter`, `needs`), `request` (the app's own request refused by the schema, never sent), and from the handshake `other_app`, `needs_newer_app`, `too_old`.
+- **A connection per call**: keep-alives are off, so a name is resolved and checked at every call, as the protocol says.
+- **The reply's limit per hook point**: 8 MiB for `view`, `action`, `files.command` and `canvas.call`, whose replies may carry an image block or a canvas; 256 KiB for the handshake, `source.find` and the events. A stream of progress lines is held to the limit as a whole.
+- **Progress**: a line is passed on at most every 250 ms; the lines between are read and dropped.
+- **Retries** (only `Call.Background`): after a refused, dropped or timed-out call, a status of 500 or more, or the errors `unavailable`, `rate_limited` and `internal`; `retryAfter` replaces the wait it falls on (at most an hour); attempts 1 to 4 with one call ID and one `at`. `invalid`, `not_found` and `unsupported` are never retried.
+- **Headers**: `X-Smidja-App` on the handshake only, `X-Smidja-Call` on hook calls only; the key on both. The client logs nothing and no error holds the key.
+- **Depguard**: no rule held `net/http` to a list of packages, and the app's own server (`routes.go`, the shell) uses it; the new rule `extensions-requests` keeps it out of everything under `internal/extensions` and `internal/app/feature/extensions` but `call` and `exttest`.
+- **A served manifest with `run`** is not refused here: that is one of 1.2's checks.
+
 ### 1.5 `internal/extensions/exttest`: the fake and the conformance check
 
 - A fake extension on `httptest`, scripted per hook point (an answer, a delay, an error, a crash), recording every request; the profile's examples as its default answers.
@@ -214,6 +235,14 @@ As built, where it differs:
 - The fake also built as a small program (`cmd/extfake`) for live checks.
 
 **Tests**: the check passes the fake, and fails a fake scripted to break each rule. **About 500 lines.**
+
+As built, where it differs:
+
+- **Two packages**: the fake is test support (`internal/extensions/exttest`, depguard `test-support`, `cmd/extfake` exempted by name), but the check is used by `rl`, which is not a test; it is `internal/extensions/conform`: `conform.Check(ctx, address, Options) []Result`, each result a check's `Name` (`handshake`, `hook`, `events`, `bad_request`, `unknown_hook`, `key`, `retry`, `views`), the hook point, `pass`, `fail` or `skip`, the failure's kind and code, and a detail.
+- **The fake**: `exttest.New()` serves `exttest.Manifest()` (every hook point and event of profile 1, a command, a place, a component, `source.find` in the background, `checksKey`), refuses a key other than `DefaultKey` with 401, answers `unsupported` to a hook point it does not serve, `invalid` to a request the schema refuses, 204 to events. `Script(hook, Script{…})` sets a status, a body, progress lines, a delay, a crash, a body that never ends, an answer that differs on every call, or takes bad requests; `SetManifest`, `SetKey`, `SetUnknown` break the handshake's and the rules' side; `Requests()` records every request; `Serve(t)` serves it on loopback.
+- **Default answers**: generated in Go, valid against the schema (a test checks), not read from `testdata/`, which a program cannot embed from a parent folder.
+- **The checks' passes**: a hook point passes with `ok`, or with an error other than `internal` and `unsupported` (generated data may fairly get `not_found`); a wrong key is refused by 401, 403 or any error; a retry with the same call ID (attempt 2) gives equal JSON or the same failure; events pass a batch, a `reset` and a gap in `seq` each answered 204 or `ok`.
+- **Views** are checked against the schema only; "no block left out, no label missing" needs the blocks' package and joins the check with 4.1.
 
 ### 1.6 Runtimes
 
@@ -293,6 +322,14 @@ From smidja-extensions' `docs/distribution.md`:
 
 **Done when** the check passes in Windows Sandbox. **About 150 lines.** **M1 reached.**
 
+**Fixtures, prepared** (for M1's run with the dead-link checker, on this computer with Docker Desktop): `cmd/fakesites`.
+
+- `go run ./cmd/fakesites serve [-addr 127.0.0.1:8790] [-slow 30s]`: the fake websites. `/ok/` 200, `/404/`, `/410/`, `/500/`, `/slow/` (no answer before `-slow`, past the checker's 10 s), `/redirect-404/` and `/redirect-ok/` (a 302 to `/404/` or `/ok/`), `/head-refused/` (HEAD 405, GET 200); any rest after the kind.
+- `go run ./cmd/fakesites write -out <scratch folder> [-n 40] [-seed 1] [-base http://host.docker.internal:8790]`: `-n` one-colour PNGs, each with 0, 1 or 2 post addresses on the fake sites, the first in a gallery-dl sidecar `<picture>.json`, the second in `<stem>.yaml`, both `{post_url}`; the app reads them as the sidecars' post addresses (`internal/sources`) and gives them as `file.sources`' `sidecars[].postURL`. The same seed and count give the same folder; the first addresses take every kind once.
+- `expected.json` in the folder: `{seed, base, tag: "dead link", totals: {files, links, dead, deadFiles, couldNotCheck}, files: [{name, addresses: [{url, sidecar, kind, verdict}], deadLink}]}`, the verdict `alive`, `dead` or `could-not-check` as the checker classifies it; the totals are what its toast states for the folder.
+- A container reaches this computer as `host.docker.internal`, not `127.0.0.1`, hence `-base`'s default; Docker Desktop passes it on to the loopback, where `serve` listens. With an engine that does not, `serve -addr 0.0.0.0:8790` (Windows' firewall may ask once: start it before the check, never during) and `-base` the address the container sees. The checker asks at most two addresses of one host at once, so the folder's slow addresses take about 10 s each, two at a time.
+- The tool's own end-to-end test with the same answers: smidja-explorer-extensions, `dead-links/internal/server/e2e_test.go`.
+
 ## 5. Stage 3: commands and events
 
 **M2**: an example rule engine tags new files as they come; commands of extensions in the menus.
@@ -343,6 +380,16 @@ From smidja-extensions' `docs/distribution.md`:
 - Every use-case view of smidja-extensions in `testdata` as a golden test: the checked view written and compared.
 
 **Tests**: fuzzing of a view; each limit. **About 700 lines.**
+
+As built, where it differs:
+
+- **One call**: `blocks.Check(b, Env) (View, []extensions.Problem, error)`. `Env` holds the place kind, `Library` and `Scope` (which refs the library shows, which lie in the extension's folders) and `Tags` (which names the vocabulary has), each a batch func asked once a view: a first pass gathers every ref and name, the second checks with the answers. A nil func answers no. Also the manifest's `Components` and `InlineHTML` (a tool added by address), for `canvas`.
+- **Refused or mended**: the error (`ErrRefused`) is the frame's Failed: not JSON, a bad view id, no blocks, `state` past 8 KiB, past 256 KiB without its images. Everything else is mended or left out and named in the problems: texts cut with "…", numbers clamped, a bad enum to its default, an unknown icon or a bad optional id dropped, an unknown field ignored; an element whose required part fails (an id, a label, a kind) left out; a duplicate block id leaves the later block out. An action whose `confirm` has no text is left out, so nothing is sent unasked.
+- **The checked view** keeps the schema's shape, so the UI's types generated from the schema fit; the app adds `View.knownTags` (the names the library has, for the chips), `Text.tree` (the Markdown subset as nodes: paragraph, bullets, numbers, item, text, strong, em, code, link), `Files.hidden` (the "N files are not shown" line), and on its own notices `code` (`newer`, `place`, `image`, the words in the UI's i18n), `about` (the block type) and `more` (the notices past three). A `confirm` given as text is written as `{text}`.
+- **One primary a view** counts the blocks' actions, the forms' submits and the cards' feet; in a row of a `list` or `table` only the row's first action may be primary.
+- **Icons**: the names of `frontend/src/ui/Icon.tsx`, the set the UI draws (59 icons; a test keeps the list in step).
+- **The use cases**: the golden files (`internal/extensions/blocks/testdata/golden/`, `go test -update`) check each view in its manifest's first place (a dialog without places). The archive matcher's settings view holds `facts`, which a settings page does not draw (it becomes the `place` notice); smidja-extensions' example or the settings list should change.
+- Depguard `extensions-pure` covers `internal/extensions/blocks`.
 
 ### 4.2 The frame and the text blocks
 

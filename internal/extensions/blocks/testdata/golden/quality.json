@@ -1,0 +1,33 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "9 pictures to look at",
+    "blocks": [
+      {
+        "type": "files",
+        "refs": [
+          101,
+          102,
+          104,
+          105
+        ],
+        "size": "small",
+        "select": "many",
+        "open": false
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "tag",
+            "label": "Tag the ticked low quality",
+            "variant": "primary"
+          }
+        ],
+        "align": "end"
+      }
+    ]
+  },
+  "problems": []
+}

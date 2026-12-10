@@ -1,0 +1,32 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "Group of 38 faces",
+    "blocks": [
+      {
+        "type": "list",
+        "items": [
+          {
+            "id": "n1",
+            "title": "Model A",
+            "detail": "0.82",
+            "actions": [
+              {
+                "id": "use",
+                "label": "Use this name",
+                "variant": "primary"
+              }
+            ]
+          },
+          {
+            "id": "n2",
+            "title": "Model B",
+            "detail": "0.41"
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

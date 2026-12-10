@@ -1,0 +1,42 @@
+{
+  "place": "tab",
+  "view": {
+    "id": "main",
+    "title": "Refs/animals, 412 pictures",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzAwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2YyZjBlYyIvPjxyZWN0IHg9IjYwIiB5PSI2MCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iIzhjNzc2NyIvPjxyZWN0IHg9IjkwIiB5PSI4MCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iIzZiN2Y5MyIvPjxyZWN0IHg9Ijc1IiB5PSIxMjAiIHdpZHRoPSIzNCIgaGVpZ2h0PSIyNiIgcng9IjMiIGZpbGw9IiM2YjdmOTMiLz48cmVjdCB4PSIzMDAiIHk9IjcwIiB3aWR0aD0iMzQiIGhlaWdodD0iMjYiIHJ4PSIzIiBmaWxsPSIjOGM3NzY3Ii8+PHJlY3QgeD0iMzMwIiB5PSI5MCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iIzZiN2Y5MyIvPjxyZWN0IHg9IjMxMCIgeT0iMTMwIiB3aWR0aD0iMzQiIGhlaWdodD0iMjYiIHJ4PSIzIiBmaWxsPSIjNmI3ZjkzIi8+PHJlY3QgeD0iMjAwIiB5PSIyMjAiIHdpZHRoPSIzNCIgaGVpZ2h0PSIyNiIgcng9IjMiIGZpbGw9IiM4Yzc3NjciLz48cmVjdCB4PSIyMzAiIHk9IjI0MCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iIzZiN2Y5MyIvPjxyZWN0IHg9IjM4MCIgeT0iMjMwIiB3aWR0aD0iMzQiIGhlaWdodD0iMjYiIHJ4PSIzIiBmaWxsPSIjNmI3ZjkzIi8+PHJlY3QgeD0iNDEwIiB5PSIyMTAiIHdpZHRoPSIzNCIgaGVpZ2h0PSIyNiIgcng9IjMiIGZpbGw9IiM4Yzc3NjciLz48ZyBmaWxsPSIjNWE1YTVhIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+PHRleHQgeD0iNTYiIHk9IjQwIj5jYXRzPC90ZXh0Pjx0ZXh0IHg9IjI5NiIgeT0iNTAiPmZpZ3VyZXM8L3RleHQ+PHRleHQgeD0iMTk2IiB5PSIyMDUiPmxhbmRzY2FwZXM8L3RleHQ+PC9nPjwvc3ZnPg==",
+        "width": 480,
+        "height": 300,
+        "alt": "Pictures laid out by likeness",
+        "hotspots": [
+          {
+            "shape": "rect",
+            "coords": [
+              60,
+              60,
+              94,
+              86
+            ],
+            "label": "cat-01.jpg",
+            "ref": 101
+          },
+          {
+            "shape": "rect",
+            "coords": [
+              300,
+              70,
+              334,
+              96
+            ],
+            "label": "pose-3.webp",
+            "ref": 104
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

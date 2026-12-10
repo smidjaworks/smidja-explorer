@@ -10,12 +10,13 @@ Each Go package's doc comment says what it holds, file by file: `go doc ./intern
 - `internal/api`: the UI's call surface (DTOs, events, service interfaces). `internal/app`: the services, the jobs and the features (ADR 0069). `internal/shell`: the Wails shell, which assembles it all; `cmd/smidja-explorer` calls `shell.Main`.
 - Stores: `internal/library` (`library.db`), `internal/thumbs`, `internal/vectors`, all opened through `internal/sqlitedb`; each has a memory twin and a shared test suite (`internal/suite`).
 - `internal/platform`: the one door to the OS (`windows/` holds all of Windows). `internal/audit`: the file log over the owner's files.
+- `internal/extensions`: the extensions' types, schema, manifest checks and permissions (ADR 0072); `pack/` the package check, `runtime/` the runtimes.
 - `internal/worker`: the Zig worker's client. `internal/models`: the runners, the catalogue, `serve/` (model servers), `fetch/` (downloads). `internal/loopback`: the check that a server is on this computer and its HTTP client, for the model servers and the extensions.
 - Pure domain packages: `index`, `transfer`, `standin`, `palette`, `phash`, `metadata`, `dupes`, `lookalike`, `faces`, `facegroups`, `sequences`, `merge`, `classify`, `search`, `meaning`, `tagkey`, `tagalike`, `tagtext`, `tagcompare`, `tokenize`, `sites`, `sources`, `facts`, `exchange`, `xmp`, `update`.
 - Outside the window: `internal/mcp` (the MCP server), `cmd/rl` (the owner's CLI), `internal/capabilities` (what each may do), `internal/shape` (their public JSON), `internal/instance` (lock and pipe).
 - Data folder: `internal/datafiles` (every name the app owns), `internal/smallfile`, `internal/ownfiles`, `internal/uninstall`, `internal/notices`.
 - `frontend/`: the Preact UI; `src/api/` alone calls Go. `worker/`: the Zig worker; `src/vips_shim.c` alone sees libvips.
-- Tools in `cmd/`: `dbtool`, `extsync` (the extensions' schema and examples from smidja-extensions), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `rlsetup`, `livecheck`, `synthlib`, `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
+- Tools in `cmd/`: `dbtool`, `extsync` (the extensions' schema, examples and package vectors from smidja-extensions), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `rlsetup`, `livecheck`, `synthlib`, `fakesites` (the fake websites and the test folder of the dead-link checker's live check), `extfake` (a fake extension on loopback, for checks by hand), `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
 - Docs: `docs/plan.md` and `docs/phases.md` (what is open), `docs/adr/` (decisions, `README.md` is the index), `docs/build.md` (toolchains, build, what is on disk), `docs/failure-paths.md`, `docs/faces.md` (the face pipeline in plain words, ADR 0065, 0074), `docs/models.md` (written by `cmd/modeldocs`), `docs/guide/` (the user guide, English and Czech). Design sources: `design/`.
 
 ## Commands
@@ -29,7 +30,7 @@ wails3 task lint      golangci-lint (.golangci.yml), the UI type check and ESLin
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps   fetch libvips into worker/deps (the build runs it when missing)
 wails3 task models:docs   docs/models.md from the catalogue (the build runs it)
-wails3 task ext:sync      the extensions' schema and examples copied from ../smidja-extensions
+wails3 task ext:sync      the extensions' schema, examples and package vectors copied from ../smidja-extensions
 wails3 task site:serve    the product's site built and served on http://localhost:8080; CI publishes it (.github/workflows/site.yml)
 wails3 task installer     the portable folder, then the installer (needs makensis, NSIS 3)
 wails3 task livecheck CLI_ARGS="-check smoke -record"   a live check inside Windows Sandbox

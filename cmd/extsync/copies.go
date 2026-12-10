@@ -17,6 +17,9 @@ const (
 	// examples and useCases are the folders of examples copied, not below.
 	examples = "examples/explorer"
 	useCases = "examples/explorer/use-cases"
+	// packages is the folder of the shared package vectors, copied with
+	// everything below it.
+	packages = "testdata/packages"
 	// schemaDir and testdata are where the copies go in this module.
 	schemaDir = "internal/extensions/schema"
 	testdata  = "internal/extensions/testdata"
@@ -35,7 +38,8 @@ type Source struct {
 }
 
 // pick chooses, from the paths of the commit's files, the ones copied and
-// where each goes: the schema, the examples' own files and the use cases.
+// where each goes: the schema, the examples' own files, the use cases and
+// the package vectors.
 func pick(names []string) []Copy {
 	var out []Copy
 	for _, n := range names {
@@ -46,6 +50,8 @@ func pick(names []string) []Copy {
 			out = append(out, Copy{n, testdata + "/" + path.Base(n)})
 		case dir == useCases:
 			out = append(out, Copy{n, testdata + "/use-cases/" + path.Base(n)})
+		case strings.HasPrefix(n, packages+"/"):
+			out = append(out, Copy{n, testdata + "/packages/" + strings.TrimPrefix(n, packages+"/")})
 		}
 	}
 	return out
