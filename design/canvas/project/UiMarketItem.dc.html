@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An extension in the marketplace: its page</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 208 Browse › an extension's page -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Browse</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="book" size="48"></x-import>
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tag translator" meta="Kana Works · 1.2.0" style="display: block">Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="reviewed" detail="1.2.0, 28 Nov" title="This version was checked by the smidja marketplace."></x-import><x-import component-from-global-scope="AtelierPaper.TrustMark" level="verified-publisher" detail="Kana Works, github.com/kanaworks" title="The key belongs to a publisher the smidja marketplace checked."></x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="download">Install 1.2.0…</x-import>
+<span style="color: var(--mute)">2.1 MB · opens the review first</span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="From" value="smidja marketplace" items="{{fromItems}}" size="sm" align="end"></x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="About" note="From its README" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Prose" style="display: block">
+<p>Sidecars from Japanese, Chinese and Korean sites carry tags in their own scripts. Tag translator reads them, looks each up in a dictionary you keep (a TSV of raw name and your tag), and suggests your tag, or an alias when a name is close.</p>
+<p><strong>How to use it</strong></p>
+<ul><li>Pick pictures, then run <em>Translate tags</em> from the menu.</li><li>Review what it found in its dialog and accept what is right.</li><li>Keep the dictionary on its page in Settings.</li></ul>
+<p>It sends nothing anywhere: no host is declared, and it reads only the sidecars' facts it is given.</p>
+</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it asks for" style="display: block">You choose at the review; this is what it asks.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" read-only="{{yes}}" aria-label="What Tag translator asks for"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Who signed it" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{publisher}}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What was checked" note="1.2.0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{checks}}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it needs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{needs}}"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="external">Open its source code</x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Versions" count="4" style="display: block">Each version has its own level.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Versions of Tag translator" columns="{{verCols}}" rows="{{verRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- The page's other states, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed, this version</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="1.2.0, from smidja marketplace">Installed</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button">Open on Installed</x-import></div>
+<span style="color: var(--mute)">In place of Install. Open goes to its own page (board 191), where Remove is.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed, an update listed</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" icon="download" detail="1.1.2 installed">1.2.0 to review</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Update to 1.2.0…</x-import></div>
+<span style="color: var(--mute)">The review of an update (boards 192 and 210): only what is new.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed from a file, the same key</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="1.1.2, from a file">Installed</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Update to 1.2.0…</x-import></div>
+<span style="color: var(--mute)">The same publisher's key, so the listed version is an update; from then on its updates are looked for in this source.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed from a file, another key</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">The Tag translator installed here was signed by another key than this one. It cannot be updated from here; remove it and install this one to trust Kana Works' key.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="r2hd 6yqn" mono="{{yes}}"></x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}" reason="This computer installs only Reviewed extensions">Install 1.4.2…</x-import></div>
+<span style="color: var(--mute)">Install stays in the tab order with its reason (board 211); Settings › Extensions changes the level.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Needs a newer smidja explorer</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="this is 1.5.2">Needs smidja explorer 1.6</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button">Open Updates</x-import></div>
+<span style="color: var(--mute)">From the version's requires; an older version that fits is offered in Versions with Install.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The README could not be read</span>
+<x-import component-from-global-scope="AtelierPaper.Prose" as="p">Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again" style="display: block">Its README did not answer; this is the line from the list.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a static source: at most Signed</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="k7qx 2mfa 9d3b 41pt" mono="{{yes}}" title="Signed by smidja's key; smidja-explorer-extensions checks no publisher and reviews no version."></x-import></div>
+<span style="color: var(--mute)">Who signed it says: Listed by smidja-explorer-extensions, which does not check publishers or review versions.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From: the same extension in two sources</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{fromMenu}}" aria-label="Install from"></x-import>
+<span style="color: var(--mute)">The smidja marketplace is first; each source with the version and level it gives. Choosing another changes Install, the levels and What was checked on the page; the choice is kept for this extension's updates.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A version revoked, in Versions</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Versions of Wayback" columns="{{verCols}}" rows="{{revRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">A revoked version is left out of the list; the page names it from the list's revocations, with the reason, so an owner who has it knows why it was switched off (board 211).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A new key of the same publisher (Q3)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{newKey}}"></x-import>
+<span style="color: var(--mute)">When the list shows the new key as the publisher's, an update signed by it is accepted, said in the review: Signed by a new key of Kana Works. Only from the smidja marketplace, which checked the key was endorsed.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keyboard and focus</span>
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="4"><span>{{k}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (proposed, not built)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const m = (text) => ({ text, mono: true });
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail }) });
+const sections = [
+  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Browsing" }, { label: "Sidebar" }, { label: "Viewer" }] },
+  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
+  { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
+  { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
+];
+const fromItems = [{ label: "smidja marketplace", value: "market", checked: true, hint: "1.2.0, Reviewed" }];
+const fromMenu = [{ label: "smidja marketplace", value: "market", checked: true, hint: "0.2.0 · Reviewed" }, { label: "smidja-explorer-extensions", value: "github", hint: "0.2.0 · Signed" }];
+const P = (id, label, line, kind, granted, always) => ({ id, label, line, kind, granted, always });
+const perms = [
+  { title: "What it is given", items: [P("file.facts", "The file's facts", "Path from the library folder down, name, kind, size, dates, width, height, tags", "give", true, true), P("file.sources", "Where the file came from", "The recorded origin, the settled sources, the sidecars' facts", "give", true)] },
+  { title: "What it may change", items: [P("tags.add", "Add tags", "Tags your library has; one step of undo", "write", true)] },
+  { title: "Where it shows", items: [P("ui.command", "Commands", "In the menus, the command palette and keys", "place", true), P("ui.settings", "Its own settings", "On its page in Settings", "place", true)] },
+];
+const publisher = [
+  { label: "Publisher", value: "Kana Works (kanaworks)" },
+  { label: "Proved", value: "github.com/kanaworks, checked by the smidja marketplace" },
+  { label: "Key", value: "ed25519: q3mv 8tza 1kce 77rd m2xp lf4g ub", mono: true },
+  { label: "Listed by", value: "smidja marketplace; the list signed by its key, read 14:20" },
+];
+const checks = [
+  { label: "Schema", value: "Its manifest and texts pass explorer-1" },
+  { label: "Conformance", value: "Every hook it declares answered as the protocol says, in a sandbox" },
+  { label: "Network", value: "It reached no host; it declares none" },
+  { label: "Read by a person", value: "Yes: it asks to add tags (a write)" },
+  { label: "Malware scan", value: "Nothing found" },
+];
+const needs = [
+  { label: "Runtime", value: "Python 3.11 or later; nothing beyond its standard library" },
+  { label: "Command", value: "python server.py --port {port}", mono: true },
+  { label: "Hosts it declares", value: "None" },
+  { label: "smidja explorer", value: "1.4 or later" },
+  { label: "Licence", value: "MIT" },
+  { label: "Source", value: "https://github.com/kanaworks/tag-translator", mono: true },
+];
+const verCols = [
+  { key: "version", label: "Version", width: "8ch", mono: true },
+  { key: "date", label: "Published", width: "10ch" },
+  { key: "level", label: "Level", width: "minmax(0, 1.2fr)" },
+  { key: "size", label: "Size", width: "8ch", align: "end", mono: true },
+];
+const v = (key, version, date, level, detail, size, tone) => Object.assign({ key, cells: [m(version), date, trust(level, detail), m(size)] }, tone ? { tone } : {});
+const verRows = [
+  v("1", "1.2.0", "28 Nov", "reviewed"),
+  v("2", "1.1.2", "3 Oct", "reviewed"),
+  v("3", "1.1.0", "12 Sep", "verified-publisher"),
+  v("4", "1.0.0", "30 Jul", "signed", "before the publisher was verified"),
+];
+const revRows = [
+  v("1", "1.1.0", "2 Dec", "signed", "", "1.8 MB"),
+  { key: "2", tone: "danger", cells: [m("1.0.4"), "20 Nov", trust("revoked", "its signing key was stolen, 1 Dec"), m("")] },
+  v("3", "1.0.3", "1 Nov", "signed", "", "1.7 MB"),
+];
+const newKey = [
+  { label: "Key now", value: "ed25519: 5n7w aqte rk2c 9vbd yx3u hm6p fe", mono: true },
+  { label: "Before", value: "ed25519: q3mv 8tza 1kce 77rd m2xp lf4g ub, retired 1 Dec", mono: true },
+  { label: "Endorsed", value: "By the earlier key, checked by the smidja marketplace" },
+];
+const keys = [
+  "The focus starts on the title (level 1 Heading, tabindex -1), so a screen reader reads the name first; Tab goes Browse, Install, From, then the parts in reading order.",
+  "Alt+Left or Browse goes back, the focus on the card it came from.",
+  "The README is Prose: its links open in the browser after the app's own confirm, as every outside link; no picture, script or raw HTML from it is drawn.",
+  "Versions is a Table: Up and Down move the row, Enter on a row that fits opens its review (an older version, said there).",
+];
+const goCalls = [
+  { label: "Item", value: "MarketService.Item(ctx, name) ItemDTO: every source's versions with level, published, size, requires; its permissions and hosts from the index's attributes; publisher, key, proved identities; checks of the chosen version; installed version and key (proposed)" },
+  { label: "README", value: "MarketService.Readme(ctx, name, version, source): the README read apart, as the icon is, and checked against its SHA-256 in the list; Markdown to Prose blocks in Go (proposed; needs readmeUrl and readmeSha256 in the marketplace's index)" },
+  { label: "Checks", value: "What was checked: from the review the marketplace records for the version (a field to add to the index, or GET /v1/items/{kind}/{name})" },
+];
+const rules = [
+  { n: "1", text: "The page shows only what the list and the README say, and what Go worked out here: no picture of the extension's views until the package is opened at the review." },
+  { n: "2", text: "One primary button: Install, Update or nothing; it opens the review, never installs." },
+  { n: "3", text: "Each version carries its own level; the head shows the chosen version's level and the publisher's." },
+  { n: "4", text: "Permissions are read only here; they are given at the review." },
+  { n: "5", text: "Opening a page reads its README and icon: requests that name the item, each in Privacy › Sent." },
+  { n: "6", text: "Who signed it shows the key in full, lower case, groups of four, as the marketplace writes it." },
+  { n: "7", text: "A static source's page says it checks no publisher and reviews no version." },
+];
+const questions = [
+  { n: "I1", text: "The description: the index has only about. Recommended: the marketplace serves each version's README apart, as it does icons (readmeUrl, readmeSha256), so a page reads 20 KB, not the package; until then the page shows about alone." },
+  { n: "I2", text: "Pictures of its views (board 200 drew them from the package's view files): Recommended: not on this page now; the review (board 209) shows them once the package is downloaded. Screenshots never, as they could show what the app would not." },
+  { n: "I3", text: "What was checked per version: the index carries the level but not the checks. Recommended: a short checks list per reviewed version in the index (schema, conformance, network, read, scan), so the page needs no other request." },
+];
+return { yes: true, no: false, sections, fromItems, fromMenu, perms, publisher, checks, needs, verCols, verRows, revRows, newKey, keys, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

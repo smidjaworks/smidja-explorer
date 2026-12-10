@@ -84,7 +84,7 @@ Done and agreed (2026-12-09): on the design canvas, page **Extensions**, boards 
 | 197 | A tool tab of an extension: a map, a chart, a table | 4.6, 5.3 |
 | 198 | A view in a dialog: forms, field errors, patches | 4.4, 4.6 |
 | 199 | An extension's own component: the canvas | 6.2 |
-| 200 | Later: a catalogue of verified extensions | 10.3 (new boards first) |
+| 200 | The marketplace: the direction, a catalogue of verified extensions | 10.3, 10.4 (drawn out on 206 to 211) |
 
 ## Stage 1: foundations
 
@@ -487,8 +487,8 @@ The service exists in its first phase: `smidja-marketplace`, one marketplace for
 |---|---|---|---|
 | 10.1 | `internal/extensions/market` (pure) | The catalogue and the index read and verified as the marketplace's `formats.md` §4 says: the marketplace's key built in, the product, the expiry, the serial never lower than the last one kept, each index's SHA-256 against the catalogue; ported from its `index.VerifyCatalog` and `index.VerifyIndex`, with documents it signed as golden files | 400 to 500 |
 | 10.2 | Reaching it | Through one client beside `internal/models/fetch`, only when the owner opens Browse or checks for updates (off until switched on, as the app's own updates); the request names nothing of the library or of what is installed; the last serials kept in settings; every request in Privacy › Sent | 300 to 400 |
-| 10.3 | Browse, an item's page, Install, Updates | Boards first, from board 200 (the direction agreed); Install downloads, checks the SHA-256 and size against the index, then the same package check and review as a file (2.6) | 900 to 1,200 |
-| 10.4 | Levels and revocation | The level of each version (Signed, Verified publisher, Reviewed) through TrustMark wherever an extension is named; the minimum level setting (off); a revoked version or key switches the installed one off with the reason, Remove or Go back offered | 300 to 400 |
+| 10.3 | Browse, an item's page, Install, Updates | Boards first, from board 200 (D1 decided: build it): drawn on the canvas, page Extensions, flow The marketplace, boards 206 (the switch and the sources: the smidja marketplace and smidja-explorer-extensions, a static mirror on GitHub), 207 (Browse), 208 (an item's page), 209 (Install), 210 (Updates), with the design system's `ExtensionCard`; awaiting the owner's agreement. Install downloads, checks the SHA-256 and size against the index, then the same package check and review as a file (2.6) | 900 to 1,200 |
+| 10.4 | Levels and revocation | Board 211, awaiting agreement. The level of each version (Signed, Verified publisher, Reviewed) through TrustMark wherever an extension is named; the minimum level setting (off); a revoked version or key switches the installed one off with the reason, Remove or Go back offered | 300 to 400 |
 | 10.5 | The live check | A local marketplace (`marketplace -config`) with generated packages: browse, install, an update, a revocation | 100 to 200 |
 
 **Before 10.1**: the marketplace's decisions Q1 to Q6 (its `docs/plan.md`), and the marketplace's key made and built into the app. **Q3** changes 2.6: an update signed by another key of the same publisher, when the index lists that key as the publisher's, is accepted with "Signed by a new key of <publisher>".
