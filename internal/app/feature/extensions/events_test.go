@@ -97,21 +97,26 @@ func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
 }
 
 // A batch dropped after its retries leaves a gap in seq, and the next
-// batch of its event is a reset.
+// batch of its event is a reset. The fake fails every call, so the first
+// reset it is sent comes after the dropped batch whatever the timing.
 func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.x.Backoff = []time.Duration{time.Millisecond}
-	f, _, _ := r.listened(t, 300*time.Millisecond) // the reset waits while the script changes
+	f, _, _ := r.listened(t, 20*time.Millisecond)
 	f.Script(EvTagsChanged, exttest.Script{Status: 500})
 	r.x.Tell(tctx, []Change{{Event: EvTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
-	waitEvents(t, f, 2) // the call and its retry
-	f.Script(EvTagsChanged, exttest.Script{Status: 204})
 	apptest.Eventually(t, "the reset", func() bool {
-		got := sentEvents(f)
-		last := got[len(got)-1]
-		return last.Seq == 2 && last.Reset && last.Changes == nil
+		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Reset })
 	})
+	got := sentEvents(f)
+	first := slices.IndexFunc(got, func(e eventRequest) bool { return e.Reset })
+	if first != 2 || got[0].Seq != 1 || got[1].Seq != 1 || len(got[0].Changes) != 1 {
+		t.Fatalf("before the reset %+v", got[:first])
+	}
+	if reset := got[first]; reset.Seq != 2 || reset.Changes != nil {
+		t.Errorf("the reset %+v", reset)
+	}
 }
 
 // The loop guard: a change made by the extension's own writes (its reply,
