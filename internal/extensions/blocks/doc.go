@@ -23,7 +23,8 @@
 //     progress, empty.
 //   - actions.go: action items, one primary a view, and the actions block.
 //   - lists.go: list and table, a table's columns and cells by kind.
-//   - form.go: form and its eleven field kinds with their values.
+//   - form.go: form and its eleven field kinds with their values; no field
+//     named files or items, the names of the view's ticks.
 //   - groups.go: section and card.
 //   - pictures.go: image (its bytes sniffed, its hotspots), chart, canvas.
 //   - library.go: the profile's files, tags and swatches.

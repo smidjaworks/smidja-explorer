@@ -134,11 +134,32 @@ describe("Field", () => {
         <Field label="Message" multiline rows={6} />
       </>,
     );
-    expect(screen.getByLabelText<HTMLInputElement>("Name").maxLength).toBe(20);
+    // Counted as code points by the field itself, not by the input's UTF-16 maxlength.
+    expect(screen.getByLabelText<HTMLInputElement>("Name").maxLength).toBe(-1);
     const note = screen.getByLabelText<HTMLTextAreaElement>("Message");
     expect(note.getAttribute("rows")).toBe("6");
     const well = note.parentElement;
     expect(well?.classList.contains("ap-field__well--rows")).toBe(true);
     expect(well?.style.getPropertyValue("--ap-rows")).toBe("6");
+  });
+
+  it("counts maxLength in code points and cuts a longer paste", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Field label="Name" value="" maxLength={3} onChange={onChange} />);
+    const box = screen.getByLabelText<HTMLInputElement>("Name");
+    type(box, "😀😀😀");
+    type(box, "abcdef");
+    expect(onChange.mock.calls).toEqual([["😀😀😀"], ["abc"]]);
+    expect(box.value).toBe("abc");
+  });
+
+  it("draws another control under its label, a group described by its error", () => {
+    render(<Field label="Folder" error="Choose a folder." control={<button type="button">Choose</button>} />);
+    const group = screen.getByRole("group", { name: "Folder" });
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+    const line = document.getElementById(group.getAttribute("aria-describedby") ?? "");
+    expect(line?.textContent).toBe("Choose a folder.");
+    expect(group.getAttribute("aria-label")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });

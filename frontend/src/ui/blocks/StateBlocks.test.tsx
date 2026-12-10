@@ -81,6 +81,24 @@ describe("status", () => {
     expect(host.press).toHaveBeenCalledWith({ action: "out", values: {}, key: "out" });
   });
 
+  it("draws its action disabled with its why, or busy while it waits, and sends nothing then", () => {
+    const host = testHost("tab", { busy: new Set(["retry"]) });
+    drawBlocks(
+      [
+        { type: "status", text: "Offline", action: { id: "out", label: "Sign out", disabled: true, why: "Busy." } },
+        { type: "notice", text: "Failed.", action: { id: "retry", label: "Try again" } },
+        { type: "empty", title: "Nothing", action: { id: "scan", label: "Scan", disabled: true } },
+      ],
+      host,
+    );
+    expect(screen.getByRole("button", { name: /Sign out/ }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Try again" }).getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("button", { name: "Scan" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: /Sign out/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(host.press).not.toHaveBeenCalled();
+  });
+
   it("draws info as neutral and is the same in both themes", () => {
     const seen = themeClasses([{ type: "status", text: "Idle" }]);
     expect(seen.paper).toEqual(seen.graphite);

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blockhost";
+import { useForms, type FormsAccess } from "./forms";
 import { checkField, readNumber, sentValue, startValue } from "./formvalues";
 import type { Block, FormBlock, FormField } from "./types";
 import { ViewBlocks } from "./ViewBlocks";
@@ -76,7 +77,9 @@ describe("form", () => {
       ],
     };
     drawBlocks([form], testHost("dialog"));
-    expect(screen.getByLabelText<HTMLInputElement>("Name").maxLength).toBe(20);
+    type("Name", "🐱".repeat(25));
+    // Counted in characters as the check counts them: an emoji is one.
+    expect([...screen.getByLabelText<HTMLInputElement>("Name").value]).toHaveLength(20);
     const count = screen.getByLabelText<HTMLInputElement>("Count");
     expect(count.getAttribute("inputmode")).toBe("decimal");
     type("Count", "12");
@@ -112,7 +115,7 @@ describe("form", () => {
     expect(screen.getByLabelText("Name")).toHaveProperty("value", "");
   });
 
-  it("shows the reply's errors under their fields, a control without its own line in an InlineError", () => {
+  it("shows the reply's errors under their fields, a control's too, the group described by it", () => {
     const host = testHost("dialog");
     const { rerender } = render(<ViewBlocks blocks={[RULE]} host={host} />);
     rerender(
@@ -123,20 +126,59 @@ describe("form", () => {
       />,
     );
     expect(screen.getByText("A rule named so exists.")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("Not for this folder.");
+    const group = screen.getByRole("group", { name: "What it looks at" });
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Not for this folder.",
+    );
     expect(document.activeElement).toBe(screen.getByLabelText("Name"));
   });
 
-  it("sends a form without a submit with every button of actions, by form and field", () => {
+  it("sends a form without a submit with the primary button of actions, by form and field", () => {
     const host = testHost("tab");
     const loose: Block = {
       type: "form",
       id: "opts",
       fields: [{ name: "q", kind: "text", label: "Query", value: "cat" }],
     };
-    drawBlocks([loose, { type: "actions", items: [{ id: "go", label: "Go" }] }], host);
+    const actions: Block = {
+      type: "actions",
+      items: [
+        { id: "go", label: "Go", variant: "primary" },
+        { id: "later", label: "Later" },
+      ],
+    };
+    drawBlocks([loose, actions], host);
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(host.press).toHaveBeenCalledWith({ action: "go", values: { "opts.q": "cat" }, key: "go" });
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(host.press).toHaveBeenLastCalledWith({ action: "later", values: {}, key: "later" });
+  });
+
+  it("lets the other buttons go while a loose field fails; the primary opens the folded section and focuses it", () => {
+    const host = testHost("tab");
+    const section: Block = {
+      type: "section",
+      id: "more",
+      title: "More",
+      open: false,
+      blocks: [{ type: "form", id: "opts", fields: [{ name: "q", kind: "text", label: "Query", required: true }] }],
+    };
+    const actions: Block = {
+      type: "actions",
+      items: [
+        { id: "go", label: "Go", variant: "primary" },
+        { id: "later", label: "Later" },
+      ],
+    };
+    drawBlocks([section, actions], host);
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(host.press).toHaveBeenCalledWith({ action: "later", values: {}, key: "later" });
+    expect(screen.queryByLabelText("Query")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(host.press).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByLabelText("Query"));
+    expect(screen.getByText("Fill this in.")).toBeTruthy();
   });
 
   it("sends at once from a switch that sends, with its new value; a select picks from its menu", () => {
@@ -152,7 +194,7 @@ describe("form", () => {
       submit: { id: "run", label: "Run" },
     };
     drawBlocks([form], host);
-    fireEvent.click(screen.getByRole("button", { name: "Mode" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Mode" })).getByRole("button"));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Fast" }));
     fireEvent.click(screen.getByRole("switch", { name: "Whole folder" }));
     expect(host.press).toHaveBeenCalledWith({
@@ -160,6 +202,20 @@ describe("form", () => {
       values: { mode: "a", all: true, tags: ["cat"] },
       key: "run",
     });
+  });
+
+  it("keeps both of two changes made before the next draw", () => {
+    let forms: FormsAccess | null = null;
+    function Probe(): null {
+      forms = useForms([RULE], undefined, 0);
+      return null;
+    }
+    render(<Probe />);
+    act(() => {
+      forms!.change("rule", "name", "A");
+      forms!.change("rule", "note", "B");
+    });
+    expect(forms!.submit(RULE)).toMatchObject({ name: "A", note: "B" });
   });
 
   it("is the same in both themes", () => {

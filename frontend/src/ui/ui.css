@@ -107,13 +107,6 @@
   gap: var(--space-3);
 }
 
-.xb-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
 /* A form's fields one under another, and its foot. */
 .xb-form {
   display: flex;

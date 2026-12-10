@@ -29,7 +29,7 @@ export interface FieldProps {
   multiline?: boolean;
   /** With multiline: the height in lines of text, instead of the default three. */
   rows?: number;
-  /** The most characters it takes; typing stops there. */
+  /** The most characters it takes, counted as code points (an emoji is one); typing stops there and a longer paste is cut. */
   maxLength?: number;
   /** A number: the number keyboard, tabular figures, and only a number's characters taken as typed. */
   numeric?: boolean;
@@ -49,6 +49,8 @@ export interface FieldProps {
   readOnly?: boolean;
   /** Called on every change of the text. */
   onChange?: (value: string) => void;
+  /** A form's field that is not typed in: this control in place of the well, under the label, with the error or the hint under it. Only label, hint and error are read with it. */
+  control?: ComponentChildren;
 }
 
 function wellClasses({ search, rounded, size, multiline, rows, ground, error }: FieldProps): string {
@@ -72,9 +74,22 @@ export interface TextBoxProps extends FieldProps {
 /** What a numbers-only field takes as typed: a number on its way, one sign, one point or comma. */
 const NUMBER_TYPED = /^[-+]?\d*(?:[.,]\d*)?$/;
 
-/** The text a box takes as typed: everything, or for a numbers-only box only a number on its way, the box going back to the last good text otherwise. */
+/** A text cut to the most characters, counted as code points, as a form's check counts them. */
+export function within(text: string, most: number | undefined): string {
+  if (most === undefined) return text;
+  const chars = [...text];
+  return chars.length <= most ? text : chars.slice(0, most).join("");
+}
+
+/** What a box takes as typed: for a numbers-only box only a number on its way, else the text cut at its most characters. */
+interface Typing {
+  numeric: boolean;
+  most: number | undefined;
+}
+
+/** The text a box takes as typed: everything up to its most characters, or for a numbers-only box only a number on its way, the box going back to the last good text otherwise. */
 function useTyping(
-  numeric: boolean,
+  { numeric, most }: Typing,
   value: string | undefined,
   onChange: ((value: string) => void) | undefined,
 ): (box: HTMLInputElement | HTMLTextAreaElement) => void {
@@ -85,8 +100,10 @@ function useTyping(
       box.value = good.current;
       return;
     }
-    good.current = box.value;
-    onChange?.(box.value);
+    const text = within(box.value, most);
+    if (text !== box.value) box.value = text;
+    good.current = text;
+    onChange?.(text);
   };
 }
 
@@ -103,7 +120,6 @@ function boxAttributes(p: TextBoxProps) {
     "aria-invalid": p.error ? true : undefined,
     readOnly: p.readOnly || undefined,
     disabled: p.disabled || undefined,
-    maxLength: p.maxLength,
     inputMode: numeric ? "decimal" : undefined,
     autoComplete: numeric ? "off" : undefined,
     value: p.onChange ? (p.value ?? "") : undefined,
@@ -114,7 +130,7 @@ function boxAttributes(p: TextBoxProps) {
 /** The input or the textarea of a field. With onChange the text is the parent's. */
 function TextBox(props: TextBoxProps): JSX.Element {
   const { multiline = false, secret = false, numeric = false, rows, value, onChange } = props;
-  const typed = useTyping(numeric, value, onChange);
+  const typed = useTyping({ numeric, most: props.maxLength }, value, onChange);
   const box = boxAttributes(props);
   if (multiline) return <textarea {...box} rows={rows} onInput={(e) => typed(e.currentTarget)} />;
   if (secret) return <input type="password" {...box} onInput={(e) => typed(e.currentTarget)} />;
@@ -149,8 +165,44 @@ function rowsStyle({ multiline, rows }: FieldProps): Record<string, string> | un
   return multiline && rows !== undefined ? { "--ap-rows": String(rows) } : undefined;
 }
 
-/** A text field: form field, search, address or note, with a hint or an error under it. */
+export interface ControlFieldProps {
+  label: string | undefined;
+  error: string | undefined;
+  hint: string | undefined;
+  control: ComponentChildren;
+}
+
+/** A field that is not typed in: its label over the control, a group named by it and described by the line under it. */
+function ControlField({ label, error, hint, control }: ControlFieldProps): JSX.Element {
+  const id = useId();
+  const below = error || hint ? `${id}-below` : undefined;
+  return (
+    <div
+      class="ap-field"
+      role="group"
+      aria-labelledby={label ? `${id}-label` : undefined}
+      aria-describedby={below}
+      aria-invalid={error ? true : undefined}
+    >
+      {label ? (
+        <span id={`${id}-label`} class="ap-field__label">
+          {label}
+        </span>
+      ) : null}
+      {control}
+      <Below id={below} error={error} hint={hint} />
+    </div>
+  );
+}
+
+/** A text field: form field, search, address or note, with a hint or an error under it; or another control in its place. */
 export function Field(props: FieldProps): JSX.Element {
+  if (props.control === undefined) return <TextField {...props} />;
+  return <ControlField label={props.label} error={props.error} hint={props.hint} control={props.control} />;
+}
+
+/** A field typed in: its label, the well with the box, and the line under it. */
+function TextField(props: FieldProps): JSX.Element {
   const {
     label,
     error,

@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { Button } from "./Button";
+import { Button, type ActionState } from "./Button";
 import { cx } from "./cx";
 
 export interface BannerProps {
@@ -12,6 +12,8 @@ export interface BannerProps {
   /** Make the button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** The button disabled (with its reason) or busy, as Button takes them. */
+  actionState?: ActionState;
   /** Adds a plain cross at the end that puts the banner away; the screen remembers it. Only for an info banner: one that waits for an answer has no close. */
   onClose?: () => void;
   /** Names the cross, such as Hide for this folder; its tooltip too. Pass it with onClose. */
@@ -27,6 +29,7 @@ export function Banner({
   title,
   primary = false,
   onAction,
+  actionState,
   onClose,
   closeLabel,
   children,
@@ -38,7 +41,7 @@ export function Banner({
         {children}
       </span>
       {action ? (
-        <Button size="sm" variant={primary ? "primary" : "quiet"} onClick={() => onAction?.()}>
+        <Button size="sm" variant={primary ? "primary" : "quiet"} {...actionState} onClick={() => onAction?.()}>
           {action}
         </Button>
       ) : null}

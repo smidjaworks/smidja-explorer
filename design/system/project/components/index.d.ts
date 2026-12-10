@@ -125,7 +125,7 @@ export interface FieldProps {
   multiline?: boolean;
   /** With multiline: the note field's height in lines of text (20px each), for a field that wants more or fewer than the default three. */
   rows?: number;
-  /** The most characters it takes; typing stops there. A form still says the limit in the hint or the error. */
+  /** The most characters it takes, counted as a person counts them (code points, so an emoji is one); typing stops there and a longer paste is cut. A form still says the limit in the hint or the error. */
   maxLength?: number;
   /** A number: the keyboard's number layout (inputmode=decimal), tabular figures, no spelling check, and only what can be part of a number is taken as typed (digits, one sign, one point or comma); anything else leaves the text as it was. Whether the number is in range is the parent's check, shown as error. */
   numeric?: boolean;
@@ -143,6 +143,8 @@ export interface FieldProps {
   children?: ReactNode;
   /** Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own. */
   readOnly?: boolean;
+  /** A form's field that is not typed in: another control in place of the well (a MenuButton with a value, a SegmentedControl, a Picker, a Switch, a Checkbox, a Slider), under the label, with the error or the hint under it as a text field has them. It is a group named by the label (none when the control names itself, as a Switch does) and described by the error or the hint line, aria-invalid while there is an error. Only label, hint and error are read with it. */
+  control?: ReactNode;
   onChange?: (value: string) => void;
 }
 export declare function Field(props: FieldProps): JSX.Element;
@@ -460,6 +462,8 @@ export interface BannerProps {
   /** Make the button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** The button disabled, with its reason (Button reason), or busy while its press is under way (Button busy), as an extension's action item asks (board 198). */
+  actionState?: { disabled?: boolean; reason?: string; busy?: boolean };
   /** Adds a close button (a plain xs cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). Drawn only on the info tone: a warning or a failure has none, and neither has a banner that waits for an answer. The screen remembers it was closed where that matters. A board passes a function that does nothing. */
   onClose?: () => void;
   /** Names the close button and is its tooltip, such as Hide for this folder. Pass it with onClose. */
@@ -505,6 +509,8 @@ export interface EmptyStateProps {
   /** No fill, when it already sits on a panel. */
   plain?: boolean;
   onAction?: () => void;
+  /** The button disabled, with its reason (Button reason), or busy while its press is under way (Button busy), as an extension's action item asks (board 198). */
+  actionState?: { disabled?: boolean; reason?: string; busy?: boolean };
 }
 export declare function EmptyState(props: EmptyStateProps): JSX.Element;
 
@@ -761,6 +767,8 @@ export interface StatusProps {
   /** Label of one small plain button after it, such as Resume. */
   action?: string;
   onAction?: () => void;
+  /** The button disabled, with its reason (Button reason), or busy while its press is under way (Button busy), as an extension's action item asks (board 198). */
+  actionState?: { disabled?: boolean; reason?: string; busy?: boolean };
   /** The window's summary of the background work: a 30px pill at the right of the tab strip, panel ground, one per window. */
   shape?: 'pill';
   /** Pill only: on a panel surface. */
@@ -899,6 +907,8 @@ export interface PickerProps {
   expanded?: boolean;
   /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
   title?: string;
+  /** Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in mute. */
+  disabled?: boolean;
   /** Opens what it chooses from. */
   onClick?: () => void;
 }

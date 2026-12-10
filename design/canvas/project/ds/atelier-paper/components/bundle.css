@@ -53,6 +53,8 @@
 .ap-picker--lg{height:40px;padding:0 12px;border-radius:var(--radius-md, 8px)}
 .ap-picker__label{flex:none;color:var(--mute, #5a5a5a)}
 .ap-picker .ap-icon{color:var(--mute, #5a5a5a)}
+.ap-picker:disabled{color:var(--mute, #5a5a5a);cursor:default}
+.ap-picker:disabled .ap-icon{color:var(--line, #c4c4c4)}
 .ap-picker__value{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}

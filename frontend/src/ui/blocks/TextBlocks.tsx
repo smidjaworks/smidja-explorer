@@ -7,6 +7,7 @@ import { Prose } from "../Prose";
 import { Snippet } from "../Snippet";
 import type { BlockProps } from "./env";
 import { headingLevel } from "./host";
+import { ExtLink } from "./parts/ExtLink";
 import type { HeadingBlock, MarkNode, SnippetBlock, TextBlock } from "./types";
 
 /** A title over the blocks that follow, its level set by the place so a part of the viewer never shouts. */
@@ -100,20 +101,12 @@ export interface MarkLinkProps {
   openLink: (url: string) => void;
 }
 
-/** A link of a text: the address on hover, a press opens it in the default browser; another scheme is plain text. */
+/** A link of a text: an ExtLink around its words. */
 function MarkLink({ href, nodes, openLink }: MarkLinkProps): JSX.Element {
-  if (!/^https?:\/\//i.test(href)) return <MarkNodes nodes={nodes} openLink={openLink} />;
   return (
-    <a
-      href={href}
-      title={t("ext.link.title", { url: href })}
-      onClick={(event) => {
-        event.preventDefault();
-        openLink(href);
-      }}
-    >
+    <ExtLink href={href} openLink={openLink}>
       <MarkNodes nodes={nodes} openLink={openLink} />
-    </a>
+    </ExtLink>
   );
 }
 

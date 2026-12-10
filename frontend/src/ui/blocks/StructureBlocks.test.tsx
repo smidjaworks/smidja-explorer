@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { drawBlocks, testHost, themeClasses } from "../../test/blockhost";
 import { compareText } from "../../i18n";
 import { sortRows, startSort } from "./tablesort";
 import type { Block, TableBlock } from "./types";
-import { ViewBlocks } from "./ViewBlocks";
+import { ViewBlocks, withPicks } from "./ViewBlocks";
 
 const LIST: Block = {
   type: "list",
@@ -50,6 +50,30 @@ describe("list", () => {
     expect(host.press).toHaveBeenLastCalledWith({ action: "open", values: { item: "m1" }, key: "open@m1" });
     fireEvent.keyDown(rows[0]!, { key: "Delete" });
     expect(host.press).toHaveBeenLastCalledWith({ action: "drop", values: { item: "m1" }, key: "drop@m1" });
+  });
+
+  it("keeps a row action's click and its confirm out of the row: the row's choose is not sent", () => {
+    const host = testHost();
+    const confirmed: Block = {
+      ...LIST,
+      items: [{ id: "m1", title: "One", actions: [{ id: "drop", label: "Not this one", confirm: "Forget it?" }] }],
+    };
+    drawBlocks([confirmed], host);
+    fireEvent.click(screen.getByRole("button", { name: "Not this one" }));
+    const dialog = screen.getByText("Forget it?").closest("dialog")!;
+    expect(dialog.closest('[role="grid"]')).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Not this one" }));
+    expect(host.press).toHaveBeenCalledTimes(1);
+    expect(host.press).toHaveBeenCalledWith({ action: "drop", values: { item: "m1" }, key: "drop@m1" });
+  });
+
+  it("comes back to the row focused last with Tab, and is named by the heading over it", () => {
+    drawBlocks([{ type: "heading", text: "Matches" }, LIST]);
+    const rows = screen.getAllByRole("row");
+    expect(rows.map((r) => r.tabIndex)).toEqual([0, -1]);
+    act(() => rows[1]!.focus());
+    expect(screen.getAllByRole("row").map((r) => r.tabIndex)).toEqual([-1, 0]);
+    expect(screen.getByRole("grid", { name: "Matches" })).toBeTruthy();
   });
 
   it("is the same in both themes", () => {
@@ -136,6 +160,25 @@ describe("table", () => {
     fireEvent.click(row);
     fireEvent.keyDown(row, { key: "Delete" });
     expect(host.press).toHaveBeenCalledTimes(3);
+  });
+
+  it("presses Delete on the focused row, not the chosen one", () => {
+    const host = testHost("tab");
+    drawBlocks([TABLE], host);
+    const rows = screen.getAllByRole("row");
+    fireEvent.click(rows[1]!);
+    fireEvent.keyDown(rows[3]!, { key: "Delete" });
+    expect(host.press).toHaveBeenCalledWith({ action: "forget", values: { item: "r2" }, key: "forget@r2" });
+    fireEvent.keyDown(rows[1]!, { key: "Delete" });
+    expect(host.press).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an icon action's click out of the row: the row is not chosen or opened", () => {
+    const host = testHost("tab");
+    drawBlocks([TABLE], host);
+    fireEvent.dblClick(screen.getByRole("button", { name: "Forget" }));
+    expect(host.press).not.toHaveBeenCalledWith(expect.objectContaining({ action: "use" }));
+    expect(screen.getAllByRole("row")[3]!.getAttribute("aria-selected")).not.toBe("true");
   });
 
   it("opens a row's menu with a right click, its entries sending the row", () => {
@@ -255,6 +298,20 @@ describe("actions", () => {
     fireEvent.click(screen.getAllByRole("row")[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(host.press).toHaveBeenCalledWith({ action: "go", values: { items: ["r1"] }, key: "go" });
+  });
+
+  it("drops a ticked row a patch took away, and keeps a value of the press named items", () => {
+    const host = testHost("tab");
+    const go: Block = { type: "actions", items: [{ id: "go", label: "Go" }] };
+    const { rerender } = render(<ViewBlocks blocks={[{ ...TABLE, select: "many" }, go]} host={host} />);
+    fireEvent.click(screen.getAllByRole("row")[1]!);
+    rerender(<ViewBlocks blocks={[{ ...TABLE, select: "many", rows: TABLE.rows.slice(1) }, go]} host={host} />);
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(host.press).toHaveBeenLastCalledWith({ action: "go", values: {}, key: "go" });
+    expect(withPicks({ action: "a", values: { items: "mine" }, key: "a" }, [1], ["r1"]).values).toEqual({
+      items: "mine",
+      files: [1],
+    });
   });
 
   it("is the same in both themes", () => {

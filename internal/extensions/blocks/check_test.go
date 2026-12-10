@@ -115,6 +115,8 @@ func TestWhatFailsIsLeftOutWithItsPath(t *testing.T) {
 		{`{"type":"form","id":"f","fields":[{"name":"s","kind":"slider","label":"S"}]}`, "blocks[0].fields[0]"},
 		{`{"type":"form","id":"f","fields":[{"name":"s","kind":"segmented","label":"S","options":[{"value":"a","label":"A"}]}]}`, "blocks[0].fields[0].options"},
 		{`{"type":"form","id":"f","fields":[{"name":"s","kind":"radio","label":"S"}]}`, "blocks[0].fields[0].kind"},
+		{`{"type":"form","id":"f","fields":[{"name":"files","kind":"text","label":"F"}]}`, "blocks[0].fields[0].name"},
+		{`{"type":"form","id":"f","fields":[{"name":"items","kind":"checkbox","label":"I"}]}`, "blocks[0].fields[0].name"},
 	}
 	for _, c := range cases {
 		v, ps := checked(t, view(c.block), testEnv(PlaceTab))
