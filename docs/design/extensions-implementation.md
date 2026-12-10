@@ -303,6 +303,14 @@ From smidja-extensions' `docs/distribution.md`:
 
 **Done when** the check passes in Windows Sandbox. **About 150 lines.** **M1 reached.**
 
+**Fixtures, prepared** (for M1's run with the dead-link checker, on this computer with Docker Desktop): `cmd/fakesites`.
+
+- `go run ./cmd/fakesites serve [-addr 127.0.0.1:8790] [-slow 30s]`: the fake websites. `/ok/` 200, `/404/`, `/410/`, `/500/`, `/slow/` (no answer before `-slow`, past the checker's 10 s), `/redirect-404/` and `/redirect-ok/` (a 302 to `/404/` or `/ok/`), `/head-refused/` (HEAD 405, GET 200); any rest after the kind.
+- `go run ./cmd/fakesites write -out <scratch folder> [-n 40] [-seed 1] [-base http://host.docker.internal:8790]`: `-n` one-colour PNGs, each with 0, 1 or 2 post addresses on the fake sites, the first in a gallery-dl sidecar `<picture>.json`, the second in `<stem>.yaml`, both `{post_url}`; the app reads them as the sidecars' post addresses (`internal/sources`) and gives them as `file.sources`' `sidecars[].postURL`. The same seed and count give the same folder; the first addresses take every kind once.
+- `expected.json` in the folder: `{seed, base, tag: "dead link", totals: {files, links, dead, deadFiles, couldNotCheck}, files: [{name, addresses: [{url, sidecar, kind, verdict}], deadLink}]}`, the verdict `alive`, `dead` or `could-not-check` as the checker classifies it; the totals are what its toast states for the folder.
+- A container reaches this computer as `host.docker.internal`, not `127.0.0.1`, hence `-base`'s default; Docker Desktop passes it on to the loopback, where `serve` listens. With an engine that does not, `serve -addr 0.0.0.0:8790` (Windows' firewall may ask once: start it before the check, never during) and `-base` the address the container sees. The checker asks at most two addresses of one host at once, so the folder's slow addresses take about 10 s each, two at a time.
+- The tool's own end-to-end test with the same answers: smidja-explorer-extensions, `dead-links/internal/server/e2e_test.go`.
+
 ## 5. Stage 3: commands and events
 
 **M2**: an example rule engine tags new files as they come; commands of extensions in the menus.
