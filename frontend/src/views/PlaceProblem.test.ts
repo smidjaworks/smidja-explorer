@@ -31,6 +31,6 @@ describe("a place's problem in words", () => {
 
   it("says a failure in the one wording: the tool's message for an error, with its code", () => {
     const failed: PlaceProblem = { kind: "failed", failure: "error", code: "E42", message: "Disk full", retry: PRESS };
-    expect(problemWords(failed, "Rules").text).toBe("Rules could not answer. Disk full: E42");
+    expect(problemWords(failed, "Rules").text).toBe("Rules could not answer. Disk full: E42.");
   });
 });

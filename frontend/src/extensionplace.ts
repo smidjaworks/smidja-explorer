@@ -19,6 +19,10 @@ import type { FileInfo, Press } from "./ui/blocks/host";
 import type { Block, View } from "./ui/blocks/types";
 import * as viewer from "./viewer";
 
+/** A view's copy and link presses, through the app's own clipboard and browser. */
+export const copyText = (text: string): Promise<void> => api.copyText(text);
+export const openURL = (url: string): Promise<void> => api.openURL(url);
+
 /** Why a place's last press did not change it: a call that failed (Try again sends it again), a reply that did not fit, the extension switched off. */
 export type PlaceProblem =
   | { kind: "failed"; failure: string; code: string; message: string; retry: Press }
