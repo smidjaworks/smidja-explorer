@@ -23,6 +23,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /** Why a disabled button cannot act, in words. With disabled: the button stays in the tab order (aria-disabled), a press does nothing, and the reason is its description and its tooltip. */
   reason?: string;
+  /** Its press is under way, such as an extension's action waiting for its reply (board 198): a small turning ring in place of the icon, the label kept, aria-busy, presses ignored; the look stays the button's, not the disabled look. */
+  busy?: boolean;
   /** Default button; submit inside a form. */
   type?: "button" | "submit";
   "aria-label"?: string;
@@ -70,6 +72,12 @@ function disabling(disabled: boolean | undefined, reason: string | undefined, wh
   return { disabled: undefined, "aria-disabled": true, "aria-describedby": whyId, why };
 }
 
+/** What stands before a button's label: the turning ring while busy, else its icon. */
+function ButtonMark({ busy, icon }: { busy: boolean; icon: IconName | undefined }): JSX.Element | null {
+  if (busy) return <span class="ap-btn__busy" aria-hidden="true" />;
+  return icon ? <Icon name={icon} /> : null;
+}
+
 /** Starts an action. With icon and iconOnly it is the icon button. */
 export function Button({
   variant = "quiet",
@@ -82,6 +90,7 @@ export function Button({
   expanded,
   disabled,
   reason,
+  busy = false,
   type = "button",
   "aria-label": ariaLabel,
   title,
@@ -93,15 +102,16 @@ export function Button({
   return (
     <button
       type={type}
-      class={buttonClass({ variant, size, ...(shape ? { shape } : {}), iconOnly, muted })}
+      class={cx(buttonClass({ variant, size, ...(shape ? { shape } : {}), iconOnly, muted }), busy && "is-busy")}
       {...off}
       aria-label={ariaLabel}
       aria-pressed={pressed}
       aria-expanded={expanded}
+      aria-busy={busy || undefined}
       title={why ?? title}
-      onClick={why === null ? onClick : undefined}
+      onClick={why === null && !busy ? onClick : undefined}
     >
-      {icon ? <Icon name={icon} /> : null}
+      <ButtonMark busy={busy} icon={icon} />
       {iconOnly ? null : children}
       {why === null ? null : (
         <span id={whyId} class="ap-btn__why" aria-hidden="true">

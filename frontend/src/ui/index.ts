@@ -32,7 +32,7 @@ export { Floating, type FloatingProps } from "./Floating";
 export { FolderTile, type FolderTileProps } from "./FolderTile";
 export { GridTile, type GridTileProps, type TileTick } from "./GridTile";
 export { Heading, type HeadingLevel, type HeadingProps } from "./Heading";
-export { Icon, type IconName, type IconProps } from "./Icon";
+export { Icon, isIconName, type IconName, type IconProps } from "./Icon";
 export { InlineError, type InlineErrorProps } from "./InlineError";
 export { JobCard, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
