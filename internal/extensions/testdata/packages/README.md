@@ -16,6 +16,7 @@ Small extension packages ([distribution §2](../../docs/distribution.md#2-the-pa
 | `path-dotdot.smidja-extension` | an entry ../escape.txt, listed | refused: `path` |
 | `path-absolute.smidja-extension` | an entry /absolute.txt, listed | refused: `path` |
 | `path-backslash.smidja-extension` | an entry bin\tool.txt, listed | refused: `path` |
+| `path-trailing-dot.smidja-extension` | an entry bin./tool.txt, listed: a part ending in a dot, which Windows drops | refused: `path` |
 | `case-twin.smidja-extension` | readme.md beside README.md, both listed | refused: `case-twin` |
 | `symlink.smidja-extension` | an entry link.txt that is a symbolic link to ../outside.txt, listed | refused: `link` |
 | `list-crlf.smidja-extension` | META/files.sha256 with CRLF line endings, signed as it is | refused: `list-format` |
@@ -32,7 +33,7 @@ Small extension packages ([distribution §2](../../docs/distribution.md#2-the-pa
 
 ## How they are made
 
-With smidja-marketplace beside this repository, at commit `b929b46`:
+With smidja-marketplace beside this repository, at commit `7f0ea4c`:
 
 ```
 go run ./cmd/mkt vectors -out ../smidja-extensions/testdata/packages

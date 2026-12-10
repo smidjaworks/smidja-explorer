@@ -21,7 +21,7 @@
     "manifest": "a manifest missing, unreadable or failing the checks",
     "manifests-differ": "the apps' manifests differ in id, version or publisher",
     "missing-file": "a file META/files.sha256 lists that is not in the zip",
-    "path": "a path climbing out, absolute, or with \\, :, NUL or an empty, . or .. part",
+    "path": "a path climbing out, absolute, or with \\, :, NUL, an empty part or one ending in . or a space",
     "signature": "META/signature unreadable or not verifying over META/files.sha256",
     "unlisted-file": "a file META/files.sha256 does not list",
     "zip": "not a zip"
@@ -95,6 +95,12 @@
     {
       "file": "path-backslash.smidja-extension",
       "about": "an entry bin\\tool.txt, listed",
+      "accepted": false,
+      "reason": "path"
+    },
+    {
+      "file": "path-trailing-dot.smidja-extension",
+      "about": "an entry bin./tool.txt, listed: a part ending in a dot, which Windows drops",
       "accepted": false,
       "reason": "path"
     },
