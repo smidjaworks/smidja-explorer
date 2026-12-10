@@ -7490,4 +7490,10 @@ export const en = defineMessages({
   "ext.toast.keepOn": "Keep them on",
   "error.extension_runtime": "It cannot start: {runtime} is not ready ({status})",
   "error.extension_start": "Its tool could not be started, or did not answer within 15 s",
+  "error.extension_command_unknown": "This extension no longer has that command",
+  "error.extension_command_running": "That command is already running",
+  "error.extension_too_many": "Too many files for this command at once",
+  "error.extension_needs_newer": "This command needs a newer smidja explorer",
+  "error.extension_denied": "This extension may not do that",
+  "error.extension_no_files": "None of these files may be given to this extension",
 });
