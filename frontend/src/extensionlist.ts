@@ -84,6 +84,10 @@ export const byId = (id: string | null): Extension | undefined =>
 export const ownText = (text: Readonly<Record<string, string>>, fallback = ""): string =>
   textIn(text, language.value, fallback);
 
+/** A text Go sent as it came (a command's label), in the app's language. */
+export const sentText = (text: { [_ in string]?: string } | null | undefined, fallback = ""): string =>
+  ownText(api.textOf(text), fallback);
+
 /** Its name in the app's language. */
 export const nameOf = (e: Extension): string => ownText(e.name, e.id);
 
