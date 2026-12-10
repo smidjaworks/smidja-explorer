@@ -1,5 +1,6 @@
 // The table block (components §7): rows with columns, sorted by the app, a
-// chosen row, Enter and Delete on the focused row, a row's menu and its icon actions.
+// chosen row, Enter and Delete on the focused row, Escape unpicking the rows
+// picked, a row's menu and its icon actions.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
@@ -15,7 +16,7 @@ import type { BlockEnv, BlockProps } from "./env";
 import { chooseItem, usePresser, type Presser } from "./parts/ActionButton";
 import { RowActions } from "./parts/RowActions";
 import { cellOf } from "./tablecells";
-import { firstWay, kindOf, sortRows, startSort } from "./tablesort";
+import { firstWay, keptSort, kindOf, sortRows, startSort } from "./tablesort";
 import type { ActionItem, TableBlock, TableColumnSpec, TableRowSpec } from "./types";
 
 /** Rows past this are windowed (components §7). */
@@ -68,7 +69,8 @@ function columnsOf(block: TableBlock, icons: boolean): TableColumn<string>[] {
 
 /** Rows with columns, sortable, a chosen row; Enter and Delete press the actions that ask for them. */
 export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Element {
-  const [sort, setSort] = useState<TableSort<string>>(() => startSort(block));
+  const [asked, setSort] = useState<TableSort<string>>(() => startSort(block));
+  const sort = keptSort(block, asked);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [menu, setMenu] = useState<{ row: TableRowSpec; at: Point } | null>(null);
   const presser = usePresser(env);
@@ -89,7 +91,12 @@ export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Elem
         onSort={(key, dir) => setSort({ key, dir })}
         {...(chosen === undefined ? {} : { chosen })}
         onChoose={(row, extend) => chooseRow(row, extend, many, env, setChosen)}
-        {...(many ? { onPick: (picked: readonly TableRowSpec[]) => env.pickItems(picked.map((r) => r.id)) } : {})}
+        {...(many
+          ? {
+              onPick: (picked: readonly TableRowSpec[]) => env.pickItems(picked.map((r) => r.id)),
+              onClear: () => unpickAll(env),
+            }
+          : {})}
         {...(open ? { onOpen: (row: TableRowSpec) => presser.pressItem(open, { item: row.id }, row.id) } : {})}
         onContextMenu={(row, at) => (rowMenu(block, row).length > 0 ? setMenu({ row, at }) : undefined)}
         wrap={block.rows.length <= WINDOWED}
@@ -116,6 +123,13 @@ function chooseRow(
   const on = env.pickedItems.includes(row.id);
   if (!extend) env.pickItems([row.id]);
   else env.pickItems(on ? env.pickedItems.filter((id) => id !== row.id) : [...env.pickedItems, row.id]);
+}
+
+/** Escape in a table that picks several: every row unpicked; false when none was. */
+function unpickAll(env: BlockEnv): boolean {
+  if (env.pickedItems.length === 0) return false;
+  env.pickItems([]);
+  return true;
 }
 
 /** What every row of one table is drawn with: the block, the place, its presser, and whether rows have icon actions. */

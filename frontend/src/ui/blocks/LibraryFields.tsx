@@ -44,7 +44,7 @@ export function TagValueField({
       key={name}
       variant={known(name) ? "tag" : "suggested"}
       {...(disabled ? {} : { onRemove: () => onChange(value.filter((n) => n !== name)) })}
-      removeLabel={t("ext.field.removeTag", { name })}
+      removeLabel={t("ext.form.removeTag", { name })}
     >
       {name}
     </Chip>
@@ -56,8 +56,14 @@ export function TagValueField({
   };
   const input = env.tagInput;
   if (!input || disabled) {
+    // Disabled, it cannot be typed in now; without the app's tag field, it is only read.
     return (
-      <Field label={field.label} readOnly {...(field.hint ? { hint: field.hint } : {})} {...(error ? { error } : {})}>
+      <Field
+        label={field.label}
+        {...(disabled ? { disabled } : { readOnly: true })}
+        {...(field.hint ? { hint: field.hint } : {})}
+        {...(error ? { error } : {})}
+      >
         {chips}
       </Field>
     );
@@ -66,7 +72,6 @@ export function TagValueField({
     label: field.label,
     ...(field.hint ? { hint: field.hint } : {}),
     ...(error ? { error } : {}),
-    disabled,
     create: field.create === true,
     names: value,
     onAdd,
@@ -98,7 +103,7 @@ function PickedField<V>({ field, shown, mono, error, choose, onChange }: PickedF
       () => setFailed(true),
     );
   };
-  const line = error ?? (failed ? t("ext.block.chooserFailed") : undefined);
+  const line = error ?? (failed ? t("ext.form.chooserFailed") : undefined);
   return (
     <Field
       label={field.label}
@@ -115,7 +120,7 @@ export function FolderValueField({ field, value, onChange, error, env }: Library
   return (
     <PickedField<string>
       field={field}
-      shown={value === "" ? t("ext.field.chooseFolder") : value}
+      shown={value === "" ? t("ext.form.chooseFolder") : value}
       mono={value !== ""}
       error={error}
       choose={choose ? () => choose(value) : undefined}
@@ -137,7 +142,7 @@ export function FileValueField({
   return (
     <PickedField<number>
       field={field}
-      shown={file ? file.name : t("ext.field.chooseFile")}
+      shown={file ? file.name : t("ext.form.chooseFile")}
       mono={false}
       error={error}
       choose={choose ? () => choose(value) : undefined}

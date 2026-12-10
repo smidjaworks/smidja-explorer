@@ -1,12 +1,14 @@
 // The words Settings › Extensions makes of Go's codes (boards 189 to 201):
 // a row's state, a failure, a permission and its group, a check of Test, a
 // line of the call log, a refusal of Add. Each code's words are the
-// catalogue's, read by the code; one the catalogue lacks shows as Go sent it.
+// catalogue's, read by the code; one the catalogue lacks shows as Go sent it,
+// but a failure's kind it lacks is "did not answer as expected".
 
 import type { ApiError, Extension, ExtensionCall, ExtensionCheck, ExtensionRun } from "../api";
 import { nameOf, profile } from "../extensions";
 import {
   failureKey,
+  failureWords,
   groupedKey,
   PERM_GROUPS,
   profileOf,
@@ -40,9 +42,8 @@ export interface StateText {
 
 /** A failure's kind in words, with the tool's code when it sent one: Timed out, Error: internal. */
 export function failureText(kind: string, code: string): string {
-  const key = failureKey(kind);
-  const said = key ? t(key) : kind;
-  return code === "" ? said : t("ext.failure.withCode", { failure: said, code });
+  const { key, values } = failureWords(kind, code);
+  return values.code === "" ? t(key) : t("ext.failure.withCode", { failure: t(key), code: values.code });
 }
 
 /** The few words after a state: since when, where, what it needs. */
@@ -116,10 +117,12 @@ function grouped(names: readonly string[], item: (name: string) => Permission): 
   }));
 }
 
+/** Every permission an extension asks for: what it asks, then what it asks beyond what was agreed. */
+const askedOf = (e: Extension): string[] => [...e.asked, ...e.asksMore.filter((p) => !e.asked.includes(p))];
+
 /** What an extension asks for, grouped as the owner reads it, ticked as `ticked` says. */
 export function permissionGroups(e: Extension, ticked: readonly string[]): PermissionGroup[] {
-  const asked = [...e.asked, ...e.asksMore.filter((p) => !e.asked.includes(p))];
-  return grouped(asked, (p) => permissionOf(p, ticked, e.asksMore.includes(p), e.tags));
+  return grouped(askedOf(e), (p) => permissionOf(p, ticked, e.asksMore.includes(p), e.tags));
 }
 
 /** The words of a long list of permissions. */
@@ -134,13 +137,27 @@ export const permissionWords = (): PermissionWords => ({
 /** The most permissions a list shows whole; past it the groups fold, with a summary over them (board 201). */
 export const FOLD_AT = 12;
 
-/** The summary over a long list: how many are asked, may change the library, are off; nothing for a short one. */
-export function permissionSummary(e: Extension, ticked: readonly string[]): { summary?: string } {
-  if (e.asked.length <= FOLD_AT) return {};
-  const writes = e.asked.filter((p) => profileOf(profile.value, p).group === "write").length;
-  const off = e.asked.filter((p) => !ticked.includes(p) && profileOf(profile.value, p).offered !== "always").length;
-  return { summary: t("ext.perm.summary", { count: e.asked.length, writes, off }) };
+/** The summary over a long list of `names`: how many are asked, new, may change the library, are off; nothing for a short one. */
+function summaryOf(
+  names: readonly string[],
+  added: readonly string[],
+  ticked: readonly string[],
+): { summary?: string } {
+  if (names.length <= FOLD_AT) return {};
+  const writes = names.filter((p) => profileOf(profile.value, p).group === "write").length;
+  const off = names.filter((p) => !ticked.includes(p) && profileOf(profile.value, p).offered !== "always").length;
+  const fresh = names.filter((p) => added.includes(p)).length;
+  const values = { count: names.length, writes, off };
+  return { summary: fresh > 0 ? t("ext.perm.summaryNew", { ...values, added: fresh }) : t("ext.perm.summary", values) };
 }
+
+/** The summary over the list of what an extension asks for, of the same names its groups show. */
+export const permissionSummary = (e: Extension, ticked: readonly string[]): { summary?: string } =>
+  summaryOf(askedOf(e), e.asksMore, ticked);
+
+/** The summary over the list of what an update asks anew, each of them new. */
+export const newPermissionSummary = (asked: readonly string[], ticked: readonly string[]): { summary?: string } =>
+  summaryOf(asked, asked, ticked);
 
 /** The services it says it contacts: its hosts, and the sites of the files' sources when it says so. */
 export function contactsOf(e: Extension): string[] {
@@ -161,8 +178,8 @@ export function checkText(c: ExtensionCheck): { name: string; result: string; me
 /** A line of the call log's result: ok, or a failure in words. */
 export function callResult(c: ExtensionCall): string {
   if (c.result === "ok") return t("ext.calls.ok");
-  const key = failureKey(c.result);
-  return key ? t(key) : t("ext.failure.withCode", { failure: t("ext.failure.error"), code: c.result });
+  // The log keeps a call's kind, or the tool's own code of an error.
+  return failureKey(c.result) ? failureText(c.result, "") : failureText("error", c.result);
 }
 
 /** What the review and the page say of the command a tool starts: the runtime found, how long it stays idle. */
@@ -202,7 +219,7 @@ export const reviewTitle = (e: Extension, fresh: boolean): string =>
   t(fresh ? "ext.review.title" : "ext.review.again", { name: nameOf(e) });
 
 /** An update refused for its key (board 192): signed by someone else, or not signed when the installed one was. */
-export function signerText(err: ApiError): string {
+function signerText(err: ApiError): string {
   const before = groupedKey(String(err.values?.["before"] ?? ""));
   const signer = String(err.values?.["signer"] ?? "");
   return signer === ""

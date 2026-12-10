@@ -119,10 +119,10 @@ const CHECKS: ExtensionCheck[] = [
 ];
 
 export function fakeExtensions() {
-  let list: ExtensionList = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
+  let list: ExtensionList = { on: true, extensions: [], notice: null, profile: PROFILE };
   const listeners = new Set<(n: ExtensionNotice | null) => void>();
   const change = (patch: (l: ExtensionList) => ExtensionList, notice: ExtensionNotice | null = null): void => {
-    list = { ...patch(list), rev: list.rev + 1 };
+    list = patch(list);
     listeners.forEach((fn) => fn(notice));
   };
   const edit = (id: string, over: Partial<Extension>): void =>
@@ -167,7 +167,7 @@ export function fakeExtensions() {
     set: (extensions: Extension[], notice: ExtensionNotice | null = null): void =>
       change((l) => ({ ...l, extensions }), notice),
     reset: (): void => {
-      list = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
+      list = { on: true, extensions: [], notice: null, profile: PROFILE };
     },
   };
 }

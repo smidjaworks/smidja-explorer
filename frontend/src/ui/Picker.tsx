@@ -13,7 +13,7 @@ export interface PickerProps {
   size?: "md" | "lg";
   /** Set the value in mono type, for paths. */
   mono?: boolean;
-  /** What it opens is open: aria-expanded. Leave out for one that opens a dialog of the system, which it cannot tell. */
+  /** It opens a menu, and whether that is open: aria-haspopup menu and aria-expanded. Leave out for a chooser that opens a dialog (the app's or the system's), which carries neither. */
   expanded?: boolean;
   /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
   title?: string;
@@ -52,6 +52,7 @@ export function Picker({
       type="button"
       class={pickerClass({ fill, size })}
       title={title ?? value}
+      aria-haspopup={expanded === undefined ? undefined : "menu"}
       aria-expanded={expanded}
       disabled={disabled || undefined}
       onClick={onClick}

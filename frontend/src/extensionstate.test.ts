@@ -3,6 +3,7 @@ import { extensionFixture as ext, PROFILE } from "./test/fakeExtensions";
 import {
   attentionCount,
   failureKey,
+  failureWords,
   needsReview,
   profileFrom,
   profileOf,
@@ -64,6 +65,11 @@ describe("the review's ticks", () => {
     expect(reviewTicks(profile, e)).toEqual(["file.facts", "file.md5"]);
   });
 
+  it("tick what is asked anew by the profile's offer, as the update review does", () => {
+    const e = ext({ asked: ["file.facts"], granted: ["file.facts"], asksMore: ["file.md5", "file.path"] });
+    expect(reviewTicks(profile, e)).toEqual(["file.facts", "file.md5"]);
+  });
+
   it("leave a permission the profile lacks unticked", () => {
     expect(profileOf(profile, "files.burn")).toEqual({ group: "give", offered: "unticked" });
     expect(reviewTicks(profile, ext({ asked: ["files.burn", "file.md5"], granted: [] }))).toEqual(["file.md5"]);
@@ -90,5 +96,10 @@ describe("a failure's words", () => {
     expect(failureKey("timed_out")).toBe("ext.failure.timed_out");
     expect(failureKey("extension_off")).toBe("ext.failure.extension_off");
     expect(failureKey("toString")).toBeUndefined();
+  });
+
+  it("read a kind the catalogue lacks as the other failure, never raw, with the tool's code", () => {
+    expect(failureWords("timed_out", "")).toEqual({ key: "ext.failure.timed_out", values: { code: "" } });
+    expect(failureWords("brand_new", "E42")).toEqual({ key: "ext.failure.other", values: { code: "E42" } });
   });
 });

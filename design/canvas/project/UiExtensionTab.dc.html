@@ -28,7 +28,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tools</x-import>
 </div>
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block; max-width: 1180px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block; max-width: 1180px">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="4" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ImageMap" alt="The pictures of Refs placed by how alike they look, in 9 groups" width="1200" height="640" tone="#efede8" hotspots="{{spots}}" hovered="{{one}}" caption="Placed by the image model's vectors: near is alike. A group opens its pictures below; a dot opens its picture." style="display: block">
@@ -57,7 +57,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tools</x-import>
 </div>
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" view-title="2026" icon="layers" level="2" panel="{{yes}}" style="display: block; max-width: 820px">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Batch timeline" view-title="2026" icon="layers" level="2" panel="{{yes}}" style="display: block; max-width: 820px">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{timeFacts}}" columns="3" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Chart" kind="bar" title="Files added each month" x-label="Month" y-label="Files" series="{{series}}" focus="{{chartFocus}}" height="280" aria-label="Files added each month of 2026, downloaded and imported" style="display: block"></x-import>
@@ -106,7 +106,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. A refresh keeps the view</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" state="loading" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" state="loading" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="2" style="display: block"></x-import>
 </x-import>
 <span style="color: var(--mute)">Make the map again, Refresh in the frame's menu, or the view's own refresh: the last view stays, dimmed, with Loading in the head; the sections' folds, the table's sort and its chosen row are kept when the new view has the same id.</span>
@@ -114,7 +114,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. A view too large: blocks left out, logged</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" view-title="Refs: 2,412 pictures in 9 groups" icon="find-similar" level="2" panel="{{yes}}" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Facts" items="{{mapFacts}}" columns="2" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open log">Similarity map sent more than a view may hold: 37 blocks were left out.</x-import>
@@ -126,19 +126,19 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The tab while the extension is switched off</span>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabsOff}}" value="ext:similarity-map:map" aria-label="Open tabs"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="off" state-title="Similarity map is switched off" reason="Switched off in Settings › Extensions." action="Switch on" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="off" state-title="Similarity map is switched off" reason="Switched off in Settings › Extensions." action="Switch on" style="display: block"></x-import>
 <span style="color: var(--mute)">The tab stays with its title and aim; switching on draws the view again. A removed extension's tab closes, with a toast.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">10. Not reachable, and failed</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="unreachable" state-title="Not reachable" reason="Nothing answers at 127.0.0.1:7820. Start the tool, then try again." action="Try again" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="failed" state-title="Batch timeline could not answer" reason="Took longer than 5 seconds." action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Similarity map" icon="find-similar" level="2" panel="{{yes}}" state="unreachable" state-title="Not reachable" reason="Nothing answers at 127.0.0.1:7820. Start the tool, then try again." action="Try again" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="failed" state-title="Batch timeline could not answer" reason="Took longer than 5 seconds." action="Try again" style="display: block"></x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. First open: no last view</span>
-<x-import component-from-global-scope="AtelierPaper.BlockFrame" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Batch timeline" icon="layers" level="2" panel="{{yes}}" state="loading" style="display: block"></x-import>
 <span style="color: var(--mute)">Three bars past wait-slow; never an empty state before the first answer.</span>
 </div>
 
@@ -305,7 +305,8 @@ const decisions = [
   { n: 'D5', text: 'The tab of an extension that is switched off: closed, or kept in its Off state?', rec: 'kept with Switch on, so a pinned tab survives a switch-off; closed only when the extension is removed.' },
   { n: 'D6', text: 'A map\'s groups shown as blobs drawn by the tool, or dots the app draws from numbers (a chart of kind scatter)?', rec: 'the tool\'s picture with hotspots for a map like this, which needs its own look; scatter for plain numbers.' },
 ];
-return { yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
+const frameMenu = ['Refresh', 'Open log', 'Settings of this extension'];
+return { frameMenu, yes: true, zero: 0, one: 1, three: 3, tabsMap, tabsTime, tabsOff, mapFacts, spots, blobs, fileSpots, fileCols, fileRows, fileSort, series, seriesShort, chartFocus, timeFacts, batchCols, batchRows, batchSort, toolsMenu, tabMenu, goCalls, rules, decisions };
 }
 }
 </script>

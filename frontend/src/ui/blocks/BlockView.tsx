@@ -17,7 +17,7 @@ import { HeadingBlockView, SnippetBlockView, TextBlockView } from "./TextBlocks"
 import type { Block } from "./types";
 
 /** A block of a type this app does not draw: the notice that the extension needs a newer app. */
-export function NewerBlockView({ env }: Omit<BlockProps<unknown>, "block">): JSX.Element {
+function NewerBlockView({ env }: Omit<BlockProps<unknown>, "block">): JSX.Element {
   return <NoticeBlockView block={{ type: "notice", code: "newer" }} env={env} />;
 }
 

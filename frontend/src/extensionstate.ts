@@ -50,11 +50,9 @@ const TONES: Readonly<Record<StateCode, StateTone>> = {
 
 export const toneOf = (code: StateCode): StateTone => TONES[code];
 
-/** What its reach says, while it is on; null when it is well. */
+/** What its reach says, while it is on; null when it is well. Unavailable and needs_runtime are read before (stateOf). */
 function reachState(e: Extension): StateCode | null {
   switch (e.reach) {
-    case "unavailable":
-      return "needs";
     case "not_reachable":
       return "notReachable";
     case "other_extension":
@@ -93,7 +91,7 @@ export function stateOf(e: Extension, allOn: boolean): StateCode {
 export type Filter = "all" | "on" | "attention";
 export const FILTERS: readonly Filter[] = ["all", "on", "attention"];
 
-/** Whether a state needs the owner: every one but On and Off. */
+/** Whether a state needs the owner: every one but On, Off and All off (the switch for all, which the page's banner says once). */
 export const needsAttention = (code: StateCode): boolean => code !== "on" && code !== "off" && code !== "allOff";
 
 /** Whether an extension shows under a filter. */
@@ -157,9 +155,18 @@ export const profileOf = (profile: Profile, name: string): ProfilePermission => 
 /** Whether the profile offers it ticked: always given, or ticked. */
 export const offeredTicked = (p: ProfilePermission): boolean => p.offered === "always" || p.offered === "ticked";
 
-/** What the review ticks at first: what is granted, and what the profile offers ticked. */
-export const reviewTicks = (profile: Profile, e: Extension): string[] =>
-  e.asked.filter((p) => e.granted.includes(p) || offeredTicked(profileOf(profile, p)));
+/** Of permissions new to the owner, those a review ticks at first: what the profile offers ticked. Both reviews tick so. */
+export const offeredTicks = (profile: Profile, names: readonly string[]): string[] =>
+  names.filter((p) => offeredTicked(profileOf(profile, p)));
+
+/** What the review ticks at first: of what it asked, what is granted or offered ticked; of what it asks anew, what is offered ticked. */
+export const reviewTicks = (profile: Profile, e: Extension): string[] => [
+  ...e.asked.filter((p) => e.granted.includes(p) || offeredTicked(profileOf(profile, p))),
+  ...offeredTicks(
+    profile,
+    e.asksMore.filter((p) => !e.asked.includes(p)),
+  ),
+];
 
 /** The ticks with one permission ticked or not; one always given stays. */
 export function tick(profile: Profile, ticked: readonly string[], name: string, on: boolean): string[] {
@@ -197,6 +204,18 @@ const isFailureCode = (code: string): code is FailureCode => Object.hasOwn(FAILU
 
 /** The key of a failure's words; undefined for a kind the catalogue lacks. */
 export const failureKey = (code: string): FailureKey | undefined => (isFailureCode(code) ? FAILURES[code] : undefined);
+
+/** A failure's words: the key of its kind (a kind the catalogue lacks is `ext.failure.other`, never shown raw) and the tool's code, "" for none. */
+export interface FailureWords {
+  key: FailureKey | "ext.failure.other";
+  values: { code: string };
+}
+
+/** The one reading of a failure (a call's kind and the tool's code) that the rows, the call log and the toasts write. */
+export const failureWords = (kind: string, code: string): FailureWords => ({
+  key: failureKey(kind) ?? "ext.failure.other",
+  values: { code },
+});
 
 /** A key's fingerprint as a person reads it (board 192): its body in groups of four, upper case; "" stays "". */
 export function groupedKey(fingerprint: string): string {

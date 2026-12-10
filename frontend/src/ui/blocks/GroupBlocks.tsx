@@ -6,16 +6,19 @@ import { Card } from "../Card";
 import { cx } from "../cx";
 import { Disclosure } from "../Disclosure";
 import type { BlockEnv, BlockProps } from "./env";
+import { sectionLevel } from "./host";
 import { ActionButton } from "./parts/ActionButton";
 import type { ActionItem, ActionsBlock, CardBlock, SectionBlock } from "./types";
 
-/** A group that folds; the owner's fold kept by its id for the place. Its blocks are drawn only while open. */
+/** A group that folds, at its place's level (a panel's group look at level 3); the owner's fold kept by its id for the place. Its blocks are drawn only while open. */
 export function SectionBlockView({ block, env }: BlockProps<SectionBlock>): JSX.Element {
   if (env.nested) return env.drawInner(block.blocks, block.title);
   const open = env.folded(block.id, block.open ?? true);
   return (
     <Disclosure
       title={block.title}
+      level={sectionLevel(env.place)}
+      look="panel"
       {...(block.count ? { count: block.count } : {})}
       open={open}
       onToggle={(next) => env.setFold(block.id, next)}

@@ -844,6 +844,7 @@ button.ap-facebox{cursor:pointer}
 .ap-bframe{display:flex;flex-direction:column;gap:$stwo;min-width:0}
 .ap-bframe--panel{padding:$sthree;border-radius:$rlg;background:$panel;box-shadow:0 0 0 1px $line}
 .ap-bframe__head{display:flex;align-items:center;gap:$stwo;min-height:$ctlsm;color:$text}
+.ap-bframe__heading{flex:1 1 auto;min-width:0;display:flex}
 .ap-bframe__fold{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:$stwo;padding:0;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ap-bframe__title{flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-bframe__title--l2{font-size:15px;line-height:22px}
@@ -1206,6 +1207,7 @@ add("Table", "Content", 520, [
     ("defaultChosen", "string | number", ""),
     ("onChoose", "(key, extend, how) => void", "A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. `extend` is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. `how` is `press` for a click and `key` for the keys, so a screen that opens a row on a click does not open each row the arrow keys pass."),
     ("onPick", "(keys) => void", "A table that picks several (board 108): Shift and a click, or Shift with Up, Down, Page Up, Page Down, Home and End, hands over the rows from the row chosen to that one; Ctrl+A every row. The screen picks them in place of those picked before; the choice stays where it was. Without it Shift moves and chooses as without, and Ctrl+A is the window's."),
+    ("onClear", "() => boolean", "Escape in the rows of a table that picks several: the screen unpicks every row, the choice staying, and says whether anything was picked; when it was, the key goes no further (a tab is not closed by it)."),
     ("onOpen", "(key) => void", "A double click or Enter on a row."),
     ("onContextMenu", "(key, event) => void", "A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was `onMenu`: `onMenu` is a menu button's, as Chip's."),
     ("empty", "{title, body?, action?}", "What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it."),
@@ -1217,6 +1219,7 @@ add("Table", "Content", 520, [
     ("focusedColumn", "string", "The key of the header holding the keyboard focus, for a still board."),
     ("virtual", "boolean", "A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. With `group` each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole."),
     ("rowHeight", "number", "With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual."),
+    ("onRange", "(first: number, last: number) => void", "With `virtual`: the rows drawn now changed, from `first` up to, not with, `last`; the screen reads what they need."),
     ("wrap", "boolean", "Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`."),
     ("loading", "number", "The rows on their way, for a first read slower than the `wait-slow` token (board 110): with no rows, that many flat bars (at most ten) stand in their places in place of the empty state, and the table is `aria-busy`. `0` draws nothing and still holds back the empty state. Leave out once the rows are read."),
     ("aria-label", "string", "Names the table."),
@@ -1302,7 +1305,7 @@ add("EmptyState", "Feedback", 160, [
 add("Slider", "Inputs", 150, [
     ("label", "string", "Shown to the left in `mute`."),
     ("aria-label", "string", "Names the slider when it has no label."),
-    ("value", "number", "With `onChange` it is controlled; without, it is the starting value."),
+    ("value", "number", "The parent keeps the value: a drag asks for a new one through `onChange`, and the thumb shows it only once the parent sets it."),
     ("min", "number", "Default 0."),
     ("max", "number", "Default 100."),
     ("step", "number", "A slider over a few steps (tile sizes) runs over their indices, 0 to the count less one, with step 1."),
@@ -1310,7 +1313,7 @@ add("Slider", "Inputs", 150, [
     ("title", "string", "Tooltip; default the value in words."),
     ("fill", "boolean", "Stretches the track over the width it is given, beside its value in a form (board 198), instead of 96px."),
     ("disabled", "boolean", "Cannot move now: natively disabled and skipped by Tab, the track in `line`."),
-    ("onChange", "(value: number) => void", ""),
+    ("onChange", "(value: number) => void", "Called while the thumb is dragged, with the value it asks for."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:360}},h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'}),h('div',{style:{display:'flex',alignItems:'center',gap:8}},h(A.Slider,{label:'Threshold',fill:true,value:60,valueText:'60 %'}),h('span',{className:'ap-mono'},'60 %')),h(A.Slider,{label:'Quality',value:80,disabled:true,valueText:'80'}))""",
     "A small slider for a value you set by feel, such as thumbnail size.",
     ["96px wide, in `accent`; with `fill` it takes the width it is given (a form's slider with its value beside it, board 198). The label sits to the left in `mute`. Disabled, the track is in `line`.",
@@ -1475,6 +1478,7 @@ add("Heading", "Content", 420, [
 add("Disclosure", "Content", 420, [
     ("title", "string", "The name of the section."),
     ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words."),
+    ("look", "'sidebar' | 'panel'", "Level 3 only: where the section stands. `sidebar` (default) indents its rows under the heading's words; `panel` keeps the body's gap and no indent, for a group inside a panel or a dialog (an extension's `section` in the viewer)."),
     ("meta", "string", "As Heading."),
     ("count", "string", "As Heading."),
     ("open", "boolean", "Leave out to let it keep its own state."),
@@ -1625,7 +1629,7 @@ add("Picker", "Inputs", 120, [
     ("fill", "boolean", "Stretch to the width of the container."),
     ("size", "'md' | 'lg'", "32 or 40px tall."),
     ("mono", "boolean", "Set the value in mono type, for paths."),
-    ("expanded", "boolean", "What it opens is open: `aria-expanded`."),
+    ("expanded", "boolean", "It opens a menu, and whether that is open: `aria-haspopup=\"menu\"` and `aria-expanded`. Leave out for a chooser that opens a dialog (a form's folder or file field, the folder dialog), which carries neither."),
     ("title", "string", "Tooltip. Default the value, so a value cut with an ellipsis can be read whole."),
     ("disabled", "boolean", "Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in `mute`."),
     ("onClick", "() => void", "Opens what it chooses from."),
@@ -2200,22 +2204,27 @@ add("BlockFrame", "Content", 520, [
     ("stateTitle", "string", "The state's line: `Source lookup could not answer`, `Not reachable`, `Needs something to run`, `Switched off`."),
     ("reason", "string", "Under it in `mute`: the reason, the extension's own message."),
     ("needs", "string", "With `needs`: what to run, as a Snippet to copy (`pip install \"pillow>=10\"`)."),
+    ("copyLabel", "string", "The needs Snippet's button, in the app's words. Default `Copy`."),
+    ("copiedLabel", "string", "The button's words for two seconds after a copy. Default `Copied`."),
+    ("onCopy", "() => void", "The needs Snippet's copy: the app puts the text on the clipboard."),
     ("action", "string", "The state's one button: `Try again`, `Start again`, `Switch on`."),
     ("onAction", "() => void", ""),
-    ("menu", "Menu items | false", "The head's menu. Default Refresh, Open log, Settings of this extension; `false` hides it."),
-    ("onMenu", "(value: string) => void", ""),
+    ("menu", "Menu items", "The head's menu, in the place's words: Refresh, Open log, Settings of this extension. Leave out for none (a dialog's frame)."),
+    ("menuLabel", "string", "Names the head's menu button: `More for Source lookup`. Default `More`."),
+    ("onMenu", "(value: 'refresh' | 'log' | 'settings') => void", ""),
     ("from", "string", "Under the body in `mute`: `From Source lookup`, in a dialog or where the title is not the extension's name."),
     ("panel", "boolean", "Draws it as a raised panel with its own edge, for a tool tab."),
     ("children", "ReactNode", "The view's blocks, drawn by the system's components."),
     ("loadingLabel", "string", "Default `Loading`."),
-    ("open", "boolean", "Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with `aria-expanded`; folded, only the head is drawn and the view is not asked for."),
+    ("open", "boolean", "Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with `aria-expanded`, inside the heading; folded, only the head is drawn and the view is not asked for."),
     ("defaultOpen", "boolean", "Folds, open or folded at first, keeping its own state."),
     ("onToggle", "(open: boolean) => void", ""),
     ("summary", "string", "While folded, in `mute` after the title in place of the view's title: `3 matches`, `Not asked yet`."),
-], """col(h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',defaultOpen:false,summary:'Not asked yet'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',viewTitle:'3 matches'},h(A.PropertyList,{items:[{label:'Pixiv',value:'92% · artwork 11872345'},{label:'Danbooru',value:'88% · post 6120012'}]}),h('div',{style:{display:'flex',gap:8}},h(A.Button,{size:'sm',variant:'primary'},'Use this source'),h(A.Button,{size:'sm'},'Not this one')))),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'failed',stateTitle:'Source lookup could not answer',reason:'Timed out after 60 s',action:'Try again'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'needs',stateTitle:'Needs something to run',reason:'Python package pillow 10 or later',needs:'pip install "pillow>=10"'})),h('div',{style:{width:360}},h(A.BlockFrame,{title:'Source lookup',state:'loading'})))""",
+], """col(h('div',{style:{width:360}},h(A.BlockFrame,{menu:['Refresh','Open log','Settings of this extension'],menuLabel:'More for Source lookup',title:'Source lookup',defaultOpen:false,summary:'Not asked yet'})),h('div',{style:{width:360}},h(A.BlockFrame,{menu:['Refresh','Open log','Settings of this extension'],menuLabel:'More for Source lookup',title:'Source lookup',viewTitle:'3 matches'},h(A.PropertyList,{items:[{label:'Pixiv',value:'92% · artwork 11872345'},{label:'Danbooru',value:'88% · post 6120012'}]}),h('div',{style:{display:'flex',gap:8}},h(A.Button,{size:'sm',variant:'primary'},'Use this source'),h(A.Button,{size:'sm'},'Not this one')))),h('div',{style:{width:360}},h(A.BlockFrame,{menu:['Refresh','Open log','Settings of this extension'],menuLabel:'More for Source lookup',title:'Source lookup',state:'failed',stateTitle:'Source lookup could not answer',reason:'Timed out after 60 s',action:'Try again'})),h('div',{style:{width:360}},h(A.BlockFrame,{menu:['Refresh','Open log','Settings of this extension'],menuLabel:'More for Source lookup',title:'Source lookup',state:'needs',stateTitle:'Needs something to run',reason:'Python package pillow 10 or later',needs:'pip install "pillow>=10"'})),h('div',{style:{width:360}},h(A.BlockFrame,{menu:['Refresh','Open log','Settings of this extension'],menuLabel:'More for Source lookup',title:'Source lookup',state:'loading'})))""",
     "The app's frame around an extension's view, the same in every place: the head, then the blocks or one of the frame's states.",
     ["Head: the extension's icon, the place's title in `label` weight (level 3) or `title` size (level 2), the view's title after it in `mute`, and an `xs` MenuButton with Refresh, Open log, Settings of this extension.",
      "Body: the view's blocks one under another, `space-3` apart, each drawn by its own component of the system; the frame never styles them.",
+     "A state's box is a `status` (Failed an `alert`), and the three bars a `status` named by `loadingLabel`, so a screen reader hears the change.",
      "States in place of the body, each on `raised`: Loading (after `wait-slow`, three bars; a refresh keeps the last view dimmed), Failed (`danger` icon, the reason, Try again), Not reachable (`warn`, Start again or Try again), Needs something (`warn`, the extension's message and each command as a Snippet), Off (`idle`, Switch on).",
      "In the viewer's info panel it folds like every other part (`defaultOpen`, `onToggle`): folded at first, nothing is asked of the extension until it is opened, and its `summary` says what it holds.",
      "A place in a panel is flat on the panel; a tool tab's view takes `panel` to stand as its own surface.",
@@ -2279,19 +2288,14 @@ add("CanvasFrame", "Content", 300, [
      "It grows only to the place's limit; past it, a `warn` line at the foot and the component scrolls in itself."])
 
 add("PermissionList", "Inputs", 980, [
-    ("groups", "{title?: string, items: Permission[], open?: boolean}[]", "Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. `open` sets a group's fold at first in a long list."),
-    ("items", "Permission[]", "Ungrouped, never folded. A Permission is `{id, label, line?, kind?, granted?, always?, added?, warn?}`; `kind` is `give`, `write`, `place` or `event`; `warn` marks one the profile asks with a warning (paths, the files themselves, the place)."),
-    ("summary", "string", "One line over the list, from the screen: how many are asked, how many may change the library, how many are off, how many are new. Give it whenever the list folds."),
+    ("groups", "{title: string, items: Permission[], open?: boolean}[]", "Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. A Permission is `{id, label, line?, kind?, granted?, always?, added?, warn?}`; `kind` is `give`, `write`, `place` or `event`; `warn` marks one the profile asks with a warning (paths, the files themselves, the place). `open` sets a group's fold at first in a long list."),
+    ("words", "{newLabel, givenLabel, allLabel, moreLabel, noneLabel}", "Its words in the app's language, in one object: `newLabel` the mark of a permission added (`New`); `givenLabel(given, of)` a group's count in a long list (`n of m given`); `allLabel(group)` the group tick's name, a whole sentence with the group's title (`All of <group>`); `moreLabel(n)` the button under an open group's rows that need a decision (`Show the other n`); `noneLabel` said when nothing matches the find field (`No permission matches`). Each defaults to the English in brackets on a board."),
+    ("summary", "string", "One line over the list, from the screen: how many are asked, how many are new, how many may change the library, how many are off. Give it whenever the list folds."),
     ("foldAt", "number", "More rows than this and the groups fold. Default 12."),
-    ("findLabel", "string", "With it, a long list has a search Field over it (the placeholder), matching label, name and line; groups with a match open while it is typed in."),
-    ("noneLabel", "string", "Said when nothing matches. Default `No permission matches`."),
+    ("findLabel", "string", "With it, a long list has a search Field over it (its name and placeholder), matching label, name and line; groups with a match open while it is typed in."),
     ("defaultQuery", "string", "Text in the find field at first, for a board."),
-    ("givenLabel", "(given: number, of: number) => string", "A group's count at the right in a long list. Default `n of m given`."),
-    ("allLabel", "(group: string) => string", "The group tick's name, a whole sentence with the group's title. Default `All of <group>`."),
-    ("moreLabel", "(n: number) => string", "The button under an open group's rows that need a decision, showing the rest. Default `Show the other n`."),
     ("readOnly", "boolean", "A check or a cross in place of each Checkbox, for a list to read (the extension's Overview)."),
     ("onChange", "(id: string, granted: boolean) => void", "Called once per permission, also for each one a group tick changes."),
-    ("newLabel", "string", "The mark of a permission an update adds. Default `New`."),
     ("aria-label", "string", ""),
 ], """col(h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'Permissions',groups:[{title:'What it is given',items:[{id:'file.thumbnail',label:'Thumbnails',line:'A 256 px picture of each file it is called for'},{id:'file.md5',label:'Checksums',line:'The MD5 of each file, to look it up'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Where a file came from, as a step you can undo',kind:'write'},{id:'tags.add',label:'Add tags',line:'Tags on the files it is called for',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer',kind:'place',always:true}]}]})),h('div',{style:{width:520}},h(A.PermissionList,{'aria-label':'What Source lookup asks for',summary:'21 asked: 3 may change your library, 3 are off until you tick them, 1 is new.',findLabel:'Find a permission',groups:[{title:'What it is given',items:[{id:'file.facts',label:'The facts of each file',line:'Name, kind, size, dates, tags',always:true},{id:'file.md5',label:'Checksums',line:'The MD5 of each file'},{id:'file.sources',label:'Sources',line:'Where each file came from'},{id:'file.metadata',label:'Metadata',line:'EXIF, XMP, IPTC, without the place'},{id:'file.location',label:'Location',line:'The position and place names',granted:false,warn:true},{id:'file.description',label:'Descriptions',line:'What the local model wrote'},{id:'file.note',label:'Notes',line:'Your note on each file'},{id:'file.thumbnail',label:'Thumbnails',line:'A 512 px picture of each file'},{id:'file.preview',label:'Previews',line:'Up to 2048 px, made for it'},{id:'file.path',label:'Paths on disk',line:'Where each file is on this computer',granted:false,warn:true},{id:'file.bytes',label:'The files themselves',line:'The original, one file a call',granted:false,warn:true}]},{title:'What it may read',items:[{id:'library.read',label:'Search the library',line:'Search, tags, similar pictures, details'}]},{title:'What it may change',items:[{id:'sources.claim',label:'Add sources',line:'Kept as results you can remove',kind:'write'},{id:'tags.add',label:'Add tags',line:'One step you can undo',kind:'write'},{id:'tags.remove',label:'Remove tags',line:'One step you can undo',kind:'write',added:true}]},{title:'Where it shows',items:[{id:'ui.viewer',label:'A part of the viewer'},{id:'ui.tab',label:'A tool tab'},{id:'ui.command',label:'Commands in the menus'},{id:'ui.settings',label:'Its settings'}]},{title:'What it hears',items:[{id:'events.files',label:'Files added and changed'},{id:'events.tags',label:'Tags changed'}]}]})))""",
     "What an extension asks for: each permission ticked or not, with what it gives or allows, its name in mono; a long list folds into groups.",
@@ -2300,12 +2304,13 @@ add("PermissionList", "Inputs", 980, [
      "Up to `foldAt` rows (12) the list shows whole. Past it each group is one row between hairlines: its tick for all (ticked, mixed or not), the title as a fold, `n of m given` at the right. A group opens by itself when it holds a write, a warned or a new permission, and shows only those rows, with `Show the other n` under them: what needs a decision is in sight, the routine rest is one line or one button away.",
      "A long list has the `summary` over it, and a search Field with `findLabel`; while it is typed in, only matching rows show, in their groups, open.",
      "Ticked by default as the profile says; always given ones are disabled and ticked, and a group's tick leaves them alone. `readOnly` shows the grant as checks and crosses.",
-     "Groups in the order: What it is given, What it may read, What it may change, Where it shows, What it hears. The update review lists only what changed (`items`), so it never folds."])
+     "Groups in the order: What it is given, What it may read, What it may change, Where it shows, What it hears. The update review lists only what an update adds, in the same groups, each marked New; a long one folds too, with its summary."])
 
 add("Prose", "Content", 200, [
     ("children", "ComponentChildren", "Paragraphs and lists: `p`, `ul`, `ol`, `li`, `strong`, `em`, `code`, `a`; never raw HTML from elsewhere."),
     ("variant", "'body' | 'reading'", "`body` (13/20) by default; `reading` (15/24) for a long text in its own tab."),
     ("muted", "boolean", "In `mute`, for a note under something else."),
+    ("as", "'p' | 'div'", "`div` (default) for parsed paragraphs and lists; `p` for one plain paragraph, so the text is not a paragraph inside a box."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:520}},h(A.Prose,null,h('p',null,'Found on ',h('strong',null,'pixiv'),', posted 2021.'),h('ul',null,h('li',null,'Match ',h('code',null,'91 %')),h('li',null,h('a',{href:'#'},'See the post')))),h(A.Prose,{variant:'reading'},h('p',null,'A longer text read in its own tab, in reading type.')),h(A.Prose,{muted:true},h('p',null,'Checked a minute ago.')))""",
     "Running text written by someone else: an extension's text block, drawn from a small Markdown subset the app parsed.",
     ["Paragraphs and lists only, with bold, italic, inline code and links; the app parses the subset and draws the elements, never HTML it was handed.",

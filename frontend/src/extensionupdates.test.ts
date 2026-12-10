@@ -26,7 +26,7 @@ const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
 
 describe("an update", () => {
   beforeEach(() => {
-    list.value = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
+    list.value = { on: true, extensions: [], notice: null, profile: PROFILE };
   });
 
   it("ticks the new permissions the profile offers ticked, not those it warns of", () => {

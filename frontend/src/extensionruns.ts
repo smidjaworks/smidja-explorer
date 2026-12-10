@@ -6,6 +6,7 @@
 
 import * as api from "./api";
 import * as ext from "./extensioncommands";
+import { ownText } from "./extensionlist";
 import { live } from "./live";
 import { say } from "./notice";
 import * as problem from "./problem";
@@ -55,8 +56,8 @@ function ended(ran: api.ExtensionRan): void {
   say({
     kind: "extensionRan",
     ran,
-    extension: c ? ext.wordsOf(c.extensionName) : ran.extension,
-    command: c ? ext.wordsOf(c.label) : ran.command,
+    extension: c ? ownText(c.extensionName) : ran.extension,
+    command: c ? ownText(c.label) : ran.command,
   });
   openAsked(ran);
   void ext.load();

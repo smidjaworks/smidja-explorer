@@ -65,11 +65,11 @@ const checkColumns = (): readonly TableColumn<CheckColumn>[] => [
 /** A check: its name, Passed, Failed or Skipped in its tone, what it says. */
 function drawCheck(c: Check): TableRow {
   const said = checkText(c);
-  const tone = c.status === "pass" ? "ok" : c.status === "fail" ? "danger" : undefined;
+  const tone = c.status === "pass" ? "ok" : c.status === "fail" ? "danger" : "idle";
   return {
     key: `${c.check}-${c.hook}`,
-    ...(c.status === "fail" ? { tone: "danger" as const } : {}),
-    cells: [said.name, { text: <Status tone={tone ?? "idle"}>{said.result}</Status> }, said.message],
+    ...(tone === "danger" ? { tone } : {}),
+    cells: [said.name, { text: <Status tone={tone}>{said.result}</Status> }, said.message],
   };
 }
 

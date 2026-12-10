@@ -10,6 +10,7 @@ import { t } from "../i18n";
 import { Banner, Button, Snippet } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
 import { failureText, permissionsText, runtimeName, runtimeText } from "./extensionText";
+import { copyWords } from "../ui/blocks/copywords";
 
 /** A notice: its tone, its lead-in, its words, its button and what the button does. */
 interface Said {
@@ -112,7 +113,7 @@ function toolNotice(code: StateCode, e: Extension, name: string): Said | null {
 
 /** The notice of the extension's state, and what it needs to copy; nothing while it is on and well, or off. */
 export function ExtensionStateBanner({ e }: ExtensionPartProps): JSX.Element | null {
-  const code = stateOf(e, x.list.value?.on ?? true);
+  const code = stateOf(e, x.allOn.value);
   const name = x.nameOf(e);
   const said = ownerNotice(code, e, name) ?? toolNotice(code, e, name);
   if (said === null) return null;
@@ -146,13 +147,7 @@ function Needs({ e }: ExtensionPartProps): JSX.Element {
   return (
     <>
       {e.needs.map((n) => (
-        <Snippet
-          key={n.what}
-          label={n.what}
-          copyLabel={t("ext.copy")}
-          copiedLabel={t("ext.copied")}
-          onCopy={() => void x.copy(n.how)}
-        >
+        <Snippet key={n.what} label={n.what} {...copyWords()} onCopy={() => void x.copy(n.how)}>
           {n.how}
         </Snippet>
       ))}

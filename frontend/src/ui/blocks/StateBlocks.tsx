@@ -25,23 +25,31 @@ import type {
   StatusValue,
 } from "./types";
 
+/** A tone of a block: a status, a notice, a fact, a progress or a cell. */
+type BlockTone = NonNullable<StatusValue["tone"]> | "idle";
+
+/** A tone as each component draws it: Status, Banner (info and success neutral), Facts (none for info), Progress (warn or accent). */
+interface ToneLook {
+  status: Tone;
+  banner: NonNullable<BannerProps["tone"]>;
+  fact?: NonNullable<FactItem["tone"]>;
+  progress: "accent" | "warn";
+}
+
+/** The one table of the blocks' tones (components §5). */
+const TONES: Readonly<Record<BlockTone, ToneLook>> = {
+  info: { status: "idle", banner: "info", progress: "accent" },
+  idle: { status: "idle", banner: "info", progress: "accent" },
+  success: { status: "ok", banner: "info", fact: "ok", progress: "accent" },
+  warning: { status: "warn", banner: "warn", fact: "warn", progress: "warn" },
+  error: { status: "danger", banner: "danger", fact: "danger", progress: "accent" },
+};
+
+/** How each component draws a block's tone; none is info. */
+const toneLook = (tone: BlockTone | undefined): ToneLook => TONES[tone ?? "info"];
+
 /** A status's tone as Status draws it: info neutral, success ok, warning warn, error danger. */
-export function statusTone(tone: StatusValue["tone"]): Tone {
-  if (tone === "success") return "ok";
-  if (tone === "warning") return "warn";
-  if (tone === "error") return "danger";
-  return "idle";
-}
-
-/** A notice's tone as Banner draws it: info and success neutral. */
-function bannerTone(tone: NoticeBlock["tone"]): NonNullable<BannerProps["tone"]> {
-  if (tone === "warning") return "warn";
-  if (tone === "error") return "danger";
-  return "info";
-}
-
-/** A fact's tone as Facts draws it. */
-const FACT_TONES = { success: "ok", warning: "warn", error: "danger" } as const;
+export const statusTone = (tone: BlockTone | undefined): Tone => toneLook(tone).status;
 
 /** Labels and their values, one pair a row; a long value clamped to three lines with Show all. */
 export function FieldsBlockView({ block, env }: BlockProps<FieldsBlock>): JSX.Element {
@@ -83,12 +91,10 @@ function FieldValue({ item, env }: FieldValueProps): JSX.Element {
 
 /** A few numbers or short facts side by side, each in a raised box; at most two columns in the viewer's panel. */
 export function FactsBlockView({ block, env }: BlockProps<FactsBlock>): JSX.Element {
-  const items: FactItem[] = block.items.map((f) => ({
-    label: f.label,
-    value: f.value,
-    ...(f.note ? { note: f.note } : {}),
-    ...(f.tone ? { tone: FACT_TONES[f.tone] } : {}),
-  }));
+  const items: FactItem[] = block.items.map((f) => {
+    const tone = toneLook(f.tone).fact;
+    return { label: f.label, value: f.value, ...(f.note ? { note: f.note } : {}), ...(tone ? { tone } : {}) };
+  });
   const asked = block.columns ?? 3;
   return <Facts items={items} columns={env.place === "viewer" ? Math.min(asked, 2) : asked} />;
 }
@@ -104,20 +110,22 @@ export function StatusBlockView({ block, env }: BlockProps<StatusBlock>): JSX.El
       </Status>
     );
   }
-  return <StatusWithAction block={block} action={block.action} env={env} />;
+  return <StatusWithAction block={block} tone={tone} action={block.action} env={env} />;
 }
 
 export interface StatusWithActionProps extends BlockProps<StatusBlock> {
+  /** The tone, as the status worked it out. */
+  tone: Tone;
   action: ActionItem;
 }
 
 /** Status with its small button pressing the action. */
-function StatusWithAction({ block, action, env }: StatusWithActionProps): JSX.Element {
+function StatusWithAction({ block, tone, action, env }: StatusWithActionProps): JSX.Element {
   const { state, press, dialog } = useItemPress(action, env);
   return (
     <>
       <Status
-        tone={statusTone(block.tone)}
+        tone={tone}
         {...(block.detail ? { detail: block.detail } : {})}
         action={action.label}
         actionState={state}
@@ -143,7 +151,7 @@ export function NoticeBlockView({ block, env }: BlockProps<NoticeBlock>): JSX.El
   const more = block.more ?? 0;
   const text = noticeText(block);
   return (
-    <NoticeBanner tone={bannerTone(block.code ? "info" : block.tone)} action={block.action} env={env}>
+    <NoticeBanner tone={toneLook(block.code ? "info" : block.tone).banner} action={block.action} env={env}>
       {more > 0 ? t("ext.block.noticeMore", { text, count: more }) : text}
     </NoticeBanner>
   );
@@ -191,7 +199,7 @@ export function ProgressBlockView({ block, env }: BlockProps<ProgressBlock>): JS
   const bar = (
     <Progress
       {...(block.value === null ? {} : { value: block.value * 100 })}
-      tone={block.tone === "warning" ? "warn" : "accent"}
+      tone={toneLook(block.tone).progress}
       {...(text
         ? { label: text }
         : { "aria-label": t(block.value === null ? "ext.progress.going" : "ext.progress.label") })}

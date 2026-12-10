@@ -354,18 +354,21 @@ export interface ExtensionRanTold {
   command: string;
 }
 
-/** An extension switched off after three failures in a minute (board 193), or one installed after its review (board 190). */
+/** An extension switched off after three failures in a minute (board 193): Switch on, or open its page. */
 export interface ExtensionOff {
   kind: "extensionOff";
   id: string;
   name: string;
 }
+
+/** An extension installed after its review (board 190), switched on or left off as the review said. */
 export interface ExtensionAdded {
   kind: "extensionAdded";
   id: string;
   name: string;
   on: boolean;
 }
+
 /** An extension updated to a version, or gone back to the one kept (board 192). */
 export interface ExtensionVersion {
   kind: "extensionVersion";

@@ -809,6 +809,7 @@ button.ap-facebox{cursor:pointer}
 .ap-bframe{display:flex;flex-direction:column;gap:var(--space-2, 8px);min-width:0}
 .ap-bframe--panel{padding:var(--space-3, 12px);border-radius:var(--radius-lg, 10px);background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4)}
 .ap-bframe__head{display:flex;align-items:center;gap:var(--space-2, 8px);min-height:var(--control-sm, 28px);color:var(--text, #151515)}
+.ap-bframe__heading{flex:1 1 auto;min-width:0;display:flex}
 .ap-bframe__fold{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--space-2, 8px);padding:0;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ap-bframe__title{flex:1 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-bframe__title--l2{font-size:15px;line-height:22px}

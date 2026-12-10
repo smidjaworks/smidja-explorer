@@ -26,12 +26,11 @@ export interface FileInfo {
   src?: string;
 }
 
-/** What the tag field of a form is handed: the app's own tag field draws it, with the chosen names as chips. */
+/** What the tag field of a form is handed: the app's own tag field draws it, with the chosen names as chips. A disabled field never reaches it (a disabled Field draws the chips). */
 export interface TagInputProps {
   label: string;
   hint?: string;
   error?: string;
-  disabled: boolean;
   /** A new name may be given; else only names the library has. */
   create: boolean;
   /** The names chosen, which the list leaves out. */
@@ -87,4 +86,9 @@ const LEVELS: Readonly<Record<Place, readonly [HeadingLevel, HeadingLevel]>> = {
 /** The Heading level a heading block of level 1 or 2 is drawn at in a place. */
 export function headingLevel(place: Place, level: 1 | 2 = 1): HeadingLevel {
   return LEVELS[place][level - 1] ?? 3;
+}
+
+/** The level of a section's fold by place (components §8): 2 in a tab or the settings, 3 in a panel (the viewer, a dialog). */
+export function sectionLevel(place: Place): 2 | 3 {
+  return place === "tab" || place === "settings" ? 2 : 3;
 }

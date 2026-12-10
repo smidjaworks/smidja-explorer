@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/preact"
 import { describe, expect, it } from "vitest";
 import { drawBlocks, testHost, themeClasses } from "../../test/blockhost";
 import { compareText } from "../../i18n";
-import { sortRows, startSort } from "./tablesort";
+import { keptSort, sortRows, startSort } from "./tablesort";
 import type { Block, TableBlock } from "./types";
 import { ViewBlocks, withPicks } from "./ViewBlocks";
 
@@ -127,6 +127,28 @@ describe("table", () => {
       "r1",
     ]);
     expect(startSort({ type: "table", columns: TABLE.columns, rows: TABLE.rows }).key).toBe("file");
+    const tagsFirst: TableBlock["columns"] = [TABLE.columns[2]!, TABLE.columns[1]!];
+    expect(startSort({ type: "table", columns: tagsFirst, rows: [] }).key).toBe("site");
+  });
+
+  it("drops the sort when a patch removes its column, back to the starting one", () => {
+    const sort = { key: "site", dir: "ascending" } as const;
+    expect(keptSort(TABLE, sort)).toBe(sort);
+    const [file, , ...rest] = TABLE.columns;
+    const patched: TableBlock = { ...TABLE, columns: [file, ...rest] };
+    expect(keptSort(patched, sort)).toEqual({ key: "score", dir: "descending" });
+  });
+
+  it("unpicks every row with Escape in a table that picks several", () => {
+    const many: TableBlock = { ...TABLE, select: "many" };
+    render(<ViewBlocks blocks={[many]} host={testHost("tab")} />);
+    const rows = screen.getAllByRole("row");
+    fireEvent.click(rows[1]!);
+    fireEvent.click(rows[3]!, { ctrlKey: true });
+    expect(screen.getAllByRole("row")[1]!.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getAllByRole("row")[3]!, { key: "Escape" });
+    // The choice stays; the rows picked beside it are unpicked.
+    expect(screen.getAllByRole("row")[1]!.getAttribute("aria-selected")).not.toBe("true");
   });
 
   it("draws the cells by kind: a ref's name, chips, the tool's number text, a state", () => {
@@ -219,6 +241,16 @@ describe("section", () => {
     expect(container.textContent).toContain("in a card");
     rerender(<ViewBlocks blocks={[section("patched")]} host={host} />);
     expect(container.textContent).toContain("patched");
+  });
+
+  it("folds at level 2 in a tab and at level 3 in a panel, never with the sidebar's indent", () => {
+    const block: Block = { type: "section", id: "s", title: "S", blocks: [{ type: "text", text: "x" }] };
+    const tab = render(<ViewBlocks blocks={[block]} host={testHost("tab")} />);
+    expect(tab.container.querySelector("h2")?.textContent).toBe("S");
+    tab.unmount();
+    const panel = render(<ViewBlocks blocks={[block]} host={testHost("viewer")} />);
+    expect(panel.container.querySelector("h3")?.textContent).toBe("S");
+    expect(panel.container.querySelector(".ap-disclosure--l3")).toBeNull();
   });
 
   it("is the same in both themes", () => {

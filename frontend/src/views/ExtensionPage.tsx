@@ -21,7 +21,7 @@ import {
 import { ExtensionScope } from "./ExtensionScope";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
 import { ExtensionVersion } from "./ExtensionVersions";
-import { permissionGroups, permissionSummary, permissionWords } from "./extensionText";
+import { FOLD_AT, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
 import { RefusedBanner } from "./RefusedBanner";
 
 export interface ExtensionPageProps {
@@ -53,7 +53,7 @@ export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
 
 /** The head: the mark at 32 px, the name with its version and form, the switch On, Remove…. */
 function PageHead({ e }: ExtensionPartProps): JSX.Element {
-  const allOn = x.list.value?.on ?? true;
+  const allOn = x.allOn.value;
   return (
     <div class="extensions__head">
       <ExtensionIcon name={iconOf(e)} size={32} />
@@ -90,7 +90,7 @@ function Overview({ e }: ExtensionPartProps): JSX.Element {
   return (
     <div class="settings__part">
       <Heading level={2} title={t("ext.overview")}>
-        {x.aboutOf(e)}
+        {x.ownText(e.about)}
       </Heading>
       <Facts items={overviewFacts(e)} columns={4} />
     </div>
@@ -109,6 +109,7 @@ function Permissions({ e }: ExtensionPartProps): JSX.Element {
       <PermissionList
         groups={permissionGroups(e, granted)}
         words={permissionWords()}
+        foldAt={FOLD_AT}
         {...permissionSummary(e, granted)}
         findLabel={t("ext.perm.find")}
         aria-label={t("ext.permissions.label", { name: x.nameOf(e) })}

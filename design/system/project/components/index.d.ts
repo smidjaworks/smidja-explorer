@@ -398,6 +398,8 @@ export interface TableProps {
   onChoose?: (key, extend, how) => void;
   /** A table that picks several (board 108): Shift and a click, or Shift with Up, Down, Page Up, Page Down, Home and End, hands over the rows from the row chosen to that one; Ctrl+A every row. The screen picks them in place of those picked before; the choice stays where it was. Without it Shift moves and chooses as without, and Ctrl+A is the window's. */
   onPick?: (keys) => void;
+  /** Escape in the rows of a table that picks several: the screen unpicks every row, the choice staying, and says whether anything was picked; when it was, the key goes no further (a tab is not closed by it). */
+  onClear?: () => boolean;
   /** A double click or Enter on a row. */
   onOpen?: (key) => void;
   /** A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was onMenu: onMenu is a menu button's, as Chip's. */
@@ -419,6 +421,8 @@ export interface TableProps {
   virtual?: boolean;
   /** With virtual: the height of every row, default the row token (32px). Rows that wrap are not virtual. */
   rowHeight?: number;
+  /** With virtual: the rows drawn now changed, from first up to, not with, last; the screen reads what they need. */
+  onRange?: (first: number, last: number) => void;
   /** Rows as ListRow wrap: cells that are sentences wrap and the row grows. Not with virtual. */
   wrap?: boolean;
   /** The rows on their way, for a first read slower than the wait-slow token (board 110): with no rows, that many flat bars (at most ten) stand in their places in place of the empty state, and the table is aria-busy. 0 draws nothing and still holds back the empty state. Leave out once the rows are read. */
@@ -519,7 +523,7 @@ export interface SliderProps {
   label?: string;
   /** Names the slider when it has no label. */
   'aria-label'?: string;
-  /** With onChange it is controlled; without, it is the starting value. */
+  /** The parent keeps the value: a drag asks for a new one through onChange, and the thumb shows it only once the parent sets it. */
   value?: number;
   /** Default 0. */
   min?: number;
@@ -535,6 +539,7 @@ export interface SliderProps {
   fill?: boolean;
   /** Cannot move now: natively disabled and skipped by Tab, the track in line. */
   disabled?: boolean;
+  /** Called while the thumb is dragged, with the value it asks for. */
   onChange?: (value: number) => void;
 }
 export declare function Slider(props: SliderProps): JSX.Element;
@@ -723,6 +728,8 @@ export interface DisclosureProps {
   title?: string;
   /** The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. */
   level?: 2 | 3;
+  /** Level 3 only: where the section stands. sidebar (default) indents its rows under the heading's words; panel keeps the body's gap and no indent, for a group inside a panel or a dialog (an extension's section in the viewer). */
+  look?: 'sidebar' | 'panel';
   /** As Heading. */
   meta?: string;
   /** As Heading. */
@@ -903,7 +910,7 @@ export interface PickerProps {
   size?: 'md' | 'lg';
   /** Set the value in mono type, for paths. */
   mono?: boolean;
-  /** What it opens is open: aria-expanded. */
+  /** It opens a menu, and whether that is open: aria-haspopup="menu" and aria-expanded. Leave out for a chooser that opens a dialog (a form's folder or file field, the folder dialog), which carries neither. */
   expanded?: boolean;
   /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
   title?: string;
@@ -1534,12 +1541,20 @@ export interface BlockFrameProps {
   reason?: string;
   /** With needs: what to run, as a Snippet to copy (pip install "pillow>=10"). */
   needs?: string;
+  /** The needs Snippet's button, in the app's words. Default Copy. */
+  copyLabel?: string;
+  /** The button's words for two seconds after a copy. Default Copied. */
+  copiedLabel?: string;
+  /** The needs Snippet's copy: the app puts the text on the clipboard. */
+  onCopy?: () => void;
   /** The state's one button: Try again, Start again, Switch on. */
   action?: string;
   onAction?: () => void;
-  /** The head's menu. Default Refresh, Open log, Settings of this extension; false hides it. */
-  menu?: Menu items | false;
-  onMenu?: (value: string) => void;
+  /** The head's menu, in the place's words: Refresh, Open log, Settings of this extension. Leave out for none (a dialog's frame). */
+  menu?: Menu items;
+  /** Names the head's menu button: More for Source lookup. Default More. */
+  menuLabel?: string;
+  onMenu?: (value: 'refresh' | 'log' | 'settings') => void;
   /** Under the body in mute: From Source lookup, in a dialog or where the title is not the extension's name. */
   from?: string;
   /** Draws it as a raised panel with its own edge, for a tool tab. */
@@ -1548,7 +1563,7 @@ export interface BlockFrameProps {
   children?: ReactNode;
   /** Default Loading. */
   loadingLabel?: string;
-  /** Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with aria-expanded; folded, only the head is drawn and the view is not asked for. */
+  /** Folds, as a part of the viewer's panel does: the chevron, icon and title become one button with aria-expanded, inside the heading; folded, only the head is drawn and the view is not asked for. */
   open?: boolean;
   /** Folds, open or folded at first, keeping its own state. */
   defaultOpen?: boolean;
@@ -1632,32 +1647,22 @@ export interface CanvasFrameProps {
 export declare function CanvasFrame(props: CanvasFrameProps): JSX.Element;
 
 export interface PermissionListProps {
-  /** Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. open sets a group's fold at first in a long list. */
-  groups?: {title?: string, items: Permission[], open?: boolean}[];
-  /** Ungrouped, never folded. A Permission is {id, label, line?, kind?, granted?, always?, added?, warn?}; kind is give, write, place or event; warn marks one the profile asks with a warning (paths, the files themselves, the place). */
-  items?: Permission[];
-  /** One line over the list, from the screen: how many are asked, how many may change the library, how many are off, how many are new. Give it whenever the list folds. */
+  /** Grouped: What it is given, What it may read, What it may change, Where it shows, What it hears. A Permission is {id, label, line?, kind?, granted?, always?, added?, warn?}; kind is give, write, place or event; warn marks one the profile asks with a warning (paths, the files themselves, the place). open sets a group's fold at first in a long list. */
+  groups?: {title: string, items: Permission[], open?: boolean}[];
+  /** Its words in the app's language, in one object: newLabel the mark of a permission added (New); givenLabel(given, of) a group's count in a long list (n of m given); allLabel(group) the group tick's name, a whole sentence with the group's title (All of <group>); moreLabel(n) the button under an open group's rows that need a decision (Show the other n); noneLabel said when nothing matches the find field (No permission matches). Each defaults to the English in brackets on a board. */
+  words?: {newLabel, givenLabel, allLabel, moreLabel, noneLabel};
+  /** One line over the list, from the screen: how many are asked, how many are new, how many may change the library, how many are off. Give it whenever the list folds. */
   summary?: string;
   /** More rows than this and the groups fold. Default 12. */
   foldAt?: number;
-  /** With it, a long list has a search Field over it (the placeholder), matching label, name and line; groups with a match open while it is typed in. */
+  /** With it, a long list has a search Field over it (its name and placeholder), matching label, name and line; groups with a match open while it is typed in. */
   findLabel?: string;
-  /** Said when nothing matches. Default No permission matches. */
-  noneLabel?: string;
   /** Text in the find field at first, for a board. */
   defaultQuery?: string;
-  /** A group's count at the right in a long list. Default n of m given. */
-  givenLabel?: (given: number, of: number) => string;
-  /** The group tick's name, a whole sentence with the group's title. Default All of <group>. */
-  allLabel?: (group: string) => string;
-  /** The button under an open group's rows that need a decision, showing the rest. Default Show the other n. */
-  moreLabel?: (n: number) => string;
   /** A check or a cross in place of each Checkbox, for a list to read (the extension's Overview). */
   readOnly?: boolean;
   /** Called once per permission, also for each one a group tick changes. */
   onChange?: (id: string, granted: boolean) => void;
-  /** The mark of a permission an update adds. Default New. */
-  newLabel?: string;
   'aria-label'?: string;
 }
 export declare function PermissionList(props: PermissionListProps): JSX.Element;
@@ -1669,6 +1674,8 @@ export interface ProseProps {
   variant?: 'body' | 'reading';
   /** In mute, for a note under something else. */
   muted?: boolean;
+  /** div (default) for parsed paragraphs and lists; p for one plain paragraph, so the text is not a paragraph inside a box. */
+  as?: 'p' | 'div';
 }
 export declare function Prose(props: ProseProps): JSX.Element;
 

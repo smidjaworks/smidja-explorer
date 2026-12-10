@@ -52,7 +52,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It asks for one more permission" flush="{{yes}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.PermissionList" items="{{newPerms}}" aria-label="New permissions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{newPerms}}" aria-label="New permissions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It says it also contacts" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{newHosts}}"></x-import>
 <span style="color: var(--mute)">The command it starts is unchanged: node server.mjs --port {port}, with Node 22.11.0 (Node 18 or later).</span>
@@ -180,7 +180,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The new permission left unticked</span>
-<x-import component-from-global-scope="AtelierPaper.PermissionList" items="{{newPermsOff}}" aria-label="New permissions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{newPermsOff}}" aria-label="New permissions"></x-import>
 <span style="color: var(--mute)">Update stays possible. 0.2.0 runs without tags.add: its write of the artist tag is refused with denied, logged, and its toast names the permission (board 193).</span>
 </div>
 
@@ -256,12 +256,12 @@ const rail = [
 const listRows = ext.map(listRow);
 const waitRows = ext.filter((e) => e.key === 'rule-engine').map(listRow);
 const reviewWidth = 820;
-const newPerms = [
+const newPerms = [{ title: 'What it may change', items: [
   { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: true, added: true },
-];
-const newPermsOff = [
+] }];
+const newPermsOff = [{ title: 'What it may change', items: [
   { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: false, added: true },
-];
+] }];
 const newHosts = [
   { label: 'danbooru.donmai.us', value: 'New, as the extension says. The app cannot see what a tool sends.', mono: true },
   { label: 'saucenao.com', value: 'As before', mono: true },

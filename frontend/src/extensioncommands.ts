@@ -8,8 +8,8 @@
 import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import * as api from "./api";
-import { textIn } from "./extensionstate";
-import { language, t } from "./i18n";
+import { ownText } from "./extensionlist";
+import { t } from "./i18n";
 import type { MenuEntry } from "./ui";
 
 /** The commands the owner may run now; empty until read. */
@@ -31,9 +31,6 @@ export function useCommandsOnOpen(open: unknown): void {
   }, [open]);
 }
 
-/** An extension's words in the language shown, else in English, else any. */
-export const wordsOf = (texts: api.ExtensionText): string => textIn(texts, language.value, "");
-
 /** A command's key: "<extension>/<command>", as its line of the Queue names it. */
 export const keyOf = (extension: string, command: string): string => `${extension}/${command}`;
 
@@ -53,11 +50,11 @@ export const find = (key: string): api.ExtensionMenuCommand | undefined =>
 /** A command's name with its extension's: "Dead link checker: Check links"; the key for one no longer listed. */
 export function fullName(key: string): string {
   const c = find(key);
-  return c ? t("ext.command.line", { extension: wordsOf(c.extensionName), command: wordsOf(c.label) }) : key;
+  return c ? t("ext.command.line", { extension: ownText(c.extensionName), command: ownText(c.label) }) : key;
 }
 
 /** Why a command cannot run on `count` files now; undefined when it can. */
-export function whyNot(c: api.ExtensionMenuCommand, count: number): string | undefined {
+function whyNot(c: api.ExtensionMenuCommand, count: number): string | undefined {
   if (c.asks) return t("ext.command.needsNewer");
   if (c.running) return t("ext.command.running");
   if (c.scope === "files" && count > c.max) return t("ext.command.tooMany", { count: c.max });
@@ -75,8 +72,8 @@ export const pickedCommand = (pick: ExtensionPick): api.ExtensionMenuCommand | u
 
 /** One line: the command's label, its extension's name as the hint, or the reason it is greyed (board 195, 7). */
 function lineOf(c: api.ExtensionMenuCommand, count: number): MenuEntry<ExtensionPick> {
-  const label = wordsOf(c.label);
-  const name = wordsOf(c.extensionName);
+  const label = ownText(c.label);
+  const name = ownText(c.extensionName);
   const why = whyNot(c, count);
   const value: ExtensionPick = `ext:${keyOfCommand(c)}`;
   if (why === undefined)
