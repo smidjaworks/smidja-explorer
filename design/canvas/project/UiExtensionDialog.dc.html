@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 198 A view in a dialog: Rule engine's New rule, opened by the reply of a command -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 198, Extensions at work: a view in a dialog after a command; its form, the field errors, a patch, close. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 198, Extensions at work: a view in a dialog after a command; its form, the field errors, a patch, close. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Refs"></x-import>
 </div>
@@ -254,11 +254,11 @@ const keepRows = [
   keep("k6", "toast", "The app's toast, From Rule engine", "Everything"),
 ];
 const goCalls = [
-  { label: "Open", value: "The reply to files.command (or to an action of a tab or the viewer's part) holds view: Go sends extension.dialog {extension, view, refs} and the window opens the Dialog with from set; the view is in hand, so a dialog has no loading state" },
+  { label: "Open", value: "The reply to files.command (or to an action of a tab or the viewer's part) holds view: extensions.ran names it (ExtensionRan.Dialog) and the window opens the Dialog with from set; the view is in hand, so a dialog has no loading state" },
   { label: "Press", value: "ExtensionService.Act(ctx, {dialog, view, action, values}): Go checks the values against the form's fields, then sends POST /hooks/action; 10 s by default; cancelled when the dialog closes (ExtensionService.CloseDialog(dialog)); the open dialog read by ExtensionService.Dialog(dialog)" },
   { label: "Reply", value: "Go checks it (one of view, patch, close; ids known; blocks valid), makes the writes as one undo step \"<extension>: <action label>\", then returns {view | patch | close, errors, toast} for the dialog to apply" },
   { label: "Record", value: "One line in logs\\extensions.jsonl per action; each file the action named into Privacy › Sent as given to Rule engine, by the permission used" },
-  { label: "Events", value: "extension.changed when the extension is switched off or stops answering, so an open dialog shows its state" },
+  { label: "Events", value: "extensions.changed when the extension is switched off or stops answering, so an open dialog shows its state" },
 ];
 const rules = [
   { n: "1", text: "A dialog opens only from a reply's view; it is never declared in the manifest. Its title is the view's title, its foot carries From <extension> in mute at the start." },

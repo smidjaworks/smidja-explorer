@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Extensions: the update review over the list, then the extension's page at Version -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="192 Updating, going back and removing: the update review, its refusals, an older version, Go back, Remove, Export as a file and Update waiting. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="192 Updating, going back and removing: the update review, its refusals, an older version, Go back, Remove, Export as a file and Update waiting. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -289,12 +289,12 @@ const exportSteps = [
   { label: '3', value: 'Saved: the toast, with Show in Explorer' },
 ];
 const goCalls = [
-  { label: 'Read', value: 'ExtensionAPI.OpenFile and ReadPackage(path), as board 190: check the zip (paths inside it, 256 MiB, every file in files.sha256 and nothing else), the manifest for this app and profile, the signature; answers a review: case (new, update, same, older, refused), what changed, the key against the one remembered, the runtime found. A review id names the checked package' },
-  { label: 'Update', value: 'ExtensionAPI.Install(review id, granted, switchOn), as board 190: unpacks to extensions\\<id>\\<version>\\, swaps it in once calls in flight end, keeps the old folder as previous and deletes the one before it. Refuses if the package changed on disk since it was read. Cancel keeps a checked update aside (update_waiting); ExtensionAPI.Forget(id) deletes it' },
+  { label: 'Read', value: 'ExtensionAPI.ReviewFile(path): check the zip (paths inside it, 256 MiB, every file in files.sha256 and nothing else), the manifest for this app and profile, the signature; answers a review: case (new, update, same, older, replace), what changed, the key against the one remembered, the runtime found. A review id names the checked package' },
+  { label: 'Update', value: 'ExtensionAPI.Update(id, ticked): unpacks to extensions\\<id>\\<version>\\, swaps it in once calls in flight end, keeps the old folder as previous and deletes the one before it. Refuses if the package changed on disk since it was read. Cancel keeps a checked update aside (Extension.Waiting); ExtensionAPI.Forget(id) deletes it' },
   { label: 'Go back', value: 'ExtensionAPI.GoBack(id): swaps the active and the previous folders; asks only for permissions the older one needs and lacks' },
-  { label: 'Remove', value: 'ExtensionAPI.Remove(id, keepResults): stops it, deletes its version folders (the app\'s own files, os.RemoveAll allowed there in .golangci.yml), deletes its row and, when asked, its extension_results' },
+  { label: 'Remove', value: 'ExtensionAPI.Remove(id, dropResults): stops it, deletes its version folders (the app\'s own files, os.RemoveAll allowed there in .golangci.yml), deletes its row and, when asked, its extension_results' },
   { label: 'Export', value: 'ExtensionAPI.Export(id): Go opens the Save dialog and writes the package again from the active folder, META as received; answers the path for the toast; Files.Reveal for Show in Explorer' },
-  { label: 'Events', value: 'extension.changed with the row (version, previous, state as a code: on, off, update_waiting, …), so the list and the page follow' },
+  { label: 'Events', value: 'extensions.changed, the list read again (version, previous, the update waiting, state as codes), so the list and the page follow' },
 ];
 const rules = [
   { n: '1', text: 'An update always goes through this review; nothing is updated without it, also when the file is double-clicked.' },

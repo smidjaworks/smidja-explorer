@@ -138,7 +138,7 @@ const needs = [
   { n: '2', text: 'Go: the faces of a picture leave out those marked not a face, in the viewer, the match and the examples (internal/faces Counting, Pick); a face drawn is read through the recogniser (Q6) and joins the picture\'s faces.' },
   { n: '3', text: 'API: Not a face and It is a face, Draw a face with its box in the picture\'s frame, Remove this box.' },
   { n: '4', text: 'The viewer: a drawing mode on the stage, the pointer\'s box through the inverse of the picture\'s transform; Escape taken by the mode before the viewer\'s Back.' },
-  { n: '5', text: 'ADR 0065 §7 and §8 edited: not a face and faces drawn by hand. i18n en and cs: faces.notFace "Not a face" ("Není obličej"), faces.isFace "It is a face" ("Je to obličej"), faces.draw "Draw a face" ("Nakreslit obličej"), faces.drawn "Drawn by you" ("Nakresleno vámi"), faces.removeBox "Remove this box" ("Odebrat tento rámeček").' },
+  { n: '5', text: 'ADR 0065 §7 and §8 edited: not a face and faces drawn by hand. i18n en and cs: faces.menu.notFace "Not a face" ("Není obličej"), faces.action.isFace "It is a face" ("Je to obličej"), faces.draw "Draw a face" ("Nakreslit obličej"), faces.row.drawn "Drawn by you" ("Nakresleno vámi"), faces.menu.removeBox "Remove this box" ("Odebrat tento rámeček").' },
 ];
 return { noop: () => {}, yes: true, boxesWrong, menuNone, menuSuggested, facesAfter, drawSteps, menuDrawn, facesDrawn, rules, decide, needs };
 }

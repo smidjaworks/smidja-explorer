@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Extensions at work, 1 of 3: an extension's commands in the menus and the palette, a form asked first, the Queue line, the result and its undo -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="An extension's commands: where they are offered, the form a command asks first, its line in the Queue, the result as one step of Undo, a write refused. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="An extension's commands: where they are offered, the form a command asks first, its line in the Queue, the result as one step of Undo, a write refused. ADR 0072" style="display: flex">To agree</x-import></div>
 
 <!-- 1. The browser, 12 files selected, their menu with Extensions › open -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -230,11 +230,11 @@ const folderMenu = [
   { label: 'Extensions', items: [{ label: 'Check source links', hint: 'Dead links' }, { label: 'Run the rules', hint: 'Rule engine' }, '-', { label: 'Manage extensions…' }], open: true },
 ];
 const goCalls = [
-  { label: 'Entries', value: 'ExtensionService.Commands(scope, files): each added extension\'s commands for files, folder or app, with its name, label, key, ask form and, when it cannot run now, a reason code: off, unreachable, too_many, running, not_granted. The menus, the palette and the key help read the one list' },
-  { label: 'Run', value: 'ExtensionService.Run(extension, command, files or folder, values): Go checks the scope, max, that each file is in the extension\'s folders and not held back by the never-send rules, and the values against the command\'s ask form; returns the job line\'s id, or the reason code' },
-  { label: 'Queue', value: 'The job extensions, one line per run, named "<extension>: <command>"; the tool\'s streamed progress is the line\'s count and now; Cancel closes the connection (ExtensionService.Cancel(line))' },
+  { label: 'Entries', value: 'ExtensionService.Commands(): each added extension\'s commands for files, folder or app, with its name, label, key, ask form and, when it cannot run now, a reason code: off, unreachable, too_many, running, not_granted. The menus, the palette and the key help read the one list' },
+  { label: 'Run', value: 'ExtensionService.RunCommand(extension, command, files or folder, values): Go checks the scope, max, that each file is in the extension\'s folders and not held back by the never-send rules, and the values against the command\'s ask form; returns the job line\'s id, or the reason code' },
+  { label: 'Queue', value: 'The job extensions, one line per run, named "<extension>: <command>"; the tool\'s streamed progress is the line\'s count and now; Cancel closes the connection (ExtensionService.CancelCommand(extension, command))' },
   { label: 'Writes', value: 'A reply\'s tags are checked (names the library has, files the call gave, tags.add and tags.remove granted), the allowed ones written as one undo step "<extension>: <command>" with its areas marked (ADR 0051), then the refusals sent as codes: denied, unknown_tag with the closest names, not_given' },
-  { label: 'Events', value: 'extensions.changed (added, on or off, reachable or not) refreshes the entries; job lines as every job; extension.toast {text, from, step} for the reply\'s toast and its Undo' },
+  { label: 'Events', value: 'extensions.changed (added, on or off, reachable or not) refreshes the entries; job lines as every job; extensions.ran (ExtensionRan, its Toast) for the reply\'s toast and its Undo' },
   { label: 'Keys', value: 'The owner\'s binding kept with the extension\'s row; keymap.ts reads it; a key the app already uses is refused where it is bound' },
   { label: 'Log', value: 'Each call a line of logs\\extensions.jsonl and of logs\\extensions\\<id>.log: command, files, result code, milliseconds' },
 ];

@@ -191,7 +191,7 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'internal/sqlitedb: BackUpAs(ctx, db, path, kind, keep) writes VACUUM INTO a .tmp file and renames it; sqlitelib.Library.ScheduledCopy(ctx, keep). dbcopy names, parses and lists the three kinds (update, scheduled, before_restore), each pruned on its own.' },
-  { n: '2', text: 'internal/app/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded (check_failed, disk_full, write_failed); api.LibraryCopies on the event library.copies.' },
+  { n: '2', text: 'internal/app/feature/datafolder/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded (check_failed, disk_full, write_failed); api.LibraryCopies on the event library.copies.' },
   { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so rl can write it while the app is closed.' },
   { n: '4', text: 'The start-up window: reason restore; CheckCopy, then sqlitedb.Restore (the copy to library.db.restoring, the library as it was to .before-restore-<when>.bak, then the rename); FinishRestore completes one cut short. copy_failed offers the library as it was, another copy, or Quit.' },
   { n: '5', text: 'The Queue: a line kind copy in Upkeep, held by the owner\'s pause and its kind\'s (Backlog.PausedFor), not by the GPU holds; reason off while the setting is off.' },

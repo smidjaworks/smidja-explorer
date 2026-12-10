@@ -219,7 +219,7 @@ const goCalls = [
   { label: 'Entries', value: 'FileLogAPI.Entries(FileLogQuery): before, limit, kind (change or read), op, result and by as lists (any of), job, step, from, to, path; gives entries and next; an unfinished entry of this run says running' },
   { label: 'Reading', value: 'filelog.reading {read, of}: the files read so far while Entries or Summary reads far back; the bar shows after half a second' },
   { label: 'Summary', value: 'FileLogAPI.Summary(from, to): ops and results for the days chosen, one day or a range' },
-  { label: 'Row', value: 'FileLogEntry: seq, kind, t, endT, op, path or paths, from, to, size, by, action, job, step, counts, bytes, result, err, ms' },
+  { label: 'Row', value: 'FileLogEntry: seq, kind, startMs, endMs, op, path or paths, from, to, size, by, action, job, step, counts, bytes, result, err, tookMs' },
   { label: 'Links', value: 'step to History (UndoAPI, by ID); Explorer through FileLogAPI.RevealEntry(seq): the file where it is now, the folder it was in after a trash or when it is gone' },
   { label: 'Range', value: 'New: FileLogAPI.Summary(from, to), the counts of a range of days in one call; Entries takes from and to as before' },
 ];

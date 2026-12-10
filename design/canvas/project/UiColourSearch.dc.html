@@ -216,7 +216,7 @@ const rules = [
   { n: '9', text: 'Every colour in the app is a Swatch, the palette of every picture a Palette; a view never paints its own square.' },
 ];
 const goSide = [
-  { n: '1', text: 'Built: color: and colour: in search.Parsed (Colours, NotColours); SearchState.UnknownColours names a bad value; the query joins palette_colours through the cell index.' },
+  { n: '1', text: 'Built: color: and colour: in search.Parsed (Colours, each Negated or not; BadColours); SearchState.UnknownColours names a bad value; the query joins palette_colours through the cell index.' },
   { n: '2', text: 'PaletteAPI.Palettes(files, text) gives the palettes of the rows on screen while a colour is searched, asked once per row as the matches of words are (LibraryService.Matches); which band matched, Matched, is the nearest to the first colour searched, found in Go.' },
   { n: '3', text: 'The recent colours are a setting (recentColours, at most 8), written by SettingsAPI.SaveRecentColour when a colour chip is made; it returns the list.' },
   { n: '4', text: 'Best match with colours only orders by the smallest share of the colours searched (SortMatch, in both stores); SearchState.Colours offers it. The banner\'s count is PaletteAPI.Coverage.' },

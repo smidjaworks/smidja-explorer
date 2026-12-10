@@ -225,12 +225,12 @@ const rules = [
   { n: '9', text: 'Each request is in the sent list; the request carries the app\'s name only.' },
 ];
 const goSide = [
-  { n: '1', text: 'internal/update: Check(ctx) reads GET /repos/{owner}/{repo}/releases/latest (drafts and pre-releases are not returned), compares semantic versions, picks the installer asset by its name and SHA256SUMS with SHA256SUMS.sig.' },
+  { n: '1', text: 'internal/update: GitHub.Latest(ctx) reads GET /repos/{owner}/{repo}/releases/latest (drafts and pre-releases are not returned), compares semantic versions, picks the installer asset by its name and SHA256SUMS with SHA256SUMS.sig.' },
   { n: '2', text: 'The repository and the public key are build values (ldflags) beside the version; empty means off. The owner\'s Ed25519 key signs SHA256SUMS at release; crypto/ed25519 from the standard library.' },
-  { n: '3', text: 'The download through internal/models\' part files (resume, the part named only when whole), into the app\'s scratch folder; a job of kind download on the Queue.' },
+  { n: '3', text: 'The download through internal/models/fetch\'s part files (resume, the part named only when whole), into the app\'s scratch folder; a job of kind download on the Queue.' },
   { n: '4', text: 'Install: the app writes update.json (from, to, file) in the data folder, quits as the tray\'s Quit does, and starts the installer with /S /UPDATE detached; the installer waits for the single-instance lock to free, installs, and starts the app.' },
   { n: '5', text: 'The next start reads update.json and the installer\'s exit code: the toast of 8, or the banner of 16.' },
-  { n: '6', text: 'Settings: updateEvery = ask | day, skippedVersion, lastCheck; api.Updates on the About service: Check, Download, Install, Skip, Unskip.' },
+  { n: '6', text: 'Settings: updates.every = ask | day, updates.skipped, updates.checkedMs; api.UpdatesAPI on its own service (UpdatesService): Check, Download, Install, Skip, Unskip.' },
   { n: '7', text: 'The "Not covered" row Telemetry in the plan names the update check as the third outbound connection.' },
 ];
 const decide = [

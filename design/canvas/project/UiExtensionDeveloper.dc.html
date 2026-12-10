@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Extensions with developer mode on; Own tagger's page with the live log and Check -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="194 Developer mode: a folder, reload, the log and Check, for the owner who writes extensions. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="194 Developer mode: a folder, reload, the log and Check, for the owner who writes extensions. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -281,10 +281,10 @@ const keyFacts = [
 ];
 const goCalls = [
   { label: 'Mode', value: 'SettingsAPI gains extensions.developer (off by default); Add\'s menu and the page\'s Reload, Log and Check follow it' },
-  { label: 'Folder', value: 'ExtensionAPI.PickFolder: the system\'s folder dialog from Go; ExtensionAPI.ReadFolder(path) answers the same review as a package. A watcher on the folder reloads after 500 ms of quiet' },
-  { label: 'Address', value: 'ExtensionAPI.TestAddress(address): loopback checked (serve.OwnServer\'s check, shared), GET /extension in 3 s, redirects refused; answers the manifest\'s facts or a code' },
+  { label: 'Folder', value: 'ExtensionAPI.PickFolder: the system\'s folder dialog from Go; ExtensionAPI.AddFolder(path) answers the same review as a package. A watcher on the folder reloads after 500 ms of quiet' },
+  { label: 'Address', value: 'ExtensionAPI.AddAddress(address): loopback checked (internal/loopback\'s check, shared), GET /extension in 3 s, redirects refused; answers the manifest\'s facts or a code' },
   { label: 'Log', value: 'ExtensionAPI.Log(id, after): lines of extensions.jsonl and the tool\'s log merged by time; extension.log events carry new lines while the page is open' },
-  { label: 'Check', value: 'ExtensionAPI.Check(id): runs internal/extensions/conformance, the same code as rl extension check, against generated files; results as codes and data. Writes are checked against the grant, never made' },
+  { label: 'Check', value: 'ExtensionAPI.Test(id): runs internal/extensions/conform, the same code as rl extension check, against generated files; results as codes and data. Writes are checked against the grant, never made' },
   { label: 'rl', value: 'extension check, keygen and pack are rows of internal/capabilities/capabilities.json for rl, not for MCP' },
 ];
 const rules = [
