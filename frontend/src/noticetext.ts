@@ -8,6 +8,7 @@ import type { MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
+import { failureKey } from "./extensionstate";
 import type {
   BulkKept,
   CopiedUp,
@@ -21,9 +22,11 @@ import type {
   WebRefused,
 } from "./notice";
 
-/** A value written in the reader's language when its sentence is: a date, a time of day, a share, or another sentence, as it stands or set inside after a colon. */
+/** A value written in the reader's language when its sentence is: a date, a time of day, a share, an extension's permission by its name, or another sentence, as it stands or set inside after a colon. */
 export type Written =
-  { write: "date" | "time" | "percent"; value: number } | { write: "sentence"; said: Said; inside: boolean };
+  | { write: "date" | "time" | "percent"; value: number }
+  | { write: "permission"; name: string }
+  | { write: "sentence"; said: Said; inside: boolean };
 
 /** The values of a sentence, by name. */
 export type SentenceValues = Readonly<Record<string, string | number | Written>>;
@@ -238,35 +241,8 @@ type OtherTold = Exclude<
   | ExtensionTold
 >;
 
-/** The words of why a run failed, by a call's failure kind or a refusal's reason. */
-type FailureKey =
-  | "ext.ran.why.timed_out"
-  | "ext.ran.why.refused"
-  | "ext.ran.why.dropped"
-  | "ext.ran.why.error"
-  | "ext.ran.why.invalid"
-  | "ext.ran.why.extension_start"
-  | "ext.ran.why.extension_off"
-  | "ext.ran.why.extensions_off"
-  | "ext.ran.why.extension_no_files"
-  | "ext.ran.why.other";
-const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>([
-  ["timed_out", "ext.ran.why.timed_out"],
-  ["refused", "ext.ran.why.refused"],
-  ["dropped", "ext.ran.why.dropped"],
-  ["error", "ext.ran.why.error"],
-  ["invalid", "ext.ran.why.invalid"],
-  ["not_json", "ext.ran.why.invalid"],
-  ["too_large", "ext.ran.why.invalid"],
-  ["extension_start", "ext.ran.why.extension_start"],
-  ["extension_off", "ext.ran.why.extension_off"],
-  ["extensions_off", "ext.ran.why.extensions_off"],
-  ["extension_no_files", "ext.ran.why.extension_no_files"],
-]);
-
-/** Why a run failed, in a few words. */
-const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
-  say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
+/** Why a run failed, in a few words: a call's failure kind or a refusal's reason, as Settings › Extensions says it. */
+const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence => say(failureKey(ran.failure) ?? "ext.failure.other");
 
 /** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {
@@ -281,7 +257,11 @@ function writtenSentence(told: ExtensionRanTold): Sentence | null {
 function refusedSentence(told: ExtensionRanTold): Sentence | null {
   const first = told.ran.refused[0];
   if (!first) return null;
-  if (first.why === "denied") return say("ext.ran.denied", { extension: told.extension, permission: first.permission });
+  if (first.why === "denied")
+    return say("ext.ran.denied", {
+      extension: told.extension,
+      permission: { write: "permission", name: first.permission },
+    });
   if (first.why === "not_given") return say("ext.ran.notGiven", { count: first.count });
   return say("ext.ran.unknownNames", { count: first.names.length });
 }
@@ -290,7 +270,7 @@ function refusedSentence(told: ExtensionRanTold): Sentence | null {
 function extensionRanSentence(told: ExtensionRanTold): Sentence {
   const { ran, command, extension } = told;
   if (ran.state === "cancelled") return say("ext.ran.cancelled", { command });
-  if (ran.state === "failed") return say("ext.ran.failed", { command, why: within(failureSaid(ran)) });
+  if (ran.state === "failed") return say("ext.ran.failed", { command, why: inside(failureSaid(ran)) });
   const said = writtenSentence(told) ?? say("ext.ran.done", { extension, command });
   const refused = refusedSentence(told);
   return refused ? say("ext.ran.withRefused", { said: within(said), refused: within(refused) }) : said;

@@ -8,19 +8,17 @@ import type {
   ExtensionRan as RanDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
+import { textOf, type ExtensionText } from "./extensions";
 import { on } from "./internal";
-
-/** Words by language, as an extension wrote them: "en" always, "cs" when it has them. */
-export type Texts = Readonly<Record<string, string>>;
 
 /** A command of an extension the owner may run now: of a selection (files), a folder, or the app. */
 export interface ExtensionMenuCommand {
   extension: string;
-  extensionName: Texts;
+  extensionName: ExtensionText;
   icon: string;
   id: string;
   scope: "files" | "folder" | "app";
-  label: Texts;
+  label: ExtensionText;
   /** The most files a selection may have. */
   max: number;
   /** It asks first with a form, which this version does not draw: disabled. */
@@ -46,18 +44,12 @@ export interface ExtensionRan extends Omit<RanDTO, "refused" | "written" | "stat
   refused: readonly ExtensionRefusal[];
 }
 
-const texts = (m: { [_ in string]?: string } | null | undefined): Texts => {
-  const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(m ?? {})) if (v !== undefined) out[k] = v;
-  return out;
-};
-
 const scopeOf = (s: string): ExtensionMenuCommand["scope"] => (s === "folder" || s === "app" ? s : "files");
 
 const commandOf = (e: EntryDTO): ExtensionMenuCommand => ({
   ...e,
-  extensionName: texts(e.extensionName),
-  label: texts(e.label),
+  extensionName: textOf(e.extensionName),
+  label: textOf(e.label),
   scope: scopeOf(e.scope),
 });
 

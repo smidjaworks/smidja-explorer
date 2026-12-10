@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { extensionFixture as ext } from "./test/fakeExtensions";
-import { attentionCount, needsReview, reviewTicks, shownBy, stateOf, tick, textIn } from "./extensionstate";
+import { extensionFixture as ext, PROFILE } from "./test/fakeExtensions";
+import {
+  attentionCount,
+  failureKey,
+  needsReview,
+  profileFrom,
+  profileOf,
+  reviewTicks,
+  shownBy,
+  stateOf,
+  tick,
+  textIn,
+} from "./extensionstate";
+
+const profile = profileFrom(PROFILE);
 
 describe("an extension's state", () => {
   it("is Off for every row while the switch for all is off", () => {
@@ -48,13 +61,19 @@ describe("the filters", () => {
 describe("the review's ticks", () => {
   it("start with what is granted and what the profile offers ticked", () => {
     const e = ext({ asked: ["file.facts", "file.path", "file.md5"], granted: ["file.facts"] });
-    expect(reviewTicks(e)).toEqual(["file.facts", "file.md5"]);
+    expect(reviewTicks(profile, e)).toEqual(["file.facts", "file.md5"]);
+  });
+
+  it("leave a permission the profile lacks unticked", () => {
+    expect(profileOf(profile, "files.burn")).toEqual({ group: "give", offered: "unticked" });
+    expect(reviewTicks(profile, ext({ asked: ["files.burn", "file.md5"], granted: [] }))).toEqual(["file.md5"]);
+    expect(profileOf(profileFrom([{ name: "x", group: "later", offered: "maybe" }]), "x").offered).toBe("unticked");
   });
 
   it("change one at a time and never take one always given", () => {
-    expect(tick(["file.facts"], "tags.add", true)).toEqual(["file.facts", "tags.add"]);
-    expect(tick(["file.facts", "tags.add"], "tags.add", false)).toEqual(["file.facts"]);
-    expect(tick(["file.facts"], "file.facts", false)).toEqual(["file.facts"]);
+    expect(tick(profile, ["file.facts"], "tags.add", true)).toEqual(["file.facts", "tags.add"]);
+    expect(tick(profile, ["file.facts", "tags.add"], "tags.add", false)).toEqual(["file.facts"]);
+    expect(tick(profile, ["file.facts"], "file.facts", false)).toEqual(["file.facts"]);
   });
 });
 
@@ -63,5 +82,13 @@ describe("an extension's text", () => {
     expect(textIn({ en: "Dead links", cs: "Mrtvé odkazy" }, "cs", "x")).toBe("Mrtvé odkazy");
     expect(textIn({ en: "Dead links" }, "cs", "x")).toBe("Dead links");
     expect(textIn({}, "cs", "x")).toBe("x");
+  });
+});
+
+describe("a failure's words", () => {
+  it("are the catalogue's key by the kind, none for one it lacks", () => {
+    expect(failureKey("timed_out")).toBe("ext.failure.timed_out");
+    expect(failureKey("extension_off")).toBe("ext.failure.extension_off");
+    expect(failureKey("toString")).toBeUndefined();
   });
 });

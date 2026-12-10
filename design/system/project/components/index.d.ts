@@ -394,8 +394,8 @@ export interface TableProps {
   /** The key of the row chosen: the chip fill and the accent bar, and the row in the tab order. Leave out, with defaultChosen, for a table that keeps its own. */
   chosen?: string | number;
   defaultChosen?: string | number;
-  /** A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. extend is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. */
-  onChoose?: (key, extend) => void;
+  /** A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. extend is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. how is press for a click and key for the keys, so a screen that opens a row on a click does not open each row the arrow keys pass. */
+  onChoose?: (key, extend, how) => void;
   /** A table that picks several (board 108): Shift and a click, or Shift with Up, Down, Page Up, Page Down, Home and End, hands over the rows from the row chosen to that one; Ctrl+A every row. The screen picks them in place of those picked before; the choice stays where it was. Without it Shift moves and chooses as without, and Ctrl+A is the window's. */
   onPick?: (keys) => void;
   /** A double click or Enter on a row. */
@@ -1648,8 +1648,8 @@ export interface PermissionListProps {
   defaultQuery?: string;
   /** A group's count at the right in a long list. Default n of m given. */
   givenLabel?: (given: number, of: number) => string;
-  /** The group tick's name, before the group's title. Default All of. */
-  allLabel?: string;
+  /** The group tick's name, a whole sentence with the group's title. Default All of <group>. */
+  allLabel?: (group: string) => string;
   /** The button under an open group's rows that need a decision, showing the rest. Default Show the other n. */
   moreLabel?: (n: number) => string;
   /** A check or a cross in place of each Checkbox, for a list to read (the extension's Overview). */

@@ -9,6 +9,7 @@ import type {
   ExtensionCommand,
   ExtensionNeed,
   ExtensionNotice,
+  ExtensionPermission,
   ExtensionPlace,
   ExtensionRun,
   ExtensionReview as ExtensionReviewDTO,
@@ -22,6 +23,7 @@ export type {
   ExtensionCommand,
   ExtensionNeed,
   ExtensionNotice,
+  ExtensionPermission,
   ExtensionPlace,
   ExtensionRun,
 };
@@ -66,16 +68,17 @@ export interface Extension extends Omit<
   declaresSourceHosts: boolean;
 }
 
-/** Settings › Extensions' list: the switch for all, every extension, and the notice of a crash at the last run. */
+/** Settings › Extensions' list: the switch for all, every extension, the notice of a crash at the last run, and the profile's table of permissions. */
 export interface ExtensionList {
   rev: number;
   on: boolean;
   extensions: Extension[];
   notice: ExtensionNotice | null;
+  profile: ExtensionPermission[];
 }
 
 /** A text by language from Go, its missing languages left out. */
-export const textOf = (m: { [_ in string]?: string } | null): ExtensionText => {
+export const textOf = (m: { [_ in string]?: string } | null | undefined): ExtensionText => {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(m ?? {})) if (v !== undefined) out[k] = v;
   return out;
@@ -107,6 +110,7 @@ export const extensionList = (): Promise<ExtensionList> =>
     on: l.on,
     extensions: (l.extensions ?? []).map(extensionOf),
     notice: l.notice,
+    profile: l.profile ?? [],
   }));
 /** Adds the extension in a folder, off, granted only what is always given. */
 export const addExtensionFolder = (path: string): Promise<Extension> =>

@@ -10,6 +10,7 @@ import { Button, Heading, Status, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
 import { callResult, checkText } from "./extensionText";
+import { RefusedBanner } from "./RefusedBanner";
 
 type CallColumn = "time" | "hook" | "files" | "result" | "ms";
 
@@ -41,6 +42,7 @@ export function ExtensionActivity({ e }: ExtensionPartProps): JSX.Element {
       <Heading level={2} title={t("ext.activity")}>
         {t("ext.activity.lead")}
       </Heading>
+      <RefusedBanner title={t("ext.calls.failed")} error={x.callsFailed.value} onDismiss={() => void x.readCalls()} />
       <Table
         aria-label={t("ext.calls.label", { name: x.nameOf(e) })}
         columns={callColumns()}
@@ -96,7 +98,7 @@ export function ExtensionCheck({ e }: ExtensionPartProps): JSX.Element {
         level={2}
         title={t("ext.check")}
         end={
-          <Button size="sm" icon="check" busy={x.testing.value} onClick={() => void x.test(e.id)}>
+          <Button size="sm" icon="check" busy={x.testing.value.has(e.id)} onClick={() => void x.test(e.id)}>
             {t(checks === null ? "ext.check.run" : "ext.check.again")}
           </Button>
         }

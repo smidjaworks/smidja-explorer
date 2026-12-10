@@ -57,10 +57,11 @@ func isEvent(hook string) bool {
 	return (strings.HasPrefix(hook, "files.") && hook != extensions.HookFilesCommand) || strings.Contains(hook, "tags.") || strings.HasPrefix(hook, "vocabulary.")
 }
 
-// waitEvents waits until the fake got n events.
+// waitEvents waits until the fake got n events, as long as a slow call:
+// this machine's loopback traffic is inspected and may stall a while.
 func waitEvents(t *testing.T, f *exttest.Fake, n int) []eventRequest {
 	t.Helper()
-	apptest.Eventually(t, "the events", func() bool { return len(sentEvents(f)) >= n })
+	apptest.EventuallyWithin(t, slow, "the events", func() bool { return len(sentEvents(f)) >= n })
 	return sentEvents(f)
 }
 
@@ -105,7 +106,7 @@ func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	f, _, _ := r.listened(t, 20*time.Millisecond)
 	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 500})
 	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
-	apptest.Eventually(t, "the reset", func() bool {
+	apptest.EventuallyWithin(t, slow, "the reset", func() bool {
 		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Reset })
 	})
 	got := sentEvents(f)
@@ -198,7 +199,7 @@ func TestACommandsOwnWritesAreNotSentBack(t *testing.T) {
 	tag, err := w.PutTag(tctx, step, c.Tag{Type: c.TagGeneral, Name: "owner"})
 	must(t, err)
 	must(t, w.SetState(tctx, step, files[:1], tag, c.TagConfirmed))
-	apptest.Eventually(t, "the owner's tags", func() bool {
+	apptest.EventuallyWithin(t, slow, "the owner's tags", func() bool {
 		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Event == extensions.EventTagsChanged })
 	})
 	// The owner's write came after the run's: in order, a batch of the

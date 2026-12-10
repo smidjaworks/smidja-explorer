@@ -8,17 +8,10 @@ import type { Extension } from "../api";
 import * as x from "../extensions";
 import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
 import { trustOf } from "../extensionstate";
-import { formatList, t } from "../i18n";
+import { t } from "../i18n";
 import { Banner, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
-import {
-  addErrorText,
-  contactsOf,
-  permissionGroups,
-  permissionSummary,
-  permissionWords,
-  reviewTitle,
-} from "./extensionText";
-import { ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
+import { addErrorText, permissionGroups, permissionSummary, permissionWords, reviewTitle } from "./extensionText";
+import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
 
 /** The dialog open in the section, if any. */
 export function ExtensionDialogs(): JSX.Element | null {
@@ -80,7 +73,6 @@ function ReviewHead({ e }: ReviewHeadProps): JSX.Element {
 
 /** The review: what it is, the notice, what it asks for (tickable), the services it names, Switch on after. */
 function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
-  const contacts = contactsOf(e);
   return (
     <Dialog
       title={reviewTitle(e, d.fresh)}
@@ -111,7 +103,9 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       <p class="hint">{t("ext.review.untick")}</p>
       {d.run !== null ? <WhatItStarts run={d.run} /> : null}
       <Heading level={3} flush title={t("ext.review.contacts")} />
-      <p>{contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone")}</p>
+      <p>
+        <Contacts e={e} />
+      </p>
       <Switch
         label={t("ext.review.switchOn")}
         checked={d.switchOn && x.runReady(d.run)}

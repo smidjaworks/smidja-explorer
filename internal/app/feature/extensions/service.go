@@ -38,7 +38,20 @@ func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) 
 	if err != nil {
 		return api.ExtensionList{}, storeError(err)
 	}
-	return api.ExtensionList{Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View), Notice: s.x.Notice()}, nil
+	return api.ExtensionList{
+		Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View), Notice: s.x.Notice(),
+		Profile: conv.Map(extensions.Permissions(), profileRow),
+	}, nil
+}
+
+// offered is each default by the word the UI reads.
+var offered = map[extensions.Default]string{
+	extensions.Always: "always", extensions.Ticked: "ticked", extensions.Unticked: "unticked", extensions.Warned: "warned",
+}
+
+// profileRow is a row of the profile's table as the UI reads it.
+func profileRow(p extensions.Permission) api.ExtensionPermission {
+	return api.ExtensionPermission{Name: p.Name, Group: string(p.Group), Offered: offered[p.Default]}
 }
 
 // AddFolder adds the extension in the folder at path.

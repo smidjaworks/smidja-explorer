@@ -6,10 +6,10 @@ import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import { stateOf, type StateCode } from "../extensionstate";
-import { formatList, t } from "../i18n";
+import { t } from "../i18n";
 import { Banner, Button, Snippet } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
-import { failureText, runtimeName, runtimeText } from "./extensionText";
+import { failureText, permissionsText, runtimeName, runtimeText } from "./extensionText";
 
 /** A notice: its tone, its lead-in, its words, its button and what the button does. */
 interface Said {
@@ -68,7 +68,7 @@ function ownerNotice(code: StateCode, e: Extension, name: string): Said | null {
       return {
         tone: "info",
         title: t("ext.banner.asksMore.title", { name }),
-        body: t("ext.banner.asksMore", { permissions: formatList(e.asksMore) }),
+        body: t("ext.banner.asksMore", { permissions: permissionsText(e.asksMore) }),
         action: t("ext.banner.review"),
         run: () => void x.startReview(e),
       };

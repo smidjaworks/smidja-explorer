@@ -13,7 +13,6 @@ import { formatList, language, t } from "../i18n";
 import { Banner, Button, Dialog, Facts, Heading, PermissionList, Status } from "../ui";
 import type { FactItem } from "../ui";
 import { newPermissionGroups, permissionWords } from "./extensionText";
-import { RefusedBanner } from "./RefusedBanner";
 
 /** The dialog of a version open, if any. */
 export function VersionDialogs(): JSX.Element | null {
@@ -162,7 +161,6 @@ export function ExtensionVersion({ e }: ExtensionVersionProps): JSX.Element | nu
       <Heading level={2} title={t("ext.version")}>
         {t("ext.version.lead")}
       </Heading>
-      <RefusedBanner title={t("ext.refused")} error={v.versionRefused.value} onDismiss={v.dismissVersion} />
       <Waiting e={e} />
       <Facts items={versionFacts(e)} columns={3} />
       <div class="extensions__marks">

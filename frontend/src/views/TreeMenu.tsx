@@ -11,13 +11,7 @@ import type { MenuEntry } from "../ui";
 import { isPhotoPick, photoSubmenu, runPhotoPick, type PhotoPick } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { MenuAt } from "./MenuAt";
-import {
-  extensionsSubmenu,
-  isExtensionPick,
-  load as loadExtensionCommands,
-  type ExtensionPick,
-} from "../extensioncommands";
-import { useEffect } from "preact/hooks";
+import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
 
 /** What a line of the menu is. */
@@ -55,10 +49,7 @@ function choose(command: TreePick, node: DirNode): void {
 /** The open menu of a folder of the tree, or nothing. */
 export function TreeMenu(): JSX.Element | null {
   const open = tm.menu.value;
-  // the extensions' commands read again as a menu opens: one switched on since shows in it
-  useEffect(() => {
-    if (open) void loadExtensionCommands();
-  }, [open]);
+  useCommandsOnOpen(open);
   if (!open) return null;
   return (
     <MenuAt

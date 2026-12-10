@@ -39,15 +39,17 @@ import { Toast, type UiAction } from "../ui";
 import * as tm from "../tagmanager";
 import * as undo from "../undo";
 import * as updates from "../updates";
+import { permissionLabel } from "./extensionText";
 import { offText } from "./similarText";
 import { partlyText, refusedText, stepText } from "./stepText";
 
 /** How a number of a sentence is written: a date, a time of day, a share. */
 const formats = { date: formatDate, time: formatTime, percent: formatPercent } as const;
 
-/** A value of a sentence, written: a date, a time of day, a share, or another sentence. */
+/** A value of a sentence, written: a date, a time of day, a share, a permission by its name, or another sentence. */
 function valueText(value: string | number | Written): string | number {
   if (typeof value !== "object") return value;
+  if (value.write === "permission") return permissionLabel(value.name);
   if (value.write !== "sentence") return formats[value.write](value.value);
   return value.inside ? inside(written(value.said)) : written(value.said);
 }
@@ -82,8 +84,8 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   openLogFolder: () => void about.openLogFolder(),
   openSequences,
   openPeople: () => tm.openKind("person"),
-  switchOffExtensions: () => void extensions.switchAll(false),
-  keepExtensionsOn: () => void extensions.keepOn(),
+  switchOffExtensions: () => void extensions.fromToast.switchAll(false),
+  keepExtensionsOn: () => void extensions.fromToast.keepOn(),
 };
 
 /** Opens an extension's page in Settings › Extensions. */
@@ -110,7 +112,7 @@ export function run(act: Act): void {
     case "showSuggested":
       return suggesting.showSuggested(act.checked);
     case "switchOnExtension":
-      return void extensions.switchOne(act.extension, true);
+      return void extensions.fromToast.switchOne(act.extension, true);
     case "openExtension":
       return openExtension(act.extension);
     case "putBackDefaults":

@@ -1,9 +1,11 @@
 // What Settings › Extensions makes of Go's codes (boards 189, 191, 193 and
 // 201), pure: an extension's state as the one Status of its row, the
-// filters, its trust, and the profile's permissions grouped as the owner
-// reads them. The words are the catalogue's (`ext.state.*`, `ext.perm.*`).
+// filters, its trust, the profile's permissions (as Go sends the table)
+// grouped as the owner reads them, and the keys of a failure's words. The
+// words are the catalogue's (`ext.state.*`, `ext.perm.*`, `ext.failure.*`).
 
 import type { Extension } from "./api";
+import type { MessageKey } from "./i18n";
 
 /** An extension's state, in the order they win (board 189, 9). */
 export type StateCode =
@@ -119,53 +121,82 @@ export const PERM_GROUPS: readonly PermGroup[] = ["give", "read", "write", "plac
 
 /** How the profile offers a permission: always given, ticked, unticked, or unticked with a warning. */
 export type PermDefault = "always" | "ticked" | "unticked" | "warned";
+const DEFAULTS: readonly PermDefault[] = ["always", "ticked", "unticked", "warned"];
 
-/** A row of the profile's table (internal/extensions/permissions.go): its group and its default. */
+/** A row of the profile's table, as Go sends it (internal/extensions/permissions.go): its group and its default. */
 export interface ProfilePermission {
   group: PermGroup;
   offered: PermDefault;
 }
 
-/** Profile 1's permissions, as internal/extensions holds them; the words are the catalogue's `ext.perm.<name>`. */
-export const PROFILE: Readonly<Record<string, ProfilePermission>> = {
-  "file.facts": { group: "give", offered: "always" },
-  "file.md5": { group: "give", offered: "ticked" },
-  "file.sources": { group: "give", offered: "ticked" },
-  "file.metadata": { group: "give", offered: "ticked" },
-  "file.location": { group: "give", offered: "unticked" },
-  "file.description": { group: "give", offered: "ticked" },
-  "file.note": { group: "give", offered: "ticked" },
-  "file.thumbnail": { group: "give", offered: "ticked" },
-  "file.preview": { group: "give", offered: "ticked" },
-  "file.path": { group: "give", offered: "unticked" },
-  "file.bytes": { group: "give", offered: "warned" },
-  "library.read": { group: "read", offered: "ticked" },
-  "sources.claim": { group: "write", offered: "ticked" },
-  "tags.add": { group: "write", offered: "ticked" },
-  "tags.remove": { group: "write", offered: "ticked" },
-  "tags.suggest": { group: "write", offered: "ticked" },
-  "files.create": { group: "write", offered: "unticked" },
-  "ui.viewer": { group: "place", offered: "ticked" },
-  "ui.tab": { group: "place", offered: "ticked" },
-  "ui.command": { group: "place", offered: "ticked" },
-  "ui.settings": { group: "place", offered: "ticked" },
-  "events.files": { group: "event", offered: "ticked" },
-  "events.tags": { group: "event", offered: "ticked" },
-};
+/** The profile's permissions by name; the words are the catalogue's `ext.perm.<name>`. */
+export type Profile = ReadonlyMap<string, ProfilePermission>;
 
-/** A permission's row of the profile; one it lacks reads as given, ticked. */
-export const profileOf = (name: string): ProfilePermission => PROFILE[name] ?? { group: "give", offered: "ticked" };
+const isGroup = (g: string): g is PermGroup => PERM_GROUPS.some((x) => x === g);
+const isDefault = (d: string): d is PermDefault => DEFAULTS.some((x) => x === d);
+
+/** One the profile lacks, or a group or default this version does not know: given, and unticked. */
+const UNKNOWN: ProfilePermission = { group: "give", offered: "unticked" };
+
+/** The profile from Go's rows. */
+export function profileFrom(rows: readonly { name: string; group: string; offered: string }[]): Profile {
+  return new Map(
+    rows.map((r) => [
+      r.name,
+      {
+        group: isGroup(r.group) ? r.group : UNKNOWN.group,
+        offered: isDefault(r.offered) ? r.offered : UNKNOWN.offered,
+      },
+    ]),
+  );
+}
+
+/** A permission's row of the profile; one it lacks reads as given, unticked. */
+export const profileOf = (profile: Profile, name: string): ProfilePermission => profile.get(name) ?? UNKNOWN;
+
+/** Whether the profile offers it ticked: always given, or ticked. */
+export const offeredTicked = (p: ProfilePermission): boolean => p.offered === "always" || p.offered === "ticked";
 
 /** What the review ticks at first: what is granted, and what the profile offers ticked. */
-export const reviewTicks = (e: Extension): string[] =>
-  e.asked.filter((p) => e.granted.includes(p) || ["always", "ticked"].includes(profileOf(p).offered));
+export const reviewTicks = (profile: Profile, e: Extension): string[] =>
+  e.asked.filter((p) => e.granted.includes(p) || offeredTicked(profileOf(profile, p)));
 
 /** The ticks with one permission ticked or not; one always given stays. */
-export function tick(ticked: readonly string[], name: string, on: boolean): string[] {
-  if (profileOf(name).offered === "always") return [...ticked];
+export function tick(profile: Profile, ticked: readonly string[], name: string, on: boolean): string[] {
+  if (profileOf(profile, name).offered === "always") return [...ticked];
   const rest = ticked.filter((p) => p !== name);
   return on ? [...rest, name] : rest;
 }
+
+/** The words of each failure of a call by its kind (internal/extensions/call), and of a run's refusal by its reason. */
+const FAILURES = {
+  refused: "ext.failure.refused",
+  dropped: "ext.failure.dropped",
+  timed_out: "ext.failure.timed_out",
+  cancelled: "ext.failure.cancelled",
+  too_large: "ext.failure.too_large",
+  not_json: "ext.failure.not_json",
+  invalid: "ext.failure.invalid",
+  error: "ext.failure.error",
+  request: "ext.failure.request",
+  other_app: "ext.failure.other_app",
+  needs_newer_app: "ext.failure.needs_newer_app",
+  too_old: "ext.failure.too_old",
+  extension_start: "ext.failure.extension_start",
+  extension_off: "ext.failure.extension_off",
+  extensions_off: "ext.failure.extensions_off",
+  extension_no_files: "ext.failure.extension_no_files",
+} as const satisfies Readonly<Record<string, MessageKey>>;
+
+/** A failure's kind the catalogue has words for. */
+export type FailureCode = keyof typeof FAILURES;
+/** The key of a failure's words. */
+export type FailureKey = (typeof FAILURES)[FailureCode];
+
+const isFailureCode = (code: string): code is FailureCode => Object.hasOwn(FAILURES, code);
+
+/** The key of a failure's words; undefined for a kind the catalogue lacks. */
+export const failureKey = (code: string): FailureKey | undefined => (isFailureCode(code) ? FAILURES[code] : undefined);
 
 /** A key's fingerprint as a person reads it (board 192): its body in groups of four, upper case; "" stays "". */
 export function groupedKey(fingerprint: string): string {

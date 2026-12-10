@@ -6,7 +6,7 @@ import { TrustMark } from "./TrustMark";
 const words: PermissionWords = {
   newLabel: "New",
   givenLabel: (given, of) => `${given} of ${of} given`,
-  allLabel: "All of",
+  allLabel: (group) => `All of ${group}`,
   moreLabel: (n) => `Show the other ${n}`,
   noneLabel: "No permission matches",
 };
