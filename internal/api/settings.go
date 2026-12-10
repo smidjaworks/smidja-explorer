@@ -230,7 +230,9 @@ type ListView struct {
 // colours and note;
 // empty for the default, board 88's. The UI puts a key missing from it at
 // its default place and drops one it does not know. Hidden are the parts
-// not drawn; none by default.
+// not drawn; none by default. Extensions are the extensions' parts open
+// (board 196), each "<extension>/<place>"; folded at first. A key of an
+// extension no longer there is harmless and dropped on the next save.
 type Panel struct {
 	File        bool     `json:"file"`
 	View        bool     `json:"view"`
@@ -251,6 +253,7 @@ type Panel struct {
 	FaceBoxes   bool     `json:"faceBoxes"`
 	Order       []string `json:"order"`
 	Hidden      []string `json:"hidden"`
+	Extensions  []string `json:"extensions"`
 }
 
 // When the models work on the graphics card (Settings.BackgroundMode).

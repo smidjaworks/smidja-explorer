@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -75,7 +76,7 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 
 // panelOf is a panel with no order and nothing hidden, as the UI first gets it.
 func panelOf(p api.Panel) api.Panel {
-	p.Order, p.Hidden = []string{}, []string{}
+	p.Order, p.Hidden, p.Extensions = []string{}, []string{}, []string{}
 	return p
 }
 
@@ -91,6 +92,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 	kept := api.Panel{
 		View: true, Metadata: true, Source: true, Collections: true, Colours: true, Description: true,
 		Why: true, Taggers: true, Note: true, Order: []string{"tags", "file"}, Hidden: []string{"view"},
+		Extensions: []string{"dead-links/part", "lookup/source"},
 	}
 	if err := s.SavePanel(kept); err != nil {
 		t.Fatal(err)
@@ -101,6 +103,28 @@ func TestThePanelIsRemembered(t *testing.T) {
 	}
 	if got, _ = s.get(); !reflect.DeepEqual(got.Panel, kept) {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
+	}
+}
+
+// The extensions' parts open are kept once each, well formed, bounded.
+func TestThePanelKeepsExtensionsPartsNormalised(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	many := []string{"a/b", "a/b", "", "nothing", "/place", "ext/", strings.Repeat("x", 300) + "/p", "c/d"}
+	for i := range maxPartKeys + 10 {
+		many = append(many, fmt.Sprintf("e%d/p", i))
+	}
+	if err := s.SavePanel(api.Panel{Extensions: many}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := got.Panel.Extensions
+	if len(keys) != maxPartKeys || keys[0] != "a/b" || keys[1] != "c/d" || keys[2] != "e0/p" {
+		t.Errorf("kept %d keys, first %v", len(keys), keys[:3])
 	}
 }
 

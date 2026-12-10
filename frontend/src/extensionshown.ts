@@ -9,7 +9,7 @@
 // words. Hidden, Go forgets it and a press waiting is dropped; a tab's or
 // the settings' place is then let go here too.
 
-import { signal, type ReadonlySignal } from "@preact/signals";
+import { computed, signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError, Extension, ExtensionPlace, ExtensionShown, ShowWhy } from "./api";
 import {
@@ -21,9 +21,10 @@ import {
   type Place,
   type PlaceWays,
 } from "./extensionplace";
-import { allOn, byId, nameById, sentText } from "./extensionlist";
+import { allOn, byId, list, nameById, sentText } from "./extensionlist";
 import { failureText } from "./extensionstate";
 import { errorText, t } from "./i18n";
+import * as meta from "./metadata";
 import * as problem from "./problem";
 import type { ExtensionTabOf } from "./tabs";
 import type { View } from "./ui/blocks/types";
@@ -344,16 +345,24 @@ export function placesIn(list: readonly Extension[], allOn: boolean, kind: Shown
 export const shownKey = (kind: ShownKind, extension: string, place: string, aim = ""): string =>
   `${kind}:${extension}/${place}${aim === "" ? "" : `?${aim}`}`;
 
-/** The viewer's extension parts open, by shownKey; folded at first, kept while the app runs. */
-export const partsOpen = signal<ReadonlySet<string>>(new Set());
+/** The key a viewer's part keeps its fold by in the panel's setting (api.Panel.extensions). */
+export const partKey = (extension: string, place: string): string => `${extension}/${place}`;
 
-/** Opens or folds a viewer's part; folded, Go forgets its view. */
-export function setPartOpen(key: string, open: boolean): void {
-  const next = new Set(partsOpen.value);
-  if (open) next.add(key);
-  else next.delete(key);
-  partsOpen.value = next;
-  if (!open) kept.get(key)?.hide();
+/** The viewer's extension parts open, by partKey; folded at first, kept with the panel's folds between runs (board 196). */
+export const partsOpen = computed<ReadonlySet<string>>(() => new Set(meta.panel.value.extensions ?? []));
+
+/** Whether a key's extension is still in the list; every key while the list is not read. */
+function present(key: string): boolean {
+  if (list.value === null) return true;
+  return byId(key.slice(0, key.indexOf("/"))) !== undefined;
+}
+
+/** Opens or folds a viewer's part and keeps it, the keys of removed extensions dropped; folded, Go forgets its view. */
+export function setPartOpen(extension: string, place: string, open: boolean): void {
+  const key = partKey(extension, place);
+  const next = [...partsOpen.value].filter((k) => k !== key && present(k));
+  meta.change({ extensions: open ? [...next, key] : next });
+  if (!open) kept.get(shownKey("viewer", extension, place))?.hide();
 }
 
 /** The extension and its place an extension's tab is opened on; undefined while the list lacks them (not read yet, or removed). */

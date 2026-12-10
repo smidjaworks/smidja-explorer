@@ -71,7 +71,7 @@ export function reveal(part: Part): boolean {
 /** Back to the defaults (rule 7): the order, the folds and the hidden parts, and the navigator shown; no step of undo. */
 export function reset(): void {
   const first = meta.defaultPanel();
-  const patch: Partial<api.Panel> = { navigator: true, order: [], hidden: [] };
+  const patch: Partial<api.Panel> = { navigator: true, order: [], hidden: [], extensions: [] };
   for (const p of PARTS) patch[p] = first[p];
   meta.change(patch);
 }

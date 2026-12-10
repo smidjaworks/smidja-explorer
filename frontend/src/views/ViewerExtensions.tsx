@@ -13,7 +13,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension, ExtensionPlace } from "../api";
 import * as x from "../extensions";
-import { partsOpen, placesIn, placeTitle, setPartOpen, shownFor, shownKey } from "../extensionshown";
+import { partKey, partsOpen, placesIn, placeTitle, setPartOpen, shownFor } from "../extensionshown";
 import { ExtensionShownFrame } from "./ExtensionShownFrame";
 
 export interface ViewerExtensionsProps {
@@ -65,9 +65,8 @@ export interface ViewerPartProps {
 
 /** One extension's part: asked when opened and when the file changes while it is open; forgotten when folded or gone. */
 function ViewerPart({ e, place, file }: ViewerPartProps): JSX.Element {
-  const key = shownKey("viewer", e.id, place.id);
   const shown = shownFor("viewer", e, place);
-  const open = partsOpen.value.has(key);
+  const open = partsOpen.value.has(partKey(e.id, place.id));
   useEffect(() => {
     if (open) shown.show(shown.state.peek().kind === "idle" ? "shown" : "file", file);
   }, [open, file, shown]);
@@ -79,7 +78,7 @@ function ViewerPart({ e, place, file }: ViewerPartProps): JSX.Element {
       e={e}
       title={placeTitle(place)}
       open={open}
-      onToggle={(next) => setPartOpen(key, next)}
+      onToggle={(next) => setPartOpen(e.id, place.id, next)}
       {...(title ? { summary: title } : {})}
     />
   );

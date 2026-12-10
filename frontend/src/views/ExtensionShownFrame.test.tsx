@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import type { Extension, ExtensionShown } from "../api";
 import { list, refused } from "../extensionlist";
-import { partsOpen, resetShown, shownFor } from "../extensionshown";
+import { resetShown, shownFor } from "../extensionshown";
+import * as meta from "../metadata";
 import { extensionFixture } from "../test/fakeExtensions";
 import { ExtensionShownFrame } from "./ExtensionShownFrame";
 import { ViewerExtensions } from "./ViewerExtensions";
@@ -56,13 +57,13 @@ describe("an extension's place in its frame", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetShown();
-    partsOpen.value = new Set();
+    meta.takePanel({ ...meta.panel.value, extensions: [] });
     vi.mocked(api.showExtensionPlace).mockImplementation(() => answer({ shown: "v", view: { id: "v", blocks: [] } }));
   });
 
   it("keeps a viewer's part while the next file's row is on its way, asking it about the new file once its kind is known", async () => {
     given({});
-    partsOpen.value = new Set(["viewer:dead-links/source"]);
+    meta.takePanel({ ...meta.panel.value, extensions: ["dead-links/source"] });
     const { rerender } = render(<ViewerExtensions id={7} kind="image" />);
     await act(() => Promise.resolve());
     rerender(<ViewerExtensions id={8} kind="" />);

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -316,7 +317,8 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 // value stored before the part was kept reads as open; the rest are kept
 // as open. The UI sees api.Panel, where every part is true when open.
 // Order and Hidden are the parts' order and those not drawn (board 102), as
-// the UI names them. Version is the last one-time step done on the record
+// the UI names them. Extensions are the extensions' parts open
+// (partKeysOf). Version is the last one-time step done on the record
 // (foldOnce); a record without it is from before the first.
 type keptPanel struct {
 	File              bool     `json:"file"`
@@ -338,6 +340,7 @@ type keptPanel struct {
 	FaceBoxes         bool     `json:"faceBoxes,omitempty"`
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
+	Extensions        []string `json:"extensions,omitempty"`
 	Version           int      `json:"version,omitempty"`
 }
 
@@ -358,7 +361,7 @@ func (p keptPanel) open() api.Panel {
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
 		Sequence: !p.SequenceFolded, Location: !p.LocationFolded,
 		Faces: !p.FacesFolded, FaceBoxes: p.FaceBoxes,
-		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),
 	}
 }
 
@@ -370,8 +373,31 @@ func keptOf(p api.Panel) keptPanel {
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
 		SequenceFolded: !p.Sequence, LocationFolded: !p.Location,
 		FacesFolded: !p.Faces, FaceBoxes: p.FaceBoxes,
-		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),
+		Version: panelVersion,
 	}
+}
+
+// The most extensions' parts kept open, and the longest key kept.
+const (
+	maxPartKeys = 256
+	maxPartKey  = 256
+)
+
+// partKeysOf is the extensions' parts open as kept: each "<extension>/<place>"
+// once, neither side empty, at most maxPartKey bytes, at most maxPartKeys.
+func partKeysOf(keys []string) []string {
+	out := []string{}
+	for _, k := range keys {
+		ext, place, ok := strings.Cut(k, "/")
+		if !ok || ext == "" || place == "" || len(k) > maxPartKey || slices.Contains(out, k) {
+			continue
+		}
+		if out = append(out, k); len(out) == maxPartKeys {
+			break
+		}
+	}
+	return out
 }
 
 // storedPanel is which parts of the viewer's panel are open, in which
