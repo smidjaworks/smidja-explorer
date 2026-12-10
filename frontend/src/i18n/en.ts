@@ -5693,6 +5693,7 @@ export const en = defineMessages({
   "lines.name.transfer": "Copy and move",
   "lines.name.compare": "Comparison of the taggers",
   "lines.name.pull": "Getting the program of {name}",
+  "lines.name.extension_find": "{name}: finding sources in the background",
   // An extension's commands (board 195): "Extensions ›" in a context menu, their Queue line, and the toast when a run ends
   "ext.menu": "Extensions",
   "ext.command.line": "{extension}: {command}",
@@ -7430,6 +7431,10 @@ export const en = defineMessages({
   "ext.scope.all": "Every library folder",
   "ext.scope.chosen": "Chosen folders",
   "ext.scope.noneYet": "Until a folder is ticked, it sees every library folder.",
+  "ext.background": "Look for sources in the background",
+  "ext.background.hint":
+    "Asks about the pictures with no site yet, at most {count} a minute, while background work is not paused.",
+  "ext.background.needsClaim": "Needs Suggest sources, above.",
   "ext.activity": "Activity",
   "ext.activity.lead": "Each call is a line of logs\\extensions.jsonl. The latest 20 calls.",
   "ext.check": "Check",
@@ -7569,4 +7574,5 @@ export const en = defineMessages({
   "error.extension_needs_newer": "This command needs a newer smidja explorer",
   "error.extension_denied": "This extension may not do that",
   "error.extension_no_files": "None of these files may be given to this extension",
+  "error.extension_no_background": "This extension does not look for sources in the background",
 });

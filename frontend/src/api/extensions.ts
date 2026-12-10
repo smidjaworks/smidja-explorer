@@ -124,6 +124,9 @@ export const reachExtension = (id: string): Promise<Extension> => ExtensionServi
 export const testExtension = (id: string): Promise<ExtensionCheck[]> => ExtensionService.Test(id).then((c) => c ?? []);
 export const switchExtension = (id: string, on: boolean): Promise<void> => ExtensionService.Switch(id, on);
 export const switchAllExtensions = (on: boolean): Promise<void> => ExtensionService.SwitchAll(on);
+/** Switches an extension's background line of source.find on or off. */
+export const setExtensionBackground = (id: string, on: boolean): Promise<void> =>
+  ExtensionService.SetBackground(id, on);
 /** Grants the permissions ticked among those of the manifest agreed to, from the page; agrees to nothing new. */
 export const grantExtension = (id: string, permissions: readonly string[]): Promise<void> =>
   ExtensionService.Grant(id, [...permissions]);

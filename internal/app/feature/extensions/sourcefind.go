@@ -27,6 +27,10 @@ const reasonAsked = "asked"
 type finding struct {
 	found int // the files answered with a claim
 	held  int // the files the never-send rules held back
+	// reason is the request's reason (asked, background); background has
+	// the client retry a failed call (the background line, step 3.4).
+	reason     string
+	background bool
 }
 
 // bySourceFind says whether a command of m runs source.find on its files.
@@ -66,7 +70,7 @@ func prepare(r *commandRun) error {
 			one = append(one, []c.FileID{id})
 		}
 	}
-	r.batches, r.find = one, &finding{}
+	r.batches, r.find = one, &finding{reason: reasonAsked}
 	return nil
 }
 
@@ -101,7 +105,7 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		return nil
 	}
 	in := call.Call[extensions.SourceFindRequest]{
-		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: reasonAsked},
+		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: r.find.reason}, Background: r.find.background,
 	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
 	r.files++

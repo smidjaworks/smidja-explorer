@@ -37,6 +37,7 @@ export type LineKind =
   | "transfer"
   | "compare"
   | "extension"
+  | "extension_find"
   | "pull";
 export const LINE_KINDS: readonly LineKind[] = [
   "scan",
@@ -66,6 +67,7 @@ export const LINE_KINDS: readonly LineKind[] = [
   "transfer",
   "compare",
   "extension",
+  "extension_find",
   "pull",
 ];
 /** A line's state (api.JobWorking, ...). */

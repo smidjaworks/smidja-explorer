@@ -71,9 +71,9 @@ body{margin:0}
 <div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. In the Queue while they run: the Extensions group, a line per command run</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Extensions" count="3" style="display: block"></x-import>
-<sc-for list="{{jobs}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block">{{c.body}}</x-import></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. In the Queue while they run: the Extensions group, a line per command run and per background line</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Extensions" count="4" style="display: block"></x-import>
+<sc-for list="{{jobs}}" as="c" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block">{{c.body}}</x-import></sc-for>
 <span style="color: var(--mute)">The count is the tool's own progress text when it streams one (Dead links: 12 of 50 files), else the app's count of calls (Source lookup sends one file a call). Cancel closes the connection; an answer that comes after is dropped, and nothing is half written.</span>
 </div>
 
@@ -198,6 +198,7 @@ const palette = [
 const jobs = [
   { name: 'Tag translator: Translate tags', state: 'working', status: 'Working', reason: 'since 14:21', count: '5 of 12 files', value: 5, max: 12, now: 'Reading the tags of knight_on_horse_03.jpg', actions: [{ label: 'Cancel' }], body: '' },
   { name: 'Dead links: Check source links', state: 'working', status: 'Working', reason: 'since 14:18', count: '12 of 50 files', value: 12, max: 50, now: 'From Dead links: asking pixiv.net', actions: [{ label: 'Cancel' }], body: '' },
+  { name: 'Source lookup: finding sources in the background', state: 'working', status: 'Working', reason: '', count: '12 of 1,204 files', value: 12, max: 1204, now: '', actions: [], body: 'Its background line (step 3.4): one per extension switched on, a few files a minute, held by the pause; waits with its next try after rate_limited or when not reachable.' },
   { name: 'Source lookup: Find source online', state: 'failed', status: 'Stopped: Source lookup did not answer', reason: '14:09', count: '3 of 20 files', value: '', max: '', now: '', actions: [{ label: 'Try again' }, { label: 'Open log', variant: 'plain' }], body: 'The 17 files left were not sent. Source lookup is Not reachable; it is started again on Try again.' },
 ];
 const undoAction = [{ label: 'Undo', keys: ['Ctrl', 'Z'], title: 'Undo (Ctrl Z)' }];

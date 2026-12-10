@@ -176,6 +176,8 @@ type Extension struct {
 	// Run is how the app starts its tool; its Runtime is "" for a tool the
 	// owner runs.
 	Run ExtensionRun `json:"run"`
+	// Background is its background line of source.find (step 3.4).
+	Background ExtensionBackground `json:"background"`
 }
 
 // ExtensionRun is how the app starts an extension's tool, for the owner
