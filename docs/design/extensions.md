@@ -692,7 +692,7 @@ Each its own branch and merge; sizes are lines with tests. The steps, their orde
 | 5 | Chart | The design system's chart component, the block | 600 to 900 | A batch timeline |
 | 6 | Canvas | The frame, components served from the folder, the route and headers, the bridge with its checks, `canvas.call` | 1,200 to 1,800 | The sample's Compare |
 | 7 | Kits | `@smidja/extension` and `@smidja/canvas` (types from the schema, a server, `say` over `locales/`, the dependency check, block builders), `npm create smidja-extension`; Python and Go after | 600 to 1,000 | The sample written with the kit |
-| 8 | More runtimes | `docker`, then `uv` | 300 to 600 | A tagging server in a container answers `files.command` |
+| 8 | More runtimes | `uv` (`docker` moved to phase 1: the dead-link checker runs in a container) | 150 to 300 | A Python tool run through `uv` answers `files.command` |
 
 About 8,700 to 11,100 lines in all with the kits and the later runtimes.
 
@@ -709,7 +709,7 @@ Decided (2026-12-10): every row takes its recommendation ([ADR 0072](../adr/0072
 | May an image block load a picture from an address? | No | The webview would fetch it: a request the app does not record |
 | May the app start a tool (`run`, through `worker.StartProcess`)? | Yes, in phase 1, after the owner has seen the command | A folder or archive is useless if the owner has to start it by hand |
 | Does the app install a tool's packages or a runtime? | Never: it checks and says what is missing | Network, a changing environment and failures far from the app; the tool reports its own packages |
-| Is Docker a runtime in phase 1? | No, phase 8 | Docker Desktop is heavy on Windows; the tools the owner writes first are an `exe`, Node or Python |
+| Is Docker a runtime in phase 1? | Yes (the owner, 2026-12-10) | The first extension, the dead-link checker, runs in a container; the port is published on 127.0.0.1 only, with no privileges and no mounts |
 | `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
 | May a tool hold back or change a file operation or the owner's write (a "before" hook)? | Never | A move, a rename or a trip to the recycle bin would wait on a program the app cannot see; a tool reacts after, by an event ([hooks §13](extensions/hooks.md#13-what-is-not-a-hook-point-and-why)) |
 | Are events kept across a quit, to be sent at the next start? | No: the first batch after a start is a `reset` when any were dropped | A queue on disk for each extension buys little over a tool reading again through `rl` |
