@@ -95,6 +95,7 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     declaresSourceHosts: true,
     publisher: { id: "smidja", name: "smidja" },
     run: noRun,
+    background: { offered: false, on: false, perMinute: 6 },
     ...over,
   };
 }
@@ -141,6 +142,9 @@ export function fakeExtensions() {
     testExtension: vi.fn(async (_id: string): Promise<ExtensionCheck[]> => CHECKS),
     switchExtension: vi.fn(async (id: string, on: boolean): Promise<void> => edit(id, { on, off: on ? "" : "owner" })),
     switchAllExtensions: vi.fn(async (on: boolean): Promise<void> => change((l) => ({ ...l, on }))),
+    setExtensionBackground: vi.fn(async (id: string, on: boolean): Promise<void> =>
+      edit(id, { background: { offered: true, on, perMinute: 6 } }),
+    ),
     grantExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
       edit(id, { granted: [...granted] }),
     ),

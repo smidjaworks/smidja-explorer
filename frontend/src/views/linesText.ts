@@ -4,6 +4,7 @@
 
 import * as api from "../api";
 import { fullName } from "../extensioncommands";
+import { nameById } from "../extensionlist";
 import { dayFrom, midnight } from "../days";
 import { formatShortDateTime, formatTime, t, textFor } from "../i18n";
 import { heldFor, stoppedWhy, waitOf } from "../holds";
@@ -26,6 +27,7 @@ export function lineName(l: api.JobStatus): string {
   if (kind === "download") return t("lines.name.download", { model: nameOf(l.model) });
   if (kind === "update") return t("lines.name.update", { version: l.model });
   if (kind === "extension") return fullName(l.model);
+  if (kind === "extension_find") return t("lines.name.extension_find", { name: nameById(l.model) });
   if (kind === "pull") return t("lines.name.pull", { name: l.model });
   return t(`lines.name.${kind}`);
 }

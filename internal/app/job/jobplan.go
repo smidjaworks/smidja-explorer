@@ -61,7 +61,7 @@ var jobStarts = []jobStart{
 	{kind: KindTextFix},
 	{kind: api.JobSearch},
 	{kind: KindUpdateLook}, // the daily check, while the setting says so
-	{kind: KindExtensions}, // the handshakes, at the start and every ten minutes
+	{kind: KindExtensions}, // the handshakes, at the start and every ten minutes; the background lines, one per extension
 	// Started by the owner alone: nothing starts with the app. An export
 	// or import on the core works until its stop, as before the runner.
 	{kind: KindOwnerRuns, inTurn: true},

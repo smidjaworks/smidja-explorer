@@ -68,6 +68,8 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Apply Privacy's never-send rules <span style="color: var(--mute)">3 folders and 2 tags. A file they hold back is given as its number alone, marked held, so the tool can say why it has nothing.</span></span>
 <x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Apply Privacy's never-send rules"></x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Look for sources in the background <span style="color: var(--mute)">Asks about the pictures with no site yet, at most 6 a minute, while background work is not paused. Off until you switch it on; shown only when the extension offers it, greyed with "Needs Suggest sources, above." without that permission.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Look for sources in the background"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it starts" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\source-lookup\0.1.0" style="display: flex">{{command}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{runFacts}}" style="display: block"></x-import>

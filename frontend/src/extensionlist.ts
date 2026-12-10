@@ -91,6 +91,12 @@ export const sentText = (text: { [_ in string]?: string } | null | undefined, fa
 /** Its name in the app's language. */
 export const nameOf = (e: Extension): string => ownText(e.name, e.id);
 
+/** The name of the extension of an ID, the ID while the list does not have it. */
+export function nameById(id: string): string {
+  const e = list.value?.extensions.find((x) => x.id === id);
+  return e ? nameOf(e) : id;
+}
+
 /** A call beside the changes: its failure is shown as theirs, but it never puts away a refusal shown for another. */
 async function aside(run: () => Promise<unknown>): Promise<boolean> {
   try {
@@ -109,6 +115,10 @@ export const openPage = (url: string): Promise<boolean> => aside(() => api.openU
 
 export const switchAll = (on: boolean): Promise<boolean> => change(() => api.switchAllExtensions(on));
 export const switchOne = (id: string, on: boolean): Promise<boolean> => change(() => api.switchExtension(id, on));
+
+/** Switches its background line of source.find on or off (step 3.4). */
+export const switchBackground = (id: string, on: boolean): Promise<boolean> =>
+  change(() => api.setExtensionBackground(id, on));
 export const reach = (id: string): Promise<boolean> => change(() => api.reachExtension(id));
 
 /** After a crash: keep the extensions on, the notice put away. */

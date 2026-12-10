@@ -18,6 +18,7 @@ import {
   WhatItStarts,
   type ExtensionPartProps,
 } from "./ExtensionParts";
+import { ExtensionBackground } from "./ExtensionBackground";
 import { ExtensionScope } from "./ExtensionScope";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
 import { ExtensionVersion } from "./ExtensionVersions";
@@ -97,7 +98,7 @@ function Overview({ e }: ExtensionPartProps): JSX.Element {
   );
 }
 
-/** Permissions and scope: what it is given, editable (each change a Grant), and which files it may see; only read while it awaits the review, which the notice above opens. */
+/** Permissions and scope: what it is given, editable (each change a Grant), which files it may see, and its background line; only read while it awaits the review, which the notice above opens. */
 function Permissions({ e }: ExtensionPartProps): JSX.Element {
   const locked = x.awaitsReview(e);
   const granted = x.grantedNow(e);
@@ -117,6 +118,7 @@ function Permissions({ e }: ExtensionPartProps): JSX.Element {
         {...(locked ? {} : { onChange: (name: string, on: boolean) => void x.grantOne(e, name, on) })}
       />
       <ExtensionScope e={e} />
+      <ExtensionBackground e={e} />
       <WhatItStarts run={e.run} />
     </div>
   );
