@@ -88,7 +88,7 @@ var writeAreas = map[string]c.Area{
 	// the extensions and what they found (no count; a result changes a
 	// site only through SaveSourceRead, which marks it)
 	"InsertExtension": 0, "SetExtensionAgreed": 0, "SetExtensionVersion": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0,
-	"RemoveExtension": 0, "PutExtensionResult": 0,
+	"RemoveExtension": 0, "PutExtensionResult": 0, "DropExtensionResults": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.

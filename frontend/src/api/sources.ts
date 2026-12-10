@@ -2,7 +2,7 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { SourcesChanged as SourcesChangedEvent } from "../../bindings/events";
-import type { Batch, FileSource as FileSourceDTO, SiteCount } from "../../bindings/reflib/internal/api/models";
+import type { Batch, FileSource as FileSourceDTO, FoundBy, SiteCount } from "../../bindings/reflib/internal/api/models";
 import * as SourceService from "../../bindings/reflib/internal/app/feature/origins/sourceservice";
 import { on } from "./internal";
 
@@ -10,10 +10,13 @@ import { on } from "./internal";
 export const SITE_UNKNOWN = "-";
 /** A batch: files saved close together, from one site, into one folder. */
 export type { Batch };
+/** An extension's claim of a file's source: which extension, the version that answered, its strongest claim capped (board 196). */
+export type { FoundBy };
 /** Where a file came from, and its batch. */
-export interface FileSource extends Omit<FileSourceDTO, "sources" | "found" | "batch"> {
+export interface FileSource extends Omit<FileSourceDTO, "sources" | "found" | "foundBy" | "batch"> {
   sources: NonNullable<FileSourceDTO["sources"]>;
   found: string[];
+  foundBy: FoundBy[];
   batch: Batch | null;
 }
 /** Part of the batches, newest first, with how many there are. */
@@ -77,7 +80,13 @@ export const setBatchLabel = (id: number, label: string): Promise<void> => Sourc
 /** Where a file came from and its batch, for the viewer's panel. */
 export async function fileSource(id: number): Promise<FileSource> {
   const got = await SourceService.FileSource(id);
-  return { ...got, sources: got.sources ?? [], found: got.found ?? [], batch: got.batch ?? null };
+  return {
+    ...got,
+    sources: got.sources ?? [],
+    found: got.found ?? [],
+    foundBy: got.foundBy ?? [],
+    batch: got.batch ?? null,
+  };
 }
 /** Calls back when the sites, the batches or a file's source may have changed (sources.changed). Returns the function that stops it. */
 export const onSourcesChanged = (fn: () => void): (() => void) => on(SourcesChangedEvent, () => fn());
