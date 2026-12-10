@@ -12,9 +12,9 @@ import (
 )
 
 // The verdicts of the dead-link checker (smidja-explorer-extensions,
-// dead-links/internal/linkcheck): dead on 404, 410, a name that does not
-// resolve or a refused connection; could not check on a 5xx, a timeout or
-// any other failure; alive on 2xx and 3xx, after the redirects.
+// extensions/dead-links/internal/linkcheck): dead on 404, 410, a name that
+// does not resolve or a refused connection; could not check on a 5xx, a
+// timeout or any other failure; alive on 2xx and 3xx, after the redirects.
 const (
 	Alive         = "alive"
 	Dead          = "dead"
