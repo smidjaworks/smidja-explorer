@@ -7403,6 +7403,7 @@ export const en = defineMessages({
   "ext.scope.hint": "A file outside is never given or named.",
   "ext.scope.all": "Every library folder",
   "ext.scope.chosen": "Chosen folders",
+  "ext.scope.noneYet": "Until a folder is ticked, it sees every library folder.",
   "ext.activity": "Activity",
   "ext.activity.lead": "Each call is a line of logs\\extensions.jsonl. The latest 20 calls.",
   "ext.check": "Check",

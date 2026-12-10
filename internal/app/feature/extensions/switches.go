@@ -25,7 +25,7 @@ func ScopeOf(raw json.RawMessage) Scope {
 }
 
 // Switch switches the extension id on or off. One whose manifest file
-// changed stays off until Grant agrees to it; one switched on is reached
+// changed stays off until Agree agrees to it; one switched on is reached
 // at once, and its failures start again from none.
 func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 	e, err := x.store.Extension(ctx, id)
@@ -71,12 +71,32 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 	return nil
 }
 
-// Grant grants the extension id the permissions ticked among those its
-// manifest asks now (those always given are given), and agrees to that
-// manifest: a changed file's, or what its tool serves beyond the agreed;
-// and for a tool the app starts, to its program and the command it starts
-// with now, when its runtime is ready (consent.go).
+// Grant grants the extension id the permissions ticked among those of the
+// manifest agreed to (those always given are given), from its page. It
+// agrees to nothing: a changed file, more asked or a changed command stay
+// for the review's Agree.
 func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) error {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return storeError(err)
+	}
+	var m extensions.Manifest
+	if err := json.Unmarshal(e.Manifest, &m); err != nil {
+		return storeError(err)
+	}
+	if err := x.store.SetExtensionGrant(ctx, id, grantJSON(extensions.NewGrant(m.Permissions, ticked))); err != nil {
+		return storeError(err)
+	}
+	x.changed(nil)
+	return nil
+}
+
+// Agree is the review's: it grants the extension id the permissions ticked
+// among those its manifest asks now (those always given are given), and
+// agrees to that manifest: a changed file's, or what its tool serves
+// beyond the agreed; and for a tool the app starts, to its program and the
+// command it starts with now, when its runtime is ready (consent.go).
+func (x *Extensions) Agree(ctx context.Context, id string, ticked []string) error {
 	e, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return storeError(err)

@@ -1,6 +1,8 @@
 // Which files an extension may see (board 191, 7): every library folder,
-// or the folders ticked. A file outside is never given or named. The last
-// folder ticked stays ticked: none would be every folder.
+// or the folders ticked. A file outside is never given or named. Go keeps
+// none as every folder, so Chosen folders with none ticked yet is the
+// page's alone, and its hint says it still sees every folder; the last
+// folder ticked stays ticked.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
@@ -17,18 +19,15 @@ export function ExtensionScope({ e }: ExtensionPartProps): JSX.Element {
   const [which, setWhich] = useState<Which>(e.scope.length > 0 ? "chosen" : "all");
   const choose = (next: Which): void => {
     setWhich(next);
-    if (next === "all" && e.scope.length > 0) void x.scope(e.id, []);
+    if (next === "all" && e.scope.length > 0) void x.scopeAll(e);
   };
-  const tick = (dir: number, on: boolean): void => {
-    const rest = e.scope.filter((d) => d !== dir);
-    void x.scope(e.id, on ? [...rest, dir] : rest);
-  };
+  const noneYet = which === "chosen" && e.scope.length === 0;
   return (
     <div class="settings__part">
       <div class="settings__row settings__row--plain">
         <span class="settings__label">
           {t("ext.scope")}
-          <span class="hint">{t("ext.scope.hint")}</span>
+          <span class="hint">{t(noneYet ? "ext.scope.noneYet" : "ext.scope.hint")}</span>
         </span>
         <SegmentedControl
           aria-label={t("ext.scope")}
@@ -47,7 +46,7 @@ export function ExtensionScope({ e }: ExtensionPartProps): JSX.Element {
                 label={f.path}
                 checked={e.scope.includes(f.id)}
                 disabled={e.scope.length === 1 && e.scope.includes(f.id)}
-                onChange={(on) => tick(f.id, on)}
+                onChange={(on) => void x.scopeFolder(e, f.id, on)}
               />
               <span class="settings__count">{formatNumber(f.files)}</span>
             </div>

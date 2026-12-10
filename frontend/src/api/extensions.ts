@@ -120,9 +120,12 @@ export const reachExtension = (id: string): Promise<Extension> => ExtensionServi
 export const testExtension = (id: string): Promise<ExtensionCheck[]> => ExtensionService.Test(id).then((c) => c ?? []);
 export const switchExtension = (id: string, on: boolean): Promise<void> => ExtensionService.Switch(id, on);
 export const switchAllExtensions = (on: boolean): Promise<void> => ExtensionService.SwitchAll(on);
-/** Grants the permissions ticked among those asked, and agrees to the manifest as it is now. */
+/** Grants the permissions ticked among those of the manifest agreed to, from the page; agrees to nothing new. */
 export const grantExtension = (id: string, permissions: readonly string[]): Promise<void> =>
   ExtensionService.Grant(id, [...permissions]);
+/** The review's: grants the permissions ticked among those asked now, and agrees to the manifest and command as they are now. */
+export const agreeExtension = (id: string, permissions: readonly string[]): Promise<void> =>
+  ExtensionService.Agree(id, [...permissions]);
 /** The library folders it may see, by ID; none is all. */
 export const scopeExtension = (id: string, folders: readonly number[]): Promise<void> =>
   ExtensionService.Scope(id, [...folders]);
