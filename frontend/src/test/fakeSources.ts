@@ -51,6 +51,7 @@ const notRead: FileSource = {
   hostUrl: "",
   referrerUrl: "",
   found: [],
+  foundBy: [],
   batch: null,
 };
 

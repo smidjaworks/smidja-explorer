@@ -141,6 +141,10 @@ export const removeExtension = (id: string, dropResults: boolean): Promise<void>
   ExtensionService.Remove(id, dropResults);
 /** Checks the runtime of a tool the app starts, now: before the review shows the command it would agree to. */
 export const checkExtensionRun = (id: string): Promise<ExtensionRun> => ExtensionService.CheckRun(id);
+/** Asks the extension where the file came from again, as Find source online does (board 196's Found by chip): how many claims were kept. */
+export const askExtensionAgain = (id: string, file: number): Promise<number> => ExtensionService.AskAgain(id, file);
+/** Drops what the extension found for the file; its sources are read again. */
+export const forgetExtensionFound = (id: string, file: number): Promise<void> => ExtensionService.ForgetFound(id, file);
 /** Keeps the extensions on after the notice of a crash. */
 export const dismissExtensionNotice = (): Promise<void> => ExtensionService.DismissNotice();
 /** Its latest calls, newest first. */

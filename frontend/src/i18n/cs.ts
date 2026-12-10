@@ -2519,6 +2519,17 @@ export const cs = defineLanguage({
   "viewer.source.found.origin": "Záznam o stažení",
   "viewer.source.found.filename": "Název souboru",
   "viewer.source.found.sidecar": "Doprovodný soubor",
+  "viewer.source.foundBy": "Nalezlo rozšíření {name}",
+  "viewer.source.foundBy.older": "{version}, starší verze",
+  "viewer.source.foundBy.title":
+    "Rozšíření {name} {version} to našlo ({when}); nález rozšíření se počítá nejvýše {cap}",
+  "viewer.source.foundBy.titleOlder":
+    "Starší verze rozšíření {name}, {version}, to našla ({when}); nález rozšíření se počítá nejvýše {cap}",
+  "viewer.source.askAgain": "Zeptat se znovu",
+  "viewer.source.forget": "Zapomenout nález",
+  "viewer.source.forget.title": "Zapomenout, co rozšíření {name} našlo pro tento soubor?",
+  "viewer.source.forget.lead": "Nález zmizí ze Zdroje a zdroje souboru se přečtou znovu. Nic jiného se nezmění.",
+  "viewer.source.forget.confirm": "Zapomenout",
   "viewer.source.unknown": "Neznámý",
   "viewer.source.notRead": "Čte se na pozadí; zatím nepřečteno.",
   "viewer.source.summary.notRead": "Zatím nepřečteno",
@@ -9473,4 +9484,5 @@ export const cs = defineLanguage({
   "error.extension_denied": "Toto rozšíření to nesmí udělat",
   "error.extension_no_files": "Žádný z těchto souborů nelze tomuto rozšíření předat",
   "error.extension_no_background": "Toto rozšíření nehledá zdroje na pozadí",
+  "error.extension_no_find": "Toto rozšíření nehledá zdroje",
 });

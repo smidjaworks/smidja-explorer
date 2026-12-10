@@ -51,7 +51,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver plate armour, seen from the front." style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="pixiv · 75%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{claimFacts}}"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="other" label="Found by Source lookup" detail="0.1.0" score="75%" title="Source lookup 0.1.0 found this today at 14:12; an extension's claim counts at most 75%"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="other" label="Found by Source lookup" detail="0.1.0" score="75%" title="Source lookup 0.1.0 found this (14:12); an extension's claim counts at most 75%"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Ask again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Forget what was found</x-import></div>
 </div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="4 tags" style="display: block"></x-import>
@@ -177,8 +177,8 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">13. The frame's menu, and Forget what was found</span>
 <div style="display: flex; justify-content: flex-end; width: 332px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{frameMenu}}" aria-label="Source lookup" style="display: block; width: 240px"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Forget what Source lookup found for this file?" confirm="Forget" style="display: block">The claim leaves Source and the file's sources are read again. Nothing else changes.</x-import>
-<span style="color: var(--mute)">Open log opens the extension's page in Settings › Extensions at its Activity; Settings of this extension its page. Forget what was found is not built yet: it waits, with the Found by chip in Source, for the claims' later step.</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Forget what Source lookup found for this file?" confirm="Forget" cancel="Cancel" style="display: block">The claim leaves Source and the file's sources are read again. Nothing else changes.</x-import>
+<span style="color: var(--mute)">Open log opens the extension's page in Settings › Extensions at its Activity; Settings of this extension its page. Forget what was found, under the Found by chip in Source, asks this first; Forget drops the extension's answer and its evidence for this file alone (no undo: Ask again finds it again).</span>
 </div>
 
 </div>
@@ -254,7 +254,7 @@ const goCalls = [
   { label: 'ShowPlace', value: 'ExtensionService.ShowPlace(ctx, {extension, place, file, aim, why, width, theme}): called while the part is open, on opening it and when the file changes (once its kind is known); Go gives the file with the parts granted, checks the view (internal/extensions/blocks: types, limits, refs, labels, pictures sniffed) and keeps it, answering {shown, view} or held, outside, a failure or misfit' },
   { label: 'Act', value: 'ExtensionService.Act(ctx, {dialog: shown, view, action, values}): the reply\'s writes made as one undo step, then its view or patch; a reply after the file changed is dropped (its writes still told in the toast); extension_dialog_gone (Go let the view go: switched off, scope changed, removed) asks the part again' },
   { label: 'CloseDialog', value: 'ExtensionService.CloseDialog(shown): the part folded or the viewer closed; Go forgets the view and drops a press waiting' },
-  { label: 'Claims', value: 'A kept claim marks the file due for a read of its sources; the sources pass adds it as producer extension, model source-lookup@0.1.0, its confidence capped at 0.75; ViewerSource reads Found from and the producer for its SourceChip. Forget what was found is not built yet' },
+  { label: 'Claims', value: 'A kept claim marks the file due for a read of its sources; the sources pass adds it as producer extension, model source-lookup@0.1.0, its confidence capped at 0.75; ViewerSource reads Found from and FileSource.foundBy (extension, version, older, its strongest claim capped, when) for its SourceChip; ExtensionService.AskAgain(id, file) runs Find source online for that file (sources.claim, the never-send rules, its folders, Sent) and ForgetFound(id, file) drops its results and evidence of the file, each reading its sources again' },
   { label: 'Sent', value: 'Every call that named the file is a row of sent_log, producer extension, host source-lookup, what [facts, thumbnail, md5, sources]; the viewer\'s Sent reads them with the assistants\' rows' },
   { label: 'Held', value: 'A file the never-send rules hold back: Places marks it held; View and Find source online are not called for it' },
   { label: 'Events', value: 'extensions.changed redraws the frame\'s state; sources.changed after a claim redraws Source; the part\'s fold kept in Panel, as every part\'s' },
@@ -266,7 +266,7 @@ const rules = [
   { n: '4', text: 'The head is the frame\'s: the extension\'s icon, the place\'s title, the view\'s title in mute, the menu Refresh, Open log, Settings of this extension.' },
   { n: '5', text: 'The blocks are the tool\'s, in its words, each drawn by the system\'s component; the frame\'s words and its states are the app\'s.' },
   { n: '6', text: 'A picture in a view is the bytes the tool sent, served from the app\'s route, never fetched from an address; one narrower than the part is drawn at its own width.' },
-  { n: '7', text: 'Use this source keeps the claim: Source then names it with a SourceChip, Found by Source lookup, its score capped at 75%, with Ask again (Forget what was found not built yet).' },
+  { n: '7', text: 'Use this source keeps the claim: Source then names it with a SourceChip, Found by Source lookup, its score capped at 75%, with Ask again and Forget what was found (13), greyed while one is under way; a result of an older version says so beside its version (0.1.0, an older version); an extension removed with what it found kept shows Forget alone.' },
   { n: '8', text: 'Every call that gave the file something is a row of Sent: "Given to Source lookup", what was given, when.' },
   { n: '9', text: 'A held file is never given: the frame says so in the app\'s words, with Open Privacy.' },
   { n: '10', text: 'A block the app does not know becomes the notice "This extension needs a newer smidja explorer"; the rest is drawn and the log names what was left out.' },

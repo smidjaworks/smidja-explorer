@@ -18,13 +18,14 @@ import (
 // by its ID, keeping when it was added; switched, granted, scoped and seen
 // by its ID; removed with or without its results. A result is one per
 // file, extension and hook, goes with its file, follows it into another,
-// and outlives its extension unless dropped.
+// and outlives its extension unless dropped, or dropped for one file.
 var extensionTests = map[string]func(*testing.T, Store){
 	"ExtensionsAreKeptAsGiven":               testExtensionsAreKeptAsGiven,
 	"ExtensionsAreChangedByID":               testExtensionsAreChangedByID,
 	"ExtensionsRefuseWhatIsNotOne":           testExtensionsRefuseWhatIsNotOne,
 	"ExtensionResultsAreOneAFileAndHook":     testExtensionResultsAreOneAFileAndHook,
 	"RemovingAnExtensionKeepsOrDropsResults": testRemovingAnExtensionKeepsOrDropsResults,
+	"OneFilesResultsOfAnExtensionAreDropped": testOneFilesResultsOfAnExtensionAreDropped,
 	"ExtensionResultsFollowTheirFiles":       testExtensionResultsFollowTheirFiles,
 	"AnExtensionIsInsertedOnce":              testAnExtensionIsInsertedOnce,
 	"AgreedAndVersionWriteOnlyTheirColumns":  testAgreedAndVersionWriteOnlyTheirColumns,
@@ -242,6 +243,29 @@ func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
 		key(files[0], "kept/source.find/0.1.0"), key(files[1], "kept/source.find/0.1.0"))
 	if _, err := l.RemoveExtension(ctx, "nobody", true); err != nil {
 		t.Errorf("removing an unknown extension: %v", err)
+	}
+}
+
+func testOneFilesResultsOfAnExtensionAreDropped(t *testing.T, l Store) {
+	files := libFiles(t, l, 2)
+	a, b := files[0], files[1]
+	must(t, l.PutExtensionResult(ctx, result(a, "x", "source.find")))
+	must(t, l.PutExtensionResult(ctx, result(a, "x", "files.command")))
+	must(t, l.PutExtensionResult(ctx, result(a, "y", "source.find")))
+	must(t, l.PutExtensionResult(ctx, result(b, "x", "source.find")))
+	went, err := l.DropExtensionResults(ctx, "x", a)
+	if err != nil || !went {
+		t.Errorf("dropping x's results of a: %v, %v", went, err)
+	}
+	sameResults(t, "the results left", resultsFor(t, l, a, b),
+		key(a, "y/source.find/0.1.0"), key(b, "x/source.find/0.1.0"))
+	for _, what := range []struct {
+		extension string
+		file      c.FileID
+	}{{"x", a}, {"nobody", b}, {"x", 9999}} {
+		if went, err := l.DropExtensionResults(ctx, what.extension, what.file); err != nil || went {
+			t.Errorf("dropping %s's results of %d, which has none: %v, %v", what.extension, what.file, went, err)
+		}
 	}
 }
 
