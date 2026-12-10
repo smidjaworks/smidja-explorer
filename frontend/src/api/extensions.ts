@@ -2,7 +2,6 @@
 // 201). Only the files of this folder talk to Go (ADR 0019); this one alone
 // calls ExtensionService.
 
-import { Events } from "@wailsio/runtime";
 import type {
   Extension as ExtensionDTO,
   ExtensionCall,
@@ -14,6 +13,7 @@ import type {
   ExtensionRun,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
+import { on } from "./internal";
 
 export type {
   ExtensionCall,
@@ -31,6 +31,7 @@ export type ExtensionText = Readonly<Record<string, string>>;
 /** One extension as Settings shows it, its lists never null. */
 export interface Extension extends Omit<
   ExtensionDTO,
+  | "tags"
   | "name"
   | "about"
   | "needs"
@@ -58,9 +59,9 @@ export interface Extension extends Omit<
   commands: ExtensionCommand[];
   places: ExtensionPlace[];
   warnings: string[];
-  /** The tags it declares it adds, by name; [] until Go sends them. */
+  /** The tags its replies may make when the library lacks them, by name. */
   tags: string[];
-  /** It contacts the sites named in the files' sources; false until Go sends it. */
+  /** It contacts the sites named in the files' sources. */
   declaresSourceHosts: boolean;
 }
 
@@ -78,20 +79,6 @@ const textOf = (m: { [_ in string]?: string } | null): ExtensionText => {
   return out;
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-
-/** A declared tag's name: a string, or an object with a name. */
-const tagName = (v: unknown): string =>
-  typeof v === "string" ? v : isRecord(v) && typeof v.name === "string" ? v.name : "";
-
-/** What the DTO does not name yet: the declared tags and the sites of the sources, read when Go sends them. */
-function declared(dto: object): Pick<Extension, "tags" | "declaresSourceHosts"> {
-  const raw: unknown = dto;
-  if (!isRecord(raw)) return { tags: [], declaresSourceHosts: false };
-  const tags = Array.isArray(raw.tags) ? raw.tags.map(tagName).filter((n) => n !== "") : [];
-  return { tags, declaresSourceHosts: raw.declaresSourceHosts === true };
-}
-
 /** An extension with its lists never null. */
 export const extensionOf = (e: ExtensionDTO): Extension => ({
   ...e,
@@ -108,7 +95,8 @@ export const extensionOf = (e: ExtensionDTO): Extension => ({
   commands: e.commands ?? [],
   places: e.places ?? [],
   warnings: e.warnings ?? [],
-  ...declared(e),
+  tags: (e.tags ?? []).map((t) => t.name),
+  declaresSourceHosts: e.declaresSourceHosts,
 });
 
 export const extensionList = (): Promise<ExtensionList> =>
@@ -148,20 +136,8 @@ export const dismissExtensionNotice = (): Promise<void> => ExtensionService.Dism
 /** Its latest calls, newest first. */
 export const extensionCalls = (id: string): Promise<ExtensionCall[]> => ExtensionService.Calls(id).then((c) => c ?? []);
 
-/** The notice an event carries, when it carries one. */
-function noticeOf(data: unknown): ExtensionNotice | null {
-  const n = isRecord(data) ? data.notice : null;
-  if (!isRecord(n) || typeof n.code !== "string" || typeof n.extension !== "string") return null;
-  return { code: n.code, extension: n.extension };
-}
-
-/**
- * Calls back on extensions.changed with its notice, or null. The event is
- * not registered with a type yet (internal/shell), so its data is read as
- * unknown and narrowed.
- */
+/** Calls back on extensions.changed with its notice, or null. */
 export const onExtensionsChanged = (fn: (notice: ExtensionNotice | null) => void): (() => void) =>
-  Events.On("extensions.changed", (event) => {
-    const data: unknown = event.data;
-    fn(noticeOf(data));
+  on("extensions.changed", (data) => {
+    fn(data.notice ?? null);
   });

@@ -56,6 +56,7 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     warnings: [],
     tags: ["dead link"],
     declaresSourceHosts: true,
+    publisher: { id: "smidja", name: "smidja" },
     run: noRun,
     ...over,
   };
