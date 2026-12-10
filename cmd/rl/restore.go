@@ -41,6 +41,7 @@ func (c *call) askRunning(req instance.Request) (reply, error) {
 	}
 	conn, err := c.reach.dial(instance.PipeName(dir))
 	if err == nil {
+		req.Call = c.reach.call
 		return askOn(conn, req)
 	}
 	if !errors.Is(err, contracts.ErrNoListener) {

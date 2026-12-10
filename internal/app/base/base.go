@@ -4,10 +4,11 @@
 // names no feature's type: what it needs of one is handed to it as a func.
 //
 // What more than three features use is here too: the steps of undo
-// (steps.go: StepOf, AsStep, InStep, FileStep); the actors of the file log
-// (actors.go); the system's file dialog (filedialog.go); the app's scratch
-// files (scratch.go); the data folder's small files written whole
-// (datafolder.go: WriteReplace); Privacy › Sent's list of the requests to
+// (steps.go: StepOf, AsStep, InStep, FileStep, and a step named for the
+// assistant or the extension a write is made for: AsExtension); the actors
+// of the file log (actors.go); the system's file dialog (filedialog.go);
+// the app's scratch files (scratch.go); the data folder's small files
+// written whole (datafolder.go: WriteReplace); Privacy › Sent's list of the requests to
 // the internet (sentlist.go); the rows of files as the UI gets them and the
 // reads of a file and a folder (rows.go); the trip to the recycle bin
 // (delete.go; LibraryService.Delete stays in internal/app, libdelete.go);

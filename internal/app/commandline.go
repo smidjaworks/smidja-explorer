@@ -50,10 +50,15 @@ func (cl *CommandLine) Serve(ctx context.Context, r *bufio.Reader, w io.Writer) 
 }
 
 // Run answers one command capabilities.json gives rl; any other is
-// refused.
+// refused. A command naming an extension's call makes that extension's
+// writes (commandextensions.go).
 func (cl *CommandLine) Run(ctx context.Context, req instance.Request) (any, error) {
 	if !capabilities.Allows(capabilities.RL, req.Command) {
 		return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
+	}
+	ctx, err := cl.inCall(ctx, req)
+	if err != nil {
+		return nil, err
 	}
 	return cl.answer(ctx, req)
 }
@@ -83,6 +88,8 @@ func (cl *CommandLine) answer(ctx context.Context, req instance.Request) (any, e
 		return cl.status(ctx)
 	case instance.CmdRestore:
 		return cl.restore(req)
+	case instance.CmdExtensions, instance.CmdExtensionsOn, instance.CmdExtensionsOff:
+		return cl.extensionsOf(ctx, req)
 	}
 	return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
 }

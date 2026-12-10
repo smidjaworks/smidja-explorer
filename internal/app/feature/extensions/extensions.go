@@ -65,6 +65,9 @@ type Extensions struct {
 	mu     sync.Mutex
 	held   map[string]*held
 	notice *api.ExtensionNotice // a crash during a call in the last run; nil for none
+	// open are the hook calls under way: the call's ID to the extension's
+	// (underway.go).
+	open sync.Map
 }
 
 // held is what the app knows of an extension in this run, beside its row.

@@ -419,7 +419,7 @@ export interface TableProps {
 export declare function Table(props: TableProps): JSX.Element;
 
 export interface ProgressProps {
-  /** How far, from 0 to max. */
+  /** How far, from 0 to max. Leave out when the length is not known: the bar moves to say the work goes on. */
   value?: number;
   /** Default 100. */
   max?: number;
@@ -1639,6 +1639,16 @@ export interface PermissionListProps {
   'aria-label'?: string;
 }
 export declare function PermissionList(props: PermissionListProps): JSX.Element;
+
+export interface ProseProps {
+  /** Paragraphs and lists: p, ul, ol, li, strong, em, code, a; never raw HTML from elsewhere. */
+  children?: ComponentChildren;
+  /** body (13/20) by default; reading (15/24) for a long text in its own tab. */
+  variant?: 'body' | 'reading';
+  /** In mute, for a note under something else. */
+  muted?: boolean;
+}
+export declare function Prose(props: ProseProps): JSX.Element;
 
 export interface ExtensionIconProps {
   /** An icon of the system, by name, as the manifest's icon names it. Default extension; also the fallback when src fails. */

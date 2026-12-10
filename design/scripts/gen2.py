@@ -288,6 +288,16 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-progress__label{color:$mute}
 .ap-progress--warn .ap-progress__track i{background:$warn}
 .ap-progress--warn .ap-progress__label{color:$warn}
+.ap-progress--going .ap-progress__track i{width:30%;animation:ap-going 1.6s ease-in-out infinite}
+@keyframes ap-going{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.ap-progress--going .ap-progress__track i{width:100%;animation:none;opacity:.35}}
+.ap-prose{display:flex;flex-direction:column;gap:$stwo;margin:0;color:$text;font-size:13px;line-height:20px;overflow-wrap:anywhere;white-space:pre-line}
+.ap-prose--reading{font-size:15px;line-height:24px}
+.ap-prose--muted{color:$mute}
+.ap-prose p,.ap-prose ul,.ap-prose ol{margin:0}
+.ap-prose ul,.ap-prose ol{padding-left:24px;white-space:normal}
+.ap-prose code{padding:0 $sone;border-radius:$rsm;background:$raised;font-family:$mono;font-size:12px}
+.ap-prose a{color:inherit;text-decoration:underline}
 
 .ap-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:$rmd;background:$raised;color:$text}
 .ap-banner__text{flex:1 1 180px}
@@ -1213,12 +1223,12 @@ add("Table", "Content", 520, [
      "The words are the screen's: the table writes no text of its own."])
 
 add("Progress", "Content", 120, [
-    ("value", "number", "How far, from 0 to `max`."),
+    ("value", "number", "How far, from 0 to `max`. Leave out when the length is not known: the bar moves to say the work goes on."),
     ("max", "number", "Default 100."),
     ("tone", "'accent' | 'warn'", "`warn` for a paused job."),
     ("label", "string", "What is being done, and how many of how many."),
     ("aria-label", "string", "Names the bar when it has no label."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:420}},h(A.Progress,{value:62,max:140,label:'Tagging 62 of 140 images'}),h(A.Progress,{value:70,tone:'warn',label:'Paused while you work'}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:420}},h(A.Progress,{value:62,max:140,label:'Tagging 62 of 140 images'}),h(A.Progress,{value:70,tone:'warn',label:'Paused while you work'}),h(A.Progress,{label:'Checking links'}))""")
 
 add("Icon", "Content", 260, [
     ("name", "IconName", ", ".join(ICON_NAMES) + "."),
@@ -2271,6 +2281,17 @@ add("PermissionList", "Inputs", 980, [
      "Ticked by default as the profile says; always given ones are disabled and ticked, and a group's tick leaves them alone. `readOnly` shows the grant as checks and crosses.",
      "Groups in the order: What it is given, What it may read, What it may change, Where it shows, What it hears. The update review lists only what changed (`items`), so it never folds."])
 
+add("Prose", "Content", 200, [
+    ("children", "ComponentChildren", "Paragraphs and lists: `p`, `ul`, `ol`, `li`, `strong`, `em`, `code`, `a`; never raw HTML from elsewhere."),
+    ("variant", "'body' | 'reading'", "`body` (13/20) by default; `reading` (15/24) for a long text in its own tab."),
+    ("muted", "boolean", "In `mute`, for a note under something else."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:520}},h(A.Prose,null,h('p',null,'Found on ',h('strong',null,'pixiv'),', posted 2021.'),h('ul',null,h('li',null,'Match ',h('code',null,'91 %')),h('li',null,h('a',{href:'#'},'See the post')))),h(A.Prose,{variant:'reading'},h('p',null,'A longer text read in its own tab, in reading type.')),h(A.Prose,{muted:true},h('p',null,'Checked a minute ago.')))""",
+    "Running text written by someone else: an extension's text block, drawn from a small Markdown subset the app parsed.",
+    ["Paragraphs and lists only, with bold, italic, inline code and links; the app parses the subset and draws the elements, never HTML it was handed.",
+     "Body type (13/20) by default; `reading` (15/24) where a text is read at length, in a tab. Paragraphs and list items `space-2` apart; lists indented 24 px.",
+     "Inline code on `raised` with `radius-sm`, mono 12; a link in the text's colour, underlined. Long words and addresses wrap anywhere.",
+     "`muted` for a note under something else. A heading is Heading, a value to copy is Snippet, label and value pairs are PropertyList."])
+
 add("ExtensionIcon", "Content", 170, [
     ("name", "IconName", "An icon of the system, by name, as the manifest's `icon` names it. Default `extension`; also the fallback when `src` fails."),
     ("src", "string", "The extension's own picture, when the manifest's `icon` is `{\"file\"}`: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address."),
@@ -2370,7 +2391,7 @@ Seventy-seven coded components, each with a live example, its rules and its prop
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, IconPicker, Slider, Chip, PermissionList |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

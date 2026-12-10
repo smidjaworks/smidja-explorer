@@ -159,9 +159,11 @@ describe("progress", () => {
     expect(host.press).not.toHaveBeenCalled();
   });
 
-  it("says a going state when its length is unknown, in warn when held", () => {
+  it("moves when its length is unknown, named as going, in warn when held", () => {
     const { container } = drawBlocks([{ type: "progress", value: null, tone: "warning" }]);
-    expect(container.querySelector(".ap-status--warn")?.textContent).toBe("Working");
+    const bar = container.querySelector(".ap-progress--going.ap-progress--warn [role=progressbar]");
+    expect(bar?.getAttribute("aria-label")).toBe("Working");
+    expect(bar?.hasAttribute("aria-valuenow")).toBe(false);
   });
 
   it("is the same in both themes", () => {

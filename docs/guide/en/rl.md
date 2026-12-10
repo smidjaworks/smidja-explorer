@@ -81,6 +81,19 @@ Every command except `rl help` accepts `--json`. It then prints the app's full a
 5: Not available yet: no image model for similar, or a palette not read yet
 ```
 
+## Switch extensions on and off
+
+Extensions are tools you added in **Settings › Extensions**. `rl` lists them and switches them, the same switches as there:
+
+```props
+rl extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place
+rl extensions off <id>: Switches that extension off
+rl extensions on <id>: Switches it on again
+rl extensions off: Switches every extension off at once; rl extensions on turns them back on
+```
+
+An extension's tool may use `rl` itself while the app is waiting for its answer. What it changes then is recorded as the extension's, not yours, and it can't switch extensions on.
+
 ## Restore a copy of the library
 
 If the library is damaged or a change went wrong, `rl restore` picks one of the copies the app made of it, to be used the next time the app starts. It works even when the app won't start, because then it reads the data folder directly and never starts the app.

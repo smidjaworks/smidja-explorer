@@ -6,7 +6,7 @@ lead: Pomocí rl vypíšete, najdete a označíte štítky obrázky ve své knih
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 9c3aab4ef5a62a7f521064f8df36ce88e98dc9a142d377fbd03faea6f65ec207
+translatedFrom: 641b0e2fbded03915a5d514dbbc574c8f9fb25984205b079d0dd5df5777ba0a1
 ---
 
 # Příkazový řádek rl
@@ -81,6 +81,19 @@ Všechny příkazy kromě `rl help` přijímají `--json`. Vypíšou pak celou o
 4: Soubor, složka nebo štítek, který v knihovně není
 5: Zatím nedostupné: chybí obrazový model pro podobné, nebo paleta ještě není načtená
 ```
+
+## Zapínejte a vypínejte rozšíření
+
+Rozšíření jsou nástroje, které jste přidali v **Nastavení › Rozšíření**. `rl` je vypíše a přepíná stejnými přepínači jako tam:
+
+```props
+rl extensions list: Každé rozšíření s ID, jestli je zapnuté, jestli jeho nástroj odpovídá, s verzí, názvem a umístěním
+rl extensions off <id>: Vypne toto rozšíření
+rl extensions on <id>: Znovu ho zapne
+rl extensions off: Vypne najednou všechna rozšíření; rl extensions on je zase zapne
+```
+
+Nástroj rozšíření může `rl` použít sám, zatímco aplikace čeká na jeho odpověď. Co přitom změní, se zaznamená jako změna rozšíření, ne vaše, a rozšíření tak nemůže zapnout.
 
 ## Obnovte kopii knihovny
 
