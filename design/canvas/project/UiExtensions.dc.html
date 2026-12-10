@@ -89,7 +89,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 230px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Add, open: developer mode on</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add" icon="plus" items="{{addItemsDev}}" default-open="{{yes}}" aria-label="Add an extension"></x-import></div>
-<span style="color: var(--mute); margin-top: 110px">From a file… opens the app's own chooser filtered to .smidja-extension. From a folder… leaves it where it is and reloads it when it changes. By address… registers a tool run elsewhere (WSL, Docker); nothing is installed.</span>
+<span style="color: var(--mute); margin-top: 110px">From a file… opens Add: a path field and Choose…, which opens Windows' own dialog filtered to .smidja-extension (board 205). From a folder… leaves it where it is and reloads it when it changes. By address… registers a tool run elsewhere (WSL, Docker); nothing is installed.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 230px">
@@ -230,7 +230,7 @@ const goCalls = [
   { label: 'List', value: 'ExtensionAPI.List: per extension its id, name, icon, publisher, version, form (archive, folder, address), trust level and fingerprint, enabled, and the state as a code: on, off, needs, failed_off, changed, update_waiting, unreachable. Counts per filter. The words are the UI\'s' },
   { label: 'Switch for all', value: 'ExtensionAPI.SetAllEnabled: kept in library.db\'s settings as extensions.enabled; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. rl extensions off writes the same setting' },
   { label: 'One', value: 'ExtensionAPI.SetEnabled(id, on): the row\'s menu and the page' },
-  { label: 'Add', value: 'ExtensionAPI.OpenFile: Go shows the file chooser (filtered, contracts.Desktop) and returns a review (board 190); AddFolder in developer mode only; AddAddress checks loopback and reads GET /extension' },
+  { label: 'Add', value: 'ExtensionService.ChooseAddFile: Go shows the system\'s file dialog (filtered, Base.ChooseFile; board 205) and the path fills Add\'s field; Review returns a review (board 190); AddFolder in developer mode only; AddAddress checks loopback and reads GET /extension' },
   { label: 'Drop', value: 'The window\'s file drop hands a .smidja-extension path to ExtensionAPI.Review; any other file goes to the target under the pointer as now' },
   { label: 'Events', value: 'extension.changed with the list\'s rows when a state changes: a switch, a failure, a tool that answers again, a file changed on disk' },
   { label: 'Files', value: 'ExtensionAPI.RevealFolder: extensions\\ in the data folder; RevealLog: logs\\extensions.jsonl (both named in internal/datafiles)' },

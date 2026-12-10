@@ -91,6 +91,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-picker:disabled{color:$mute;cursor:default}
 .ap-picker:disabled .ap-icon{color:$line}
 .ap-picker__value{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-picker__value.is-empty{color:$mute}
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
 .ap-field__label{color:$mute}
@@ -942,6 +943,21 @@ button.ap-facebox{cursor:pointer}
 
 .ap-toast__from{opacity:.7;font-size:12px}
 .ap-dialog__from{margin-right:auto;align-self:center;color:$mute;font-size:12px}
+
+.ap-chooser{display:flex;flex-direction:column;gap:$stwo;min-width:0;color:$text}
+.ap-chooser__top{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
+.ap-chooser__crumbs{flex:1 1 240px}
+.ap-chooser__find{flex:0 1 $colxs;min-width:$colxs}
+.ap-chooser__list{display:flex;flex-direction:column;gap:$shalf;box-sizing:border-box;height:calc(var(--ap-chooser-rows, 9) * ($rowh + $shalf) + $stwo);padding:$sone;border-radius:$rmd;background:$panel;box-shadow:inset 0 0 0 $hair $line;overflow-y:auto}
+.ap-chooser__list.is-state{justify-content:center}
+.ap-chooser__list .ap-tabstate{padding:$sfour}
+.ap-chooser__row{flex:none}
+.ap-chooser__row:focus-visible{box-shadow:none;outline:$ringin;outline-offset:-2px}
+.ap-chooser__row.is-current:focus-visible{box-shadow:inset 3px 0 0 $accent}
+.ap-chooser__thumb{flex:none;width:$ctlxs;height:$ctlxs;margin:0 -2px;border-radius:4px;background:$cool;overflow:hidden}
+.ap-chooser__thumb--warm{background:$warm}
+.ap-chooser__thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.ap-chooser__note{color:$mute;font-size:12px;line-height:16px}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -1131,7 +1147,7 @@ add("SidebarRow", "Navigation", 170, [
     ("onClick", "() => void", ""),
     ("onContextMenu", "(event: MouseEvent) => void", "A right click, such as for the menu of a tag."),
     ("lead", "ReactNode", "Drawn in place of the icon, such as a person's face (a 20px round FaceCutout) on a tag recognised by face (board 146)."),
-    ("press", "{class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?}", "What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row."),
+    ("press", "{class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?, onDoubleClick?, tabIndex?, key?}", "What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row. The Chooser's rows also take `tabIndex` (one Tab stop among them), `onDoubleClick` (a folder opens, a file is chosen) and `key` (as `data-key`) through it (board 205)."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{lead:h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-warm)'}),label:'Mira Hoshi',count:'38'}),h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 250, [
@@ -1632,13 +1648,15 @@ add("Picker", "Inputs", 120, [
     ("expanded", "boolean", "It opens a menu, and whether that is open: `aria-haspopup=\"menu\"` and `aria-expanded`. Leave out for a chooser that opens a dialog (a form's folder or file field, the folder dialog), which carries neither."),
     ("title", "string", "Tooltip. Default the value, so a value cut with an ellipsis can be read whole."),
     ("disabled", "boolean", "Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in `mute`."),
+    ("placeholder", "string", "Said in `mute` while there is no value, never in mono: `Choose a folder`, an extension's folder or file field not yet filled (board 205)."),
     ("onClick", "() => void", "Opens what it chooses from."),
-], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})),h('div',{style:{width:260,display:'flex'}},h(A.Picker,{label:'Folder',mono:true,value:'D:/Refs/Characters/aemeath/turnarounds/2024'})))""",
+], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})),h('div',{style:{width:260,display:'flex'}},h(A.Picker,{label:'Folder',mono:true,value:'D:/Refs/Characters/aemeath/turnarounds/2024'})),h('div',{style:{width:260,display:'flex'}},h(A.Picker,{fill:true,mono:true,placeholder:'Choose a folder'})))""",
     "The look of a button that shows the current choice. To open a Menu from it, use MenuButton with a `value`.",
     ["A `raised` well, 32px tall, with a chevron at the right.",
      "Round 4: it never grows past its container: a long value (a path, a model's name) is cut with an ellipsis, the label and the chevron stay, and the tooltip gives the value whole. A screen does not restyle it for that.",
      "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all.",
-     "Round A: a Picker that opens a Menu is a MenuButton; a Picker alone is for what opens something else, such as a folder dialog."])
+     "Round A: a Picker that opens a Menu is a MenuButton; a Picker alone is for what opens something else, such as a folder dialog.",
+     "An extension's folder or file field is a Field whose `control` is a fill Picker: the path in mono once chosen, the `placeholder` in `mute` before; it opens the Chooser in a Dialog (board 205)."])
 
 add("JobCard", "Feedback", 420, [
     ("name", "string", "The kind of work in words: `Thumbnails and embedded metadata`, `Tags with PixAI tagger v0.9`."),
@@ -2345,6 +2363,38 @@ add("TrustMark", "Content", 150, [
      "A level says who made the tool, never that it is good: its tooltip says what the level means in one line.",
      "Shown in the extensions list, the review before an install, the extension's page and the catalogue later."])
 
+add("Chooser", "Inputs", 900, [
+    ("pick", "'folder' | 'file'", "What is chosen: a library folder (only folders are listed), or a library file (folders to open, then files). Default `folder`."),
+    ("crumbs", "string[]", "Where it is, from the top of what may be seen (`Rule engine may see`, or the library), to the folder open: Breadcrumbs."),
+    ("onNavigate", "(index: number) => void", "A crumb pressed: go to that folder."),
+    ("badge", "string", "At the end of the path, as text the screen formatted: `1,284 pictures`, `14 folders`."),
+    ("items", "{key, name, kind?, count?, detail?, src?, tint?, muted?, title?}[]", "The rows Go sent, in its order: `kind` `folder` (the default) or `file`; `count` at the right in mono (a folder's pictures); `detail` in `mute` after the name (a found row's folder while finding); `src` a file's thumbnail (24 px), `tint` `cool` or `warm` its place while it loads; `title` the whole path. Only what the extension may see and nothing the never-send rules hold back: the chooser never filters."),
+    ("value", "string", "The key of the row picked: the `chip` fill and the 3px bar, as a current SidebarRow."),
+    ("onPick", "(key: string) => void", "A row clicked, or the pick moved by the keys."),
+    ("onOpen", "(key: string) => void", "A folder opened: double-click, Right, or Enter when files are chosen."),
+    ("onUp", "() => void", "Left or Backspace in the rows: the folder above, never above the top crumb."),
+    ("onChoose", "(key: string) => void", "Enter on a file (files) or on a folder (folders), or a file double-clicked: the same as the Dialog's confirm."),
+    ("findLabel", "string", "With it, a find Field beside the path (its name and placeholder): `Find in anatomy`. Go finds by name below the open folder, within what may be seen, and sends the rows with `detail`. Give it wherever the library is large."),
+    ("query", "string", "The words in the find field."),
+    ("onQuery", "(text: string) => void", "The find field typed in; Escape in it with words clears them, and only then does it close the dialog."),
+    ("state", "'ready' | 'loading' | 'empty' | 'none' | 'failed'", "In place of the rows: `loading` the first read past `wait-slow` (a Status), `empty` (no folders or files here), `none` (nothing found), `failed` (LoadFailed with Try again). Default `ready`; no rows is `empty`."),
+    ("words", "{path, list, loading, empty, emptyDetail, none, noneDetail, failed, failedDetail, retry}", "Its words in the app's language, in one object; each defaults to the English of the boards."),
+    ("onRetry", "() => void", "Try again, in the `failed` state."),
+    ("note", "string", "One line under the rows in `mute`: what is held to, `Only the folders Rule engine may see. Files your never-send rules hold back are not shown.`"),
+    ("rows", "number", "Rows in view before the list scrolls. Default 9."),
+    ("aria-label", "string", "What is chosen, as the field's label: `Folder`."),
+], """(function(){function ch(props){return h(A.Dialog,{title:props.title,confirm:'Choose',width:560,from:'For Rule engine',confirmDisabled:props.off},h(A.Chooser,props.c));}
+return col(ch({title:'Choose a folder',c:{pick:'folder','aria-label':'Folder',crumbs:['Rule engine may see','Refs','anatomy'],badge:'6 folders',findLabel:'Find in anatomy',value:'hands',rows:6,note:'Only the folders Rule engine may see. Files your never-send rules hold back are not shown.',items:[{key:'arms',name:'arms',count:'212'},{key:'feet',name:'feet',count:'96'},{key:'hands',name:'hands',count:'1,284'},{key:'heads',name:'heads',count:'640'},{key:'skeleton',name:'skeleton',count:'58'},{key:'torso',name:'torso',count:'301'}]}}),
+ch({title:'Choose a picture',off:true,c:{pick:'file','aria-label':'Picture',crumbs:['Rule engine may see','Refs','anatomy','hands'],badge:'1,284 pictures',findLabel:'Find in hands',value:'h3',rows:5,items:[{key:'grip',name:'grip studies',count:'48'},{key:'h1',name:'hand-study-01.jpg',kind:'file',tint:'warm'},{key:'h2',name:'hand-study-02.jpg',kind:'file'},{key:'h3',name:'hand-study-03.jpg',kind:'file',tint:'warm'},{key:'h4',name:'hand-study-04.png',kind:'file'}]}}),
+row(h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','empty'],rows:3,items:[]})),h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','anatomy'],rows:3,state:'loading'})),h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','anatomy'],rows:3,state:'failed',words:{failedDetail:'The disk J: is not connected.'}}))));})()""",
+    "The app's chooser of a library folder or a library file, for an extension's folder and file fields: drawn in a Dialog, from the system's parts, held to what the extension may see.",
+    ["One component for both: what differs is only what may be chosen (`pick`). Folders: only folders are listed, Choose takes the one picked, or the open folder when none is. Files: folders first (to open), then the files with their thumbnails (the browser's own, as in the grid); Choose is off until a file is picked.",
+     "Top: the path as Breadcrumbs from the top of what may be seen (the extension's scope, several folders as its first level), the count as its badge; beside it a find Field where the library is large. Below: the rows as SidebarRows on a `panel` box with a hairline, `row` tall, the picked one as `current` (the `chip` fill and the 3px bar); under them one `mute` line saying what the chooser is held to.",
+     "Go sends the rows a page at a time and the screen draws only those in view (a large folder or a large find); the chooser never filters what it was sent. Nothing outside the extension's scope and nothing the never-send rules hold back (while they apply to that extension, Settings › Privacy) is ever listed, counted or found.",
+     "Keys as Windows Explorer's list. One Tab stop in the rows (the picked row, else the first); the order: path, find, rows, then the Dialog's Cancel and Choose. Up, Down, Home, End, Page Up, Page Down move the pick; Right opens a folder, Left or Backspace goes up; Enter on a folder opens it when files are chosen and chooses it when folders are; Enter on a file chooses it; letters jump to the next name that starts with them; Ctrl+F goes to the find field, Down from it to the rows; Escape clears the find words first, then cancels. The focus ring in the rows is `ring-inset`, as in any box that scrolls.",
+     "States in place of the rows: loading (a Status), only for the first read and only past `wait-slow`: going to another folder or finding keeps the old rows until the new replace them; empty (EmptyState: No folders here, No files here), nothing found, failed (LoadFailed with Try again).",
+     "The field it fills is a Field with a fill Picker as its `control`: the path chosen, in mono, or the `placeholder` in `mute`; the dialog opens with the field's folder open and its value picked, and the focus returns to the Picker when it closes. Adding an extension from a file or a folder anywhere on disk is not this: that is the system's dialog (board 205)."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -2410,12 +2460,12 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Seventy-seven coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
-| Inputs | Field, Picker, IconPicker, Slider, Chip, PermissionList |
+| Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
 | Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
@@ -2436,7 +2486,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one Chooser for a library folder or file. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """
