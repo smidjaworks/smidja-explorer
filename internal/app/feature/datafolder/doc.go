@@ -7,9 +7,9 @@
 // startrestore.go, dbupdate.go, webview.go); the session record (session.go,
 // lastversion.go); the copies of library.db and their restore (copies.go,
 // copiesapi.go, board 122); the health of library.db (integrity.go, board
-// 44); the logs, the MCP call log among them (logfile.go); LanguageService
-// (language.go); and StorageService, Settings › Storage (storage*.go, board
-// 70). The App and Settings services' calls of it are
+// 44); the logs, among them the rotated call logs, CallLog, the MCP's and
+// the extensions' (logfile.go); LanguageService (language.go); and
+// StorageService, Settings › Storage (storage*.go, board 70). The App and Settings services' calls of it are
 // internal/app/datafolderuse.go.
 package datafolder
 

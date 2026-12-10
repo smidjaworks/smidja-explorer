@@ -74,6 +74,7 @@ func everyJobCore(t *testing.T) *Core {
 	if err := k.UseUpdates(tctx, updates.UpdatesConfig{Version: "0.1.0", Quit: func() {}}); err != nil {
 		t.Fatal(err)
 	}
+	k.UseExtensions()
 	t.Cleanup(k.Runner.StopAll)
 	t.Cleanup(k.Scans.Stop)
 	return k

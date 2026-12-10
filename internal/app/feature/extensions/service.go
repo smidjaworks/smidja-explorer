@@ -1,0 +1,208 @@
+package extensions
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/conv"
+	"reflib/internal/extensions"
+	"reflib/internal/extensions/conform"
+
+	c "reflib/internal/contracts"
+)
+
+// ExtensionService is Settings › Extensions as the UI calls it (boards
+// 189 to 201).
+type ExtensionService struct {
+	x *Extensions
+}
+
+var _ api.ExtensionAPI = (*ExtensionService)(nil)
+
+// NewExtensionService is the service over the extensions.
+func NewExtensionService(x *Extensions) *ExtensionService { return &ExtensionService{x: x} }
+
+// List is the switch for all and every extension, by ID.
+func (s *ExtensionService) List() (api.ExtensionList, error) {
+	ctx := context.Background()
+	rev := s.x.revs.Last()
+	all, err := s.x.AllOn(ctx)
+	if err != nil {
+		return api.ExtensionList{}, storeError(err)
+	}
+	rows, err := s.x.store.Extensions(ctx)
+	if err != nil {
+		return api.ExtensionList{}, storeError(err)
+	}
+	return api.ExtensionList{Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View)}, nil
+}
+
+// AddFolder adds the extension in the folder at path.
+func (s *ExtensionService) AddFolder(path string) (api.Extension, error) {
+	return s.viewOf(s.x.AddFolder(context.Background(), path))
+}
+
+// AddFile adds the .smidja-extension at path.
+func (s *ExtensionService) AddFile(path string) (api.Extension, error) {
+	return s.viewOf(s.x.AddPackage(context.Background(), path))
+}
+
+// AddAddress adds the tool at address.
+func (s *ExtensionService) AddAddress(address string) (api.Extension, error) {
+	return s.viewOf(s.x.AddAddress(context.Background(), address))
+}
+
+// Reach makes the handshake now and gives the extension as it then is; a
+// handshake that did not match is the error.
+func (s *ExtensionService) Reach(id string) (api.Extension, error) {
+	ctx := context.Background()
+	if err := s.x.Reach(ctx, id); err != nil {
+		return api.Extension{}, err
+	}
+	return s.viewOf(s.x.store.Extension(ctx, id))
+}
+
+// Test runs the conformance checks against the tool.
+func (s *ExtensionService) Test(id string) ([]api.ExtensionCheck, error) {
+	results, err := s.x.Test(context.Background(), id)
+	if err != nil {
+		return nil, err
+	}
+	return conv.Map(results, func(r conform.Result) api.ExtensionCheck {
+		return api.ExtensionCheck{
+			Check: string(r.Check), Hook: r.Hook, Status: string(r.Status), Kind: string(r.Kind), Code: string(r.Code), Detail: r.Detail,
+		}
+	}), nil
+}
+
+// Switch switches one extension on or off.
+func (s *ExtensionService) Switch(id string, on bool) error {
+	return s.x.Switch(context.Background(), id, on)
+}
+
+// SwitchAll is the switch for all extensions.
+func (s *ExtensionService) SwitchAll(on bool) error {
+	return s.x.SwitchAll(context.Background(), on)
+}
+
+// Grant grants the permissions ticked and agrees to the manifest as it is.
+func (s *ExtensionService) Grant(id string, permissions []string) error {
+	return s.x.Grant(context.Background(), id, permissions)
+}
+
+// Scope sets the library folders the extension may see; none is all.
+func (s *ExtensionService) Scope(id string, folders []int64) error {
+	return s.x.SetScope(context.Background(), id, conv.Typed[c.DirID](folders))
+}
+
+// Remove removes the extension, and with dropResults what it found.
+func (s *ExtensionService) Remove(id string, dropResults bool) error {
+	return s.x.Remove(context.Background(), id, dropResults)
+}
+
+// Calls are the extension's latest calls, newest first.
+func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
+	return conv.Map(s.x.Calls(id), func(l Call) api.ExtensionCall {
+		return api.ExtensionCall{
+			AtMs: l.At.UnixMilli(), Hook: l.Hook, Call: l.ID, Files: l.Files, Result: l.Result, Ms: l.Ms, Sent: l.Sent, Got: l.Got,
+		}
+	}), nil
+}
+
+// viewOf is the extension e as the UI gets it, or err.
+func (s *ExtensionService) viewOf(e c.Extension, err error) (api.Extension, error) {
+	if err != nil {
+		return api.Extension{}, err
+	}
+	return s.x.View(e), nil
+}
+
+// View is the extension e as Settings shows it: its row, and what this run
+// knows of it; the manifest its tool served last when there is one, so a
+// hook point, command or place gone is gone.
+func (x *Extensions) View(e c.Extension) api.Extension {
+	var h held
+	x.with(e.ID, func(held *held) { h = *held })
+	m := h.served
+	if m == nil {
+		m = &extensions.Manifest{}
+		_ = json.Unmarshal(e.Manifest, m) // the store keeps what was checked
+	}
+	return api.Extension{
+		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
+		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,
+		On: e.On, Off: offReason(e.On, h), Reach: h.reach, Failure: h.failure, FailureCode: h.code,
+		Needs: conv.Map(h.needs, func(n extensions.Need) api.ExtensionNeed { return api.ExtensionNeed{What: n.What, How: n.How} }),
+		Asked: strs(m.Permissions), Granted: strs(grantOf(e.Granted)), AsksMore: strs(h.asksMore),
+		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
+		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
+		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
+	}
+}
+
+// msOf is t in Unix milliseconds; 0 for the zero time.
+func msOf(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixMilli()
+}
+
+// offReason is why an extension is off; "" while it is on.
+func offReason(on bool, h held) string {
+	switch {
+	case on:
+		return ""
+	case h.changed:
+		return api.ExtensionOffChanged
+	case h.failedOff:
+		return api.ExtensionOffFailures
+	}
+	return api.ExtensionOffByOwner
+}
+
+func command(cmd extensions.Command) api.ExtensionCommand {
+	return api.ExtensionCommand{ID: cmd.ID, Scope: cmd.Scope, Label: texts(cmd.Label), Max: cmd.Max, Hook: cmd.Hook}
+}
+
+func place(p extensions.Place) api.ExtensionPlace {
+	return api.ExtensionPlace{ID: p.ID, In: p.In, Title: texts(p.Title), Kinds: strs(p.Kinds)}
+}
+
+// texts are a resolved text's words by language; never nil.
+func texts(l extensions.Localised) map[string]string {
+	out := map[string]string{}
+	for lang, s := range l.Text {
+		out[lang] = s
+	}
+	return out
+}
+
+// iconName is the system's icon an extension names, or its own icon's
+// fallback; "" for none.
+func iconName(i *extensions.Icon) string {
+	if i == nil {
+		return ""
+	}
+	if i.Name != "" {
+		return i.Name
+	}
+	return i.Fallback
+}
+
+// grantOf reads a stored grant; one that does not parse grants nothing.
+func grantOf(raw json.RawMessage) extensions.Grant {
+	var g extensions.Grant
+	_ = json.Unmarshal(raw, &g)
+	return g
+}
+
+// strs is s, never nil.
+func strs(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}

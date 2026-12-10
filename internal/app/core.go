@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/duplicates"
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/metafiles"
@@ -166,6 +167,10 @@ type Core struct {
 	// Importing is the import from a folder that runs or ran last, and
 	// the look through a folder before a copy from its subfolders.
 	Importing *folderimport.Importing
+
+	// Extensions are the extensions the owner added (ADR 0072); nil until
+	// UseExtensions.
+	Extensions *extensions.Extensions
 }
 
 // Stop cancels the core's own background work and waits for it: the

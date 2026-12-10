@@ -1,0 +1,71 @@
+package extensions
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"reflib/internal/api"
+	"reflib/internal/extensions/call"
+)
+
+// The service gives plain DTOs: texts by language, every list a list
+// (never null), times in Unix milliseconds, the switch for all, and the
+// calls of one extension.
+func TestTheServiceGivesPlainDTOs(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	s := NewExtensionService(r.x)
+	_, address := served(t, manifest())
+	added, err := s.AddAddress(address)
+	must(t, err)
+	list, err := s.List()
+	must(t, err)
+	if !list.On || len(list.Extensions) != 1 {
+		t.Fatalf("list %+v", list)
+	}
+	e := list.Extensions[0]
+	if e.ID != added.ID || e.Name["en"] != "Fake" || e.Form != api.ExtensionAddress || e.Off != api.ExtensionOffByOwner || e.AddedMs == 0 || e.Key == "" {
+		t.Errorf("extension %+v", e)
+	}
+	if len(e.Commands) != 1 || e.Commands[0].Label["en"] != "Count" || len(e.Places) != 1 {
+		t.Errorf("commands %+v, places %+v", e.Commands, e.Places)
+	}
+	b, err := json.Marshal(e)
+	must(t, err)
+	if strings.Contains(string(b), "null") {
+		t.Errorf("a null in %s", b)
+	}
+	calls, err := s.Calls(e.ID)
+	must(t, err)
+	if len(calls) != 1 || calls[0].Hook != call.Handshake || calls[0].AtMs == 0 {
+		t.Errorf("calls %+v", calls)
+	}
+	must(t, s.SwitchAll(false))
+	if list, _ = s.List(); list.On {
+		t.Error("the switch for all stays on")
+	}
+	if _, err := s.Reach(e.ID); reason(err) != api.ReasonExtensionsOff {
+		t.Errorf("reached with all off: %v", err)
+	}
+	must(t, s.SwitchAll(true))
+	if err := s.Scope(e.ID, []int64{99}); reason(err) != api.ReasonExtensionScope {
+		t.Errorf("a scope outside the library: %v", err)
+	}
+	must(t, s.Remove(e.ID, false))
+	if list, _ = s.List(); len(list.Extensions) != 0 {
+		t.Errorf("removed, still %+v", list.Extensions)
+	}
+}
+
+// Test runs the conformance checks against the tool.
+func TestTestRunsTheConformanceChecks(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	_, id := r.added(t)
+	checks, err := NewExtensionService(r.x).Test(id)
+	must(t, err)
+	if len(checks) < 2 || checks[0].Check != "handshake" || checks[0].Status != "pass" {
+		t.Errorf("checks %+v", checks)
+	}
+}
