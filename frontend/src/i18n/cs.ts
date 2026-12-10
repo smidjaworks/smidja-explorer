@@ -9354,4 +9354,10 @@ export const cs = defineLanguage({
   "ext.toast.keepOn": "Nechat zapnutá",
   "error.extension_runtime": "Nelze ho spustit: běhové prostředí {runtime} není připravené ({status})",
   "error.extension_start": "Jeho nástroj se nepodařilo spustit, nebo do 15 s neodpověděl",
+  "error.extension_command_unknown": "Toto rozšíření už ten příkaz nemá",
+  "error.extension_command_running": "Ten příkaz už běží",
+  "error.extension_too_many": "Na tento příkaz je najednou příliš mnoho souborů",
+  "error.extension_needs_newer": "Tento příkaz potřebuje novější smidja explorer",
+  "error.extension_denied": "Toto rozšíření to nesmí udělat",
+  "error.extension_no_files": "Žádný z těchto souborů nelze tomuto rozšíření předat",
 });
