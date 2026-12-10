@@ -63,6 +63,32 @@ describe("form", () => {
     expect(screen.queryByText("Fill this in.")).toBeNull();
   });
 
+  it("draws a disabled field disabled, a number field numbers only, a textarea's rows, a text's limit", () => {
+    const form: FormBlock = {
+      type: "form",
+      id: "limits",
+      fields: [
+        { name: "name", kind: "text", label: "Name", maxLength: 20 },
+        { name: "n", kind: "number", label: "Count" },
+        { name: "off", kind: "number", label: "Timeout", disabled: true },
+        { name: "note", kind: "textarea", label: "Note", rows: 6 },
+        { name: "q", kind: "slider", label: "Quality", disabled: true },
+      ],
+    };
+    drawBlocks([form], testHost("dialog"));
+    expect(screen.getByLabelText<HTMLInputElement>("Name").maxLength).toBe(20);
+    const count = screen.getByLabelText<HTMLInputElement>("Count");
+    expect(count.getAttribute("inputmode")).toBe("decimal");
+    type("Count", "12");
+    type("Count", "12a");
+    expect(count.value).toBe("12");
+    expect(screen.getByLabelText<HTMLInputElement>("Timeout").disabled).toBe(true);
+    expect(screen.getByLabelText("Note").getAttribute("rows")).toBe("6");
+    const slider = screen.getByRole("slider", { name: "Quality" });
+    expect(slider).toHaveProperty("disabled", true);
+    expect(slider.closest("label")?.classList.contains("ap-slider--fill")).toBe(true);
+  });
+
   it("sends the submit on Enter in a single-line field and on Ctrl+Enter in a textarea", () => {
     const host = testHost("dialog");
     drawBlocks([RULE], host);

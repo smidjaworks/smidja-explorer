@@ -72,11 +72,13 @@ function TextValueField({ field, value, onChange, error, onEnter }: FormFieldPro
         label={field.label}
         value={typeof value === "string" ? value : ""}
         multiline={multiline}
-        {...(field.kind === "number" ? { spellcheck: false } : {})}
+        numeric={field.kind === "number"}
+        {...(multiline && field.rows !== undefined ? { rows: field.rows } : {})}
+        {...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {})}
         {...(field.placeholder ? { placeholder: field.placeholder } : {})}
         {...(field.hint ? { hint: field.hint } : {})}
         {...(error ? { error } : {})}
-        readOnly={field.disabled === true}
+        disabled={field.disabled === true}
         onChange={(text) => onChange(text)}
       />
     </div>
@@ -179,7 +181,9 @@ function SliderValueField({ field, value, onChange, error }: FormFieldProps): JS
           {...(field.max !== undefined ? { max: field.max } : {})}
           {...(field.step !== undefined ? { step: field.step } : {})}
           valueText={shown}
-          {...(field.disabled === true ? {} : { onChange: (v: number) => onChange(v) })}
+          fill
+          disabled={field.disabled === true}
+          onChange={(v) => onChange(v)}
         />
         <span class="ap-mono">{shown}</span>
       </div>

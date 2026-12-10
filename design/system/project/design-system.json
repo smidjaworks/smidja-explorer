@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-10T14:00:00Z", "via": "Claude Code", "note": "Prose, running text from an extension (paragraphs, lists, bold, italic, code, links; body or reading type, muted); Progress without a value moves, for work of unknown length."}
+  "lastChange": {"by": "Claude", "at": "2026-12-10T07:46:00Z", "via": "Claude Code", "note": "Field gains disabled, numeric (inputmode decimal, only a number's characters taken), rows for a note field's height and maxLength; Slider gains disabled and fill (the track over the width it is given), for an extension's form (board 198)."}
 }

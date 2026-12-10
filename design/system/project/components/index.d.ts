@@ -123,6 +123,14 @@ export interface FieldProps {
   size?: 'md' | 'lg';
   /** A note field, several lines tall. */
   multiline?: boolean;
+  /** With multiline: the note field's height in lines of text (20px each), for a field that wants more or fewer than the default three. */
+  rows?: number;
+  /** The most characters it takes; typing stops there. A form still says the limit in the hint or the error. */
+  maxLength?: number;
+  /** A number: the keyboard's number layout (inputmode=decimal), tabular figures, no spelling check, and only what can be part of a number is taken as typed (digits, one sign, one point or comma); anything else leaves the text as it was. Whether the number is in range is the parent's check, shown as error. */
+  numeric?: boolean;
+  /** Cannot be typed in now (a form's field the extension turned off): natively disabled and skipped by Tab, its text and placeholder in mute; the well keeps its fill. Not for a field whose text is still loading: that is readOnly. */
+  disabled?: boolean;
   /** Use on a raised surface, so the well stays visible. */
   ground?: 'panel';
   /** Icon at the left edge. */
@@ -517,6 +525,10 @@ export interface SliderProps {
   valueText?: string;
   /** Tooltip; default the value in words. */
   title?: string;
+  /** Stretches the track over the width it is given, beside its value in a form (board 198), instead of 96px. */
+  fill?: boolean;
+  /** Cannot move now: natively disabled and skipped by Tab, the track in line. */
+  disabled?: boolean;
   onChange?: (value: number) => void;
 }
 export declare function Slider(props: SliderProps): JSX.Element;
