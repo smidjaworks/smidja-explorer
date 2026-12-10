@@ -1,0 +1,26 @@
+{
+  "place": "tab",
+  "view": {
+    "id": "main",
+    "blocks": [
+      {
+        "type": "form",
+        "id": "pick",
+        "fields": [
+          {
+            "name": "drawing",
+            "kind": "file",
+            "label": "Your drawing",
+            "value": 103
+          }
+        ]
+      },
+      {
+        "type": "canvas",
+        "component": "overlay",
+        "height": 260
+      }
+    ]
+  },
+  "problems": []
+}

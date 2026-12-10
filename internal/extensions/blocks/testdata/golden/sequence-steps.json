@@ -1,0 +1,42 @@
+{
+  "place": "viewer",
+  "view": {
+    "id": "main",
+    "title": "4 steps",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMjAwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YyZjBlYyIvPjxyZWN0IHg9IjEyIiB5PSIzMCIgd2lkdGg9IjEwNSIgaGVpZ2h0PSIxNDAiIHJ4PSI0IiBmaWxsPSIjNmI3ZjkzIiBvcGFjaXR5PSIwLjQiLz48cmVjdCB4PSI0MCIgeT0iNjAiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY1YzhhIiBzdHJva2Utd2lkdGg9IjMiLz48cmVjdCB4PSIxMjkiIHk9IjMwIiB3aWR0aD0iMTA1IiBoZWlnaHQ9IjE0MCIgcng9IjQiIGZpbGw9IiM2YjdmOTMiIG9wYWNpdHk9IjAuNjAwMDAwMDAwMDAwMDAwMSIvPjxyZWN0IHg9IjE1NyIgeT0iNzAiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY1YzhhIiBzdHJva2Utd2lkdGg9IjMiLz48cmVjdCB4PSIyNDYiIHk9IjMwIiB3aWR0aD0iMTA1IiBoZWlnaHQ9IjE0MCIgcng9IjQiIGZpbGw9IiM2YjdmOTMiIG9wYWNpdHk9IjAuOCIvPjxyZWN0IHg9IjI3NCIgeT0iODAiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY1YzhhIiBzdHJva2Utd2lkdGg9IjMiLz48cmVjdCB4PSIzNjMiIHk9IjMwIiB3aWR0aD0iMTA1IiBoZWlnaHQ9IjE0MCIgcng9IjQiIGZpbGw9IiM2YjdmOTMiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIzOTEiIHk9IjkwIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmNWM4YSIgc3Ryb2tlLXdpZHRoPSIzIi8+PC9zdmc+",
+        "width": 480,
+        "height": 200,
+        "alt": "Four steps of a sequence with the changes boxed",
+        "hotspots": [
+          {
+            "shape": "rect",
+            "coords": [
+              12,
+              30,
+              117,
+              170
+            ],
+            "label": "Step 1",
+            "ref": 101
+          },
+          {
+            "shape": "rect",
+            "coords": [
+              129,
+              30,
+              234,
+              170
+            ],
+            "label": "Step 2",
+            "ref": 102
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

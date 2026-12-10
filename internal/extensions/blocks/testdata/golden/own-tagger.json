@@ -1,0 +1,27 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "Suggested",
+    "blocks": [
+      {
+        "type": "tags",
+        "names": [
+          "ink wash",
+          "bamboo",
+          "vertical scroll"
+        ],
+        "confidence": [
+          0.88,
+          0.74,
+          0.51
+        ]
+      }
+    ],
+    "knownTags": [
+      "bamboo",
+      "ink wash"
+    ]
+  },
+  "problems": []
+}

@@ -1,0 +1,71 @@
+{
+  "place": "dialog",
+  "view": {
+    "id": "main",
+    "title": "4 links are gone",
+    "blocks": [
+      {
+        "type": "table",
+        "columns": [
+          {
+            "id": "file",
+            "label": "Picture",
+            "kind": "ref",
+            "width": "sm"
+          },
+          {
+            "id": "site",
+            "label": "Site",
+            "width": "word"
+          },
+          {
+            "id": "status",
+            "label": "Answer",
+            "kind": "status",
+            "width": "word"
+          }
+        ],
+        "rows": [
+          {
+            "id": "a",
+            "cells": {
+              "file": 101,
+              "site": "pixiv",
+              "status": {
+                "tone": "error",
+                "text": "404"
+              }
+            }
+          },
+          {
+            "id": "b",
+            "cells": {
+              "file": 104,
+              "site": "twitter",
+              "status": {
+                "tone": "warning",
+                "text": "Moved"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "actions",
+        "items": [
+          {
+            "id": "tag",
+            "label": "Tag them link gone",
+            "variant": "primary"
+          },
+          {
+            "id": "close",
+            "label": "Close"
+          }
+        ],
+        "align": "end"
+      }
+    ]
+  },
+  "problems": []
+}

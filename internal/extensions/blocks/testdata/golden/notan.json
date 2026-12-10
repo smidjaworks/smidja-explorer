@@ -1,0 +1,52 @@
+{
+  "place": "viewer",
+  "view": {
+    "id": "main",
+    "blocks": [
+      {
+        "type": "image",
+        "mime": "image/svg+xml",
+        "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzIwIj48cmVjdCB3aWR0aD0iNDgwIiBoZWlnaHQ9IjMyMCIgZmlsbD0iI2YyZjBlYyIvPjxlbGxpcHNlIGN4PSIyNDAiIGN5PSIzMDAiIHJ4PSIyNjAiIHJ5PSI3MCIgZmlsbD0iIzE1MTUxNSIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjEyMCIgcj0iNDYiIGZpbGw9IiNmMmYwZWMiIHN0cm9rZT0iIzE1MTUxNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTIwMCAxNzBxNTAtMjAgMTAwIDBsMjAgMTEwaC0xNDB6IiBmaWxsPSIjMTUxNTE1Ii8+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIzMjAiIGZpbGw9IiM4YThhOGEiIG9wYWNpdHk9Ii41Ii8+PC9zdmc+",
+        "width": 480,
+        "height": 320,
+        "alt": "The picture in three values"
+      },
+      {
+        "type": "form",
+        "id": "values",
+        "fields": [
+          {
+            "name": "steps",
+            "kind": "segmented",
+            "label": "Values",
+            "value": "3",
+            "options": [
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "3",
+                "label": "3"
+              },
+              {
+                "value": "5",
+                "label": "5"
+              }
+            ]
+          },
+          {
+            "name": "at",
+            "kind": "slider",
+            "label": "Threshold",
+            "value": 45,
+            "min": 0,
+            "max": 100,
+            "unit": "%"
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

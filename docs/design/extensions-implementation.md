@@ -344,6 +344,16 @@ From smidja-extensions' `docs/distribution.md`:
 
 **Tests**: fuzzing of a view; each limit. **About 700 lines.**
 
+As built, where it differs:
+
+- **One call**: `blocks.Check(b, Env) (View, []extensions.Problem, error)`. `Env` holds the place kind, `Library` and `Scope` (which refs the library shows, which lie in the extension's folders) and `Tags` (which names the vocabulary has), each a batch func asked once a view: a first pass gathers every ref and name, the second checks with the answers. A nil func answers no. Also the manifest's `Components` and `InlineHTML` (a tool added by address), for `canvas`.
+- **Refused or mended**: the error (`ErrRefused`) is the frame's Failed: not JSON, a bad view id, no blocks, `state` past 8 KiB, past 256 KiB without its images. Everything else is mended or left out and named in the problems: texts cut with "…", numbers clamped, a bad enum to its default, an unknown icon or a bad optional id dropped, an unknown field ignored; an element whose required part fails (an id, a label, a kind) left out; a duplicate block id leaves the later block out. An action whose `confirm` has no text is left out, so nothing is sent unasked.
+- **The checked view** keeps the schema's shape, so the UI's types generated from the schema fit; the app adds `View.knownTags` (the names the library has, for the chips), `Text.tree` (the Markdown subset as nodes: paragraph, bullets, numbers, item, text, strong, em, code, link), `Files.hidden` (the "N files are not shown" line), and on its own notices `code` (`newer`, `place`, `image`, the words in the UI's i18n), `about` (the block type) and `more` (the notices past three). A `confirm` given as text is written as `{text}`.
+- **One primary a view** counts the blocks' actions, the forms' submits and the cards' feet; in a row of a `list` or `table` only the row's first action may be primary.
+- **Icons**: the names of `frontend/src/ui/Icon.tsx`, the set the UI draws (59 icons; a test keeps the list in step).
+- **The use cases**: the golden files (`internal/extensions/blocks/testdata/golden/`, `go test -update`) check each view in its manifest's first place (a dialog without places). The archive matcher's settings view holds `facts`, which a settings page does not draw (it becomes the `place` notice); smidja-extensions' example or the settings list should change.
+- Depguard `extensions-pure` covers `internal/extensions/blocks`.
+
 ### 4.2 The frame and the text blocks
 
 - `frontend/src/ui/blocks/`: types generated from the schema at build time (a dev dependency, [§15](#15-questions-for-the-owner)); the frame and its states (0.3); `heading`, `text`, `snippet`, `fields`, `facts`, `status`, `notice`, `progress`, `empty`.

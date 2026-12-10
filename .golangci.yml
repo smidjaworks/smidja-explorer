@@ -324,6 +324,7 @@ linters:
         extensions-pure:
           files:
             - "**/internal/extensions/*.go"
+            - "**/internal/extensions/blocks/*.go"
             - "!$test"
           deny:
             - pkg: os$

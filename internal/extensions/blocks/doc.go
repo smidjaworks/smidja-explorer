@@ -1,0 +1,35 @@
+// Package blocks reads a view an extension answers with and checks it before
+// anything is drawn (ADR 0072; smidja-extensions' docs/core/views.md and
+// components.md, the explorer profile §6): the types and limits of every
+// block, ids once in the view, refs against the library and the extension's
+// folders and tag names against the vocabulary (through funcs the caller
+// hands in, asked once a view), the Markdown subset of a text block parsed
+// to a small tree, icons by the design system's names, images sniffed and
+// their hotspots inside them. What fails is left out or mended and named, by
+// its path, in the problems returned for the extension's log; a block type
+// the app does not know becomes a notice "needs a newer app". It is pure: no
+// file, no network, no app.
+//
+// Files:
+//   - view.go: Check, Env, View, the limits, the codes of the app's notices.
+//   - checker.go: the checker of one view, its two passes (gathering the refs
+//     and names, then checking with the library's answers) and the helpers
+//     every block uses: text, ids, enums, icons, refs, lists.
+//   - blocks.go: the block types, a block's type, place, count and id; groups
+//     inside groups flattened; the view's three notices.
+//   - types.go: the checked blocks, as the schema has them, with the fields
+//     the app adds (Text.Tree, Notice.Code, Files.Hidden).
+//   - text.go: heading, text, snippet, fields, facts, status, notice,
+//     progress, empty.
+//   - actions.go: action items, one primary a view, and the actions block.
+//   - lists.go: list and table, a table's columns and cells by kind.
+//   - form.go: form and its eleven field kinds with their values.
+//   - groups.go: section and card.
+//   - pictures.go: image (its bytes sniffed, its hotspots), chart, canvas.
+//   - library.go: the profile's files, tags and swatches.
+//   - markdown.go: the Markdown subset parsed to Nodes.
+//   - icons.go: the design system's icon names.
+//
+// testdata/golden holds each use-case view of internal/extensions/testdata
+// as checked, with its problems (go test -update writes them).
+package blocks
