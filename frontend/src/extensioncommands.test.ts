@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ExtensionCommand } from "./api";
+import type { ExtensionCommandEntry } from "./api";
 import { entries, extensionsSubmenu, fullName, isExtensionPick, pickedCommand } from "./extensioncommands";
 import type { MenuEntry, MenuSubmenu } from "./ui";
 
-const command = (over: Partial<ExtensionCommand>): ExtensionCommand => ({
+const command = (over: Partial<ExtensionCommandEntry>): ExtensionCommandEntry => ({
   extension: "dead-links",
   extensionName: { en: "Dead link checker", cs: "Kontrola mrtvých odkazů" },
   icon: "link",
@@ -13,6 +13,7 @@ const command = (over: Partial<ExtensionCommand>): ExtensionCommand => ({
   max: 100,
   asks: false,
   running: false,
+  hook: "",
   ...over,
 });
 

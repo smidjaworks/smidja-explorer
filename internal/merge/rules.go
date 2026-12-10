@@ -112,6 +112,10 @@ var trusts = map[string]trust{
 	c.ProducerMetadata:   {rank: 3, p: 0.7},
 	c.ProducerFilename:   {rank: 3, p: 0.7},
 	c.ProducerOrigin:     {rank: 3, p: 0.9},
+	// An extension's source claims (ADR 0072): a local producer at rank 3,
+	// each claim at its own confidence, capped below a sidecar's unless
+	// the owner raised the extension's cap (claimed).
+	c.ProducerExtension: {rank: 3, p: c.ExtensionCapDefault},
 	// The models' trust is per model, from Rules.Models (ADR 0047 §8).
 	c.ProducerTagger:     {rank: 4},
 	c.ProducerClassifier: {rank: 5},

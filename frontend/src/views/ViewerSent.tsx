@@ -1,8 +1,10 @@
 // The part "Sent to assistants" of the viewer's panel (board 106): only when
 // something of the file was sent; folded at first; one row per call, newest
-// first: which program, when, and what.
+// first: which program, when, and what. A row of an extension (board 196)
+// says what it was given, by the extension's name.
 
 import type { JSX } from "preact";
+import { byId, nameOf } from "../extensions";
 import { t } from "../i18n";
 import { Disclosure, PropertyList } from "../ui";
 import { sentTo } from "../viewer";
@@ -18,10 +20,15 @@ export interface ViewerSentProps {
 export function ViewerSent({ id }: ViewerSentProps): JSX.Element | null {
   const sent = sentTo.value;
   if (sent === null || sent.file !== id || sent.lines.length === 0) return null;
-  const items = sent.lines.map((line) => ({
-    label: t("viewer.sent.when", { host: line.host, when: whenText(line.atMs) }),
-    value: t("viewer.sent.what", { parts: partsText(line.what ?? []) }),
-  }));
+  const items = sent.lines.map((line) => {
+    const parts = partsText(line.what ?? []);
+    const ext = line.extension ? byId(line.host) : undefined;
+    const host = ext === undefined ? line.host : nameOf(ext);
+    return {
+      label: t("viewer.sent.when", { host, when: whenText(line.atMs) }),
+      value: line.extension ? t("viewer.sent.given", { name: host, parts }) : t("viewer.sent.what", { parts }),
+    };
+  });
   return (
     <Disclosure
       title={t("viewer.sent")}

@@ -62,6 +62,9 @@ type ExtensionCommandEntry struct {
 	Asks bool `json:"asks"`
 	// Running says a run of it is under way: Already running.
 	Running bool `json:"running"`
+	// Hook is "source.find" for Find source online, which the viewer offers
+	// too (step 2.3); "" for a command of files.command.
+	Hook string `json:"hook"`
 }
 
 // ExtensionCommandRun asks for a command to run: on the files picked

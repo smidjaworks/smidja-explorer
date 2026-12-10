@@ -29,10 +29,13 @@ const (
 )
 
 // stores are what the extensions read and write: their rows, their
-// results, the switch for all, and the library folders a scope names.
+// results with the evidence they write of them and the record of what was
+// sent, the switch for all, and the library folders a scope names.
 type stores interface {
 	c.ExtensionStore
 	c.ExtensionResultStore
+	c.EvidenceStore
+	c.SentLog
 	c.SettingsStore
 	c.FileLookup
 }

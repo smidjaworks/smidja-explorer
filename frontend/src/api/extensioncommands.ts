@@ -14,7 +14,7 @@ import { on } from "./internal";
 export type Texts = Readonly<Record<string, string>>;
 
 /** A command of an extension the owner may run now: of a selection (files), a folder, or the app. */
-export interface ExtensionCommand {
+export interface ExtensionCommandEntry {
   extension: string;
   extensionName: Texts;
   icon: string;
@@ -27,6 +27,8 @@ export interface ExtensionCommand {
   asks: boolean;
   /** A run of it is under way: Already running. */
   running: boolean;
+  /** "source.find" for Find source online (step 2.3), "" for a command of files.command. */
+  hook: string;
 }
 
 /** A write of a reply the app refused, and why: a permission not granted, names the library lacks, files the call did not give. */
@@ -50,9 +52,9 @@ const texts = (m: { [_ in string]?: string } | null | undefined): Texts => {
   return out;
 };
 
-const scopeOf = (s: string): ExtensionCommand["scope"] => (s === "folder" || s === "app" ? s : "files");
+const scopeOf = (s: string): ExtensionCommandEntry["scope"] => (s === "folder" || s === "app" ? s : "files");
 
-const commandOf = (e: EntryDTO): ExtensionCommand => ({
+const commandOf = (e: EntryDTO): ExtensionCommandEntry => ({
   ...e,
   extensionName: texts(e.extensionName),
   label: texts(e.label),
@@ -69,7 +71,7 @@ const ranOf = (r: RanDTO): ExtensionRan => ({
 });
 
 /** The commands the owner may run now. */
-export const extensionCommands = async (): Promise<ExtensionCommand[]> =>
+export const extensionCommands = async (): Promise<ExtensionCommandEntry[]> =>
   ((await ExtensionService.Commands()) ?? []).map(commandOf);
 
 /** Starts a command on files, a folder or nothing; gives the run's ID. A refusal is the error. */

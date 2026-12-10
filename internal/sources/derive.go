@@ -35,6 +35,9 @@ type Input struct {
 	// knows, by a tag's name or another name of an artist tag: a file
 	// name's "a_and_b" is two artists only when both are among them.
 	Artists map[string]bool
+	// Extra are the extensions' claims of the file, kept as their results:
+	// weighed with the rest, their evidence left to the extensions.
+	Extra []Extra
 }
 
 // claim is one producer's word on the post, with where it came from.
@@ -42,6 +45,7 @@ type claim struct {
 	producer string
 	model    string // the sidecar's format, so two sidecars stay apart
 	c.SourceClaim
+	kept bool // an extension's, whose evidence the read does not write
 }
 
 // Derive turns what is known of a file into a read: one claim per producer
@@ -55,6 +59,7 @@ func Derive(in Input) c.SourceRead {
 			claims = append(claims, cl)
 		}
 	}
+	claims = append(claims, extraClaims(in.Extra)...)
 	r := c.SourceRead{File: in.File, Version: Version(), Origin: in.Origin, HasOrigin: in.HasOrigin}
 	r.Site, r.Confidence = settle(claims)
 	if src, ok := sourceOf(r.Site, claims, in.Origin); ok {
@@ -167,7 +172,9 @@ func sourceOf(site string, claims []claim, o c.Origin) (c.Source, bool) {
 func evidence(in Input, claims []claim) []c.Evidence {
 	out := []c.Evidence{}
 	for _, cl := range claims {
-		out = append(out, row(in.File, cl.producer, cl.model, c.EvidenceSource, cl.SourceClaim))
+		if !cl.kept {
+			out = append(out, row(in.File, cl.producer, cl.model, c.EvidenceSource, cl.SourceClaim))
+		}
 	}
 	artists := statedArtists(claims)
 	for _, s := range in.Sidecars {

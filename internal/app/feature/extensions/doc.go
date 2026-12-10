@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2 and 3.1): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3 and 3.1): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -41,6 +41,12 @@
 //     command's max, one line of the Queue with the tool's progress, the
 //     event extensions.ran; RunView, the last call's view for its dialog.
 //   - replies.go: what a run's replies write.
+//   - sourcefind.go: Find source online, a command whose hook is
+//     source.find: one file a call, a file held back not sent, what was
+//     given recorded in Sent, the answer kept, the sources read again.
+//   - claims.go: the claims checked, kept in extension_results and written
+//     as the extension's evidence; Extra and SourceVersions, what the
+//     sources' pass reads of them.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
 //     program's hash, checked before a start and a switch on; CheckRun.
 //   - marker.go: the crash marker, extensions-calling.json, written while

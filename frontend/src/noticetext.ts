@@ -238,39 +238,40 @@ type OtherTold = Exclude<
 
 /** The words of why a run failed, by a call's failure kind or a refusal's reason. */
 type FailureKey =
-  | "ext.failure.timed_out"
-  | "ext.failure.refused"
-  | "ext.failure.dropped"
-  | "ext.failure.error"
-  | "ext.failure.invalid"
-  | "ext.failure.extension_start"
-  | "ext.failure.extension_off"
-  | "ext.failure.extensions_off"
-  | "ext.failure.extension_no_files"
-  | "ext.failure.other";
+  | "ext.ranFailure.timed_out"
+  | "ext.ranFailure.refused"
+  | "ext.ranFailure.dropped"
+  | "ext.ranFailure.error"
+  | "ext.ranFailure.invalid"
+  | "ext.ranFailure.extension_start"
+  | "ext.ranFailure.extension_off"
+  | "ext.ranFailure.extensions_off"
+  | "ext.ranFailure.extension_no_files"
+  | "ext.ranFailure.other";
 const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>([
-  ["timed_out", "ext.failure.timed_out"],
-  ["refused", "ext.failure.refused"],
-  ["dropped", "ext.failure.dropped"],
-  ["error", "ext.failure.error"],
-  ["invalid", "ext.failure.invalid"],
-  ["not_json", "ext.failure.invalid"],
-  ["too_large", "ext.failure.invalid"],
-  ["extension_start", "ext.failure.extension_start"],
-  ["extension_off", "ext.failure.extension_off"],
-  ["extensions_off", "ext.failure.extensions_off"],
-  ["extension_no_files", "ext.failure.extension_no_files"],
+  ["timed_out", "ext.ranFailure.timed_out"],
+  ["refused", "ext.ranFailure.refused"],
+  ["dropped", "ext.ranFailure.dropped"],
+  ["error", "ext.ranFailure.error"],
+  ["invalid", "ext.ranFailure.invalid"],
+  ["not_json", "ext.ranFailure.invalid"],
+  ["too_large", "ext.ranFailure.invalid"],
+  ["extension_start", "ext.ranFailure.extension_start"],
+  ["extension_off", "ext.ranFailure.extension_off"],
+  ["extensions_off", "ext.ranFailure.extensions_off"],
+  ["extension_no_files", "ext.ranFailure.extension_no_files"],
 ]);
 
 /** Why a run failed, in a few words. */
 const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
-  say(failureKeys.get(ran.failure) ?? "ext.failure.other");
+  say(failureKeys.get(ran.failure) ?? "ext.ranFailure.other");
 
-/** What the run's replies wrote: the files tagged, or the tool's own words; null for nothing. */
+/** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {
   const { ran, extension } = told;
   if (ran.toast !== "") return say("ext.ran.from", { text: ran.toast, extension });
   if (ran.written.files > 0) return say("ext.ran.tagged", { extension, count: ran.written.files });
+  if (ran.written.claims > 0) return say("ext.ran.found", { extension, count: ran.written.claims });
   return null;
 }
 

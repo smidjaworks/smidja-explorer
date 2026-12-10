@@ -82,6 +82,14 @@ func (e Extension) Stored() Extension {
 	return e
 }
 
+// The confidence an extension's source claims count with (ADR 0012): at
+// most ExtensionCapDefault, below a sidecar's, unless the owner raises the
+// extension's Cap, never past ExtensionCapMost.
+const (
+	ExtensionCapDefault = 0.75
+	ExtensionCapMost    = 0.9
+)
+
 // ExtensionResult is an extension's answer for a file at one hook point
 // (source.find's claims): one per file, extension and hook.
 type ExtensionResult struct {

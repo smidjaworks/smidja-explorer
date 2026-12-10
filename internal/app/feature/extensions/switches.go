@@ -174,6 +174,9 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 	x.mu.Lock()
 	delete(x.held, id)
 	x.mu.Unlock()
+	if err := x.dropEvidence(ctx, id, files); err != nil {
+		logger.Error("drop the evidence of an extension's results", "extension", id, "err", err)
+	}
 	if len(files) > 0 && x.Reread != nil {
 		x.Reread(ctx, files)
 	}

@@ -150,6 +150,16 @@ func NewSources(lib sourceStores, files c.Files, run *c.Run) *Sources {
 	return s
 }
 
+// UseExtensions has the reads weigh the extensions' claims kept as their
+// results, and fold the extensions that find sources into their version
+// (step 2.3). Call it before Start.
+func (s *Sources) UseExtensions(
+	extra func(ctx context.Context, files []c.FileID) (map[c.FileID][]sources.Extra, error),
+	versions func(ctx context.Context) ([]string, error),
+) {
+	s.reader.Extra, s.reader.Versions = extra, versions
+}
+
 // fatal says whether an error ends a pass: a failed write of the store.
 // Any other error fails only the file it came with.
 func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) != "" }
@@ -199,7 +209,11 @@ func (s *Sources) pass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	todo, err := s.lib.SourcesUnread(ctx, sources.Version(), ids)
+	version, err := s.reader.Version(ctx)
+	if err != nil {
+		return err
+	}
+	todo, err := s.lib.SourcesUnread(ctx, version, ids)
 	if err != nil {
 		return err
 	}
