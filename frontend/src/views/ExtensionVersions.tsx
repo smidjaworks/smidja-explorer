@@ -4,7 +4,7 @@
 // is layout.
 
 import type { JSX } from "preact";
-import { textOf, type Extension, type ExtensionReview } from "../api";
+import type { Extension, ExtensionReview } from "../api";
 import * as x from "../extensions";
 import { groupedKey } from "../extensionstate";
 import * as v from "../extensionupdates";
@@ -60,7 +60,7 @@ function NewParts({ r }: ReviewPartProps): JSX.Element {
       {r.newCommands.length > 0 ? (
         <p>
           {t("ext.update.commandsNew", {
-            commands: formatList(r.newCommands.map((c) => x.ownText(textOf(c.label), c.id))),
+            commands: formatList(r.newCommands.map((c) => x.sentText(c.label, c.id))),
           })}
         </p>
       ) : null}
