@@ -179,6 +179,18 @@ linters:
               desc: "internal/models starts no program; the model servers are internal/models/serve (ADR 0071)."
             - pkg: net/http
               desc: "internal/models makes no request; the model servers' calls are internal/models/serve, the downloads and the catalogue's fetch internal/models/fetch (ADR 0071)."
+        # The table of runtimes is pure: it finds and runs programs only
+        # through the platform (contracts.Programs), so it is tested against
+        # the fake's answers.
+        extensions-runtime:
+          files: ["**/internal/extensions/runtime/**", "!$test"]
+          deny:
+            - pkg: os$
+              desc: "internal/extensions/runtime is pure: the platform finds programs (contracts.Programs)."
+            - pkg: os/exec
+              desc: "internal/extensions/runtime is pure: the platform runs programs (contracts.Programs)."
+            - pkg: net
+              desc: "internal/extensions/runtime is pure: no network."
         # Test support stays out of the app: the fakes, the shared suites and the
         # library in memory are imported only by _test files and by one another.
         # No program in cmd/ needs one; a tool that comes to need one is
@@ -251,6 +263,15 @@ linters:
           deny:
             - pkg: reflib/
               desc: "internal/contracts and internal/api import no package of this module."
+        # The loopback check is a leaf the model servers and the extensions'
+        # client share: it imports nothing of this module.
+        loopback-leaf:
+          files:
+            - "**/internal/loopback/**"
+            - "!$test"
+          deny:
+            - pkg: reflib/
+              desc: "internal/loopback imports no package of this module; the model servers and the extensions' client import it."
         # The contracts say what a program started in the background needs
         # (Platform.WindowlessChild), not how a program is started.
         contracts-start-nothing:

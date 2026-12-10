@@ -35,7 +35,7 @@ A tag added by hand is stored as confirmed at once, outside the merge; one taken
    |------|----------------------------------------------|------------------------------------------------|
    | 1    | Manual                                       | The owner said so                              |
    | 2    | Source post, sidecar files                   | Written by the artist or curated by people     |
-   | 3    | Embedded metadata, filename, recorded origin | Factual but narrow                             |
+   | 3    | Embedded metadata, filename, recorded origin, an extension's source claims ([0072](0072-extensions-hooks-and-blocks.md)), confidence capped below a sidecar's | Factual but narrow                             |
    | 4    | Tagger                                       | Curated training tags; blind to anything newer |
    | 5    | Classifier                                   | The owner's examples and category phrases      |
    | 6    | Captioner, leftover resolver                 | Free text from a language model                |

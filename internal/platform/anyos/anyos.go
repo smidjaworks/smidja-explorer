@@ -1,7 +1,8 @@
 // Package anyos is what every system's implementation of the platform
 // shares: the reads of contracts.Files (Disk), the walk, the checked rename
 // and copy of the systems without their own, the name of a part being
-// written, and the small helpers the fakes of platformtest use as well. It
+// written, finding a program and its short run (programs.go), and the
+// small helpers the fakes of platformtest use as well. It
 // knows no system: no build tag, no call of one system's own. A system's
 // package (internal/platform/windows) imports it, and internal/platform
 // imports both and picks; System is what a system's package hands over.

@@ -9,7 +9,7 @@ import (
 
 // The client of the internet, made here alone: what the downloads and the
 // catalogue's updates fetch, through the system's proxy, with the user
-// agent they send. A model server's client is loopback.go's.
+// agent they send. A model server's client is internal/loopback's.
 
 // ExternalClient is the client of the internet, through the system's
 // proxy: a server that sends no answer for stallAfter stops the request.

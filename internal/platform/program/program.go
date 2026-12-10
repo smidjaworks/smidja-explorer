@@ -2,7 +2,8 @@
 // called on the system the app runs on: the worker is "rlworker" to the
 // code and rlworker.exe on Windows' disk. The app's own programs, the model
 // server, the uninstaller, a release's installer and the names of running
-// programs all go through it.
+// programs all go through it, and the name an extension's manifest gives
+// this system (Target).
 //
 // It is part of the platform layer, and apart from internal/platform only
 // so the packages that import nothing but the standard library
@@ -94,3 +95,7 @@ func InstallerFile(stem string) string { return native.InstallerFile(stem) }
 // InstallerStem is what the name of an installer for this system starts
 // with; not ok for any other name.
 func InstallerStem(file string) (stem string, ok bool) { return native.InstallerStem(file) }
+
+// Target is this system and its processor as an extension's manifest names
+// them, for the program it gives per system: "windows-amd64".
+func Target() string { return runtime.GOOS + "-" + runtime.GOARCH }

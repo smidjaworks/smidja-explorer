@@ -17,6 +17,7 @@ The same kind of information comes from local sources or the owner:
 - The tagger, for characters and series it knows.
 - Naming a cluster once and tagging all of it, for characters it does not know ([0010](0010-typed-tags-and-character-identification.md)).
 - The browser's download record, file-name patterns and sidecar files ([0009](0009-source-capture.md)), including the `.json` files gallery-dl writes when the owner runs it themselves.
+- An extension of the owner's ([0072](0072-extensions-hooks-and-blocks.md)): a tool the owner runs may look an image up online and answer with source claims. The app ships no lookup code and sends nothing to identify an image itself; it hands the tool only what its granted permissions give, and records each part in the Sent log.
 
 ## Alternatives considered
 
