@@ -269,8 +269,8 @@ export interface SidebarRowProps {
   onContextMenu?: (event: MouseEvent) => void;
   /** Drawn in place of the icon, such as a person's face (a 20px round FaceCutout) on a tag recognised by face (board 146). */
   lead?: ReactNode;
-  /** What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row. */
-  press?: {class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?};
+  /** What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row. The Chooser's rows also take tabIndex (one Tab stop among them), onDoubleClick (a folder opens, a file is chosen) and key (as data-key) through it (board 205). */
+  press?: {class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?, onDoubleClick?, tabIndex?, key?};
 }
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
@@ -916,6 +916,8 @@ export interface PickerProps {
   title?: string;
   /** Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in mute. */
   disabled?: boolean;
+  /** Said in mute while there is no value, never in mono: Choose a folder, an extension's folder or file field not yet filled (board 205). */
+  placeholder?: string;
   /** Opens what it chooses from. */
   onClick?: () => void;
 }
@@ -1708,3 +1710,45 @@ export interface TrustMarkProps {
   title?: string;
 }
 export declare function TrustMark(props: TrustMarkProps): JSX.Element;
+
+export interface ChooserProps {
+  /** What is chosen: a library folder (only folders are listed), or a library file (folders to open, then files). Default folder. */
+  pick?: 'folder' | 'file';
+  /** Where it is, from the top of what may be seen (Rule engine may see, or the library), to the folder open: Breadcrumbs. */
+  crumbs?: string[];
+  /** A crumb pressed: go to that folder. */
+  onNavigate?: (index: number) => void;
+  /** At the end of the path, as text the screen formatted: 1,284 pictures, 14 folders. */
+  badge?: string;
+  /** The rows Go sent, in its order: kind folder (the default) or file; count at the right in mono (a folder's pictures); detail in mute after the name (a found row's folder while finding); src a file's thumbnail (24 px), tint cool or warm its place while it loads; title the whole path. Only what the extension may see and nothing the never-send rules hold back: the chooser never filters. */
+  items?: {key, name, kind?, count?, detail?, src?, tint?, muted?, title?}[];
+  /** The key of the row picked: the chip fill and the 3px bar, as a current SidebarRow. */
+  value?: string;
+  /** A row clicked, or the pick moved by the keys. */
+  onPick?: (key: string) => void;
+  /** A folder opened: double-click, Right, or Enter when files are chosen. */
+  onOpen?: (key: string) => void;
+  /** Left or Backspace in the rows: the folder above, never above the top crumb. */
+  onUp?: () => void;
+  /** Enter on a file (files) or on a folder (folders), or a file double-clicked: the same as the Dialog's confirm. */
+  onChoose?: (key: string) => void;
+  /** With it, a find Field beside the path (its name and placeholder): Find in anatomy. Go finds by name below the open folder, within what may be seen, and sends the rows with detail. Give it wherever the library is large. */
+  findLabel?: string;
+  /** The words in the find field. */
+  query?: string;
+  /** The find field typed in; Escape in it with words clears them, and only then does it close the dialog. */
+  onQuery?: (text: string) => void;
+  /** In place of the rows: loading the first read past wait-slow (a Status), empty (no folders or files here), none (nothing found), failed (LoadFailed with Try again). Default ready; no rows is empty. */
+  state?: 'ready' | 'loading' | 'empty' | 'none' | 'failed';
+  /** Its words in the app's language, in one object; each defaults to the English of the boards. */
+  words?: {path, list, loading, empty, emptyDetail, none, noneDetail, failed, failedDetail, retry};
+  /** Try again, in the failed state. */
+  onRetry?: () => void;
+  /** One line under the rows in mute: what is held to, Only the folders Rule engine may see. Files your never-send rules hold back are not shown. */
+  note?: string;
+  /** Rows in view before the list scrolls. Default 9. */
+  rows?: number;
+  /** What is chosen, as the field's label: Folder. */
+  'aria-label'?: string;
+}
+export declare function Chooser(props: ChooserProps): JSX.Element;

@@ -536,7 +536,7 @@
       "rows": [
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "Adding from a file, a folder or an address",
             "what": "You see what each one asks for before it can run"
@@ -548,7 +548,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "Your own tools, called by the app",
             "what": "At the moments they're made for, such as a command you pick"
@@ -560,7 +560,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "Permissions you grant, and the Sent list",
             "what": "It's given only what you tick, and what went to it is recorded"
@@ -572,7 +572,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "Docker, Node, Python or its own program",
             "what": "The app checks what it runs on and starts it; it never installs anything"
@@ -584,7 +584,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "Panels and commands drawn by the app",
             "what": "Its lists, tables and buttons look and behave like the rest of the app"
@@ -596,7 +596,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "rl extension check, for authors",
             "what": "Checks an extension the way the app does, without the app"
@@ -608,7 +608,7 @@
         },
         {
           "status": "planned",
-          "plan": "Accepted and being built from 2026-12-10",
+          "plan": "Built through milestone M3",
           "en": {
             "name": "The dead-link checker",
             "what": "The first example: finds pictures whose page has gone and tags them"

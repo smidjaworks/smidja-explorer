@@ -10,7 +10,7 @@ The app needs a fast-starting desktop shell, a UI that renders a very large thum
 
 | Part                    | Choice                        | Version                                  |
 |-------------------------|-------------------------------|------------------------------------------|
-| Application code        | Go, 64-bit                    | Go 1.26 or later (Wails v3 needs it)     |
+| Application code        | Go, 64-bit                    | Go 1.27 (`go.mod`; Wails v3 needs 1.26) |
 | Shell                   | Wails v3, WebView2 on Windows | 3.1.0                                    |
 | UI                      | Preact, signals for state     | Preact 11.2.0; `@preact/signals` 2.11.4  |
 | UI build                | Vite                          | 8.3.8; Node 20.19 or 22.12 and later     |

@@ -26,7 +26,7 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 
 **Build order:** fetch, `zig build` the worker, `wails3 build`, stage the worker and DLL beside the app, package ([build.md](../build.md)).
 
-**No CI yet.** `wails3 task test`, `lint` and `build` run on the owner's machine until the app is shared.
+**No CI for the checks yet.** `wails3 task test`, `lint` and `build` run on the owner's machine until the app is shared; CI only builds and publishes the site ([0064](0064-user-guide-and-product-site.md)).
 
 ## Consequences
 

@@ -2,11 +2,10 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in each package's doc comment (the map: [AGENTS.md](../AGENTS.md#where-things-are)); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's MCP server and `rl` commands, and most of phase 8 are built. The review of 2026-12-04 is done but for C18, which waits on the owner; the structure work of 2026-12-05 is done ([0069](adr/0069-internal-app-divided-by-feature.md), [0071](adr/0071-internal-models-divided.md)). The name (smidja explorer) and the icon (`design/icons/07-loupe-pixel.svg`) are chosen, 2026-12-08. Next: the rest of phase 8 and the reviews of 2026-12-08 (below).
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (the MCP server, `rl`'s commands, the name smidja explorer and its icon), most of phase 8, the structured log and the extensions through milestone M3 are built. The review of 2026-12-04 is done but for C18, which waits on the owner. Next: the extensions' live check and milestones M4 and M5, the rest of phase 8, the reviews of 2026-12-08 and the local metrics (below).
 
 ## Waiting on the owner
 
-- **The app's own name** (phase 7, last). The icon is chosen and in place (the loupe over pixel tiles, `design/icons/07-loupe-pixel.svg`: the app and tray icons, the installer, the site). Then the window, tray, icons, interface text, documents, program and command names, `REFLIB_*`, the user agent and the default data folder (with a safe move of the existing library) change. The name is public from then on.
 - **Real sample files** of what phase 4e could not verify ([0056](adr/0056-stand-in-images-for-more-formats.md)): a PSD saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row; `.cmc` projects.
 - **NSIS 3 installed** (`winget install NSIS.NSIS` or `scoop install nsis`), so `wails3 task installer` can compile; then the install, update and uninstall checked on a clean Windows 11 machine ([build.md](build.md#the-installer)).
 - **The release signing key**: the Ed25519 key the updates check `SHA256SUMS` with, and the repository public under the app's name for the updates' address ([build.md](build.md#the-updates-address-and-key)). Later, a code-signing certificate for the installer.
@@ -14,7 +13,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7's
 - **`npm install`** is refused on this machine (403 on `typescript7`); worktrees copy `frontend/node_modules` meanwhile. Can the policy allow it?
 - **Decision from the review of 2026-12-04** (C18): the export is called "the only copy of your work outside the data folder", but it leaves out edited descriptions, confirmed sequences, Duplicates answers and pins (`internal/exchange`), and the scheduled copies of the library sit on the same drive. Recommended: the export carries all of the owner's work, and the copies may go to a folder the owner chooses.
 - **The owner's checks, on request only** ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, the pause after a model's first load; phase 5's Done-when (a new file described within minutes while not gaming, a sentence finding images the image vectors rank low, nothing sent off the machine); board 111's tags from descriptions on test folders with the real text model.
-- **Windows Sandbox turned on** (an administrator's `Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All`, then a restart; [0073](adr/0073-live-checks-in-a-sandbox.md)). Then the first run of `wails3 task livecheck CLI_ARGS="-check smoke -record"`, which checks that WebView2, UI Automation across the web view and ffmpeg's `gdigrab` at the sandbox's scaling work there. After that, the checks by hand below that need keys, clicks, drags or a system dialog can become checks in `build/livecheck/checks`, and so can the installer's install and uninstall on a clean Windows.
+- **Windows Sandbox turned on** (an administrator's `Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All`, then a restart; [0073](adr/0073-live-checks-in-a-sandbox.md)). Then the first run of `wails3 task livecheck CLI_ARGS="-check smoke -record"`, which checks that WebView2, UI Automation across the web view and ffmpeg's `gdigrab` at the sandbox's scaling work there, and the extensions' M1 live check (step 2.7 of [the implementation plan](design/extensions-implementation.md), on `cmd/fakesites`' folder). After that, the checks by hand below that need keys, clicks, drags or a system dialog can become checks in `build/livecheck/checks`, and so can the installer's install and uninstall on a clean Windows.
 - **The owner's checks by hand in the built app**, which no agent can do live: the context menus' key hints and a few shortcuts in the browser and the viewer; a file dropped from Explorer and a system dialog over the window, since the Windows code moved to `internal/platform/windows`; a picture dragged in from a real browser (board 136); the drags inside the window ([0022](adr/0022-tabs-and-window-chrome.md)): a tile onto a tree folder (plain, with Ctrl, with Shift), a Settings row reordered, a tab, a pin, a collection row, a file onto a tag and onto a medium, Escape cancelling with the viewer left open.
 - **A C compiler** (gcc or clang) for the race detector over the job runner: `zig cc` does not link Go's race runtime.
 
@@ -33,11 +32,9 @@ The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag in
 ### From the reviews of 2026-12-08
 
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
+
 - Keyboard and screen readers: the focus order and names of the tool screens' controls, dialogs that return the focus where it was, F6 between the folder tree, the files and the toolbar (the rest of B4).
 - The Queue and Models: the reasons a job is held said in one place, a model's state words in step with the Queue's (H10, H11).
-
-From the guide's writing:
-- The articles' pictures: the list of files is in the guide branch's report (`docs/guide/img/<lang>/`, about 60), taken on the demo library with models; about 15 articles to read again after boards 167 to 179.
 
 ### Tags and descriptions
 
@@ -63,9 +60,8 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### A photo's location
 
-[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Open:
+[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Decided by the owner: no Open in maps, the app only shows that a place is there; an assistant (MCP) is never told a picture's position, while `rl`, the owner's own command, gives it (0067 §5, §6). Open:
 
-- **Decided by the owner:** no Open in maps, the app only shows that a place is there; and an assistant (MCP) is never told a picture's position, while `rl`, the owner's own command, gives it (0067 §5, §6).
 - Later, each with a board first: search and filter by place, a map of the library, grouping by place.
 
 ### Sequences and metadata files
@@ -75,7 +71,15 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### Extensions
 
-- Accepted and being built from 2026-12-10 ([0072](adr/0072-extensions-hooks-and-blocks.md), the design in [design/extensions.md](design/extensions.md), shared with the family in `../smidja-extensions`): the owner's local tools called by hooks and shown in blocks the app draws; defined by one manifest, `extension.json` (a folder, a `.smidja-extension` package or an address), with its words in `locales/`, its own icon or a system one, permissions the owner grants and the runtime the app starts it on (checked, never installed), validated by one published schema; canvas components reach the app only through a checked bridge. The open questions took their recommendations; the design system's components and boards 189 to 201 are agreed. The steps are in [design/extensions-implementation.md](design/extensions-implementation.md): stage 1 (foundations) first, then the milestones M1 (the dead-link checker tags dead links), M1b (its dialog), M1c (the source lookup), then commands and events, blocks, pictures and the canvas; later the marketplace (`../smidja-marketplace`).
+[0072](adr/0072-extensions-hooks-and-blocks.md), the design in [design/extensions.md](design/extensions.md), shared with the family in `../smidja-extensions`; boards 189 to 201 (canvas page Extensions); the steps in [design/extensions-implementation.md](design/extensions-implementation.md). Built through milestone M3 (stages 0 to 4): the types, the manifest's and the package's checks, the client, the fake (`cmd/extfake`) and the conformance check, the runtimes (Docker among them), the stores, the feature and starting a tool, `source.find` on demand, `rl extensions`, Settings › Extensions, packages and versions, commands and the profile's writes, events, the background source line, the rule engine, the blocks, places and the dialog, the viewer's part, the tool tab and the settings. The first extension, the dead-link checker, is in `../smidja-explorer-extensions`. Open:
+
+- The M1 live check in the sandbox (step 2.7), once Windows Sandbox is on (above).
+- M4, pictures (`image` with hotspots, `chart`), and M5, the canvas and its bridge; then the kits for authors and profile 2.
+- Later: the marketplace (`../smidja-marketplace`), when the extensions are fully built and one works.
+
+### The log and local metrics
+
+[0075](adr/0075-a-structured-log-and-local-metrics.md): the structured log is built. Open: the local metrics (`internal/metrics`, `logs/metrics.jsonl`, About and diagnostics; no telemetry), a board first.
 
 ### Phase 8: the release
 
@@ -90,7 +94,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 [0064](adr/0064-user-guide-and-product-site.md); boards 138 to 142, 144, 145, 165, 166, the site v2's 185 to 188, the features table, 202, the story's v3, 203, and extensions on the home page and in the guide, 204 (canvas page Guide and site), decided by recommendation and agreed; the outline, the style and every article, in English and Czech, are in [docs/guide](guide/outline.md). The site and the guide on the web are built (`cmd/site`, `wails3 task site`), the Features page among them (every feature in one table from `site/features.json`, each In 0.1.0, Experimental or Planned, board 202; it replaces board 144's features page), with screenshots of the app on a demo library of CC0 artworks; it is hosted on GitHub Pages, built and published by CI (`.github/workflows/site.yml`; `wails3 task site:serve` to look at it locally), not published yet.
 
-- The guide's pictures from the scratch library by one script (every article is written, in English and Czech).
+- The guide's pictures: 29 are in `docs/guide/img/`; the rest (about 60 in all, listed in the guide branch's report) taken on the demo library with models by one script; about 15 articles to read again after boards 167 to 179. Every article is written, in English and Czech.
 - The Guide tab, Help, F1 and Learn more in the app; the guide embedded, searched in Go; the test that holds both languages, the bold words and the linked ids in step. The nine components ported to `frontend/src/ui`.
 - The site: published by CI once pushed (`.github/workflows/site.yml`; the Pages setting's Source: GitHub Actions, once); a domain chosen (the name is smidja explorer, [0064](adr/0064-user-guide-and-product-site.md)); screenshots of Review, find similar, descriptions, faces, the viewer and duplicates.
 - Graphics memory measured (on request) and Windows 10 tried, before the requirements claim either.
@@ -117,7 +121,7 @@ Each line names the decisions that describe what was built.
 - **The review of 2026-12-04:** every item but C18 (above), in git: the data's safety (`fix/data-safety`), the bugs (`fix/review-bugs`, `feat/sequence-sure`), one model of a file's facts ([0066](adr/0066-one-model-of-a-files-facts.md)), one path per job (boards 134, 135), the dead ends (boards 129 to 131, 160), the words and the window's settings (boards 161, 162), the design and documents caught up.
 - **The structure work of 2026-12-05 and the owner's ideas of 2026-12-06:** the fakes out of the app, the worker protocol checked on both sides, one `Job` and `JobRunner`, Windows under `internal/platform/windows`, one command registry, the jobs on narrow stores, `internal/app` divided by feature ([0069](adr/0069-internal-app-divided-by-feature.md)), `internal/models` divided ([0071](adr/0071-internal-models-divided.md)); the ideas' boards 152 to 159.
 - **The owner's lists of 2026-12-03 and 2026-12-04:** work and descriptions (boards 94 to 97), Settings and layout (98, 99, 102 to 104), selecting several items (107 to 109, 112, 113; [0060](adr/0060-selecting-several-items.md)), the status bar and the Queue by section (110), a tag's context and tags from descriptions (111), search by size (114), the Cards view (115), the wider import (116), sequences and their finders (117; [0061](adr/0061-sequences-and-metadata-files.md) §1 to §4), only the sure ones as a film (124), the Sequences tab of every suggestion, the surest first (125), "Look for sequences here" and Maybe (126), "Why isn't this a sequence?" (127), the table fitted on the answers, Add to a sequence…, Rename, `sequence:` in search, the export's line and one tile per sequence (128), the canvas by flow.
-- **Phase 7, command line and MCP server:** [0028](adr/0028-command-line-and-mcp-server.md), [0062](adr/0062-the-public-json-shape.md), [0016](adr/0016-privacy-local-and-remote-producers.md) (the "never send" rules); boards 105 and 106. Left: the name, the 4e samples (above).
+- **Phase 7, command line and MCP server:** [0028](adr/0028-command-line-and-mcp-server.md), [0062](adr/0062-the-public-json-shape.md), [0016](adr/0016-privacy-local-and-remote-producers.md) (the "never send" rules); boards 105 and 106; the name smidja explorer and its icon (`design/icons/07-loupe-pixel.svg`; [0064](adr/0064-user-guide-and-product-site.md) says what keeps the working name reflib). Left: the 4e samples (above).
 - **Phase 8, so far:** metadata files beside the pictures (board 118, [0061](adr/0061-sequences-and-metadata-files.md) §5), Czech and Settings › Language (119), updates from GitHub Releases (120), scheduled copies of the library and the restore, also by `rl restore` (122); [0058](adr/0058-release-installer-updates-and-languages.md).
 
 ## Accepted limits
