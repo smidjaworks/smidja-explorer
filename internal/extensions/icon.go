@@ -3,9 +3,7 @@ package extensions
 import (
 	"bytes"
 	"encoding/binary"
-	"regexp"
 	"strings"
-	"unicode/utf8"
 )
 
 // Icon pictures are checked as smidja-marketplace checks them
@@ -53,8 +51,8 @@ func checkIcon(m Manifest, files Files) (*IconPicture, []Finding) {
 }
 
 // CheckIconPicture checks the picture data named name: SVG or PNG, at most
-// 64 KiB, a square PNG of at least 128 px, an SVG with no script, event
-// attribute, foreign content, entity or outside reference. why is ""
+// 64 KiB, a square PNG of at least 128 px, an SVG of shapes and paint only
+// (CheckSVG). why is ""
 // when it passes, else one of the Icon… reasons.
 func CheckIconPicture(name string, data []byte) (pic IconPicture, why string) {
 	if len(data) > MaxIconPicture {
@@ -64,7 +62,7 @@ func CheckIconPicture(name string, data []byte) (pic IconPicture, why string) {
 	case strings.HasSuffix(lower, ".png"):
 		return IconPicture{Type: "image/png", Data: data}, checkPNG(data)
 	case strings.HasSuffix(lower, ".svg"):
-		return IconPicture{Type: "image/svg+xml", Data: data}, checkSVG(data)
+		return IconPicture{Type: "image/svg+xml", Data: data}, CheckSVG(data)
 	}
 	return IconPicture{}, IconNotPicture
 }
@@ -82,22 +80,6 @@ func checkPNG(b []byte) string {
 		return IconNotSquare
 	case w < MinIconPNG:
 		return IconTooSmall
-	}
-	return ""
-}
-
-var (
-	svgRoot   = regexp.MustCompile(`(?is)^\s*(<\?xml[^>]*\?>\s*)?(<!--.*?-->\s*)*<svg[\s>]`)
-	svgUnsafe = regexp.MustCompile(`(?i)<script|<foreignobject|<!entity|<!doctype|\son[a-z]+\s*=|(href|src)\s*=\s*["']\s*[^#"'\s]|url\(\s*["']?\s*[^#"'\s)]|@import`)
-)
-
-// checkSVG: UTF-8 text with an <svg> root, nothing unsafe in it.
-func checkSVG(b []byte) string {
-	if !utf8.Valid(b) || !svgRoot.Match(b) {
-		return IconNotPicture
-	}
-	if svgUnsafe.Match(b) {
-		return IconUnsafe
 	}
 	return ""
 }

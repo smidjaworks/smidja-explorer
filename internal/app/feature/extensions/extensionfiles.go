@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"reflib/internal/datafiles"
 )
@@ -40,11 +41,18 @@ func unpack(dataDir, id string, files map[string][]byte) (string, error) {
 	return dir, nil
 }
 
-// writeInside writes one file below dir, its path checked to stay inside.
+// writeInside writes one file below dir, its path checked to stay inside
+// and to name the file it says: no part ends in a dot or a space, which
+// Windows drops (the package check refuses them too).
 func writeInside(dir, name string, data []byte) error {
 	rel := filepath.FromSlash(name)
 	if !filepath.IsLocal(rel) {
 		return fmt.Errorf("unpack: %q leaves the folder", name)
+	}
+	for _, part := range strings.Split(name, "/") {
+		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+			return fmt.Errorf("unpack: %q has a part ending in a dot or a space", name)
+		}
 	}
 	path := filepath.Join(dir, rel)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

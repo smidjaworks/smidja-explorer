@@ -1,6 +1,7 @@
 package blocks
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"slices"
 	"testing"
@@ -163,6 +164,16 @@ func TestAnImagesBytesAndHotspots(t *testing.T) {
 	}
 	if hs := v.Blocks[1].(*Image).Hotspots; len(hs) != 1 || hs[0].Shape != "poly" {
 		t.Errorf("hotspots %v", hs)
+	}
+}
+
+// An SVG image holding more than shapes, paint and text is drawn as its alt.
+func TestAnUnsafeSVGImageIsANotice(t *testing.T) {
+	data := base64.StdEncoding.EncodeToString([]byte(`<svg><style>rect{fill:red}</style></svg>`))
+	v, ps := checked(t, view(`{"type":"image","mime":"image/svg+xml","width":10,"height":10,"alt":"A","data":"`+data+`"}`), testEnv(PlaceTab))
+	wantProblem(t, ps, "blocks[0]")
+	if n, ok := v.Blocks[0].(*Notice); !ok || n.Code != CodeImage {
+		t.Errorf("an SVG with a style got %#v", v.Blocks[0])
 	}
 }
 

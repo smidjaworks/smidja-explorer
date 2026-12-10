@@ -14,7 +14,7 @@ type Reason string
 const (
 	ReasonZip             Reason = "zip"              // not a zip
 	ReasonLimits          Reason = "limits"           // size, entries or unpacked size over the limits
-	ReasonPath            Reason = "path"             // a path climbing out, absolute, with \ : NUL or an empty, . or .. part
+	ReasonPath            Reason = "path"             // a path climbing out, absolute, with \ : NUL, an empty part or one ending in . or a space
 	ReasonCaseTwin        Reason = "case-twin"        // a path in the zip twice, letter case ignored
 	ReasonLink            Reason = "link"             // an entry that is neither a folder nor a regular file
 	ReasonListFormat      Reason = "list-format"      // META/files.sha256 missing, not LF, not sorted or malformed

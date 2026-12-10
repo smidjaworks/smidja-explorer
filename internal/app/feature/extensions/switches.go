@@ -61,7 +61,7 @@ func (x *Extensions) SwitchAll(ctx context.Context, on bool) error {
 		return storeError(err)
 	}
 	if !on && x.tools != nil {
-		x.tools.StopAll()
+		x.tools.stopEvery()
 	}
 	x.answerNotice("", on)
 	x.changed(nil)
@@ -111,7 +111,7 @@ func (x *Extensions) Agree(ctx context.Context, id string, ticked []string) erro
 	}
 	next.Granted = grantJSON(extensions.NewGrant(m.Permissions, ticked))
 	next = x.agreeCommand(ctx, next)
-	if err := x.store.PutExtension(ctx, next); err != nil {
+	if err := x.putAgreed(ctx, next); err != nil {
 		return storeError(err)
 	}
 	x.with(id, func(h *held) {
@@ -130,12 +130,9 @@ func (x *Extensions) Agree(ctx context.Context, id string, ticked []string) erro
 func (x *Extensions) agreed(ctx context.Context, e c.Extension) (c.Extension, []extensions.Finding, error) {
 	if e.Form == c.ExtensionAddress {
 		var served *extensions.Manifest
-		x.with(e.ID, func(h *held) { served = h.served })
+		var raw []byte
+		x.with(e.ID, func(h *held) { served, raw = h.served, h.servedRaw })
 		if served != nil {
-			raw, err := json.Marshal(served)
-			if err != nil {
-				return e, nil, storeError(err)
-			}
 			e.Manifest, e.Version, e.Name = raw, served.Version, english(served.Name)
 		}
 		return e, nil, nil
@@ -183,7 +180,7 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 	if err != nil {
 		return storeError(err)
 	}
-	x.stopTool(id)
+	x.stopToolOf(e)
 	files, err := x.store.RemoveExtension(ctx, id, dropResults)
 	if err != nil {
 		return storeError(err)
