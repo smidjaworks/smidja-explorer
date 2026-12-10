@@ -1,6 +1,6 @@
 # 0072: Extensions: the owner's local tools, called by hooks, shown in blocks the app draws
 
-Status: Proposed (2026-12-08). The owner asked for extensions ("plugins") that automate the library, add producers (the first: find an image's source, online if need be) and add panels and commands; written by the owner first, safe enough for others' later. After weighing plugin runtimes the owner chose the small model: "What if we provided hook pattern? It would just do http calls, it can call local tools, we dont need to solve sandboxing or anything", with the UI drawn by the app from the design system and "a canvas type" for custom visuals. The full design is [docs/design/extensions.md](../design/extensions.md); this record holds the decision.
+Status: Accepted (2026-12-10; proposed 2026-12-08). Built in the phase Ext ([the plan](../design/extensions-implementation.md)); the first extension is the dead-link checker. The owner asked for extensions ("plugins") that automate the library, add producers (the first: find an image's source, online if need be) and add panels and commands; written by the owner first, safe enough for others' later. After weighing plugin runtimes the owner chose the small model: "What if we provided hook pattern? It would just do http calls, it can call local tools, we dont need to solve sandboxing or anything", with the UI drawn by the app from the design system and "a canvas type" for custom visuals. The full design is [docs/design/extensions.md](../design/extensions.md); this record holds the decision.
 
 ## Context
 
@@ -81,7 +81,7 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - **Seen**: one Queue line per extension; every call, and every call of a canvas through the bridge, in `logs/extensions.jsonl` (rotated at 10 MB, ten kept); what each file was given, by permission, in Privacy › Sent ("given to extension …").
 - **The switch-off rule**: three failed calls within a minute turn the extension off with a notice, as the worker's supervisor counts exits.
 
-### What changes in other records when this is accepted
+### What it changes in other records
 
 - [0032](0032-no-reverse-lookup.md): the app still ships no lookup code and sends nothing to identify an image; an extension of the owner's may look an image up, as a tool the owner runs.
 - [0012](0012-evidence-and-merge-pipeline.md): the producer `extension`, rank 3, its confidence capped below a sidecar's.
@@ -105,6 +105,6 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - The wire format and the blocks are a public promise with a version, held by golden files as the shape is.
 - An extension the owner did not write is a program the owner installed: the app says so, and protects only what it controls (what it sends, what it writes, what it shows).
 
-## Open for the owner
+## Decided
 
-Listed in [the design](../design/extensions.md#21-decisions-left-to-the-owner): the cap of `file.bytes`, whether the app keeps an extension's secrets, the background `source.find` line in the first version, pictures from an address in an image block, `files.create` in phase 2, and a canvas that may reach the network (`canvas.network`, recommended never).
+The questions of [the design](../design/extensions.md#21-decisions-left-to-the-owner) take their recommendations (the owner, 2026-12-10, starting the build): the never-send rules of Settings › Privacy apply to extensions, with a switch per extension; `file.bytes` sends up to 256 MiB, one file a call; the app keeps no secrets of an extension; the background `source.find` line comes after the on-demand one; an image block never loads a picture from an address; the app starts a tool after the owner has seen its command, and never installs a package or a runtime; Docker comes later; `files.create` waits for its boards; there is never a "before" hook; events are not kept across a quit; a canvas never reaches the network; `rl` carries the call ID.
