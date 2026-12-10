@@ -5,10 +5,21 @@
     "title": "Archives",
     "blocks": [
       {
-        "type": "notice",
-        "tone": "info",
-        "code": "place",
-        "about": "facts"
+        "type": "fields",
+        "items": [
+          {
+            "label": "Posts indexed",
+            "value": "48,210"
+          },
+          {
+            "label": "Matched",
+            "value": "9,804"
+          },
+          {
+            "label": "Last read",
+            "value": "Today"
+          }
+        ]
       },
       {
         "type": "form",
@@ -35,7 +46,5 @@
       }
     ]
   },
-  "problems": [
-    "blocks[0]: a settings page does not draw \"facts\"; drawn as a notice"
-  ]
+  "problems": []
 }

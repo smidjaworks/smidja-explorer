@@ -70,7 +70,8 @@
     "file.thumbnail",
     "sources.claim",
     "ui.viewer",
-    "ui.command"
+    "ui.command",
+    "ui.settings"
   ],
   "declaresHosts": [
     "saucenao.com"
