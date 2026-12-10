@@ -1498,8 +1498,10 @@ export interface BlockFrameProps {
   title?: string;
   /** The view's own title, in mute after the place's: 3 matches. */
   viewTitle?: string;
-  /** The extension's icon, from its manifest. Default extension. */
+  /** The extension's icon of the system, from its manifest. Default extension. */
   icon?: IconName;
+  /** Or the extension's own picture, from its package, through ExtensionIcon; falls back to icon if it does not load. */
+  iconSrc?: string;
   /** 3 in a panel (the viewer's info panel), 2 in a tool tab. Default 3. */
   level?: 2 | 3;
   /** Default ready. loading with children keeps the last view under a dimmed body; without, three bars. */
@@ -1637,6 +1639,22 @@ export interface PermissionListProps {
   'aria-label'?: string;
 }
 export declare function PermissionList(props: PermissionListProps): JSX.Element;
+
+export interface ExtensionIconProps {
+  /** An icon of the system, by name, as the manifest's icon names it. Default extension; also the fallback when src fails. */
+  name?: IconName;
+  /** The extension's own picture, when the manifest's icon is {"file"}: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address. */
+  src?: string;
+  /** 16 in a row, a menu and a frame's head; 32 on the extension's page and in a review; 48 in the catalogue. Default 16. */
+  size?: 16 | 20 | 24 | 32 | 48;
+  /** For a board: the picture failed the app's check or did not load, so the system's icon is shown. */
+  failed?: boolean;
+  /** Alternative text; without it the mark is decorative, as the name always stands beside it. */
+  label?: string;
+  /** Tooltip, for a board's note. */
+  title?: string;
+}
+export declare function ExtensionIcon(props: ExtensionIconProps): JSX.Element;
 
 export interface TrustMarkProps {
   /** Default unsigned. */

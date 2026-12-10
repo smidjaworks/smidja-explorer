@@ -32,7 +32,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 820px">
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; align-self: stretch">
-<x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="{{iconSize}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="search" size="32"></x-import>
 <span style="flex: 1 1 240px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Source lookup" meta="smidja · 0.1.0" style="display: block"></x-import></span>
 <x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove…</x-import>
@@ -219,6 +219,9 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3600}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -327,6 +330,7 @@ const rules = [
   { n: '9', text: 'Version: installed and previous, Go back, Install an update from a file…, Export as a file…; one previous version is kept.' },
   { n: '10', text: 'A state that needs the owner (needs something, switched off after failures, not reachable, changed on disk) shows as a Banner under the head with its one action.' },
   { n: '11', text: 'Remove deletes only the app\'s own folders of the extension; what it found stays unless the owner ticks to remove it.' },
+  { n: '12', text: "The head's mark is the ExtensionIcon at 32 px: the extension's own picture when its manifest gives one (Dead links, board 193), else the system's icon on a tile." },
 ];
 const questions = [
   { n: 'D1', text: 'Back to the list: a plain Button Extensions with the left arrow, rather than Breadcrumbs. Recommended: the button; Breadcrumbs is the folder path, with its Library badge, and Settings has no path elsewhere.' },
@@ -340,7 +344,7 @@ const questions = [
   { n: 'D9', text: 'Export as a file packs the installed folder with its files.sha256 and signature as installed, so it verifies on another machine; refused while it is Changed on disk. Recommended: yes.' },
   { n: 'D10', text: 'Its settings place drawn below the app\'s own rows, in the BlockFrame, rather than mixed among them. Recommended: yes (views §2); the owner sees where the app ends and the extension begins.' },
 ];
-return { yes: true, no: false, iconSize: 24, sections, overviewFacts, changelog, perms, command, runFacts, activityFacts, callCols, calls, noRows, noCalls, resultFacts, versionFacts, pipText, folders, goCalls, rules, questions };
+return { pics, yes: true, no: false, iconSize: 24, sections, overviewFacts, changelog, perms, command, runFacts, activityFacts, callCols, calls, noRows, noCalls, resultFacts, versionFacts, pipText, folders, goCalls, rules, questions };
 }
 }
 </script>

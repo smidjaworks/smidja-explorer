@@ -26,7 +26,7 @@ body{margin:0}
 <div style="flex: 1; margin-top: -8px; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; justify-content: center; align-items: flex-start">
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Source lookup?" confirm="Install" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
 
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="{{iconSize}}"></x-import><span style="flex: 1 1 200px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Source lookup" meta="smidja · 0.1.0" style="display: block"></x-import></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown."></x-import></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="search" size="32"></x-import><span style="flex: 1 1 200px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Source lookup" meta="smidja · 0.1.0" style="display: block"></x-import></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown."></x-import></span>
 <span>Looks pictures up on SauceNAO and suggests their post and artist. Without an API key it answers with made-up matches, for trying it out.</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
 
@@ -142,6 +142,9 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -215,6 +218,7 @@ const rules = [
   { n: '8', text: 'Refused, with no Install: not for this app, needing a newer app, a damaged archive, a path outside it, a signature that does not verify. Each says nothing was installed.' },
   { n: '9', text: 'Not signed and a missing runtime warn but do not refuse: the owner may install anything they trust.' },
   { n: '10', text: 'After Install, a Toast says it is installed and whether it is on, with Open to its page.' },
+  { n: '11', text: "The review shows the picture the package carries at 32 px, as it will be in the list; one that fails the app's check shows the named icon and a line under Files: The icon could not be used." },
 ];
 const questions = [
   { n: 'D1', text: 'The notice An extension is a program that runs as you on every review, or only on the first add? Recommended: every review; it is one line, and each review is a new consent to a new program.' },
@@ -226,7 +230,7 @@ const questions = [
   { n: 'D7', text: 'A double-click brings the app to the front, out of the tray, with the review over the open tab. Recommended: yes; never a window of its own.' },
   { n: 'D8', text: 'Its files: a folded Disclosure with the nine files and their sizes, the checksum result in its summary. Recommended: yes; the count and the result are enough for most, the list is there for the careful.' },
 ];
-return { yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, command, commandBare, hosts, facts, files, refusals, explorerCols, explorerHead, explorer, addItems, goCalls, rules, questions };
+return { pics, yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, command, commandBare, hosts, facts, files, refusals, explorerCols, explorerHead, explorer, addItems, goCalls, rules, questions };
 }
 }
 </script>

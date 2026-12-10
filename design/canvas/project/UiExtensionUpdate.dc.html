@@ -72,7 +72,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 After the update: Source lookup's page (board 191), its Version part, with Remove at the foot</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Icon" name="search" size="24"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="search" size="32"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Source lookup" meta="smidja · 0.2.0" style="flex: 1 1 240px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="On"></x-import>
@@ -203,13 +203,16 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const R = window.React;
 const A = window.AtelierPaper;
 const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
-const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('ExtensionIcon', { name: icon, src: picOf[name] }), name) : name);
 const FP = 'K7QX 2MFA 9D3B 41PT';
 const trustLine = {
   unsigned: 'Nothing is known of who made it.',
@@ -316,7 +319,7 @@ const questions = [
   { n: 'D6', text: 'Update pressed during a call: the swap waits for the call to end, with Update busy, rather than cancelling the call. Recommended: wait; a Find source of 50 files is the owner\'s work under way.' },
   { n: 'D7', text: 'Versions compared as dotted numbers; any other string shown as Replace, without older or newer. Recommended: yes, as the manifest lets a version be any string.' },
 ];
-return { yes: true, no: false, rail, addItems, moreItems, filters, listCols, listSort, listRows, waitRows, reviewWidth, newPerms, newPermsOff, newHosts, changelog, versionFacts, goBack, exportSteps, goCalls, rules, questions };
+return { pics, yes: true, no: false, rail, addItems, moreItems, filters, listCols, listSort, listRows, waitRows, reviewWidth, newPerms, newPermsOff, newHosts, changelog, versionFacts, goBack, exportSteps, goCalls, rules, questions };
 }
 }
 </script>

@@ -874,6 +874,10 @@ button.ap-facebox{cursor:pointer}
 
 .ap-trust{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0 8px;height:22px;border-radius:var(--radius-pill, 999px);background:var(--raised, #f2f2f2);color:var(--mute, #5a5a5a);font-size:12px;white-space:nowrap}
 .ap-trust--signed{color:var(--text, #151515)}
+.ap-exticon{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text, #151515);overflow:hidden}
+.ap-exticon img{display:block;width:100%;height:100%;object-fit:contain}
+.ap-exticon--tile{border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6)}
+.ap-exticon--tile.ap-exticon--pic{background:var(--panel, #ffffff);box-shadow:inset 0 0 0 1px var(--line, #c4c4c4)}
 .ap-trust--verified,.ap-trust--reviewed{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
 .ap-trust--reviewed .ap-icon{color:var(--ok, #1f7a45)}
 .ap-trust--unsigned .ap-icon{color:var(--warn, #8a5a00)}

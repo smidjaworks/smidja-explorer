@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -1881,10 +1881,10 @@
     var open = !fold || !!openSt[0];
     var head = h('div', { className: 'ap-bframe__head' },
       fold ? h('button', { type: 'button', className: 'ap-bframe__fold ap-ring', 'aria-expanded': open, onClick: function () { openSt[1](!open); } },
-        h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h(Icon, { name: p.icon || 'extension' }),
+        h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h(ExtensionIcon, { name: p.icon, src: p.iconSrc }),
         h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
           !open && has(p.summary) ? h('span', { className: 'ap-bframe__view' }, p.summary) : (has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null)))
-      : h(Icon, { name: p.icon || 'extension' }),
+      : h(ExtensionIcon, { name: p.icon, src: p.iconSrc }),
       fold ? null : h('span', { className: cx('ap-bframe__title', level === 2 && 'ap-bframe__title--l2'), role: 'heading', 'aria-level': level }, p.title,
         has(p.viewTitle) ? h('span', { className: 'ap-bframe__view' }, p.viewTitle) : null),
       state === 'loading' && p.children ? h('span', { className: 'ap-bframe__wait', 'aria-live': 'polite' }, p.loadingLabel || 'Loading') : null,
@@ -2143,6 +2143,24 @@
       has(p.detail) ? h('span', { className: 'ap-trust__detail' + (p.mono ? ' ap-mono' : '') }, p.detail) : null);
   }
 
+  // An extension's own mark wherever the extension is named: an icon of the system by name, or the picture
+  // its package carries (SVG or PNG, checked by the app, served from the app's own route). A picture that does
+  // not load falls back to the system's icon. From 24 px up both sit on a tile, so a list of them lines up.
+  var EXT_SIZES = [16, 20, 24, 32, 48];
+  function ExtensionIcon(p) {
+    var size = parseFloat(p.size) || 16;
+    if (EXT_SIZES.indexOf(size) < 0) size = 16;
+    var broken = React.useState(false);
+    var pic = has(p.src) && !p.failed && !broken[0];
+    var tile = size >= 24;
+    return h('span', {
+      className: cx('ap-exticon', tile && 'ap-exticon--tile', pic && 'ap-exticon--pic', p.className),
+      style: { width: size, height: size }, role: p.label ? 'img' : undefined, 'aria-label': p.label, 'aria-hidden': p.label ? undefined : true,
+      title: p.title
+    }, pic ? h('img', { src: p.src, alt: '', width: size, height: size, draggable: false, onError: function () { broken[1](true); } })
+      : h(Icon, { name: p.name || 'extension', size: tile ? Math.round(size / 2) : size }));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2155,6 +2173,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon
   };
 })();

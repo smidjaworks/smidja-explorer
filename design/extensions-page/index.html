@@ -92,7 +92,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>id</code>, <code>version</code></td><td>Lower case, digits and hyphens; any version text. A new version marks what the older one found as older</td></tr>
 <tr><td><code>$schema</code></td><td>The schema's address, so an editor completes and checks the file; ignored by the app</td></tr>
 <tr><td><code>name</code>, <code>about</code></td><td>A key, <code>"%name%"</code>, in the locale files, or <code>{"en", "cs"}</code>; shown as written</td></tr>
-<tr><td><code>icon</code></td><td>One of the design system's icons, by name; the extension's mark in menus and its tab</td></tr>
+<tr><td><code>icon</code></td><td>The extension's mark: one of the design system's icons by name (<code>"search"</code>), or a picture of its own in the package, <code>{"file": "icon.svg", "fallback": "search"}</code> (SVG or PNG, square, at most 64 KiB, signed with its other files; the app checks it and draws it as an image, the fallback when it cannot). Shown where the extension as a whole is named: the list, the reviews, its page, a frame's head; its commands and views keep the system's icons</td></tr>
 <tr><td><code>permissions</code></td><td>What it asks for (below); you grant all, some or none</td></tr>
 <tr><td><code>declaresHosts</code></td><td>The services it says it contacts. Shown to you, marked as the extension's own words: the app cannot see what a tool does</td></tr>
 <tr><td><code>hooks</code></td><td>The hook points it serves</td></tr>

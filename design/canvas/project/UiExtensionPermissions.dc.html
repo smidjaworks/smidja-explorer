@@ -26,7 +26,7 @@ body{margin:0}
 <div style="flex: 1; margin-top: -8px; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; justify-content: center; align-items: flex-start">
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Library toolkit?" confirm="Install" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
 
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Icon" name="extension" size="{{iconSize}}"></x-import><span style="flex: 1 1 200px; min-width: 0"><span style="display: block; font-weight: 600">Library toolkit</span><span style="color: var(--mute)">pixelworks · 2.3.0</span></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="7F3A 21C9" mono="{{yes}}"></x-import></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="extension" size="32"></x-import><span style="flex: 1 1 200px; min-width: 0"><span style="display: block; font-weight: 600">Library toolkit</span><span style="color: var(--mute)">pixelworks · 2.3.0</span></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="7F3A 21C9" mono="{{yes}}"></x-import></span>
 <span>Rules, reports and clean-ups over the whole library: renames tags by your rules, finds notes that disagree with tags, keeps collections in step with folders.</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
 
@@ -85,6 +85,9 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 // [id, label, line, flags]: always, off, warn, write, new
@@ -191,7 +194,7 @@ const questions = [
   { n: 'D5', text: 'A profile keeps a group to at most 16 permissions; past that it splits into named groups (Files: pictures; Files: places and people) rather than one long group. Recommended: yes, as a rule of the family\'s profiles.' },
   { n: 'D6', text: 'The extension may say why it asks for a permission (a reason per permission in its manifest), drawn as the row\'s line in place of the profile\'s. Recommended: later, with the catalogue; the profile\'s line is the app\'s words and cannot mislead.' },
 ];
-return { yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, permsGiven, permsShort, summary, summaryGiven, command, rules, questions };
+return { pics, yes: true, no: false, dialogWidth: 820, iconSize: 24, perms, permsGiven, permsShort, summary, summaryGiven, command, rules, questions };
 }
 }
 </script>

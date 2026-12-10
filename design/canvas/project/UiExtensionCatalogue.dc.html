@@ -42,7 +42,7 @@ body{margin:0}
 <span style="color: var(--mute)">From extensions.smidja.app, read 14:20. 34 extensions for smidja explorer.</span>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
-<sc-for list="{{cards}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.Card" title="{{c.name}}" note="{{c.kind}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Icon" name="{{c.icon}}" size="{{i20}}"></x-import><span style="color: var(--mute)">{{c.publisher}}</span></div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{c.level}}" detail="{{c.detail}}" mono="{{c.mono}}"></x-import><span>{{c.line}}</span><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{c.variant}}">{{c.button}}</x-import><span style="color: var(--mute)">{{c.state}}</span></div></div></x-import></sc-for>
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.Card" title="{{c.name}}" note="{{c.kind}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="{{c.icon}}" src="{{c.src}}" size="32"></x-import><span style="color: var(--mute)">{{c.publisher}}</span></div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{c.level}}" detail="{{c.detail}}" mono="{{c.mono}}"></x-import><span>{{c.line}}</span><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{c.variant}}">{{c.button}}</x-import><span style="color: var(--mute)">{{c.state}}</span></div></div></x-import></sc-for>
 </div>
 <span style="color: var(--mute)">No install counts, ratings or prices. A card's level is its newest version's; Installed is found by comparing the index with this computer's list, here.</span>
 </div>
@@ -172,6 +172,9 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 const m = (text) => ({ text, mono: true });
@@ -184,7 +187,7 @@ const sections = [
 const filters = [
   { label: "All", on: true }, { label: "Sources", on: false }, { label: "Tags", on: false }, { label: "Views", on: false }, { label: "Study tools", on: false },
 ];
-const card = (name, kind, icon, publisher, level, detail, mono, line, button, variant, state) => ({ name, kind, icon, publisher, level, detail, mono, line, button, variant, state });
+const card = (name, kind, icon, publisher, level, detail, mono, line, button, variant, state) => ({ name, kind, icon, src: picOf[name] || '', publisher, level, detail, mono, line, button, variant, state });
 const cards = [
   card("Source lookup", "Sources", "search", "smidja", "reviewed", "0.2.0", false, "Looks pictures up on SauceNAO and suggests their post and artist.", "Update", "quiet", "0.1.0 installed"),
   card("Rule engine", "Tags", "tag", "smidja", "reviewed", "0.3.0", false, "Tags pictures by your own rules as they arrive.", "Open", "plain", "Installed"),
@@ -280,7 +283,7 @@ const questions = [
   { n: "D8", text: "A revoked version: switched off at once with the reason, not removed. Recommended: yes; removing is the owner's step, and its results are theirs to keep." },
   { n: "D9", text: "Install counts and ratings: none. Recommended: yes; popularity says nothing about safety, and counting would need the app to report installs." },
 ];
-return { yes: true, no: false, i20: 20, sections, filters, cards, trCols, trRows, permsRead, permsGrant, needs, versions, review, updCols, updRows, levels, goCalls, rules, questions };
+return { pics, yes: true, no: false, i20: 20, sections, filters, cards, trCols, trRows, permsRead, permsGrant, needs, versions, review, updCols, updRows, levels, goCalls, rules, questions };
 }
 }
 </script>
