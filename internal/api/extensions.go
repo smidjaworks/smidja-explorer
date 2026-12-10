@@ -28,6 +28,8 @@ const (
 	ExtensionNeedsNewerApp  = "needs_newer_app" // the tool serves only newer versions of the protocol
 	ExtensionTooOld         = "too_old"         // the tool serves only older versions
 	ExtensionFailing        = "failing"         // its last call failed: Failure says how
+	ExtensionNeedsRuntime   = "needs_runtime"   // a tool the app starts whose runtime is not ready: Run.Status says why
+	ExtensionNotReady       = "not_ready"       // a tool the app started that did not answer within 15 s, or exited first
 )
 
 // Why an extension is off (Extension.Off); "" while it is on.
@@ -38,8 +40,15 @@ const (
 )
 
 // ExtensionNoticeSwitchedOff is the notice of an extension switched off
-// after failing three times within a minute: Switch on again, Open log.
+// after failing three times within a minute, or after its tool exited
+// three times: Switch on again, Open log.
 const ExtensionNoticeSwitchedOff = "switched_off"
+
+// ExtensionNoticeCrashed is the notice at the start after the app ended
+// while a call of the extension named was under way: Switch extensions off
+// (SwitchAll false, or Switch the one off), or keep them on
+// (DismissNotice). ExtensionList.Notice holds it until then.
+const ExtensionNoticeCrashed = "crashed"
 
 // The refusals of ExtensionAPI.
 const (
@@ -52,12 +61,18 @@ const (
 	// ReasonExtensionUnreachable: the handshake failed; values: kind (the
 	// failure's kind), code (the tool's error code).
 	ReasonExtensionUnreachable = "extension_unreachable"
-	ReasonExtensionChanged     = "extension_changed"    // switched on before Grant agrees to the changed manifest
+	ReasonExtensionChanged     = "extension_changed"    // switched on or started before Grant agrees to the changed manifest, program or command
 	ReasonExtensionsOff        = "extensions_off"       // the switch for all extensions is off
 	ReasonExtensionOff         = "extension_off"        // the extension is off; values: id
 	ReasonExtensionAddress     = "extension_address"    // not an address of a tool on this computer (http://, a port); values: address
 	ReasonExtensionScope       = "extension_scope"      // a folder of the scope that is not a library folder
 	ReasonExtensionNoAddress   = "extension_no_address" // a tool the app starts, not running: Test needs it (2.2)
+	// ReasonExtensionRuntime: a tool the app starts whose runtime is not
+	// ready; values: id, runtime, status (Run.Status), requires, download.
+	ReasonExtensionRuntime = "extension_runtime"
+	// ReasonExtensionStart: the tool could not be started, or did not
+	// answer within 15 s; values: id, why ("start", "exited", "not_ready").
+	ReasonExtensionStart = "extension_start"
 )
 
 // ExtensionsChanged says the extensions changed; Notice is set for an
@@ -75,11 +90,13 @@ type ExtensionNotice struct {
 }
 
 // ExtensionList is Settings › Extensions' list: the switch for all, and
-// every extension by ID.
+// every extension by ID. Notice is the notice of a crash during a call
+// (ExtensionNoticeCrashed), nil when there is none.
 type ExtensionList struct {
 	Rev
-	On         bool        `json:"on"`
-	Extensions []Extension `json:"extensions"`
+	On         bool             `json:"on"`
+	Extensions []Extension      `json:"extensions"`
+	Notice     *ExtensionNotice `json:"notice"`
 }
 
 // Extension is one extension as Settings shows it. Texts are by language
@@ -131,6 +148,46 @@ type Extension struct {
 	// Warnings are the codes of its manifest's warnings (internal/extensions'
 	// findings), each "<code>" or "<code>:<detail>".
 	Warnings []string `json:"warnings"`
+	// Run is how the app starts its tool; its Runtime is "" for a tool the
+	// owner runs.
+	Run ExtensionRun `json:"run"`
+}
+
+// ExtensionRun is how the app starts an extension's tool, for the owner
+// to read and agree to (docs/design/extensions.md §4.3, §4.4): the
+// runtime as last checked, the command it would start with now, and the
+// command agreed to. Grant agrees to Command as it agrees to the manifest;
+// a tool whose Command differs from Agreed, or whose program changed, is
+// not started and is off (Off "changed") until then.
+type ExtensionRun struct {
+	// Runtime is the manifest's (exe, node, python, command, docker);
+	// Status the last check's (internal/extensions/runtime: ready,
+	// missing, store_alias, too_old, too_new, no_version, no_entry,
+	// unknown_runtime, bad_requires, engine_down, bad_run), "" when not
+	// checked in this run.
+	Runtime string `json:"runtime"`
+	Status  string `json:"status"`
+	// Program is the runtime's program found, Version its version, Engine
+	// Docker's engine's; Requires the manifest's bounds; Download the
+	// page the owner is sent to when it is missing or too old.
+	Program  string `json:"program"`
+	Version  string `json:"version"`
+	Engine   string `json:"engine"`
+	Requires string `json:"requires"`
+	Download string `json:"download"`
+	// Image is docker's image, Pinned whether by its digest (a tag alone is
+	// accepted, and said).
+	Image  string `json:"image"`
+	Pinned bool   `json:"pinned"`
+	// Command is the command line it starts with ({port} and {random} as
+	// each start fills them), "" when the runtime is not ready; Agreed the
+	// one the owner agreed to, "" before.
+	Command string `json:"command"`
+	Agreed  string `json:"agreed"`
+	// Running says the app's start of it is running now.
+	Running bool `json:"running"`
+	// IdleMinutes is how long it runs without a call before it is stopped.
+	IdleMinutes int `json:"idleMinutes"`
 }
 
 // ExtensionNeed is what a tool lacks and how to get it, as it said: text
@@ -214,4 +271,10 @@ type ExtensionAPI interface {
 	Remove(id string, dropResults bool) error
 	// Calls are its latest calls, newest first.
 	Calls(id string) ([]ExtensionCall, error)
+	// CheckRun checks the runtime of a tool the app starts now and gives
+	// the command it would start with, for the owner to agree to (Grant).
+	CheckRun(id string) (ExtensionRun, error)
+	// DismissNotice keeps the extensions on after the notice of a crash
+	// during a call (ExtensionList.Notice).
+	DismissNotice() error
 }

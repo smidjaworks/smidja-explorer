@@ -1,10 +1,11 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; step 2.1): Extensions over the
-// base, with the stores it uses, the registry of the extensions the owner
-// added, their handshakes, on and off, and the call log; ExtensionService,
+// docs/design/extensions.md §4, §13, §14; steps 2.1 and 2.2): Extensions
+// over the base, with the stores it uses, the registry of the extensions
+// the owner added, their handshakes, on and off, the call log, and the
+// tools the app starts; ExtensionService,
 // Settings › Extensions as the UI calls it. It imports no other feature;
-// the assembly (internal/app/extensionsuse.go) hands it the call log and the
-// sources read again.
+// the assembly (internal/app/extensionsuse.go) hands it the call log, the
+// tools' output files and the sources read again.
 //
 // Files:
 //   - extensions.go: Extensions, Config, the stores it takes, what it holds
@@ -24,6 +25,15 @@
 //     switch-off after three within a minute.
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
 //   - switches.go: on and off, the switch for all, Grant, Scope, Remove.
+//   - tools.go: Tools, the tools with run started when a call needs them
+//     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
+//     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped
+//     when idle, switched off, removed or when the app quits (docker's
+//     container by its stops), three exits a minute switching it off.
+//   - consent.go: the command agreed to (runtime.Shown) kept with the
+//     program's hash, checked before a start and a switch on; CheckRun.
+//   - marker.go: the crash marker, extensions-calling.json, written while
+//     a hook call runs and read at the start (the notice crashed).
 //   - conformance.go: Test, the conformance checks against the tool, and
 //     Reach, the handshake now (Try again).
 //   - refusals.go: the UI's errors of the extensions.

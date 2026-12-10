@@ -167,7 +167,7 @@ func (s *LlamaServer) end(p *worker.Process) {
 
 // launch starts the process on a free port and watches it. s.mu is held.
 func (s *LlamaServer) launch() error {
-	port, err := freePort()
+	port, err := loopback.FreePort()
 	if err != nil {
 		return err
 	}
@@ -364,20 +364,6 @@ func (s *LlamaServer) PID() int {
 		return 0
 	}
 	return s.proc.PID()
-}
-
-// freePort is a port free on the loopback address now.
-func freePort() (int, error) {
-	l, err := net.Listen("tcp", net.JoinHostPort(loopbackHost, "0"))
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	addr, ok := l.Addr().(*net.TCPAddr)
-	if !ok {
-		return 0, fmt.Errorf("models: no port in %s", l.Addr())
-	}
-	return addr.Port, nil
 }
 
 // OwnServer is a server the owner runs, at an address the owner gives: the

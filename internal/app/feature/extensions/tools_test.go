@@ -1,0 +1,284 @@
+package extensions
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/app/apptest"
+	"reflib/internal/app/base"
+	"reflib/internal/datafiles"
+	"reflib/internal/extensions"
+	"reflib/internal/extensions/call"
+	"reflib/internal/extensions/exttest"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform/platformtest"
+
+	c "reflib/internal/contracts"
+)
+
+// toolPlat is the fake platform whose jobs serve exttest's fake as
+// cmd/extfake does when the app starts it: on SMIDJA_PORT, taking
+// SMIDJA_KEY. It records each start and each short run.
+type toolPlat struct {
+	*platformtest.Fake
+
+	mu   sync.Mutex
+	jobs []*platformtest.FakeJob
+	ran  [][]string
+}
+
+func (p *toolPlat) StartInJob(s c.JobStart) (c.JobProcess, error) {
+	proc, err := p.Fake.StartInJob(s)
+	if err != nil {
+		return nil, err
+	}
+	job, _ := proc.(*platformtest.FakeJob)
+	p.mu.Lock()
+	p.jobs = append(p.jobs, job)
+	p.mu.Unlock()
+	env := map[string]string{}
+	for _, kv := range s.Env {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:"+env["SMIDJA_PORT"])
+	if err != nil {
+		return nil, err
+	}
+	f := exttest.New()
+	f.SetManifest(manifest())
+	f.SetKey(env["SMIDJA_KEY"])
+	srv := &http.Server{Handler: f, ReadHeaderTimeout: slow}
+	go func() { _ = srv.Serve(ln) }()
+	go func() { <-proc.Done(); _ = srv.Close() }()
+	return proc, nil
+}
+
+func (p *toolPlat) ProgramOutput(ctx context.Context, path string, args ...string) (string, error) {
+	p.mu.Lock()
+	p.ran = append(p.ran, append([]string{path}, args...))
+	p.mu.Unlock()
+	return p.Fake.ProgramOutput(ctx, path, args...)
+}
+
+// started are the jobs started so far.
+func (p *toolPlat) started() []*platformtest.FakeJob {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.jobs)
+}
+
+// toolRig is the extensions starting tools on toolPlat, with a folder
+// whose manifest has run.
+type toolRig struct {
+	x    *Extensions
+	lib  *memlib.Library
+	plat *toolPlat
+	dir  string
+	data string
+}
+
+// newToolRig adds the folder of a tool with run, agrees to it and
+// switches it on. run's entry or image is found by the fake.
+func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
+	t.Helper()
+	lib := memlib.New()
+	plat := &toolPlat{Fake: platformtest.NewFake()}
+	dir, data := t.TempDir(), t.TempDir()
+	b := &base.Base{Lib: lib, Files: plat, Plat: plat, DataDir: data, Version: "0.1.0", Emit: (&apptest.Events{}).Add}
+	x := NewExtensions(b, lib)
+	x.Log = &memLog{}
+	x.Timeouts = map[string]time.Duration{call.Handshake: slow, call.HookAction: slow}
+	tools := x.UseTools()
+	tools.Minute = 100 * time.Millisecond
+	t.Cleanup(x.Job().Stop)
+	plat.Found = map[string]c.FoundProgram{
+		filepath.Join(dir, "extfake.exe"): {Path: filepath.Join(dir, "extfake.exe")},
+		"docker":                          {Path: `C:\docker\docker.exe`},
+	}
+	plat.Outputs = map[string]string{`C:\docker\docker.exe version --format {{.Client.Version}}|{{.Server.Version}}`: "27.3.1|27.3.1"}
+	must(t, os.WriteFile(filepath.Join(dir, "extfake.exe"), []byte("v1"), 0o644))
+	must(t, os.MkdirAll(filepath.Join(dir, "dial"), 0o755))
+	must(t, os.WriteFile(filepath.Join(dir, "dial", "index.html"), []byte("<p>dial</p>"), 0o644))
+	m := manifest()
+	m.Run = run
+	writeJSON(t, filepath.Join(dir, "extension.json"), m)
+	r := &toolRig{x: x, lib: lib, plat: plat, dir: dir, data: data}
+	e, err := x.AddFolder(tctx, dir)
+	must(t, err)
+	must(t, x.Grant(tctx, e.ID, nil))
+	must(t, x.Switch(tctx, e.ID, true))
+	return r, e.ID
+}
+
+// exeRun is the run of cmd/extfake as the tool's own program.
+func exeRun() *extensions.Run {
+	return &extensions.Run{Runtime: "exe", Entry: &extensions.Entry{Path: "extfake.exe"}, Args: []string{"-listen", "127.0.0.1:{port}"}, IdleAfterMinutes: 1}
+}
+
+// action makes one action call to id.
+func (r *toolRig) action(id string) error {
+	in := call.Call[map[string]any]{Hook: call.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+	_, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1)
+	return err
+}
+
+// within waits up to slow for ok.
+func within(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(slow); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if ok() {
+			return
+		}
+	}
+	t.Fatalf("not within %v: %s", slow, what)
+}
+
+// A tool with run is started by its first call, ready when its handshake
+// answers, on a loopback port with its key in the environment, its
+// command the one agreed; idle, it is stopped.
+func TestAToolIsStartedWhenNeededAndStoppedWhenIdle(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	if len(r.plat.started()) != 0 {
+		t.Fatal("started before a call needed it")
+	}
+	e, _ := r.lib.Extension(tctx, id)
+	if !strings.HasSuffix(e.Command, `extfake.exe -listen 127.0.0.1:{port}`) {
+		t.Errorf("agreed command %q", e.Command)
+	}
+	must(t, r.action(id))
+	jobs := r.plat.started()
+	if len(jobs) != 1 {
+		t.Fatalf("%d starts", len(jobs))
+	}
+	s := jobs[0].Start
+	address, running := r.x.tools.Running(id)
+	if !running || !strings.Contains(address, strings.TrimPrefix(s.Args[1], "127.0.0.1")) ||
+		!slices.Contains(s.Env, "SMIDJA_KEY="+e.CallKey) || s.MemoryBytes != toolMemory || s.Processes != toolProcesses {
+		t.Errorf("started %+v at %q", s, address)
+	}
+	if v := r.x.View(e); !v.Run.Running || v.Run.Status != "ready" || v.Run.Command != e.Command {
+		t.Errorf("run %+v", v.Run)
+	}
+	must(t, r.action(id)) // the same tool
+	if len(r.plat.started()) != 1 {
+		t.Errorf("started again while running")
+	}
+	within(t, "stopped when idle", jobs[0].Stopped)
+	within(t, "not running", func() bool { return !r.x.toolRunning(id) })
+}
+
+// A tool that exits by itself is started again by the next call; three
+// exits within a minute switch the extension off, with the notice.
+func TestThreeExitsSwitchAToolOff(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	for i := range 3 {
+		must(t, r.action(id))
+		job := r.plat.started()[i]
+		job.Exit(errors.New("crashed"))
+		within(t, "the exit noted", func() bool { return !r.x.toolRunning(id) })
+	}
+	e, _ := r.lib.Extension(tctx, id)
+	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != failureExited {
+		t.Errorf("on %v, off %q, failure %q", e.On, v.Off, v.Failure)
+	}
+	if err := r.action(id); reason(err) != api.ReasonExtensionOff {
+		t.Errorf("called after the switch-off: %v", err)
+	}
+}
+
+// A program that changed is not started: the extension is off until
+// Grant agrees to it again.
+func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	must(t, os.WriteFile(filepath.Join(r.dir, "extfake.exe"), []byte("v2"), 0o644))
+	if err := r.action(id); reason(err) != api.ReasonExtensionChanged {
+		t.Fatalf("started a changed program: %v", err)
+	}
+	e, _ := r.lib.Extension(tctx, id)
+	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffChanged || len(r.plat.started()) != 0 {
+		t.Errorf("on %v, off %q, %d starts", e.On, v.Off, len(r.plat.started()))
+	}
+	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
+		t.Errorf("switched on before agreeing: %v", err)
+	}
+	must(t, r.x.Grant(tctx, id, nil))
+	must(t, r.x.Switch(tctx, id, true))
+	must(t, r.action(id))
+}
+
+// A docker tool runs its image with the port on loopback and the key by
+// name; switched off, its container is stopped by name.
+func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080})
+	must(t, r.action(id))
+	s := r.plat.started()[0].Start
+	name := s.Args[3]
+	if s.Path != `C:\docker\docker.exe` || s.Args[0] != "run" || !strings.HasPrefix(name, "smidja-ext-") ||
+		!slices.Contains(s.Args, "SMIDJA_KEY") || !strings.HasPrefix(s.Args[slices.Index(s.Args, "-p")+1], "127.0.0.1:") {
+		t.Errorf("started %s %v", s.Path, s.Args)
+	}
+	for _, a := range s.Args {
+		if strings.Contains(a, "SMIDJA_KEY=") {
+			t.Errorf("the key's value in the arguments: %q", a)
+		}
+	}
+	must(t, r.x.Switch(tctx, id, false))
+	r.plat.mu.Lock()
+	ran := slices.Clone(r.plat.ran)
+	r.plat.mu.Unlock()
+	stop := []string{`C:\docker\docker.exe`, "stop", "--time", "5", name}
+	if !slices.ContainsFunc(ran, func(a []string) bool { return slices.Equal(a, stop) }) || !r.plat.started()[0].Stopped() {
+		t.Errorf("stops %v", ran)
+	}
+}
+
+// A runtime not ready refuses to switch the tool on, with what it lacks.
+func TestAToolWithoutItsRuntimeStaysOff(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	must(t, r.x.Switch(tctx, id, false))
+	r.plat.Found = nil
+	err := r.x.Switch(tctx, id, true)
+	if reason(err) != api.ReasonExtensionRuntime || apiValue(err, "status") != "no_entry" {
+		t.Errorf("switched on without its program: %v", err)
+	}
+}
+
+// A call under way is named in the crash marker; the next start finds it
+// there and holds the notice until it is answered.
+func TestTheCrashMarkerNamesTheCallUnderWay(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.calls.begin(id)
+	next := NewExtensions(&base.Base{Lib: r.lib, DataDir: r.data, Emit: (&apptest.Events{}).Add}, r.lib)
+	next.ReadCrashMarker()
+	if n := next.Notice(); n == nil || n.Code != api.ExtensionNoticeCrashed || n.Extension != id {
+		t.Fatalf("notice %+v", n)
+	}
+	data, err := os.ReadFile(filepath.Join(r.data, datafiles.ExtensionCalling))
+	must(t, err)
+	if string(data) != `{"calling":[]}` {
+		t.Errorf("marker after reading %s", data)
+	}
+	must(t, next.SwitchAll(tctx, false))
+	if next.Notice() != nil {
+		t.Error("the notice stays after switching off")
+	}
+	r.x.calls.end(id)
+}

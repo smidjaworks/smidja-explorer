@@ -80,3 +80,29 @@ func size(t *testing.T, path string) int64 {
 	}
 	return st.Size()
 }
+
+// A tool's output starts again, empty, when it would pass its limit.
+func TestAToolsLogIsCapped(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	l, err := OpenToolLog(dir, "dead-links")
+	if err != nil {
+		t.Fatal(err)
+	}
+	big := []byte(strings.Repeat("a", toolLogLimit-10))
+	for _, p := range [][]byte{big, []byte("past the limit\n")} {
+		if _, err := l.Write(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "extensions", "dead-links.log"))
+	if err != nil || string(data) != "past the limit\n" {
+		t.Errorf("log %q, %v", data[:min(len(data), 40)], err)
+	}
+	if _, err := OpenToolLog(dir, `..\x`); err == nil {
+		t.Error("a tool's log outside its folder")
+	}
+}

@@ -171,7 +171,7 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 
 When the manifest has `run`, the app starts the tool the first time it is needed:
 
-- its runtime checked first ([§4.4](#44-runtimes-and-what-the-app-checks)), then started through `worker.StartProcess` as the runtime says (no window; output to `logs\extensions\<id>.log`), its life bound to the app's (`BindLifetime`), in the extension's folder;
+- its runtime checked first ([§4.4](#44-runtimes-and-what-the-app-checks)), then started through `contracts.Platform`'s `StartInJob` as the runtime says (no window; output to `logs\extensions\<id>.log`), its life bound to the app's job, in the extension's folder;
 - with a free loopback port and the caller's key, given as `{port}` in `args` and as `SMIDJA_PORT`, `SMIDJA_KEY`; the address is then `http://127.0.0.1:<port>`;
 - ready when `GET /extension` answers with its manifest, within 15 seconds; an answer `unavailable` with `needs` is shown as the tool's missing dependencies and the extension stays off;
 - stopped after `idleAfterMinutes` without a call (default 10), and when the extension is switched off or the app quits;
