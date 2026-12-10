@@ -56,11 +56,15 @@ type Extensions struct {
 	Now func() time.Time
 	// Timeouts replace hook points' times (call.Options.Timeouts): tests.
 	Timeouts map[string]time.Duration
+	// Backoff replaces the waits before a background call's retries
+	// (call.Options.Backoff): tests.
+	Backoff []time.Duration
 
 	look  job.Periodic
 	revs  event.Sequence
 	tools *Tools // the tools the app starts; nil before UseTools
 	calls calls  // the hook calls under way, and the crash marker
+	ev    events // the extensions that listen to events, and their batches (events.go)
 
 	mu     sync.Mutex
 	held   map[string]*held
@@ -118,6 +122,7 @@ func (j extensionsJob) Kick()        { j.x.look.Kick() }
 // app started, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	j.x.closeEvents()
 	if j.x.tools != nil {
 		j.x.tools.StopAll()
 	}
@@ -161,6 +166,7 @@ func (x *Extensions) AllOn(ctx context.Context) (bool, error) {
 // changed tells the UI the extensions changed, with notice when there is
 // one.
 func (x *Extensions) changed(notice *api.ExtensionNotice) {
+	x.ev.stale()
 	x.revs.Send(x.b.Emit, api.EvExtensionsChanged, func(rev api.Rev) (any, bool) {
 		return api.ExtensionsChanged{Rev: rev, Notice: notice}, true
 	})

@@ -21,6 +21,10 @@ const none = step({ id: 0, action: "" });
 const history = (undo: Step, redo: Step = none): UndoHistory => ({ rev: 1, steps: [], undo, redo });
 
 describe("the words of a step (board 42)", () => {
+  it("names the extension a step was made for", () => {
+    const args = { tag: "cat", by: "extension", extension: "dead-links", call: "c1" };
+    expect(stepText(step({ args, files: 3 }))).toBe('dead-links: Added "cat" to 3 files');
+  });
   it("names what each step did with the names Go kept", () => {
     expect(stepText(step({}))).toBe('Added "rim light" to 500 files');
     expect(stepText(step({ action: "review.confirm", args: { tag: "portrait" }, files: 1204 }))).toBe(

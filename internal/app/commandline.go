@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+	"reflib/internal/app/feature/extensions"
 	"reflib/internal/capabilities"
 	"reflib/internal/conv"
 	"reflib/internal/instance"
@@ -56,7 +57,7 @@ func (cl *CommandLine) Run(ctx context.Context, req instance.Request) (any, erro
 	if !capabilities.Allows(capabilities.RL, req.Command) {
 		return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
 	}
-	ctx, err := cl.inCall(ctx, req)
+	ctx, err := cl.inCall(extensions.FromRL(ctx), req)
 	if err != nil {
 		return nil, err
 	}

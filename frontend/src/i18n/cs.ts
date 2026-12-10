@@ -8021,6 +8021,7 @@ export const cs = defineLanguage({
     many: "{client}: u {count} souboru odmítnut štítek „{tag}“",
     other: "{client}: u {count} souborů odmítnut štítek „{tag}“",
   },
+  "undo.step.extension": "{extension}: {step}",
   "descriptions.title": "Popisy",
   "search.suggest.descriptions": "Hledat v popisech",
   "descriptions.lead": {

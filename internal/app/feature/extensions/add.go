@@ -81,7 +81,7 @@ func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, 
 // with a manifest for this app.
 func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extension, error) {
 	key := newKey()
-	client, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts})
+	client, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts, Backoff: x.Backoff})
 	if err != nil {
 		return c.Extension{}, errAddress(address)
 	}

@@ -41,6 +41,27 @@ func (k *Core) UseExtensions() {
 			k.Origins.Sources.Reread(ctx, files)
 		}
 	}
+	k.useExtensionEvents(x)
 	k.Extensions = x
 	k.Runner.Add(x.Job())
+}
+
+// WatchForExtensions is lib watched for the extensions' events (step
+// 3.3): the shell hands NewCore the library so wrapped, and UseExtensions
+// has its changes told. A core on a library not wrapped sends no events.
+func WatchForExtensions(lib c.Library) c.Library { return extensions.Watch(lib) }
+
+// useExtensionEvents has the library's changes told to the extensions
+// (step 3.3), held while the pause holds the light work.
+func (k *Core) useExtensionEvents(x *extensions.Extensions) {
+	if w, ok := k.Lib.(*extensions.Watched); ok {
+		w.Use(x)
+	}
+	x.UseEventHold(func() bool {
+		if k.Governor == nil {
+			return false
+		}
+		a, _ := k.Governor.Allow(c.WorkLight)
+		return a == c.AllowPaused
+	})
 }
