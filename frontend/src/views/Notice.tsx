@@ -13,6 +13,7 @@ import type { JSX } from "preact";
 import * as about from "../about";
 import { hintPartsOf, titleWith } from "../commandtext";
 import * as ex from "../exchange";
+import * as extensions from "../extensions";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
@@ -81,7 +82,15 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   openLogFolder: () => void about.openLogFolder(),
   openSequences,
   openPeople: () => tm.openKind("person"),
+  switchOffExtensions: () => void extensions.switchAll(false),
+  keepExtensionsOn: () => void extensions.keepOn(),
 };
+
+/** Opens an extension's page in Settings › Extensions. */
+function openExtension(id: string): void {
+  openSettingsAt("extensions");
+  extensions.open(id);
+}
 
 /** Does what a button of a toast does. */
 export function run(act: Act): void {
@@ -100,6 +109,10 @@ export function run(act: Act): void {
       return openSettingsAt(act.section);
     case "showSuggested":
       return suggesting.showSuggested(act.checked);
+    case "switchOnExtension":
+      return void extensions.switchOne(act.extension, true);
+    case "openExtension":
+      return openExtension(act.extension);
     case "putBackDefaults":
       return void (act.what === "limits" ? limits.putBack() : tagDisplay.putBack());
     default:

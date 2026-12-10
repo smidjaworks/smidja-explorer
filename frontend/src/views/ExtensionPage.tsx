@@ -1,0 +1,111 @@
+// An extension's page in Settings › Extensions (board 191): the head with
+// its switch and Remove, the notice of a state that needs the owner (board
+// 193), Overview, Permissions and scope, Activity (its latest calls) and
+// Check (Test, board 194). The only markup written here is layout.
+
+import type { JSX } from "preact";
+import type { Extension } from "../api";
+import * as x from "../extensions";
+import { formatDateTime, formatList, t } from "../i18n";
+import { Button, ExtensionIcon, Facts, Heading, PermissionList, Switch } from "../ui";
+import type { FactItem } from "../ui";
+import { ExtensionActivity, ExtensionCheck } from "./ExtensionActivity";
+import { ExtensionStatus, ExtensionTrust, iconOf, WhatItStarts, type ExtensionPartProps } from "./ExtensionParts";
+import { ExtensionScope } from "./ExtensionScope";
+import { ExtensionStateBanner } from "./ExtensionStateBanner";
+import { contactsOf, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
+import { RefusedBanner } from "./RefusedBanner";
+
+export interface ExtensionPageProps {
+  e: Extension;
+}
+
+/** The page of one extension, in place of the list. */
+export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
+  return (
+    <>
+      <Button variant="plain" size="sm" icon="arrow-left" onClick={() => void x.back()}>
+        {t("ext.back")}
+      </Button>
+      <PageHead e={e} />
+      <div class="extensions__marks">
+        <ExtensionTrust e={e} />
+        <ExtensionStatus e={e} />
+      </div>
+      <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
+      <ExtensionStateBanner e={e} />
+      <Overview e={e} />
+      <Permissions e={e} />
+      <ExtensionActivity e={e} />
+      <ExtensionCheck e={e} />
+    </>
+  );
+}
+
+/** The head: the mark at 32 px, the name with its version and form, the switch On, Remove…. */
+function PageHead({ e }: ExtensionPartProps): JSX.Element {
+  const allOn = x.list.value?.on ?? true;
+  return (
+    <div class="extensions__head">
+      <ExtensionIcon name={iconOf(e)} size={32} />
+      <Heading level={1} title={x.nameOf(e)} meta={t(`ext.form.${formOf(e)}`, { version: e.version })} />
+      <Switch label={t("ext.on")} checked={e.on} disabled={!allOn} onChange={(on) => void x.switchOne(e.id, on)} />
+      <Button size="sm" onClick={() => x.startRemove(e.id)}>
+        {t("ext.remove")}
+      </Button>
+    </div>
+  );
+}
+
+/** Its form as one of the three words: a folder, a file unpacked, an address. */
+const formOf = (e: Extension): "folder" | "archive" | "address" =>
+  e.form === "address" ? "address" : e.form === "archive" ? "archive" : "folder";
+
+/** Where it is, the services it names, its homepage and when it was added and last answered. */
+function overviewFacts(e: Extension): FactItem[] {
+  const contacts = contactsOf(e);
+  const where = e.form === "address" ? e.address : e.path;
+  const out: FactItem[] = [{ label: t(`ext.fact.where.${formOf(e)}`), value: where === "" ? "—" : where }];
+  out.push({
+    label: t("ext.fact.contacts"),
+    value: contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone"),
+    note: t("ext.fact.contactsNote"),
+  });
+  if (e.homepage !== "") out.push({ label: t("ext.fact.homepage"), value: e.homepage });
+  out.push({ label: t("ext.fact.added"), value: formatDateTime(e.addedMs) });
+  out.push({ label: t("ext.fact.seen"), value: e.seenMs > 0 ? formatDateTime(e.seenMs) : t("ext.fact.seenNever") });
+  return out;
+}
+
+/** Overview: what it is, and its facts. */
+function Overview({ e }: ExtensionPartProps): JSX.Element {
+  return (
+    <div class="settings__part">
+      <Heading level={2} title={t("ext.overview")}>
+        {x.aboutOf(e)}
+      </Heading>
+      <Facts items={overviewFacts(e)} columns={4} />
+    </div>
+  );
+}
+
+/** Permissions and scope: what it is given, editable (each change a Grant), and which files it may see. */
+function Permissions({ e }: ExtensionPartProps): JSX.Element {
+  return (
+    <div class="settings__part settings__part--ruled">
+      <Heading level={2} title={t("ext.permissions")}>
+        {t("ext.permissions.lead")}
+      </Heading>
+      <PermissionList
+        groups={permissionGroups(e, e.granted)}
+        words={permissionWords()}
+        {...permissionSummary(e, e.granted)}
+        findLabel={t("ext.perm.find")}
+        aria-label={t("ext.permissions.label", { name: x.nameOf(e) })}
+        onChange={(name, on) => void x.grantOne(e, name, on)}
+      />
+      <ExtensionScope e={e} />
+      <WhatItStarts run={e.run} />
+    </div>
+  );
+}

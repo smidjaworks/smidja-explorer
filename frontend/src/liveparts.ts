@@ -17,6 +17,7 @@ import "./faceview";
 import "./descriptionsview";
 import "./duplicates";
 import "./exchange";
+import "./extensions";
 import "./filedrag";
 import "./filelog";
 import "./filemodels";

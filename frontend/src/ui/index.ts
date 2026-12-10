@@ -29,6 +29,14 @@ export { ExtensionIcon, type ExtensionIconProps, type ExtensionIconSize } from "
 export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
 export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
 export { Facts, type FactItem, type FactsProps } from "./Facts";
+export {
+  PermissionList,
+  type Permission,
+  type PermissionGroup,
+  type PermissionListProps,
+  type PermissionWords,
+} from "./PermissionList";
+export { TrustMark, type TrustLevel, type TrustMarkProps } from "./TrustMark";
 export { Field, type FieldProps } from "./Field";
 export { Floating, type FloatingProps } from "./Floating";
 export { FolderTile, type FolderTileProps } from "./FolderTile";
