@@ -2,7 +2,7 @@
 
 How extensions get built, step by step, from the owner accepting the design to the kits, the later hook points and the marketplace. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the sample, the distribution). The marketplace these extensions are later listed in is the `smidja-marketplace` repository, one service for every smidja product and kind of item (its contract: `docs/openapi.yaml` there). This plan says **what to build, in what order, and how each step is shown to be done**. It does not change the design.
 
-**State (2026-12-09)**: final. The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
+**State (2026-12-10)**: building; 0.1 done (ADR 0072 accepted). The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
 
 Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, as every change here. A step that changes the interface runs the app on generated folders and is looked at against its boards. Sizes are lines including tests.
 
@@ -49,13 +49,13 @@ The first week, to stage 1 done. Every step is a worktree under `.claude/worktre
 
 ### The first extension: the dead-link checker
 
-The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The tool reads the files' sources through `rl --json` and asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Node tool, written as a sample in smidja-extensions (`samples/explorer/dead-links/`) beside the source lookup.
+The owner's choice (2026-12-09): the first extension built is the **dead-link checker** (smidja-extensions, `docs/use-cases/explorer.md`, Dead link checker; its manifest and view in `examples/explorer/use-cases/dead-links.*`). The owner selects a folder and runs Check links. The app sends the files with their sources (`file.sources`), at most the command's `max` a call, and the tool asks each post address with a HEAD request, a few at a time, streaming its progress to the Queue. It answers with a dialog listing the dead links with their pictures, and Tag them tags those pictures as one undo step. It asks for `file.facts`, `file.sources`, `tags.add` and `ui.command`. It is a Go tool that **runs in Docker** (the owner, 2026-12-10), in its own repository beside this one, `../smidja-explorer-extensions` (`dead-links/`), where the family's extensions live, one folder each; it does not call `rl`, as a container cannot reach the app's pipe.
 
 It needs `files.command` and a dialog view, not `source.find`, so it changes the order after stage 1:
 
 | Milestone | The owner gets | Steps, in order |
 |---|---|---|
-| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2, 2.4 (with `SMIDJA_CALL`, from 3.3), 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker |
+| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime (8.1, moved here; the runtime table has it from 1.6), 2.4, 2.5 (the list, Add from a folder, the page), 3.1 (without `ask`), 3.2, then 2.7's live check run with the dead-link checker (Docker Desktop running on the machine, not in Windows Sandbox: the live check of M1 runs on generated folders on this machine) |
 | **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3 (`list`, `actions`), 4.5 (`files`), 4.6 (the dialog place and `action` only) |
 | **M1c** | Find source online, through the source lookup sample | 2.3, the viewer's part of 2.5, 2.6 (packages) |
 
@@ -209,10 +209,10 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 
 ### 1.6 Runtimes
 
-- `internal/extensions/runtime` (pure): the table of runtimes (`exe`, `node`, `python`, `command`): their program, version command and its pattern, the download page, how each starts; `requires` compared on dotted numbers; `{port}` in `args`.
+- `internal/extensions/runtime` (pure): the table of runtimes (`exe`, `node`, `python`, `command`, and `docker`, moved here from stage 8 on 2026-12-10 as the dead-link checker runs in Docker): their program, version command and its pattern, the download page, how each starts; `requires` compared on dotted numbers; `{port}` in `args`; for `docker`, the engine answering (`engine_down` apart from missing), the image pinned or only tagged, the port bound to 127.0.0.1, the key passed by name, never by value, and the container stopped by name.
 - `contracts.Platform` gains what the table needs: find a program on `PATH` or a set path, read its version (a short run with a timeout), start a process bound to a job object with a memory cap and a process count, without a window. On Windows in `internal/platform/windows`; the fake platform answers from a table.
 
-**Tests**: the table against fake answers (missing, too old, `py -3` versus `python3`); on Windows, a test program started in a job object and ended with it. **About 450 lines.**
+**Tests**: the table against fake answers (missing, too old, `py -3` versus `python3`, the Store alias, Docker's engine up and down); on Windows, a test program started in a job object and ended with it. **About 450 lines.**
 
 ### 1.7 The stores
 
@@ -432,7 +432,7 @@ In the `smidja-extensions` repository, published only when the owner says so.
 
 | # | Runtime | Holds | Size |
 |---|---|---|---|
-| 8.1 | `docker` | The image pinned by digest; `docker version` with the engine answering; `-p 127.0.0.1:{port}:<port>`, the key, `--rm`; the digest as the hash | 200 to 400 |
+| 8.1 | `docker` | Moved to M1 (the dead-link checker runs in Docker): the table in 1.6, the start in 2.2. The image pinned by digest (a tag accepted and shown as not pinned); `docker version` with the engine answering; `-p 127.0.0.1:{port}:<port>`, the key, `--rm`, no privileges or mounts; the digest as the hash | 200 to 400 |
 | 8.2 | `uv` | A Python tool with its own `pyproject.toml`, run by `uv run`; the app checks `uv` and still installs nothing itself | 100 to 200 |
 
 ## 11. Stage 9: profile 2

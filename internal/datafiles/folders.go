@@ -48,13 +48,16 @@ const (
 	UpdatesFolder  = "updates"
 	StandInsFolder = "standins"
 	WebViewFolder  = "webview"
+	// ExtensionsFolder holds each extension's archive unpacked, in a
+	// folder named by its ID; logs\extensions\ holds each tool's output.
+	ExtensionsFolder = "extensions"
 	// webViewData is the folder WebView2 keeps its user data in, below
 	// the folder the app gives it: all of it is WebView2's.
 	webViewData = "EBWebView"
 )
 
 // Folders are the app's folders of the data folder.
-var Folders = []string{LogsFolder, UpdatesFolder, StandInsFolder, WebViewFolder}
+var Folders = []string{LogsFolder, UpdatesFolder, StandInsFolder, WebViewFolder, ExtensionsFolder}
 
 // In is the kind of a file below one of the app's folders, by the folder's
 // name and the file's path below it; Foreign when the app did not write it.
@@ -70,6 +73,9 @@ func In(folder, rel string) Kind {
 	case WebViewFolder:
 		first, _, deeper := strings.Cut(rel, "/")
 		return only(deeper && strings.EqualFold(first, webViewData), WebView)
+	case ExtensionsFolder:
+		first, _, deeper := strings.Cut(rel, "/")
+		return only(deeper && ExtensionID(first), Extension)
 	}
 	return Foreign
 }
@@ -88,7 +94,29 @@ const (
 	OldLogName  = "reflib.old.log"
 	CallLogName = "mcp.jsonl"
 	FileLogs    = "files.jsonl"
+	// ExtensionCalls is the extensions' call log, one line a call,
+	// rotated as mcp.jsonl is.
+	ExtensionCalls = "extensions.jsonl"
+	// toolLogSuffix ends a tool's own output, logs\extensions\<id>.log.
+	toolLogSuffix = ".log"
 )
+
+// ToolLog is the path of an extension's own output below the logs
+// folder: extensions\<id>.log.
+func ToolLog(id string) string { return filepath.Join(ExtensionsFolder, id+toolLogSuffix) }
+
+// ExtensionDir is the path of an extension's archive unpacked below the
+// data folder: extensions\<id>.
+func ExtensionDir(id string) string { return filepath.Join(ExtensionsFolder, id) }
+
+// ExtensionID says whether s is an extension's ID as a manifest gives it:
+// a lower-case letter or digit, then up to 39 more or "-".
+func ExtensionID(s string) bool {
+	if s == "" || len(s) > 40 || s[0] == '-' {
+		return false
+	}
+	return strings.Trim(s, "abcdefghijklmnopqrstuvwxyz0123456789-") == ""
+}
 
 // logKind is the kind of a file of the logs folder.
 func logKind(rel string) Kind {
@@ -100,8 +128,21 @@ func logKind(rel string) Kind {
 		return FileLog
 	case n == CallLogName || rotated(n, "mcp."):
 		return CallLog
+	case n == ExtensionCalls || rotated(n, "extensions.") || toolLog(rel):
+		return ExtensionLog
 	}
 	return Foreign
+}
+
+// toolLog says whether rel is a tool's output, extensions/<id>.log, as
+// the app names it.
+func toolLog(rel string) bool {
+	name, ok := strings.CutPrefix(rel, ExtensionsFolder+"/")
+	if !ok {
+		return false
+	}
+	id, ok := strings.CutSuffix(name, toolLogSuffix)
+	return ok && ExtensionID(id)
 }
 
 // rotated says whether a name is <prefix>N.jsonl.

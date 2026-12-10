@@ -19,6 +19,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/loopback"
 	"reflib/internal/models"
 	"reflib/internal/worker"
 )
@@ -398,7 +399,7 @@ func NewOwnServer(base, key string) (*OwnServer, error) {
 	if err != nil || (u.Scheme != "http" && u.Scheme != models.SchemeHTTPS) || u.Host == "" {
 		return nil, fmt.Errorf("models: %q is not a server's address", base)
 	}
-	if !Loopback(u.Hostname()) {
+	if !loopback.Host(u.Hostname()) {
 		return nil, fmt.Errorf("%w: %s", ErrRemoteServer, u.Hostname())
 	}
 	return &OwnServer{base: strings.TrimSuffix(base, "/"), key: key, client: loopbackClient(healthLimit)}, nil
@@ -423,13 +424,3 @@ func (s *OwnServer) Health(ctx context.Context) error {
 func (s *OwnServer) BaseURL() string { return s.base }
 
 func (s *OwnServer) APIKey() string { return s.key }
-
-// Loopback says whether host is this machine: "localhost" or a loopback
-// address. Anything else is remote (ADR 0016).
-func Loopback(host string) bool {
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}

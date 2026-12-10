@@ -194,7 +194,7 @@ The command as it will run (the runtime's program with its path and version, the
 | `exe` | `entry`: a path, or one per system `{"windows-amd64": "bin/lookup.exe", "linux-amd64": "bin/lookup"}` | An entry for this system exists in the folder | The program itself |
 | `node` | `entry`, `requires` (`>=18`) | `node --version` on `PATH` or the path set for it | `node <entry> <args>` |
 | `python` | `entry`, `requires` (`>=3.11`) | `py -3 --version`, else `python --version` | `<python> <entry> <args>` |
-| `docker` (later) | `image` pinned by digest (`…@sha256:…`), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-<id> -p 127.0.0.1:{port}:<port> -e SMIDJA_KEY <image>`; stopped by `docker stop` |
+| `docker` | `image` pinned by digest (`…@sha256:…`; a tag is accepted and said), `port` inside it | `docker version`: the client found and its engine running | `docker run --rm --name smidja-ext-<id>-<random> -p 127.0.0.1:{port}:<port> -e SMIDJA_PORT=<port> -e SMIDJA_KEY <image> <args>`; stopped by `docker stop`, then `docker rm -f` |
 | `command` | `command`, `args` | The program exists | As written; the escape hatch, shown whole |
 
 **Recommended** for sharing: `exe`, nothing for the owner to install. **Not a runtime**: Go (`go run` compiles at every start and may download modules; a Go tool ships as an `exe`, and while developing one the folder form points `exe` at the owner's own build).
@@ -528,12 +528,12 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 | Table | Columns | Notes |
 |---|---|---|
-| `extensions` | `id` PK, `name`, `address`, `enabled`, `key`, `manifest` JSON, `version`, `granted` JSON, `scope` JSON, `form` (`folder`, `archive`, `address`), `path`, `sha256`, `cap` REAL, `background` BOOL, `added_at`, `seen_at` | One row per registered extension |
-| `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row; area `sites` marked on a write |
+| `extensions` | `id` PK, `name`, `version`, `form` (`folder`, `archive`, `address`), `path`, `address`, `manifest` JSON, `manifest_sha256`, `program_sha256`, `command` (the one agreed to), `granted` JSON, `scope` JSON, `enabled`, `cap` REAL (0 the default), `call_key`, `signer` (the package's key fingerprint), `added_at`, `seen_at` | One row per registered extension; no area marked (no count reads it) |
+| `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row, folded with it into another; outlives its extension's row. No area marked: a result changes a site only through the sources pass, whose `SaveSourceRead` marks `sites` |
 
 `sent_log`: no change of schema; producer `extension`.
 
-The data folder: `logs/extensions.jsonl` and its rotations, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
+The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log`, and an archive unpacked in `extensions/<id>/`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
 
 ## 15. Code map
 
@@ -696,6 +696,8 @@ Each its own branch and merge; sizes are lines with tests. The steps, their orde
 About 8,700 to 11,100 lines in all with the kits and the later runtimes.
 
 ## 21. Decisions left to the owner
+
+Decided (2026-12-10): every row takes its recommendation ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md#decided)).
 
 | Question | Recommended | Why |
 |---|---|---|

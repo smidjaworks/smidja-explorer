@@ -66,7 +66,14 @@ type Fake struct {
 	FailTrash   map[string]error            // returned by Trash for a path of this name; nothing of that call moves
 	ReadBytes   int64                       // returned by ProcessReadBytes
 	Running     map[int]bool                // the process IDs ProcessRunning finds
-	Err         error                       // returned by every method when set
+	// Found answers FindProgram, by the path asked at, else by the name;
+	// what is not in it is ErrProgramNotFound.
+	Found map[string]contracts.FoundProgram
+	// Outputs answers ProgramOutput, by the path and the arguments joined
+	// by spaces ("C:\node\node.exe --version"); what is not in it fails as
+	// a program that cannot run.
+	Outputs map[string]string
+	Err     error // returned by every method when set
 
 	// What the fake was asked to do.
 	Trashed  []string
@@ -79,6 +86,9 @@ type Fake struct {
 	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
 	Bound    []int
 	Started  [][]string // the programs StartApart was asked to start, each with its arguments
+	// Jobs are the programs StartInJob started, which run until a test
+	// ends them.
+	Jobs []*FakeJob
 	// PathOfUser is the user's own PATH, which UserPath reads and
 	// SetUserPath writes.
 	PathOfUser string
