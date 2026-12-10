@@ -3,6 +3,7 @@ package extensions
 import (
 	"encoding/json"
 	"maps"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -57,6 +58,12 @@ func negatives(t *testing.T) []negative {
 		{"an icon file climbing out", "manifest", "icon", with(dead, "icon", map[string]any{"file": "../icon.svg"})},
 		{"an icon file that is not SVG or PNG", "manifest", "icon", with(dead, "icon", map[string]any{"file": "icon.gif"})},
 		{"an icon with an unknown field", "manifest", "icon", with(dead, "icon", map[string]any{"file": "icon.svg", "url": "https://example.com/i.svg"})},
+		{"a declared tag with an empty name", "manifest", "tags[0].name", with(dead, "tags", []any{map[string]any{"name": ""}})},
+		{"a declared tag with a space at its end", "manifest", "tags[0].name", with(dead, "tags", []any{map[string]any{"name": "dead link "}})},
+		{"a declared tag of a kind the library lacks", "manifest", "tags[0].kind", with(dead, "tags", []any{map[string]any{"name": "dead link", "kind": "status"}})},
+		{"a declared tag with an unknown field", "manifest", "tags[0]", with(dead, "tags", []any{map[string]any{"name": "dead link", "colour": "red"}})},
+		{"more than 20 declared tags", "manifest", "tags", with(dead, "tags", manyTags(21))},
+		{"declaresSourceHosts that is not a boolean", "manifest", "declaresSourceHosts", with(dead, "declaresSourceHosts", "yes")},
 	}
 }
 
@@ -92,5 +99,14 @@ func with(m map[string]any, key string, v any) map[string]any {
 func without(m map[string]any, key string) map[string]any {
 	out := maps.Clone(m)
 	delete(out, key)
+	return out
+}
+
+// manyTags are n declared tags.
+func manyTags(n int) []any {
+	out := make([]any, n)
+	for i := range out {
+		out[i] = map[string]any{"name": "t" + strconv.Itoa(i)}
+	}
 	return out
 }

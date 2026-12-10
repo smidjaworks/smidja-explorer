@@ -1,6 +1,7 @@
 // Command extsync copies the extensions' shared design into this module:
 // the explorer profile's schema into internal/extensions/schema and the
-// examples with the use cases into internal/extensions/testdata, from the
+// examples with the use cases and the shared package vectors
+// (testdata/packages) into internal/extensions/testdata, from the
 // smidja-extensions repository at its HEAD, and writes
 // internal/extensions/schema/SOURCE naming the commit and every copy.
 // The copies are read from the commit, never from the working tree, so
