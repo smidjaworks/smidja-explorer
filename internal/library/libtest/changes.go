@@ -85,6 +85,10 @@ var writeAreas = map[string]c.Area{
 	"MergeDue": 0,
 	// the metadata files the app wrote (no count)
 	"RecordWritten": 0, "ForgetWritten": 0, "RepathWritten": 0,
+	// the extensions and what they found (no count; a result changes a
+	// site only through SaveSourceRead, which marks it)
+	"PutExtension": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0,
+	"RemoveExtension": 0, "PutExtensionResult": 0, "DropExtensionResults": 0, "DropExtensionResultsOf": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -107,6 +111,7 @@ var reads = []string{
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
 	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "CountDescribeLeft", "EvidenceFiles",
+	"Extension", "Extensions", "ExtensionResultsFor", "ExtensionResults",
 }
 
 // A new method of the Library is a write in the table or a read, so a new
@@ -605,6 +610,11 @@ var unmarkedWrites = []markedWrite{
 		a, b := s.file(t, l), s.file(t, l)
 		s.start()
 		return l.AnswerDuplicates(ctx, 0, []c.FileID{a, b}, c.AnswerNotSame)
+	}},
+	{"PutExtensionResult", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.PutExtensionResult(ctx, result(id, "x", "source.find"))
 	}},
 }
 

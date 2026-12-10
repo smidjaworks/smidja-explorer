@@ -525,12 +525,12 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 | Table | Columns | Notes |
 |---|---|---|
-| `extensions` | `id` PK, `name`, `address`, `enabled`, `key`, `manifest` JSON, `version`, `granted` JSON, `scope` JSON, `form` (`folder`, `archive`, `address`), `path`, `sha256`, `cap` REAL, `background` BOOL, `added_at`, `seen_at` | One row per registered extension |
-| `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row; area `sites` marked on a write |
+| `extensions` | `id` PK, `name`, `version`, `form` (`folder`, `archive`, `address`), `path`, `address`, `manifest` JSON, `manifest_sha256`, `program_sha256`, `command` (the one agreed to), `granted` JSON, `scope` JSON, `enabled`, `cap` REAL (0 the default), `call_key`, `signer` (the package's key fingerprint), `added_at`, `seen_at` | One row per registered extension; no area marked (no count reads it) |
+| `extension_results` | `file_id`, `extension_id`, `hook`, `version`, `payload` JSON, `at`; PK (`file_id`, `extension_id`, `hook`) | Deleted with the file's row, folded with it into another; outlives its extension's row. No area marked: a result changes a site only through the sources pass, whose `SaveSourceRead` marks `sites` |
 
 `sent_log`: no change of schema; producer `extension`.
 
-The data folder: `logs/extensions.jsonl` and its rotations, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
+The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `logs/extensions/<id>.log`, and an archive unpacked in `extensions/<id>/`, named in `internal/datafiles` (so Settings › Storage, the uninstaller and the start's clean-ups know them).
 
 ## 15. Code map
 

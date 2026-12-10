@@ -164,6 +164,7 @@ var (
 		{"origins", nil},
 		{"batch_files", nil},
 		{"collection_files", []string{"collection_id"}},
+		{"extension_results", []string{"extension_id", "hook"}},
 	}
 	// movedTables have no key: every row moves.
 	movedTables = []string{"review_items", "sent_log", "pins", "face_hidden", "face_marks"}

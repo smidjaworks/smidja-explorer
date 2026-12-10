@@ -55,11 +55,42 @@ func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
 		{"logs", "files.3.jsonl", FileLog},
 		{"logs", "mcp.12.jsonl", CallLog},
 		{"logs", "files.old.jsonl", Foreign},
+		{"logs", "extensions.jsonl", ExtensionLog},
+		{"logs", "extensions.4.jsonl", ExtensionLog},
+		{"logs", "extensions/dead-links.log", ExtensionLog},
+		{"logs", "extensions/Dead Links.log", Foreign},
+		{"logs", "extensions/dead-links.txt", Foreign},
+		{"logs", "extensions.old.jsonl", Foreign},
+		{"extensions", "source-lookup/extension.json", Extension},
+		{"extensions", "source-lookup/ui/compare/index.html", Extension},
+		{"extensions", "source-lookup", Foreign},
+		{"extensions", "notes.txt", Foreign},
+		{"extensions", "My Tools/run.exe", Foreign},
 		{"pictures", "cat.png", Foreign},
 	}
 	for _, c := range cases {
 		if got := In(c.folder, c.rel); got != c.want {
 			t.Errorf("In(%q, %q) = %q, want %q", c.folder, c.rel, got, c.want)
 		}
+	}
+}
+
+// An extension's ID is the manifest's: lower-case letters, digits and "-",
+// not first, at most 40.
+func TestExtensionIDIsTheManifests(t *testing.T) {
+	for id, want := range map[string]bool{
+		"dead-links": true, "a": true, "0x": true, "abcdefghijklmnopqrstuvwxyz0123456789-abc": true,
+		"": false, "-a": false, "Dead": false, "a b": false, "a_b": false, "..": false,
+		"abcdefghijklmnopqrstuvwxyz0123456789-abcd": false,
+	} {
+		if got := ExtensionID(id); got != want {
+			t.Errorf("ExtensionID(%q) = %v, want %v", id, got, want)
+		}
+	}
+	if got := In(LogsFolder, ToolLog("dead-links")); got != ExtensionLog {
+		t.Errorf("a tool's log is %q", got)
+	}
+	if got := In(ExtensionsFolder, ExtensionDir("dead-links")+"/extension.json"); got != Extension {
+		t.Errorf("an unpacked archive's manifest is %q", got)
 	}
 }
