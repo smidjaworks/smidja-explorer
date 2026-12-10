@@ -28,6 +28,7 @@ var icons = map[string][]string{
 	},
 	"extension": {`<path d="M3 5.5h2.2a1.3 1.3 0 1 1 2.6 0H10v2.2a1.3 1.3 0 1 1 0 2.6V13H7.8a1.3 1.3 0 1 0-2.6 0H3V10.3a1.3 1.3 0 1 0 0-2.6z"/>`},
 	"film":      {`<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/>`, `<path d="M5.5 2.5v11M10.5 2.5v11M2.5 6h3M2.5 10h3M10.5 6h3M10.5 10h3"/>`},
+	"layers":    {`<path d="M8 2.5l5.5 3L8 8.5l-5.5-3zM2.5 8.5 8 11.5l5.5-3M2.5 11 8 14l5.5-3"/>`},
 }
 
 // Icon draws one of the design system's icons at its size in pixels, as the Icon component does.

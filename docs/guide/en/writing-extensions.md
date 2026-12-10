@@ -22,7 +22,7 @@ icon.svg              its own icon, if it has one
 the tool              a program, a script, or a Dockerfile for its image
 ```
 
-While you write it, turn on **Developer mode** under **More** in **Settings**, **Extensions**, and add the folder with **From a folder…**. The app leaves it where it is and reloads it when `extension.json` or the program changes.
+While you write it, add the folder in **Settings**, **Extensions** with **Add** › **From a folder…**. The app leaves it where it is. If you then change its program or files, it's switched off as **Changed on disk** until you review it again, and **Check** on its page calls it as the app would.
 
 ## The manifest
 

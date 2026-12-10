@@ -6,6 +6,7 @@
     "menu": "Pages",
     "home": "Home",
     "screenshots": "Screenshots",
+    "features": "Features",
     "guide": "Guide",
     "download": "Download",
     "privacy": "Privacy",
@@ -148,6 +149,29 @@
       { "file": "tags-popover.jpg", "alt": "The tags of one picture in a small window over the grid", "caption": "Tag one picture or many at once." },
       { "file": "language.jpg", "alt": "Settings, Language: English or Čeština", "caption": "The whole app is in English and Czech." }
     ]
+  },
+  "features": {
+    "title": "Features",
+    "lead": "What smidja explorer does today, what you can try that's still being tested, and what's planned. No dates: a planned feature comes when it's ready.",
+    "show": "Show",
+    "all": "All",
+    "short": ["All", "Now", "Trying", "Planned"],
+    "now": "In {version}",
+    "nowDetail": "in the version you download",
+    "trying": "Experimental",
+    "tryingDetail": "works, still being tested",
+    "planned": "Planned",
+    "plannedDetail": "decided, no date",
+    "feature": "Feature",
+    "what": "What it does",
+    "status": "Status",
+    "card": "Without an NVIDIA card",
+    "works": "Works",
+    "needsCard": "Needs the card",
+    "needsCardNote": "Needs an NVIDIA card.",
+    "notDoing": "What it won't do",
+    "notDoingLead": "Decided, so you don't have to wait for them.",
+    "more": "Every feature in one table"
   },
   "download": {
     "title": "Download",

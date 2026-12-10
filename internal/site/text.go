@@ -24,6 +24,7 @@ type Text struct {
 	Nav      NavText       `json:"nav"`
 	Home     HomeText      `json:"home"`
 	Shots    ShotsText     `json:"shots"`
+	Features FeaturesText  `json:"features"`
 	Download DownloadText  `json:"download"`
 	Guide    GuideText     `json:"guide"`
 	Credits  CreditsText   `json:"credits"`
@@ -38,6 +39,7 @@ type NavText struct {
 	Menu          string `json:"menu"`
 	Home          string `json:"home"`
 	Screenshots   string `json:"screenshots"`
+	Features      string `json:"features"`
 	Guide         string `json:"guide"`
 	Download      string `json:"download"`
 	Privacy       string `json:"privacy"`

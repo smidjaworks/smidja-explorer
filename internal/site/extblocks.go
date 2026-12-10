@@ -9,7 +9,13 @@ import (
 
 // extensionFiles are design/extensions-page's files the guide's articles for authors use: the block renderer the
 // published Extensions pages share, the catalogue and the sample played back, the ideas, and their stylesheet.
-var extensionFiles = []string{"blocks.js", "page.js", "use-cases.js", "page.css"}
+var extensionFiles = []string{"blocks.js", pageScript, casesScript, "page.css"}
+
+// pageScript draws the catalogue of blocks and the sample played back; casesScript the ideas.
+const (
+	pageScript  = "page.js"
+	casesScript = "use-cases.js"
+)
 
 // extensionFence is a block of an article drawn by design/extensions-page's scripts: the place the script fills
 // and the script that fills it, after blocks.js.
@@ -21,21 +27,21 @@ type extensionFence struct {
 // extensionFences are the blocks an article for authors may hold, each an empty place its script fills; without
 // script, a line says that the examples need it.
 var extensionFences = map[string]extensionFence{
-	"extension-blocks": {script: "page.js", html: func(nav NavText) string {
+	"extension-blocks": {script: pageScript, html: func(nav NavText) string {
 		return `<div class="xp" data-catalogue>` + noScript(nav) + `</div>` + "\n"
 	}},
-	"extension-playback": {script: "page.js", html: func(nav NavText) string {
+	"extension-playback": {script: pageScript, html: func(nav NavText) string {
 		return `<div class="xp"><div class="xp-demo" data-demo><div class="xp-demo__pic"><div class="xp-demo__img">` + playbackPicture +
 			`</div><span class="site-muted">sleeping-cat.jpg</span></div><div class="xp-place" data-demo-place>` + noScript(nav) + `</div></div>` +
 			`<div class="xp-wire">` + wireSnippet(`data-wire-label`, `data-wire-request`) + wireSnippet("", `data-wire-reply`) + `</div></div>` + "\n"
 	}},
-	"extension-ideas": {script: "use-cases.js", html: func(nav NavText) string {
+	"extension-ideas": {script: casesScript, html: func(nav NavText) string {
 		return `<div class="xp"><div data-counts>` + noScript(nav) + `</div><div data-overview></div></div>` + "\n"
 	}},
-	"extension-cases": {script: "use-cases.js", html: func(NavText) string {
+	"extension-cases": {script: casesScript, html: func(NavText) string {
 		return `<div class="xp" data-cases></div>` + "\n"
 	}},
-	"extension-not": {script: "use-cases.js", html: func(NavText) string {
+	"extension-not": {script: casesScript, html: func(NavText) string {
 		return `<div class="xp"><div class="xp-table"><table class="stack"><thead><tr><th>Asked for</th><th>Why not</th><th>Instead</th></tr></thead>` +
 			`<tbody data-not></tbody></table></div></div>` + "\n"
 	}},

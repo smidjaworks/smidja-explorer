@@ -24,6 +24,8 @@ type HomeData struct {
 	Requirement string
 	Extensions  []ExtRow
 	ExtGuide    string
+	// FeaturesPage is the Features page, linked under the cards (board 202, D1).
+	FeaturesPage string
 }
 
 // ExtRow is a row of the Extensions band's panel: a picture of the demo library, its title and what the
@@ -79,7 +81,7 @@ func (b *builder) home(lang string) error {
 		Guide: p.href("guide/"), Privacy: p.href("privacy/"), Credits: p.href("credits/"),
 		HeroDetail: b.sub(p.T.Download.HeroDetail), Requirement: p.href("download/") + "#requirements",
 		Wall: b.wall(p), Demo: b.demoCells(p), Samples: b.demo.Samples, DemoScript: template.JS(b.demo.script()),
-		ExtGuide: p.href("guide/extensions/"),
+		ExtGuide: p.href("guide/extensions/"), FeaturesPage: p.href("features/"),
 	}
 	rows, err := b.extRows(p)
 	if err != nil {

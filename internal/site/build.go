@@ -1,11 +1,12 @@
-// Package site builds the product's static site (ADR 0064): the home page, the screenshots, download, privacy
-// and picture credits from site/, and the user guide from docs/guide, in English and Czech, styled by the
-// design system's own stylesheet. It reads through fs.FS and returns the files; cmd/site writes them. Every
-// link is relative, so the same files work under any address (GitHub Pages' <user>.github.io/<repo>, a
-// domain later).
+// Package site builds the product's static site (ADR 0064): the home page, the screenshots, the features,
+// download, privacy and picture credits from site/, and the user guide from docs/guide, in English and Czech,
+// styled by the design system's own stylesheet. It reads through fs.FS and returns the files; cmd/site writes
+// them. Every link is relative, so the same files work under any address (GitHub Pages'
+// <user>.github.io/<repo>, a domain later).
 //
 // Its sources in site/: site.json, the name and the release;
-// text/<lang>.json, the site's sentences; pages/<lang>/, Download and
+// text/<lang>.json, the site's sentences; features.json, every feature in
+// one table in both languages (board 202); pages/<lang>/, Download and
 // Privacy in Markdown; img/<lang>/, the screenshots of the demo library;
 // credits.json; assets/, the layout's site.css and site.js. The extension
 // pages' drawing (the blocks beside their JSON, the sample played back, the
@@ -29,7 +30,7 @@ import (
 
 // Sources are the folders the site is built from.
 type Sources struct {
-	Site  fs.FS // site/: site.json, text/, pages/, img/, assets/, credits.json
+	Site  fs.FS // site/: site.json, text/, features.json, pages/, img/, assets/, credits.json
 	Guide fs.FS // docs/guide: outline.md, en/, cs/, img/
 	UI    fs.FS // frontend/src/ui: tokens.css, components.css, fonts.css, fonts/
 	// Extensions is design/extensions-page: blocks.js and the scripts and stylesheet that draw an extension's blocks
@@ -51,8 +52,10 @@ type builder struct {
 	outline Outline
 	written []string
 	demo    Demo
-	out     Files
-	tmpl    map[string]*template.Template
+	// featureList is site/features.json, the Features page's table (board 202).
+	featureList FeatureList
+	out         Files
+	tmpl        map[string]*template.Template
 }
 
 // Build makes every page and copies the assets.
@@ -77,6 +80,7 @@ func (b *builder) langSteps(lang string) []func() error {
 	return []func() error{
 		func() error { return b.home(lang) },
 		func() error { return b.shots(lang) },
+		func() error { return b.features(lang) },
 		func() error { return b.sheet(lang, download) },
 		func() error { return b.sheet(lang, "privacy") },
 		func() error { return b.credits(lang) },
@@ -105,6 +109,12 @@ func (b *builder) load() error {
 	}
 	b.written = Written(b.src.Guide, b.outline)
 	if err := readJSON(b.src.Site, "demo.json", &b.demo); err != nil {
+		return err
+	}
+	if err := readJSON(b.src.Site, "features.json", &b.featureList); err != nil {
+		return err
+	}
+	if err := checkFeatures(b.featureList, b.outline, b.written); err != nil {
 		return err
 	}
 	b.tmpl, err = templates()

@@ -6,7 +6,7 @@ lead: Rozšíření je složka s manifestem a malým webovým serverem v libovol
 version: 0.1.0
 minutes: 6
 screens: [boards 190, 194]
-translatedFrom: 844ee634ec57c627b7e846a76e9359992a563a8b8c8a4eb7deef3b2e7d038e8d
+translatedFrom: cceccef5c32a414868055b1378b5e7d5ddac81bc43ca0ddf7fadb4965e6bfe1e
 ---
 
 # Psaní rozšíření
@@ -23,7 +23,7 @@ icon.svg              jeho vlastní ikona, pokud nějakou má
 nástroj               program, skript, nebo Dockerfile pro jeho obraz
 ```
 
-Během psaní zapněte **Režim pro vývojáře** v nabídce **Další** v **Nastavení**, v části **Rozšíření**, a složku přidejte přes **Ze složky…**. Aplikace ji nechá, kde je, a načte ji znovu, kdykoli se `extension.json` nebo program změní.
+Během psaní složku přidejte v **Nastavení**, v části **Rozšíření**, přes **Přidat** › **Ze složky…**. Aplikace ji nechá, kde je. Když pak změníte jeho program nebo soubory, vypne se jako **Změněno na disku**, dokud ho znovu neprojdete, a **Kontrola** na jeho stránce ho zavolá tak, jako by to udělala aplikace.
 
 ## Manifest
 

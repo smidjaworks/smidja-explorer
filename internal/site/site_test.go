@@ -41,7 +41,7 @@ func TestBuildMakesEveryPageInBothLanguages(t *testing.T) {
 	files := build(t)
 	src := sources(t)
 	o := readOutline(t, src.Guide)
-	pages := []string{"", "screenshots/", "download/", "privacy/", "credits/", "guide/"}
+	pages := []string{"", "screenshots/", "features/", "download/", "privacy/", "credits/", "guide/"}
 	for _, f := range Written(src.Guide, o) {
 		pages = append(pages, "guide/"+f+"/")
 	}
@@ -352,6 +352,28 @@ func TestExtensionPagesDrawnByTheirScripts(t *testing.T) {
 		}
 		if strings.Contains(string(files[langRoot(lang)+"guide/extensions/index.html"]), "assets/extensions/") {
 			t.Errorf("%s: the owner's article loads the extension scripts", lang)
+		}
+	}
+}
+
+// Every Planned and Won't do row of the Features page names a line that docs/plan.md still has, so the page
+// cannot run ahead of the plan; the build holds the rest of features.json (board 202, D8).
+func TestFeaturesHeldToThePlan(t *testing.T) {
+	plan, err := os.ReadFile(filepath.Join("..", "..", "docs", "plan.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var l FeatureList
+	if err := readJSON(sources(t).Site, "features.json", &l); err != nil {
+		t.Fatal(err)
+	}
+	rows := l.NotDoing
+	for _, g := range l.Groups {
+		rows = append(rows, g.Rows...)
+	}
+	for _, r := range rows {
+		if r.Plan != "" && !bytes.Contains(plan, []byte(r.Plan)) {
+			t.Errorf("features.json: %q names %q, which docs/plan.md does not have", r.En.Name, r.Plan)
 		}
 	}
 }

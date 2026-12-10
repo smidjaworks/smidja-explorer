@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 190, 191, 201]
-translatedFrom: cec1627d99fb5aa8d58b701268267c4dc43ac2294af57e836c36b036c6d8f227
+translatedFrom: 6c2ff7a81ac533e15d07f4b92e129a63110de0afd49a7b76bcd6993d39f79913
 ---
 
 # Přidání rozšíření
@@ -28,15 +28,16 @@ Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kop�
 
 1. Otevřete **Nastavení** a zvolte **Rozšíření**.
 2. Stiskněte **Přidat** a zvolte, jak jste rozšíření získali.
-3. Přečtěte si přehled a stiskněte **Nainstalovat**.
+3. Napište nebo vložte celou cestu k souboru či složce, nebo adresu, a stiskněte **Zkontrolovat**.
+4. Přečtěte si přehled a stiskněte **Nainstalovat**.
 
 ```props
-Ze souboru…: Soubor .smidja-extension. Stejný přehled otevře i dvojklik na takový soubor v Průzkumníkovi Windows nebo jeho přetažení do okna.
-Ze složky…: Složka se souborem extension.json, která zůstane, kde je. Slouží k psaní rozšíření: objeví se, když v nabídce Další zaškrtnete Režim pro vývojáře.
-Podle adresy…: Nástroj, který spouštíte sami, ve WSL, v Dockeru nebo jako službu, na adrese v tomto počítači.
+Ze souboru…: Soubor .smidja-extension. Aplikace ho zkontroluje a rozbalí do datové složky.
+Ze složky…: Složka se souborem extension.json, která zůstane, kde je. Hodí se, když rozšíření píšete.
+Podle adresy…: Nástroj, který spouštíte sami, ve WSL, v Dockeru nebo jako službu, na adrese v tomto počítači: 127.0.0.1, ::1 nebo localhost, s portem.
 ```
 
-Zatímco čtete přehled, nic neběží. Ukazuje název rozšíření, co o sobě říká, že dělá, služby, které podle svých slov kontaktuje, oprávnění, o která žádá, a příkaz, kterým by se spustilo.
+Zatímco čtete přehled, nic neběží. Ukazuje název rozšíření, co o sobě říká, že dělá, služby, které podle svých slov kontaktuje, oprávnění, o která žádá, a příkaz, kterým by se spustilo. Zaškrtněte **Po instalaci zapnout**, chcete-li ho mít zapnuté hned; po stisknutí **Zrušit** se nic nepřidá.
 
 > **Caution: rozšíření běží pod vaším účtem**
 > Je to program ve vašem počítači jako každý jiný, který nainstalujete. Přidávejte jen ta, kterým důvěřujete. Co samo posílá na internet, aplikace nevidí.
@@ -57,7 +58,7 @@ Přidávat a odebírat štítky: Štítky, které už knihovna má, jako jeden k
 Příkazy a panely: Jeho položky v nabídkách a místa, kde se ukazují jeho panely.
 ```
 
-V části **Které soubory** zvolte všechny složky knihovny, nebo jen některé. Soubor mimo ně se nikdy nepředá ani nejmenuje. Platí i pravidla **Soukromí** pro to, co se nikdy neodesílá, pokud je pro dané rozšíření nevypnete.
+V části **Které soubory** zvolte všechny složky knihovny, nebo jen některé. Soubor mimo ně se nikdy nepředá ani nejmenuje. Změna oprávnění nebo části **Které soubory** platí od příštího volání rozšíření.
 
 ## Odsouhlaste příkaz, kterým se spouští
 

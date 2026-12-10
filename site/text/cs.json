@@ -6,6 +6,7 @@
     "menu": "Stránky",
     "home": "Úvod",
     "screenshots": "Snímky obrazovky",
+    "features": "Funkce",
     "guide": "Příručka",
     "download": "Stažení",
     "privacy": "Soukromí",
@@ -148,6 +149,29 @@
       { "file": "tags-popover.jpg", "alt": "Štítky jednoho obrázku v malém okně nad mřížkou", "caption": "Označte štítkem jeden obrázek nebo mnoho najednou." },
       { "file": "language.jpg", "alt": "Nastavení, Jazyk: English nebo Čeština", "caption": "Celá aplikace je česky i anglicky." }
     ]
+  },
+  "features": {
+    "title": "Funkce",
+    "lead": "Co smidja explorer umí dnes, co si můžete vyzkoušet, i když se to ještě testuje, a co je v plánu. Bez termínů: plánovaná funkce přijde, až bude hotová.",
+    "show": "Zobrazit",
+    "all": "Vše",
+    "short": ["Vše", "Nyní", "Zkušební", "V plánu"],
+    "now": "Ve verzi {version}",
+    "nowDetail": "ve verzi ke stažení",
+    "trying": "Experimentální",
+    "tryingDetail": "funguje, ještě se testuje",
+    "planned": "V plánu",
+    "plannedDetail": "rozhodnuto, bez termínu",
+    "feature": "Funkce",
+    "what": "Co dělá",
+    "status": "Stav",
+    "card": "Bez karty NVIDIA",
+    "works": "Funguje",
+    "needsCard": "Potřebuje kartu",
+    "needsCardNote": "Potřebuje kartu NVIDIA.",
+    "notDoing": "Co aplikace dělat nebude",
+    "notDoingLead": "Rozhodnuto, takže na to nemusíte čekat.",
+    "more": "Všechny funkce v jedné tabulce"
   },
   "download": {
     "title": "Stažení",

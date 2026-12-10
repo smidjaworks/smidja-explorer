@@ -200,12 +200,13 @@ What it writes and what uninstall takes away is board 121's table: the program f
 ```
 site/site.json            the name, the version, the release's files (empty until published: the download page says so)
 site/text/<lang>.json     every sentence of the site's own pages
+site/features.json        the Features page: every feature, grouped as the guide's chapters, its status (in the version, experimental, planned), whether it needs an NVIDIA card, the guide's article or the plan's line that keeps it true, both languages; and what the app won't do (board 202)
 site/pages/<lang>/*.md    Download and Privacy, in the guide's Markdown
 site/img/<lang>/          the screenshots, the English one where a language has none
 site/credits.json         the demo library's pictures, shown on Picture credits
 site/demo.json            the home page's wall and search to try: 24 pictures of the demo library, their words and palettes (cmd/sitedemo), and the searches offered (by hand)
 site/img/demo/            their thumbnails, 240 pixels high (cmd/sitedemo)
-site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, and v2's movements: boards 185 to 188)
+site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, v2's movements: boards 185 to 188, and the Features page's filter: board 202)
 design/extensions-page/   blocks.js, page.js, use-cases.js, page.css: copied to assets/extensions/ for the guide's articles for authors (board 204)
 docs/guide/               the articles; only those written in both languages are published
 ```

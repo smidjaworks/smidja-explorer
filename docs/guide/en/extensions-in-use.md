@@ -14,14 +14,16 @@ Once an extension is added and on, its commands are in your menus and its work s
 
 ## Check a folder's links
 
+> **Note**
+> Extensions' commands in your menus are the part being built next, and the dead-link checker comes with them. This section says how it works once they're in.
+
 The dead-link checker looks at the addresses your pictures were saved from and asks each site whether the page is still there. It asks for the files' facts and sources, to add tags, and for a command. It runs in Docker, so start Docker Desktop first.
 
 1. Right-click a folder, or select some pictures and right-click one of them.
 2. Choose **Extensions › Dead link checker › Check links**.
-3. When it's done, read the list of dead links, each with its picture.
-4. Press **Tag them "dead link"** to tag those pictures, or **Close**.
+3. When it's done, a toast says how many pictures it tagged **dead link**.
 
-While it works, the Queue shows **Links checked: 40 of 120**. The tags are one step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them all off again. A site that's down or slow isn't counted as dead, only one that says the page is gone.
+While it works, the Queue shows how many links it has checked. A list of the dead links, each with its picture, so you choose which to tag, comes after the command itself. The tags are one step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them all off again. A site that's down or slow isn't counted as dead, only one that says the page is gone.
 
 ## Switch one off, or all of them
 
@@ -37,20 +39,22 @@ The extension's line in the list says what's wrong, and its page says more:
 
 ```props
 Not reachable: The program was started but doesn't answer. Its panels say so, with Try again; work in the background tries again later.
-Switched off after 3 failures: Three failed calls within a minute switch it off, with a notice. Open log shows what went wrong; Switch on again when you've had a look.
+Switched off after 3 failures: Three failed calls within a minute switch it off, with a notice. Open shows its page and its latest calls; Switch on again when you've had a look.
 Changed on disk: Its program or files aren't the ones you agreed to. It stays off until you review it again.
 Asks for more: A new version wants a permission you haven't given. It runs with what you gave until you review it.
 Needs something: A program it runs on is missing; the line says which and where to get it.
 ```
 
-If the app closed while it was waiting for an extension, the next start offers to keep extensions off, and names the one it was waiting for.
+If the app closed while it was waiting for an extension, a notice at the next start names that extension and asks whether to switch extensions off to be safe: press **Switch extensions off** or **Keep them on**.
+
+Each extension's page also has **Check**: it calls the extension as the app would, with made-up files only, and lists each check with whether it passed. Nothing it answers is written to your library.
 
 ## See what was sent
 
 The app talks to extensions only on this computer, and checks that the address is local on every call. It records what it gave:
 
-- **Sent list**, in **Privacy**, shows how many files went to each extension.
-- The extension's page lists its latest calls. Every call is a line of `logs\extensions.jsonl` in the data folder, and what its program writes is in `logs\extensions\<id>.log`.
+- The extension's page lists its latest 20 calls under **Activity**. Every call is a line of `logs\extensions.jsonl` in the data folder, and what its program writes is in `logs\extensions\<id>.log`.
+- **Sent list**, in **Privacy**, is to show how many files went to each extension once their commands are in.
 
 > **Caution: what an extension does online is its own**
 > An extension may use the internet itself, as the dead-link checker asks each site about its page. The app can't see that. The services it names in the review are as the extension says.
