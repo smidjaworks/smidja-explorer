@@ -25,7 +25,17 @@ export const groups = [
   { id: "data", sections: ["data", "thumbnails", "storage"] },
   {
     id: "app",
-    sections: ["window", "appearance", "language", "privacy", "assistants", "keyboard", "updates", "about"],
+    sections: [
+      "window",
+      "appearance",
+      "language",
+      "privacy",
+      "assistants",
+      "extensions",
+      "keyboard",
+      "updates",
+      "about",
+    ],
   },
 ] as const;
 export type Section = (typeof groups)[number]["sections"][number];

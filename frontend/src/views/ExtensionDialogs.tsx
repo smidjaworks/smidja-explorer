@@ -1,0 +1,145 @@
+// The dialogs of Settings › Extensions: Add by a folder, a file or an
+// address (boards 189, 194), the review before an extension is switched on
+// (board 190, long lists folded as board 201), and Remove (board 191, 9).
+// The only markup written here is layout.
+
+import type { JSX } from "preact";
+import type { Extension } from "../api";
+import * as x from "../extensions";
+import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
+import { trustOf } from "../extensionstate";
+import { formatList, t } from "../i18n";
+import { Banner, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
+import {
+  addErrorText,
+  contactsOf,
+  permissionGroups,
+  permissionSummary,
+  permissionWords,
+  reviewTitle,
+} from "./extensionText";
+import { ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
+
+/** The dialog open in the section, if any. */
+export function ExtensionDialogs(): JSX.Element | null {
+  const d = x.dialog.value;
+  if (d === null) return null;
+  if (d.kind === "add") return <AddDialogView d={d} />;
+  const e = x.byId(d.id);
+  if (!e) return null;
+  return d.kind === "review" ? <ReviewDialogView d={d} e={e} /> : <RemoveDialogView d={d} e={e} />;
+}
+
+export interface AddDialogViewProps {
+  d: AddDialog;
+}
+
+/** Add by one way in: the folder, the file or the address typed, then Review; a refusal under the field. */
+function AddDialogView({ d }: AddDialogViewProps): JSX.Element {
+  return (
+    <Dialog
+      title={t(`ext.add.${d.way}.title`)}
+      confirm={t("ext.add.review")}
+      confirmDisabled={d.busy || d.value.trim() === ""}
+      cancel={t("ext.cancel")}
+      onConfirm={() => void x.confirmAdd()}
+      onCancel={x.closeDialog}
+    >
+      <p>{t(`ext.add.${d.way}.lead`)}</p>
+      <Field
+        label={t(`ext.add.${d.way}.label`)}
+        value={d.value}
+        spellcheck={false}
+        hint={t(`ext.add.${d.way}.hint`)}
+        {...(d.error !== null ? { error: addErrorText(d.error) } : {})}
+        onChange={x.typeAdd}
+      />
+    </Dialog>
+  );
+}
+
+export interface ReviewDialogViewProps {
+  d: ReviewDialog;
+  e: Extension;
+}
+
+export interface ReviewHeadProps {
+  e: Extension;
+}
+
+/** The head of the review: the mark, the name with its version, its trust. */
+function ReviewHead({ e }: ReviewHeadProps): JSX.Element {
+  return (
+    <div class="extensions__head">
+      <ExtensionIcon name={iconOf(e)} size={32} />
+      <Heading level={2} title={x.nameOf(e)} meta={e.version} />
+      <ExtensionTrust e={e} />
+    </div>
+  );
+}
+
+/** The review: what it is, the notice, what it asks for (tickable), the services it names, Switch on after. */
+function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
+  const contacts = contactsOf(e);
+  return (
+    <Dialog
+      title={reviewTitle(e, d.fresh)}
+      confirm={t(d.fresh ? "ext.review.install" : "ext.review.agree")}
+      cancel={t("ext.cancel")}
+      width={820}
+      onConfirm={() => void x.confirmReview()}
+      onCancel={() => void x.cancelReview()}
+    >
+      <ReviewHead e={e} />
+      <p>{x.aboutOf(e)}</p>
+      {trustOf(e) === "unsigned" ? (
+        <Banner tone="warn" title={t("ext.review.unsigned.title")}>
+          {t("ext.review.unsigned")}
+        </Banner>
+      ) : (
+        <Banner tone="info">{t("ext.review.notice")}</Banner>
+      )}
+      <Heading level={3} flush title={t("ext.review.asks")} />
+      <PermissionList
+        groups={permissionGroups(e, d.ticked)}
+        words={permissionWords()}
+        {...permissionSummary(e, d.ticked)}
+        findLabel={t("ext.perm.find")}
+        aria-label={t("ext.review.asksLabel", { name: x.nameOf(e) })}
+        onChange={x.tickReview}
+      />
+      <p class="hint">{t("ext.review.untick")}</p>
+      {d.run !== null ? <WhatItStarts run={d.run} /> : null}
+      <Heading level={3} flush title={t("ext.review.contacts")} />
+      <p>{contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone")}</p>
+      <Switch
+        label={t("ext.review.switchOn")}
+        checked={d.switchOn}
+        disabled={d.run !== null && d.run.status !== "ready"}
+        onChange={x.setSwitchOn}
+      />
+    </Dialog>
+  );
+}
+
+export interface RemoveDialogViewProps {
+  d: RemoveDialog;
+  e: Extension;
+}
+
+/** Remove: its own files go, the owner's folder stays; what it found stays unless ticked. */
+function RemoveDialogView({ d, e }: RemoveDialogViewProps): JSX.Element {
+  const name = x.nameOf(e);
+  return (
+    <Dialog
+      title={t("ext.remove.title", { name })}
+      confirm={t("ext.remove.confirm")}
+      cancel={t("ext.cancel")}
+      onConfirm={() => void x.confirmRemove()}
+      onCancel={x.closeDialog}
+    >
+      <p>{t(e.form === "archive" ? "ext.remove.archive" : "ext.remove.kept")}</p>
+      <Checkbox label={t("ext.remove.drop")} checked={d.drop} onChange={x.setDrop} />
+    </Dialog>
+  );
+}

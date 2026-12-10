@@ -135,6 +135,12 @@ type Extension struct {
 	Hooks         []string `json:"hooks"`
 	Events        []string `json:"events"`
 	DeclaresHosts []string `json:"declaresHosts"`
+	// DeclaresSourceHosts says it contacts the sites named in the files' sources.
+	DeclaresSourceHosts bool `json:"declaresSourceHosts"`
+	// Tags are the tags its replies may make when the library lacks them.
+	Tags []ExtensionTag `json:"tags"`
+	// Publisher is who publishes it, the zero value when it names none.
+	Publisher ExtensionPublisher `json:"publisher"`
 	// Commands and Places are what it adds, as its tool serves them now.
 	Commands []ExtensionCommand `json:"commands"`
 	Places   []ExtensionPlace   `json:"places"`
@@ -277,4 +283,16 @@ type ExtensionAPI interface {
 	// DismissNotice keeps the extensions on after the notice of a crash
 	// during a call (ExtensionList.Notice).
 	DismissNotice() error
+}
+
+// ExtensionTag is a tag an extension may make: its name and kind.
+type ExtensionTag struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+// ExtensionPublisher is who publishes an extension.
+type ExtensionPublisher struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
