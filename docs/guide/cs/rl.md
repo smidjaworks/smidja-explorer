@@ -6,7 +6,7 @@ lead: Pomocí rl vypíšete, najdete a označíte štítky obrázky ve své knih
 version: 0.1.0
 minutes: 4
 screens: []
-translatedFrom: 641b0e2fbded03915a5d514dbbc574c8f9fb25984205b079d0dd5df5777ba0a1
+translatedFrom: 008ff999eaa18bbf3f50fddc32bc13ccc6464fbf61b874149952161e5d84e7ca
 ---
 
 # Příkazový řádek rl

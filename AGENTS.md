@@ -14,6 +14,7 @@ Each Go package's doc comment says what it holds, file by file: `go doc ./intern
 - `internal/worker`: the Zig worker's client. `internal/models`: the runners, the catalogue, `serve/` (model servers), `fetch/` (downloads). `internal/loopback`: the check that a server is on this computer and its HTTP client, for the model servers and the extensions.
 - Pure domain packages: `index`, `transfer`, `standin`, `palette`, `phash`, `metadata`, `dupes`, `lookalike`, `faces`, `facegroups`, `sequences`, `merge`, `classify`, `search`, `meaning`, `tagkey`, `tagalike`, `tagtext`, `tagcompare`, `tokenize`, `sites`, `sources`, `facts`, `exchange`, `xmp`, `update`.
 - Outside the window: `internal/mcp` (the MCP server), `cmd/rl` (the owner's CLI), `internal/capabilities` (what each may do), `internal/shape` (their public JSON), `internal/instance` (lock and pipe).
+- The site and the live checks: `internal/site` (the product's site and the guide on the web, built by `cmd/site`), `internal/livecheck` (a check of the built app inside a sandbox, ADR 0073; `winsandbox/` is Windows Sandbox; run by `cmd/livecheck`).
 - Data folder: `internal/datafiles` (every name the app owns), `internal/smallfile`, `internal/ownfiles`, `internal/uninstall`, `internal/notices`.
 - `frontend/`: the Preact UI; `src/api/` alone calls Go. `worker/`: the Zig worker; `src/vips_shim.c` alone sees libvips.
 - Tools in `cmd/`: `dbtool`, `extsync` (the extensions' schema, examples and package vectors from smidja-extensions), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `rlsetup`, `livecheck`, `synthlib`, `fakesites` (the fake websites and the test folder of the dead-link checker's live check), `extfake` (a fake extension on loopback, for checks by hand), `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
@@ -82,8 +83,8 @@ wails3 task db:status | db:new CLI_ARGS=<name> | db:rollback   migrations; CLI_A
 
 The artifacts (sources in brackets):
 
-- Design canvas, every screen, boards 1 to 204 and Start here, on fifteen pages by flow (Browse, Viewer, Search, Tags and review, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, Extensions, App, Guide and site, Components, Earlier versions, Exploration): https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M (`design/canvas/project/`)
-- Design system "Atelier Paper", tokens, 79 components and 66 icons: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW (`design/system/project/`)
+- Design canvas, every screen, boards 1 to 205 and Start here, on fifteen pages by flow (Browse, Viewer, Search, Tags and review, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, Extensions, App, Guide and site, Components, Earlier versions, Exploration): https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M (`design/canvas/project/`)
+- Design system "Atelier Paper", tokens, 80 components and 66 icons: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW (`design/system/project/`)
 - Architecture diagrams, ten on one page: https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 (`design/diagram-page.html`, `docs/diagrams/`)
 
 ### Documents

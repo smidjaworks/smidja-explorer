@@ -6,7 +6,7 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: bc0232f9697f40d4187283ac1957bd7107440dd294c524e409020de61ccac716
+translatedFrom: 4de5a2c00b648321d6fbecdc54a48e1a0dfe701a63f2f5fefd772fdbdef6954f
 ---
 
 # Přístup asistenta ke knihovně

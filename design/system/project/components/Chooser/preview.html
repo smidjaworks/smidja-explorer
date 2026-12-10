@@ -1,0 +1,27 @@
+<!-- @dsCard group="Inputs" height=900 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render((function(){function ch(props){return h(A.Dialog,{title:props.title,confirm:'Choose',width:560,from:'For Rule engine',confirmDisabled:props.off},h(A.Chooser,props.c));}
+return col(ch({title:'Choose a folder',c:{pick:'folder','aria-label':'Folder',crumbs:['Rule engine may see','Refs','anatomy'],badge:'6 folders',findLabel:'Find in anatomy',value:'hands',rows:6,note:'Only the folders Rule engine may see. Files your never-send rules hold back are not shown.',items:[{key:'arms',name:'arms',count:'212'},{key:'feet',name:'feet',count:'96'},{key:'hands',name:'hands',count:'1,284'},{key:'heads',name:'heads',count:'640'},{key:'skeleton',name:'skeleton',count:'58'},{key:'torso',name:'torso',count:'301'}]}}),
+ch({title:'Choose a picture',off:true,c:{pick:'file','aria-label':'Picture',crumbs:['Rule engine may see','Refs','anatomy','hands'],badge:'1,284 pictures',findLabel:'Find in hands',value:'h3',rows:5,items:[{key:'grip',name:'grip studies',count:'48'},{key:'h1',name:'hand-study-01.jpg',kind:'file',tint:'warm'},{key:'h2',name:'hand-study-02.jpg',kind:'file'},{key:'h3',name:'hand-study-03.jpg',kind:'file',tint:'warm'},{key:'h4',name:'hand-study-04.png',kind:'file'}]}}),
+row(h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','empty'],rows:3,items:[]})),h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','anatomy'],rows:3,state:'loading'})),h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','anatomy'],rows:3,state:'failed',words:{failedDetail:'The disk J: is not connected.'}}))));})());
+})();
+</script>
+</body>
+</html>
