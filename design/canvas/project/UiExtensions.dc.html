@@ -152,12 +152,15 @@ body{margin:0}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+// The pictures two extensions carry as their own icon (manifest "icon": {"file": "icon.svg"}); the rest name an icon of the system.
+const pics = { deadLinks: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyM3YTJlM2InLz48cGF0aCBkPSdNMjggMjJsLTYtNmE4IDggMCAwIDAtMTEgMTFsNiA2JyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM2IDQybDYgNmE4IDggMCAwIDAgMTEtMTFsLTYtNicgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcvPjxwYXRoIGQ9J00zNiAxNHY2TTUwIDI4aC02TTE0IDM2aDZNMjggNTB2LTYnIHN0cm9rZT0nI2YyYzE0ZScgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4=', gestureTimer: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+' };
+const picOf = { 'Dead links': pics.deadLinks, 'Gesture timer': pics.gestureTimer };
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
 const A = window.AtelierPaper;
 const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
-const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('Icon', { name: icon }), name) : name);
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('ExtensionIcon', { name: icon, src: picOf[name] }), name) : name);
 const n = (text) => ({ text, mono: true });
 const FP = 'K7QX 2MFA 9D3B 41PT';
 const trustLine = {
@@ -243,6 +246,7 @@ const rules = [
   { n: '8', text: 'A .smidja-extension dropped anywhere on the window but on a folder opens the review; the veil says Add extension.' },
   { n: '9', text: 'Under the list, one line says what the app cannot see of a tool\'s own traffic, with Open Privacy.' },
   { n: '10', text: 'Developer mode is a toggle in the section\'s More menu, off by default, beside Show the extensions folder and Show the log in Explorer.' },
+  { n: '11', text: "The mark before each name is one ExtensionIcon: an icon of the system the manifest names, or the extension's own picture from its package (Dead links, Gesture timer), SVG or PNG checked by the app. A picture that fails falls back to the named icon. Its commands and views keep the system's icons." },
 ];
 const questions = [
   { n: 'D1', text: 'Where: a section of its own in Settings › App after Assistants (MCP), rather than a tab or a part of Privacy. Recommended: its own section; an extension is managed like an assistant, and Privacy keeps the never-send rules it links to.' },
@@ -254,7 +258,7 @@ const questions = [
   { n: 'D7', text: 'A file dropped on a folder: copied as a file, or always the review? Recommended: the folder\'s drop wins, so a .smidja-extension can be kept in the library like any file; elsewhere on the window, the review.' },
   { n: 'D8', text: 'Developer mode as a toggle in the More menu rather than a row of its own. Recommended: yes; it is for authors, and the menu keeps the section short for everyone else.' },
 ];
-return { yes: true, no: false, sections, addItems, addItemsDev, moreItems, filters, listCols, listRows, listSort, offCols, offRows, narrowCols, narrowRows, rowMenu, states, trusts, rlText, cardActs, goCalls, rules, questions };
+return { pics, yes: true, no: false, sections, addItems, addItemsDev, moreItems, filters, listCols, listRows, listSort, offCols, offRows, narrowCols, narrowRows, rowMenu, states, trusts, rlText, cardActs, goCalls, rules, questions };
 }
 }
 </script>

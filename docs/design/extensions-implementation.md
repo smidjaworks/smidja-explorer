@@ -125,7 +125,8 @@ No code. Nothing in stage 1 starts before 0.1 and 0.2.
 
 | Component | States to draw |
 |---|---|
-| Block frame | Head (icon, title, view title, menu); loading; failed with Try again; not reachable; needs something; off; busy |
+| Block frame | Head (the ExtensionIcon, title, view title, menu); loading; failed with Try again; not reachable; needs something; off; busy |
+| Extension icon | The system's icon on a tile or the extension's own picture, 16 to 48 px; a failed picture falling back (added 2026-12-10) |
 | Image with hotspots | Rest, hover, focus ring, a ref hotspot's preview, the zoom; keyboard order |
 | Chart | Bar, line, scatter, heatmap; the categorical palette checked in both themes; hover and focus of a point; Show as table |
 | Canvas frame | The edge, the corner name on hover, the focus inside, the resize limit |
@@ -172,6 +173,7 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 - Parse a manifest from a folder, an archive or bytes served; `locales/<lang>.json`; every `%key%` resolved per language, English required.
 - The checks a schema cannot make (smidja-extensions, `docs/core/manifest.md` §6): a command's `hook` is served, `ui.<kind>` and `ui.command` asked, the entries and `locales/en.json` exist, a served manifest asks for nothing more than the file.
 - The permissions: the profile's table as data (what each gives, its default, always given), the grant and its check `Allowed(grant, permission) bool`.
+- The icon: a name of the system's icons, or `{"file"}`: the file present, SVG or PNG, square, at most 64 KiB, a PNG at least 128 px, an SVG without scripts, outside references or `foreignObject`; a failure keeps the extension and shows the fallback, with a line in the review. Served at `/ext/<id>/icon` (5.1's route pattern, earlier).
 - Hashes: the manifest's and the program's SHA-256; for `node` and `python`, every file of the folder.
 - The package: `.smidja-extension` checked as the family's container, by the same rules as smidja-marketplace's `internal/container` (paths relative with `/`, no `.` `..` or empty part, no `\` `:` or NUL, no case twins, no links; limits of 256 MiB, 5,000 entries, 1 GiB unpacked; `META/files.sha256` sorted, LF, complete, every hash matching; `META/signature` over it). The code is ported from there (both MIT, standard library only) into `internal/extensions/pack`, then unpacked with every path checked to stay inside the folder.
 - The key and the fingerprint as the family has them: Ed25519, `ed25519:` and the first 16 bytes of the SHA-256 in lower-case base32 without padding, shown in groups of four.
