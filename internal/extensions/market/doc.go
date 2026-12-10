@@ -1,0 +1,29 @@
+// Package market is the extension marketplace as the app reads it (ADR
+// 0076; smidja-marketplace's docs/formats.md §2 to §5, its decision 0007):
+// the sources, the documents they sign, their verification and what an
+// index means for the extensions installed. Bytes in, values out: it
+// reaches nothing; reach, below it, fetches through the app's client of
+// the internet.
+//
+// Files:
+//   - documents.go: the catalogue and the index, ported from the
+//     marketplace's internal/index (the types only).
+//   - verify.go: VerifyCatalog and VerifyIndex, ported from its
+//     index/signed.go: the source's pinned key, the product, the format,
+//     the expiry, the serial never lower than the last kept, the index's
+//     SHA-256 against the catalogue and the level cap (Expect.MaxLevel);
+//     each refusal with a code (Refusal).
+//   - sign.go: Sign, the marketplace's signing of a document, for the
+//     tests' sources.
+//   - sources.go: Source, the built-in list (sources.json, embedded; a key
+//     empty until its owner makes it), a source the owner adds (static,
+//     its key confirmed by its fingerprint), the base checked and every
+//     URL resolved against its document's (RFC 3986).
+//   - plan.go: the version offered (requires against the app's version),
+//     an update of one installed, and the revocations of a source's index.
+//
+// testdata/mirror is a static source written by the marketplace's own
+// `mkt static` (testdata/SOURCE names its commit; wails3 task
+// ext:market-sync, cmd/marketsync, writes it again): the golden documents
+// the tests verify.
+package market

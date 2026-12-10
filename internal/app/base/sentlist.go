@@ -23,8 +23,8 @@ const keptSent = 200
 // SentList is Privacy › Sent's list of the requests the app made to the
 // internet for no file of the library (board 131): the updates' checks,
 // downloads and signatures, the models' catalogue, every file of a
-// model and every picture fetched from an address a browser dragged in
-// (board 136). One list for the core, kept in the library's settings, newest
+// model, every picture fetched from an address a browser dragged in
+// (board 136) and every request to a market source (ADR 0076). One list for the core, kept in the library's settings, newest
 // first; nil records nothing and lists none.
 type SentList struct {
 	store c.SettingsStore
@@ -44,12 +44,18 @@ func NewSentList(store c.SettingsStore, now func() time.Time) *SentList {
 // what it was, the address asked, the address the answer came from ("" or
 // the same when not redirected), and what it got.
 func (l *SentList) Record(what, asked, answered, got string) {
+	l.RecordFrom(what, "", asked, answered, got)
+}
+
+// RecordFrom adds a request to a market source to the list (ADR 0076),
+// naming the source, as Record does.
+func (l *SentList) RecordFrom(what, source, asked, answered, got string) {
 	if l == nil || l.store == nil {
 		return
 	}
 	ctx := context.Background()
 	host := RequestHost(asked)
-	r := api.SentRequest{AtMs: l.now().UnixMilli(), What: what, Host: host, Got: got}
+	r := api.SentRequest{AtMs: l.now().UnixMilli(), What: what, Host: host, Got: got, Source: source}
 	if via := RequestHost(answered); answered != "" && !strings.EqualFold(via, host) {
 		r.Via = via
 	}

@@ -43,7 +43,8 @@ func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) 
 	}
 	on := s.x.backgroundOn(ctx)
 	return api.ExtensionList{
-		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.view(e, on) }), Notice: s.x.Notice(),
+		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.revokedView(ctx, e, s.x.view(e, on)) }),
+		Notice:  s.x.Notice(),
 		Profile: conv.Map(extensions.Permissions(), profileRow),
 	}, nil
 }
@@ -194,7 +195,18 @@ func (s *ExtensionService) viewOf(ctx context.Context) func(e c.Extension, err e
 // knows of it; the manifest its tool served last when there is one, so a
 // hook point, command or place gone is gone.
 func (x *Extensions) View(ctx context.Context, e c.Extension) api.Extension {
-	return x.view(e, x.backgroundOn(ctx))
+	return x.revokedView(ctx, e, x.view(e, x.backgroundOn(ctx)))
+}
+
+// revokedView is out with what its source revoked of e, if anything.
+func (x *Extensions) revokedView(ctx context.Context, e c.Extension, out api.Extension) api.Extension {
+	if m, ok := x.revokedOf(ctx, e); ok {
+		out.Revoked = m.Reason
+		if !e.On {
+			out.Off = api.ExtensionOffRevoked
+		}
+	}
+	return out
 }
 
 // view is e as View shows it, bg the extensions whose background line is
@@ -212,7 +224,7 @@ func (x *Extensions) view(e c.Extension, bg []string) api.Extension {
 		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
-		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
+		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
 		Run: x.runOfView(e, h), Background: backgroundView(e, m, bg),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)

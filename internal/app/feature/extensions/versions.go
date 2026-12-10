@@ -33,6 +33,11 @@ type waiting struct {
 	size    int64
 	sha256  string
 	opened  time.Time
+	// vouched is the key a market source lists as the publisher's for this
+	// version (ADR 0076, the marketplace's Q3): a package signed by it
+	// updates one signed by another key of that publisher, and it is then
+	// remembered; "" for a file.
+	vouched string
 }
 
 // waitingFor is the verdict v of the package at path as held, opened at.
@@ -103,11 +108,18 @@ func (x *Extensions) unpackRead(ctx context.Context, path string, v pack.Verdict
 // must be the one remembered, and the package is held as the update
 // waiting.
 func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.ExtensionReview, error) {
+	return x.reviewPath(ctx, path, "")
+}
+
+// reviewPath is ReviewFile with the key a market source vouches for
+// (waiting.vouched); "" for a file.
+func (x *Extensions) reviewPath(ctx context.Context, path, vouched string) (api.ExtensionReview, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
 	w := waitingFor(v, path, x.now())
+	w.vouched = vouched
 	e, err := x.store.Extension(ctx, v.Manifest.Manifest.ID)
 	if err != nil {
 		if errors.Is(err, c.ErrNoRow) {
@@ -115,7 +127,7 @@ func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.Extension
 		}
 		return api.ExtensionReview{}, storeError(err)
 	}
-	if err := updatable(e, v); err != nil {
+	if err := updatable(e, v, vouched); err != nil {
 		return api.ExtensionReview{}, err
 	}
 	x.with(e.ID, func(h *held) { h.waiting = w })
@@ -124,12 +136,13 @@ func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.Extension
 }
 
 // updatable refuses a package that may not update e: e not a package, or
-// signed by another key than the one remembered, or not signed when e was.
-func updatable(e c.Extension, v pack.Verdict) error {
+// signed by another key than the one remembered (or vouched, a new key of
+// the same publisher a market source lists), or not signed when e was.
+func updatable(e c.Extension, v pack.Verdict, vouched string) error {
 	if e.Form != c.ExtensionArchive {
 		return errNotPackage(e)
 	}
-	if e.Signer != "" && v.Key != e.Signer {
+	if e.Signer != "" && v.Key != e.Signer && (vouched == "" || v.Key != vouched) {
 		return errSigner(e.ID, e.Signer, v.Key)
 	}
 	return nil
@@ -186,7 +199,7 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	if err != nil {
 		return err
 	}
-	if err := updatable(e, v); err != nil {
+	if err := updatable(e, v, w.vouched); err != nil {
 		return err
 	}
 	x.stopToolOf(e)
@@ -194,7 +207,7 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	if err != nil {
 		return err
 	}
-	next, err := x.updatedVersion(ctx, id, r, dir, v.Key, ticked)
+	next, err := x.updatedVersion(ctx, id, r, dir, v.Key, w.vouched, ticked)
 	if err == nil {
 		err = x.store.SetExtensionVersion(ctx, id, next)
 	}
@@ -209,15 +222,16 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 
 // updatedVersion is the version read from dir as Update writes it: the
 // grant after the update, from the row as it is now, and the package's
-// key when none was remembered (trust on first use).
-func (x *Extensions) updatedVersion(ctx context.Context, id string, r read, dir, key string, ticked []string) (c.ExtensionVersion, error) {
+// key when none was remembered (trust on first use) or when it is the new
+// key a market source vouched for.
+func (x *Extensions) updatedVersion(ctx context.Context, id string, r read, dir, key, vouched string, ticked []string) (c.ExtensionVersion, error) {
 	cur, err := x.store.Extension(ctx, id)
 	if err != nil {
 		return c.ExtensionVersion{}, err
 	}
 	next := x.versionOf(r, dir)
 	next.Granted = grantJSON(extensions.NewGrant(r.checked.Manifest.Permissions, grantAfter(cur, ticked)))
-	if cur.Signer == "" {
+	if cur.Signer == "" || (vouched != "" && key == vouched) {
 		next.Signer = key
 	}
 	return next, nil

@@ -182,6 +182,11 @@ type Extension struct {
 	Key string `json:"key"`
 	// Signer is the fingerprint of its package's key, "" when unsigned.
 	Signer string `json:"signer"`
+	// Source is the market source it was installed from, "" for a file, a
+	// folder or an address; Revoked the reason that source gave when it
+	// revoked it (Off ExtensionOffRevoked), "" for none.
+	Source  string `json:"source"`
+	Revoked string `json:"revoked"`
 	// Previous is the version kept for Go back, "" for none; Waiting the
 	// version of an update read and not installed yet (PendingUpdate).
 	Previous string `json:"previous"`
@@ -405,6 +410,12 @@ type ExtensionReview struct {
 	RunChanged bool `json:"runChanged"`
 	// IconFallback says its own icon failed its checks: the fallback shows.
 	IconFallback bool `json:"iconFallback"`
+	// Source is the market source it was downloaded from, "" for a file.
+	// NewKeyOf is the publisher's name when the package is signed by a new
+	// key the source lists as that publisher's (accepted, said "Signed by
+	// a new key of <publisher>"); "" otherwise.
+	Source   string `json:"source"`
+	NewKeyOf string `json:"newKeyOf"`
 }
 
 // ExtensionVersionAPI is the packages' versions (board 192), on the same

@@ -1,0 +1,159 @@
+package extensions
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"slices"
+
+	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/conv"
+	"reflib/internal/extensions/market"
+
+	c "reflib/internal/contracts"
+)
+
+// Browse and an item's page (ADR 0076): what the sources read in this run
+// list, each item naming its source; nothing is asked.
+
+// Browse is every item of the sources read in this run, at the version
+// offered, by name, the marketplace's first when two sources list one.
+func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
+	set, err := x.marketSettings(ctx)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	installed, err := x.installedByID(ctx)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	out := []api.MarketItem{}
+	sources := x.sources(set)
+	for _, s := range sources {
+		r, ok := x.readOf(s.ID)
+		if !ok || slices.Contains(set.Off, s.ID) {
+			continue
+		}
+		for _, it := range r.Index.Items {
+			if v, ok := market.Offered(it, x.b.Version); ok {
+				out = append(out, x.itemView(s, it, v, installed))
+			}
+		}
+	}
+	order := func(id string) int {
+		return slices.IndexFunc(sources, func(s market.Source) bool { return s.ID == id })
+	}
+	slices.SortStableFunc(out, func(a, b api.MarketItem) int {
+		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(order(a.Source), order(b.Source)))
+	})
+	return out, nil
+}
+
+// Item is the item name of source: at the version offered, and every
+// version listed.
+func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketItemDetails, error) {
+	s, it, err := x.listed(ctx, source, name)
+	if err != nil {
+		return api.MarketItemDetails{}, err
+	}
+	installed, err := x.installedByID(ctx)
+	if err != nil {
+		return api.MarketItemDetails{}, storeError(err)
+	}
+	v, ok := market.Offered(it, x.b.Version)
+	if !ok && len(it.Versions) > 0 {
+		v = it.Versions[0] // none fits this app: the page says so
+	}
+	return api.MarketItemDetails{
+		MarketItem: x.itemView(s, it, v, installed),
+		Versions:   conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return x.versionView(v) }),
+	}, nil
+}
+
+// listed is the item name of source as its last read lists it.
+func (x *Extensions) listed(ctx context.Context, source, name string) (market.Source, market.Item, error) {
+	set, err := x.marketSettings(ctx)
+	if err != nil {
+		return market.Source{}, market.Item{}, storeError(err)
+	}
+	s, ok := sourceOf(x.sources(set), source)
+	if !ok {
+		return s, market.Item{}, errSourceUnknown(source)
+	}
+	r, _ := x.readOf(source)
+	it, ok := market.Find(r.Index, name)
+	if !ok {
+		return s, it, errItemUnknown(source, name, "")
+	}
+	return s, it, nil
+}
+
+// installedByID are the extensions installed, by the name an index lists
+// each by.
+func (x *Extensions) installedByID(ctx context.Context) (map[string]c.Extension, error) {
+	rows, err := x.store.Extensions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]c.Extension, len(rows))
+	for _, e := range rows {
+		out[fullName(e)] = e
+	}
+	return out, nil
+}
+
+// itemView is it at v, from s, as Browse shows it.
+func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension) api.MarketItem {
+	a := attributesOf(v.Attributes)
+	out := api.MarketItem{
+		Name: it.Name, Source: s.ID, SourceName: s.Name, SourceKind: string(s.Kind),
+		Publisher:     api.ExtensionPublisher{ID: it.Publisher.ID, Name: it.Publisher.Name},
+		Identities:    conv.Map(it.Publisher.Identities, func(i market.Identity) string { return i.Kind + ":" + i.Subject }),
+		MarketVersion: x.versionView(v), Title: orTexts(v.Title), About: orTexts(v.About), Icon: v.Icon,
+		License: v.License, Repository: v.Repository, Homepage: v.Homepage,
+		Permissions: strs(a.Permissions), Hosts: strs(a.Hosts), Hooks: strs(a.Hooks), Runtime: a.Run.Runtime,
+	}
+	if e, ok := installed[it.Name]; ok {
+		out.Installed, out.From = e.Version, e.Source
+	}
+	return out
+}
+
+// versionView is v as the pages show it.
+func (x *Extensions) versionView(v market.Version) api.MarketVersion {
+	return api.MarketVersion{
+		Version: v.Version, Level: string(v.Level), PublishedMs: msOf(v.Published), Size: v.Size, Key: v.Key,
+		Requires: v.Requires, Fits: market.Fits(v.Requires, x.b.Version),
+	}
+}
+
+// attributes are what an index says a version asks, for explorer.
+type attributes struct {
+	Hooks       []string `json:"hooks"`
+	Permissions []string `json:"permissions"`
+	Hosts       []string `json:"hosts"`
+	Run         struct {
+		Runtime string `json:"runtime"`
+	} `json:"run"`
+}
+
+// attributesOf reads a version's attributes; none for what does not read.
+func attributesOf(raw json.RawMessage) attributes {
+	var a attributes
+	_ = json.Unmarshal(raw, &a) // a source's words: none when unread
+	return a
+}
+
+// orTexts is texts, never nil.
+func orTexts(t map[string]string) map[string]string {
+	if t == nil {
+		return map[string]string{}
+	}
+	return t
+}
+
+func errItemUnknown(source, name, version string) error {
+	return apierr.New(api.APINotFound, api.ReasonMarketItemUnknown, "The source "+source+" lists no "+name+" "+version,
+		map[string]string{valSource: source, valName: name, "version": version})
+}

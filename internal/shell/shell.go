@@ -609,6 +609,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewWorkService(core)),
 		application.NewService(updates.NewUpdatesService(core.Updates)),
 		application.NewService(extensions.NewExtensionService(core.Extensions)),
+		application.NewService(extensions.NewExtensionMarketService(core.Extensions)),
 	}
 }
 

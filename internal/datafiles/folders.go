@@ -16,11 +16,14 @@ const (
 	// WebPattern is a picture dragged from a web browser, held until the
 	// transfer has copied it into the folder it was dropped on (board 136).
 	WebPattern = "reflib-web-*.scratch"
+	// MarketPattern is a package downloaded from a market source, held
+	// from its review until it is installed or forgotten (ADR 0076).
+	MarketPattern = "reflib-market-*.smidja-extension"
 )
 
 // ScratchFile says whether a name is a scratch file's.
 func ScratchFile(name string) bool {
-	for _, p := range []string{ExportPattern, PastedPattern, WebPattern} {
+	for _, p := range []string{ExportPattern, PastedPattern, WebPattern, MarketPattern} {
 		if starDigits(p, name) {
 			return true
 		}

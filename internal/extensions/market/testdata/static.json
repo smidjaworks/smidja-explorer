@@ -1,0 +1,6 @@
+{
+ "products": [{"id": "explorer", "name": "smidja explorer", "kinds": ["extension"]}],
+ "indexTtl": "168h",
+ "publishers": [{"id": "smidja-test", "name": "smidja test vectors", "keys": ["tm3KcJyzZ//zhLmonsglKxUBl0IzSqO1TVgUb6QrLuE=", "U+8E6SAAmrOp1sx50ts6p7mas465Pag286Kc0sByksc="]}],
+ "revoked": {"versions": [{"kind": "extension", "name": "smidja-test.vector-check", "version": "0.9.0", "reason": "A test revocation", "at": "2026-12-01T00:00:00Z"}]}
+}

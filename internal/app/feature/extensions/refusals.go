@@ -48,7 +48,7 @@ func errScope() error {
 // a package's reason.
 func errRefused(code, path, detail string) error {
 	return apierr.New(api.APIInvalid, api.ReasonExtensionRefused, "The extension is refused: "+code+" "+path+" "+detail,
-		map[string]string{"code": code, "path": path, "detail": detail})
+		map[string]string{valCode: code, "path": path, "detail": detail})
 }
 
 // errFindings refuses a manifest by its first refusing finding.
@@ -83,7 +83,7 @@ func errStart(id, why string, cause error) error {
 
 // errUnreachable refuses an add whose handshake failed.
 func errUnreachable(err error) error {
-	values := map[string]string{"kind": string(call.KindInvalid), "code": ""}
+	values := map[string]string{"kind": string(call.KindInvalid), valCode: ""}
 	if f := call.AsFailure(err); f != nil {
 		values["kind"], values["code"] = string(f.Kind), string(f.Code)
 	}

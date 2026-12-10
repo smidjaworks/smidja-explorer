@@ -49,3 +49,35 @@ DELETE FROM files WHERE id = 8;`)
 		t.Errorf("up again: %v", err)
 	}
 }
+
+// extensionSource is the migration of the market source an extension was
+// installed from (ADR 0076).
+const extensionSource = "20261231000080"
+
+// A row from before keeps its columns and has no source; the down script
+// takes the column away and keeps the row; up again works.
+func TestExtensionSourceMigratesUpAndDown(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data", FileName)
+	db, err := sqlitedb.Connect(path)
+	must(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	_, err = dbtest.Before(t, Schema, extensionSource).Migrate(ctx, db, path)
+	must(t, err)
+	exec(t, db, `INSERT INTO extensions (id, form, manifest, signer, added_at) VALUES ('dead-links', 'archive', '{}', 'ed25519:k', 1);`)
+
+	through := dbtest.Before(t, Schema, extensionSource+"_~")
+	ran, err := through.Migrate(ctx, db, path)
+	if err != nil || len(ran) != 1 {
+		t.Fatalf("ran %v, %v; want the one migration", ran, err)
+	}
+	wantRows(t, db, "SELECT id || '|' || signer || '|' || market_source FROM extensions", "dead-links|ed25519:k|")
+
+	undone, err := through.Rollback(ctx, db, path)
+	if err != nil || len(undone) != 1 {
+		t.Fatalf("rolled back %v, %v; want the one migration", undone, err)
+	}
+	wantRows(t, db, "SELECT id || '|' || signer FROM extensions", "dead-links|ed25519:k")
+	if _, err := through.Migrate(ctx, db, path); err != nil {
+		t.Errorf("up again: %v", err)
+	}
+}

@@ -160,6 +160,9 @@ type SentRequest struct {
 	// catalogue, or a failure's code (UpdateUnreachable, UpdateBadReply,
 	// UpdateWait, UpdateCheckFailed, UpdateNoRoom, SentStopped).
 	Got string `json:"got"`
+	// Source is the market source asked (SentMarket...), "" for another
+	// request.
+	Source string `json:"source,omitempty"`
 }
 
 // UpdatesAPI is the Updates part of About and the dialogs of board 120.

@@ -1,0 +1,5 @@
+# A static source built by smidja-marketplace's `mkt static` from the shared
+# package vector good-icon-svg and static.json, signed by a key made for it
+# (its public key in mirror/v1/key). Written by `wails3 task ext:market-sync`
+# (cmd/marketsync); never edit the mirror by hand.
+commit 284d21a8ac773f357b86817a80b517efea7f5759

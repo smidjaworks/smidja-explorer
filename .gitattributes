@@ -10,3 +10,5 @@
 *.tif binary
 *.icc binary
 *.smidja-extension binary
+# The market's golden documents are verified byte for byte (their signatures)
+internal/extensions/market/testdata/mirror/** -text
