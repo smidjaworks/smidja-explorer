@@ -21,7 +21,7 @@ One key cannot sort "by kind, newest first inside each" or "by file type, then n
 
 - **Kind** sorts by its code A to Z (image, other, video). **File type** is the lower-case text after the last dot, stored in `files.ext`; a name without a dot comes first.
 - **The default** is the setting `defaultOrder` ("Added, newest first"), edited in Settings, section Files.
-- **A folder's own order**: the toolbar's sort controls and the details view's columns change the open folder's order only. It is stored as JSON in `dirs.sort_order` (migration `20261124000003_sort_keys`, which also adds and fills `files.ext`), kept between starts, and goes when an unused folder is pruned. Subfolders do not inherit it. The order belongs to the folder, not the tab. A folder with its own order shows it in the panel, with "Use the default order".
+- **A folder's own order**: the toolbar's sort controls and the details view's columns change the open folder's order only. It is stored as JSON in `dirs.sort_order` (beside `files.ext`, the file type the sort reads), kept between starts, and goes when an unused folder is pruned. Subfolders do not inherit it. The order belongs to the folder, not the tab. A folder with its own order shows it in the panel, with "Use the default order".
 
 **In the interface** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 26):
 

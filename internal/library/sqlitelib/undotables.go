@@ -12,15 +12,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The tables the undo log tracks (ADR 0046 §3). The triggers of the
-// migrations 20261130000020_undo, 20261130000030_undo_batch_files and those
-// after them that track a table or change its columns
-// (20261202000010_tag_identity, 20261207000010_tag_media,
-// 20261217000010_tag_links, 20261218000010_sequences,
-// 20261220000010_sequence_finders, 20261228000010_sequence_labels,
-// 20261230000010_tag_faces, 20261231000010_sequence_maybe,
-// 20261231000020_face_apart, 20261231000030_face_hidden,
-// 20261231000040_face_marks) write their
+// The tables the undo log tracks (ADR 0046 §3). The triggers undo_* of the
+// schema write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 

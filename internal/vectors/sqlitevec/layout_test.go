@@ -18,11 +18,11 @@ func pageSize(t *testing.T, s *Store) (size, vacuum int) {
 	return size, vacuum
 }
 
-//go:embed migrations/20261123120002_init.tx.*.sql
+//go:embed migrations/*.sql
 var firstSchemaFiles embed.FS
 
 // A vectors.db made before the page size was an option: 4 KB pages, no
-// incremental vacuum, the first schema, with rows.
+// incremental vacuum, with rows.
 func makeOldFile(t *testing.T, path string) {
 	t.Helper()
 	old := sqlitedb.Schema{Files: firstSchemaFiles, Dir: MigrationsDir}

@@ -157,7 +157,7 @@ Built as planned: `internal/extensions/runtime` (pure), the table of runtimes (`
 
 ### 1.7 The stores
 
-Built as planned: the migration `20261231000070_extensions` in `library.db`, the tables `extensions` and `extension_results` ([extensions.md §14](extensions.md#14-storage-and-the-data-folder)); `contracts.ExtensionStore` and `contracts.ExtensionResultStore` in `sqlitelib`, `memlib` and `libtest`, with their rows in `libtest/changes.go`; `logs/extensions.jsonl`, `logs/extensions/<id>.log`, `extensions/<id>/` and the crash marker `extensions-calling.json` named in `internal/datafiles`.
+Built as planned: in `library.db` the tables `extensions` and `extension_results` ([extensions.md §14](extensions.md#14-storage-and-the-data-folder)); `contracts.ExtensionStore` and `contracts.ExtensionResultStore` in `sqlitelib`, `memlib` and `libtest`, with their rows in `libtest/changes.go`; `logs/extensions.jsonl`, `logs/extensions/<id>.log`, `extensions/<id>/` and the crash marker `extensions-calling.json` named in `internal/datafiles`.
 
 ## Stage 2: the feature and the source lookup
 

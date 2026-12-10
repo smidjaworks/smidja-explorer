@@ -20,6 +20,8 @@ import (
 // ".tx" runs the file in one transaction. Statements are separated by a line
 // holding "--bun:split". A migration that has shipped is never edited: a
 // change to the schema is a new pair of files (`task db:new -- <name>`).
+// The first pair is a baseline: the whole schema as it stood when the
+// migrations before it were folded into one (ADR 0029).
 //
 // The applied migrations are recorded in the table bun_migrations; the last
 // name in it is the schema version. Two rules hold for every file: a
@@ -48,6 +50,12 @@ type Schema struct {
 	// 4 KB pages hold one (ADR 0031, 0047 §6).
 	PageSize          int
 	IncrementalVacuum bool
+	// Replaces names the migrations the baseline stands for, the ones a
+	// file made before it records. A file that records exactly those gets
+	// the baseline recorded in their place when it is opened, after the
+	// copy; its schema is the baseline's already (baseline.go). One that
+	// records only some of them is ErrTooOld.
+	Replaces []string
 }
 
 // ErrNewerSchema means the file was written by a newer version of the app:
@@ -125,6 +133,9 @@ func (s Schema) change(
 	}
 	defer m.Unlock(ctx) //nolint:errcheck // nothing to do about a lock that would not release
 
+	if err := s.adopt(ctx, db, path); err != nil {
+		return nil, err
+	}
 	all, err := m.MigrationsWithStatus(ctx)
 	if err != nil {
 		return nil, err

@@ -29,7 +29,7 @@ var migrationFiles embed.FS
 // Schema is the schema of thumbs.db. Its vacuum mode is checked at every
 // open, as vectors.db's is: a file that lost it (a rollback, a copy made
 // elsewhere) takes it again, not only through the migration that set it.
-var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, IncrementalVacuum: true}
+var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, IncrementalVacuum: true, Replaces: replaced}
 
 // thumbRow is one row of the table thumbs.
 type thumbRow struct {

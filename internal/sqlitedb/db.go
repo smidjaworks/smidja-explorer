@@ -2,6 +2,8 @@
 // is opened and how its schema is changed (ADR 0029, 0031). library.db,
 // thumbs.db and vectors.db each have a store package of their own, with
 // their own migration files; they all open and migrate through this one.
+// Each schema starts from a baseline; baseline.go adopts a file made before
+// it, which records the migrations the baseline replaced.
 //
 // Four files open through it: library.db, thumbs.db, vectors.db and
 // textvectors.db. OpenEmbedded (embedded.go) opens a database a file of the

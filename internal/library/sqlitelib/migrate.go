@@ -20,7 +20,7 @@ var migrationFiles embed.FS
 const MigrationsDir = "internal/library/sqlitelib/migrations"
 
 // Schema is the schema of library.db.
-var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, CopyBeforeChange: true}
+var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, CopyBeforeChange: true, Replaces: replaced}
 
 // ErrNewerSchema means the file was written by a newer version of the app:
 // it holds migrations this build does not know.

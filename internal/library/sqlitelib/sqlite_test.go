@@ -2,7 +2,6 @@ package sqlitelib
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -65,54 +64,10 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	}
 }
 
-func TestMigrationsGoUpAndDown(t *testing.T) {
-	path := filepath.Join(t.TempDir(), FileName)
-	db, err := sqlitedb.Connect(path)
-	must(t, err)
-	defer db.Close()
-
-	ran, err := Schema.Migrate(ctx, db, path)
-	must(t, err)
-	if len(ran) == 0 {
-		t.Fatalf("a new file got no migrations")
-	}
-	if again, err := Schema.Migrate(ctx, db, path); err != nil || len(again) != 0 {
-		t.Errorf("migrating twice: %v, %v", again, err)
-	}
-	if b, _ := sqlitedb.NewestBackup(path); b != "" {
-		t.Errorf("an empty library was copied")
-	}
-
-	undone, err := Schema.Rollback(ctx, db, path)
-	must(t, err)
-	if len(undone) != len(ran) {
-		t.Errorf("rolled back %v, applied %v", undone, ran)
-	}
-	if b, err := sqlitedb.NewestBackup(path); b == "" {
-		t.Errorf("no copy was made before the rollback: %v", err)
-	}
-	var tables int
-	must(t, db.NewRaw(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('dirs', 'files', 'jobs')`).Scan(ctx, &tables))
-	if tables != 0 {
-		t.Errorf("the down scripts left %d tables", tables)
-	}
-	if _, err := Schema.Migrate(ctx, db, path); err != nil {
-		t.Errorf("up again after down: %v", err)
-	}
-}
-
-func TestALibraryFromANewerAppIsNotOpened(t *testing.T) {
-	path := filepath.Join(t.TempDir(), FileName)
-	lib, err := Open(ctx, path)
-	must(t, err)
-	_, err = lib.db.ExecContext(ctx,
-		`INSERT INTO bun_migrations (name, group_id, migrated_at) VALUES ('29990101000000', 99, CURRENT_TIMESTAMP)`)
-	must(t, err)
-	must(t, lib.Close())
-
-	if _, err := Open(ctx, path); !errors.Is(err, ErrNewerSchema) {
-		t.Errorf("got %v, want ErrNewerSchema", err)
-	}
+// The schema of library.db passes what every schema must, the copy before
+// a change included.
+func TestTheSchema(t *testing.T) {
+	dbtest.Run(t, Schema, "dirs", "files", "jobs", "tags")
 }
 
 func TestDeletingAFolderTakesItsRowsAlong(t *testing.T) {

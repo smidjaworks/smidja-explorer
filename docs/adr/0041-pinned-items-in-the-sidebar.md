@@ -25,7 +25,7 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
 
 ### Where pins are kept
 
-**A `pins` table in `library.db`**, added by the migration pair `20261125000009_pins` in `internal/library/sqlitelib/migrations`:
+**A `pins` table in `library.db`**:
 
 | Column              | Holds                                                                                                                      |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------|
