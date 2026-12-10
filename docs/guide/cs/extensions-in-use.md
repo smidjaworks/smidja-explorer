@@ -1,0 +1,74 @@
+---
+id: guide.extensions-in-use
+title: Používání rozšíření
+chapter: Rozšíření
+lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkladem. Vypněte jedno nebo všechna rozšíření, zjistěte, co se stane, když některé selže, a podívejte se, co které dostalo.
+version: 0.1.0
+minutes: 5
+screens: [boards 189, 191, 193, 195]
+translatedFrom: cae454b59adf2d964a7152650a05bfcac0f78581d43fbaebb4b2cb62ef1abbb2
+---
+
+# Používání rozšíření
+
+Když je rozšíření přidané a zapnuté, jeho příkazy najdete ve svých nabídkách a jeho práci ve frontě. Jako příklad tu slouží kontrola mrtvých odkazů: najde obrázky, jejichž stránka zmizela, abyste si stihli najít jinou kopii.
+
+## Zkontrolujte odkazy ve složce
+
+Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a u každého webu se zeptá, jestli stránka pořád existuje. Žádá o údaje o souborech a jejich zdroje, o přidávání štítků a o příkaz. Běží v Dockeru, takže nejdřív spusťte Docker Desktop.
+
+1. Klikněte pravým tlačítkem na složku, nebo vyberte několik obrázků a klikněte pravým tlačítkem na jeden z nich.
+2. Zvolte **Rozšíření › Kontrola mrtvých odkazů › Zkontrolovat odkazy**.
+3. Až skončí, projděte seznam nefunkčních odkazů, každý s jeho obrázkem.
+4. Stiskněte **Označit štítkem „mrtvý odkaz“**, nebo **Zavřít**.
+
+Během práce ukazuje fronta **Zkontrolované odkazy: 40 z 120**. Štítky jsou jeden krok, takže je <kbd>Ctrl</kbd>+<kbd>Z</kbd> všechny zase odebere. Web, který neodpovídá nebo je pomalý, se za nefunkční nepočítá; jen ten, který řekne, že stránka zmizela.
+
+## Vypněte jedno rozšíření, nebo všechna
+
+V **Nastavení**, v části **Rozšíření**, otevřete stránku rozšíření. Přepínač nahoře ho vypne: jeho program se ukončí a jeho příkazy a panely zmizí. Co našlo, zůstane.
+
+**Rozšíření zapnutá** nahoře nad seznamem vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
+
+Pokud chcete rozšíření odstranit natrvalo, stiskněte na jeho stránce **Odebrat…**. Zeptá se, jestli si ponechat, co rozšíření našlo.
+
+## Když rozšíření selže
+
+Řádek rozšíření v seznamu řekne, co je špatně, a jeho stránka řekne víc:
+
+```props
+Nedostupné: Program se spustil, ale neodpovídá. Jeho panely to řeknou a nabídnou Zkusit znovu; práce na pozadí to zkusí později sama.
+Vypnuto po 3 selháních: Tři neúspěšná volání během minuty ho vypnou a objeví se upozornění. Otevřít záznam ukáže, co se pokazilo; Zapnout znovu, až se na to podíváte.
+Změněno na disku: Jeho program nebo soubory nejsou ty, které jste odsouhlasili. Zůstane vypnuté, dokud ho znovu neprojdete.
+Žádá o víc: Nová verze chce oprávnění, které jste nedali. Běží s tím, co jste dali, dokud ho neprojdete.
+Něco potřebuje: Chybí program, na kterém běží; řádek řekne který a kde ho získat.
+```
+
+Pokud se aplikace zavřela, zatímco čekala na rozšíření, při příštím spuštění nabídne nechat rozšíření vypnutá a řekne, na které čekala.
+
+## Podívejte se, co bylo odesláno
+
+Aplikace s rozšířeními mluví jen uvnitř tohoto počítače a při každém volání ověřuje, že adresa je místní. Zaznamenává, co předala:
+
+- **Seznam odeslaného** v části **Soukromí** ukazuje, kolik souborů odešlo kterému rozšíření.
+- Stránka rozšíření vypisuje jeho poslední volání. Každé volání je řádek v `logs\extensions.jsonl` v datové složce a co píše jeho program, je v `logs\extensions\<id>.log`.
+
+> **Caution: co rozšíření dělá na internetu, je jeho věc**
+> Rozšíření může samo používat internet, jako se kontrola mrtvých odkazů ptá každého webu na jeho stránku. Aplikace to nevidí. Služby, které uvádí v přehledu, jsou podle jeho vlastních slov.
+
+## Z příkazového řádku
+
+Rozšíření přepíná i `rl`, dokonce když je okno zavřené nebo se nespustí:
+
+```props
+rl extensions list: Každé rozšíření s ID, jestli je zapnuté, jestli jeho nástroj odpovídá, s verzí, názvem a umístěním
+rl extensions off <id>: Vypne toto rozšíření
+rl extensions on <id>: Znovu ho zapne
+rl extensions off: Vypne najednou všechna rozšíření; rl extensions on je zase zapne
+```
+
+## Related
+
+- [Přidání rozšíření](extensions.md)
+- [Příkazový řádek rl](rl.md)
+- [Práce na pozadí a fronta](queue.md)

@@ -57,6 +57,8 @@ type NavText struct {
 	Note          string `json:"note"`
 	Tip           string `json:"tip"`
 	Caution       string `json:"caution"`
+	// Script is what a page's extension blocks say without script: their examples are drawn by it.
+	Script string `json:"script"`
 }
 
 // Plural is a counted sentence in the forms of Intl.PluralRules, with {n} for the count.
@@ -100,6 +102,31 @@ type HomeText struct {
 	DemoAll         string     `json:"demoAll"`
 	DemoEmpty       string     `json:"demoEmpty"`
 	DemoCredit      string     `json:"demoCredit"`
+	// Extensions is the band that says what extensions are (board 204).
+	Extensions ExtensionsText `json:"extensions"`
+}
+
+// ExtensionsText is the home page's Extensions band (board 204): a FeatureBlock whose figure is an extension's
+// panel as the app draws it, the dead-link checker's answer, on pictures of the demo library.
+type ExtensionsText struct {
+	Kicker string   `json:"kicker"`
+	Title  string   `json:"title"`
+	Text   string   `json:"text"`
+	Points []string `json:"points"`
+	More   string   `json:"more"`
+	Alt    string   `json:"alt"`
+	Panel  struct {
+		Name   string `json:"name"`
+		View   string `json:"view"`
+		Status string `json:"status"`
+		Rows   []struct {
+			Picture int    `json:"picture"`
+			Detail  string `json:"detail"`
+		} `json:"rows"`
+		Tag   string `json:"tag"`
+		Close string `json:"close"`
+		From  string `json:"from"`
+	} `json:"panel"`
 }
 
 // ShowText is one screen of the hero's Showcase: its tab's word and icon, its screenshot and alt text.

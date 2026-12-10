@@ -1,0 +1,151 @@
+---
+id: guide.writing-extensions
+title: Writing an extension
+chapter: Extensions
+lead: An extension is a folder with a manifest and a small web server in any language. How one is put together, what the app sends it and what it may answer, and how to check it before you add it.
+version: 0.1.0
+minutes: 6
+screens: [boards 190, 194]
+---
+
+# Writing an extension
+
+Your tool listens on this computer, and the app calls it over HTTP with JSON. No kit is needed and nothing is compiled into the app: a schema describes every message, and the app checks each one against it. The full description is the smidja extensions specification, its core and its explorer profile; this article is the short way in.
+
+## The folder
+
+```
+extension.json        the manifest
+locales/en.json       its words in English
+locales/cs.json       and in Czech
+icon.svg              its own icon, if it has one
+the tool              a program, a script, or a Dockerfile for its image
+```
+
+While you write it, turn on **Developer mode** under **More** in **Settings**, **Extensions**, and add the folder with **From a folder…**. The app leaves it where it is and reloads it when `extension.json` or the program changes.
+
+## The manifest
+
+`extension.json` says who the extension is, what it asks for and how it's started. The dead-link checker's:
+
+```json
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [1],
+  "app": "explorer",
+  "profile": [1],
+  "id": "dead-links",
+  "version": "0.1.0",
+  "name": "%name%",
+  "about": "%about%",
+  "icon": { "file": "icon.svg", "fallback": "link" },
+  "permissions": ["file.facts", "file.sources", "tags.add", "ui.command"],
+  "declaresSourceHosts": true,
+  "tags": [{ "name": "dead link", "kind": "meta" }],
+  "hooks": ["files.command", "action"],
+  "commands": [
+    { "id": "check-links", "scope": "folder", "label": "%command.check-links%", "max": 100 },
+    { "id": "check-links-files", "scope": "files", "label": "%command.check-links%", "max": 100 }
+  ],
+  "concurrency": 1,
+  "checksKey": true,
+  "run": { "runtime": "docker", "image": "smidja/dead-links:0.1.0@sha256:…", "port": 8080, "idleAfterMinutes": 10 }
+}
+```
+
+```props
+id, version: Lower case, digits and hyphens; the version is any text.
+name, about: A %key% looked up in locales/<language>.json, or {"en": …, "cs": …}.
+permissions: What it asks for; the owner grants all, some or none.
+hooks: The moments the app may call it.
+commands: Its entries in the menus: scope files, folder or app, and max, the most files a call takes.
+tags: Tags its replies may make when the library lacks them, with their kind.
+run: The runtime (exe, node, python, docker or command) and its entry or image; never sent to the tool.
+```
+
+## Hook points
+
+At start, the app asks `GET /extension` and expects the manifest back, without `run`. Then it calls `POST /hooks/<hook>` at each moment the extension serves:
+
+```props
+files.command: The owner picked one of its commands, on files, a folder (in batches of max) or the app. Up to 10 minutes.
+source.find: The app asks where a picture came from; the answer is claims of a post, site and artist.
+view, action: One of its panels is shown, or a button, row or form in it is used. A few seconds.
+files.added, files.changed, files.moved, files.removed: Files changed; sent in batches, after the change.
+tags.changed, vocabulary.changed: A file's tags changed, or a tag was made, renamed, merged or removed.
+```
+
+Every call is an envelope, with the app's key in the `X-Smidja-Key` header. The tool gets its port and that key as `SMIDJA_PORT` and `SMIDJA_KEY`. A call of `files.command`:
+
+```json
+{
+  "protocol": 1,
+  "app": { "name": "smidja explorer", "version": "0.1.0", "shape": 1 },
+  "call": { "id": "6f1c2a4e-8b0d-4c39-9e57-2d1f0a6b7c11", "hook": "files.command", "attempt": 1, "at": "2026-12-10T14:05:00Z" },
+  "language": "en",
+  "data": {
+    "command": "check-links-files",
+    "scope": "files",
+    "files": [
+      {
+        "ref": 42, "path": "Refs/cats/a.png", "name": "a.png", "folder": "Refs/cats", "kind": "image", "size": 123456,
+        "added": "2026-12-01T09:30:00Z", "modified": "2026-11-30T18:05:00Z", "tags": ["cat"]
+      }
+    ]
+  }
+}
+```
+
+## Replies
+
+A reply is `{"protocol": 1, "ok": …}`, or `{"protocol": 1, "error": {"code": …, "message": …}}`. A long call may first send lines of `{"progress": {"done", "total", "text"}}`, which the Queue shows.
+
+```json
+{
+  "protocol": 1,
+  "ok": {
+    "tags": { "add": [{ "refs": [42], "names": ["dead link"] }] },
+    "toast": { "text": "Links checked: 1. Dead: 1, on pictures: 1." }
+  }
+}
+```
+
+```props
+toast: A short message naming the extension.
+tags: Tags to add and remove, by name, on files the call gave; one step of undo.
+claims: Where a file came from: post, site, artist and how sure.
+open: A search or a file to open.
+view: A panel in a dialog, made of blocks.
+```
+
+Everything a reply writes is checked first: a tag the library lacks is refused unless the manifest names it in `tags`, and a file the call didn't give can't be tagged.
+
+## Views and blocks
+
+A view is a list of blocks: headings, text, facts, a list, a table, a form, buttons, files, tags, swatches and more. The app draws each one from its own design system, so you say what to show and the app says how. [Every block is drawn beside its JSON](extension-blocks.md), with a sample extension played back.
+
+## The icon and the words
+
+The icon is one of the app's icons by name, such as `"search"`, or a picture of the extension's own: `{"file": "icon.svg", "fallback": "link"}`, SVG or PNG, square, at most 64 KiB. It shows only where the extension as a whole is named; its commands keep the app's icons.
+
+Every text of the manifest is a `%key%` in `locales/en.json`, and in `locales/cs.json` for Czech. English is required and used for any key Czech lacks. The call's `language` says which one the owner reads, so the tool can answer its views in it.
+
+## Check it
+
+`rl extension check` makes the checks the app makes when an extension is added, without the app:
+
+```props
+rl extension check <folder>: The manifest against the schema, its words, its files, the runtime and the programs it needs
+rl extension check <address>: Calls a running tool as the app would, with made-up files only, and checks every answer
+rl extension check <folder> --address <address>: Both, and the manifest the tool serves held to the file
+--key <key>: The key to send; SMIDJA_KEY by default
+--json: The results as JSON, for a script
+```
+
+Nothing the check calls touches your library.
+
+## Related
+
+- [Blocks, each beside its JSON](extension-blocks.md)
+- [Ideas for extensions](extension-ideas.md)
+- [Adding an extension](extensions.md)

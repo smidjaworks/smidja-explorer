@@ -22,6 +22,16 @@ type HomeData struct {
 	Credits     string
 	HeroDetail  string
 	Requirement string
+	Extensions  []ExtRow
+	ExtGuide    string
+}
+
+// ExtRow is a row of the Extensions band's panel: a picture of the demo library, its title and what the
+// extension found.
+type ExtRow struct {
+	Src    string
+	Title  string
+	Detail string
 }
 
 // Slide is one screen of the Showcase: its tab's words and icon, and the screenshot.
@@ -69,7 +79,13 @@ func (b *builder) home(lang string) error {
 		Guide: p.href("guide/"), Privacy: p.href("privacy/"), Credits: p.href("credits/"),
 		HeroDetail: b.sub(p.T.Download.HeroDetail), Requirement: p.href("download/") + "#requirements",
 		Wall: b.wall(p), Demo: b.demoCells(p), Samples: b.demo.Samples, DemoScript: template.JS(b.demo.script()),
+		ExtGuide: p.href("guide/extensions/"),
 	}
+	rows, err := b.extRows(p)
+	if err != nil {
+		return err
+	}
+	d.Extensions = rows
 	for _, c := range t.Cards {
 		d.Cards = append(d.Cards, Card(c))
 	}
@@ -139,4 +155,17 @@ func (b *builder) demoCells(p *Page) []DemoCell {
 		out = append(out, DemoCell{ID: t.ID, Src: p.Asset(t.File), Title: t.Title})
 	}
 	return out
+}
+
+// extRows are the Extensions band's rows, each a picture of the demo library by its place in site/demo.json.
+func (b *builder) extRows(p *Page) ([]ExtRow, error) {
+	var out []ExtRow
+	for _, r := range p.T.Home.Extensions.Panel.Rows {
+		if r.Picture < 0 || r.Picture >= len(b.demo.Tiles) {
+			return nil, fmt.Errorf("home: extensions: picture %d, the demo has %d", r.Picture, len(b.demo.Tiles))
+		}
+		t := b.demo.Tiles[r.Picture]
+		out = append(out, ExtRow{Src: p.Asset(t.File), Title: t.Title, Detail: r.Detail})
+	}
+	return out, nil
 }

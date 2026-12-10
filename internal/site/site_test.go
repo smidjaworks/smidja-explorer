@@ -20,10 +20,11 @@ func sources(t *testing.T) Sources {
 		t.Fatal(err)
 	}
 	return Sources{
-		Site:  os.DirFS(filepath.Join(root, "site")),
-		Guide: os.DirFS(filepath.Join(root, "docs", "guide")),
-		UI:    os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
-		Mark:  mark,
+		Site:       os.DirFS(filepath.Join(root, "site")),
+		Guide:      os.DirFS(filepath.Join(root, "docs", "guide")),
+		UI:         os.DirFS(filepath.Join(root, "frontend", "src", "ui")),
+		Extensions: os.DirFS(filepath.Join(root, "design", "extensions-page")),
+		Mark:       mark,
 	}
 }
 
@@ -326,6 +327,31 @@ func TestHomeV2(t *testing.T) {
 		}
 		if strings.Contains(page, "is-armed") {
 			t.Errorf("%s home: a Reveal is hidden without script", lang)
+		}
+	}
+}
+
+// The articles for authors draw the Extensions pages' blocks with design/extensions-page's own scripts (board 204):
+// each place its fence names, blocks.js before the script that fills it, and the scripts only where a page has one.
+func TestExtensionPagesDrawnByTheirScripts(t *testing.T) {
+	files := build(t)
+	for _, lang := range Langs {
+		for page, want := range map[string][]string{
+			"extension-blocks": {`data-catalogue`, `data-demo-place`, `assets/extensions/blocks.js`, `assets/extensions/page.js`},
+			"extension-ideas":  {`data-counts`, `data-cases`, `data-not`, `assets/extensions/use-cases.js`},
+		} {
+			html := string(files[langRoot(lang)+"guide/"+page+"/index.html"])
+			for _, w := range want {
+				if !strings.Contains(html, w) {
+					t.Errorf("%s %s: no %s", lang, page, w)
+				}
+			}
+			if strings.Index(html, "blocks.js") > strings.Index(html, want[len(want)-1]) {
+				t.Errorf("%s %s: blocks.js after the script that needs it", lang, page)
+			}
+		}
+		if strings.Contains(string(files[langRoot(lang)+"guide/extensions/index.html"]), "assets/extensions/") {
+			t.Errorf("%s: the owner's article loads the extension scripts", lang)
 		}
 	}
 }

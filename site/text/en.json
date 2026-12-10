@@ -24,7 +24,8 @@
     "minutes": { "one": "{n} minute", "other": "{n} minutes" },
     "note": "Note",
     "tip": "Tip",
-    "caution": "Caution"
+    "caution": "Caution",
+    "script": "The examples here are drawn by script; with script off, the text still says what each one is."
   },
   "home": {
     "title": "A file explorer and reference library for Windows",
@@ -110,7 +111,28 @@
     "demoCount": "{n} of {count} pictures",
     "demoAll": "24 pictures of the demo library",
     "demoEmpty": "None of these pictures matches that.",
-    "demoCredit": "Pictures: The Cleveland Museum of Art, Open Access (CC0)."
+    "demoCredit": "Pictures: The Cleveland Museum of Art, Open Access (CC0).",
+    "extensions": {
+      "kicker": "Extensions",
+      "title": "Add your own tools",
+      "text": "An extension is a small program of yours, on this computer. The app asks it for help at the moments it's made for, and draws what it answers in the app's own style, so its panels look like the rest of the app.",
+      "points": ["You choose what each one is given, and see what was sent", "It runs only after you've seen the command that starts it", "For example, one that finds pictures whose page has gone"],
+      "more": "Read about extensions",
+      "alt": "The dead-link checker's answer in the app: three pictures whose pages are gone, with a button to tag them",
+      "panel": {
+        "name": "Dead link checker",
+        "view": "Dead links: 3",
+        "status": "Links checked: 120 of 120",
+        "rows": [
+          { "picture": 1, "detail": "pinterest.com · Not found (404)" },
+          { "picture": 9, "detail": "tumblr.com · Gone (410)" },
+          { "picture": 18, "detail": "oldsketchblog.net · No such site" }
+        ],
+        "tag": "Tag them \"dead link\"",
+        "close": "Close",
+        "from": "From Dead link checker"
+      }
+    }
   },
   "shots": {
     "title": "Screenshots",
@@ -174,6 +196,7 @@
     { "key": "Keeping things safe", "title": "Keeping things safe", "lead": "Undo, the file log, the recycle bin and copies of the library." },
     { "key": "Settings", "title": "Settings", "lead": "Every section of Settings, the language and the keys." },
     { "key": "For power users", "title": "For power users", "lead": "The command line and assistants." },
-    { "key": "The app itself", "title": "The app itself", "lead": "Updates, uninstalling, privacy and what is new." }
+    { "key": "The app itself", "title": "The app itself", "lead": "Updates, uninstalling, privacy and what is new." },
+    { "key": "Extensions", "title": "Extensions", "lead": "Your own tools in the app, and how to write one." }
   ]
 }

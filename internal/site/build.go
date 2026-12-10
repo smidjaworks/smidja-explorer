@@ -7,7 +7,10 @@
 // Its sources in site/: site.json, the name and the release;
 // text/<lang>.json, the site's sentences; pages/<lang>/, Download and
 // Privacy in Markdown; img/<lang>/, the screenshots of the demo library;
-// credits.json; assets/, the layout's site.css and site.js. Its tests hold
+// credits.json; assets/, the layout's site.css and site.js. The extension
+// pages' drawing (the blocks beside their JSON, the sample played back, the
+// ideas) comes from design/extensions-page, the files the published Extensions
+// pages use, so the guide and those pages draw the same. Its tests hold
 // the two languages, the outline and every link in step. cmd/site writes the
 // files into bin/site (wails3 task site; site:serve to look at it); CI
 // publishes them (.github/workflows/site.yml).
@@ -29,7 +32,10 @@ type Sources struct {
 	Site  fs.FS // site/: site.json, text/, pages/, img/, assets/, credits.json
 	Guide fs.FS // docs/guide: outline.md, en/, cs/, img/
 	UI    fs.FS // frontend/src/ui: tokens.css, components.css, fonts.css, fonts/
-	Mark  []byte
+	// Extensions is design/extensions-page: blocks.js and the scripts and stylesheet that draw an extension's blocks
+	// in the guide's articles for authors.
+	Extensions fs.FS
+	Mark       []byte
 }
 
 // Langs are the site's languages; the first is at the site's root, the others under their code.
@@ -130,6 +136,11 @@ func (b *builder) assets() error {
 	}
 	for _, name := range []string{"site.css", "site.js"} {
 		if err := b.copy(b.src.Site, "assets/"+name, "assets/"+name); err != nil {
+			return err
+		}
+	}
+	for _, name := range extensionFiles {
+		if err := b.copy(b.src.Extensions, name, "assets/extensions/"+name); err != nil {
 			return err
 		}
 	}
