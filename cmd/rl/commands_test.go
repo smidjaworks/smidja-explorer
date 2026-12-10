@@ -116,6 +116,17 @@ func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
 	}
 }
 
+func TestAFileOfDigitsAloneIsARef(t *testing.T) {
+	t.Parallel()
+	code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, "", "tag", "add", "cat", "42", "./42")
+	if code != exitOK {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+	if len(req.Files) != 2 || req.Files[0] != "42" || !filepath.IsAbs(req.Files[1]) {
+		t.Fatalf("files %q: want the ref 42, then a full path", req.Files)
+	}
+}
+
 func TestARefusalGivesItsExitCode(t *testing.T) {
 	t.Parallel()
 	for code, e := range map[int]*shape.Error{
