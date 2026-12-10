@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import type { ExtensionActReply, ExtensionRan } from "../api";
-import { openDialog, openFrom } from "../extensiondialog";
+import { dialogPlace, openDialog, openFrom } from "../extensiondialog";
+import * as searchfield from "../searchfield";
 import type { View } from "../ui/blocks/types";
 import { ExtensionDialog } from "./ExtensionDialog";
 
@@ -17,6 +18,7 @@ vi.mock("../api", async (importOriginal) => {
   };
 });
 vi.mock("../notice", () => ({ say: vi.fn() }));
+vi.mock("../searchfield", () => ({ typeText: vi.fn(), enter: vi.fn() }));
 
 const VIEW: View = {
   id: "new-rule",
@@ -132,5 +134,37 @@ describe("an extension's dialog", () => {
     });
     expect(await screen.findByText(/could not answer/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("counts the names the view's check found in the library as known tags", async () => {
+    dialogPlace.show({ ...VIEW, blocks: [{ type: "tags", names: ["dog"] }, ...VIEW.blocks], knownTags: ["dog"] });
+    render(<ExtensionDialog />);
+    expect(await screen.findByRole("button", { name: /dog/ })).toBeTruthy();
+  });
+
+  it("keeps the same dialog open when a reply brings a view of another id, its blocks started over", async () => {
+    render(<ExtensionDialog />);
+    const before = screen.getByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: /More/ }));
+    vi.mocked(api.extensionAct).mockResolvedValue(reply({ view: { ...VIEW, id: "step-2", title: "Step 2" } }));
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    });
+    await screen.findByRole("dialog", { name: "Step 2" });
+    expect(screen.getByRole("dialog")).toBe(before);
+    expect(screen.queryByText("Inside.")).toBeNull();
+  });
+
+  it("closes before it opens the search a reply asks for", async () => {
+    render(<ExtensionDialog />);
+    let openWhenTyped: unknown = "not typed";
+    vi.mocked(searchfield.typeText).mockImplementation(() => (openWhenTyped = openDialog.value));
+    vi.mocked(api.extensionAct).mockResolvedValue(reply({ openSearch: "tag:dog" }));
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    });
+    await vi.waitFor(() => expect(searchfield.typeText).toHaveBeenCalledWith("tag:dog"));
+    expect(openWhenTyped).toBeNull();
+    expect(api.closeExtensionDialog).toHaveBeenCalledWith("r1");
   });
 });

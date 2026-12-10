@@ -106,7 +106,7 @@ function stateOf(props: ViewFrameProps): Partial<BlockFrameProps> {
 }
 
 /** The host with the names the view's check found in the library added to the place's own. */
-function withViewTags(host: BlockHost, view: View): BlockHost {
+export function withViewTags(host: BlockHost, view: View): BlockHost {
   const more = view.knownTags ?? [];
   if (more.length === 0) return host;
   return { ...host, knownTags: new Set([...host.knownTags, ...more]) };
@@ -132,6 +132,7 @@ export function ViewFrame(props: ViewFrameProps): JSX.Element {
             <ViewBlocks
               blocks={view.blocks}
               host={withViewTags(host, view)}
+              viewId={view.id}
               {...(errors ? { errors } : {})}
               {...(viewCount !== undefined ? { viewCount } : {})}
             />

@@ -1,11 +1,11 @@
 // What Settings › Extensions makes of Go's codes (boards 189, 191, 193 and
 // 201), pure: an extension's state as the one Status of its row, the
 // filters, its trust, the profile's permissions (as Go sends the table)
-// grouped as the owner reads them, and the keys of a failure's words. The
-// words are the catalogue's (`ext.state.*`, `ext.perm.*`, `ext.failure.*`).
+// grouped as the owner reads them, and a failure's words (failureText, the
+// one wording of every place). The words are the catalogue's (`ext.state.*`, `ext.perm.*`, `ext.failure.*`).
 
 import type { Extension } from "./api";
-import type { MessageKey } from "./i18n";
+import { t, type MessageKey } from "./i18n";
 
 /** An extension's state, in the order they win (board 189, 9). */
 export type StateCode =
@@ -216,6 +216,13 @@ export const failureWords = (kind: string, code: string): FailureWords => ({
   key: failureKey(kind) ?? "ext.failure.other",
   values: { code },
 });
+
+/** A failure in words, the one wording of every place: the tool's own message for an error when it sent one, else the app's words for its kind, with the tool's code: Timed out, Error: internal. */
+export function failureText(kind: string, code: string, message = ""): string {
+  const { key, values } = failureWords(kind, code);
+  const said = kind === "error" && message !== "" ? message : t(key);
+  return values.code === "" ? said : t("ext.failure.withCode", { failure: said, code: values.code });
+}
 
 /** A key's fingerprint as a person reads it (board 192): its body in groups of four, upper case; "" stays "". */
 export function groupedKey(fingerprint: string): string {

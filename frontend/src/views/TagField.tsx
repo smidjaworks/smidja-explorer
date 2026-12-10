@@ -57,6 +57,9 @@ export interface TagFieldProps {
   takesT?: boolean;
   /** A field that chooses: the last line for the name typed, under a divider, or null when none is offered. Choosing it gives onAdd the name. */
   newRow?: (name: string) => NewRow | null;
+  /** The line under the field, as a form's field has it (an extension's form): its hint, or its error in its place. */
+  hint?: string;
+  error?: string;
 }
 
 /** The last line of a field that chooses, for a name no tag has (board 49). */
@@ -186,6 +189,8 @@ export function TagField({
   first,
   newRow,
   takesT = false,
+  hint,
+  error,
 }: TagFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
@@ -209,6 +214,8 @@ export function TagField({
         spellcheck={false}
         value={text}
         onChange={setText}
+        {...(hint ? { hint } : {})}
+        {...(error ? { error } : {})}
       >
         {children}
       </Field>

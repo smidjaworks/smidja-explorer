@@ -7,7 +7,7 @@
 // this file, the view's title is its summary. The only markup written here
 // is layout.
 
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension, ExtensionPlace } from "../api";
 import * as x from "../extensions";
@@ -17,14 +17,22 @@ import { ExtensionShownFrame } from "./ExtensionShownFrame";
 export interface ViewerExtensionsProps {
   /** The file shown. */
   id: number;
-  /** Its kind, once its row has come; "" until then. */
+  /** Its kind, once its row has come; "" until then, while the parts of the file before stay. */
   kind: string;
+}
+
+/** The kind the parts are drawn for: the file's, or while its row is on its way the last file's, so a part open stays and is asked about the new file rather than drawn anew. */
+function useKindShown(kind: string): string {
+  const last = useRef(kind);
+  if (kind !== "") last.current = kind;
+  return last.current;
 }
 
 /** The parts of the extensions with a viewer place for the file's kind. */
 export function ViewerExtensions({ id, kind }: ViewerExtensionsProps): JSX.Element | null {
   const list = x.list.value?.extensions ?? [];
-  const places = kind === "" ? [] : placesIn(list, x.allOn.value, "viewer", kind);
+  const shownKind = useKindShown(kind);
+  const places = shownKind === "" ? [] : placesIn(list, x.allOn.value, "viewer", shownKind);
   if (places.length === 0) return null;
   return (
     <>

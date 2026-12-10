@@ -8,7 +8,7 @@ import type { ApiError, Extension, ExtensionCall, ExtensionCheck, ExtensionRun }
 import { nameOf, profile } from "../extensions";
 import {
   failureKey,
-  failureWords,
+  failureText,
   groupedKey,
   PERM_GROUPS,
   profileOf,
@@ -38,12 +38,6 @@ export interface StateText {
   tone: StateTone;
   label: string;
   detail: string;
-}
-
-/** A failure's kind in words, with the tool's code when it sent one: Timed out, Error: internal. */
-export function failureText(kind: string, code: string): string {
-  const { key, values } = failureWords(kind, code);
-  return values.code === "" ? t(key) : t("ext.failure.withCode", { failure: t(key), code: values.code });
 }
 
 /** The few words after a state: since when, where, what it needs. */

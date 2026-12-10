@@ -157,6 +157,12 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Refused before it left</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" style="display: block">Rule engine refused it. The extension does not take actions.</x-import>
+<span style="color: var(--mute)">Any other refusal, in neutral words with the app's reason; "not reachable" only when the tool could not be reached. Try again only where sending again can help (too many calls at once, the app's own trouble). In a place shown (boards 196, 197), a view Go no longer keeps says "This view is no longer open." with Show again.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switched off while open</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open log" style="display: block">Rule engine was switched off after three failures in a minute. Nothing more is sent.</x-import>
 <span style="color: var(--mute)">Top of the dialog's body; its buttons but Cancel disabled; the values shown until the owner closes it. Also when the owner switches all extensions off.</span>
@@ -203,7 +209,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
 class Component extends DCLogic {
 renderVals() {
 const m = (text) => ({ text, mono: true });

@@ -5,11 +5,11 @@
 import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
-import { stateOf, type StateCode } from "../extensionstate";
+import { failureText, stateOf, type StateCode } from "../extensionstate";
 import { t } from "../i18n";
 import { Banner, Button, Snippet } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
-import { failureText, permissionsText, runtimeName, runtimeText } from "./extensionText";
+import { permissionsText, runtimeName, runtimeText } from "./extensionText";
 import { copyWords } from "../ui/blocks/copywords";
 
 /** A notice: its tone, its lead-in, its words, its button and what the button does. */

@@ -20,6 +20,7 @@ import { pressKey } from "../ui/blocks/host";
 import { useItemPress } from "../ui/blocks/parts/ActionButton";
 import type { ActionItem, ActionsBlock } from "../ui/blocks/types";
 import { ViewBlocks, type FootFrame } from "../ui/blocks/ViewBlocks";
+import { withViewTags } from "../ui/blocks/ViewFrame";
 import { placeHost } from "./placeHost";
 import { PlaceProblemBanner } from "./PlaceProblem";
 
@@ -28,8 +29,8 @@ export function ExtensionDialog(): JSX.Element | null {
   const open = openDialog.value;
   const shown = dialogPlace.shown.value;
   if (!open || !shown) return null;
-  // A view of another id starts the dialog over; the same id keeps its folds.
-  return <DialogView key={`${open.dialog}/${shown.view.id}`} open={open} shown={shown} />;
+  // Another dialog starts over; a view of another id starts only its blocks over (ViewBlocks' viewId), the Dialog stays open.
+  return <DialogView key={open.dialog} open={open} shown={shown} />;
 }
 
 export interface DialogViewProps {
@@ -37,7 +38,7 @@ export interface DialogViewProps {
   shown: PlaceShown;
 }
 
-/** The dialog's view in its Dialog. */
+/** The dialog's view in its Dialog, with the names of tags its check found in the library, as every place has them. */
 function DialogView({ open, shown }: DialogViewProps): JSX.Element {
   const frame: FootFrame = (body, foot, env) => (
     <DialogFrame open={open} shown={shown} body={body} foot={foot} env={env} />
@@ -45,9 +46,10 @@ function DialogView({ open, shown }: DialogViewProps): JSX.Element {
   return (
     <ViewBlocks
       blocks={shown.view.blocks}
-      host={placeHost(dialogPlace, "dialog", close)}
+      host={withViewTags(placeHost(dialogPlace, "dialog", close), shown.view)}
       errors={shown.errors}
       viewCount={shown.viewCount}
+      viewId={shown.view.id}
       frame={frame}
     />
   );

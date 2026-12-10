@@ -53,10 +53,11 @@ function firstKey(forms: readonly FormBlock[], keys: ReadonlySet<string>): strin
   return undefined;
 }
 
-/** A map kept for one whole view: read as empty once another view came. */
-interface Kept<V> {
-  count: number;
-  map: ReadonlyMap<string, V>;
+/** A state that belongs to one key (a whole view, a view's id): read under another key it is `start` again, and a change is made to the key's own. */
+export function useHeldFor<K, T>(key: K, start: T): [T, (update: (now: T) => T) => void] {
+  const [held, setHeld] = useState<{ key: K; value: T }>({ key, value: start });
+  const value = Object.is(held.key, key) ? held.value : start;
+  return [value, (update) => setHeld((h) => ({ key, value: update(Object.is(h.key, key) ? h.value : start) }))];
 }
 
 const NONE: ReadonlyMap<string, never> = new Map<string, never>();
@@ -64,11 +65,9 @@ const NONE: ReadonlyMap<string, never> = new Map<string, never>();
 /** A change of a view's map, from the map as it is then (two changes before a draw both count). */
 type MapUpdate<V> = (now: ReadonlyMap<string, V>) => ReadonlyMap<string, V>;
 
-/** A map that belongs to the view drawn now, and its setter, which takes the change. */
+/** A map that belongs to the view drawn now, and its setter, which takes the change: read as empty once another view came. */
 function useViewMap<V>(viewCount: number): [ReadonlyMap<string, V>, (update: MapUpdate<V>) => void] {
-  const [kept, setKept] = useState<Kept<V>>({ count: viewCount, map: NONE });
-  const map = kept.count === viewCount ? kept.map : NONE;
-  return [map, (update) => setKept((k) => ({ count: viewCount, map: update(k.count === viewCount ? k.map : NONE) }))];
+  return useHeldFor<number, ReadonlyMap<string, V>>(viewCount, NONE);
 }
 
 /** The map without one key. */

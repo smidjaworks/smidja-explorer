@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
-import type { ExtensionShown } from "./api";
+import type { ExtensionActReply, ExtensionShown } from "./api";
 import { placesIn, shownPlace, type ShownSpec } from "./extensionshown";
 import { extensionFixture } from "./test/fakeExtensions";
 import type { View } from "./ui/blocks/types";
@@ -58,6 +58,25 @@ function answers(...got: (ExtensionShown | Promise<ExtensionShown>)[]): ReturnTy
   });
   return cancels;
 }
+
+/** A reply to a press that changes nothing. */
+const actReply = (): ExtensionActReply => ({
+  checks: {},
+  failure: "",
+  code: "",
+  message: "",
+  misfit: "",
+  view: null,
+  patch: [],
+  close: false,
+  errors: {},
+  toast: "",
+  openSearch: "",
+  openFile: 0,
+  knownTags: [],
+  written: { added: 0, removed: 0, files: 0, made: [], claims: 0, step: 0 },
+  refused: [],
+});
 
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
@@ -123,6 +142,25 @@ describe("a place shown", () => {
     await vi.advanceTimersByTimeAsync(5000);
     const second = vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0];
     expect(second).toEqual(expect.objectContaining({ why: "refresh", aim: "Refs", width: 820 }));
+    s.hide();
+  });
+
+  it("does not refresh while a press waits, and plans the refresh anew once it is done", async () => {
+    vi.useFakeTimers();
+    answers(shown({ shown: "v1", view: { ...START, refresh: 5 } }), shown({ shown: "v1", view: START }));
+    let answer: (r: ExtensionActReply) => void = () => undefined;
+    vi.mocked(api.extensionAct).mockReturnValue(new Promise((r) => (answer = r)));
+    const s = shownPlace({ ...SPEC, in: "tab" });
+    s.show("shown");
+    await vi.advanceTimersByTimeAsync(0);
+    s.place.press({ action: "find", values: {}, key: "find" });
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(api.showExtensionPlace).toHaveBeenCalledTimes(1);
+    answer(actReply());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.place.shown.value?.view.id).toBe("start");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0].why).toBe("refresh");
     s.hide();
   });
 });
