@@ -56,6 +56,7 @@
 .ap-picker:disabled{color:var(--mute, #5a5a5a);cursor:default}
 .ap-picker:disabled .ap-icon{color:var(--line, #c4c4c4)}
 .ap-picker__value{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-picker__value.is-empty{color:var(--mute, #5a5a5a)}
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
 .ap-field__label{color:var(--mute, #5a5a5a)}
@@ -907,3 +908,18 @@ button.ap-facebox{cursor:pointer}
 
 .ap-toast__from{opacity:.7;font-size:12px}
 .ap-dialog__from{margin-right:auto;align-self:center;color:var(--mute, #5a5a5a);font-size:12px}
+
+.ap-chooser{display:flex;flex-direction:column;gap:var(--space-2, 8px);min-width:0;color:var(--text, #151515)}
+.ap-chooser__top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2, 8px)}
+.ap-chooser__crumbs{flex:1 1 240px}
+.ap-chooser__find{flex:0 1 var(--column-xs, 160px);min-width:var(--column-xs, 160px)}
+.ap-chooser__list{display:flex;flex-direction:column;gap:var(--space-half, 2px);box-sizing:border-box;height:calc(var(--ap-chooser-rows, 9) * (var(--row, 32px) + var(--space-half, 2px)) + var(--space-2, 8px));padding:var(--space-1, 4px);border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:inset 0 0 0 var(--stroke, 1px) var(--line, #c4c4c4);overflow-y:auto}
+.ap-chooser__list.is-state{justify-content:center}
+.ap-chooser__list .ap-tabstate{padding:var(--space-4, 16px)}
+.ap-chooser__row{flex:none}
+.ap-chooser__row:focus-visible{box-shadow:none;outline:var(--ring-inset, 2px solid var(--accent, #151515));outline-offset:-2px}
+.ap-chooser__row.is-current:focus-visible{box-shadow:inset 3px 0 0 var(--accent, #151515)}
+.ap-chooser__thumb{flex:none;width:var(--control-xs, 24px);height:var(--control-xs, 24px);margin:0 -2px;border-radius:4px;background:var(--thumb-cool, #6b7f93);overflow:hidden}
+.ap-chooser__thumb--warm{background:var(--thumb-warm, #8c7767)}
+.ap-chooser__thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.ap-chooser__note{color:var(--mute, #5a5a5a);font-size:12px;line-height:16px}
