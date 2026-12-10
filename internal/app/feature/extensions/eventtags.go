@@ -45,35 +45,63 @@ func (w *Watched) tagging(ctx context.Context, files []c.FileID, write func() er
 	if err := write(); err != nil {
 		return err
 	}
-	after := w.confirmed(ctx, files)
-	names := w.tagNames(ctx)
-	var out []Change
-	for _, f := range files {
-		added, removed := diff(before[f], after[f])
-		if len(added)+len(removed) > 0 {
-			out = append(out, Change{
-				Event: extensions.EventTagsChanged, Ref: f, Path: w.path(ctx, f),
-				Added: named(added, names), Removed: named(removed, names),
-			})
-		}
-	}
-	w.tell(ctx, out...)
+	w.tell(ctx, w.tagChanges(ctx, files, before, w.confirmed(ctx, files))...)
 	return nil
 }
 
-// confirmed is each file's confirmed tags.
-func (w *Watched) confirmed(ctx context.Context, files []c.FileID) map[c.FileID][]c.TagID {
-	out := make(map[c.FileID][]c.TagID, len(files))
+// tagChanges are the files' tags.changed from before to after: the names
+// of only the tags that changed, the paths of only the files that did.
+func (w *Watched) tagChanges(ctx context.Context, files []c.FileID, before, after map[c.FileID][]c.TagID) []Change {
+	type tagDiff struct {
+		file           c.FileID
+		added, removed []c.TagID
+	}
+	var diffs []tagDiff
+	var changed []c.FileID
+	var tags []c.TagID
 	for _, f := range files {
-		as, err := w.Assignments(ctx, f)
-		if err != nil {
-			continue
+		added, removed := diff(before[f], after[f])
+		if len(added)+len(removed) > 0 {
+			diffs = append(diffs, tagDiff{f, added, removed})
+			changed = append(changed, f)
+			tags = append(append(tags, added...), removed...)
 		}
-		for _, a := range as {
-			if a.State == c.TagConfirmed {
-				out[f] = append(out[f], a.Tag)
-			}
-		}
+	}
+	if len(diffs) == 0 {
+		return nil
+	}
+	names, paths := w.namesOf(ctx, tags), w.paths(ctx, changed)
+	out := make([]Change, 0, len(diffs))
+	for _, d := range diffs {
+		out = append(out, Change{
+			Event: extensions.EventTagsChanged, Ref: d.file, Path: paths[d.file], Added: named(d.added, names), Removed: named(d.removed, names),
+		})
+	}
+	return out
+}
+
+// confirmed is each file's confirmed tags, read at once; none when they
+// cannot be read.
+func (w *Watched) confirmed(ctx context.Context, files []c.FileID) map[c.FileID][]c.TagID {
+	out, err := w.TagsOf(ctx, files)
+	if err != nil {
+		return map[c.FileID][]c.TagID{}
+	}
+	return out
+}
+
+// namesOf is the names of the tags, by ID; nil when they cannot be read.
+func (w *Watched) namesOf(ctx context.Context, ids []c.TagID) map[c.TagID]string {
+	if len(ids) == 0 {
+		return nil
+	}
+	tags, err := w.TagsByID(ctx, ids)
+	if err != nil {
+		return nil
+	}
+	out := make(map[c.TagID]string, len(tags))
+	for id, t := range tags {
+		out[id] = t.Name
 	}
 	return out
 }
@@ -93,7 +121,8 @@ func diff(before, after []c.TagID) (added, removed []c.TagID) {
 	return added, removed
 }
 
-// tagNames is every tag's name, by ID; nil when they cannot be read.
+// tagNames is every tag's name, by ID; nil when they cannot be read: for
+// DeleteEmptyTags alone, whose tags are known only once gone.
 func (w *Watched) tagNames(ctx context.Context) map[c.TagID]string {
 	tags, err := w.Tags(ctx, "")
 	if err != nil {
@@ -117,23 +146,36 @@ func named(tags []c.TagID, names map[c.TagID]string) []string {
 	return out
 }
 
-// PutTag tells a tag made, or one renamed.
+// PutTag tells a tag made, or one renamed; one of its type and name made
+// again is neither.
 func (w *Watched) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error) {
 	if !w.listens(ctx, extensions.EventVocabularyChanged) {
 		return w.Library.PutTag(ctx, step, t)
 	}
-	before := w.tagNames(ctx)
+	old, existed := w.tagBefore(ctx, t)
 	id, err := w.Library.PutTag(ctx, step, t)
 	if err != nil {
 		return id, err
 	}
-	switch old, ok := before[id]; {
-	case !ok:
+	switch {
+	case !existed:
 		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: t.Name})
-	case old != t.Name:
+	case t.ID != 0 && old != t.Name:
 		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRenamed, Tag: old, To: t.Name})
 	}
 	return id, nil
+}
+
+// tagBefore is the name of the tag PutTag writes as it is before, and
+// whether there is one: the tag of t's ID, else one of its type and name.
+func (w *Watched) tagBefore(ctx context.Context, t c.Tag) (string, bool) {
+	if t.ID != 0 {
+		tags, err := w.TagsByID(ctx, []c.TagID{t.ID})
+		old, ok := tags[t.ID]
+		return old.Name, err == nil && ok
+	}
+	_, err := w.TagNamed(ctx, t.Type, t.Name)
+	return t.Name, err == nil
 }
 
 // MergeTags tells a tag merged into another, and the files' tags as a
@@ -142,7 +184,7 @@ func (w *Watched) MergeTags(ctx context.Context, step c.StepID, from, into c.Tag
 	if !w.listens(ctx, extensions.EventVocabularyChanged, extensions.EventTagsChanged) {
 		return w.Library.MergeTags(ctx, step, from, into)
 	}
-	names := w.tagNames(ctx)
+	names := w.namesOf(ctx, []c.TagID{from, into})
 	if err := w.Library.MergeTags(ctx, step, from, into); err != nil {
 		return err
 	}
@@ -156,7 +198,7 @@ func (w *Watched) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) err
 	if !w.listens(ctx, extensions.EventVocabularyChanged, extensions.EventTagsChanged) {
 		return w.Library.DeleteTag(ctx, step, tag)
 	}
-	names := w.tagNames(ctx)
+	names := w.namesOf(ctx, []c.TagID{tag})
 	if err := w.Library.DeleteTag(ctx, step, tag); err != nil {
 		return err
 	}

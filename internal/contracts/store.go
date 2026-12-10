@@ -191,7 +191,9 @@ type DatedFile struct {
 
 // Every store returns these, whatever it is made of.
 var (
-	ErrNoRow        = errors.New("no such row")
+	ErrNoRow = errors.New("no such row")
+	// ErrExists is an insert whose key a row has already.
+	ErrExists       = errors.New("a row with this key exists")
 	ErrNotSupported = errors.New("not supported by this store")
 	ErrIntoItself   = errors.New("a folder cannot go into itself or a folder below it")
 	ErrTagTaken     = errors.New("another tag of this kind has this name")
@@ -452,6 +454,12 @@ type EvidenceStore interface {
 // built from it.
 type TagNames interface {
 	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	// TagsByID reads the tags of the IDs, without their series, by ID; an
+	// unknown ID is left out.
+	TagsByID(ctx context.Context, ids []TagID) (map[TagID]Tag, error)
+	// TagNamed is the tag of the type with the name, in any case, as
+	// PutTag finds one; ErrNoRow when there is none.
+	TagNamed(ctx context.Context, t TagType, name string) (TagID, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// NameKinds reads the stated kinds of the keys, each key's the most

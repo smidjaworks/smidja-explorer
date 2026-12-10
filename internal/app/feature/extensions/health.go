@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -24,7 +23,8 @@ const (
 // it: files is how many files it gives. A failure that counts (a time
 // out, a reply that breaks the protocol, the error invalid or internal)
 // is one towards the switch-off; one not reachable is not, nor a call
-// dropped because its tool exited (the exit is counted). A background
+// dropped because its tool exited (the exit is counted), which is told
+// apart without holding the caller (settle). A background
 // call's retry asks for the client again: a tool started again listens
 // elsewhere. Refusals before the call are the UI's errors.
 func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Call[Req], files int) (Rep, error) {
@@ -42,31 +42,42 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 	x.touch(id)
 	start := x.now()
 	done := x.underway(in.ID, id)
-	rep, err := call.Do[Req, Rep](ctx, client, in)
+	rep, sizes, err := call.DoSized[Req, Rep](ctx, client, in)
 	done()
 	x.touch(id)
 	x.calls.end(id)
-	line := Call{
+	x.logCall(Call{
 		At: start, Extension: id, Hook: in.Hook, ID: in.ID, Files: files, Result: result(err),
-		Ms: x.now().Sub(start).Milliseconds(), Sent: jsonSize(in.Data),
-	}
-	if err == nil {
-		line.Got = jsonSize(rep)
-	}
-	x.logCall(line)
-	if !lostToExit(r, err) {
-		x.answered(ctx, id, err)
-	}
+		Ms: x.now().Sub(start).Milliseconds(), Sent: sizes.Sent, Got: sizes.Got,
+	})
+	x.settle(ctx, id, r, err)
 	return rep, err
 }
 
-// jsonSize is how many bytes v takes as JSON; 0 when it cannot be written.
-func jsonSize(v any) int64 {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return 0
+// settle notes how a call of id to the tool r ended (answered). A call
+// whose connection dropped as the tool exited is the exit's, counted once
+// as an exit (lost), not again as the call's failure; an exit not seen
+// yet is waited for a while in the background, so the caller and its
+// retries go on at once.
+func (x *Extensions) settle(ctx context.Context, id string, r *tool, err error) {
+	f := call.AsFailure(err)
+	if r == nil || f == nil || f.Kind != call.KindDropped {
+		x.answered(ctx, id, err)
+		return
 	}
-	return int64(len(b))
+	select {
+	case <-r.proc.Done():
+		return
+	default:
+	}
+	ctx = context.WithoutCancel(ctx)
+	go func() {
+		select {
+		case <-r.proc.Done():
+		case <-time.After(exitNoticed):
+			x.answered(ctx, id, err)
+		}
+	}()
 }
 
 // ready is the client of the extension id when it may be called: the
@@ -140,18 +151,29 @@ func (x *Extensions) client(id, address, key string) (*call.Client, error) {
 }
 
 // answered notes how a call of id ended: one that worked makes it
-// reachable; one that failed is noted, and counted when it counts.
+// reachable; one that failed is noted, and counted when it counts. The UI
+// is told when what it shows changed: a failing extension that answers
+// again recovers in its list.
 func (x *Extensions) answered(ctx context.Context, id string, err error) {
 	if err == nil {
-		x.with(id, func(h *held) { h.reach, h.failure, h.code = api.ExtensionReachable, "", "" })
+		recovered := false
+		x.with(id, func(h *held) {
+			recovered = h.reach != api.ExtensionReachable || h.failure != "" || h.code != ""
+			h.reach, h.failure, h.code = api.ExtensionReachable, "", ""
+		})
+		if recovered {
+			x.changed(nil)
+		}
 		return
 	}
 	f := call.AsFailure(err)
 	if f == nil || f.Kind == call.KindCancelled || f.Kind == call.KindRequest {
 		return
 	}
-	off := false
+	off, shown := false, false
 	x.with(id, func(h *held) {
+		was := [3]string{h.reach, h.failure, h.code}
+		defer func() { shown = was != [3]string{h.reach, h.failure, h.code} }()
 		h.failure, h.code = string(f.Kind), string(f.Code)
 		if f.Kind == call.KindRefused {
 			h.reach = api.ExtensionNotReachable
@@ -167,7 +189,9 @@ func (x *Extensions) answered(ctx context.Context, id string, err error) {
 		x.switchedOff(ctx, id)
 		return
 	}
-	x.changed(nil)
+	if shown {
+		x.changed(nil)
+	}
 }
 
 // counts says whether a failure counts towards the switch-off: a time out,

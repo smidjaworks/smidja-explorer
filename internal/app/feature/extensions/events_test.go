@@ -1,10 +1,12 @@
 package extensions
 
 import (
+	"context"
 	"encoding/json"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/exttest"
+	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
 )
@@ -93,21 +96,26 @@ func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
 }
 
 // A batch dropped after its retries leaves a gap in seq, and the next
-// batch of its event is a reset.
+// batch of its event is a reset. The fake fails every call, so the first
+// reset it is sent comes after the dropped batch whatever the timing.
 func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.x.Backoff = []time.Duration{time.Millisecond}
-	f, _, _ := r.listened(t, 300*time.Millisecond) // the reset waits while the script changes
+	f, _, _ := r.listened(t, 20*time.Millisecond)
 	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 500})
 	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
-	waitEvents(t, f, 2) // the call and its retry
-	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 204})
 	apptest.Eventually(t, "the reset", func() bool {
-		got := sentEvents(f)
-		last := got[len(got)-1]
-		return last.Seq == 2 && last.Reset && last.Changes == nil
+		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Reset })
 	})
+	got := sentEvents(f)
+	first := slices.IndexFunc(got, func(e eventRequest) bool { return e.Reset })
+	if first != 2 || got[0].Seq != 1 || got[1].Seq != 1 || len(got[0].Changes) != 1 {
+		t.Fatalf("before the reset %+v", got[:first])
+	}
+	if reset := got[first]; reset.Seq != 2 || reset.Changes != nil {
+		t.Errorf("the reset %+v", reset)
+	}
 }
 
 // The loop guard: a change made by the extension's own writes (its reply,
@@ -119,10 +127,11 @@ func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 	own := base.AsExtension(tctx, id, "call-1")
 	r.x.Tell(own, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"own"}}})
 	r.x.Tell(FromRL(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"rl"}}})
-	waitEvents(t, f, 1)
-	time.Sleep(100 * time.Millisecond) // a batch of its own would have come
-	got := sentEvents(f)
-	if len(got) != 1 || got[0].By != byRL || len(got[0].Changes) != 1 {
+	// The owner's change after them: sent in order, it comes after any
+	// batch of its own would have.
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []string{"owner"}}})
+	got := waitEvents(t, f, 2)
+	if len(got) != 2 || got[0].By != byRL || len(got[0].Changes) != 1 || got[1].By != byOwner {
 		t.Errorf("events %+v", got)
 	}
 }
@@ -192,12 +201,118 @@ func TestACommandsOwnWritesAreNotSentBack(t *testing.T) {
 	apptest.Eventually(t, "the owner's tags", func() bool {
 		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Event == extensions.EventTagsChanged })
 	})
-	time.Sleep(100 * time.Millisecond) // a batch of the extension's own would have come
+	// The owner's write came after the run's: in order, a batch of the
+	// extension's own would have come before it.
 	for _, e := range sentEvents(f) {
 		raw, err := json.Marshal(e.Changes)
 		must(t, err)
 		if e.By != byOwner || strings.Contains(string(raw), "dead link") {
 			t.Errorf("sent back: %+v", e)
 		}
+	}
+}
+
+// After the quit nothing is told and no tool starts: a write then reads
+// no extension, and Launch refuses.
+func TestNothingIsToldAfterTheQuit(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	_, id, _ := r.listened(t, 20*time.Millisecond)
+	tools := r.x.UseTools()
+	if !r.x.Listening(tctx, extensions.EventTagsChanged) {
+		t.Fatal("not listening before the quit")
+	}
+	r.x.Job().Stop()
+	r.x.changed(nil) // a change of the extensions after the quit
+	if r.x.Listening(tctx, extensions.EventTagsChanged) {
+		t.Error("listening after the quit")
+	}
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"late"}}})
+	r.x.ev.mu.Lock()
+	n := len(r.x.ev.all)
+	r.x.ev.mu.Unlock()
+	if n != 0 {
+		t.Errorf("%d listeners built after the quit", n)
+	}
+	e, err := r.lib.Extension(tctx, id)
+	must(t, err)
+	if _, err := tools.Launch(tctx, e); reason(err) != api.ReasonExtensionOff {
+		t.Errorf("a launch after the quit: %v", err)
+	}
+}
+
+// countingLib counts the reads of the whole vocabulary.
+type countingLib struct {
+	*memlib.Library
+	whole atomic.Int32
+}
+
+func (l *countingLib) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
+	l.whole.Add(1)
+	return l.Library.Tags(ctx, t)
+}
+
+// A tag write reads only the tags and files it changed, never the whole
+// vocabulary; a tag made again is no change, one renamed is.
+func TestATagWriteReadsOnlyWhatItChanged(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	f, _, _ := r.listened(t, 20*time.Millisecond)
+	lib := &countingLib{Library: r.lib}
+	w := Watch(lib)
+	w.Use(r.x)
+	dir := filepath.Join(t.TempDir(), "lib")
+	must(t, w.UpsertScan(tctx, dir, []c.ScanEntry{{Name: "a.png", Size: 1}}))
+	d, err := r.lib.DirByPath(tctx, dir)
+	must(t, err)
+	ids, err := r.lib.QueryIDs(tctx, c.Query{Dirs: []c.DirID{d.ID}})
+	must(t, err)
+	step, err := r.lib.NewStep(tctx, base.StepOf("tag", 1))
+	must(t, err)
+	tag, err := w.PutTag(tctx, step, c.Tag{Type: c.TagGeneral, Name: "cat"})
+	must(t, err)
+	_, err = w.PutTag(tctx, step, c.Tag{Type: c.TagGeneral, Name: "Cat"}) // made again: no change
+	must(t, err)
+	must(t, w.SetState(tctx, step, ids, tag, c.TagConfirmed))
+	_, err = w.PutTag(tctx, step, c.Tag{ID: tag, Type: c.TagGeneral, Name: "kitten"})
+	must(t, err)
+	got := waitEvents(t, f, 3)
+	if n := lib.whole.Load(); n != 0 {
+		t.Errorf("the whole vocabulary read %d times", n)
+	}
+	if p := w.paths(tctx, ids); p[ids[0]] != filepath.Join(dir, "a.png") {
+		t.Errorf("paths %v", p)
+	}
+	made, tags, renamed := got[0], got[1], got[2]
+	if made.Event != extensions.EventVocabularyChanged || len(made.Changes) != 1 || tags.Event != extensions.EventTagsChanged || len(tags.Changes) != 1 {
+		t.Fatalf("events %+v", got)
+	}
+	ch, _ := tags.Changes[0].(map[string]any)
+	if added, _ := ch["added"].([]any); len(added) != 1 || added[0] != "cat" {
+		t.Errorf("the tags' change %+v", ch)
+	}
+	if ch, _ := renamed.Changes[0].(map[string]any); ch["kind"] != VocabularyRenamed || ch["to"] != "kitten" {
+		t.Errorf("the rename %+v", renamed)
+	}
+}
+
+// twinLib finds a twin for every file claimed.
+type twinLib struct{ *memlib.Library }
+
+func (twinLib) ClaimNew(context.Context, c.FileID) ([]c.File, error) { return []c.File{{ID: 99}}, nil }
+
+// A new file kept for its MD5 is let go when it may be a file that went,
+// and when it is removed.
+func TestNewFilesAreNotKeptForever(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	w := Watch(twinLib{r.lib})
+	w.keepFresh(1, `C:\lib\a.png`)
+	w.keepFresh(2, `C:\lib\b.png`)
+	_, err := w.ClaimNew(tctx, 1)
+	must(t, err)
+	must(t, w.MarkMissing(tctx, []c.FileID{2}))
+	if len(w.fresh) != 0 {
+		t.Errorf("kept %v", w.fresh)
 	}
 }

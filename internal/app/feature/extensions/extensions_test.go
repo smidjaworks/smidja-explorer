@@ -263,3 +263,29 @@ func apiValue(err error, key string) string {
 	}
 	return e.Values[key]
 }
+
+// A failing extension that answers again is told to the UI as recovered;
+// a call that changes nothing it shows tells nothing.
+func TestARecoveryIsTold(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	f, id := r.added(t)
+	must(t, r.x.Switch(tctx, id, true))
+	in := call.Call[map[string]any]{Hook: extensions.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+	f.Script(extensions.HookAction, exttest.Script{Status: 500})
+	if _, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1); call.AsFailure(err) == nil {
+		t.Fatalf("the failing call: %v", err)
+	}
+	f.Script(extensions.HookAction, exttest.Script{})
+	before := r.events.Count(api.EvExtensionsChanged)
+	_, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1)
+	must(t, err)
+	if n := r.events.Count(api.EvExtensionsChanged); n != before+1 {
+		t.Errorf("%d changes told for the recovery", n-before)
+	}
+	_, err = Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1)
+	must(t, err)
+	if n := r.events.Count(api.EvExtensionsChanged); n != before+1 {
+		t.Errorf("%d changes told for a call that changed nothing", n-before-1)
+	}
+}

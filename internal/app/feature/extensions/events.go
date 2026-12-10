@@ -10,7 +10,6 @@ import (
 
 	"reflib/internal/app/base"
 	"reflib/internal/extensions"
-	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
 )
@@ -18,7 +17,8 @@ import (
 // The events (docs/design/extensions/hooks.md §7, step 3.3): what changed
 // in the library, sent to each extension on that asked for the event and
 // was granted it, batched per extension (eventhub.go). Nothing is kept
-// across a quit.
+// across a quit, and nothing is told after it: a write then reads no
+// extension and starts no tool.
 
 // Who made a change, as an event's by names it.
 const (
@@ -69,7 +69,15 @@ type events struct {
 	every time.Duration
 	// held says whether the events are held now (the pause); nil never.
 	held atomic.Pointer[func() bool]
+	// closed is the quit: no listener is built again, nothing told.
+	closed bool
+	// closing are the hubs of those that stopped listening, being closed;
+	// the quit waits for them.
+	closing sync.WaitGroup
 }
+
+// closeWithin is how long the quit waits for the hubs to close.
+const closeWithin = 5 * time.Second
 
 // listener is an extension that listens: its events, its scope's folders
 // (none is every library folder), and its hub.
@@ -244,7 +252,7 @@ func byOf(ctx context.Context) (by, extension string) {
 	if id, _ := base.ExtensionOf(ctx); id != "" {
 		return byExtension, id
 	}
-	if mcp.ClientOf(ctx) != "" {
+	if c.MCPClientOf(ctx) != "" {
 		return byMCP, ""
 	}
 	if rl, _ := ctx.Value(rlKey{}).(bool); rl {
@@ -262,9 +270,10 @@ func byOf(ctx context.Context) (by, extension string) {
 
 // buildListeners builds the listeners again from the store when the
 // extensions changed: the hubs of those that stopped listening are
-// closed, the others kept with their seq. Call it under ev.mu.
+// closed, the others kept with their seq. After the quit it builds none.
+// Call it under ev.mu.
 func (x *Extensions) buildListeners(ctx context.Context) {
-	if x.ev.built {
+	if x.ev.built || x.ev.closed {
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
@@ -287,7 +296,11 @@ func (x *Extensions) buildListeners(ctx context.Context) {
 	}
 	for id, old := range x.ev.all {
 		if _, ok := next[id]; !ok {
-			go old.hub.close() // it may wait for a call that takes the lock
+			x.ev.closing.Add(1)
+			go func() { // it may wait for a call that takes the lock
+				defer x.ev.closing.Done()
+				old.hub.close()
+			}()
 		}
 	}
 	x.ev.all, x.ev.wants, x.ev.built = next, wants, true
@@ -341,14 +354,25 @@ func (ev *events) everyOr() time.Duration {
 	return eventEvery
 }
 
-// closeEvents closes every hub: what was not sent is dropped (nothing is
-// kept across a quit).
+// closeEvents closes every hub, those being closed waited for at most
+// closeWithin: what was not sent is dropped (nothing is kept across a
+// quit), and no change is told after it.
 func (x *Extensions) closeEvents() {
 	x.ev.mu.Lock()
 	all := x.ev.all
-	x.ev.all, x.ev.wants, x.ev.built = nil, nil, false
+	x.ev.all, x.ev.wants, x.ev.built, x.ev.closed = nil, nil, false, true
 	x.ev.mu.Unlock()
 	for _, l := range all {
 		l.hub.close()
+	}
+	done := make(chan struct{})
+	go func() {
+		x.ev.closing.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(closeWithin):
+		logger.Warn("events: a hub did not close in time", "within", closeWithin)
 	}
 }

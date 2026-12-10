@@ -23,11 +23,46 @@ import (
 // required of every update (trust on first use); the version before kept
 // for Go back.
 
-// waiting is a package read for an update, held in memory for this run.
+// waiting is a package read for an update, held for this run: its
+// verdict without its files, which Update reads again from path, refused
+// when its size or SHA-256 changed meanwhile.
 type waiting struct {
-	verdict pack.Verdict
-	file    string // the file's name
+	verdict pack.Verdict // Package nil: the files are not held
+	path    string       // the file read
+	file    string       // its name
+	size    int64
+	sha256  string
 	opened  time.Time
+}
+
+// waitingFor is the verdict v of the package at path as held, opened at.
+func waitingFor(v pack.Verdict, path string, opened time.Time) *waiting {
+	w := &waiting{path: path, file: filepath.Base(path), opened: opened}
+	if v.Package != nil {
+		w.size, w.sha256 = v.Package.Size, v.Package.SHA256
+	}
+	v.Package = nil
+	w.verdict = v
+	return w
+}
+
+// readWaiting reads the package of the update w of id again: one that
+// changed since its review is refused, and the update forgotten.
+func (x *Extensions) readWaiting(ctx context.Context, id string, w *waiting) (pack.Verdict, error) {
+	v, err := x.readVerdict(ctx, w.path)
+	if err != nil {
+		return v, err
+	}
+	if v.Package == nil || v.Package.SHA256 != w.sha256 || v.Package.Size != w.size {
+		x.with(id, func(h *held) {
+			if h.waiting == w {
+				h.waiting = nil
+			}
+		})
+		x.changed(nil)
+		return pack.Verdict{}, errChanged(id)
+	}
+	return v, nil
 }
 
 // readVerdict reads the package at path, the owner's file, and checks it;
@@ -72,7 +107,7 @@ func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.Extension
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	w := &waiting{verdict: v, file: filepath.Base(path), opened: x.now()}
+	w := waitingFor(v, path, x.now())
 	e, err := x.store.Extension(ctx, v.Manifest.Manifest.ID)
 	if err != nil {
 		if errors.Is(err, c.ErrNoRow) {
@@ -133,35 +168,56 @@ func (x *Extensions) Forget(ctx context.Context, id string) error {
 	return nil
 }
 
-// Update installs the update of id waiting: its tool stopped and ended,
-// the version unpacked beside the one in use, which is kept as the
-// previous; the one before that goes. What was granted stays granted among what it asks;
-// of the permissions new to it, those ticked are granted.
+// Update installs the update of id waiting, its package read again (one
+// changed since its review is refused): its tool stopped and ended, the
+// version unpacked beside the one in use, which is kept as the previous;
+// the one before that goes. What was granted stays granted among what it
+// asks; of the permissions new to it, those ticked are granted. Only the
+// version's columns are written: a switch changed meanwhile stays.
 func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
 	e, w, err := x.waitingOf(ctx, id)
 	if err != nil {
 		return err
 	}
-	if err := updatable(e, w.verdict); err != nil {
-		return err
-	}
-	x.stopToolOf(e)
-	r, dir, err := x.unpackRead(ctx, w.file, w.verdict, e.Path)
+	v, err := x.readWaiting(ctx, id, w)
 	if err != nil {
 		return err
 	}
-	next := x.swapped(e, r, dir)
-	next.Granted = grantJSON(extensions.NewGrant(r.checked.Manifest.Permissions, grantAfter(e, ticked)))
-	if next.Signer == "" {
-		next.Signer = w.verdict.Key // trust on first use
+	if err := updatable(e, v); err != nil {
+		return err
 	}
-	if err := x.store.PutExtension(ctx, next); err != nil {
+	x.stopToolOf(e)
+	r, dir, err := x.unpackRead(ctx, w.file, v, e.Path)
+	if err != nil {
+		return err
+	}
+	next, err := x.updatedVersion(ctx, id, r, dir, v.Key, ticked)
+	if err == nil {
+		err = x.store.SetExtensionVersion(ctx, id, next)
+	}
+	if err != nil {
 		removeQuietly(x.b.DataDir, dir)
 		return storeError(err)
 	}
 	x.settled(id, e.Path, dir, r.checked.Findings)
 	logger.Info("an extension was updated", "extension", id, "from", e.Version, "to", next.Version)
 	return nil
+}
+
+// updatedVersion is the version read from dir as Update writes it: the
+// grant after the update, from the row as it is now, and the package's
+// key when none was remembered (trust on first use).
+func (x *Extensions) updatedVersion(ctx context.Context, id string, r read, dir, key string, ticked []string) (c.ExtensionVersion, error) {
+	cur, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return c.ExtensionVersion{}, err
+	}
+	next := x.versionOf(r, dir)
+	next.Granted = grantJSON(extensions.NewGrant(r.checked.Manifest.Permissions, grantAfter(cur, ticked)))
+	if cur.Signer == "" {
+		next.Signer = key
+	}
+	return next, nil
 }
 
 // grantAfter is what stays granted at an update, with those ticked among
@@ -200,7 +256,7 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := x.store.PutExtension(ctx, x.swapped(e, r, prev)); err != nil {
+	if err := x.store.SetExtensionVersion(ctx, id, x.versionOf(r, prev)); err != nil {
 		return storeError(err)
 	}
 	x.settled(id, e.Path, prev, r.checked.Findings)
@@ -208,15 +264,12 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 	return nil
 }
 
-// swapped is e with the version read from dir in use: its manifest,
-// hashes, name and version; its key, grant, scope, switch and the command
-// agreed stay. A command that differs now keeps it off until Agree
-// (consent.go), as a changed folder does.
-func (x *Extensions) swapped(e c.Extension, r read, dir string) c.Extension {
-	row := x.rowOf(r, c.ExtensionArchive, dir)
-	e.Manifest, e.ManifestSHA256, e.ProgramSHA256 = row.Manifest, row.ManifestSHA256, row.ProgramSHA256
-	e.Version, e.Name, e.Address, e.Path = row.Version, row.Name, row.Address, dir
-	return e
+// versionOf is the version read from dir as it goes in use: its
+// manifest, hashes, name, version and folder; its key, grant, scope,
+// switch and the command agreed stay. A command that differs now keeps it
+// off until Agree (consent.go), as a changed folder does.
+func (x *Extensions) versionOf(r read, dir string) c.ExtensionVersion {
+	return c.ExtensionVersion{ExtensionRead: readOfRow(x.rowOf(r, c.ExtensionArchive, dir)), Path: dir}
 }
 
 // settled is after a swap from was to now: the versions but those two

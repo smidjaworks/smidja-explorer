@@ -31,10 +31,9 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 	if r.checked.Refused() {
 		return c.Extension{}, errFindings(r.checked.Findings)
 	}
-	if err := x.free(ctx, r.checked.Manifest.ID); err != nil {
-		return c.Extension{}, err
-	}
+	x.adding.Lock()
 	e, err := x.register(ctx, x.rowOf(r, c.ExtensionFolder, path), r.checked.Findings)
+	x.adding.Unlock()
 	if err == nil && e.Address != "" {
 		_ = x.handshake(ctx, e.ID) // a tool not running yet is no reason to refuse
 	}
@@ -44,12 +43,16 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 // AddPackage adds the .smidja-extension at path: checked as the family's
 // container, then unpacked into extensions\<id>\<version>\ of the data
 // folder. An ID added already is refused: ReviewFile tells an update.
+// One add at a time: a second of the same ID never touches the files of
+// the first.
 func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
+	x.adding.Lock()
+	defer x.adding.Unlock()
 	if err := x.free(ctx, id); err != nil {
 		return c.Extension{}, err
 	}
@@ -88,15 +91,14 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 	if extensions.Refusing(findings) {
 		return c.Extension{}, errFindings(findings)
 	}
-	if err := x.free(ctx, m.ID); err != nil {
-		return c.Extension{}, err
-	}
 	row := c.Extension{
 		ID: m.ID, Name: english(m.Name), Version: m.Version, Form: c.ExtensionAddress, Address: address,
 		Manifest: json.RawMessage(hello.Raw), ManifestSHA256: sum(hello.Raw), Granted: grantJSON(extensions.NewGrant(m.Permissions, nil)),
 		CallKey: key, Added: x.now(),
 	}
+	x.adding.Lock()
 	e, err := x.register(ctx, row, findings)
+	x.adding.Unlock()
 	if err == nil {
 		x.with(e.ID, func(h *held) { h.client, h.clientFor = client, address })
 		if err = x.compare(ctx, e, hello); err == nil {
@@ -132,9 +134,12 @@ func (x *Extensions) free(ctx context.Context, id string) error {
 	return storeError(err)
 }
 
-// register writes the row and holds the manifest's warnings.
+// register adds the row, refused when its ID has one, and holds the
+// manifest's warnings.
 func (x *Extensions) register(ctx context.Context, e c.Extension, findings []extensions.Finding) (c.Extension, error) {
-	if err := x.store.PutExtension(ctx, e); err != nil {
+	if err := x.store.InsertExtension(ctx, e); errors.Is(err, c.ErrExists) {
+		return c.Extension{}, errExists(e.ID)
+	} else if err != nil {
 		return c.Extension{}, storeError(err)
 	}
 	x.with(e.ID, func(h *held) { *h = held{reach: h.reach, warnings: warnings(findings)} })

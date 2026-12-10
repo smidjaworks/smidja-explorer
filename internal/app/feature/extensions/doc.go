@@ -50,7 +50,7 @@
 //   - commandrun.go: RunCommand and CancelCommand: the files given (Give,
 //     FolderFiles, handed in by the assembly), a folder in batches of the
 //     command's max, one line of the Queue with the tool's progress, the
-//     event extensions.ran; RunView, the last call's view for its dialog.
+//     event extensions.ran (a last call's view is not kept until 4.6).
 //   - replies.go: what a run's replies write (step 3.2): their tags, in
 //     one step of undo a run, a declared tag made on first use, each
 //     write checked against the grant; claims as results; the Sent rows.
