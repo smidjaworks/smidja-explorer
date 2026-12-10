@@ -57,7 +57,7 @@ describe("text", () => {
               ],
             },
             {
-              kind: "list",
+              kind: "bullets",
               children: [
                 { kind: "item", children: [{ kind: "code", text: "91 %" }] },
                 {

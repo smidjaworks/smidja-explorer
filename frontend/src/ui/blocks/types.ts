@@ -14,7 +14,8 @@ export type FormField = gen.FormField;
 /** A piece of a text's Markdown, parsed in Go (never HTML): blocks of inline runs. */
 export type MarkNode =
   | { kind: "paragraph"; children: readonly MarkNode[] }
-  | { kind: "list"; ordered?: boolean; children: readonly MarkNode[] }
+  | { kind: "bullets"; children: readonly MarkNode[] }
+  | { kind: "numbers"; start?: number; children: readonly MarkNode[] }
   | { kind: "item"; children: readonly MarkNode[] }
   | { kind: "text"; text: string }
   | { kind: "strong"; children: readonly MarkNode[] }

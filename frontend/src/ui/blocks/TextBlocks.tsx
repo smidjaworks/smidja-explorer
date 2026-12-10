@@ -74,8 +74,10 @@ function MarkGroup({ node, openLink }: MarkGroupProps): JSX.Element {
   switch (node.kind) {
     case "paragraph":
       return <p>{inner}</p>;
-    case "list":
-      return node.ordered === true ? <ol>{inner}</ol> : <ul>{inner}</ul>;
+    case "bullets":
+      return <ul>{inner}</ul>;
+    case "numbers":
+      return <ol start={node.start}>{inner}</ol>;
     case "item":
       return <li>{inner}</li>;
     case "strong":
