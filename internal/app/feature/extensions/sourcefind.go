@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -27,14 +26,13 @@ const reasonAsked = "asked"
 
 // finding is what a run of source.find did.
 type finding struct {
-	asked []c.FileID // the files whose results were kept
-	found int        // of them, those with a claim
-	held  int        // the files the never-send rules held back
+	found int // the files answered with a claim
+	held  int // the files the never-send rules held back
 }
 
 // bySourceFind says whether a command of m runs source.find on its files.
 func bySourceFind(m extensions.Manifest, cmd extensions.Command) bool {
-	return cmd.Hook == call.HookSourceFind && slices.Contains(m.Hooks, call.HookSourceFind)
+	return cmd.Hook == extensions.HookSourceFind && slices.Contains(m.Hooks, extensions.HookSourceFind)
 }
 
 // listed says whether a command of m is one the owner runs: through
@@ -46,7 +44,7 @@ func listed(m extensions.Manifest, cmd extensions.Command) bool {
 // hookOf is the hook a listed command names: source.find, or "" for
 // files.command.
 func hookOf(cmd extensions.Command) string {
-	if cmd.Hook == call.HookSourceFind {
+	if cmd.Hook == extensions.HookSourceFind {
 		return cmd.Hook
 	}
 	return ""
@@ -56,7 +54,7 @@ func hookOf(cmd extensions.Command) string {
 // and takes one file a call; files.command is given no preview (a tool
 // that needs one asks rl).
 func prepare(r *commandRun) error {
-	if r.cmd.Hook != call.HookSourceFind {
+	if r.cmd.Hook != extensions.HookSourceFind {
 		r.grant = slices.DeleteFunc(slices.Clone(r.grant), func(p string) bool { return p == extensions.PermPreview })
 		return nil
 	}
@@ -78,7 +76,6 @@ func (x *Extensions) runCalls(r *commandRun) error {
 	if r.find == nil {
 		return x.callAll(r)
 	}
-	defer x.readAgain(r)
 	for i, ids := range r.batches {
 		if err := r.ctx.Err(); err != nil {
 			return err
@@ -105,11 +102,11 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		return nil
 	}
 	in := call.Call[extensions.SourceFindRequest]{
-		Hook: call.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: reasonAsked},
+		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: reasonAsked},
 	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
 	r.files++
-	if f := call.AsFailure(err); err == nil || (f != nil && f.Kind == call.KindError) {
+	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, given)
 	}
 	if f := call.AsFailure(err); f != nil && f.Kind == call.KindError && f.Code == extensions.CodeNotFound {
@@ -121,36 +118,28 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 	return x.keepFound(r, c.FileID(file.Ref), rep)
 }
 
-// keepFound keeps an answer: its claims checked, the result stored, the
-// extension's evidence of the file written.
+// keepFound keeps an answer (keepResult), whole even when the run is
+// cancelled meanwhile.
 func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.SourceFindReply) error {
-	rep.Claims = checkClaims(rep.Claims)
-	payload, err := json.Marshal(rep)
+	n, err := x.keepResult(context.WithoutCancel(r.ctx), r, extensions.HookSourceFind, file, rep)
 	if err != nil {
-		return err
-	}
-	res := c.ExtensionResult{
-		File: file, Extension: r.ext.ID, Hook: call.HookSourceFind, Version: r.m.Version, Payload: payload, At: x.now(),
-	}
-	if err := x.store.PutExtensionResult(r.ctx, res); err != nil {
 		return storeError(err)
 	}
-	if err := x.writeEvidence(r.ctx, r.ext.ID, file, extraOf(res, r.ext.Cap)); err != nil {
-		return storeError(err)
-	}
-	r.find.asked = append(r.find.asked, file)
-	if len(rep.Claims) > 0 {
+	if n > 0 {
 		r.find.found++
 	}
 	return nil
 }
 
-// readAgain has the sources of the files answered read again, the run
-// cancelled or not.
-func (x *Extensions) readAgain(r *commandRun) {
-	if len(r.find.asked) > 0 && x.Reread != nil {
-		x.Reread(context.WithoutCancel(r.ctx), r.find.asked)
+// sent says whether a call's request went out, so Sent records what it
+// gave: on any end but a request the app could not build, a connection
+// refused, or a refusal before the call (an *api.APIError).
+func sent(err error) bool {
+	if err == nil {
+		return true
 	}
+	f := call.AsFailure(err)
+	return f != nil && f.Kind != call.KindRequest && f.Kind != call.KindRefused
 }
 
 // foundInto puts into out what a run of source.find kept: the files with

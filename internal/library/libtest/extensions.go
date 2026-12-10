@@ -25,9 +25,11 @@ var extensionTests = map[string]func(*testing.T, Store){
 	"ExtensionsAreChangedByID":               testExtensionsAreChangedByID,
 	"ExtensionsRefuseWhatIsNotOne":           testExtensionsRefuseWhatIsNotOne,
 	"ExtensionResultsAreOneAFileAndHook":     testExtensionResultsAreOneAFileAndHook,
-	"ExtensionResultsAreDropped":             testExtensionResultsAreDropped,
 	"RemovingAnExtensionKeepsOrDropsResults": testRemovingAnExtensionKeepsOrDropsResults,
 	"ExtensionResultsFollowTheirFiles":       testExtensionResultsFollowTheirFiles,
+	"AnExtensionIsInsertedOnce":              testAnExtensionIsInsertedOnce,
+	"AgreedAndVersionWriteOnlyTheirColumns":  testAgreedAndVersionWriteOnlyTheirColumns,
+	"TagsAreReadByIDAndByName":               testTagsAreReadByIDAndByName,
 }
 
 // anExtension is an extension of the ID, an archive with every field set.
@@ -36,7 +38,7 @@ func anExtension(id string) c.Extension {
 		ID: id, Name: "Source lookup", Version: "0.1.0", Form: c.ExtensionArchive, Path: `C:\data\extensions\` + id,
 		Manifest: json.RawMessage(`{"id":"` + id + `","version":"0.1.0"}`), ManifestSHA256: "aa11", ProgramSHA256: "bb22",
 		Command: "node server.mjs --port {port}", Granted: json.RawMessage(`["file.facts","file.md5"]`),
-		Scope: json.RawMessage(`{"all":true}`), On: true, Cap: 0.8, CallKey: "key-1", Signer: "ed25519:abcd",
+		Scope: json.RawMessage(`{"all":true}`), On: true, CallKey: "key-1", Signer: "ed25519:abcd",
 		Added: t0, Seen: t0.Add(time.Minute),
 	}
 }
@@ -57,7 +59,7 @@ func sameExtension(t *testing.T, what string, got, want c.Extension) {
 func sameFields(a, b c.Extension) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Version == b.Version && a.Form == b.Form && a.Path == b.Path &&
 		a.Address == b.Address && a.ManifestSHA256 == b.ManifestSHA256 && a.ProgramSHA256 == b.ProgramSHA256 &&
-		a.Command == b.Command && a.On == b.On && a.Cap == b.Cap && a.CallKey == b.CallKey && a.Signer == b.Signer
+		a.Command == b.Command && a.On == b.On && a.CallKey == b.CallKey && a.Signer == b.Signer
 }
 
 func extensionOf(t *testing.T, l Store, id string) c.Extension {
@@ -140,7 +142,6 @@ func testExtensionsRefuseWhatIsNotOne(t *testing.T, l Store) {
 		"no manifest":    {ID: "x", Form: c.ExtensionFolder},
 		"a broken one":   {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{"id":`)},
 		"a broken scope": {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{}`), Scope: json.RawMessage(`{`)},
-		"a cap above 1":  {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{}`), Cap: 1.5},
 	}
 	for name, e := range bad {
 		if err := l.PutExtension(ctx, e); !errors.Is(err, c.ErrBadExtension) {
@@ -196,11 +197,10 @@ func resultsFor(t *testing.T, l Store, files ...c.FileID) []c.ExtensionResult {
 	return out
 }
 
-func resultsOf(t *testing.T, l Store, extension string) []c.ExtensionResult {
+// resultsOf is extension's results of the files, in resultsFor's order.
+func resultsOf(t *testing.T, l Store, extension string, files ...c.FileID) []c.ExtensionResult {
 	t.Helper()
-	got, err := l.ExtensionResults(ctx, extension)
-	must(t, err)
-	return got
+	return slices.DeleteFunc(resultsFor(t, l, files...), func(r c.ExtensionResult) bool { return r.Extension != extension })
 }
 
 func sameResults(t *testing.T, what string, got []c.ExtensionResult, want ...string) {
@@ -226,30 +226,9 @@ func testExtensionResultsAreOneAFileAndHook(t *testing.T, l Store) {
 	if r := got[1]; string(r.Payload) != `{"claims":[]}` || !r.At.Equal(again.At) {
 		t.Errorf("the result replaced reads %s at %v, want the new one", r.Payload, r.At)
 	}
-	sameResults(t, "the results of x", resultsOf(t, l, "x"),
+	sameResults(t, "the results of x", resultsOf(t, l, "x", files...),
 		key(a, "x/action/0.1.0"), key(a, "x/source.find/0.2.0"), key(b, "x/source.find/0.1.0"))
-	sameResults(t, "the results of nobody", resultsOf(t, l, "nobody"))
-}
-
-func testExtensionResultsAreDropped(t *testing.T, l Store) {
-	files := libFiles(t, l, 3)
-	a, b, d := files[0], files[1], files[2]
-	for _, f := range files {
-		must(t, l.PutExtensionResult(ctx, result(f, "x", "source.find")))
-		must(t, l.PutExtensionResult(ctx, result(f, "y", "source.find")))
-	}
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
-	must(t, l.DropExtensionResultsOf(ctx, "x", []c.FileID{a, d}))
-	sameResults(t, "x's after two files' went", resultsOf(t, l, "x"), key(b, "x/source.find/0.1.0"))
-	dropped, err := l.DropExtensionResults(ctx, "y")
-	must(t, err)
-	if !slices.Equal(dropped, files) {
-		t.Errorf("dropping y's results gave the files %v, want %v", dropped, files)
-	}
-	sameResults(t, "every result after y's went", resultsFor(t, l, files...), key(b, "x/source.find/0.1.0"))
-	if dropped, err := l.DropExtensionResults(ctx, "y"); err != nil || len(dropped) != 0 {
-		t.Errorf("dropping none: %v, %v", dropped, err)
-	}
+	sameResults(t, "the results of nobody", resultsOf(t, l, "nobody", files...))
 }
 
 func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
@@ -296,5 +275,65 @@ func testExtensionResultsFollowTheirFiles(t *testing.T, l Store) {
 	gone(t, l, d)
 	_, err := l.RemoveMissing(ctx, []c.FileID{d})
 	must(t, err)
-	sameResults(t, "after d's row went", resultsOf(t, l, "x"), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
+	sameResults(t, "after d's row went", resultsOf(t, l, "x", files...), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
+}
+
+func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {
+	first := anExtension("source-lookup")
+	must(t, l.InsertExtension(ctx, first))
+	second := anExtension("source-lookup")
+	second.Version, second.Path = "9.9.9", `C:\elsewhere`
+	if err := l.InsertExtension(ctx, second); !errors.Is(err, c.ErrExists) {
+		t.Errorf("a second insert: %v, want ErrExists", err)
+	}
+	sameExtension(t, "the first kept", extensionOf(t, l, first.ID), first)
+	if err := l.InsertExtension(ctx, c.Extension{ID: "x"}); !errors.Is(err, c.ErrBadExtension) {
+		t.Errorf("one not valid: %v, want ErrBadExtension", err)
+	}
+}
+
+func testAgreedAndVersionWriteOnlyTheirColumns(t *testing.T, l Store) {
+	e := anExtension("source-lookup")
+	must(t, l.PutExtension(ctx, e))
+	must(t, l.SetExtensionOn(ctx, e.ID, false)) // a switch meanwhile stays
+	read := c.ExtensionRead{
+		Name: "Lookup", Version: "0.2.0", Address: "http://127.0.0.1:7001",
+		Manifest: json.RawMessage(`{"id":"source-lookup","version":"0.2.0"}`), ManifestSHA256: "cc33", ProgramSHA256: "dd44",
+	}
+	must(t, l.SetExtensionAgreed(ctx, e.ID, c.ExtensionAgreed{ExtensionRead: read, Granted: json.RawMessage(`["file.md5"]`), Command: "node x.mjs"}))
+	want := e
+	want.On, want.Name, want.Version, want.Address, want.Manifest = false, read.Name, read.Version, read.Address, read.Manifest
+	want.ManifestSHA256, want.ProgramSHA256, want.Granted, want.Command = read.ManifestSHA256, read.ProgramSHA256, json.RawMessage(`["file.md5"]`), "node x.mjs"
+	sameExtension(t, "after the agreement", extensionOf(t, l, e.ID), want)
+	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v2`}))
+	want.Path = `C:\v2`
+	sameExtension(t, "a version keeping the grant and the signer", extensionOf(t, l, e.ID), want)
+	must(t, l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: read, Path: `C:\v3`, Granted: json.RawMessage(`[]`), Signer: "ed25519:ffff"}))
+	want.Path, want.Granted, want.Signer = `C:\v3`, json.RawMessage(`[]`), "ed25519:ffff"
+	sameExtension(t, "a version with a grant and a signer", extensionOf(t, l, e.ID), want)
+	if err := l.SetExtensionAgreed(ctx, "nobody", c.ExtensionAgreed{ExtensionRead: read}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown extension agreed: %v, want ErrNoRow", err)
+	}
+	if err := l.SetExtensionVersion(ctx, e.ID, c.ExtensionVersion{ExtensionRead: c.ExtensionRead{Manifest: json.RawMessage(`{`)}}); !errors.Is(err, c.ErrBadExtension) {
+		t.Errorf("a broken manifest: %v, want ErrBadExtension", err)
+	}
+}
+
+func testTagsAreReadByIDAndByName(t *testing.T, l Store) {
+	step := newStep(t, l, "tag")
+	cat, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "Cat"})
+	must(t, err)
+	dog, err := l.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: "dog"})
+	must(t, err)
+	got, err := l.TagsByID(ctx, []c.TagID{cat, dog, 9999})
+	must(t, err)
+	if len(got) != 2 || got[cat].Name != "Cat" || got[dog].Name != "dog" || got[cat].Type != c.TagGeneral {
+		t.Errorf("by ID: %+v", got)
+	}
+	if id, err := l.TagNamed(ctx, c.TagGeneral, "cat"); err != nil || id != cat {
+		t.Errorf("by name in another case: %d, %v; want %d", id, err, cat)
+	}
+	if _, err := l.TagNamed(ctx, c.TagArtist, "cat"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("of another type: %v, want ErrNoRow", err)
+	}
 }

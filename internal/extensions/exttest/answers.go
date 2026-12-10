@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 )
 
 // place is the fake's place.
@@ -27,8 +26,8 @@ func Manifest() extensions.Manifest {
 	return extensions.Manifest{
 		Protocol: []int{extensions.Protocol}, App: extensions.AppID, Profile: []int{extensions.Profile},
 		ID: "fake", Version: "1.0.0", Name: en("Fake"), About: en("A fake extension for tests."),
-		Hooks:      append([]string{call.HookSourceFind, call.HookFilesCommand, call.HookView, call.HookAction, call.HookCanvasCall}, call.Events()...),
-		Events:     call.Events(),
+		Hooks:      append([]string{extensions.HookSourceFind, extensions.HookFilesCommand, extensions.HookView, extensions.HookAction, extensions.HookCanvasCall}, extensions.Events()...),
+		Events:     extensions.Events(),
 		Commands:   []extensions.Command{{ID: "count", Scope: "files", Label: en("Count")}},
 		Places:     []extensions.Place{{ID: place, In: "viewer", Title: en("Fake panel")}},
 		Components: []extensions.Component{{ID: "dial", Entry: "dial/index.html"}},
@@ -40,21 +39,39 @@ func Manifest() extensions.Manifest {
 // replies are the default ok of each hook point but the events, which are
 // answered 204.
 var replies = map[string]any{
-	call.HookSourceFind: map[string]any{"claims": []any{map[string]any{
+	extensions.HookSourceFind: map[string]any{"claims": []any{map[string]any{
 		"site": "example", "postURL": "https://example.org/post/1", "artist": "generated", "confidence": 0.5,
 	}}},
-	call.HookFilesCommand: toast("Done."),
-	call.HookView: json.RawMessage(`{"id": "` + place + `", "blocks": [
+	extensions.HookFilesCommand: toast("Done."),
+	extensions.HookView: json.RawMessage(`{"id": "` + place + `", "blocks": [
 		{"type": "heading", "text": "Generated"},
 		{"type": "text", "text": "A fake view."}]}`),
-	call.HookAction:     toast("Done."),
-	call.HookCanvasCall: map[string]any{"echo": true},
+	extensions.HookAction:     toast("Done."),
+	extensions.HookCanvasCall: map[string]any{"echo": true},
 }
 
 // okBody is a reply carrying ok.
 func okBody(ok any) []byte {
-	b, _ := json.Marshal(map[string]any{"protocol": extensions.Protocol, "ok": ok})
+	b, _ := json.Marshal(OK(ok))
 	return b
+}
+
+// OK is a reply carrying ok, to be written as JSON.
+func OK(ok any) map[string]any {
+	return map[string]any{"protocol": extensions.Protocol, "ok": ok}
+}
+
+// FailureMessage is the message of a Failure.
+const FailureMessage = "said by the tool"
+
+// Failure is a reply carrying the tool's error with code, to be written as
+// JSON; a retryAfter above 0 asks for a retry after that many seconds.
+func Failure(code extensions.ErrorCode, retryAfter int) map[string]any {
+	e := map[string]any{"code": code, "message": FailureMessage}
+	if retryAfter > 0 {
+		e["retryAfter"] = retryAfter
+	}
+	return map[string]any{"protocol": extensions.Protocol, "error": e}
 }
 
 // errorBody is a reply carrying an error with code.

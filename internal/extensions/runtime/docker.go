@@ -55,15 +55,18 @@ func dockerArgs(run Run, name, port string, args []string) []string {
 	out := []string{
 		"run", "--rm", "--name", name,
 		"-p", "127.0.0.1:" + port + ":" + inside,
-		"-e", "SMIDJA_PORT=" + inside,
+		"-e", PortVariable + "=" + inside,
 		"-e", KeyVariable,
 		run.Image,
 	}
 	return append(out, args...)
 }
 
-// KeyVariable is the environment variable that carries the tool's key.
-const KeyVariable = "SMIDJA_KEY"
+// The environment variables that carry a tool's port and its key.
+const (
+	PortVariable = "SMIDJA_PORT"
+	KeyVariable  = "SMIDJA_KEY"
+)
 
 // dockerStops are the commands, each run with the docker program, that
 // end a tool's container: ending the CLI does not always end it. stop

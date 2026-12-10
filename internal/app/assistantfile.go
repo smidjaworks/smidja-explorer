@@ -67,7 +67,7 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, p
 	case mcp.PartPalette:
 		out.Palette, err = a.paletteOf(f.ID)
 	case mcp.PartMetadata:
-		out.Metadata, err = a.metadataOf(f.ID, s.owner)
+		out.Metadata, err = a.metadataOf(ctx, f.ID, s.owner)
 	case mcp.PartSources:
 		out.Sources, err = a.sourcesOf(ctx, f)
 	case mcp.PartNote:
@@ -140,8 +140,8 @@ func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
 // metadataOf is a file's embedded metadata in the viewer panel's parts.
 // Where the picture was taken goes to the owner's own commands only, never
 // to an assistant (ADR 0067).
-func (a *Assistant) metadataOf(id c.FileID, owner bool) ([]shape.MetadataPart, error) {
-	m, err := (&LibraryService{core: a.k}).FileMetadata(int64(id))
+func (a *Assistant) metadataOf(ctx context.Context, id c.FileID, owner bool) ([]shape.MetadataPart, error) {
+	m, err := a.k.fileMetadata(ctx, id)
 	if err != nil {
 		return nil, err
 	}

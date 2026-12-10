@@ -31,12 +31,18 @@ func checkFiles(c *checker, p string, raw json.RawMessage, _ int) Block {
 	return &b
 }
 
+// The most names a tags block shows, and the longest tag name.
+const (
+	maxTagNames = 200
+	maxTagName  = 200
+)
+
 // tagNames cleans tag names, at most maxLen, and notes them for the
 // vocabulary; an empty name is left out.
 func (c *checker) tagNames(p string, names []string, maxLen int) []string {
 	names = cut(c, p, names, maxLen)
 	return keep(names, func(i int, n *string) bool {
-		*n = c.text(at(p, i), *n, 200, false)
+		*n = c.text(at(p, i), *n, maxTagName, false)
 		if *n == "" {
 			return false
 		}
@@ -51,45 +57,70 @@ func checkTags(c *checker, p string, raw json.RawMessage, _ int) Block {
 		return nil
 	}
 	b.Action = c.optID(p+".action", b.Action)
-	if b.Confidence != nil && len(b.Confidence) != len(b.Names) {
-		c.problem(p+".confidence", "%d values for %d names; dropped", len(b.Confidence), len(b.Names))
-		b.Confidence = nil
+	b.Confidence = c.confidences(p+".confidence", b.Confidence, len(b.Names))
+	pairs := c.tagPairs(p+".names", pairsOf(b.Names, b.Confidence))
+	b.Names, b.Confidence = unpair(pairs, b.Confidence != nil)
+	return &b
+}
+
+// confidences are a tags block's confidences, each 0 to 1; dropped when
+// they are not one a name.
+func (c *checker) confidences(p string, conf []float64, names int) []float64 {
+	if conf != nil && len(conf) != names {
+		c.problem(p, "%d values for %d names; dropped", len(conf), names)
+		return nil
 	}
-	for i := range b.Confidence {
-		b.Confidence[i] = clamp(c, at(p+".confidence", i), b.Confidence[i], 0, 1)
+	for i := range conf {
+		conf[i] = clamp(c, at(p, i), conf[i], 0, 1)
 	}
-	// The names and their confidence are left out together.
-	type pair struct {
-		name string
-		conf float64
-	}
-	pairs := make([]pair, len(b.Names))
-	for i, n := range b.Names {
+	return conf
+}
+
+// tagPair is a tag's name and its confidence, left out together.
+type tagPair struct {
+	name string
+	conf float64
+}
+
+// pairsOf pairs each name with its confidence, 0 without any.
+func pairsOf(names []string, conf []float64) []tagPair {
+	pairs := make([]tagPair, len(names))
+	for i, n := range names {
 		pairs[i].name = n
-		if b.Confidence != nil {
-			pairs[i].conf = b.Confidence[i]
+		if conf != nil {
+			pairs[i].conf = conf[i]
 		}
 	}
-	pairs = cut(c, p+".names", pairs, 200)
-	pairs = keep(pairs, func(i int, x *pair) bool {
-		x.name = c.text(at(p+".names", i), x.name, 200, false)
+	return pairs
+}
+
+// tagPairs cleans the pairs as tagNames cleans names.
+func (c *checker) tagPairs(p string, pairs []tagPair) []tagPair {
+	pairs = cut(c, p, pairs, maxTagNames)
+	return keep(pairs, func(i int, x *tagPair) bool {
+		x.name = c.text(at(p, i), x.name, maxTagName, false)
 		if x.name == "" {
 			return false
 		}
 		c.tag(x.name)
 		return true
 	})
-	b.Names = make([]string, len(pairs))
-	for i, x := range pairs {
-		b.Names[i] = x.name
+}
+
+// unpair is the pairs' names, and their confidences when withConf.
+func unpair(pairs []tagPair, withConf bool) ([]string, []float64) {
+	names := make([]string, len(pairs))
+	var conf []float64
+	if withConf {
+		conf = make([]float64, len(pairs))
 	}
-	if b.Confidence != nil {
-		b.Confidence = make([]float64, len(pairs))
-		for i, x := range pairs {
-			b.Confidence[i] = x.conf
+	for i, x := range pairs {
+		names[i] = x.name
+		if withConf {
+			conf[i] = x.conf
 		}
 	}
-	return &b
+	return names, conf
 }
 
 var hexColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

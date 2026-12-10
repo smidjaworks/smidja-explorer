@@ -48,7 +48,7 @@ func (cl *CommandLine) extensionsOf(ctx context.Context, req instance.Request) (
 			return shape.Extensions{}, err
 		}
 	}
-	list, err := extensions.NewExtensionService(x).List()
+	list, err := extensions.NewExtensionService(x).List(ctx)
 	if err != nil {
 		return shape.Extensions{}, err
 	}

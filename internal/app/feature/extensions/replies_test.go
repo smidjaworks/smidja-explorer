@@ -38,7 +38,7 @@ func replyRig(t *testing.T) (*rig, *exttest.Fake, string, []c.FileID) {
 
 // reply scripts the fake's files.command to answer ok.
 func reply(f *exttest.Fake, ok string) {
-	f.Script(call.HookFilesCommand, exttest.Script{Reply: []byte(`{"protocol":1,"ok":` + ok + `}`)})
+	f.Script(extensions.HookFilesCommand, exttest.Script{Reply: []byte(`{"protocol":1,"ok":` + ok + `}`)})
 }
 
 // refsJSON are files as a JSON list of refs.
@@ -126,7 +126,7 @@ func TestAWriteNotGrantedIsRefused(t *testing.T) {
 	for _, x := range ran.Refused {
 		whys[x.Why+x.Permission] = x
 	}
-	if _, ok := whys[api.RefusedDenied+permTagsRemove]; !ok {
+	if _, ok := whys[api.RefusedDenied+extensions.PermTagsRemove]; !ok {
 		t.Errorf("tags.remove not refused: %+v", ran.Refused)
 	}
 	if u := whys[api.RefusedUnknownTag]; !slices.Equal(u.Names, []string{"nowhere"}) {
@@ -145,5 +145,68 @@ func TestAWriteNotGrantedIsRefused(t *testing.T) {
 	must(t, err)
 	if len(sent) != 1 || sent[0].Producer != c.ProducerExtension || sent[0].Host != id || sent[0].What != "facts" { // the parts given, as recordGiven names them
 		t.Errorf("sent %+v", sent)
+	}
+}
+
+// A reply's claims are kept as source.find's are: checked (one past its
+// naming nothing dropped), stored in one shape, read by the sources, written
+// as evidence, and the file's sources read again.
+func TestAReplysClaimsAreKeptAsSourceFindsAre(t *testing.T) {
+	t.Parallel()
+	r, f, id, files := replyRig(t)
+	must(t, r.x.Grant(tctx, id, []string{extensions.PermCommand, extensions.PermSources, extensions.PermClaim}))
+	var reread []c.FileID
+	r.x.Reread = func(_ context.Context, ids []c.FileID) { reread = append(reread, ids...) }
+	reply(f, `{"claims":[{"ref":`+itoa(int(files[0]))+`,"claims":[`+
+		`{"site":"x","postURL":"https://example.org/p/1","confidence":0.5},{"confidence":0.4}]}]}`)
+	run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "count", Files: []int64{int64(files[0])}})
+	must(t, err)
+	if ran := r.ranOf(t, run); ran.Written.Claims != 1 {
+		t.Fatalf("ran %+v", ran)
+	}
+	extra, err := r.x.Extra(tctx, files[:1])
+	must(t, err)
+	if got := extra[files[0]]; len(got) != 1 || len(got[0].Claims) != 1 || got[0].Claims[0].PostURL != "https://example.org/p/1" {
+		t.Errorf("extra %+v", extra)
+	}
+	ev, err := r.lib.EvidenceOf(tctx, c.ProducerExtension, files[:1])
+	must(t, err)
+	if len(ev[files[0]]) != 1 || !slices.Equal(reread, files[:1]) {
+		t.Errorf("evidence %+v, read again %v", ev, reread)
+	}
+}
+
+// A call that went out and failed is in Sent all the same: the tool got
+// the files.
+func TestAFailedCallIsInSent(t *testing.T) {
+	t.Parallel()
+	r, f, id, files := replyRig(t)
+	f.Script(extensions.HookFilesCommand, exttest.Script{Status: 500})
+	run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "count", Files: []int64{int64(files[0])}})
+	must(t, err)
+	if ran := r.ranOf(t, run); ran.State != api.ExtensionRunFailed {
+		t.Fatalf("ran %+v", ran)
+	}
+	sent, err := r.lib.SentFor(tctx, files[0])
+	must(t, err)
+	if len(sent) != 1 || sent[0].Host != id {
+		t.Errorf("sent %+v", sent)
+	}
+}
+
+func TestSentIsWhenTheRequestWentOut(t *testing.T) {
+	t.Parallel()
+	cases := map[error]bool{
+		nil:                                    true,
+		&call.Failure{Kind: call.KindError}:    true,
+		&call.Failure{Kind: call.KindTimedOut}: true,
+		&call.Failure{Kind: call.KindRefused}:  false,
+		&call.Failure{Kind: call.KindRequest}:  false,
+		errOff("x"):                            false,
+	}
+	for err, want := range cases {
+		if sent(err) != want {
+			t.Errorf("sent(%v) = %v", err, !want)
+		}
 	}
 }

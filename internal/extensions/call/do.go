@@ -47,22 +47,35 @@ type Call[T any] struct {
 // event's 204. A failure is a *Failure; the tool's error is one of
 // KindError with its code.
 func Do[Req, Rep any](ctx context.Context, c *Client, in Call[Req]) (Rep, error) {
+	out, _, err := DoSized[Req, Rep](ctx, c, in)
+	return out, err
+}
+
+// Sizes are the bytes of a call's last attempt: the request's body sent,
+// and the reply's body read (0 for none).
+type Sizes struct {
+	Sent, Got int64
+}
+
+// DoSized is Do, with the bytes of its last attempt, as they went over
+// the wire: what the call log keeps.
+func DoSized[Req, Rep any](ctx context.Context, c *Client, in Call[Req]) (Rep, Sizes, error) {
 	in = in.withDefaults()
 	s := specOf(in.Hook)
 	to := c
 	for attempt := in.Attempt; ; attempt++ {
-		out, err := attemptOnce[Req, Rep](ctx, to, s, in, attempt)
+		out, sizes, err := attemptOnce[Req, Rep](ctx, to, s, in, attempt)
 		if err == nil {
-			return out, nil
+			return out, sizes, nil
 		}
 		wait, again := c.retryAfter(in.Background, attempt-in.Attempt, attempt, err)
 		if !again || c.wait(ctx, wait) != nil {
-			return out, err
+			return out, sizes, err
 		}
 		if in.Resolve != nil {
 			next, rerr := in.Resolve(ctx)
 			if rerr != nil {
-				return out, err
+				return out, sizes, err
 			}
 			to = next
 		}
@@ -87,21 +100,23 @@ func (in Call[T]) withDefaults() Call[T] {
 }
 
 // attemptOnce builds the attempt's request, checks it and sends it.
-func attemptOnce[Req, Rep any](ctx context.Context, c *Client, s hookSpec, in Call[Req], attempt int) (Rep, error) {
+func attemptOnce[Req, Rep any](ctx context.Context, c *Client, s hookSpec, in Call[Req], attempt int) (Rep, Sizes, error) {
 	var zero Rep
 	env := Envelope(c, in.Hook, in.ID, attempt, in.At, in.Language, in.Data)
 	body, ps := extensions.Encode("request", env)
 	if len(ps) > 0 {
-		return zero, &Failure{Kind: KindRequest, Problems: ps}
+		return zero, Sizes{}, &Failure{Kind: KindRequest, Problems: ps}
 	}
 	if len(body) > MaxRequest {
-		return zero, &Failure{Kind: KindTooLarge}
+		return zero, Sizes{}, &Failure{Kind: KindTooLarge}
 	}
 	b, err := c.post(ctx, s, in.Hook, in.ID, body, in.Progress)
+	sizes := Sizes{Sent: int64(len(body)), Got: int64(len(b))}
 	if err != nil || b == nil {
-		return zero, err
+		return zero, sizes, err
 	}
-	return decodeReply[Rep](s.reply, b)
+	out, err := decodeReply[Rep](s.reply, b)
+	return out, sizes, err
 }
 
 // retryAfter is the wait before the next attempt of a background call that

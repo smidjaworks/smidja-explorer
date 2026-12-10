@@ -17,12 +17,18 @@ import (
 // notice crashed, naming it, and the owner may switch extensions off.
 
 // calls are the hook calls under way, by extension, and the marker that
-// names them. Safe for concurrent use.
+// names them. Safe for concurrent use: the names are taken under mu, each
+// with the next generation, and written outside it in order, a write
+// older than the last written dropped.
 type calls struct {
 	dataDir string // "" keeps no marker
 
-	mu sync.Mutex
-	n  map[string]int
+	mu  sync.Mutex
+	n   map[string]int
+	gen uint64 // the generation of the names last taken
+
+	wmu   sync.Mutex
+	wrote uint64 // the generation last written
 }
 
 // marker is the marker file's content.
@@ -41,7 +47,6 @@ func (cs *calls) end(id string)   { cs.add(id, -1) }
 // the extensions named in it change.
 func (cs *calls) add(id string, d int) {
 	cs.mu.Lock()
-	defer cs.mu.Unlock()
 	if cs.n == nil {
 		cs.n = map[string]int{}
 	}
@@ -50,9 +55,28 @@ func (cs *calls) add(id string, d int) {
 	if cs.n[id] <= 0 {
 		delete(cs.n, id)
 	}
-	if (before == 0) != (cs.n[id] == 0) {
-		cs.write()
+	changed := (before == 0) != (cs.n[id] == 0)
+	var names []string
+	var gen uint64
+	if changed {
+		names, gen = cs.taken()
 	}
+	cs.mu.Unlock()
+	if changed {
+		cs.write(gen, names)
+	}
+}
+
+// taken are the names of the extensions with calls under way, sorted, and
+// their generation. Call it under mu.
+func (cs *calls) taken() ([]string, uint64) {
+	names := make([]string, 0, len(cs.n))
+	for id := range cs.n {
+		names = append(names, id)
+	}
+	slices.Sort(names)
+	cs.gen++
+	return names, cs.gen
 }
 
 // under says whether a call of id is under way.
@@ -62,18 +86,19 @@ func (cs *calls) under(id string) bool {
 	return cs.n[id] > 0
 }
 
-// write writes the marker naming the extensions with calls under way.
-// Call it under mu.
-func (cs *calls) write() {
+// write writes the marker naming the extensions of generation gen; one
+// older than the last written is dropped. Never call it under mu.
+func (cs *calls) write(gen uint64, names []string) {
 	if cs.dataDir == "" {
 		return
 	}
-	m := marker{Calling: []string{}}
-	for id := range cs.n {
-		m.Calling = append(m.Calling, id)
+	cs.wmu.Lock()
+	defer cs.wmu.Unlock()
+	if gen <= cs.wrote {
+		return
 	}
-	slices.Sort(m.Calling)
-	data, _ := json.Marshal(m) // a list of strings
+	cs.wrote = gen
+	data, _ := json.Marshal(marker{Calling: names}) // a list of strings
 	if err := smallfile.Write(cs.dataDir, cs.path(), data); err != nil {
 		logger.Debug("write the extensions' crash marker", "err", err)
 	}
@@ -98,8 +123,9 @@ func (x *Extensions) ReadCrashMarker() {
 		x.mu.Unlock()
 	}
 	x.calls.mu.Lock()
-	x.calls.write()
+	names, gen := x.calls.taken()
 	x.calls.mu.Unlock()
+	x.calls.write(gen, names)
 }
 
 // Notice is the notice of a crash during a call, nil when there is none.

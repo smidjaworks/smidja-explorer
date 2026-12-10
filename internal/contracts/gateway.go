@@ -234,3 +234,17 @@ func ActorOf(ctx context.Context) (a Actor, ok bool) {
 	}
 	return Actor{By: ActorUnknown}, false
 }
+
+type mcpClientKey struct{}
+
+// WithMCPClient is ctx naming the MCP client a call came from, as its
+// initialize named it.
+func WithMCPClient(ctx context.Context, client string) context.Context {
+	return context.WithValue(ctx, mcpClientKey{}, client)
+}
+
+// MCPClientOf is the MCP client ctx names; "" when the call came from none.
+func MCPClientOf(ctx context.Context) string {
+	name, _ := ctx.Value(mcpClientKey{}).(string)
+	return name
+}

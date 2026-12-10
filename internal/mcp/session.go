@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/conv"
+
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -191,20 +193,7 @@ func filesOf(out any, named []int64) int {
 	if d, ok := out.(DescribeAnswer); ok {
 		return d.Queued
 	}
-	return len(unique(named))
-}
-
-// unique is the files once each.
-func unique(ids []int64) []int64 {
-	seen := map[int64]bool{}
-	out := []int64{}
-	for _, id := range ids {
-		if !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
-	return out
+	return len(conv.Distinct(named))
 }
 
 // valuesOf are the numbers and names the latest calls word an answer with.

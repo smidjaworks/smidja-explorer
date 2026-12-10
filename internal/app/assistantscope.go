@@ -281,7 +281,7 @@ func (s *assistantScope) filesNamed(ctx context.Context, names []string) ([]int6
 		}
 		out = append(out, int64(id))
 	}
-	return firstOfEach(out), nil
+	return conv.Distinct(out), nil
 }
 
 // refsChunk is how many files refs reads at a time: a listing of the

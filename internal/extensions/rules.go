@@ -6,29 +6,6 @@ import (
 	"strconv"
 )
 
-// The hook points the profile's checks name.
-const (
-	HookSourceFind   = "source.find"
-	HookFilesCommand = "files.command"
-	HookView         = "view"
-)
-
-// eventPermission is the permission each event needs (profile §5.3).
-var eventPermission = map[string]string{
-	"files.added":        PermEventsFiles,
-	"files.changed":      PermEventsFiles,
-	"files.moved":        PermEventsFiles,
-	"files.removed":      PermEventsFiles,
-	"tags.changed":       PermEventsTags,
-	"vocabulary.changed": PermEventsTags,
-}
-
-// hookPermission is the permission a hook point needs, beyond the events.
-var hookPermission = map[string]string{
-	HookSourceFind:   PermClaim,
-	HookFilesCommand: PermCommand,
-}
-
 // at is a path into a list: list[i], or list[i].field.
 func at(list string, i int, field string) string {
 	p := list + "[" + strconv.Itoa(i) + "]"

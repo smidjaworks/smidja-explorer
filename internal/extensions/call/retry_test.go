@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 )
 
 // script answers each request in turn with the next of its replies, the
@@ -53,7 +54,7 @@ func drop(w http.ResponseWriter) {
 func TestABackgroundCallIsRetriedWithOneCallID(t *testing.T) {
 	t.Parallel()
 	s := &script{replies: []func(http.ResponseWriter){
-		says(errReply(extensions.CodeUnavailable, 0)), status(http.StatusBadGateway), drop, says(found),
+		says(exttest.Failure(extensions.CodeUnavailable, 0)), status(http.StatusBadGateway), drop, says(found),
 	}}
 	var w waits
 	c := server(t, s.serve, Options{Wait: w.wait})
@@ -100,7 +101,7 @@ func TestARetryResolvesItsClient(t *testing.T) {
 
 func TestRetryAfterIsHonoured(t *testing.T) {
 	t.Parallel()
-	s := &script{replies: []func(http.ResponseWriter){says(errReply(extensions.CodeRateLimited, 3600)), says(found)}}
+	s := &script{replies: []func(http.ResponseWriter){says(exttest.Failure(extensions.CodeRateLimited, 3600)), says(found)}}
 	var w waits
 	c := server(t, s.serve, Options{Wait: w.wait})
 	in := findCall()
@@ -115,7 +116,7 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 
 func TestABackgroundCallIsGivenUpAfterThreeRetries(t *testing.T) {
 	t.Parallel()
-	s := &script{replies: []func(http.ResponseWriter){says(errReply(extensions.CodeInternal, 0))}}
+	s := &script{replies: []func(http.ResponseWriter){says(exttest.Failure(extensions.CodeInternal, 0))}}
 	var w waits
 	c := server(t, s.serve, Options{Wait: w.wait})
 	in := findCall()
@@ -129,7 +130,7 @@ func TestABackgroundCallIsGivenUpAfterThreeRetries(t *testing.T) {
 func TestOnlyAFailureThatMayPassIsRetried(t *testing.T) {
 	t.Parallel()
 	for _, code := range []extensions.ErrorCode{extensions.CodeInvalid, extensions.CodeNotFound, extensions.CodeUnsupported} {
-		s := &script{replies: []func(http.ResponseWriter){says(errReply(code, 0))}}
+		s := &script{replies: []func(http.ResponseWriter){says(exttest.Failure(code, 0))}}
 		c := server(t, s.serve, Options{Wait: (&waits{}).wait})
 		in := findCall()
 		in.Background = true
@@ -141,7 +142,7 @@ func TestOnlyAFailureThatMayPassIsRetried(t *testing.T) {
 
 func TestACallTheOwnerMadeIsNeverRetried(t *testing.T) {
 	t.Parallel()
-	s := &script{replies: []func(http.ResponseWriter){says(errReply(extensions.CodeUnavailable, 0)), says(found)}}
+	s := &script{replies: []func(http.ResponseWriter){says(exttest.Failure(extensions.CodeUnavailable, 0)), says(found)}}
 	c := server(t, s.serve, Options{Wait: (&waits{}).wait})
 	_, err := find(c, findCall())
 	if wantKind(t, err, KindError); len(s.got) != 1 {
