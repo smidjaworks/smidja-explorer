@@ -20,9 +20,10 @@ type ExtensionService struct {
 }
 
 var (
-	_ api.ExtensionAPI        = (*ExtensionService)(nil)
-	_ api.ExtensionCommandAPI = (*ExtensionService)(nil)
-	_ api.ExtensionPlaceAPI   = (*ExtensionService)(nil)
+	_ api.ExtensionAPI           = (*ExtensionService)(nil)
+	_ api.ExtensionCommandAPI    = (*ExtensionService)(nil)
+	_ api.ExtensionBackgroundAPI = (*ExtensionService)(nil)
+	_ api.ExtensionPlaceAPI      = (*ExtensionService)(nil)
 )
 
 // NewExtensionService is the service over the extensions.
@@ -154,6 +155,12 @@ func (s *ExtensionService) CancelCommand(extension, command string) error {
 	return s.x.CancelCommand(extension, command)
 }
 
+// SetBackground switches the extension's background line of source.find
+// on or off (step 3.4).
+func (s *ExtensionService) SetBackground(ctx context.Context, id string, on bool) error {
+	return s.x.SetBackground(ctx, id, on)
+}
+
 // DismissNotice keeps the extensions on after the notice of a crash.
 func (s *ExtensionService) DismissNotice() error {
 	s.x.DismissNotice()
@@ -185,7 +192,7 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
 		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
-		Run: x.runOfView(e, h),
+		Run: x.runOfView(e, h), Background: x.backgroundView(e, m),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)
 	return out

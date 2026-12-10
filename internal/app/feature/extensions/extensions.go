@@ -71,6 +71,9 @@ type Extensions struct {
 	// by the assembly; nil gives no file.
 	Give        Give
 	FolderFiles FolderFiles
+	// FindFiles are the files a background line asks about (step 3.4):
+	// set by the assembly; nil asks about none.
+	FindFiles FindFiles
 	// RefsIn and FolderIn answer what a dialog's view and its values are
 	// checked against (step 4.6): set by the assembly; nil shows no file
 	// and takes no folder.
@@ -85,6 +88,7 @@ type Extensions struct {
 	calls calls  // the hook calls under way, and the crash marker
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
+	find  finders // the background lines of source.find (background.go)
 	// dialogs are the views of commands' last replies kept for their
 	// dialogs (dialogs.go).
 	dialogs dialogs
@@ -132,6 +136,7 @@ type held struct {
 func NewExtensions(b *base.Base, store stores) *Extensions {
 	x := &Extensions{b: b, store: store, held: map[string]*held{}, calls: calls{dataDir: b.DataDir}}
 	x.look = job.NewPeriodic(KindExtensions, firstLook, lookEvery, x.lookAll)
+	x.find.wake, x.find.times = make(chan struct{}, 1), defaultFindTimes
 	return x
 }
 
@@ -145,14 +150,18 @@ func (x *Extensions) Job() job.Job { return extensionsJob{x} }
 type extensionsJob struct{ x *Extensions }
 
 func (j extensionsJob) Kind() string { return j.x.look.Kind() }
-func (j extensionsJob) Start()       { j.x.look.Start() }
-func (j extensionsJob) Kick()        { j.x.look.Kick() }
+func (j extensionsJob) Start() {
+	j.x.look.Start()
+	j.x.startFinders()
+}
+func (j extensionsJob) Kick() { j.x.look.Kick() }
 
-// Stop ends the handshakes, waits for one under way, cancels the
-// commands' runs, stops the tools the app started, writes the crash
+// Stop ends the handshakes, waits for one under way, ends the background
+// lines, cancels the commands' runs, stops the tools the app started, writes the crash
 // marker empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	j.x.stopFinders()
 	j.x.runs.stopAll()
 	j.x.dialogs.dropAll()
 	j.x.closeEvents()
@@ -196,6 +205,7 @@ func (x *Extensions) AllOn(ctx context.Context) (bool, error) {
 // one.
 func (x *Extensions) changed(notice *api.ExtensionNotice) {
 	x.ev.stale()
+	x.kickFinders()
 	x.revs.Send(x.b.Emit, api.EvExtensionsChanged, func(rev api.Rev) (any, bool) {
 		return api.ExtensionsChanged{Rev: rev, Notice: notice}, true
 	})

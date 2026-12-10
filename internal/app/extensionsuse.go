@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 
+	"reflib/internal/api"
+
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/datafiles"
@@ -16,7 +18,8 @@ import (
 // given (extensiongive.go), what a dialog's view is checked against
 // (extensionplace.go), the tools the app starts with
 // their output there, the crash marker read at the start, the sources read
-// again when an extension's results are dropped, and the job of their
+// again when an extension's results are dropped, the files and the hold of
+// their background lines (step 3.4, extensionfind.go), and the job of their
 // handshakes, whose stop also stops the tools.
 
 // UseExtensions makes the extensions over the core's library and base,
@@ -43,8 +46,9 @@ func (k *Core) UseExtensions() {
 			k.Origins.Sources.Reread(ctx, files)
 		}
 	}
-	x.Give, x.FolderFiles = k.giveExtension, k.extensionFolder
+	x.Give, x.FolderFiles, x.FindFiles = k.giveExtension, k.extensionFolder, k.extensionFindFiles
 	x.RefsIn, x.FolderIn = k.extensionRefs, k.extensionFolderIn
+	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil)) // the pause and the governor's light hold
 	k.useExtensionEvents(x)
 	k.Extensions = x
 	k.Runner.Add(x.Job())

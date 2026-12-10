@@ -7010,6 +7010,7 @@ export const cs = defineLanguage({
   "lines.name.transfer": "Kopírování a přesun",
   "lines.name.compare": "Porovnání štítkovacích modelů",
   "lines.name.pull": "Stahování programu rozšíření {name}",
+  "lines.name.extension_find": "{name}: hledání zdrojů na pozadí",
   // Příkazy rozšíření (tabule 195)
   "ext.menu": "Rozšíření",
   "ext.command.line": "{extension}: {command}",
@@ -9303,6 +9304,10 @@ export const cs = defineLanguage({
   "ext.scope.all": "Všechny složky knihovny",
   "ext.scope.chosen": "Vybrané složky",
   "ext.scope.noneYet": "Dokud nezaškrtnete žádnou složku, vidí všechny složky knihovny.",
+  "ext.background": "Hledat zdroje na pozadí",
+  "ext.background.hint":
+    "Ptá se na obrázky, které ještě nemají web, nejvýš {count} za minutu, dokud práce na pozadí není pozastavená.",
+  "ext.background.needsClaim": "Potřebuje Navrhovat zdroje, výše.",
   "ext.activity": "Činnost",
   "ext.activity.lead": "Každé volání je řádek souboru logs\\extensions.jsonl. Posledních 20 volání.",
   "ext.check": "Kontrola",
@@ -9452,4 +9457,5 @@ export const cs = defineLanguage({
   "error.extension_needs_newer": "Tento příkaz potřebuje novější smidja explorer",
   "error.extension_denied": "Toto rozšíření to nesmí udělat",
   "error.extension_no_files": "Žádný z těchto souborů nelze tomuto rozšíření předat",
+  "error.extension_no_background": "Toto rozšíření nehledá zdroje na pozadí",
 });

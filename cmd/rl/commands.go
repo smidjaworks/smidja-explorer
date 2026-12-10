@@ -77,6 +77,17 @@ func commandOf(args []string) (command, []string, bool) {
 	return command{}, nil, false
 }
 
+// fileArg is a file as the app takes it: a word of digits alone is a ref,
+// the file's number as rl --json names it (an extension's tool knows its
+// files by ref); anything else a path, full. A file here named with
+// digits alone is written ./42.
+func fileArg(word string) string {
+	if word != "" && strings.Trim(word, "0123456789") == "" {
+		return word
+	}
+	return full(word)
+}
+
 // full is a path as the app takes it: full, from the current folder.
 func full(path string) string {
 	if abs, err := filepath.Abs(path); err == nil {
@@ -109,7 +120,7 @@ func runFind(c *call) int {
 }
 
 func runInfo(c *call) int {
-	return do(c, instance.Request{Command: instance.CmdInfo, Path: full(c.words[0])}, showDetail)
+	return do(c, instance.Request{Command: instance.CmdInfo, Path: fileArg(c.words[0])}, showDetail)
 }
 
 func runTags(c *call) int {
@@ -125,7 +136,7 @@ func runSimilar(c *call) int {
 		c.say("rl: %v\n", err)
 		return exitUsage
 	}
-	req := instance.Request{Command: instance.CmdSimilar, Path: full(c.words[0]), By: c.value("--by"), Limit: n}
+	req := instance.Request{Command: instance.CmdSimilar, Path: fileArg(c.words[0]), By: c.value("--by"), Limit: n}
 	return do(c, req, showSimilar)
 }
 
@@ -148,20 +159,20 @@ func (c *call) tagWrite(cmd string) int {
 	return do(c, req, func(c *call, w shape.Write) { c.wrote(cmd, w) })
 }
 
-// filesNamed are the files of a write, full; "-" reads one a line from
-// standard input, as rl ls and rl find print them.
+// filesNamed are the files of a write, full or by ref; "-" reads one a
+// line from standard input, as rl ls and rl find print them.
 func (c *call) filesNamed(words []string) ([]string, error) {
 	var out []string
 	for _, w := range words {
 		if w != "-" {
-			out = append(out, full(w))
+			out = append(out, fileArg(w))
 			continue
 		}
 		lines := bufio.NewScanner(c.in)
 		lines.Buffer(make([]byte, 64<<10), 1<<20)
 		for lines.Scan() {
 			if line := strings.TrimSpace(strings.SplitN(lines.Text(), "\t", 2)[0]); line != "" {
-				out = append(out, full(line))
+				out = append(out, fileArg(line))
 			}
 		}
 		if err := lines.Err(); err != nil {

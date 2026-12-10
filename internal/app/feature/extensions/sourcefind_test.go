@@ -12,6 +12,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 
 	c "reflib/internal/contracts"
 )
@@ -21,6 +22,7 @@ import (
 // never-send rules; and the files whose sources were read again.
 type findRig struct {
 	*rig
+	fake   *exttest.Fake
 	id     string
 	files  []c.FileID
 	mu     sync.Mutex
@@ -36,12 +38,12 @@ func newFindRig(t *testing.T, granted ...string) *findRig {
 	m.Permissions = append(m.Permissions, extensions.PermMD5, extensions.PermThumbnail)
 	en := func(s string) extensions.Localised { return extensions.Localised{Text: map[string]string{"en": s}} }
 	m.Commands = []extensions.Command{{ID: "find", Scope: extensions.ScopeFiles, Label: en("Find source online"), Max: 2, Hook: extensions.HookSourceFind}}
-	_, address := r.served(t, m)
+	fake, address := r.served(t, m)
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
 	must(t, r.x.Grant(tctx, e.ID, granted))
 	must(t, r.x.Switch(tctx, e.ID, true))
-	fr := &findRig{rig: r, id: e.ID, files: libraryFiles(t, r)}
+	fr := &findRig{rig: r, fake: fake, id: e.ID, files: libraryFiles(t, r)}
 	held := fr.files[1]
 	r.x.Give = func(_ context.Context, _ []c.DirID, g extensions.Grant, ids []c.FileID) ([]extensions.GivenFile, error) {
 		out := []extensions.GivenFile{}

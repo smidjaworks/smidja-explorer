@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2, 3.3 and 4.6): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2, 3.3, 3.4 and 4.6): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -71,6 +71,14 @@
 //     source.find: one file a call, a file held back not sent, what was
 //     given recorded in Sent (sent.go), the answer kept, the sources read
 //     again.
+//   - background.go: the background lines of source.find (step 3.4), off
+//     by default and switched on per extension (SetBackground, the setting
+//     extensionsBackground), started and stopped by a manager as the
+//     extensions change, held by the pause and the light hold.
+//   - backgroundline.go: one line: the files due (none answered by this
+//     version, the never answered first), one a call paced by perMinute,
+//     the waits after rate_limited, unavailable and a tool not reachable,
+//     the answers kept and the sources read again.
 //   - sent.go: the Sent rows, what a call of source.find or of a command
 //     gave of each file, written when its request went out.
 //   - claims.go: the claims checked, kept in extension_results and written

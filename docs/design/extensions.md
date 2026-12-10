@@ -635,7 +635,7 @@ The request and reply are [source-find-request.json](../../internal/extensions/t
 
 ### 18.2 A rule engine
 
-A tool subscribed to `files.added`. On each batch it reads the files through `rl info --json`, and for each rule ("in `Refs/anatomy`, tag `anatomy`") calls `rl tag add`. Its writes are the owner's steps through `rl`; the loop guard keeps its own changes from coming back.
+A tool subscribed to `files.added` and `tags.changed`, built as smidja-extensions' sample `samples/explorer/rule-engine` (Node). Its rules are a JSON file ("under `Refs/anatomy`, tag `anatomy`"; "tagged `hands` and `feet`, tag `extremities`"). A batch of `files.added` names each file's path, enough for a folder's rule; for `tags.changed` it reads the files a rule's tags find with `rl find --json`. It writes with `rl tag add <tag> -`, the refs on standard input (`rl` takes a file by its ref), inside the call with `SMIDJA_CALL`: the writes are the extension's steps, and the loop guard keeps them from coming back, so the rules chain inside the tool. A reset or a gap in `seq` goes over the library again.
 
 ### 18.3 A value study
 
