@@ -24,6 +24,23 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("while busy keeps its label, says aria-busy, draws the ring in place of the icon and ignores presses", () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <Button busy icon="search" onClick={onClick}>
+        Use this source
+      </Button>,
+    );
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Use this source" });
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.classList.contains("is-busy")).toBe(true);
+    expect(button.querySelector(".ap-btn__busy")).not.toBeNull();
+    expect(button.querySelector(".ap-icon")).toBeNull();
+  });
+
   it("is named by aria-label when it shows only an icon", () => {
     render(
       <Button icon="close" iconOnly aria-label="Close">

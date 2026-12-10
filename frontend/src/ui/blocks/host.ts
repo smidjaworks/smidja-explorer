@@ -1,0 +1,89 @@
+// What a place hands the blocks of an extension's view (step 4.6 fills it
+// from the service): where they are drawn, the one way a press goes back to
+// the tool, the presses still waiting, and the app's own doings the blocks
+// call on (copy, open a link or a file, the library's tags and choosers).
+// Blocks never call Go themselves.
+
+import type { ComponentChildren, JSX } from "preact";
+import type { HeadingLevel } from "../Heading";
+
+/** The kinds of place a view is drawn in. */
+export type Place = "viewer" | "tab" | "dialog" | "settings";
+
+/** What a press sends besides its action: components §3, "What an action sends". */
+export type Values = Readonly<Record<string, unknown>>;
+
+/** A press of a control: the action sent, its values, and the key that marks the control busy while it waits. */
+export interface Press {
+  action: string;
+  values: Values;
+  key: string;
+}
+
+/** A file of the library as a block draws it: its name and, once made, its thumbnail. */
+export interface FileInfo {
+  name: string;
+  src?: string;
+}
+
+/** What the tag field of a form is handed: the app's own tag field draws it, with the chosen names as chips. */
+export interface TagInputProps {
+  label: string;
+  hint?: string;
+  error?: string;
+  disabled: boolean;
+  /** A new name may be given; else only names the library has. */
+  create: boolean;
+  /** The names chosen, which the list leaves out. */
+  names: readonly string[];
+  onAdd: (name: string) => void;
+  /** The chosen names as Chips, to draw inside the field. */
+  chips: ComponentChildren;
+}
+
+/** What a place hands its blocks. */
+export interface BlockHost {
+  place: Place;
+  /** A press: the place sends the action and marks the key busy until the reply. */
+  press: (press: Press) => void;
+  /** The keys of the presses waiting (pressKey). */
+  busy: ReadonlySet<string>;
+  /** Puts text on the clipboard (the app's, not the tool's). */
+  copy: (text: string) => void;
+  /** Opens an http or https address in the default browser. */
+  openLink: (url: string) => void;
+  /** A file the view names, or undefined when the app shows it not. */
+  file: (ref: number) => FileInfo | undefined;
+  /** Opens a file in the viewer, as everywhere. */
+  openFile: (ref: number) => void;
+  /** The names the library has, of those the view gives. */
+  knownTags: ReadonlySet<string>;
+  /** What a library tag's chip does everywhere: opens the files with it. */
+  openTag: (name: string) => void;
+  /** What a swatch does in the viewer: search by this colour. */
+  searchColour: (hex: string) => void;
+  /** The app's folder chooser, held to the extension's folders; null when nothing was chosen. */
+  chooseFolder?: (current: string) => Promise<string | null>;
+  /** The app's file chooser of the library (never the system's dialog); null when nothing was chosen. */
+  chooseFile?: (current: number | undefined) => Promise<number | null>;
+  /** The app's tag field, for a form's tag field. */
+  tagInput?: (props: TagInputProps) => JSX.Element;
+}
+
+/** The key of a press: its action, and the row or the thing it was pressed on. */
+export function pressKey(action: string, on?: string | number): string {
+  return on === undefined ? action : `${action}@${on}`;
+}
+
+/** The levels of a view's headings by place (components §12): a part of the viewer never shouts. */
+const LEVELS: Readonly<Record<Place, readonly [HeadingLevel, HeadingLevel]>> = {
+  viewer: [3, 4],
+  tab: [2, 3],
+  dialog: [3, 4],
+  settings: [2, 3],
+};
+
+/** The Heading level a heading block of level 1 or 2 is drawn at in a place. */
+export function headingLevel(place: Place, level: 1 | 2 = 1): HeadingLevel {
+  return LEVELS[place][level - 1] ?? 3;
+}

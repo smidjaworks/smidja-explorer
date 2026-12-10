@@ -1,0 +1,211 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { useState } from "preact/hooks";
+import type { JSX } from "preact";
+import { describe, expect, it, vi } from "vitest";
+import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blockhost";
+import type { BlockEnv } from "./env";
+import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
+import type { Block, FormField } from "./types";
+
+describe("files", () => {
+  it("draws the files shown as small tiles in the viewer and says how many are not shown", () => {
+    const { container } = drawBlocks([{ type: "files", refs: [101, 102, 999], size: "medium", hidden: 2 }]);
+    expect(container.querySelector(".xb-tiles--small")).not.toBeNull();
+    expect(container.querySelectorAll(".ap-tile")).toHaveLength(2);
+    expect(container.querySelector(".ap-tile__name")).toBeNull();
+    expect(container.textContent).toContain("3 files are not shown");
+  });
+
+  it("names the tiles in a tab at medium, and opens one with a double click or Enter", () => {
+    const host = testHost("tab");
+    const { container } = drawBlocks([{ type: "files", refs: [101, 102], size: "medium" }], host);
+    expect(container.querySelector(".xb-tiles--medium .ap-tile__name")?.textContent).toBe("knight_01.jpg");
+    fireEvent.dblClick(container.querySelector(".ap-tile")!);
+    expect(host.openFile).toHaveBeenCalledWith(101);
+    fireEvent.keyDown(screen.getByRole("button", { name: "knight_02.jpg" }), { key: "Enter" });
+    expect(host.openFile).toHaveBeenCalledWith(102);
+  });
+
+  it("ticks files with select many and sends them with every press", () => {
+    const host = testHost("tab");
+    drawBlocks(
+      [
+        { type: "files", refs: [101, 102], select: "many", open: false },
+        { type: "actions", items: [{ id: "tag", label: "Tag them" }] },
+      ],
+      host,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick knight_02.jpg" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "knight_01.jpg" }), { key: " " });
+    fireEvent.click(screen.getByRole("button", { name: "Tag them" }));
+    expect(host.press).toHaveBeenCalledWith({ action: "tag", values: { files: [102, 101] }, key: "tag" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "knight_01.jpg" }), { key: "Enter" });
+    expect(host.openFile).not.toHaveBeenCalled();
+  });
+
+  it("is the same in both themes", () => {
+    const seen = themeClasses([{ type: "files", refs: [101] }]);
+    expect(seen.paper).toEqual(seen.graphite);
+    expect(seen.paper).toContain("ap-tile");
+    expect(seen.inlineColour).toBe(false);
+  });
+});
+
+describe("tags", () => {
+  it("draws a library tag as its tag, another as suggested, with confidences; a press sends the action", () => {
+    const host = testHost();
+    const { container } = drawBlocks(
+      [{ type: "tags", names: ["cat", "sleeping"], confidence: [0.94, 0.81], action: "add-tag" }],
+      host,
+    );
+    expect(container.querySelectorAll(".ap-chip--suggested")).toHaveLength(2);
+    expect(container.textContent).toContain("94");
+    fireEvent.click(screen.getByRole("button", { name: "sleeping" }));
+    expect(host.press).toHaveBeenCalledWith({
+      action: "add-tag",
+      values: { tag: "sleeping" },
+      key: "add-tag@sleeping",
+    });
+  });
+
+  it("without an action opens a library tag's files, and a plain chip does nothing", () => {
+    const host = testHost();
+    const { container } = drawBlocks([{ type: "tags", names: ["cat", "unknown"] }], host);
+    expect(container.querySelector(".ap-chip--tag")?.textContent).toContain("cat");
+    fireEvent.click(screen.getByRole("button", { name: "Show files tagged cat" }));
+    expect(host.openTag).toHaveBeenCalledWith("cat");
+    expect(screen.queryByRole("button", { name: /unknown/ })).toBeNull();
+  });
+
+  it("is the same in both themes", () => {
+    const seen = themeClasses([{ type: "tags", names: ["cat"] }]);
+    expect(seen.paper).toEqual(seen.graphite);
+    expect(seen.paper).toContain("ap-chip");
+  });
+});
+
+describe("swatches", () => {
+  const block: Block = {
+    type: "swatches",
+    strip: true,
+    colours: [
+      { hex: "#6b7f93", share: 0.52 },
+      { hex: "#8c7767", share: 0.31, label: "Warm grey" },
+    ],
+  };
+
+  it("draws each colour with its code and share, and the strip; a press searches by it", () => {
+    const host = testHost();
+    const { container } = drawBlocks([block], host);
+    expect(container.querySelector(".ap-strip")).not.toBeNull();
+    expect(container.textContent).toContain("#6b7f93");
+    fireEvent.click(screen.getByTitle("Search by #6b7f93"));
+    expect(host.searchColour).toHaveBeenCalledWith("#6b7f93");
+    expect(screen.getByTitle("Warm grey")).toBeTruthy();
+  });
+
+  it("with an action sends the colour", () => {
+    const host = testHost();
+    drawBlocks([{ type: "swatches", action: "pick", colours: [{ hex: "#e9e4dc" }] }], host);
+    fireEvent.click(screen.getByTitle("#e9e4dc"));
+    expect(host.press).toHaveBeenCalledWith({ action: "pick", values: { colour: "#e9e4dc" }, key: "pick@#e9e4dc" });
+  });
+
+  it("is the same in both themes; the colour is the one value from data", () => {
+    const seen = themeClasses([{ type: "swatches", colours: [{ hex: "#6b7f93" }] }]);
+    expect(seen.paper).toEqual(seen.graphite);
+    expect(seen.paper).toContain("ap-swatch");
+  });
+});
+
+/** The env the fields are drawn with, from a test host. */
+function fieldEnv(more: Parameters<typeof testHost>[1] = {}): BlockEnv {
+  return {
+    ...testHost("dialog", more),
+    nested: false,
+    drawInner: () => <></>,
+    folded: (_id: string, start: boolean) => start,
+    setFold: () => undefined,
+    pickedFiles: [],
+    pickFiles: () => undefined,
+    pickedItems: [],
+    pickItems: () => undefined,
+  };
+}
+
+/** A field kept by a parent, as the form will keep it. */
+function Kept<V>({ start, draw }: { start: V; draw: (value: V, set: (v: V) => void) => JSX.Element }): JSX.Element {
+  const [value, set] = useState<V>(start);
+  return draw(value, set);
+}
+
+describe("library fields", () => {
+  const tagField: FormField = { name: "tags", kind: "tag", label: "Tag what is found with", max: 2 };
+
+  it("adds names the library has through the app's tag field, a new one only with create, up to max", () => {
+    const env = fieldEnv({ tagInput: testTagInput });
+    const onChange = vi.fn<(v: readonly string[]) => void>();
+    render(<TagValueField field={tagField} value={["to check"]} onChange={onChange} env={env} />);
+    const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Tag what is found with" });
+    box.value = "made up";
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onChange).not.toHaveBeenCalled();
+    box.value = "cat";
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith(["to check", "cat"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove to check" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("keeps a tag field read only without the app's tag field, with its error", () => {
+    render(
+      <TagValueField field={tagField} value={["cat"]} onChange={() => undefined} error="Too many." env={fieldEnv()} />,
+    );
+    expect(screen.getByText("Too many.")).toBeTruthy();
+    expect(screen.getByText("cat")).toBeTruthy();
+  });
+
+  it("chooses a folder through the app's chooser, held to the extension's folders", async () => {
+    const chooseFolder = vi.fn<(current: string) => Promise<string | null>>().mockResolvedValue("Refs/anatomy");
+    const env = fieldEnv({ chooseFolder });
+    render(
+      <Kept<string>
+        start=""
+        draw={(value, set) => (
+          <FolderValueField
+            field={{ name: "folder", kind: "folder", label: "Folder" }}
+            value={value}
+            onChange={set}
+            env={env}
+          />
+        )}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
+    expect(chooseFolder).toHaveBeenCalledWith("");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Refs/anatomy" })).toBeTruthy());
+    expect(screen.getByRole("group", { name: "Folder" })).toBeTruthy();
+  });
+
+  it("chooses a file of the library and shows its name; an error under it", async () => {
+    const chooseFile = vi.fn<(current: number | undefined) => Promise<number | null>>().mockResolvedValue(102);
+    const env = fieldEnv({ chooseFile });
+    render(
+      <Kept<number | undefined>
+        start={undefined}
+        draw={(value, set) => (
+          <FileValueField
+            field={{ name: "file", kind: "file", label: "Picture" }}
+            value={value}
+            onChange={set}
+            error="Choose a picture."
+            env={env}
+          />
+        )}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Choose a picture.");
+    fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "knight_02.jpg" })).toBeTruthy());
+  });
+});
