@@ -1,5 +1,6 @@
 // Package dbtest is the set of tests the schema of every database file must
-// pass: its scripts go up and down, and a file from a newer app is refused.
+// pass: its scripts go up and down, a file from a newer app is refused, and
+// a file from before the baseline is adopted.
 // Each store package runs it over its own sqlitedb.Schema.
 package dbtest
 
@@ -22,6 +23,8 @@ func Run(t *testing.T, schema sqlitedb.Schema, tables ...string) {
 	t.Run("MigrationsGoUpAndDown", func(t *testing.T) { testUpAndDown(t, schema, tables) })
 	t.Run("AFileFromANewerAppIsRefused", func(t *testing.T) { testNewerIsRefused(t, schema) })
 	t.Run("TheStateOfAFileIsReadWithoutChangingIt", func(t *testing.T) { testState(t, schema) })
+	t.Run("AFileFromBeforeTheBaselineIsAdopted", func(t *testing.T) { testAdopted(t, schema) })
+	t.Run("AFileOlderThanTheBaselineIsRefused", func(t *testing.T) { testTooOld(t, schema) })
 }
 
 func connect(t *testing.T) (*bun.DB, string) {

@@ -35,7 +35,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 **The details view** has a Tags column, the owner's tags A to Z, not sortable; a row carries its tag IDs (`FileRow.tags`), named from the vocabulary.
 
-**A tag's menu** (right click in the sidebar or on a tag in the viewer's panel): "Show files with this tag" (or "Stop filtering by this tag") and "Edit description" (board 27, [0036](0036-tags-with-a-description-matched-on-demand.md)). The description is stored in `tags.description` (migration `20261124000004_tag_description`).
+**A tag's menu** (right click in the sidebar or on a tag in the viewer's panel): "Show files with this tag" (or "Stop filtering by this tag") and "Edit description" (board 27, [0036](0036-tags-with-a-description-matched-on-demand.md)). The description is stored in `tags.description`.
 
 **The first tag manager** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 32) is built before phase 3, for the tags made by hand. It is a tab of its own, like Settings. Its rules, in `TagAPI` and the `TagStore` methods under it:
 

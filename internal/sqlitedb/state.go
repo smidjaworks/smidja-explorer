@@ -81,6 +81,9 @@ func (s Schema) readApplied(ctx context.Context, db *bun.DB) (migrate.MigrationS
 	if err != nil {
 		return nil, "", err
 	}
+	if ok, err := s.replaced(ctx, db); err != nil || ok {
+		return asAdopted(all), "", err
+	}
 	var newer *NewerError
 	if err := refuseNewer(ctx, m, all); errors.As(err, &newer) {
 		return all, newer.Name, nil

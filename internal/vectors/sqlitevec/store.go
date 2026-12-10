@@ -39,7 +39,9 @@ const PageSize = 32768
 // Schema is the schema of vectors.db, kept at 32 KB pages and in
 // incremental vacuum mode, so the room of a model's deleted rows goes back
 // in steps (ADR 0031).
-var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, PageSize: PageSize, IncrementalVacuum: true}
+var Schema = sqlitedb.Schema{
+	Files: migrationFiles, Dir: MigrationsDir, PageSize: PageSize, IncrementalVacuum: true, Replaces: replaced,
+}
 
 // vectorRow is one row of the table vectors.
 type vectorRow struct {

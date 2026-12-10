@@ -14,7 +14,7 @@ The owner decided on 2026-12-01: the field is called "Applies to" in the UI and 
 
 ### 1. The field
 
-- `tags.media TEXT NOT NULL DEFAULT 'any'`, checked to `any`, `image` or `video` (migration `20261207000010_tag_media`). Every tag there was is for any file, so nothing changes until the owner says otherwise.
+- `tags.media TEXT NOT NULL DEFAULT 'any'`, checked to `any`, `image` or `video`. Every tag there was is for any file, so nothing changes until the owner says otherwise.
 - `contracts.Tag.Media` (`contracts.TagMedia`: `TagForAny`, `TagForImage`, `TagForVideo`); `""` reads as any. `PutTag` stores it with a new tag and never changes it on an existing one, like the description; `SetTagMedia` does, refusing any other value with `ErrBadTagMedia`.
 - The undo log follows the column: the triggers of `tags` log `media`, so a change is undone and done again like any other change of a tag.
 - A merge of two tags keeps the media of the tag kept.

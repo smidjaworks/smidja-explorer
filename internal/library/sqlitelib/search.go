@@ -10,8 +10,8 @@ import (
 	"reflib/internal/conv"
 )
 
-// The full-text index (ADR 0045). The triggers of the migration
-// 20261127000020_search_index mark a file in search_due whenever a write
+// The full-text index (ADR 0045). The triggers search_* of the schema
+// mark a file in search_due whenever a write
 // changes its indexed text; markSubtree does it for the files below a
 // folder that comes into or goes out of the library. The indexer reads the
 // marks with SearchDue and writes the rows with SaveSearch.

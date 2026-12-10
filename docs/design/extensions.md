@@ -524,7 +524,7 @@ The log, `logs/extensions.jsonl`: one line per call (time, extension, hook point
 
 ## 14. Storage and the data folder
 
-`library.db`, one migration pair in `internal/library/sqlitelib/migrations` (`20261231000070_extensions`), with its in-memory version (`memlib`), its shared tests (`libtest`) and its rows in `libtest/changes.go`:
+`library.db`, in `internal/library/sqlitelib/migrations`, with its in-memory version (`memlib`), its shared tests (`libtest`) and its rows in `libtest/changes.go`:
 
 | Table | Columns | Notes |
 |---|---|---|
