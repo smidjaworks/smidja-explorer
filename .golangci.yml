@@ -319,11 +319,13 @@ linters:
               desc: "A pure package knows nothing of the machine."
         # The extensions' schema and types (ADR 0072) are pure as well: they
         # check and read what the client sends and receives, and reach
-        # nothing themselves. The packages below it (the client, the fake)
+        # nothing themselves. The package reader (pack) is held too: bytes in,
+        # a verdict out. The other packages below it (the client, the fake)
         # are not held by this rule.
         extensions-pure:
           files:
             - "**/internal/extensions/*.go"
+            - "**/internal/extensions/pack/*.go"
             - "!$test"
           deny:
             - pkg: os$

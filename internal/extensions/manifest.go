@@ -5,32 +5,36 @@ import "encoding/json"
 // Manifest is extension.json, the schema's manifest: what an extension is,
 // what it asks for and serves, and how it starts.
 type Manifest struct {
-	Schema        string      `json:"$schema,omitempty"`
-	Protocol      []int       `json:"protocol"`
-	App           string      `json:"app"`
-	Profile       []int       `json:"profile"`
-	ID            string      `json:"id"`
-	Version       string      `json:"version"`
-	Name          Localised   `json:"name"`
-	About         Localised   `json:"about"`
-	Homepage      string      `json:"homepage,omitempty"`
-	Icon          *Icon       `json:"icon,omitempty"`
-	Publisher     *Publisher  `json:"publisher,omitempty"`
-	License       string      `json:"license,omitempty"`
-	Repository    string      `json:"repository,omitempty"`
-	Permissions   []string    `json:"permissions,omitempty"`
-	DeclaresHosts []string    `json:"declaresHosts,omitempty"`
-	Hooks         []string    `json:"hooks"`
-	Events        []string    `json:"events,omitempty"`
-	Commands      []Command   `json:"commands,omitempty"`
-	Places        []Place     `json:"places,omitempty"`
-	Components    []Component `json:"components,omitempty"`
-	SourceFind    *SourceFind `json:"sourceFind,omitempty"`
-	Concurrency   int         `json:"concurrency,omitzero"`
-	ChecksKey     bool        `json:"checksKey,omitzero"`
-	Run           *Run        `json:"run,omitempty"`
-	Needs         *Needs      `json:"needs,omitempty"`
-	Address       string      `json:"address,omitempty"`
+	Schema        string     `json:"$schema,omitempty"`
+	Protocol      []int      `json:"protocol"`
+	App           string     `json:"app"`
+	Profile       []int      `json:"profile"`
+	ID            string     `json:"id"`
+	Version       string     `json:"version"`
+	Name          Localised  `json:"name"`
+	About         Localised  `json:"about"`
+	Homepage      string     `json:"homepage,omitempty"`
+	Icon          *Icon      `json:"icon,omitempty"`
+	Publisher     *Publisher `json:"publisher,omitempty"`
+	License       string     `json:"license,omitempty"`
+	Repository    string     `json:"repository,omitempty"`
+	Permissions   []string   `json:"permissions,omitempty"`
+	DeclaresHosts []string   `json:"declaresHosts,omitempty"`
+	// DeclaresSourceHosts: the tool contacts the addresses in the given
+	// files' sources (with file.sources); shown, never enforced.
+	DeclaresSourceHosts bool          `json:"declaresSourceHosts,omitzero"`
+	Tags                []DeclaredTag `json:"tags,omitempty"`
+	Hooks               []string      `json:"hooks"`
+	Events              []string      `json:"events,omitempty"`
+	Commands            []Command     `json:"commands,omitempty"`
+	Places              []Place       `json:"places,omitempty"`
+	Components          []Component   `json:"components,omitempty"`
+	SourceFind          *SourceFind   `json:"sourceFind,omitempty"`
+	Concurrency         int           `json:"concurrency,omitzero"`
+	ChecksKey           bool          `json:"checksKey,omitzero"`
+	Run                 *Run          `json:"run,omitempty"`
+	Needs               *Needs        `json:"needs,omitempty"`
+	Address             string        `json:"address,omitempty"`
 }
 
 // Publisher is who publishes an extension; with one, its full name is
@@ -38,6 +42,13 @@ type Manifest struct {
 type Publisher struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+// DeclaredTag is a tag the extension's replies may make when the library
+// lacks it (profile §3.1), of Kind (general when "").
+type DeclaredTag struct {
+	Name string `json:"name"`
+	Kind string `json:"kind,omitempty"`
 }
 
 // Command is an entry of the menu, the palette or a key. Ask is a form

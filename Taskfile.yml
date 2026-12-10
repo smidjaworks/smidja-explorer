@@ -34,7 +34,7 @@ tasks:
       - go run ./cmd/modeldocs
 
   ext:sync:
-    summary: "Copies the extensions' schema and examples from ../smidja-extensions at its HEAD into internal/extensions and writes internal/extensions/schema/SOURCE (cmd/extsync); CLI_ARGS=\"-from <folder>\" for another checkout"
+    summary: "Copies the extensions' schema, examples and package vectors from ../smidja-extensions at its HEAD into internal/extensions and writes internal/extensions/schema/SOURCE (cmd/extsync); CLI_ARGS=\"-from <folder>\" for another checkout"
     env:
       GOARCH: amd64
     cmds:
