@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Levels and revocation: the least level, a revoked version or key</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 211 Wayback's page (board 191) after a read of the list revoked its version; the least level in Settings › Extensions -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 211, levels everywhere an extension is named, the least level to install (off), and a revoked version or key: switched off with the reason, Remove or Go back (stage 10.4; from boards 193 and 200). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+
+<div style="flex: 3 1 900px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Wayback's page (board 191) after the list revoked 1.1.0</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Installed</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Wayback 1.1.0 was revoked by the smidja marketplace." action="Go back to 1.0.3" style="display: block">The reason it gives: its signing key was stolen. It is switched off and cannot be switched on; what it found stays until you remove it.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="bookmark" size="32"></x-import>
+<div style="flex: 1 1 300px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Wayback" meta="archive-tools · 1.1.0" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.TrustMark" level="revoked" detail="1.1.0, 2 Dec" title="The smidja marketplace revoked this version."></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" disabled="{{yes}}" aria-label="Wayback on"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{revoked}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left">Go back to 1.0.3…</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="danger">Remove…</x-import></div>
+<span style="color: var(--mute)">Go back opens board 192's going back, to the newest version still listed and not revoked; Remove, board 192's removing, keeping or removing what it found. With no version left, only Remove.</span>
+</div>
+
+<div style="flex: 2 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Settings › Extensions, Installed, under the list: the least level</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The least level to install" style="display: block">For a computer others use. A level is shown, never enforced, until you set one.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Install only extensions that are at least" control="{{levelControl}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Any is the default. It applies to files and updates too. Installed extensions below it keep running, marked on their row.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">2 installed extensions are below Reviewed: Similarity map and Gesture timer. They keep running.</x-import>
+</div>
+
+</div>
+</div>
+
+<!-- Where the level shows, revocation's other faces, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The levels: what each means, how it is earned, who can give it</span>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line)"><div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{l.level}}"></x-import></div><span>{{l.means}}</span><span style="color: var(--mute)">{{l.how}}</span></div></sc-for>
+<span style="color: var(--mute)">A level says who made the tool and what was checked, never that it is good. It belongs to a version.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Everywhere an extension is named, one TrustMark</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where the level shows" columns="{{whereCols}}" rows="{{whereRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Its commands, menus, BlockFrame heads and toasts name the extension without the mark: they are the extension at work, and its page is one press away.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Wherever the owner is: the notice</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{toastActions}}" closable="{{yes}}">Wayback was switched off: the smidja marketplace revoked 1.1.0.</x-import>
+<span style="color: var(--mute)">A failure stays until closed, as every danger Toast; the row on Installed and the page say it after.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">On Installed: the row, Needs attention</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{rowCols}}" rows="{{rowRows}}" style="display: flex"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A key revoked: every version it signed</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="archive-tools' key was revoked." action="Remove…" style="display: block">Every version it signed is switched off: Wayback 1.1.0 and 1.0.3. No version left to go back to.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Revoked, installed from a file</span>
+<span style="color: var(--mute)">A revocation names a version and a key, not a source: an extension from a file with that key or version is switched off too, at the next read of any source's list. Without a read, nothing is revoked; the switch off for all (board 189) still stops everything.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Revoked by a static source</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Dead link checker 0.1.0 was revoked by smidja-explorer-extensions." action="Go back to 0.0.9" style="display: block">The reason it gives: it tagged pages that were still there.</x-import>
+<span style="color: var(--mute)">Each source revokes what it lists; its banner names it. Only the smidja marketplace revokes across publishers.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: an update</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="1.4.2 is Signed; this computer installs only Reviewed">Update not offered</x-import>
+<span style="color: var(--mute)">Similarity map 1.4.0 keeps running; Updates says why its update is not offered.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: from a file</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the setting" style="display: block">own-tagger 0.0.3 is Not signed. This computer installs only extensions that are at least Signed.</x-import>
+<span style="color: var(--mute)">Board 190's review, with Install not offered. Developer mode's folders are not held to it: they are the owner's own code.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (proposed, not built)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (stage 10.4; marketplace verification, revocation)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const m = (text) => ({ text, mono: true });
+const named = (icon, name) => (R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 } }, mk('ExtensionIcon', { name: icon }), name) : name);
+const trust = (level, detail) => ({ text: mk('TrustMark', { level, detail, mono: level === 'signed' }) });
+const status = (tone, label, detail) => ({ text: mk('Status', { tone, detail }, label) });
+const levelControl = mk('MenuButton', { value: 'Any', fill: true, items: [{ label: 'Any', value: 'any', checked: true, hint: 'Default' }, { label: 'Signed', value: 'signed' }, { label: 'Verified publisher', value: 'verified-publisher' }, { label: 'Reviewed', value: 'reviewed' }] });
+const revoked = [
+  { label: "Revoked", value: "1.1.0, on 2 Dec, by the smidja marketplace" },
+  { label: "Reason", value: "Its signing key was stolen; versions it signed after 28 Nov may not be archive-tools'" },
+  { label: "Read", value: "From the list read today 14:20" },
+  { label: "What it found", value: "212 archived links on 180 files, kept until you remove them" },
+];
+const levels = [
+  { level: "unsigned", means: "Nothing is known of who made it.", how: "No signature: a file or a folder only; never listed by a source." },
+  { level: "signed", means: "The same publisher as before; who that is, unknown.", how: "A key signed it. The least a listed extension has, and the most a static source can say." },
+  { level: "verified-publisher", means: "The key belongs to a publisher the smidja marketplace checked.", how: "Only the smidja marketplace: a GitHub account or a domain proved." },
+  { level: "reviewed", means: "This version was checked by the smidja marketplace.", how: "Only the smidja marketplace, per version: schema, conformance in a sandbox, network, a malware scan, a person's reading where it writes or reads file bytes." },
+  { level: "refused", means: "An update signed by another key.", how: "Never installed as an update." },
+  { level: "revoked", means: "Its source revoked this version or its key.", how: "Switched off at the next read of a list; cannot be switched on." },
+];
+const whereCols = [{ key: "where", label: "Where", width: "minmax(0, 1fr)" }, { key: "board", label: "Board", width: "8ch", mono: true }, { key: "how", label: "How", width: "minmax(0, 1.4fr)" }];
+const w = (key, where, board, how) => ({ key, cells: [where, m(board), how] });
+const whereRows = [
+  w("1", "Installed, each row", "189", "The installed version's level in the Trust column"),
+  w("2", "The review, install and update", "190, 209", "The version's level and the publisher's, beside the name"),
+  w("3", "Its page, overview", "191", "Beside the name; revoked replaces it"),
+  w("4", "Browse, each card", "207", "The version it would install"),
+  w("5", "A listed extension's page", "208", "The chosen version's and the publisher's; each version in Versions"),
+  w("6", "Updates, each row", "210", "The new version's"),
+];
+const rowCols = [{ key: "name", label: "Extension", width: "minmax(0, 1fr)" }, { key: "trust", label: "Trust", width: "minmax(0, 1fr)" }, { key: "state", label: "State", width: "minmax(0, 1fr)" }];
+const rowRows = [
+  { key: "r1", tone: "danger", cells: [{ text: named('bookmark', 'Wayback') }, trust("revoked", "1.1.0"), status("danger", "Revoked, switched off")] },
+  { key: "r2", cells: [{ text: named('find-similar', 'Similarity map') }, trust("signed", "r2hd 6yqn"), status("warn", "Below your least level")] },
+];
+const toastActions = [{ label: "Open" }];
+const goCalls = [
+  { label: "Revoke", value: "At each verified read of a source's list: every installed extension whose version or key is in its revoked lists is switched off (ExtensionService.Revoke(id, reason, source)), its record kept with the reason; an extensions:revoked event raises the Toast (proposed)" },
+  { label: "Least level", value: "ExtensionService.SetMinLevel(level): extensions.minLevel (any, signed, verified-publisher, reviewed) in library.db's settings; Go refuses an install or update below it, from a source or a file (proposed)" },
+  { label: "Level", value: "Each DTO naming an extension carries level as the index's word; a static source's capped at signed by Go, whatever its list says" },
+];
+const rules = [
+  { n: "1", text: "A level belongs to a version, through one TrustMark wherever the extension as a whole is named." },
+  { n: "2", text: "Verified publisher and Reviewed only from the smidja marketplace; any other source's level is capped at Signed by Go." },
+  { n: "3", text: "The least level is Any by default and covers sources, files and updates; installed ones below it keep running, marked." },
+  { n: "4", text: "A revoked version or key is switched off at the next read of a list, with the reason, and cannot be switched on." },
+  { n: "5", text: "Not removed: Remove and Go back are offered; what it found is the owner's to keep." },
+  { n: "6", text: "A revocation applies however the extension came: a source, a file, an address." },
+  { n: "7", text: "Revocation is the source's word: the banner names which source revoked and quotes its reason." },
+  { n: "8", text: "Without a read of a list, nothing is revoked; the switch for all stops everything at once." },
+];
+const questions = [
+  { n: "L1", text: "Where the least level lives: under Installed's list in Settings › Extensions, rather than in Privacy. Recommended: there; it is about installing." },
+  { n: "L2", text: "May a revoked version be switched on again by the owner, at their own risk? Recommended: no; Go back or Remove. A revocation is rare and has a written reason." },
+  { n: "L3", text: "Should a static source's revocations apply to extensions it does not list? Recommended: no; a source revokes only versions and keys of items it lists, so one source cannot switch off another publisher's tool. Only the smidja marketplace's revoked keys apply everywhere." },
+  { n: "L4", text: "Developer mode's folders held to the least level? Recommended: no; they are the owner's own code, already marked Not signed." },
+];
+return { yes: true, no: false, levelControl, revoked, levels, whereCols, whereRows, rowCols, rowRows, toastActions, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

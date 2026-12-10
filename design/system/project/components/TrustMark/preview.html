@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(row(h(A.TrustMark,{level:'unsigned'}),h(A.TrustMark,{level:'signed',detail:'K7QX 2MFA 9D3B',mono:true}),h(A.TrustMark,{level:'verified',detail:'smidja'}),h(A.TrustMark,{level:'reviewed',detail:'0.3.0'}),h(A.TrustMark,{level:'refused'})));
+ReactDOM.createRoot(document.getElementById('root')).render(row(h(A.TrustMark,{level:'unsigned'}),h(A.TrustMark,{level:'signed',detail:'K7QX 2MFA 9D3B',mono:true}),h(A.TrustMark,{level:'verified',detail:'smidja'}),h(A.TrustMark,{level:'reviewed',detail:'0.3.0'}),h(A.TrustMark,{level:'refused'}),h(A.TrustMark,{level:'revoked',detail:'0.4.1'})));
 })();
 </script>
 </body>
