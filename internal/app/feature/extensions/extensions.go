@@ -75,7 +75,9 @@ type held struct {
 	// served is the manifest its tool served at the last handshake that
 	// matched; nil before one.
 	served *extensions.Manifest
-	reach  string // api.ExtensionReach...
+	// servedRaw is that manifest's bytes as served, which Grant agrees to.
+	servedRaw []byte
+	reach     string // api.ExtensionReach...
 	// failure and code are the last failure's kind and the tool's code.
 	failure, code string
 	needs         []extensions.Need

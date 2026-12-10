@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"slices"
+
+	"reflib/internal/extensions"
 )
 
 // The limits of the pictures.
@@ -59,6 +61,8 @@ func (c *checker) imageBytes(b Image) string {
 		return "past the 16 MiB of a view's images"
 	case sniff(data) != b.Mime:
 		return "its bytes are not " + b.Mime
+	case b.Mime == "image/svg+xml" && extensions.CheckSVG(data) != "":
+		return "its SVG holds more than shapes, paint and text"
 	}
 	c.images += len(data)
 	return ""

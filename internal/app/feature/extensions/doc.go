@@ -27,11 +27,13 @@
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
 //   - switches.go: on and off, the switch for all, Grant, Scope, Remove.
+//   - agreedrow.go: what Grant agreed to written onto the row read again.
 //   - tools.go: Tools, the tools with run started when a call needs them
 //     (contracts.Programs.StartInJob, a free loopback port, SMIDJA_PORT and
 //     SMIDJA_KEY, ready when the handshake answers within 15 s), stopped
 //     when idle, switched off, removed or when the app quits (docker's
-//     container by its stops), three exits a minute switching it off.
+//     container by its stops; in the background, the quit waiting for all),
+//     three exits a minute switching it off, one only per crash.
 //   - consent.go: the command agreed to (runtime.Shown) kept with the
 //     program's hash, checked before a start and a switch on; CheckRun.
 //   - marker.go: the crash marker, extensions-calling.json, written while

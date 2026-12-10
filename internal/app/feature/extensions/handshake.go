@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"reflect"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -145,13 +146,14 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 			reach = api.ExtensionOtherExtension
 		}
 		x.with(e.ID, func(h *held) {
-			h.served, h.reach, h.failure, h.code = nil, reach, string(call.KindInvalid), refusal.Code
+			h.served, h.servedRaw, h.reach, h.failure, h.code = nil, nil, reach, string(call.KindInvalid), refusal.Code
 		})
 		x.changed(nil)
 		return errRefused(refusal.Code, refusal.Path, refusal.Detail)
 	}
 	x.with(e.ID, func(h *held) {
-		h.served, h.reach, h.failure, h.code, h.needs, h.asksMore = &served, api.ExtensionReachable, "", "", nil, asksMore
+		h.served, h.servedRaw = &served, hello.Raw
+		h.reach, h.failure, h.code, h.needs, h.asksMore = api.ExtensionReachable, "", "", nil, asksMore
 	})
 	if err := x.store.SetExtensionSeen(ctx, e.ID, x.now()); err != nil {
 		return storeError(err)
@@ -181,17 +183,30 @@ func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMo
 // keepServed keeps what a matching handshake changed: a new version; and
 // for a tool added by address, the manifest as served (a hook point gone
 // stays gone), unless it asks for more than the owner agreed to, which
-// waits for Grant.
+// waits for Grant. Only those columns are written, so a switch or a scope
+// changed meanwhile stays; a manifest the same as JSON is not changed.
 func (x *Extensions) keepServed(ctx context.Context, e c.Extension, hello call.Hello, asksMore bool) error {
-	next := e
-	next.Version = hello.Manifest.Version
-	if e.Form == c.ExtensionAddress && !asksMore {
-		next.Manifest, next.Name = json.RawMessage(hello.Raw), english(hello.Manifest.Name)
+	var manifest json.RawMessage
+	if e.Form == c.ExtensionAddress && !asksMore && !sameJSON(hello.Raw, e.Manifest) {
+		manifest = json.RawMessage(hello.Raw)
 	}
-	if next.Version == e.Version && bytes.Equal(next.Manifest, e.Manifest) {
+	if hello.Manifest.Version == e.Version && manifest == nil {
 		return nil
 	}
-	return storeError(x.store.PutExtension(ctx, next))
+	return storeError(x.store.SetExtensionServed(ctx, e.ID, hello.Manifest.Version, manifest, english(hello.Manifest.Name)))
+}
+
+// sameJSON says whether a and b are the same JSON, whatever their spacing
+// and the order of their keys.
+func sameJSON(a, b []byte) bool {
+	if bytes.Equal(a, b) {
+		return true
+	}
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
+		return false
+	}
+	return reflect.DeepEqual(va, vb)
 }
 
 // english is a text's English words.

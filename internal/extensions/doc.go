@@ -27,6 +27,8 @@
 //   - locales.go: Files and FileMap, Locales read and checked, Resolve,
 //     the manifest's Texts and their %key%s.
 //   - icon.go: an icon's own picture checked as smidja-marketplace does.
+//   - svg.go: an SVG read as XML, only shapes, paint and text allowed (CheckSVG);
+//     icons and views' images.
 //   - permissions.go: the profile's table of permissions, Grant, Allowed,
 //     AsksMore, and Give, the given file as a grant lets the app send it.
 //

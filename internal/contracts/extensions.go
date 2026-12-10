@@ -126,6 +126,11 @@ type ExtensionStore interface {
 	// SetExtensionSeen writes the time of its last handshake; ErrNoRow when
 	// there is no such extension.
 	SetExtensionSeen(ctx context.Context, id string, at time.Time) error
+	// SetExtensionServed writes what a handshake changed, and only that:
+	// the version, and with a manifest not nil the manifest and the name.
+	// ErrNoRow when there is no such extension, ErrBadExtension for a
+	// manifest that is not JSON.
+	SetExtensionServed(ctx context.Context, id, version string, manifest json.RawMessage, name string) error
 	// RemoveExtension removes an extension's row, and with dropResults its
 	// results, returning the files whose results went (so their sources
 	// are read again). An unknown ID removes nothing.

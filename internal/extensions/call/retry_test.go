@@ -1,7 +1,9 @@
 package call
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"sync"
@@ -70,6 +72,29 @@ func TestABackgroundCallIsRetriedWithOneCallID(t *testing.T) {
 		if env.Call.ID != s.got[0].Call.ID || env.Call.Attempt != i+1 || !env.Call.At.Equal(s.got[0].Call.At) {
 			t.Errorf("attempt %d: %+v", i+1, env.Call)
 		}
+	}
+}
+
+// A retry goes to the client Resolve gives then; once it fails, the
+// retries end.
+func TestARetryResolvesItsClient(t *testing.T) {
+	t.Parallel()
+	old := &script{replies: []func(http.ResponseWriter){drop}}
+	moved := &script{replies: []func(http.ResponseWriter){says(found)}}
+	var w waits
+	c := server(t, old.serve, Options{Wait: w.wait})
+	next := server(t, moved.serve, Options{Wait: w.wait})
+	in := findCall()
+	in.Background = true
+	in.Resolve = func(context.Context) (*Client, error) { return next, nil }
+	if _, err := find(c, in); err != nil || len(old.got) != 1 || len(moved.got) != 1 {
+		t.Fatalf("%v; %d attempts at the old address, %d at the new", err, len(old.got), len(moved.got))
+	}
+	gone := &script{replies: []func(http.ResponseWriter){drop}}
+	c = server(t, gone.serve, Options{Wait: w.wait})
+	in.Resolve = func(context.Context) (*Client, error) { return nil, errors.New("off") }
+	if _, err := find(c, in); wantKind(t, err, KindDropped) != nil && len(gone.got) != 1 {
+		t.Errorf("%d attempts after the tool was gone", len(gone.got))
 	}
 }
 
