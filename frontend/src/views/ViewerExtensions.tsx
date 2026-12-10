@@ -3,7 +3,9 @@
 // names, after the app's own parts and before Sent; none while every
 // extension is off. Folded at first, as the board's D3 says: nothing is
 // asked of the tool, and nothing given, until the owner opens it; open, it
-// is asked again when the file changes. Folded while it shows the view of
+// is asked again when the file changes, once the new file's kind is known
+// (the part keeps the last file's view meanwhile, so a place for other
+// kinds is never asked about it). Folded while it shows the view of
 // this file, the view's title is its summary. The only markup written here
 // is layout.
 
@@ -21,23 +23,35 @@ export interface ViewerExtensionsProps {
   kind: string;
 }
 
-/** The kind the parts are drawn for: the file's, or while its row is on its way the last file's, so a part open stays and is asked about the new file rather than drawn anew. */
-function useKindShown(kind: string): string {
-  const last = useRef(kind);
-  if (kind !== "") last.current = kind;
+/** A file whose kind is known. */
+export interface KnownFile {
+  id: number;
+  kind: string;
+}
+
+/** The last file whose kind is known: this one once its row has come, else the one before ({0, ""} at first). A part is drawn for that kind and asked about that file, so it stays, with its view, while the new file's row is on its way. */
+export function knownFile(last: KnownFile, id: number, kind: string): KnownFile {
+  if (kind === "") return last;
+  return last.id === id && last.kind === kind ? last : { id, kind };
+}
+
+/** knownFile, kept across draws. */
+function useKnownFile(id: number, kind: string): KnownFile {
+  const last = useRef<KnownFile>({ id: 0, kind: "" });
+  last.current = knownFile(last.current, id, kind);
   return last.current;
 }
 
 /** The parts of the extensions with a viewer place for the file's kind. */
 export function ViewerExtensions({ id, kind }: ViewerExtensionsProps): JSX.Element | null {
   const list = x.list.value?.extensions ?? [];
-  const shownKind = useKindShown(kind);
-  const places = shownKind === "" ? [] : placesIn(list, x.allOn.value, "viewer", shownKind);
+  const known = useKnownFile(id, kind);
+  const places = known.kind === "" ? [] : placesIn(list, x.allOn.value, "viewer", known.kind);
   if (places.length === 0) return null;
   return (
     <>
       {places.map(({ e, place }) => (
-        <ViewerPart key={`${e.id}/${place.id}`} e={e} place={place} file={id} />
+        <ViewerPart key={`${e.id}/${place.id}`} e={e} place={place} file={known.id} />
       ))}
     </>
   );

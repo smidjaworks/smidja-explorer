@@ -3,11 +3,14 @@
 // words (loading only past wait-slow, the last view kept under it), the
 // view's blocks with the host every place hands, then the problem of the
 // last press; a viewer's file the tool was not given says why instead.
-// The frame's menu: Refresh, and Open log and Settings of this extension,
-// which open its page. A place found off is asked again once the extension
-// is on (Switch on only switches it; the effect asks, once). The only markup written here is layout.
+// The frame's menu: Refresh, Open log (its page at Activity) and Settings
+// of this extension (its page). Start again and Switch on are the place's
+// own calls: a refusal shows in the frame, and a second press while one
+// runs does nothing. A place asked before is asked again when its
+// extension becomes callable (switched on here or elsewhere); a folded
+// part is not. The only markup written here is layout.
 
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
@@ -15,14 +18,16 @@ import type { ShownPlace, ShownState } from "../extensionshown";
 import { stateOf } from "../extensionstate";
 import { t } from "../i18n";
 import { openSettingsAt } from "../tabs";
+import { openExtensionLog, openExtensionPage } from "./openExtension";
 import { EmptyState, useWaited } from "../ui";
 import type { FrameMenuValue } from "../ui/BlockFrame";
 import { ViewFrame, type FrameStatus } from "../ui/blocks/ViewFrame";
 import { placeHost } from "./placeHost";
-import { PlaceProblemBanner } from "./PlaceProblem";
+import { PlaceProblemLine } from "./PlaceProblem";
 
-/** What the frame shows: the extension off or lacking something first, then the place's own state; loading only once it is slow. */
+/** What the frame shows: a refused Start again or Switch on first, then the extension off or lacking something, then the place's own state; loading only once it is slow. */
 export function frameStatus(st: ShownState, e: Extension, allOn: boolean, slow: boolean): FrameStatus {
+  if ((st.kind === "failed" || st.kind === "unreachable") && st.woke) return { state: "failed", reason: st.reason };
   const code = stateOf(e, allOn);
   if (code === "allOff" || !e.on || st.kind === "off") return { state: "off" };
   if (code === "needs" && e.needs.length > 0) {
@@ -40,10 +45,21 @@ export function frameStatus(st: ShownState, e: Extension, allOn: boolean, slow: 
   }
 }
 
-/** Opens the extension's page in Settings › Extensions: its log, its settings. */
-function openPage(id: string): void {
-  openSettingsAt("extensions");
-  x.open(id);
+/** The extension's place asked again when it becomes callable (false to true), if it was asked before and is not folded. */
+function useAskWhenCallable(shown: ShownPlace, callable: boolean, open: boolean | undefined): void {
+  const was = useRef(callable);
+  useEffect(() => {
+    const before = was.current;
+    was.current = callable;
+    if (!before && callable && open !== false && shown.state.peek().kind !== "idle") shown.show("again");
+  }, [callable, shown, open]);
+}
+
+/** The frame's menu: Refresh asks again; Open log opens the page at Activity; Settings of this extension its page. */
+function onMenu(v: FrameMenuValue, shown: ShownPlace, id: string): void {
+  if (v === "refresh") shown.show("refresh");
+  else if (v === "log") openExtensionLog(id);
+  else openExtensionPage(id);
 }
 
 export interface NotGivenProps {
@@ -74,7 +90,7 @@ function NotGiven({ state, e }: NotGivenProps): JSX.Element | null {
       icon="folder"
       title={t("ext.part.outside", { name })}
       action={t("ext.part.openFolders")}
-      onAction={() => openPage(e.id)}
+      onAction={() => openExtensionPage(e.id)}
     >
       {t("ext.part.outsideText", { name })}
     </EmptyState>
@@ -98,20 +114,22 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
   const st = shown.state.value;
   const now = shown.place.shown.value;
   const slow = useWaited(st.kind === "loading");
-  const callable = e.on && x.allOn.value;
-  useEffect(() => {
-    if (callable && shown.state.peek().kind === "off") shown.show("again"); // switched on elsewhere: shown again
-  }, [callable, shown]);
+  useAskWhenCallable(shown, e.on && x.allOn.value, open);
   const name = x.nameOf(e);
   const again = (): void => shown.show("again");
-  const onMenu = (v: FrameMenuValue): void => (v === "refresh" ? shown.show("refresh") : openPage(e.id));
   const notGiven = st.kind === "held" || st.kind === "outside";
   const lines =
     notGiven || now?.problem ? (
       <>
         {notGiven ? <NotGiven state={st} e={e} /> : null}
         {now?.problem ? (
-          <PlaceProblemBanner problem={now.problem} name={name} onRetry={shown.place.retry} onShowAgain={again} />
+          <PlaceProblemLine
+            problem={now.problem}
+            name={name}
+            extension={e.id}
+            onRetry={shown.place.retry}
+            onShowAgain={again}
+          />
         ) : null}
       </>
     ) : null;
@@ -124,9 +142,9 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
       status={frameStatus(st, e, x.allOn.value, slow)}
       host={placeHost(shown.place, shown.spec.in)}
       onRetry={again}
-      onStart={() => void x.reach(e.id).then((ok) => ok && again())}
-      onSwitchOn={() => void x.switchOne(e.id, true)}
-      onMenu={onMenu}
+      onStart={() => shown.wake("start")}
+      onSwitchOn={() => shown.wake("switchOn")}
+      onMenu={(v) => onMenu(v, shown, e.id)}
       {...(open !== undefined ? { open } : {})}
       {...(onToggle ? { onToggle } : {})}
       {...(summary ? { summary } : {})}

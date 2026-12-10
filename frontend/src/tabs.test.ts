@@ -179,6 +179,18 @@ describe("an extension's tab (board 197)", () => {
       timeout: tabs.SAVE_MS * 4,
     });
   });
+
+  it("is closed when its extension is removed, pinned too", async () => {
+    const { tabs } = await started();
+    tabs.openExtensionTab({ extension: "source-lookup", place: "map", aim: "" }, "Map");
+    const id = tabs.extensionTabShown() ?? 0;
+    tabs.setPinned(id, true);
+    tabs.close(id);
+    expect(tabs.tabs.value.some((t) => t.id === id)).toBe(true);
+    tabs.drop(id);
+    expect(tabs.tabs.value.some((t) => t.id === id)).toBe(false);
+    expect(tabs.extensionTabShown()).toBeUndefined();
+  });
 });
 
 describe("between runs", () => {

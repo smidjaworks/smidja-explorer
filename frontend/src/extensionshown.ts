@@ -12,8 +12,16 @@
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError, Extension, ExtensionPlace, ExtensionShown, ShowWhy } from "./api";
-import { openReplied, place, toastReplied, unreachable, type Place, type PlaceWays } from "./extensionplace";
-import { byId, nameById, sentText } from "./extensionlist";
+import {
+  isOffRefusal,
+  openReplied,
+  place,
+  toastReplied,
+  unreachable,
+  type Place,
+  type PlaceWays,
+} from "./extensionplace";
+import { allOn, byId, nameById, sentText } from "./extensionlist";
 import { failureText } from "./extensionstate";
 import { errorText, t } from "./i18n";
 import * as problem from "./problem";
@@ -30,8 +38,8 @@ export type ShownState =
   | { kind: "ready" }
   | { kind: "held" }
   | { kind: "outside" }
-  | { kind: "failed"; reason: string }
-  | { kind: "unreachable"; reason: string }
+  | { kind: "failed"; reason: string; woke?: true }
+  | { kind: "unreachable"; reason: string; woke?: true }
   | { kind: "off" };
 
 /** Which place: the extension, the place's id in its manifest, its kind, a tab's aim, and the names its toasts say. */
@@ -55,6 +63,10 @@ export interface ShownPlace {
   show: (why: ShowWhy, file?: number) => void;
   /** The place is hidden: the call under way given up, Go forgets the view. */
   hide: () => void;
+  /** Start again (the tool started anew, then asked again) or Switch on (the extension, or all while all are off), the place's own calls: a refusal shows in the place, never in Settings › Extensions. */
+  wake: (how: "start" | "switchOn") => void;
+  /** Whether Start again or Switch on is under way: a second press does nothing. */
+  waking: ReadonlySignal<boolean>;
 }
 
 /** The width of each kind in CSS pixels, as the core's places give them: panel-side, measure, measure-text. */
@@ -73,9 +85,15 @@ const failureReason = (got: ExtensionShown): string => failureText(got.failure, 
 
 /** Where a place is after a refusal before the call: off, or not reachable with the app's words. */
 export function refusedState(err: ApiError): ShownState {
-  if (err.reason === "extension_off" || err.reason === "extensions_off") return { kind: "off" };
+  if (isOffRefusal(err)) return { kind: "off" };
   if (unreachable(err)) return { kind: "unreachable", reason: errorText(err) };
   return { kind: "failed", reason: errorText(err) };
+}
+
+/** Where a place is after Start again or Switch on was refused: its failure marked as the place's own, shown before the extension's state. */
+export function wokeState(err: ApiError): ShownState {
+  const st = refusedState(err);
+  return st.kind === "failed" || st.kind === "unreachable" ? { ...st, woke: true } : st;
 }
 
 /** Where a place is after an ask that did not give a view; null for a view, or a call given up. */
@@ -148,7 +166,12 @@ function refresher(
 }
 
 /** The ways a place shown sends its presses to the view Go keeps, and takes their replies: the toast, what they open, the refresh planned anew once none waits. */
-function shownWays(spec: ShownSpec, kept: () => { id: string; view: View | undefined }, replan: () => void): PlaceWays {
+function shownWays(
+  spec: ShownSpec,
+  kept: () => { id: string; view: View | undefined },
+  replan: () => void,
+  again: () => void,
+): PlaceWays {
   return {
     send: (press) => {
       const { id, view } = kept();
@@ -160,6 +183,11 @@ function shownWays(spec: ShownSpec, kept: () => { id: string; view: View | undef
       if (reply.failure === "" && reply.misfit === "") openReplied(reply.openSearch, reply.openFile);
     },
     settled: replan,
+    told: (reply) => {
+      const { name, title } = spec.names();
+      toastReplied(reply, name, title);
+    },
+    gone: () => again(),
   };
 }
 
@@ -206,6 +234,7 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
       spec,
       () => ({ id: kept.id(), view: view() }),
       () => !busy() && refresh.plan(view()),
+      () => show("again"),
     ),
   );
   const kept = keptView(p);
@@ -213,6 +242,7 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
     const after = stateAfter(got);
     if (after?.kind === "held" || after?.kind === "outside") kept.forget();
     if (after) state.value = after;
+    else if (!got.view) state.value = p.shown.peek() ? { kind: "ready" } : { kind: "idle" }; // given up: the view before, or none
     if (after || !got.view) return;
     kept.keep(got.shown, got.view);
     state.value = { kind: "ready" };
@@ -230,7 +260,37 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
     kept.forget();
     state.value = { kind: "idle" };
   };
-  return { spec, place: p, state, file, show, hide };
+  const { wake, waking } = waker(spec.extension, show, (err) => (state.value = wokeState(err)));
+  return { spec, place: p, state, file, show, hide, wake, waking };
+}
+
+/** Whether an extension may be called now, as the list says: it and every extension on. */
+const callableNow = (id: string): boolean => byId(id)?.on === true && allOn.value;
+
+/** The call of Start again or Switch on: the tool reached, the extension switched on, or every extension while all are off. */
+const wakeCall = (id: string, how: "start" | "switchOn"): Promise<unknown> => {
+  if (how === "start") return api.reachExtension(id);
+  return allOn.value ? api.switchExtension(id, true) : api.switchAllExtensions(true);
+};
+
+/** Start again and Switch on of a place, one at a time: after Start again the place is asked again; after Switch on it is asked again once the list says the extension is on (the frame asks then), at once when it says so already. */
+function waker(
+  id: string,
+  show: (why: ShowWhy) => void,
+  refused: (err: ApiError) => void,
+): { wake: (how: "start" | "switchOn") => void; waking: ReadonlySignal<boolean> } {
+  const waking = signal(false);
+  const wake = (how: "start" | "switchOn"): void => {
+    if (waking.value) return;
+    waking.value = true;
+    wakeCall(id, how)
+      .then(
+        () => (how === "start" || callableNow(id)) && show("again"),
+        (err: unknown) => refused(api.toApiError(err)),
+      )
+      .finally(() => (waking.value = false));
+  };
+  return { wake, waking };
 }
 
 const kept = new Map<string, ShownPlace>();

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { MetadataResult, Step } from "./api";
-import { BULK_STEP_FILES, isBulkStep, isFailure, offersOf, say, sentenceOf } from "./noticetext";
+import { BULK_STEP_FILES, failureSentence, isBulkStep, isFailure, offersOf, say, sentenceOf } from "./noticetext";
 
 const step = (over: Partial<Step> = {}): Step => ({
   id: 1,
@@ -293,5 +293,30 @@ describe("a run's failure", () => {
       said: say("ext.failure.other"),
       inside: true,
     });
+  });
+});
+
+describe("an extension's reply and failure", () => {
+  const written = { added: 2, removed: 0, files: 2, made: [], claims: 0, step: 9 };
+
+  it("says a failure in the tool's own message for an error, else in the app's words with the code", () => {
+    expect(failureSentence("error", "E42", "The rule is broken")).toEqual(
+      say("ext.failure.withCode", {
+        failure: { write: "sentence", said: say("ext.failure.said", { message: "The rule is broken" }), inside: false },
+        code: "E42",
+      }),
+    );
+    expect(failureSentence("timed_out", "")).toEqual(say("ext.failure.timed_out"));
+  });
+
+  it("toasts a place's reply as written, with Undo for its step", () => {
+    const told = {
+      kind: "placeReplied",
+      reply: { toast: "", written, refused: [] },
+      extension: "Rules",
+      command: "Map",
+    } as const;
+    expect(sentenceOf(told)).toEqual(say("ext.ran.tagged", { extension: "Rules", count: 2 }));
+    expect(offersOf(told).map((o) => o.act)).toEqual([{ id: "undo" }]);
   });
 });

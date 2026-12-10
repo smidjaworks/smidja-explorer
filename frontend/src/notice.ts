@@ -1,7 +1,7 @@
 // The toast: what just happened, shown for a few seconds.
 
 import { signal } from "@preact/signals";
-import type { ExtensionRan, MetadataResult, Step, UndoLeft } from "./api";
+import type { ExtensionActReply, ExtensionRan, MetadataResult, Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 import { isUndoToast, offersOf } from "./noticetext";
 
@@ -354,6 +354,14 @@ export interface ExtensionRanTold {
   command: string;
 }
 
+/** A press of an extension's dialog or place was answered (board 198, 196, 197): the tool's words, what it wrote with Undo, the first refusal; with the extension's name and the dialog's or the place's title. */
+export interface PlaceReplied {
+  kind: "placeReplied";
+  reply: Pick<ExtensionActReply, "toast" | "written" | "refused">;
+  extension: string;
+  command: string;
+}
+
 /** An extension switched off after three failures in a minute (board 193): Switch on, or open its page. */
 export interface ExtensionOff {
   kind: "extensionOff";
@@ -394,6 +402,7 @@ export interface ExtensionsCrashed {
 
 export type Notice =
   | ExtensionRanTold
+  | PlaceReplied
   | ExtensionsCrashed
   | ExtensionOff
   | ExtensionMisfit
