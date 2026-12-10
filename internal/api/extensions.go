@@ -147,8 +147,12 @@ type Extension struct {
 	// Key is the caller's key each call carries, for the owner to copy.
 	Key string `json:"key"`
 	// Signer is the fingerprint of its package's key, "" when unsigned.
-	Signer  string `json:"signer"`
-	AddedMs int64  `json:"addedMs"`
+	Signer string `json:"signer"`
+	// Previous is the version kept for Go back, "" for none; Waiting the
+	// version of an update read and not installed yet (PendingUpdate).
+	Previous string `json:"previous"`
+	Waiting  string `json:"waiting"`
+	AddedMs  int64  `json:"addedMs"`
 	// SeenMs is its last handshake that answered; 0 for never.
 	SeenMs int64 `json:"seenMs"`
 	// Warnings are the codes of its manifest's warnings (internal/extensions'
@@ -295,4 +299,81 @@ type ExtensionTag struct {
 type ExtensionPublisher struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+// The cases of a package reviewed (ExtensionReview.Case; smidja-extensions'
+// distribution.md §4, board 192).
+const (
+	ExtensionCaseNew     = "new"     // no extension has its ID: AddFile and the review of board 190
+	ExtensionCaseUpdate  = "update"  // a later version of the one installed
+	ExtensionCaseSame    = "same"    // the version installed: Update installs it again
+	ExtensionCaseOlder   = "older"   // an earlier version: allowed, said
+	ExtensionCaseReplace = "replace" // versions that do not compare: Replace <installed> with <version>
+)
+
+// The refusals of a package's update and of Go back.
+const (
+	// ReasonExtensionSigner: the package is signed by another key than the
+	// one the installed extension was, or not signed when it was; values:
+	// id, before (the key remembered), signer ("" unsigned). The way on is
+	// Remove, then a new install.
+	ReasonExtensionSigner   = "extension_signer"
+	ReasonExtensionNoUpdate = "extension_no_update" // no update of the extension waits; values: id
+	ReasonExtensionNoBack   = "extension_no_back"   // no previous version is kept; values: id
+	// ReasonExtensionNotPackage: an extension of that ID is a folder or an
+	// address, which a package does not update; values: id, form.
+	ReasonExtensionNotPackage = "extension_not_package"
+)
+
+// ExtensionReview is a package checked against the extension installed
+// with its ID (board 192): only what changed. The package is held, as the
+// update waiting, until Update installs it or Forget drops it.
+type ExtensionReview struct {
+	ID      string            `json:"id"`
+	Name    map[string]string `json:"name"`
+	Version string            `json:"version"`
+	// Installed is the version installed, "" for a new one.
+	Installed string `json:"installed"`
+	Case      string `json:"case"`
+	// File is the package's file name; OpenedMs when it was read.
+	File     string `json:"file"`
+	OpenedMs int64  `json:"openedMs"`
+	// Signer is the package's key fingerprint, "" unsigned; Before the key
+	// remembered, "" when the installed one was not signed (the package's
+	// key is then remembered).
+	Signer string `json:"signer"`
+	Before string `json:"before"`
+	// NewPermissions are those it asks that the installed one did not;
+	// NewHosts the services it names anew, NewSourceHosts whether it now
+	// contacts the sites named in the files' sources.
+	NewPermissions []string `json:"newPermissions"`
+	NewHosts       []string `json:"newHosts"`
+	NewSourceHosts bool     `json:"newSourceHosts"`
+	// NewCommands are the commands it adds.
+	NewCommands []ExtensionCommand `json:"newCommands"`
+	// RunChanged says how it starts its tool changed: after the update it
+	// stays off until Grant agrees to the command.
+	RunChanged bool `json:"runChanged"`
+	// IconFallback says its own icon failed its checks: the fallback shows.
+	IconFallback bool `json:"iconFallback"`
+}
+
+// ExtensionVersionAPI is the packages' versions (board 192), on the same
+// service as ExtensionAPI.
+type ExtensionVersionAPI interface {
+	// ReviewFile checks a .smidja-extension against the extension with its
+	// ID: case new for none (then AddFile); otherwise the update is held
+	// for Update, and a key other than the one remembered is refused.
+	ReviewFile(path string) (ExtensionReview, error)
+	// PendingUpdate is the review of the update waiting: Review again.
+	PendingUpdate(id string) (ExtensionReview, error)
+	// Update installs the update waiting: its tool stopped, the version
+	// unpacked beside the one in use, which is kept for Go back (the one
+	// before it goes). Granted stays granted; of the new permissions, those
+	// ticked are granted.
+	Update(id string, ticked []string) error
+	// Forget drops the update waiting; the file opened is not touched.
+	Forget(id string) error
+	// GoBack swaps the version in use and the previous one kept.
+	GoBack(id string) error
 }

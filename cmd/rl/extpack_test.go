@@ -1,0 +1,62 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"reflib/internal/extensions/pack"
+)
+
+// rlLocal runs rl with args and gives its exit, output and errors.
+func rlLocal(args ...string) (int, string, string) {
+	var out, errs bytes.Buffer
+	code := run(args, strings.NewReader(""), &out, &errs, reach{})
+	return code, out.String(), errs.String()
+}
+
+// keygen makes a key, pack packs a folder with it, and the package is the
+// app's: signed by that key; neither writes over a file.
+func TestPackAndKeygen(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	key := filepath.Join(tmp, "author.key")
+	code, out, errs := rlLocal("extension", "keygen", key)
+	if code != exitOK || !strings.HasPrefix(out, "ed25519: ") {
+		t.Fatalf("keygen: exit %d, %q %s", code, out, errs)
+	}
+	if code, _, _ := rlLocal("extension", "keygen", key); code != exitFailed {
+		t.Errorf("keygen over a key: exit %d", code)
+	}
+	dir := filepath.Join(tmp, "ext")
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(os.MkdirAll(filepath.Join(dir, ".git"), 0o755))
+	must(os.WriteFile(filepath.Join(dir, ".git", "HEAD"), []byte("x"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "server.mjs"), []byte("//\n"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "extension.json"), []byte(`{"protocol":[1],"app":"explorer","profile":[1],"id":"packed","version":"1.2.0",`+
+		`"name":{"en":"Packed"},"about":{"en":"A test."},"hooks":["files.command"],"permissions":["ui.command"],`+
+		`"commands":[{"id":"check","scope":"folder","label":{"en":"Check"}}],"run":{"runtime":"node","entry":"server.mjs"}}`), 0o644))
+	file := filepath.Join(tmp, "packed-1.2.0.smidja-extension")
+	if code, _, errs := rlLocal("extension", "pack", dir, "--key", key, "--out", file); code != exitOK {
+		t.Fatalf("pack: exit %d: %s", code, errs)
+	}
+	data, err := os.ReadFile(file)
+	must(err)
+	v := pack.Read(data, pack.DefaultLimits)
+	if !v.Accepted || pack.Grouped(v.Key) != strings.TrimSpace(out) {
+		t.Fatalf("accepted %v, key %s, keygen said %s (%v)", v.Accepted, pack.Grouped(v.Key), out, v.Err)
+	}
+	if _, ok := v.Package.Files[".git/HEAD"]; ok {
+		t.Error(".git was packed")
+	}
+	if code, _, _ := rlLocal("extension", "pack", dir, "--out", file); code != exitFailed {
+		t.Errorf("pack over a file: exit %d", code)
+	}
+}

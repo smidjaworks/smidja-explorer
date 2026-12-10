@@ -1,0 +1,333 @@
+package extensions
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/app/apierr"
+	"reflib/internal/conv"
+	"reflib/internal/extensions"
+	"reflib/internal/extensions/pack"
+
+	c "reflib/internal/contracts"
+)
+
+// A package's versions (smidja-extensions' distribution.md §3, §4; board
+// 192): a package of an installed ID read as an update and held until the
+// owner installs or forgets it; the key it was first installed with
+// required of every update (trust on first use); the version before kept
+// for Go back.
+
+// waiting is a package read for an update, held in memory for this run.
+type waiting struct {
+	verdict pack.Verdict
+	file    string // the file's name
+	opened  time.Time
+}
+
+// readVerdict reads the package at path, the owner's file, and checks it;
+// a package refused is the error.
+func (x *Extensions) readVerdict(ctx context.Context, path string) (pack.Verdict, error) {
+	data, err := readPackage(ctx, x.b.Files, path)
+	if err != nil {
+		return pack.Verdict{}, apierr.Disk(path, err)
+	}
+	v := pack.Read(data, pack.DefaultLimits)
+	if !v.Accepted {
+		return v, errRefused(string(v.Reason), "", errText(v.Err))
+	}
+	return v, nil
+}
+
+// unpackRead unpacks v's files beside the folder in use, active, and reads
+// the folder unpacked; a failure removes it.
+func (x *Extensions) unpackRead(ctx context.Context, path string, v pack.Verdict, active string) (read, string, error) {
+	m := v.Manifest.Manifest
+	dir, err := unpack(x.b.DataDir, m.ID, m.Version, active, v.Package.Files)
+	if err != nil {
+		return read{}, "", apierr.Disk(path, err)
+	}
+	r, err := readFolder(ctx, x.b.Files, dir)
+	if err == nil && r.checked.Refused() {
+		err = errFindings(r.checked.Findings)
+	}
+	if err != nil {
+		removeQuietly(x.b.DataDir, dir)
+		return read{}, "", err
+	}
+	return r, dir, nil
+}
+
+// ReviewFile checks the package at path against the extension installed
+// with its ID: a new one is said (AddPackage adds it); otherwise its key
+// must be the one remembered, and the package is held as the update
+// waiting.
+func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.ExtensionReview, error) {
+	v, err := x.readVerdict(ctx, path)
+	if err != nil {
+		return api.ExtensionReview{}, err
+	}
+	w := &waiting{verdict: v, file: filepath.Base(path), opened: x.now()}
+	e, err := x.store.Extension(ctx, v.Manifest.Manifest.ID)
+	if err != nil {
+		if errors.Is(err, c.ErrNoRow) {
+			return reviewOf(nil, w), nil
+		}
+		return api.ExtensionReview{}, storeError(err)
+	}
+	if err := updatable(e, v); err != nil {
+		return api.ExtensionReview{}, err
+	}
+	x.with(e.ID, func(h *held) { h.waiting = w })
+	x.changed(nil)
+	return reviewOf(&e, w), nil
+}
+
+// updatable refuses a package that may not update e: e not a package, or
+// signed by another key than the one remembered, or not signed when e was.
+func updatable(e c.Extension, v pack.Verdict) error {
+	if e.Form != c.ExtensionArchive {
+		return errNotPackage(e)
+	}
+	if e.Signer != "" && v.Key != e.Signer {
+		return errSigner(e.ID, e.Signer, v.Key)
+	}
+	return nil
+}
+
+// PendingUpdate is the review of the update of id waiting.
+func (x *Extensions) PendingUpdate(ctx context.Context, id string) (api.ExtensionReview, error) {
+	e, w, err := x.waitingOf(ctx, id)
+	if err != nil {
+		return api.ExtensionReview{}, err
+	}
+	return reviewOf(&e, w), nil
+}
+
+// waitingOf is the extension id and its update waiting.
+func (x *Extensions) waitingOf(ctx context.Context, id string) (c.Extension, *waiting, error) {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return e, nil, storeError(err)
+	}
+	var w *waiting
+	x.with(id, func(h *held) { w = h.waiting })
+	if w == nil {
+		return e, nil, errNoUpdate(id)
+	}
+	return e, w, nil
+}
+
+// Forget drops the update of id waiting.
+func (x *Extensions) Forget(ctx context.Context, id string) error {
+	if _, _, err := x.waitingOf(ctx, id); err != nil {
+		return err
+	}
+	x.with(id, func(h *held) { h.waiting = nil })
+	x.changed(nil)
+	return nil
+}
+
+// Update installs the update of id waiting: its tool stopped, the version
+// unpacked beside the one in use, which is kept as the previous; the one
+// before that goes. What was granted stays granted among what it asks;
+// of the permissions new to it, those ticked are granted.
+func (x *Extensions) Update(ctx context.Context, id string, ticked []string) error {
+	e, w, err := x.waitingOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := updatable(e, w.verdict); err != nil {
+		return err
+	}
+	x.stopTool(id)
+	r, dir, err := x.unpackRead(ctx, w.file, w.verdict, e.Path)
+	if err != nil {
+		return err
+	}
+	next := x.swapped(e, r, dir)
+	next.Granted = grantJSON(extensions.NewGrant(r.checked.Manifest.Permissions, grantAfter(e, ticked)))
+	if next.Signer == "" {
+		next.Signer = w.verdict.Key // trust on first use
+	}
+	if err := x.store.PutExtension(ctx, next); err != nil {
+		removeQuietly(x.b.DataDir, dir)
+		return storeError(err)
+	}
+	x.settled(id, e.Path, dir, r.checked.Findings)
+	logger.Info("an extension was updated", "extension", id, "from", e.Version, "to", next.Version)
+	return nil
+}
+
+// grantAfter is what stays granted at an update, with those ticked among
+// the permissions new to it.
+func grantAfter(e c.Extension, ticked []string) []string {
+	before := askedOf(e)
+	out := strs(grantOf(e.Granted))
+	for _, p := range ticked {
+		if !slices.Contains(before, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// GoBack swaps the version of id in use and the previous one kept: what is
+// granted stays as it is (a permission the older one asks and lacks stays
+// not granted until the owner grants it).
+func (x *Extensions) GoBack(ctx context.Context, id string) error {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return storeError(err)
+	}
+	prev := ""
+	if e.Form == c.ExtensionArchive {
+		prev = previousFolder(x.b.DataDir, id, e.Path)
+	}
+	if prev == "" {
+		return errNoBack(id)
+	}
+	x.stopTool(id)
+	r, err := readFolder(ctx, x.b.Files, prev)
+	if err == nil && r.checked.Refused() {
+		err = errFindings(r.checked.Findings)
+	}
+	if err != nil {
+		return err
+	}
+	if err := x.store.PutExtension(ctx, x.swapped(e, r, prev)); err != nil {
+		return storeError(err)
+	}
+	x.settled(id, e.Path, prev, r.checked.Findings)
+	logger.Info("an extension went back", "extension", id, "from", e.Version, "to", r.checked.Manifest.Version)
+	return nil
+}
+
+// swapped is e with the version read from dir in use: its manifest,
+// hashes, name and version; its key, grant, scope, switch and the command
+// agreed stay. A command that differs now keeps it off until Grant
+// (consent.go), as a changed folder does.
+func (x *Extensions) swapped(e c.Extension, r read, dir string) c.Extension {
+	row := x.rowOf(r, c.ExtensionArchive, dir)
+	e.Manifest, e.ManifestSHA256, e.ProgramSHA256 = row.Manifest, row.ManifestSHA256, row.ProgramSHA256
+	e.Version, e.Name, e.Address, e.Path = row.Version, row.Name, row.Address, dir
+	return e
+}
+
+// settled is after a swap from was to now: the versions but those two
+// removed, what this run knew of the old one forgotten, and the UI told.
+func (x *Extensions) settled(id, was, now string, found []extensions.Finding) {
+	keep := []string{now}
+	if slices.ContainsFunc(versionFolders(x.b.DataDir, id), func(d string) bool { return samePath(d, was) }) {
+		keep = append(keep, was) // 2.1's files straight in extensions\<id>\ are no version: they go
+	}
+	if err := keepVersions(x.b.DataDir, id, keep...); err != nil {
+		logger.Error("remove an extension's earlier versions", "extension", id, "err", err)
+	}
+	x.with(id, func(h *held) {
+		h.waiting, h.served, h.asksMore, h.changed = nil, nil, nil, false
+		h.warnings = warnings(found)
+	})
+	x.changed(nil)
+}
+
+// reviewOf is the review of w against e, installed; nil for a new one.
+func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
+	m := w.verdict.Manifest.Manifest
+	out := api.ExtensionReview{
+		ID: m.ID, Name: texts(resolved(m, w.verdict.Manifest.Locales).Name), Version: m.Version, Case: api.ExtensionCaseNew,
+		File: w.file, OpenedMs: msOf(w.opened), Signer: w.verdict.Key, IconFallback: w.verdict.IconFallback,
+		NewPermissions: []string{}, NewHosts: []string{}, NewCommands: []api.ExtensionCommand{},
+	}
+	if e == nil {
+		return out
+	}
+	var was extensions.Manifest
+	_ = json.Unmarshal(e.Manifest, &was) // the store keeps what was checked
+	out.Installed, out.Before, out.Case = e.Version, e.Signer, caseOf(e.Version, m.Version)
+	out.NewPermissions = added(was.Permissions, m.Permissions)
+	out.NewHosts = added(was.DeclaresHosts, m.DeclaresHosts)
+	out.NewSourceHosts = m.DeclaresSourceHosts && !was.DeclaresSourceHosts
+	out.NewCommands = conv.Map(slices.DeleteFunc(slices.Clone(m.Commands), func(cmd extensions.Command) bool {
+		return slices.ContainsFunc(was.Commands, func(o extensions.Command) bool { return o.ID == cmd.ID })
+	}), command)
+	out.RunChanged = !sameJSON(was.Run, m.Run)
+	return out
+}
+
+// caseOf is how version compares with installed.
+func caseOf(installed, version string) string {
+	older, ok := pack.Older(version, installed)
+	newer, _ := pack.Older(installed, version)
+	switch {
+	case !ok:
+		return api.ExtensionCaseReplace
+	case older:
+		return api.ExtensionCaseOlder
+	case newer:
+		return api.ExtensionCaseUpdate
+	}
+	return api.ExtensionCaseSame
+}
+
+// added are the names of now not in before.
+func added(before, now []string) []string {
+	out := []string{}
+	for _, n := range now {
+		if !slices.Contains(before, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// sameJSON says whether a and b are written the same.
+func sameJSON(a, b any) bool {
+	ja, errA := json.Marshal(a)
+	jb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && string(ja) == string(jb)
+}
+
+// askedOf is what e's manifest asks.
+func askedOf(e c.Extension) []string {
+	var m extensions.Manifest
+	_ = json.Unmarshal(e.Manifest, &m) // the store keeps what was checked
+	return m.Permissions
+}
+
+// versionsOf is e's previous version kept and its update waiting, for the
+// view; "" for none.
+func (x *Extensions) versionsOf(e c.Extension, h held) (previous, waitingVersion string) {
+	if e.Form == c.ExtensionArchive {
+		if dir := previousFolder(x.b.DataDir, e.ID, e.Path); dir != "" {
+			previous = versionOfFolder(dir)
+		}
+	}
+	if h.waiting != nil {
+		waitingVersion = h.waiting.verdict.Manifest.Manifest.Version
+	}
+	return previous, waitingVersion
+}
+
+func errSigner(id, before, signer string) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionSigner, "The package of "+id+" is signed by someone else",
+		map[string]string{"id": id, "before": before, "signer": signer})
+}
+
+func errNoUpdate(id string) error {
+	return apierr.New(api.APINotFound, api.ReasonExtensionNoUpdate, "No update of "+id+" waits", map[string]string{"id": id})
+}
+
+func errNoBack(id string) error {
+	return apierr.New(api.APINotFound, api.ReasonExtensionNoBack, "No earlier version of "+id+" is kept", map[string]string{"id": id})
+}
+
+func errNotPackage(e c.Extension) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionNotPackage, "The extension "+e.ID+" is not installed from a package",
+		map[string]string{"id": e.ID, "form": string(e.Form)})
+}

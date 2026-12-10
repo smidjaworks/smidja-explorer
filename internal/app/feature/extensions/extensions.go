@@ -90,6 +90,9 @@ type held struct {
 	// line its tool would start with then (runtime.Shown).
 	run     *runtime.Result
 	command string
+	// waiting is a package read for an update and not installed yet; nil
+	// for none (versions.go).
+	waiting *waiting
 }
 
 // NewExtensions is the extensions of store over the base: its Files read

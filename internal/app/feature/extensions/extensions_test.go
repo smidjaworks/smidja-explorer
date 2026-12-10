@@ -91,10 +91,10 @@ func TestAPackageIsUnpackedAndRemoved(t *testing.T) {
 	e, err := r.x.AddPackage(tctx, filepath.Join(vectors, "good-signed.smidja-extension"))
 	must(t, err)
 	want := filepath.Join(r.x.b.DataDir, datafiles.ExtensionDir(e.ID))
-	if e.Form != c.ExtensionArchive || e.Path != want || e.Signer == "" {
+	if e.Form != c.ExtensionArchive || filepath.Dir(e.Path) != want || filepath.Base(e.Path) != e.Version || e.Signer == "" {
 		t.Errorf("added %+v", e)
 	}
-	if _, err := os.Stat(filepath.Join(want, "META", "files.sha256")); err != nil {
+	if _, err := os.Stat(filepath.Join(e.Path, "META", "files.sha256")); err != nil {
 		t.Error(err)
 	}
 	must(t, r.x.Remove(tctx, e.ID, true))

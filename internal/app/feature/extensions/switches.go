@@ -169,7 +169,9 @@ func (x *Extensions) Remove(ctx context.Context, id string, dropResults bool) er
 		return storeError(err)
 	}
 	if e.Form == c.ExtensionArchive {
-		removeQuietly(x.b.DataDir, id)
+		if err := removeUnpacked(x.b.DataDir, id); err != nil {
+			logger.Error("remove an extension's files", "extension", id, "err", err)
+		}
 	}
 	x.mu.Lock()
 	delete(x.held, id)

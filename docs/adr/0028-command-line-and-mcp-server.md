@@ -47,6 +47,8 @@ Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in besi
 | extensions.on         | write  |                       | `extensions on`   |
 | extensions.off        | write  |                       | `extensions off`  |
 | extension.check       | read   |                       | `extension check` |
+| extension.pack        | read   |                       | `extension pack`  |
+| extension.keygen      | read   |                       | `extension keygen` |
 
 Left out of both: everything under [Not offered](#not-offered). Moving the owner's files to the recycle bin stays in the window, behind its switch ([0033](0033-deleting-is-an-option-with-guards.md)). A new operation for either surface is a row in the file first.
 
@@ -64,6 +66,7 @@ Left out of both: everything under [Not offered](#not-offered). Moving the owner
 | `rl restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
 | `rl extensions list`, `rl extensions on [id]`, `rl extensions off [id]` | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all |
 | `rl extension check <folder or address>` | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails |
+| `rl extension pack <folder> [--key <key file>] [--out <file>]`, `rl extension keygen <key file>` | For an author, without the app (smidja-extensions' distribution.md §2, §3): the folder packed as `<id>-<version>.smidja-extension` (`.git` and `META` left out), `META/files.sha256` written and signed with the key, then checked as the app reads a package; keygen writes an Ed25519 key pair (the seed, and `.pub`, in base64) and prints the fingerprint. Neither writes over a file |
 
 These are the capabilities the file gives `rl` ([above](#rl-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
 
