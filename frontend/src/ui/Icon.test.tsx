@@ -1,6 +1,6 @@
 import { render } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { Icon, type IconName } from "./Icon";
+import { Icon, isIconName, type IconName } from "./Icon";
 
 // The design system's IconName, in its order (design/system/project/components/index.d.ts).
 const NAMES: readonly IconName[] = [
@@ -57,6 +57,19 @@ const NAMES: readonly IconName[] = [
   "mask",
   "target",
   "info",
+  "minimise",
+  "maximise",
+  "restore",
+  "dimensions",
+  "help",
+  "menu",
+  "external",
+  "extension",
+  "shield",
+  "key",
+  "refresh",
+  "more",
+  "terminal",
 ];
 
 describe("Icon", () => {
@@ -91,6 +104,12 @@ describe("Icon", () => {
     expect(play?.getAttribute("fill")).toBeNull();
     expect(pause?.getAttribute("d")?.startsWith("M5.5 3.5v9")).toBe(true);
     expect(play?.getAttribute("d")).toBe("M5.5 3.5v9L12 8z");
+  });
+
+  it("knows its names, and no other", () => {
+    expect(isIconName("extension")).toBe(true);
+    expect(isIconName("toString")).toBe(false);
+    expect(isIconName("not-an-icon")).toBe(false);
   });
 
   it("takes a size", () => {

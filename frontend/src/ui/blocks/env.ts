@@ -1,0 +1,29 @@
+// What every block is drawn with: the place's host and what the view keeps
+// across patches while it is shown (ViewBlocks holds it): the folds of its
+// sections by id, the files and the rows ticked, sent with every press.
+
+import type { JSX } from "preact";
+import type { BlockHost } from "./host";
+import type { Block } from "./types";
+
+export interface BlockEnv extends BlockHost {
+  /** Inside a section or a card: a group there is drawn as its blocks (one level deep). */
+  nested: boolean;
+  /** Draws the blocks a section or a card holds, one level deep (BlockView, handed in to keep imports one way). */
+  drawInner: (blocks: readonly Block[]) => JSX.Element;
+  /** A section's fold, the owner's when he turned it, else its starting one. */
+  folded: (id: string, start: boolean) => boolean;
+  setFold: (id: string, open: boolean) => void;
+  /** The files ticked in a files block with select many (values.files). */
+  pickedFiles: readonly number[];
+  pickFiles: (refs: readonly number[]) => void;
+  /** The rows ticked in a table with select many (values.items). */
+  pickedItems: readonly string[];
+  pickItems: (ids: readonly string[]) => void;
+}
+
+/** The props of every block's component: its block and what it is drawn with. */
+export interface BlockProps<B> {
+  block: B;
+  env: BlockEnv;
+}

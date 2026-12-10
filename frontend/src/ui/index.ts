@@ -3,6 +3,7 @@
 export { type UiAction } from "./action";
 export { Badge, type BadgeProps } from "./Badge";
 export { Banner, type BannerProps } from "./Banner";
+export { BlockFrame, type BlockFrameProps, type FrameMenuValue, type FrameState } from "./BlockFrame";
 export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ButtonLook, type ButtonProps } from "./Button";
@@ -24,6 +25,7 @@ export {
 } from "./drop";
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { ExtensionIcon, type ExtensionIconProps, type ExtensionIconSize } from "./ExtensionIcon";
 export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
 export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
 export { Facts, type FactItem, type FactsProps } from "./Facts";
@@ -32,7 +34,7 @@ export { Floating, type FloatingProps } from "./Floating";
 export { FolderTile, type FolderTileProps } from "./FolderTile";
 export { GridTile, type GridTileProps, type TileTick } from "./GridTile";
 export { Heading, type HeadingLevel, type HeadingProps } from "./Heading";
-export { Icon, type IconName, type IconProps } from "./Icon";
+export { Icon, isIconName, type IconName, type IconProps } from "./Icon";
 export { InlineError, type InlineErrorProps } from "./InlineError";
 export { JobCard, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";

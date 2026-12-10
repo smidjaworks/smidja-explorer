@@ -25,7 +25,7 @@ const ownFocus = [
 }));
 
 export default tseslint.config(
-  { ignores: ["dist/", "bindings/", "node_modules/"] },
+  { ignores: ["dist/", "bindings/", "node_modules/", "src/ui/blocks/schema.gen.ts"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   { plugins: { "react-hooks": reactHooks, "import-x": importX } },

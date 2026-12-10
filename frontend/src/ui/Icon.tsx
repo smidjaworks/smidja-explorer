@@ -8,7 +8,8 @@ import { cx } from "./cx";
 type Rect = { x: number; y: number; width: number; height: number; rx: number };
 /** A path is filled only where the icon is the filled form of another. */
 type Path = { d: string; fill?: "currentColor" };
-type Shape = ["path", Path] | ["circle", { cx: number; cy: number; r: number }] | ["rect", Rect];
+type Circle = { cx: number; cy: number; r: number; fill?: "currentColor" };
+type Shape = ["path", Path] | ["circle", Circle] | ["rect", Rect];
 
 const HEART = "M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z";
 
@@ -171,9 +172,43 @@ const ICONS = {
     ["rect", { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }],
     ["rect", { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }],
   ],
+  external: [["path", { d: "M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4" }]],
+  // Extensions (boards 189 to 200): a puzzle piece for an extension, a shield and a key for who made it, a turn
+  // of arrows for refresh, three dots for a frame's menu, a prompt for a command it starts.
+  extension: [
+    [
+      "path",
+      {
+        d: "M3 5.5h2.2a1.3 1.3 0 1 1 2.6 0H10v2.2a1.3 1.3 0 1 1 0 2.6V13H7.8a1.3 1.3 0 1 0-2.6 0H3V10.3a1.3 1.3 0 1 0 0-2.6z",
+      },
+    ],
+  ],
+  shield: [
+    ["path", { d: "M8 2 13 4v3.5c0 3-2.2 5.3-5 6.5-2.8-1.2-5-3.5-5-6.5V4z" }],
+    ["path", { d: "m5.8 8 1.6 1.6L10.4 6.6" }],
+  ],
+  key: [
+    ["circle", { cx: 5.5, cy: 10.5, r: 2.5 }],
+    ["path", { d: "M7.3 8.7 13 3M11 5l1.5 1.5M9.5 6.5 11 8" }],
+  ],
+  refresh: [["path", { d: "M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" }]],
+  more: [
+    ["circle", { cx: 3.5, cy: 8, r: 0.6, fill: "currentColor" }],
+    ["circle", { cx: 8, cy: 8, r: 0.6, fill: "currentColor" }],
+    ["circle", { cx: 12.5, cy: 8, r: 0.6, fill: "currentColor" }],
+  ],
+  terminal: [
+    ["rect", { x: 2, y: 3, width: 12, height: 10, rx: 1.5 }],
+    ["path", { d: "m4.5 6.5 2 1.5-2 1.5M8 10h3" }],
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;
+
+/** Whether a name from outside, such as an extension's, is one of the icons. */
+export function isIconName(name: string): name is IconName {
+  return Object.hasOwn(ICONS, name);
+}
 
 export interface IconProps {
   name: IconName;

@@ -61,3 +61,148 @@
   column-gap: var(--space-2);
   will-change: transform;
 }
+
+/* An extension's view (ui/blocks): its blocks one under another, space-3 apart, each drawn by a component
+   of the system. Only the text block and the rows and grids the blocks are laid out in have rules here. */
+.xb-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.xb-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.xb-text--reading {
+  font: var(--type-reading);
+}
+
+.xb-text--muted {
+  color: var(--mute);
+}
+
+.xb-text p,
+.xb-text ul,
+.xb-text ol {
+  margin: 0;
+}
+
+.xb-text ul,
+.xb-text ol {
+  padding-left: var(--space-6);
+  white-space: normal;
+}
+
+.xb-text code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+
+.xb-text a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.xb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.xb-row--end {
+  justify-content: flex-end;
+}
+
+.xb-note {
+  color: var(--mute);
+  font: var(--type-body);
+}
+
+.xb-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.xb-tiles--small > * {
+  width: var(--thumb-sm);
+}
+
+.xb-tiles--medium > * {
+  width: var(--thumb-md);
+}
+
+.xb-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--column-md), 1fr));
+  gap: var(--space-3);
+}
+
+.xb-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.xb-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.xb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.xb-ref {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.xb-ref__thumb {
+  flex: none;
+  width: var(--thumb-xs);
+}
+
+.xb-ref__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xb-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xb-item__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.xb-item__detail {
+  color: var(--mute);
+}
+
+.xb-tile {
+  border-radius: var(--radius-sm);
+}
