@@ -54,7 +54,7 @@ text{fill:#e7ebf3}
 <!-- MCP and the command line (ADR 0028): rl.exe relays an MCP client, or asks one command, over the app's pipe -->
 <rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
 <text x="300" y="106" class="t" text-anchor="middle">MCP and commands</text>
-<text x="300" y="124" class="s" text-anchor="middle">12 tools, 8 commands</text>
+<text x="300" y="124" class="s" text-anchor="middle">12 tools, 12 commands</text>
 <rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
 <text x="85" y="106" class="t" text-anchor="middle">rl.exe</text>
 <text x="85" y="124" class="s" text-anchor="middle">mcp, ls, find, tag…</text>
@@ -80,7 +80,7 @@ text{fill:#e7ebf3}
 <text x="660" y="279" class="s" text-anchor="middle">list, walk, watch, prune</text>
 <rect x="770" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="850" y="261" class="t" text-anchor="middle">Image routes</text>
-<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon</text>
+<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon…</text>
 <rect x="960" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1040" y="261" class="t" text-anchor="middle">Job scheduler</text>
 <text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>

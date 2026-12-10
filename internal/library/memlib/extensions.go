@@ -194,6 +194,16 @@ func (l *Library) ExtensionResultsFor(_ context.Context, files []c.FileID) (map[
 	return out, nil
 }
 
+func (l *Library) DropExtensionResults(_ context.Context, extension string, file c.FileID) (bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := len(l.extResults)
+	maps.DeleteFunc(l.extResults, func(k resultKey, _ c.ExtensionResult) bool {
+		return k.file == file && k.extension == extension
+	})
+	return len(l.extResults) < n, nil
+}
+
 // dropResultsOf deletes every result of an extension and returns the
 // files that had one, in order. The lock is held.
 func (l *Library) dropResultsOf(extension string) []c.FileID {

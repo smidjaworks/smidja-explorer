@@ -73,7 +73,7 @@ text{fill:#e7ebf3}
 <text x="610" y="369" class="s" text-anchor="middle">WebView2 host</text>
 <rect x="520" y="440" width="180" height="70" rx="6" class="ext"/>
 <text x="610" y="471" class="t" text-anchor="middle">Asset server</text>
-<text x="610" y="489" class="s" text-anchor="middle">embedded UI files first</text>
+<text x="610" y="489" class="s" text-anchor="middle">embedded UI files, after routes</text>
 
 <!-- shell -->
 <rect x="810" y="80" width="280" height="70" rx="6" class="node inner"/>
@@ -87,7 +87,7 @@ text{fill:#e7ebf3}
 <text x="950" y="369" class="s" text-anchor="middle">start-up, close to tray, shutdown</text>
 <rect x="810" y="440" width="280" height="70" rx="6" class="node inner"/>
 <text x="950" y="471" class="t" text-anchor="middle">Asset routes</text>
-<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, icon, outside</text>
+<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, anim, icon, outside</text>
 
 <!-- core -->
 <rect x="1180" y="200" width="200" height="70" rx="6" class="node"/>

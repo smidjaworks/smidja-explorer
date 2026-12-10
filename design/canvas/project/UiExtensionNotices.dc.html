@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Extensions filtered to Needs attention, each notice's row; the switched-off page and its toast -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="193 When an extension fails, changes or asks for more: every notice where it shows, what it says, its actions and what the app does meanwhile; the failure causes. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="193 When an extension fails, changes or asks for more: every notice where it shows, what it says, its actions and what the app does meanwhile; the failure causes. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -326,8 +326,8 @@ const goCalls = [
   { label: 'State', value: 'ExtensionAPI.List: each row\'s state (on, off, switched off, changed, asks for more, needs, not reachable, update waiting, revoked) with its reason as a code and data, never a sentence' },
   { label: 'Health', value: 'The client counts failures per extension in a sliding minute; at three it switches it off and records why; Switch on again clears the count' },
   { label: 'Hashes', value: 'Checked when it would start and at the app\'s start: the manifest and the program (every file for Node and Python); a change turns it off with the files named' },
-  { label: 'Crash', value: 'A marker file names the extension and call in flight; removed when the call ends. At start, a marker left means the app ended during it: ExtensionAPI.CrashNotice' },
-  { label: 'Events', value: 'extension.changed with the row; extension.notice for a toast (switched off, changed on disk), once per change of state' },
+  { label: 'Crash', value: 'A marker file names the extension and call in flight; removed when the call ends. At start, a marker left means the app ended during it: ExtensionList.Notice (crashed) until DismissNotice' },
+  { label: 'Events', value: 'extensions.changed, its Notice (switched_off) for a toast, once per change of state' },
   { label: 'Log', value: 'logs\\extensions.jsonl, one line per call with its code; logs\\extensions\\<id>.log for the tool\'s own output; Open log reveals it' },
 ];
 const rules = [

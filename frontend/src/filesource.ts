@@ -5,6 +5,7 @@
 import * as api from "./api";
 import { formatList, formatPercent, t, textFor } from "./i18n";
 import { fileRead, type OfFile } from "./fileread";
+import { namesOnSite } from "./foundby";
 import * as problem from "./problem";
 import { batchSpan } from "./sources";
 import { live } from "./live";
@@ -42,9 +43,13 @@ export function changed(): void {
   void reader.again();
 }
 
-/** What named the site, as a list: "Download record, File name". */
-const foundText = (found: readonly string[]): string =>
-  formatList(found.map((code) => textFor(`viewer.source.found.${code}`) ?? code));
+/** What named the site, as a list: "Download record, File name"; an extension by its name (board 196). */
+const foundText = (data: api.FileSource): string =>
+  formatList(
+    data.found.flatMap((code) =>
+      code === "extension" ? namesOnSite(data) : [textFor(`viewer.source.found.${code}`) ?? code],
+    ),
+  );
 
 /** The post and the artist the file's site gave, where known; another site's post is not this site's. */
 function post(data: api.FileSource): { url: string; artist: string } {
@@ -61,7 +66,7 @@ export function sourceRows(data: api.FileSource): SourceRow[] {
   if (url !== "") rows.push({ label: t("viewer.source.post"), value: url, mono: true, link: true });
   rows.push({ label: t("viewer.source.artist"), value: artist || unknown });
   rows.push({ label: t("viewer.source.sure"), value: formatPercent(data.confidence) });
-  if (data.found.length > 0) rows.push({ label: t("viewer.source.found"), value: foundText(data.found) });
+  if (data.found.length > 0) rows.push({ label: t("viewer.source.found"), value: foundText(data) });
   return rows;
 }
 

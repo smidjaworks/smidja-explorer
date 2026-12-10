@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03, item 4: "folder import, import files in folder and add tag to them: it is difficult to find this functionality" -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built (Toolbar.tsx, LibraryMenu.tsx, Sidebar.tsx, SidebarHeading.tsx, States.tsx, folderCommands.ts, DragHint.tsx, dragging.ts, folderimport.ts, actions.ts, keymap.ts, keyhelp.ts; internal/app/folderimportdrop.go)" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built (Toolbar.tsx, LibraryMenu.tsx, Sidebar.tsx, SidebarHeading.tsx, States.tsx, folderCommands.ts, DragHint.tsx, dragging.ts, folderimport.ts, actions.ts, keymap.ts, keyhelp.ts; internal/app/feature/folderimport/folderimportdrop.go)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -143,7 +143,7 @@ const rules = [
   { n: '5', text: 'No new component: Button, Menu, MenuButton, Disclosure, DropTarget and EmptyState as they are.' },
 ];
 const goSide = [
-  { n: '1', text: 'No new call: FolderImportAPI as built (board 54). A dropped folder\'s path comes from the Wails file drop, as the image search reads it (board 72): Core.Dropped sends folderimport.dropped (From, Into) for one folder from outside the library dropped on a library folder without Shift; anything else keeps the copy of board 23.' },
+  { n: '1', text: 'No new call: FolderImportAPI as built (board 54). A dropped folder\'s path comes from the Wails file drop, as the image search reads it (board 72): Browser.Dropped hands it to Importing.ImportsDrop, which sends folderimport.dropped (From, Into) for one folder from outside the library dropped on a library folder without Shift; anything else keeps the copy of board 23.' },
   { n: '2', text: 'Ctrl+I joins the browser\'s keys in keymap.ts as "importHere".' },
 ];
 const decide = [

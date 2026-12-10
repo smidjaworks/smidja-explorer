@@ -269,6 +269,16 @@ func (l *Library) ExtensionResultsFor(ctx context.Context, files []c.FileID) (ma
 	return out, nil
 }
 
+func (l *Library) DropExtensionResults(ctx context.Context, extension string, file c.FileID) (bool, error) {
+	res, err := l.db.NewDelete().Model((*extensionResultRow)(nil)).
+		Where("extension_id = ? AND file_id = ?", extension, int64(file)).Exec(ctx)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // dropResultsOf deletes every result of an extension and returns the
 // files that had one, in order.
 func dropResultsOf(ctx context.Context, tx bun.Tx, extension string) ([]c.FileID, error) {

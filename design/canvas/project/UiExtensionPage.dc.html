@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Extensions › Source lookup: the top of the page -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="191 An extension's page in Settings › Extensions: what it is, what it is given and where, its own settings, what it did, what it found, its versions. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="191 An extension's page in Settings › Extensions: what it is, what it is given and where, its own settings, what it did, what it found, its versions. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -312,13 +312,13 @@ const folders = [
 ];
 const goCalls = [
   { label: 'Page', value: 'ExtensionAPI.Page(id): the manifest\'s name, about, icon, publisher, licence, repository, hosts; trust and fingerprint; README.md and CHANGELOG.md as text (the UI renders them with its markdown, no HTML); state code; the command, runtime found, agreed date, process facts' },
-  { label: 'Switch, remove', value: 'SetEnabled(id, on); Remove(id, removeResults): deletes extensions\\<id>\\ through the app\'s own files, the extensions row, and the extension_results rows when asked' },
-  { label: 'Grant, scope', value: 'SetGrant(id, permission, on); SetScope(id, all or folder ids); SetNeverSend(id, on). Checked on every call; a change counts from the next' },
+  { label: 'Switch, remove', value: 'Switch(id, on); Remove(id, dropResults): deletes extensions\\<id>\\ through the app\'s own files, the extensions row, and the extension_results rows when asked' },
+  { label: 'Grant, scope', value: 'Grant(id, permissions); Scope(id, folder ids, none for all); SetNeverSend(id, on), not built. Checked on every call; a change counts from the next' },
   { label: 'Its settings', value: 'The settings place: view and action through the extension\'s host as any place; only the blocks a settings place allows' },
   { label: 'Activity', value: 'Calls(id): the latest 20 lines of logs\\extensions.jsonl for it, with counts for today; RevealLog(id) on extensions.jsonl or logs\\extensions\\<id>.log' },
   { label: 'Results', value: 'Results(id): counts from extension_results; ForgetResults(id) deletes its rows and marks the files due for a read of their sources (area sites)' },
   { label: 'Version', value: 'GoBack(id): swaps the version folders, asks only for permissions missing; InstallFile(id) opens the system\'s file dialog, as Add does (board 205), then the update review; Export(id): a save chooser, then the installed folder packed with its files.sha256 and signature as installed' },
-  { label: 'Events', value: 'extension.changed(id) on a state change, a failure, a call (Activity follows while the page is open)' },
+  { label: 'Events', value: 'extensions.changed on a state change, a failure, a call (Activity follows while the page is open)' },
 ];
 const rules = [
   { n: '1', text: 'The page opens from a row of the list and replaces it in the section; a plain Extensions button with the left arrow goes back.' },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"reflib/internal/api"
@@ -133,29 +134,48 @@ func (k *Origins) fileSite(ctx context.Context, id c.FileID, out *api.FileSource
 		return api.Source{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: base.Ms(s.PostedAt)}
 	})
 
-	out.Found, err = k.foundFrom(ctx, id, read.Site)
+	evidence, err := k.Lib.EvidenceFor(ctx, id)
+	if err != nil {
+		return err
+	}
+	claims := sourceClaims(evidence)
+	out.Found = foundFrom(claims, read.Site)
+	out.FoundBy, err = k.foundBy(ctx, claims)
 	return err
 }
 
 // foundOrder is the order of FileSource.Found.
-var foundOrder = []string{api.FoundOrigin, api.FoundFilename, api.FoundSidecar}
+var foundOrder = []string{api.FoundOrigin, api.FoundFilename, api.FoundSidecar, api.FoundExtension}
+
+// producedClaim is a source claim of the evidence, with what made it.
+type producedClaim struct {
+	ev    c.Evidence
+	claim c.SourceClaim
+}
+
+// sourceClaims are the source claims of the evidence that read.
+func sourceClaims(evidence []c.Evidence) []producedClaim {
+	var out []producedClaim
+	for _, e := range evidence {
+		var claim c.SourceClaim
+		if e.Kind == c.EvidenceSource && json.Unmarshal(e.Payload, &claim) == nil {
+			out = append(out, producedClaim{ev: e, claim: claim})
+		}
+	}
+	return out
+}
 
 // foundFrom are the producers whose claim names the site, in foundOrder;
 // none for no site.
-func (k *Origins) foundFrom(ctx context.Context, id c.FileID, site string) ([]string, error) {
+func foundFrom(claims []producedClaim, site string) []string {
 	found := []string{}
 	if site == "" {
-		return found, nil
-	}
-	evidence, err := k.Lib.EvidenceFor(ctx, id)
-	if err != nil {
-		return found, err
+		return found
 	}
 	named := map[string]bool{}
-	for _, e := range evidence {
-		var claim c.SourceClaim
-		if e.Kind == c.EvidenceSource && json.Unmarshal(e.Payload, &claim) == nil && claim.Site == site {
-			named[e.Producer] = true
+	for _, p := range claims {
+		if p.claim.Site == site {
+			named[p.ev.Producer] = true
 		}
 	}
 	for _, p := range foundOrder {
@@ -163,7 +183,34 @@ func (k *Origins) foundFrom(ctx context.Context, id c.FileID, site string) ([]st
 			found = append(found, p)
 		}
 	}
-	return found, nil
+	return found
+}
+
+// foundBy are the extensions whose evidence claims a source of the file
+// (one row each: its strongest claim, capped), by ID; each marked older
+// when the version that answered is not the one installed.
+func (k *Origins) foundBy(ctx context.Context, claims []producedClaim) ([]api.FoundBy, error) {
+	out := []api.FoundBy{}
+	for _, p := range claims {
+		id, version, ok := strings.Cut(p.ev.Model, "@")
+		if p.ev.Producer != c.ProducerExtension || !ok {
+			continue
+		}
+		f := api.FoundBy{
+			Extension: id, Version: version, Site: p.claim.Site, PostURL: p.claim.PostURL, Artist: p.claim.Artist,
+			Confidence: p.claim.Confidence, AtMs: base.Ms(p.ev.CreatedAt),
+		}
+		e, err := k.Lib.Extension(ctx, id)
+		switch {
+		case err == nil:
+			f.Older = e.Version != version
+		case !errors.Is(err, c.ErrNoRow):
+			return nil, err
+		}
+		out = append(out, f)
+	}
+	slices.SortFunc(out, func(a, b api.FoundBy) int { return strings.Compare(a.Extension, b.Extension) })
+	return out, nil
 }
 
 // batchDTO is a batch as the UI gets it.

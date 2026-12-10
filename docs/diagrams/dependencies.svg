@@ -42,7 +42,7 @@ text{fill:#e7ebf3}
 <text x="46" y="179" class="s">npm ci, vite build</text>
 <rect x="340" y="140" width="440" height="150" rx="10" class="group"/>
 <text x="356" y="162" class="g">App build</text>
-<text x="356" y="179" class="s">wails build, cgo off, 64-bit</text>
+<text x="356" y="179" class="s">wails3 build, cgo off, 64-bit</text>
 <rect x="810" y="140" width="670" height="150" rx="10" class="group"/>
 <text x="826" y="162" class="g">Worker build</text>
 <text x="826" y="179" class="s">zig build, target x86_64-windows-gnu</text>
@@ -50,7 +50,7 @@ text{fill:#e7ebf3}
 <!-- build-time sources -->
 <rect x="70" y="30" width="200" height="50" rx="25" class="ext"/>
 <text x="170" y="51" class="t" text-anchor="middle">npm registry</text>
-<text x="170" y="69" class="s" text-anchor="middle">Preact, Vite, virtual list</text>
+<text x="170" y="69" class="s" text-anchor="middle">Preact, signals, Vite</text>
 <rect x="565" y="30" width="200" height="50" rx="25" class="ext"/>
 <text x="665" y="51" class="t" text-anchor="middle">Go module proxy</text>
 <text x="665" y="69" class="s" text-anchor="middle">Wails v3, modernc sqlite</text>

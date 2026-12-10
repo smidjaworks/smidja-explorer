@@ -1,6 +1,6 @@
 # Extensions: the hook points
 
-The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `rl extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's hook points in `docs/core/hooks.md`, the profile's in `docs/profiles/explorer.md` §5, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every request and reply written here, and [the components](components.md) design what a view is made of.
+The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `rl extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), accepted; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's hook points in `docs/core/hooks.md`, the profile's in `docs/profiles/explorer.md` §5, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every request and reply written here, and [the components](components.md) design what a view is made of.
 
 ## Contents
 
@@ -21,20 +21,20 @@ The detailed design of every hook point, the moments the app calls an extension:
 
 ## 1. The hook points at a glance
 
-| Hook point | Started by | Who waits | Permission | Reply | Writes | Phase |
+| Hook point | Started by | Who waits | Permission | Reply | Writes | Built |
 |---|---|---|---|---|---|---|
-| `GET /extension` | Adding, each start, Test, every 10 minutes while in use | The app | — | The manifest | The extension's row | 1 |
-| `source.find` | Find source online, a `run` reply, the background line | The owner, or no one (background) | `sources.claim` | Claims | `extension_results`; the sources read again | 1 (on demand), 2 (background) |
-| `files.command` | A command of the menu, the palette or a key | The owner, in the Queue | `ui.command` | Toast, tags, open, a view | Tags as one undo step | 2 |
+| `GET /extension` | Adding, each start, Test, every 10 minutes while in use | The app | — | The manifest | The extension's row | Yes |
+| `source.find` | Find source online, a `run` reply, the background line | The owner, or no one (background) | `sources.claim` | Claims | `extension_results`; the sources read again | Yes, on demand and in the background |
+| `files.command` | A command of the context menu (the palette and keys: not built) | The owner, in the Queue | `ui.command` | Toast, tags, open, a view | Tags as one undo step | Yes |
 | `files.added` | A file is seen with its thumbnail | No one | `events.files` | 204 | — | 2 |
 | `files.changed` | A file's content changed | No one | `events.files` | 204 | — | 2 |
 | `files.moved` | A file was moved or renamed | No one | `events.files` | 204 | — | 2 |
 | `files.removed` | A file went to the recycle bin or vanished | No one | `events.files` | 204 | — | 2 |
 | `tags.changed` | A file's tags changed | No one | `events.tags` | 204 | — | 2 |
 | `vocabulary.changed` | A tag was made, renamed, merged or removed | No one | `events.tags` | 204 | — | 2 |
-| `view` | A place shown, refreshed, Try again | The owner | `ui.viewer`, `ui.tab`, `ui.settings` | A view | — | 3 |
-| `action` | A press in a view | The owner | the place's | A view, patch, close, toast, tags, claims, open, run, data, errors | Tags as one undo step; claims | 3 |
-| `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | 6 |
+| `view` | A place shown, refreshed, Try again | The owner | `ui.viewer`, `ui.tab`, `ui.settings` | A view | — | Yes |
+| `action` | A press in a view | The owner | the place's | A view, patch, close, toast, tags, claims, open, run, data, errors | Tags as one undo step; claims | Yes |
+| `canvas.call` | A canvas component's `smidja.tool` | The component | the place's | Any JSON | — | Stage 6 |
 | `tags.suggest` | The tagging pass, a command | No one | `tags.suggest` | Raw tags | Evidence | Later |
 | `file.preview` | A file of a kind the app cannot draw | The browser and viewer | `file.path` | An image | A stand-in | Later |
 | `tag.view`, `faces.view` | A tag's panel, a face group's panel | The owner | `ui.viewer` | A view | — | Later |
@@ -53,7 +53,7 @@ Every call is `POST {base}/hooks/{hook point}` with the envelope of [design §5.
 | A failure shows | A toast with Try again and Open log | Only in the log and the extension's line, until three in a minute switch it off | The place's Failed state |
 | Counts toward the switch-off (three failures a minute) | Yes | Yes | Yes |
 
-**At once**: an extension takes at most `concurrency` calls at once (1 to 4); asked and shown calls go before background ones, which wait for a free slot; events go one batch at a time, in order.
+**At once**: an extension takes at most `concurrency` calls at once (1 to 4; as built the app makes one call at a time and reads `concurrency` for later); asked and shown calls go before background ones, which wait for a free slot; events go one batch at a time, in order.
 
 ## 3. Shared parts
 
@@ -91,7 +91,7 @@ Replies of `files.command` and `action` may write tags; `action` may also keep c
 | Rule | Meaning |
 |---|---|
 | By name | `{"add": [{"refs": [int], "names": [string]}], "remove": [...]}`; at most 5,000 pairs a reply |
-| Names the library has | A name the vocabulary lacks is refused with its closest names, as for MCP ([0028](../../adr/0028-command-line-and-mcp-server.md)); the rest is written; the toast says what was refused |
+| Names the library has | A name is matched as the library matches one (its other names too); a name the vocabulary lacks is made only under `add` when the manifest's `tags` declares it, else refused (`unknown_tag`; its closest names, as for MCP, [0028](../../adr/0028-command-line-and-mcp-server.md), are not given yet); the rest is written; the toast says what was refused |
 | Files the call named | A ref the call did not give (or out of scope) is refused; a tool cannot tag what it was not shown |
 | Granted | `tags.add` for `add`, `tags.remove` for `remove`; else `denied`, naming the permission |
 | One step of undo | Named "<extension>: <command or action's label>"; counts marked (0051) |
@@ -114,7 +114,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 
 **When**: on adding (the add dialog shows the answer); on every start of a tool the app starts, before any call; on Test; every 10 minutes while a place or a line of it is in use; after `unsupported`.
 
-**Request**: `GET {base}/extension` with `X-Smidja-Key`, `X-Smidja-App: explorer; profile=1; version=<version>` and `Accept-Language: en` or `cs`.
+**Request**: `GET {base}/extension` with `X-Smidja-Key` and `X-Smidja-App: explorer; profile=1; version=<version>`.
 
 **Reply**: the manifest ([design §5.3](../extensions.md#53-the-handshake)), its texts resolved to `{en, cs}`, without `run`; or `error` with `needs` when the tool cannot work.
 
@@ -124,7 +124,7 @@ A tool may answer any call with `error` ([design §5.2](../extensions.md#52-enve
 |---|---|
 | `id` differs | Refuses: "This address now answers as another extension" |
 | `version` differs | Keeps it; older results are marked ([design §11](../extensions.md#11-results-and-the-pipeline)) |
-| Asks for a permission not granted | Runs with the old grant; the extension's page and a notice offer the new ones |
+| Asks for a permission not granted | Runs with the old grant; the extension's page shows it as asking for more, with the review to agree |
 | A hook point, place or command gone | Dropped at once; open places show Not reachable |
 | The manifest file's hash differs (a folder or archive) | Off until the owner agrees again ([design §12.1](../extensions.md#121-trusted-as-a-plugin-of-an-ide-is)) |
 
@@ -141,15 +141,15 @@ Ask the tool where a picture came from.
 | A command whose `hook` is `source.find` (Find source online) | The picked files, up to the command's `max` | The owner: a Queue line "Finding sources: 3 of 20" |
 | An action's `run: "source.find"` | The place's files | The owner: the control's busy state, then the place again |
 | The viewer's Sources part, Ask again | The file shown | The owner |
-| The background line, when the manifest says `background` and the owner switched it on | Files of no settled site, newest first, never answered by this extension (by any version) | No one |
+| The background line, when the manifest says `background` and the owner switched it on (`ExtensionService.SetBackground`) | Files of no settled site, newest first, never answered by this extension (by any version) | No one |
 
-The app sends **one file a call**, `concurrency` at once; a command over 20 files is 20 calls under one Queue line.
+The app sends **one file a call**, one after another (`concurrency` is not used yet); a command over 20 files is 20 calls under one Queue line.
 
 **Request `data`**: `{"file": GivenFile, "reason": "asked" | "background" | "again"}`. All granted parts, `preview` included.
 
 **Reply `ok`**: `{"claims": [Claim], "note"?}`; at most 20 claims. A claim: `site`, `postURL`, `mediaURL`, `artist`, `names` (with roles), `confidence` 0 to 1, `title`. `[]` is an answer: kept, so the background line does not ask about the file again, whatever the extension's version (only Ask again and Ask again for all do, [design §11](../extensions.md#11-results-and-the-pipeline)).
 
-**The app**: keeps one row of `extension_results` (file, extension, hook, version, claims, when) when `sources.claim` is granted, else shows the claims and keeps nothing; marks the file due for a read of its sources; the sources pass adds the claims as producer `extension` with the confidence capped ([design §11](../extensions.md#11-results-and-the-pipeline)).
+**The app**: needs `sources.claim` granted (without it Find source online is refused, `extension_denied`); keeps one row of `extension_results` (file, extension, hook, version, claims, when); marks the file due for a read of its sources; the sources pass adds the claims as producer `extension` with the confidence capped ([design §11](../extensions.md#11-results-and-the-pipeline)).
 
 **Undo**: none; a result is evidence. Forget what was found (on the Sources part) deletes the row and reads the sources again.
 
@@ -159,10 +159,10 @@ The app sends **one file a call**, `concurrency` at once; a command over 20 file
 |---|---|
 | Which files | Images in scope with no settled site and no result from this extension, of any version; a file answered by an older version is asked again only when the owner chooses Ask again for all |
 | Order | Newest added first |
-| Rate | The manifest's `perMinute` (1 to 60), and `retryAfter` of `rate_limited` (at most an hour) |
-| Daily budget | Optional per extension in its settings; past it, the line waits for midnight |
+| Rate | The manifest's `perMinute` (1 to 60; 6 when it names none), and `retryAfter` of `rate_limited` (at most an hour) |
+| Daily budget | Optional per extension in its settings; past it, the line waits for midnight (not built) |
 | Held | By the pause and the governor's light hold, as the app's other background lines |
-| Queue | The extension's line: "Finding sources in the background: 1,204 left", with Pause |
+| Queue | The extension's line, "<extension>: finding sources in the background", with Done of Total (Pause on the line itself: not built) |
 
 **Timing**: 60 s a file. **Failures**: `not_found` is `[]`; `unavailable` holds the background line for `retryAfter` or 10 minutes; others count.
 
@@ -174,7 +174,7 @@ The app sends **one file a call**, `concurrency` at once; a command over 20 file
 
 The owner runs one of the extension's commands on files, a folder or the app.
 
-**Started by**: Extensions › *name* › *command* in the context menu of a selection (`scope: files`) or a folder (`folder`), the command palette (`app`, and the others on the current selection), or a key the owner bound to it. The entry is disabled past `max` files, with its reason ("Takes at most 50 files").
+**Started by**: Extensions › *name* › *command* in the context menu of a selection (`scope: files`) or a folder (`folder`); later the command palette (`app`, and the others on the current selection) and a key the owner bound to it, neither built. The entry is disabled past `max` files, with its reason ("Takes at most 50 files").
 
 **Request `data`**:
 
@@ -187,7 +187,7 @@ The owner runs one of the extension's commands on files, a folder or the app.
 | `search` | The current tab's search line, when it has one, so a command can act on "what I see" |
 | `values` | The answers to the command's `ask` form, when it has one (below) |
 
-**Asking first**: a command may declare `ask`, a `form` block ([components §8](components.md#form)); the app shows it in a dialog before calling, checks it in Go and sends its values. A command needing a live dialog answers with a `view` instead.
+**Asking first**: a command may declare `ask`, a `form` block ([components §8](components.md#form)); the app shows it in a dialog before calling, checks it in Go and sends its values (not switched on yet: such a command is shown disabled, "Needs a newer smidja explorer"). A command needing a live dialog answers with a `view` instead.
 
 **Reply `ok`**: any of `toast`, `tags` ([§3.3](#33-a-write-in-a-reply)), `open` (`{"search"}` or `{"file"}`), `view` (shown in a dialog, [design §7](../extensions.md#7-places)), `claims` (`[{ref, claims}]`, as `source.find`'s, with `sources.claim`).
 
@@ -207,8 +207,8 @@ What changed in the library, for a tool that keeps something in step (a rule eng
 
 | Event | Sent when | `changes` |
 |---|---|---|
-| `files.added` | A file is seen and has its thumbnail and MD5, so a tool reading it finds them | `[{"ref", "path"}]` |
-| `files.changed` | A file's content changed: size, modified time or MD5 | `[{"ref", "path"}]` |
+| `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail) | `[{"ref", "path"}]` |
+| `files.changed` | A listing found a file's size or modified time changed | `[{"ref", "path"}]` |
 | `files.moved` | A file was moved or renamed, by the app, `rl` or outside it (found by the scan with its MD5) | `[{"ref", "from", "to"}]` |
 | `files.removed` | A file went to the recycle bin, or the scan found it gone | `[{"ref", "path", "trashed": bool}]` |
 | `tags.changed` | A file's confirmed tags changed, by anyone | `[{"ref", "added": [name], "removed": [name]}]` |
@@ -241,7 +241,7 @@ The manifest's `events` names those it wants; `events.files` grants the first fo
 | Retries | 2 s, 10 s, 60 s, the same `call.id`; then the batch is dropped and the next is `reset` |
 | Not reachable | Batches pile up to 2,000 changes, then fold into one `reset` |
 | Paused | Held, then sent in order |
-| The app closed | Nothing is kept across a quit; the first batch after a start is `reset` when changes were dropped before it |
+| The app closed | Nothing is kept across a quit; `seq` starts again at 1, which tells the tool the app started again (no marker says whether changes were dropped, so the first batch is not a `reset`) |
 | Loop guard | A change made by this extension's own reply, or by `rl` during one of its calls (`SMIDJA_CALL`), is left out of its own events |
 | Reply | 204, or `ok: {}`; 10 s |
 
@@ -268,7 +268,7 @@ Ask the tool what a place shows.
 
 **Reply `ok`**: a view ([components §2](components.md#2-the-view-and-the-frame)).
 
-**Timing**: 5 s; the place shows loading from 150 ms. A refresh that fails keeps the last view with a `notice` of the failure above it; a first load that fails shows Failed.
+**Timing**: 5 s; the place shows loading from 150 ms. A refresh that fails is meant to keep the last view with a `notice` of the failure above it (as built it shows Failed, as a first load that fails does).
 
 ## 9. `action`
 
@@ -314,7 +314,7 @@ Places, called as `view` is, with `{"tag": {"name", "kind", "count"}}` or `{"gro
 
 ## 12. What `rl extension check` tests
 
-`rl extension check <folder or address>` runs the tool and calls it as the app would, against generated files only, and reports each check:
+`rl extension check <folder>|<address> [--address <address>]` checks a folder's manifest as the app does on add, and calls a tool at an address as the app would (`internal/extensions/conform`), against generated files only, and reports each check; it does not start a folder's tool:
 
 | Check | Pass when |
 |---|---|
@@ -324,8 +324,8 @@ Places, called as `view` is, with `{"tag": {"name", "kind", "count"}}` or `{"gro
 | An unknown hook point | Answered `unsupported` |
 | The key | A wrong `X-Smidja-Key` is refused, when the manifest says `checksKey` |
 | Retry | The same `call.id` twice gives the same answer, for background hook points |
-| Views | Every view returned draws with no block left out and no label missing |
-| Events | A batch, a `reset` and a gap in `seq` are each answered 204 |
+| Views | Every view returned is valid against the schema (no block left out, no label missing: not checked yet) |
+| Events | A batch, a `reset` and a gap in `seq` are each answered 204 or `ok` |
 
 It never writes to a library: replies' writes are checked against the grant and reported, not made.
 
@@ -345,5 +345,5 @@ It never writes to a library: replies' writes are checked against the grant and 
 1. A need two extensions share, which no event, command or place meets.
 2. Its row in [§1](#1-the-hook-points-at-a-glance): who starts it, who waits, its permission, its reply, its writes.
 3. The schema: its request and reply; the protocol's minor version raised.
-4. Go: the caller in `internal/extensions/call`, the checks, the fake's answer in `exttest`, the conformance check in `rl extension check`.
+4. Go: its name in `internal/extensions/hooks.go`, its time and reply limit in `internal/extensions/call/hooks.go`, the checks, the fake's answer in `exttest`, the conformance check in `internal/extensions/conform`.
 5. This file, the design's §6 and the page.

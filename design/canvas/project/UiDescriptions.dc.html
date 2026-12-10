@@ -201,7 +201,7 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'DescriptionsAPI.List(query, by (words or meaning), filters {models, since, folder, state}, sort, page): rows {file, name, folder, excerpt, marks, model, current, edited, madeMs, state, reason}, and the total.' },
-  { n: '2', text: 'Words: internal/search with the match held to the caption column (FTS5 column filter "caption : …"), the excerpt and marks as search.Excerpt finds them. Meaning: internal/meaning with the descriptions\' Source only (textvectors.db).' },
+  { n: '2', text: 'Words: internal/search with the match held to the caption column (FTS5 column filter "caption : …"), the excerpt and marks as search.Where finds them. Meaning: internal/meaning with the descriptions\' Source only (textvectors.db).' },
   { n: '3', text: 'The list without a search: the captioner\'s evidence (Producer captioner, Kind caption) by made time, with an index on (kind, producer, made) if the plan needs it; checked against REFLIB_PERF_DB when the owner asks.' },
   { n: '4', text: 'Edit: DescriptionsAPI.Edit(file, text) writes the owner\'s caption as evidence of the owner (new kind owner_caption), searched in the caption column in place of the model\'s; Remove(file) takes it away. A new write method: libtest/changes.go with its areas. ADR 0059 and board 83\'s Q3 change with it.' },
   { n: '5', text: 'The counts for the heading and the Show menu: CountDescriptions by state, read when the tab opens and on descriptions.changed.' },

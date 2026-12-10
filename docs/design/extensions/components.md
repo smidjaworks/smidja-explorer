@@ -1,6 +1,6 @@
 # Extensions: the components
 
-The detailed design of every component an extension's view is made of: what it is for, its fields with their types, defaults and limits, the design-system component that draws it, its states, how it behaves under the pointer and the keys, what it sends back, how a patch changes it, what the app checks, and an example. Part of [the extensions design](../extensions.md) (§8 to §10) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's blocks in `docs/core/components.md`, the profile's in `docs/profiles/explorer.md` §6, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every field written here, and [the page](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv) draws each one beside its JSON.
+The detailed design of every component an extension's view is made of: what it is for, its fields with their types, defaults and limits, the design-system component that draws it, its states, how it behaves under the pointer and the keys, what it sends back, how a patch changes it, what the app checks, and an example. Part of [the extensions design](../extensions.md) (§8 to §10) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), accepted; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's blocks in `docs/core/components.md`, the profile's in `docs/profiles/explorer.md` §6, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every field written here, and [the page](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv) draws each one beside its JSON.
 
 ## Contents
 
@@ -300,7 +300,7 @@ Colours.
 | `strip` | boolean | false | The colours also as one bar, each as wide as its share (`PaletteStrip`) |
 | `action` | id | none | Each swatch a press sending `{"colour": hex}` |
 
-Drawn by `Swatch` (and `Palette` with `strip`), the one place a colour comes from data. Without `action`, a swatch does what it does in the viewer: search by this colour.
+Drawn by `Swatch` (and `PaletteStrip` with `strip`), the one place a colour comes from data. Without `action`, a swatch does what it does in the viewer: search by this colour.
 
 ```json
 { "type": "swatches", "strip": true, "colours": [{ "hex": "#6b7f93", "share": 0.52 }, { "hex": "#8c7767", "share": 0.31 }, { "hex": "#e9e4dc", "share": 0.17 }] }
@@ -321,7 +321,7 @@ Rows of one thing each: a title, a line under it, a few actions.
 | `items[].actions` | action item[] | none | 3; the first `primary` at most |
 | `choose` | action id | none | A row's click (or Enter) sends it with `{"item"}` |
 
-Drawn as `ListRow`s in a list (`role=list`); Up and Down move between rows, Tab into a row's actions. More than 100 rows: a `table`.
+Drawn as a grid of `ListRow`s (role `grid`, named by the heading or the section's title over it): the row focused last is its one Tab stop (at first the first), Up and Down move between rows, Tab into a row's actions. More than 100 rows: a `table`.
 
 ```json
 { "type": "list", "id": "matches", "items": [{ "id": "m1", "title": "Sleeping cat study", "detail": "example_artist · 91 %", "actions": [{ "id": "use", "label": "Use this source", "variant": "primary" }, { "id": "compare", "label": "Compare" }] }] }
@@ -340,7 +340,7 @@ Rows with columns, sortable, for many rows.
 | `rows` | `[{id, cells: {<column id>: value}, actions?}]` | required | 1,000 |
 | `sortBy` | `{column, descending?}` | first column | The starting sort |
 | `choose` | action id | none | A row's double click or Enter sends it with `{"item"}` |
-| `select` | `none`, `many` | `none` | `many`: ticks; the ticked rows' ids sent as `values.items` |
+| `select` | `none`, `many` | `none` | `many`: rows picked as the app's tables pick them (a click, Ctrl and a click, Shift and the keys), no tick boxes; the picked rows' ids sent as `values.items` |
 | `menu` | action item[] | none | 6; a row's context menu (right click, menu key, Shift+F10), each sending `{"item"}` |
 
 A cell's value by its column's kind: `text`, a text; `number`, a number (formatted by the app in the owner's language) or `{value, text}`; `date`, Unix milliseconds (formatted by the app); `ref`, a ref (its thumbnail and name; a click opens the viewer); `tags`, names (chips, as `tags`); `status`, `{tone, text}`.
@@ -390,8 +390,8 @@ Fields and one submit.
 | `switch` | boolean | `sends` (boolean): the switch sends the form's submit at once | `Switch` |
 | `slider` | number | `min`, `max`, `step`, `unit` (text, 10) | `Slider` with its value and unit |
 | `tag` | string[] | `max` (≤ 50), `create` (boolean, default false) | The app's tag field: names the library has; new ones only with `create`, made only when the action's reply `tags` adds them |
-| `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path inside its library folder |
-| `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref |
+| `folder` | string | — | `Picker` opening the app's folder chooser, limited to the extension's folders; the value is the path inside its library folder (the chooser is not built: the field shows its value and does not open) |
+| `file` | ref | — | `Picker` opening the app's file chooser of the library (never the system's dialog); the value is a ref (the chooser is not built, as for `folder`) |
 
 **Checks**: Go checks every value before the action is sent (required, kinds, `min`, `max`, `step`, `maxLength`, `pattern`, an option's membership, a tag's and a folder's existence); a field that fails shows `Field`'s error ("Enter a number from 50 to 100") and nothing is sent. The tool may answer an action with `errors` ([§11](#11-changing-a-view)): `{"<field>": "<text>"}`, shown the same way.
 
@@ -407,7 +407,7 @@ A row of buttons.
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `items` | action item[] | required | 6; past what fits, the rest go into a More menu at the end |
+| `items` | action item[] | required | 6; past what fits, they wrap onto more lines |
 | `align` | `start`, `end` | `start` | `end` in a dialog's foot |
 
 Drawn by `Button`s in a wrapping row, `space-2` apart, the primary first when `start`, last when `end`.
@@ -432,7 +432,7 @@ A group that folds.
 | `open` | boolean | true | The starting fold; the owner's fold is kept by `id` for the place |
 | `blocks` | block[] | required | Counted in the view's 200 |
 
-Drawn by `Disclosure` (level 2 in a tab, 3 in a panel); its blocks are drawn only while open.
+Drawn by `Disclosure` at level 2 in every place, as boards 196 and 197 draw it; its blocks are drawn only while open.
 
 ```json
 { "type": "section", "id": "more", "title": "Other matches", "count": "4", "open": false, "blocks": [{ "type": "list", "items": [{ "id": "m3", "title": "twitter post", "detail": "38 %" }] }] }
@@ -486,7 +486,7 @@ Numbers drawn.
 | `series` | `[{name, points: [{x, y, ref?, action?}]}]` | required | 10 series, 5,000 points in all |
 | `stacked` | boolean | false | `bar` only |
 
-Drawn by the design system's chart component (new, [§14](#14-what-the-design-system-needs)) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with `ref` opens the viewer, with `action` sends it; every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`.
+Drawn by the design system's `Chart` ([§14](#14-what-the-design-system-needs); the block is stage 5, not built) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with `ref` opens the viewer, with `action` sends it; every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`.
 
 ### `canvas`
 
@@ -499,7 +499,7 @@ The extension's own component, in a closed frame ([design §10.3](../extensions.
 | `height` | integer | the component's | 40 to 2,000; the component may ask for another within the place's limit |
 | `data` | any JSON | none | Handed to it on load |
 
-Drawn in the canvas frame (new): the place's width, a fine edge, the extension's name in its corner on hover. The app adds the design system's tokens as CSS variables; everything else is the component's. Keys stay in the frame while it has the focus; Escape gives the focus back to the place.
+Drawn in the design system's `CanvasFrame` (the block is stage 6, not built): the place's width, a fine edge, the extension's name in its corner on hover. The app adds the design system's tokens as CSS variables; everything else is the component's. Keys stay in the frame while it has the focus; Escape gives the focus back to the place.
 
 ## 11. Changing a view
 
@@ -521,7 +521,7 @@ A patch naming an `id` the view does not have fails the reply ("The extension's 
 | Viewer part | The panel, `panel-side` (360 px) | `heading` 1 → level 3, 2 → level 4 | `files` small only; `table` scrolls sideways past its width; `card`s one under another; `facts` 1 or 2 columns; `chart` at its narrowest drops ticks, keeps the labels |
 | Tab | The tab's measure, up to `measure` (820 px) | 1 → level 2, 2 → level 3 | Everything at its full size |
 | Dialog | `dialog-wide` (620 px) | 1 → level 3 | `actions` with `align: end` form the dialog's foot |
-| Settings page | `measure-text` (680 px), under the app's rows | 1 → level 2 | Only `heading`, `text`, `fields`, `form`, `actions`, `notice`, `status`, `snippet`, `section`; the others are drawn as a notice and logged |
+| Settings page | `measure-text` (680 px), under "Its settings" below Permissions and scope | 1 → level 2 | Only `heading`, `text`, `fields`, `form`, `actions`, `notice`, `status`, `snippet`, `section`; the others are drawn as a notice and logged |
 
 ## 13. Limits
 
@@ -534,24 +534,24 @@ A patch naming an `id` the view does not have fails the reply ("The extension's 
 | Images | 4 MiB each, 16 MiB a view | Left out with their `alt` as a notice |
 | A reply's time | `view` 5 s, `action` 15 s | Failed with Try again |
 
-Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`), and `rl extension check` reports it against a view the author saves to a file.
+Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`); `rl extension check` checks the views a tool answers against the schema.
 
 ## 14. What the design system needs
 
-Before any of this is built, the design system gains, and the canvas draws (Components page, and a board per place):
+Done and agreed (2026-12-09): the design system gained these, on its Components page, and the canvas draws each place (page Extensions, boards 189 to 201). Building added `Prose` (the `text` block), a `Progress` without a value, and `Field`'s `disabled`, `numeric`, `rows`, `maxLength` and `control`, `Slider`'s `disabled` and `fill`, `Picker`'s `disabled`, and `actionState` on `Banner`, `Status` and `EmptyState`.
 
 | Component | New or changed | For |
 |---|---|---|
-| Block frame | New: the head with the extension's icon, title and menu; the states of [§2](#2-the-view-and-the-frame) | Every place |
-| Image with hotspots | New: the hover and focus of a hotspot, its tooltip, the zoom | `image` |
-| Chart | New: bar, line, scatter, heatmap; a categorical palette for series, checked in both themes; Show as table | `chart` |
-| Canvas frame | New: the edge, the corner name, the focus inside | `canvas` |
-| Permission list | New: a permission with its line, ticked or not, and a warning look | Adding an extension |
-| Attribution | New: "From <extension>" in a toast and a dialog's foot | The frame |
+| `BlockFrame`, `ExtensionIcon` | New: the head with the extension's icon, title and menu; the states of [§2](#2-the-view-and-the-frame) | Every place |
+| `ImageMap` | New: the hover and focus of a hotspot, its tooltip, the zoom | `image` |
+| `Chart` | New: bar, line, scatter, heatmap; a categorical palette for series, checked in both themes; Show as table | `chart` |
+| `CanvasFrame` | New: the edge, the corner name, the focus inside | `canvas` |
+| `PermissionList`, `TrustMark` | New: a permission with its line, ticked or not, and a warning look; past 12 rows a summary, groups folded, find; the trust of a package | Adding an extension |
+| `from` on `Toast` and `Dialog` | New: "From <extension>" in a toast and a dialog's foot | The frame |
 | `Field` | Changed: `pattern` and `maxLength` errors' look already exist; a `file` kind's `Picker` over the library chooser | `form` |
 | `Table` | Changed: a cell of kind `tags` and `status` | `table` |
 
-Every other block maps to a component the system has: `Heading`, `Snippet`, `PropertyList`, `Facts`, `Status`, `Banner`, `Progress`, `EmptyState`, `GridTile`, `Chip`, `Swatch`, `Palette`, `ListRow`, `Table`, `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, `Picker`, `Button`, `Disclosure`, `Card`, `Dialog`.
+Every other block maps to a component the system has: `Heading`, `Snippet`, `PropertyList`, `Facts`, `Status`, `Banner`, `Progress`, `EmptyState`, `GridTile`, `Chip`, `Swatch`, `PaletteStrip`, `ListRow`, `Table`, `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, `Picker`, `Button`, `Disclosure`, `Card`, `Dialog`.
 
 ## 15. A new component
 

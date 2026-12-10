@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Extensions: seven extensions, developer mode on -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="189 Settings › Extensions: the list of installed extensions, Add, the filters and the switch for all. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="189 Settings › Extensions: the list of installed extensions, Add, the filters and the switch for all. ADR 0072" style="display: flex">To agree</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -228,11 +228,11 @@ const rlText = 'rl extensions off\nrl extensions on\nrl extensions list';
 const cardActs = [mk('Button', { key: 'o', size: 'sm' }, 'Open'), mk('Button', { key: 's', size: 'sm', variant: 'plain' }, 'Switch off')];
 const goCalls = [
   { label: 'List', value: 'ExtensionAPI.List: per extension its id, name, icon, publisher, version, form (archive, folder, address), trust level and fingerprint, enabled, and the state as a code: on, off, needs, failed_off, changed, update_waiting, unreachable. Counts per filter. The words are the UI\'s' },
-  { label: 'Switch for all', value: 'ExtensionAPI.SetAllEnabled: kept in library.db\'s settings as extensions.enabled; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. rl extensions off writes the same setting' },
-  { label: 'One', value: 'ExtensionAPI.SetEnabled(id, on): the row\'s menu and the page' },
+  { label: 'Switch for all', value: 'ExtensionAPI.SwitchAll: kept in library.db\'s settings as extensionsOn; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. rl extensions off writes the same setting' },
+  { label: 'One', value: 'ExtensionAPI.Switch(id, on): the row\'s menu and the page' },
   { label: 'Add', value: 'ExtensionService.ChooseAddFile: Go shows the system\'s file dialog (filtered, Base.ChooseFile; board 205) and the path fills Add\'s field; Review returns a review (board 190); AddFolder in developer mode only; AddAddress checks loopback and reads GET /extension' },
   { label: 'Drop', value: 'The window\'s file drop hands a .smidja-extension path to ExtensionAPI.Review; any other file goes to the target under the pointer as now' },
-  { label: 'Events', value: 'extension.changed with the list\'s rows when a state changes: a switch, a failure, a tool that answers again, a file changed on disk' },
+  { label: 'Events', value: 'extensions.changed, the list read again, when a state changes: a switch, a failure, a tool that answers again, a file changed on disk' },
   { label: 'Files', value: 'ExtensionAPI.RevealFolder: extensions\\ in the data folder; RevealLog: logs\\extensions.jsonl (both named in internal/datafiles)' },
 ];
 const rules = [
