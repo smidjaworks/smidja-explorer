@@ -37,9 +37,18 @@ func checkForm(c *checker, p string, raw json.RawMessage, _ int) Block {
 	return &b
 }
 
+// pickNames are what a press sends of the view's ticks (values.files and
+// values.items): no field of a form may take one, or the submit would send
+// two values under the one name.
+var pickNames = []string{"files", "items"}
+
 // formField checks a field's name, kind and words, then what its kind needs.
 func (c *checker) formField(p string, f *FormField) bool {
 	if !c.id(p+".name", f.Name) {
+		return false
+	}
+	if slices.Contains(pickNames, f.Name) {
+		c.problem(p+".name", "%q is what a press sends of the view's ticks; left out", f.Name)
 		return false
 	}
 	check, ok := fieldKinds[f.Kind]

@@ -1,14 +1,14 @@
 // A form's fields by kind (components §8): text, textarea and number in a
 // Field, select in a MenuButton with the Picker's look, segmented in a
 // SegmentedControl, checkbox and switch, slider with its value and unit, and
-// the library's tag, folder and file (LibraryFields). A control without an
-// error line of its own gets an InlineError under it (board 198, D4).
+// the library's tag, folder and file (LibraryFields). A control that is not
+// typed in stands in a Field (its control), which draws its label, its error
+// or its hint under it, and names and describes the group.
 
 import type { ComponentChildren, JSX } from "preact";
 import { formatNumber, t } from "../../i18n";
 import { Checkbox } from "../Checkbox";
 import { Field } from "../Field";
-import { InlineError } from "../InlineError";
 import { MenuButton } from "../MenuButton";
 import { SegmentedControl } from "../SegmentedControl";
 import { Slider } from "../Slider";
@@ -88,23 +88,20 @@ function TextValueField({ field, value, onChange, error, onEnter }: FormFieldPro
 export interface ControlGroupProps {
   field: FormField;
   error: string | undefined;
-  /** Whether the label is drawn over the control (not for a box or a switch, whose label is their own). */
+  /** Whether the label is drawn over the control (not for a box, a switch or a slider, whose label is their own). */
   labelled: boolean;
   children: ComponentChildren;
 }
 
-/** A control without an error line of its own: its label over it, its error (InlineError) or its hint under it. */
+/** A control that is not typed in, in a Field: its label over it, its error or its hint under it. */
 function ControlGroup({ field, error, labelled, children }: ControlGroupProps): JSX.Element {
   return (
-    <div class="xb-field" {...(labelled ? { role: "group", "aria-label": field.label } : {})}>
-      {labelled ? <span class="ap-field__label">{field.label}</span> : null}
-      {children}
-      {error ? (
-        <InlineError>{error}</InlineError>
-      ) : field.hint ? (
-        <span class="ap-field__hint">{field.hint}</span>
-      ) : null}
-    </div>
+    <Field
+      {...(labelled ? { label: field.label } : {})}
+      {...(field.hint ? { hint: field.hint } : {})}
+      {...(error ? { error } : {})}
+      control={children}
+    />
   );
 }
 
@@ -120,7 +117,7 @@ function SelectValueField({ field, value, onChange, error }: FormFieldProps): JS
         onSelect={(v) => onChange(v)}
         fill
         disabled={field.disabled === true}
-        aria-label={field.label}
+        menuLabel={field.label}
       />
     </ControlGroup>
   );
@@ -138,7 +135,6 @@ function SegmentedValueField({ field, value, onChange, error }: FormFieldProps):
           onChange={(v) => {
             if (!disabled) onChange(v);
           }}
-          aria-label={field.label}
         />
       </div>
     </ControlGroup>

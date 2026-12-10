@@ -11,7 +11,7 @@ import type { ActionItem, ActionsBlock, CardBlock, SectionBlock } from "./types"
 
 /** A group that folds; the owner's fold kept by its id for the place. Its blocks are drawn only while open. */
 export function SectionBlockView({ block, env }: BlockProps<SectionBlock>): JSX.Element {
-  if (env.nested) return env.drawInner(block.blocks);
+  if (env.nested) return env.drawInner(block.blocks, block.title);
   const open = env.folded(block.id, block.open ?? true);
   return (
     <Disclosure
@@ -20,14 +20,14 @@ export function SectionBlockView({ block, env }: BlockProps<SectionBlock>): JSX.
       open={open}
       onToggle={(next) => env.setFold(block.id, next)}
     >
-      {env.drawInner(block.blocks)}
+      {env.drawInner(block.blocks, block.title)}
     </Disclosure>
   );
 }
 
 /** A raised box of one thing: its title and note, its blocks, its actions at the foot. */
 export function CardBlockView({ block, env }: BlockProps<CardBlock>): JSX.Element {
-  if (env.nested) return env.drawInner(block.blocks);
+  if (env.nested) return env.drawInner(block.blocks, block.title);
   const actions = block.actions ?? [];
   return (
     <Card
@@ -35,12 +35,12 @@ export function CardBlockView({ block, env }: BlockProps<CardBlock>): JSX.Elemen
       {...(block.note ? { note: block.note } : {})}
       {...(actions.length > 0 ? { actions: <Buttons items={actions} env={env} /> } : {})}
     >
-      {env.drawInner(block.blocks)}
+      {env.drawInner(block.blocks, block.title)}
     </Card>
   );
 }
 
-/** A row of buttons: the primary first at the start, last at the end (a dialog's foot); the forms without a submit go with each. */
+/** A row of buttons: the primary first at the start, last at the end (a dialog's foot); the forms without a submit go with the primary. */
 export function ActionsBlockView({ block, env }: BlockProps<ActionsBlock>): JSX.Element {
   const end = block.align === "end";
   const primary = block.items.filter((a) => a.variant === "primary");
@@ -56,7 +56,7 @@ export function ActionsBlockView({ block, env }: BlockProps<ActionsBlock>): JSX.
 export interface ButtonsProps {
   items: readonly ActionItem[];
   env: BlockEnv;
-  /** A button of actions: the values of every form without a submit go with it, checked first. */
+  /** The buttons of actions: the values of every form without a submit go with the primary, checked first; the others send none, so a field in error never holds them. */
   gather?: boolean;
 }
 
@@ -65,7 +65,12 @@ function Buttons({ items, env, gather = false }: ButtonsProps): JSX.Element {
   return (
     <>
       {items.map((item) => (
-        <ActionButton key={item.id} item={item} env={env} {...(gather ? { values: () => env.forms.loose() } : {})} />
+        <ActionButton
+          key={item.id}
+          item={item}
+          env={env}
+          {...(gather && item.variant === "primary" ? { values: () => env.forms.loose() } : {})}
+        />
       ))}
     </>
   );

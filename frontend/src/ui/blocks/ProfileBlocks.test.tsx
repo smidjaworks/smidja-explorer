@@ -6,6 +6,7 @@ import { drawBlocks, testHost, testTagInput, themeClasses } from "../../test/blo
 import type { BlockEnv } from "./env";
 import { FileValueField, FolderValueField, TagValueField } from "./LibraryFields";
 import type { Block, FormField } from "./types";
+import { ViewBlocks } from "./ViewBlocks";
 
 describe("files", () => {
   it("draws the files shown as small tiles in the viewer and says how many are not shown", () => {
@@ -35,12 +36,39 @@ describe("files", () => {
       ],
       host,
     );
-    fireEvent.click(screen.getByRole("checkbox", { name: "Pick knight_02.jpg" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "knight_01.jpg" }), { key: " " });
+    const tick = screen.getByRole("checkbox", { name: "Pick knight_02.jpg" });
+    // Space on the tick ticks once, through its click; Enter on it opens nothing.
+    fireEvent.keyDown(tick, { key: " " });
+    fireEvent.click(tick);
+    fireEvent.keyDown(screen.getByRole("group", { name: "knight_01.jpg" }), { key: " " });
     fireEvent.click(screen.getByRole("button", { name: "Tag them" }));
     expect(host.press).toHaveBeenCalledWith({ action: "tag", values: { files: [102, 101] }, key: "tag" });
-    fireEvent.keyDown(screen.getByRole("button", { name: "knight_01.jpg" }), { key: "Enter" });
+    fireEvent.keyDown(tick, { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("group", { name: "knight_01.jpg" }), { key: "Enter" });
     expect(host.openFile).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "knight_01.jpg" })).toBeNull();
+  });
+
+  it("opens from a tile with ticks when the block opens, never from its tick", () => {
+    const host = testHost("tab");
+    drawBlocks([{ type: "files", refs: [101], select: "many" }], host);
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "Pick knight_01.jpg" }), { key: "Enter" });
+    expect(host.openFile).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("group", { name: "knight_01.jpg" }), { key: "Enter" });
+    expect(host.openFile).toHaveBeenCalledWith(101);
+  });
+
+  it("drops a tick a patch took away, so it is not sent", () => {
+    const host = testHost("tab");
+    const actions: Block = { type: "actions", items: [{ id: "tag", label: "Tag them" }] };
+    const { rerender } = render(
+      <ViewBlocks blocks={[{ type: "files", refs: [101, 102], select: "many" }, actions]} host={host} />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick knight_01.jpg" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick knight_02.jpg" }));
+    rerender(<ViewBlocks blocks={[{ type: "files", refs: [102], select: "many" }, actions]} host={host} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tag them" }));
+    expect(host.press).toHaveBeenLastCalledWith({ action: "tag", values: { files: [102] }, key: "tag" });
   });
 
   it("is the same in both themes", () => {
@@ -66,6 +94,20 @@ describe("tags", () => {
       values: { tag: "sleeping" },
       key: "add-tag@sleeping",
     });
+  });
+
+  it("sends nothing while a chip's or a swatch's press waits", () => {
+    const host = testHost("viewer", { busy: new Set(["add-tag@cat", "pick@#6b7f93"]) });
+    drawBlocks(
+      [
+        { type: "tags", names: ["cat"], action: "add-tag" },
+        { type: "swatches", colours: [{ hex: "#6b7f93" }], action: "pick" },
+      ],
+      host,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "cat" }));
+    fireEvent.click(screen.getByTitle("#6b7f93"));
+    expect(host.press).not.toHaveBeenCalled();
   });
 
   it("without an action opens a library tag's files, and a plain chip does nothing", () => {
@@ -151,19 +193,20 @@ function Kept<V>({ start, draw }: { start: V; draw: (value: V, set: (v: V) => vo
 describe("library fields", () => {
   const tagField: FormField = { name: "tags", kind: "tag", label: "Tag what is found with", max: 2 };
 
-  it("adds names the library has through the app's tag field, a new one only with create, up to max", () => {
+  it("adds the names the app's tag field gives, a library tag the view never named too, up to max", () => {
     const env = fieldEnv({ tagInput: testTagInput });
     const onChange = vi.fn<(v: readonly string[]) => void>();
-    render(<TagValueField field={tagField} value={["to check"]} onChange={onChange} env={env} />);
+    const { rerender } = render(<TagValueField field={tagField} value={["to check"]} onChange={onChange} env={env} />);
     const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Tag what is found with" });
-    box.value = "made up";
+    box.value = "dog";
     fireEvent.keyDown(box, { key: "Enter" });
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith(["to check", "dog"]);
+    rerender(<TagValueField field={tagField} value={["to check", "dog"]} onChange={onChange} env={env} />);
     box.value = "cat";
     fireEvent.keyDown(box, { key: "Enter" });
-    expect(onChange).toHaveBeenCalledWith(["to check", "cat"]);
+    expect(onChange).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Remove to check" }));
-    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(onChange).toHaveBeenLastCalledWith(["dog"]);
   });
 
   it("keeps a tag field read only without the app's tag field, with its error", () => {
@@ -213,8 +256,39 @@ describe("library fields", () => {
         )}
       />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("Choose a picture.");
+    const group = screen.getByRole("group", { name: "Picture" });
+    expect(document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Choose a picture.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "knight_02.jpg" })).toBeTruthy());
+  });
+
+  it("draws a library tag added with create as its tag, a new name as suggested", () => {
+    const env = fieldEnv({ tagInput: testTagInput });
+    const field: FormField = { ...tagField, create: true, max: 5 };
+    render(
+      <Kept<readonly string[]>
+        start={[]}
+        draw={(value, set) => <TagValueField field={field} value={value} onChange={set} env={env} />}
+      />,
+    );
+    const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Tag what is found with" });
+    box.value = "dog";
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByText("dog").closest(".ap-chip")?.classList.contains("ap-chip--tag")).toBe(true);
+  });
+
+  it("says when a chooser fails, and is disabled where the place has none", async () => {
+    const chooseFolder = vi.fn<(current: string) => Promise<string | null>>().mockRejectedValue(new Error("gone"));
+    const field: FormField = { name: "folder", kind: "folder", label: "Folder" };
+    const { unmount } = render(
+      <FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv({ chooseFolder })} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose a folder" }));
+    await waitFor(() => expect(screen.getByText("The chooser could not be opened. Try again.")).toBeTruthy());
+    unmount();
+    render(<FolderValueField field={field} value="" onChange={() => undefined} env={fieldEnv()} />);
+    expect(screen.getByRole("button", { name: "Choose a folder" })).toHaveProperty("disabled", true);
   });
 });

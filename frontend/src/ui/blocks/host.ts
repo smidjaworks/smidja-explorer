@@ -36,7 +36,8 @@ export interface TagInputProps {
   create: boolean;
   /** The names chosen, which the list leaves out. */
   names: readonly string[];
-  onAdd: (name: string) => void;
+  /** A name chosen: inLibrary when the library has it, false for a new one (with create). */
+  onAdd: (name: string, inLibrary: boolean) => void;
   /** The chosen names as Chips, to draw inside the field. */
   chips: ComponentChildren;
 }

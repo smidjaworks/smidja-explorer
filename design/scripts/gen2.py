@@ -88,6 +88,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-picker--lg{height:40px;padding:0 12px;border-radius:$rmd}
 .ap-picker__label{flex:none;color:$mute}
 .ap-picker .ap-icon{color:$mute}
+.ap-picker:disabled{color:$mute;cursor:default}
+.ap-picker:disabled .ap-icon{color:$line}
 .ap-picker__value{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
@@ -1040,7 +1042,7 @@ add("Field", "Inputs", 420, [
     ("size", "'md' | 'lg'", "32 or 40px tall. `lg` is for the one main search of a screen."),
     ("multiline", "boolean", "A note field, several lines tall."),
     ("rows", "number", "With `multiline`: the note field's height in lines of text (20px each), for a field that wants more or fewer than the default three."),
-    ("maxLength", "number", "The most characters it takes; typing stops there. A form still says the limit in the hint or the error."),
+    ("maxLength", "number", "The most characters it takes, counted as a person counts them (code points, so an emoji is one); typing stops there and a longer paste is cut. A form still says the limit in the hint or the error."),
     ("numeric", "boolean", "A number: the keyboard's number layout (`inputmode=decimal`), tabular figures, no spelling check, and only what can be part of a number is taken as typed (digits, one sign, one point or comma); anything else leaves the text as it was. Whether the number is in range is the parent's check, shown as `error`."),
     ("disabled", "boolean", "Cannot be typed in now (a form's field the extension turned off): natively disabled and skipped by Tab, its text and placeholder in `mute`; the well keeps its fill. Not for a field whose text is still loading: that is `readOnly`."),
     ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
@@ -1049,8 +1051,9 @@ add("Field", "Inputs", 420, [
     ("secret", "boolean", "A key or another secret: its characters hidden as typed."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("readOnly", "boolean", "Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own."),
+    ("control", "ReactNode", "A form's field that is not typed in: another control in place of the well (a MenuButton with a value, a SegmentedControl, a Picker, a Switch, a Checkbox, a Slider), under the label, with the error or the hint under it as a text field has them. It is a group named by the label (none when the control names itself, as a Switch does) and described by the error or the hint line, `aria-invalid` while there is an error. Only label, hint and error are read with it."),
     ("onChange", "(value: string) => void", ""),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}),h('div',{style:{display:'flex',gap:12}},h(A.Field,{label:'Concurrent checks',numeric:true,value:'4',hint:'1 to 16'}),h(A.Field,{label:'Timeout',numeric:true,value:'30',disabled:true})),h(A.Field,{label:'Message',multiline:true,rows:2,maxLength:200,value:'',placeholder:'Shown at the top of the report'}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}),h('div',{style:{display:'flex',gap:12}},h(A.Field,{label:'Concurrent checks',numeric:true,value:'4',hint:'1 to 16'}),h(A.Field,{label:'Timeout',numeric:true,value:'30',disabled:true})),h(A.Field,{label:'Message',multiline:true,rows:2,maxLength:200,value:'',placeholder:'Shown at the top of the report'}),h(A.Field,{label:'Folder to check',error:'Choose a folder.',control:h(A.Picker,{fill:true,value:'Choose a folder'})}))""")
 
 add("Chip", "Inputs", 150, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
@@ -1265,6 +1268,7 @@ add("Banner", "Feedback", 180, [
     ("title", "string", "Optional bold lead-in."),
     ("primary", "boolean", "Make the button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
+    ("actionState", "{ disabled?: boolean; reason?: string; busy?: boolean }", "The button disabled, with its reason (Button `reason`), or busy while its press is under way (Button `busy`), as an extension's action item asks (board 198)."),
     ("onClose", "() => void", "Adds a close button (a plain `xs` cross) at the right end, for a banner that only informs and may be put away, such as Not in the library on a folder the owner keeps outside it (board 168). Drawn only on the `info` tone: a warning or a failure has none, and neither has a banner that waits for an answer. The screen remembers it was closed where that matters. A board passes a function that does nothing."),
     ("closeLabel", "string", "Names the close button and is its tooltip, such as `Hide for this folder`. Pass it with `onClose`."),
     ("children", "ReactNode", "What happened and what still works."),
@@ -1291,6 +1295,7 @@ add("EmptyState", "Feedback", 160, [
     ("icon", "IconName", "Optional icon above the title."),
     ("plain", "boolean", "No fill, when it already sits on a panel."),
     ("onAction", "() => void", ""),
+    ("actionState", "{ disabled?: boolean; reason?: string; busy?: boolean }", "The button disabled, with its reason (Button `reason`), or busy while its press is under way (Button `busy`), as an extension's action item asks (board 198)."),
 ], """h(A.EmptyState,{title:'No images match these filters',action:'Clear filters'},'Remove a filter or search the whole library.')""")
 
 
@@ -1506,6 +1511,7 @@ add("Status", "Content", 170, [
     ("detail", "string", "A few words after the state, in `mute`: why, or since when."),
     ("action", "string", "Label of one small plain button after it, such as `Resume`."),
     ("onAction", "() => void", ""),
+    ("actionState", "{ disabled?: boolean; reason?: string; busy?: boolean }", "The button disabled, with its reason (Button `reason`), or busy while its press is under way (Button `busy`), as an extension's action item asks (board 198)."),
     ("shape", "'pill'", "The window's summary of the background work: a 30px pill at the right of the tab strip, `panel` ground, one per window."),
     ("ground", "'raised'", "Pill only: on a `panel` surface."),
     ("onOpen", "() => void", "Pill only: makes the words a button that opens the details."),
@@ -1621,6 +1627,7 @@ add("Picker", "Inputs", 120, [
     ("mono", "boolean", "Set the value in mono type, for paths."),
     ("expanded", "boolean", "What it opens is open: `aria-expanded`."),
     ("title", "string", "Tooltip. Default the value, so a value cut with an ellipsis can be read whole."),
+    ("disabled", "boolean", "Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in `mute`."),
     ("onClick", "() => void", "Opens what it chooses from."),
 ], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})),h('div',{style:{width:260,display:'flex'}},h(A.Picker,{label:'Folder',mono:true,value:'D:/Refs/Characters/aemeath/turnarounds/2024'})))""",
     "The look of a button that shows the current choice. To open a Menu from it, use MenuButton with a `value`.",

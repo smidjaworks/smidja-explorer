@@ -8998,12 +8998,13 @@ export const cs = defineLanguage({
   "ext.notice.newer": "Toto rozšíření potřebuje novější smidja explorer.",
   "ext.notice.place": "Tato část rozšíření se tady nezobrazuje.",
   "ext.notice.image": "Obrázek byl vynechán: {alt}",
-  "ext.notice.more": {
-    one: "A ještě {count} oznámení.",
-    few: "A ještě {count} oznámení.",
-    many: "A ještě {count} oznámení.",
-    other: "A ještě {count} oznámení.",
+  "ext.block.noticeMore": {
+    one: "{text} A ještě {count} oznámení.",
+    few: "{text} A ještě {count} oznámení.",
+    many: "{text} A ještě {count} oznámení.",
+    other: "{text} A ještě {count} oznámení.",
   },
+  "ext.block.chooserFailed": "Výběr se nepodařilo otevřít. Zkuste to znovu.",
   "ext.progress.going": "Pracuje se",
   "ext.progress.label": "Průběh",
   "ext.list.label": "Položky",

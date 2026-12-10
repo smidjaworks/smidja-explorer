@@ -82,7 +82,7 @@ export function testTagInput({ label, names, onAdd, chips }: TagInputProps): JSX
       <input
         aria-label={label}
         onKeyDown={(e) => {
-          if (e.key === "Enter") onAdd(e.currentTarget.value);
+          if (e.key === "Enter") onAdd(e.currentTarget.value, true);
         }}
       />
     </div>

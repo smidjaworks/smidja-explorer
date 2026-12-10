@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { Button } from "./Button";
+import { Button, type ActionState } from "./Button";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -15,17 +15,27 @@ export interface EmptyStateProps {
   /** No fill, when it already sits on a panel. */
   plain?: boolean;
   onAction?: () => void;
+  /** The button disabled (with its reason) or busy, as Button takes them. */
+  actionState?: ActionState;
 }
 
 /** What a panel shows when it has nothing to list. */
-export function EmptyState({ title, children, action, icon, plain = false, onAction }: EmptyStateProps): JSX.Element {
+export function EmptyState({
+  title,
+  children,
+  action,
+  icon,
+  plain = false,
+  onAction,
+  actionState,
+}: EmptyStateProps): JSX.Element {
   return (
     <div class={cx("ap-empty", plain && "ap-empty--plain")}>
       {icon ? <Icon name={icon} size={24} /> : null}
       <span class="ap-empty__title">{title}</span>
       {children ? <span class="ap-empty__body">{children}</span> : null}
       {action ? (
-        <Button size="sm" onClick={() => onAction?.()}>
+        <Button size="sm" {...actionState} onClick={() => onAction?.()}>
           {action}
         </Button>
       ) : null}
