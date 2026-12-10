@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Later: a catalogue of verified extensions</title>
+<title>The marketplace: the direction, a catalogue of verified extensions</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<!-- 200 Later: Settings › Extensions › Browse, and a catalogue page -->
+<!-- 200 The marketplace's direction: Settings › Extensions › Browse, and a catalogue page; drawn out on boards 206 to 211 -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Board 200, Later: the catalogue. A direction for later, not to build now: what the package and the signature leave room for (distribution §6 to §8). ADR 0072" style="display: flex">Later: a direction</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Board 200, the marketplace's direction (distribution §6 to §8, ADR 0072). D1 decided 2026-12-10: build it. The screens are drawn out on boards 206 (sources, the switch), 207 (Browse), 208 (an item's page), 209 (Install), 210 (Updates) and 211 (levels, revocation); where they differ, they win" style="display: flex">The direction, drawn out on 206 to 211</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -39,7 +39,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" pressed="{{f.on}}">{{f.label}}</x-import></sc-for>
 <span style="flex: 1"></span>
-<span style="color: var(--mute)">From extensions.smidja.app, read 14:20. 34 extensions for smidja explorer.</span>
+<span style="color: var(--mute)">From market.smidja.app, read 14:20. 34 extensions for smidja explorer.</span>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
 <sc-for list="{{cards}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.Card" title="{{c.name}}" note="{{c.kind}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="{{c.icon}}" src="{{c.src}}" size="32"></x-import><span style="color: var(--mute)">{{c.publisher}}</span></div><x-import component-from-global-scope="AtelierPaper.TrustMark" level="{{c.level}}" detail="{{c.detail}}" mono="{{c.mono}}"></x-import><span>{{c.line}}</span><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{c.variant}}">{{c.button}}</x-import><span style="color: var(--mute)">{{c.state}}</span></div></div></x-import></sc-for>
@@ -154,7 +154,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (later)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (the direction; the proposed calls are MarketService.* on boards 206 to 211)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
@@ -254,14 +254,14 @@ const levels = [
   { level: "refused", means: "An update signed by another key than the first.", how: "Never installed as an update; remove the extension and install it as new to trust the other key." },
 ];
 const goCalls = [
-  { label: "Index", value: "CatalogueAPI.Index(ctx): GET https://extensions.smidja.app/explorer/index.json, only on Browse, Updates or the daily check; its signature checked with the catalogue's key the app carries; kept in the data folder for the session" },
+  { label: "Index", value: "CatalogueAPI.Index(ctx): GET https://market.smidja.app/v1/products/explorer/catalog.json, then the extension index, only on Browse, Updates or the daily check; its signature checked with the catalogue's key the app carries; kept in the data folder for the session" },
   { label: "Browse", value: "CatalogueAPI.Search(query, kind): over the index on this computer; installed ones marked by comparing with the list here" },
   { label: "Install", value: "CatalogueAPI.Fetch(name, version): the package from the publisher's address, its SHA-256 against the index, the signature against the publisher's key; then ExtensionsAPI.Review, as a file" },
   { label: "Revoke", value: "Each read of the index: an installed revoked version or key is switched off and a notice is raised with the reason" },
   { label: "Least level", value: "extensions.minLevel (any, signed, verified, reviewed) in library.db's settings; Go refuses an install or update below it, from a file too" },
 ];
 const rules = [
-  { n: "1", text: "Later, not now: files stay the way in; the catalogue comes without changing the package or the signature." },
+  { n: "1", text: "Files stay a way in; the marketplace comes without changing the package or the signature (boards 206 to 211)." },
   { n: "2", text: "The app reaches the catalogue only when the owner opens Browse or Updates, or switches on the daily check (off by default)." },
   { n: "3", text: "The request is a plain read of the index: nothing of the library, no list of what is installed, no number naming this computer." },
   { n: "4", text: "Nothing is paid, no account is made in the app, no install counts or ratings are shown." },
@@ -273,7 +273,7 @@ const rules = [
   { n: "10", text: "Pictures of an extension's views are drawn in BlockFrames from the publisher's view files, never screenshots that could show what the app would not." },
 ];
 const questions = [
-  { n: "D1", text: "Build a catalogue at all? Recommended: not now. This board only fixes the direction, so files, signatures and levels fit it when it comes." },
+  { n: "D1", text: "Build a catalogue at all? Decided by the owner on 2026-12-10: yes, as the smidja marketplace (one host for every product) and smidja-explorer-extensions on GitHub as a second, static source. Drawn out on boards 206 to 211." },
   { n: "D2", text: "When may the app reach it? Recommended: only when the owner opens Browse or Updates, or has switched on the daily check, off by default like the app's own updates." },
   { n: "D3", text: "What is sent? Recommended: nothing but the request for the index; the installed list is compared on this computer, so the catalogue never learns what the owner has." },
   { n: "D4", text: "Payment? Recommended: none. No paid extensions, no accounts in the app; a publisher links to its own page if it wants support." },

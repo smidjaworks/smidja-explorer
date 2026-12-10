@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -2185,11 +2185,15 @@
     signed: { icon: 'key', label: 'Signed' },
     verified: { icon: 'shield', label: 'Verified publisher' },
     reviewed: { icon: 'check', label: 'Reviewed' },
-    refused: { icon: 'close', label: 'Signed by someone else' }
+    refused: { icon: 'close', label: 'Signed by someone else' },
+    revoked: { icon: 'alert', label: 'Revoked' }
   };
+  // The marketplace's index says verified-publisher; it is the same level.
+  function trustLevel(level) { return level === 'verified-publisher' ? 'verified' : TRUST[level] ? level : 'unsigned'; }
   function TrustMark(p) {
-    var t = TRUST[p.level] || TRUST.unsigned;
-    return h('span', { className: cx('ap-trust', 'ap-trust--' + (p.level || 'unsigned'), p.className), title: p.title },
+    var level = trustLevel(p.level);
+    var t = TRUST[level];
+    return h('span', { className: cx('ap-trust', 'ap-trust--' + level, p.className), title: p.title },
       h(Icon, { name: t.icon, size: 12 }), h('span', null, p.label || t.label),
       has(p.detail) ? h('span', { className: 'ap-trust__detail' + (p.mono ? ' ap-mono' : '') }, p.detail) : null);
   }
@@ -2296,6 +2300,27 @@
       has(p.note) ? h('span', { className: 'ap-chooser__note' }, p.note) : null);
   }
 
+  // An extension as the marketplace lists it (Browse, boards 207 and 208): its mark, the name as the card's one press
+  // (its area covers the card), publisher and source, a line, the level of the version it would install, at most one
+  // Status for how it stands here, and one quiet button that opens the review. Layout card (the grid) or row (one line).
+  var LISTING = { installed: ['ok', null], update: ['idle', 'download'], revoked: ['danger', 'alert'], below: ['warn', null], needs: ['warn', null] };
+  function ExtensionCard(p) {
+    var row = p.layout === 'row';
+    var st = LISTING[p.state];
+    var by = [p.publisher, p.source].filter(has).join(' \u00b7 ');
+    var head = h('div', { className: 'ap-extcard__head' },
+      h(ExtensionIcon, { name: p.icon, src: p.src, failed: p.failed, size: row ? 32 : 48 }),
+      h('div', { className: 'ap-extcard__names' },
+        h('button', { type: 'button', className: 'ap-extcard__open', onClick: p.onOpen }, p.name),
+        has(by) ? h('span', { className: 'ap-extcard__by' }, by) : null));
+    var foot = h('div', { className: 'ap-extcard__foot' },
+      has(p.level) ? h(TrustMark, { level: p.level, detail: p.levelDetail, mono: p.level === 'signed' }) : null,
+      st ? h('span', { className: 'ap-extcard__state' }, h(Status, { tone: st[0], icon: st[1] || undefined }, p.stateLabel)) : null,
+      p.action ? h('span', { className: 'ap-extcard__action' }, h(Button, Object.assign({ size: 'sm' }, p.actionState, { onClick: p.onAction }), p.action)) : null);
+    return h('article', { className: cx('ap-extcard', row && 'ap-extcard--row', p.muted && 'is-muted', p.focus && 'is-focus', p.className), 'aria-label': p.name },
+      head, has(p.summary) ? h('span', { className: 'ap-extcard__line' }, p.summary) : null, foot);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2308,6 +2333,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard
   };
 })();
