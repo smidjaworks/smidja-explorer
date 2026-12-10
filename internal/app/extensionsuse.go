@@ -15,7 +15,8 @@ import (
 
 // The extensions' ties to the rest of the app (ADR 0072, steps 2.1 and
 // 2.2, 3.1): their call log in the logs folder, what their commands are
-// given (extensiongive.go), the tools the app starts with
+// given (extensiongive.go), what a dialog's view is checked against
+// (extensionplace.go), the tools the app starts with
 // their output there, the crash marker read at the start, the sources read
 // again when an extension's results are dropped, the files and the hold of
 // their background lines (step 3.4, extensionfind.go), and the job of their
@@ -46,6 +47,7 @@ func (k *Core) UseExtensions() {
 		}
 	}
 	x.Give, x.FolderFiles, x.FindFiles = k.giveExtension, k.extensionFolder, k.extensionFindFiles
+	x.RefsIn, x.FolderIn = k.extensionRefs, k.extensionFolderIn
 	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil)) // the pause and the governor's light hold
 	k.useExtensionEvents(x)
 	k.Extensions = x

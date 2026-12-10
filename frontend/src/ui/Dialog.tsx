@@ -14,6 +14,8 @@ export interface DialogProps {
   confirm?: string;
   /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
   confirmDisabled?: boolean;
+  /** The primary button's press is under way (Button busy): an extension's dialog waiting for its reply (board 198). */
+  confirmBusy?: boolean;
   /** Label of the other button. Without one there is no such button. */
   cancel?: string;
   onConfirm?: () => void;
@@ -21,6 +23,8 @@ export interface DialogProps {
   onCancel?: () => void;
   /** Called on Escape. The parent takes the dialog away. Default: onCancel. */
   onClose?: () => void;
+  /** A dialog an extension opened: "From <extension>" at the start of the foot, in mute. */
+  from?: string;
   /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups at FORM_WIDTH (board 116). Never past the window. */
   width?: number;
 }
@@ -57,10 +61,12 @@ export function Dialog({
   children,
   confirm,
   confirmDisabled = false,
+  confirmBusy = false,
   cancel,
   onConfirm,
   onCancel,
   onClose = onCancel,
+  from,
   width,
 }: DialogProps): JSX.Element {
   const dialog = useModal();
@@ -89,9 +95,10 @@ export function Dialog({
         </div>
       ) : null}
       <div class="ap-dialog__actions">
+        {has(from) ? <span class="ap-dialog__from">{from}</span> : null}
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
-          <Button variant="primary" disabled={confirmDisabled} onClick={() => onConfirm?.()}>
+          <Button variant="primary" disabled={confirmDisabled} busy={confirmBusy} onClick={() => onConfirm?.()}>
             {confirm}
           </Button>
         ) : null}

@@ -378,6 +378,13 @@ export interface ExtensionVersion {
   back: boolean;
 }
 
+/** An extension answered with a view the app does not draw (board 198, "The answer did not fit"): logged; Open its page. */
+export interface ExtensionMisfit {
+  kind: "extensionMisfit";
+  id: string;
+  name: string;
+}
+
 /** The app ended during a call to an extension (board 193): switch them off, or keep them on. */
 export interface ExtensionsCrashed {
   kind: "extensionsCrashed";
@@ -389,6 +396,7 @@ export type Notice =
   | ExtensionRanTold
   | ExtensionsCrashed
   | ExtensionOff
+  | ExtensionMisfit
   | ExtensionAdded
   | ExtensionVersion
   | Updated

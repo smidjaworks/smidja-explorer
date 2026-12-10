@@ -1,0 +1,41 @@
+package extensions
+
+import "encoding/json"
+
+// The place kind of a dialog: a command's reply's view, never declared in
+// a manifest (core views §2), sent as an action's place.
+const PlaceDialog = "dialog"
+
+// ActionRequest is action's data (core views §5): where it was pressed,
+// the action, what the press gave, the place's files and the view's state.
+type ActionRequest struct {
+	Place  string          `json:"place"`
+	View   string          `json:"view"`
+	Action string          `json:"action"`
+	Values json.RawMessage `json:"values,omitempty"`
+	Refs   []int64         `json:"refs,omitempty"`
+	State  string          `json:"state,omitempty"`
+}
+
+// ActionReply is action's ok (core views §6, profile §7): one of a view, a
+// patch or close, the errors under the fields, a toast, and the profile's
+// writes and openings. Data (a canvas's) and Run are read but not taken
+// yet.
+type ActionReply struct {
+	View   json.RawMessage   `json:"view,omitempty"`
+	Patch  []Patch           `json:"patch,omitempty"`
+	Close  bool              `json:"close,omitempty"`
+	Toast  *Toast            `json:"toast,omitempty"`
+	Errors map[string]string `json:"errors,omitempty"`
+	Tags   *TagWrite         `json:"tags,omitempty"`
+	Claims *RefClaims        `json:"claims,omitempty"`
+	Open   *Open             `json:"open,omitempty"`
+	Data   json.RawMessage   `json:"data,omitempty"`
+	Run    string            `json:"run,omitempty"`
+}
+
+// Patch replaces the block of a view whose id is ID with Block, whole.
+type Patch struct {
+	ID    string          `json:"id"`
+	Block json.RawMessage `json:"block"`
+}

@@ -53,10 +53,13 @@ type commandRun struct {
 	write   *runWrite  // what the replies wrote (replies.go)
 	find    *finding   // a run of source.find (sourcefind.go); nil for files.command
 	reread  []c.FileID // the files whose claims were kept, read again at the end (claims.go)
+	gave    []c.FileID // every file the calls gave: a dialog's reply may write to them (dialogs.go)
+	// hook is the hook point whose replies write: files.command, or
+	// action for a dialog's press (act.go).
+	hook string
 }
 
-// commandRuns are the runs under way, by runKey. A last call's view is
-// not kept: its dialog comes with step 4.6.
+// commandRuns are the runs under way, by runKey.
 type commandRuns struct {
 	mu   sync.Mutex
 	runs map[string]*commandRun
@@ -306,7 +309,7 @@ func (x *Extensions) ran(r *commandRun, err error) {
 }
 
 // lastSaid puts into out what the last call said: its toast, what to
-// open, and whether it has a view (not kept until step 4.6).
+// open, and its view, kept for its dialog (dialogs.go).
 func (x *Extensions) lastSaid(r *commandRun, out *api.ExtensionRan) {
 	if t := r.last.Toast; t != nil {
 		out.Toast = t.Text
@@ -315,6 +318,9 @@ func (x *Extensions) lastSaid(r *commandRun, out *api.ExtensionRan) {
 		out.OpenSearch, out.OpenFile = o.Search, o.File
 	}
 	out.HasView = len(r.last.View) > 0
+	if out.HasView {
+		out.Dialog = x.keepView(r)
+	}
 }
 
 // failed puts into out how the run failed, or that it was cancelled.

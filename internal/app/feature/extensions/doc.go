@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2, 3.3 and 3.4): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1, 3.2, 3.3, 3.4 and 4.6): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -53,10 +53,20 @@
 //   - commandrun.go: RunCommand and CancelCommand: the files given (Give,
 //     FolderFiles, handed in by the assembly), a folder in batches of the
 //     command's max, one line of the Queue with the tool's progress, the
-//     event extensions.ran (a last call's view is not kept until 4.6).
+//     event extensions.ran (a last call's view kept for its dialog).
 //   - replies.go: what a run's replies write (step 3.2): their tags, in
 //     one step of undo a run, a declared tag made on first use, each
 //     write checked against the grant; claims as results.
+//   - dialogs.go: a command's dialog (step 4.6): the last reply's view
+//     checked (internal/extensions/blocks) and kept, at most one a command
+//     and maxDialogs in all, each at most maxDialogView; Dialog and
+//     CloseDialog; RefsIn and FolderIn, handed in by the assembly.
+//   - act.go: Act, a press in a dialog sent as an action with the picked
+//     files and the view's state, its reply's writes made as a command's
+//     are, then its view, patch or close taken.
+//   - checks.go: Go's own checks of a press's values (required, pattern,
+//     the library's tags, a folder or a file in scope) and the action's
+//     label for its step of undo.
 //   - sourcefind.go: Find source online, a command whose hook is
 //     source.find: one file a call, a file held back not sent, what was
 //     given recorded in Sent (sent.go), the answer kept, the sources read

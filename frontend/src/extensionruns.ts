@@ -1,17 +1,18 @@
 // Running an extension's command (step 3.1, board 195): a line of
 // "Extensions ›" starts it on the files picked or the folder the menu is
 // on; it goes on in the background, on the Queue, where Cancel stops it.
-// When it ends, the toast says how (board 195, 5, 6 and 9), and what the
-// tool's last answer asked to open is opened.
+// When it ends, the toast says how (board 195, 5, 6 and 9), what the
+// tool's last answer asked to open is opened, and its view opens in a
+// dialog (extensiondialog.ts, board 198).
 
 import * as api from "./api";
 import * as ext from "./extensioncommands";
+import { openFrom } from "./extensiondialog";
 import { ownText } from "./extensionlist";
+import { openReplied } from "./extensionplace";
 import { live } from "./live";
 import { say } from "./notice";
 import * as problem from "./problem";
-import * as searchfield from "./searchfield";
-import * as viewer from "./viewer";
 
 /** What a command runs on: the files picked, or the folder a menu is on. */
 export interface RunOn {
@@ -41,25 +42,22 @@ export function cancel(extension: string, command: string): void {
   void problem.attempt(() => api.cancelExtensionCommand(extension, command));
 }
 
-/** What the tool's last answer asked to open: a search in the tab shown, or a file in the viewer. */
-function openAsked(ran: api.ExtensionRan): void {
-  if (ran.state !== "done") return;
-  if (ran.openSearch !== "") {
-    searchfield.typeText(ran.openSearch);
-    searchfield.enter();
-  } else if (ran.openFile !== 0) viewer.openInItsFolder(ran.openFile);
-}
+/** Whether a run's toast would only say it finished, its dialog saying the rest. */
+const saysNothing = (ran: api.ExtensionRan): boolean =>
+  ran.dialog !== "" && ran.toast === "" && ran.written.step === 0 && ran.refused.length === 0;
 
-/** A run ended: the commands read again, the toast, what it asked to open. */
+/** A run ended: the commands read again, the toast, what it asked to open, its dialog. */
 function ended(ran: api.ExtensionRan): void {
   const c = ext.find(ext.keyOf(ran.extension, ran.command));
-  say({
-    kind: "extensionRan",
-    ran,
-    extension: c ? ownText(c.extensionName) : ran.extension,
-    command: c ? ownText(c.label) : ran.command,
-  });
-  openAsked(ran);
+  if (!saysNothing(ran))
+    say({
+      kind: "extensionRan",
+      ran,
+      extension: c ? ownText(c.extensionName) : ran.extension,
+      command: c ? ownText(c.label) : ran.command,
+    });
+  if (ran.state === "done") openReplied(ran.openSearch, ran.openFile);
+  void openFrom(ran);
   void ext.load();
 }
 

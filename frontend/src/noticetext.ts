@@ -199,7 +199,13 @@ type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
 const isUpdate = kindIn(UPDATES);
 
 /** The toasts of extensions (boards 190 and 193). */
-const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionVersion", "extensionsCrashed"] as const;
+const EXTENSIONS = [
+  "extensionOff",
+  "extensionMisfit",
+  "extensionAdded",
+  "extensionVersion",
+  "extensionsCrashed",
+] as const;
 type ExtensionTold = Extract<Told, { kind: (typeof EXTENSIONS)[number] }>;
 const isExtension = kindIn(EXTENSIONS);
 
@@ -207,6 +213,7 @@ const isExtension = kindIn(EXTENSIONS);
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
   if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  if (told.kind === "extensionMisfit") return say("ext.toast.misfit", { name: told.name });
   if (told.kind === "extensionVersion")
     return say(told.back ? "ext.toast.wentBack" : "ext.toast.updated", { name: told.name, version: told.version });
   return say(told.on ? "ext.toast.addedOn" : "ext.toast.addedOff", { name: told.name });
@@ -215,7 +222,8 @@ function extensionSentence(told: ExtensionTold): Sentence {
 /** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
 function extensionOffers(told: ExtensionTold): Offered[] {
   const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
-  if (told.kind === "extensionAdded" || told.kind === "extensionVersion") return [open];
+  if (told.kind === "extensionAdded" || told.kind === "extensionVersion" || told.kind === "extensionMisfit")
+    return [open];
   if (told.kind === "extensionsCrashed") {
     return [
       { label: say("ext.toast.allOff"), act: { id: "switchOffExtensions" } },
@@ -623,6 +631,7 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "updateCheckFailed",
   "webRefused",
   "extensionOff",
+  "extensionMisfit",
   "extensionsCrashed",
 ]);
 
