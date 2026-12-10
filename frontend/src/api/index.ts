@@ -14,6 +14,7 @@ export * from "./describe";
 export * from "./descriptions";
 export * from "./duplicates";
 export * from "./exchange";
+export * from "./extensioncommands";
 export * from "./extensions";
 export * from "./faces";
 export * from "./faceview";
