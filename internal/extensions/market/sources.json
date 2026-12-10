@@ -1,0 +1,20 @@
+{
+ "note": "The marketplace's built-in sources (ADR 0076). A source's key is its public key in standard base64, as `mkt keygen` prints it; empty until its owner makes it, and the source then shows no key yet. Change a key only with a release of the app.",
+ "sources": [
+  {
+   "id": "smidja-marketplace",
+   "name": "smidja marketplace",
+   "kind": "marketplace",
+   "base": "https://market.smidja.app/",
+   "key": "",
+   "closed": "not_open"
+  },
+  {
+   "id": "smidja-explorer-extensions",
+   "name": "smidja explorer extensions",
+   "kind": "static",
+   "base": "https://smidjaworks.github.io/smidja-explorer-extensions/",
+   "key": ""
+  }
+ ]
+}

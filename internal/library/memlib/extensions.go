@@ -137,6 +137,10 @@ func (l *Library) SetExtensionServed(_ context.Context, id, version string, mani
 	})
 }
 
+func (l *Library) SetExtensionSource(_ context.Context, id, source string) error {
+	return l.editExtension(id, func(e *c.Extension) { e.Source = source })
+}
+
 // editExtension changes the extension of the ID; ErrNoRow when there is
 // none.
 func (l *Library) editExtension(id string, fn func(*c.Extension)) error {

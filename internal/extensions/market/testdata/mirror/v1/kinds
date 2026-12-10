@@ -1,0 +1,16 @@
+{
+ "kinds": [
+  {
+   "name": "extension",
+   "fileExt": ".smidja-extension",
+   "limits": {
+    "maxSize": 268435456,
+    "maxFiles": 5000,
+    "maxUnpacked": 1073741824
+   },
+   "products": [
+    "explorer"
+   ]
+  }
+ ]
+}

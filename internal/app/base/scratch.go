@@ -23,6 +23,9 @@ import (
 //     file for the transfer to copy into the folder it was dropped on, and
 //     removed once the transfer has ended: the transfer's clash question
 //     and its step of undo then hold for it as for any copy.
+//   - A package downloaded from a market source (ADR 0076) is written to
+//     a file for the package check and the review a file has, and removed
+//     once it is installed or forgotten.
 //   - A stand-in, the picture an adapter makes of a file the worker does
 //     not decode (ADR 0056), is written to standins\ for the worker to read,
 //     and removed a minute after its last use (standins.go).
@@ -151,6 +154,7 @@ func DropStandIns(dir string) {
 func DropStaleScratch(dataDir string) {
 	dropStale(dataDir, ScratchPattern, "an export's scratch")
 	dropStale(dataDir, PastedPattern, "a pasted image's file")
+	dropStale(dataDir, datafiles.MarketPattern, "a package downloaded from a market source")
 	if dataDir != "" {
 		DropStandIns(filepath.Join(dataDir, StandInsFolder))
 	}

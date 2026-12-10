@@ -1,0 +1,19 @@
+{
+ "format": 1,
+ "product": "explorer",
+ "serial": 1796909491,
+ "generated": "2026-12-10T13:31:31Z",
+ "expires": "2026-12-17T13:31:31Z",
+ "name": "smidja explorer",
+ "kinds": [
+  {
+   "kind": "extension",
+   "fileExt": ".smidja-extension",
+   "index": "/v1/products/explorer/kinds/extension/index.json",
+   "signature": "/v1/products/explorer/kinds/extension/index.json.sig",
+   "sha256": "88bf792c2cd8295f6ceff02605a8b19b45184806e62fa13fa0bac77df24255bf",
+   "serial": 1796909491,
+   "items": 1
+  }
+ ]
+}

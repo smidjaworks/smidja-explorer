@@ -89,6 +89,9 @@ type Extensions struct {
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 	find  finders // the background lines of source.find (background.go)
+	// market is the marketplace's sources in this run (market.go); its
+	// client is nil before UseMarket, when no source is reached.
+	market marketRun
 	// dialogs are the views of commands' last replies kept for their
 	// dialogs (dialogs.go).
 	dialogs dialogs

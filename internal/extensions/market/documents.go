@@ -1,0 +1,130 @@
+package market
+
+import (
+	"encoding/json"
+	"time"
+)
+
+// The documents a source signs (smidja-marketplace's docs/formats.md §3),
+// ported from its internal/index/index.go: their types only, as a product
+// reads them. Change them there first.
+
+// Format is the documents' format version; a document of another is
+// refused (the app needs updating).
+const Format = 1
+
+// Product is this app's name in the marketplace, and Kind the one kind it
+// reads.
+const (
+	Product = "explorer"
+	Kind    = "extension"
+)
+
+// Level is how far the marketplace vouches for a version (its
+// docs/verification.md).
+type Level string
+
+// The levels, lowest first.
+const (
+	LevelSigned            Level = "signed"
+	LevelVerifiedPublisher Level = "verified-publisher"
+	LevelReviewed          Level = "reviewed"
+)
+
+// Header is what every signed document starts with.
+type Header struct {
+	Format    int       `json:"format"`
+	Product   string    `json:"product"`
+	Serial    int64     `json:"serial"`
+	Generated time.Time `json:"generated"`
+	Expires   time.Time `json:"expires"`
+}
+
+// Catalog is a product's catalogue: its kinds and their indexes.
+type Catalog struct {
+	Header
+	Name  string      `json:"name"`
+	Kinds []KindEntry `json:"kinds"`
+}
+
+// KindEntry points to one kind's index, with the hash of the index it
+// points to, so a catalogue and its indexes are read as one consistent set.
+type KindEntry struct {
+	Kind      string `json:"kind"`
+	FileExt   string `json:"fileExt"`
+	Index     string `json:"index"`
+	Signature string `json:"signature"`
+	SHA256    string `json:"sha256"`
+	Serial    int64  `json:"serial"`
+	Items     int    `json:"items"`
+}
+
+// Index is one kind's index for one product.
+type Index struct {
+	Header
+	Kind    string  `json:"kind"`
+	Items   []Item  `json:"items"`
+	Revoked Revoked `json:"revoked"`
+}
+
+// Item is one listed item.
+type Item struct {
+	Name      string    `json:"name"`
+	Publisher Publisher `json:"publisher"`
+	Versions  []Version `json:"versions"` // highest first
+}
+
+// Publisher is the publisher as an index shows it.
+type Publisher struct {
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Identities []Identity `json:"identities,omitempty"`
+}
+
+// Identity is a proved identity as an index shows it.
+type Identity struct {
+	Kind    string `json:"kind"`
+	Subject string `json:"subject"`
+}
+
+// Version is one installable version, for the index's product.
+type Version struct {
+	Version    string            `json:"version"`
+	URL        string            `json:"url"`
+	SHA256     string            `json:"sha256"`
+	Size       int64             `json:"size"`
+	Key        string            `json:"key"`
+	Level      Level             `json:"level"`
+	Published  time.Time         `json:"published"`
+	Requires   string            `json:"requires,omitempty"`
+	Title      map[string]string `json:"title"`
+	About      map[string]string `json:"about"`
+	Icon       string            `json:"icon,omitempty"`       // a design-system icon, or the picture's fallback
+	IconURL    string            `json:"iconUrl,omitempty"`    // the item's own picture
+	IconSHA256 string            `json:"iconSha256,omitempty"` // of the picture's bytes
+	License    string            `json:"license,omitempty"`
+	Repository string            `json:"repository,omitempty"`
+	Homepage   string            `json:"homepage,omitempty"`
+	Attributes json.RawMessage   `json:"attributes,omitempty"`
+}
+
+// Revoked lists what a product switches off when it reads the index.
+type Revoked struct {
+	Versions []RevokedVersion `json:"versions"`
+	Keys     []RevokedKey     `json:"keys"`
+}
+
+// RevokedVersion is a revoked release.
+type RevokedVersion struct {
+	Name    string    `json:"name"`
+	Version string    `json:"version"`
+	Reason  string    `json:"reason"`
+	At      time.Time `json:"at"`
+}
+
+// RevokedKey is a revoked key.
+type RevokedKey struct {
+	Fingerprint string    `json:"fingerprint"`
+	Reason      string    `json:"reason"`
+	At          time.Time `json:"at"`
+}

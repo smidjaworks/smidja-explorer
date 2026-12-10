@@ -1,0 +1,131 @@
+{
+ "kind": "extension",
+ "name": "smidja-test.vector-check",
+ "releases": [
+  {
+   "kind": "extension",
+   "name": "smidja-test.vector-check",
+   "publisher": "smidja-test",
+   "version": "0.9.0",
+   "sha256": "",
+   "size": 0,
+   "key": "",
+   "submitted": "0001-01-01T00:00:00Z",
+   "targets": [
+    {
+     "product": "explorer",
+     "title": null,
+     "about": null,
+     "manifest": null
+    }
+   ],
+   "revoked": {
+    "reason": "A test revocation",
+    "at": "2026-12-01T00:00:00Z"
+   }
+  },
+  {
+   "kind": "extension",
+   "name": "smidja-test.vector-check",
+   "publisher": "smidja-test",
+   "version": "1.0.0",
+   "sha256": "9ed9fd71d8411cb2296a154db2ee48ede40a4f838fba48ff29a8cd08dc77a361",
+   "size": 1987,
+   "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4",
+   "submitted": "2026-12-10T13:31:31Z",
+   "targets": [
+    {
+     "product": "explorer",
+     "title": {
+      "cs": "Kontrola vektorů",
+      "en": "Vector check"
+     },
+     "about": {
+      "cs": "Testovací balíček; nic nedělá.",
+      "en": "A test package; it does nothing."
+     },
+     "icon": "search",
+     "iconFile": {
+      "sha256": "d76da9ad761b398d26c358603fe6d17f1df0cbc014e0ff106ddc60fea5098e31",
+      "type": "image/svg+xml",
+      "size": 113
+     },
+     "license": "MIT",
+     "attributes": {
+      "protocol": [
+       1
+      ],
+      "profile": [
+       1
+      ],
+      "hooks": [
+       "files.command"
+      ],
+      "permissions": [
+       "ui.command"
+      ],
+      "hosts": [],
+      "run": {
+       "runtime": "node",
+       "requires": "\u003e=18"
+      }
+     },
+     "manifest": {
+      "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+      "about": {
+       "cs": "Testovací balíček; nic nedělá.",
+       "en": "A test package; it does nothing."
+      },
+      "app": "explorer",
+      "commands": [
+       {
+        "id": "check",
+        "label": {
+         "cs": "Zkontrolovat",
+         "en": "Check"
+        },
+        "scope": "folder"
+       }
+      ],
+      "hooks": [
+       "files.command"
+      ],
+      "icon": {
+       "fallback": "search",
+       "file": "icon.svg"
+      },
+      "id": "vector-check",
+      "license": "MIT",
+      "name": {
+       "cs": "Kontrola vektorů",
+       "en": "Vector check"
+      },
+      "permissions": [
+       "ui.command"
+      ],
+      "profile": [
+       1
+      ],
+      "protocol": [
+       1
+      ],
+      "publisher": {
+       "id": "smidja-test",
+       "name": "smidja test vectors"
+      },
+      "run": {
+       "args": [
+        "--port",
+        "{port}"
+       ],
+       "entry": "server.mjs",
+       "requires": "\u003e=18",
+       "runtime": "node"
+      },
+      "version": "1.0.0"
+     }
+    }
+   ]
+  }
+ ]
+}

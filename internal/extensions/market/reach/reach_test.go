@@ -1,0 +1,123 @@
+package reach
+
+import (
+	"context"
+	"crypto/ed25519"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"reflib/internal/extensions/market"
+	"reflib/internal/extensions/market/markettest"
+	"reflib/internal/extensions/pack"
+)
+
+var now = time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+
+// rig is a source served on loopback and a client of it, its requests
+// kept.
+type rig struct {
+	src  *markettest.Source
+	at   market.Source
+	c    *Client
+	mu   sync.Mutex
+	sent []Request
+}
+
+func newRig(t *testing.T, kind market.SourceKind) *rig {
+	t.Helper()
+	r := &rig{src: markettest.New(t, now)}
+	srv := r.src.Serve(t)
+	r.at = r.src.Market("test", kind, srv.URL)
+	r.c = &Client{
+		HTTP: &http.Client{Timeout: 60 * time.Second}, Now: func() time.Time { return now.Add(time.Minute) },
+		Record: func(q Request) { r.mu.Lock(); r.sent = append(r.sent, q); r.mu.Unlock() },
+	}
+	return r
+}
+
+func (r *rig) read(t *testing.T, last Serials) (Read, error) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	return r.c.Read(ctx, r.at, last)
+}
+
+// A source is read in four requests, each recorded with its name; the
+// package comes by the index's URL, resolved against the index's address,
+// checked by size and SHA-256.
+func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
+	r := newRig(t, market.KindStatic)
+	v := r.src.Add("a.b", "1.0.0", market.LevelSigned, "ed25519:k", []byte("package bytes"))
+	got, err := r.read(t, Serials{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Index.Items) != 1 || got.Serials != (Serials{Catalog: 100, Index: 100}) || !strings.HasSuffix(got.IndexURL, markettest.IndexPath) {
+		t.Fatalf("read %+v", got)
+	}
+	whats := []string{}
+	for _, q := range r.sent {
+		whats = append(whats, q.What)
+		if q.Source != "test" {
+			t.Errorf("a request names source %q", q.Source)
+		}
+	}
+	if !slices.Equal(whats, []string{WhatCatalogue, WhatSignature, WhatIndex, WhatSignature}) {
+		t.Errorf("requests %v", whats)
+	}
+	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0])
+	if err != nil || string(data) != "package bytes" {
+		t.Fatalf("package %q, %v", data, err)
+	}
+	r.src.Replace(v, []byte("other bytes!!"))
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedCheck {
+		t.Errorf("other bytes of the same size: %v", err)
+	}
+	r.src.Replace(v, []byte("far more bytes than the index lists"))
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedTooLarge {
+		t.Errorf("more bytes: %v", err)
+	}
+}
+
+// Each document refused, by its code: another key, a level above Signed
+// from a static source, expired, a serial lower than the last kept.
+func TestASourcesDocumentsAreRefused(t *testing.T) {
+	r := newRig(t, market.KindStatic)
+	r.src.Add("a.b", "1.0.0", market.LevelReviewed, "ed25519:k", []byte("x"))
+	if _, err := r.read(t, Serials{}); FailureCode(err) != market.RefusedLevel {
+		t.Errorf("Reviewed from a static source: %v", err)
+	}
+	r.at.Kind = market.KindMarketplace
+	if _, err := r.read(t, Serials{}); err != nil {
+		t.Errorf("Reviewed from the marketplace: %v", err)
+	}
+	_, other, _ := ed25519.GenerateKey(nil)
+	pub, _ := other.Public().(ed25519.PublicKey)
+	wrong := r.at
+	wrong.Key = strings.TrimSpace(pack.PublicText(pub))
+	ctx := context.Background()
+	if _, err := r.c.Read(ctx, wrong, Serials{}); FailureCode(err) != market.RefusedSignature {
+		t.Errorf("another key: %v", err)
+	}
+	if _, err := r.read(t, Serials{Catalog: 101}); FailureCode(err) != market.RefusedSerial {
+		t.Errorf("rollback of the catalogue: %v", err)
+	}
+	if _, err := r.read(t, Serials{Index: 101}); FailureCode(err) != market.RefusedSerial {
+		t.Errorf("rollback of the index: %v", err)
+	}
+	r.src.SetTTL(30 * time.Second)
+	if _, err := r.read(t, Serials{}); FailureCode(err) != market.RefusedExpired {
+		t.Errorf("expired: %v", err)
+	}
+	r.at.Base += "missing/"
+	if _, err := r.read(t, Serials{}); FailureCode(err) != FailedStatus {
+		t.Errorf("no catalogue: %v", err)
+	}
+	if last := r.sent[len(r.sent)-1]; last.Got != FailedStatus {
+		t.Errorf("a failed request is recorded as %q", last.Got)
+	}
+}
