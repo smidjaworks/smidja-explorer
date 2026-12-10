@@ -21,7 +21,18 @@ const (
 	// to restore at the next start, with Cancel clears that restore (board
 	// 122).
 	CmdRestore = "restore"
+	// CmdExtensions lists the extensions and the switch for all;
+	// CmdExtensionsOn and CmdExtensionsOff switch the one Extension names,
+	// or with none the switch for all (ADR 0072).
+	CmdExtensions    = "extensions list"
+	CmdExtensionsOn  = "extensions on"
+	CmdExtensionsOff = "extensions off"
 )
+
+// CallEnv is the variable a tool the app called sets for the rl it runs
+// during that call: the call's ID (X-Smidja-Call), which rl hands on as
+// Request.Call, so its writes are the extension's (ADR 0072).
+const CallEnv = "SMIDJA_CALL"
 
 // Request is one command with its arguments. Files and folders are named
 // by their full paths.
@@ -45,6 +56,11 @@ type Request struct {
 	Files []string `json:"files,omitempty"`
 	// Cancel clears the restore that waits (restore --cancel).
 	Cancel bool `json:"cancel,omitempty"`
+	// Extension is the extension of extensions on and off, by ID.
+	Extension string `json:"extension,omitempty"`
+	// Call is the ID of the extension's call rl runs in (CallEnv); the app
+	// refuses one that names no call under way.
+	Call string `json:"call,omitempty"`
 }
 
 // RequestMax is the longest request line the app reads.

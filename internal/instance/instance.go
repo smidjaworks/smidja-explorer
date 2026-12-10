@@ -3,7 +3,9 @@
 // rl finds the app that keeps that folder (ADR 0028). Standard library
 // only, so rl holds no database code.
 //
-// It also holds the hello on the pipe (with the installer's quit); the app's
+// It also holds the hello on the pipe (with the installer's quit); rl's
+// commands and their request (commands.go), with SMIDJA_CALL, the call of
+// an extension's tool rl runs in (CallEnv); the app's
 // names (Title, smidja explorer; AppName, its program smidja-explorer.exe;
 // Name, still reflib, the lock's and the pipe's, so a new build finds a copy
 // of an earlier one, ADR 0064) and the program names; and the data folder

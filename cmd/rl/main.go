@@ -5,12 +5,17 @@
 // commands are those internal/capabilities gives rl, and are not governed
 // by Settings › Assistants (MCP); only rl mcp is. rl help lists the
 // commands with their lines from the capabilities file; --json prints the
-// app's answer in the shape of ADR 0062.
+// app's answer in the shape of ADR 0062. rl extension check never asks
+// the app: it checks an extension's folder or its running tool
+// for the author (internal/extensions/conform). A tool the app called
+// sets SMIDJA_CALL for the rl it runs during the call; rl hands it on,
+// and the app makes those writes the extension's (ADR 0072).
 //
-// Exit codes: 0 done, 1 failed (the app could not be reached, or failed),
-// 2 wrong use, 3 assistants are off in Settings › Assistants (MCP) (rl mcp
-// only), 4 a file, folder or tag that is not in the library, 5 not
-// available yet (no image model for similar, a palette not read).
+// Exit codes: 0 done, 1 failed (the app could not be reached, or failed;
+// a check of rl extension check failed), 2 wrong use, 3 assistants are
+// off in Settings › Assistants (MCP) (rl mcp only), 4 a file, folder or
+// tag that is not in the library, 5 not available yet (no image model for
+// similar, a palette not read).
 package main
 
 import (

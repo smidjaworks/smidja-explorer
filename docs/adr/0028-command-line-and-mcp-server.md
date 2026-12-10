@@ -12,7 +12,7 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 ### One extra program
 
-Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in beside `rl` and MCP: the app calls the owner's tool on loopback at fixed hook points, and the tool calls back through `rl`, carrying the call ID (`SMIDJA_CALL`) so its writes are the extension's.
+Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in beside `rl` and MCP: the app calls the owner's tool on loopback at fixed hook points, and the tool calls back through `rl`, carrying the call ID (`SMIDJA_CALL`) so its writes are the extension's: `rl` hands it on with each request, the app refuses an ID that names no hook call under way (and switching extensions on from within one), and a write with it is an undo step naming the extension and the call.
 
 
 `rl.exe`, a console program from the same Go module (`smidja-explorer.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
@@ -43,6 +43,10 @@ Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in besi
 | suggestions.answer    | write  | `answer_suggestions`  |              |
 | description.request   | write  | `request_description` |              |
 | library.restore       | write  |                       | `restore`    |
+| extensions.list       | read   |                       | `extensions list` |
+| extensions.on         | write  |                       | `extensions on`   |
+| extensions.off        | write  |                       | `extensions off`  |
+| extension.check       | read   |                       | `extension check` |
 
 Left out of both: everything under [Not offered](#not-offered). Moving the owner's files to the recycle bin stays in the window, behind its switch ([0033](0033-deleting-is-an-option-with-guards.md)). A new operation for either surface is a row in the file first.
 
@@ -58,6 +62,8 @@ Left out of both: everything under [Not offered](#not-offered). Moving the owner
 | `rl tag add`, `rl tag rm` | Adds or removes a tag on files                                                                                                             |
 | `rl status`               | Background work: what runs, what is paused and why                                                                                         |
 | `rl restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
+| `rl extensions list`, `rl extensions on [id]`, `rl extensions off [id]` | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all |
+| `rl extension check <folder or address>` | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails |
 
 These are the capabilities the file gives `rl` ([above](#rl-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
 

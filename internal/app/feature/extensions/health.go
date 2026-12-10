@@ -35,7 +35,9 @@ func Do[Req, Rep any](ctx context.Context, x *Extensions, id string, in call.Cal
 		in.ID = call.NewID()
 	}
 	start := x.now()
+	done := x.underway(in.ID, id)
 	rep, err := call.Do[Req, Rep](ctx, client, in)
+	done()
 	line := Call{
 		At: start, Extension: id, Hook: in.Hook, ID: in.ID, Files: files, Result: result(err),
 		Ms: x.now().Sub(start).Milliseconds(), Sent: jsonSize(in.Data),
