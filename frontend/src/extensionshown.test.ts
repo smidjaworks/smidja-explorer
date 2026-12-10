@@ -133,6 +133,37 @@ describe("a place shown", () => {
     expect(kinds).toEqual(["held", "unreachable", "failed", "off"]);
   });
 
+  it("goes back to its view, or to not asked, when the ask under way answers cancelled", async () => {
+    answers(shown({ shown: "v1", view: START }), shown({ failure: "cancelled" }));
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    await settle();
+    s.show("again", 7);
+    await settle();
+    expect(s.state.value.kind).toBe("ready");
+    expect(s.place.shown.value?.view.id).toBe("start");
+    answers(shown({ failure: "cancelled" }));
+    const fresh = shownPlace(SPEC);
+    fresh.show("shown", 7);
+    await settle();
+    expect(fresh.state.value.kind).toBe("idle");
+  });
+
+  it("asks its view again when a press finds it gone in Go", async () => {
+    answers(shown({ shown: "v1", view: START }), shown({ shown: "v2", view: START }));
+    vi.mocked(api.extensionAct).mockRejectedValue(
+      new Error("gone", { cause: { code: "not_found", reason: "extension_dialog_gone", message: "" } }),
+    );
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    await settle();
+    s.place.press({ action: "find", values: {}, key: "find" });
+    await settle();
+    await settle();
+    expect(vi.mocked(api.showExtensionPlace).mock.calls.map((c) => c[0].why)).toEqual(["shown", "again"]);
+    expect(s.place.shown.value?.problem).toBeNull();
+  });
+
   it("asks again after the view's refresh, while shown", async () => {
     vi.useFakeTimers();
     answers(shown({ shown: "v1", view: { ...START, refresh: 5 } }), shown({ shown: "v2", view: START }));

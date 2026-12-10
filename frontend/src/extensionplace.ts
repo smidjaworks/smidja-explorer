@@ -10,7 +10,7 @@
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
-import type { ApiError, ExtensionActReply, ExtensionRan, ValueCheck } from "./api";
+import type { ApiError, ExtensionActReply, ValueCheck } from "./api";
 import { t } from "./i18n";
 import { say } from "./notice";
 import { thumbUrl } from "./picture";
@@ -89,10 +89,20 @@ export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: P
 export const unreachable = (err: ApiError): boolean =>
   err.reason === "extension_runtime" || err.reason === "extension_start" || err.reason === "extension_no_address";
 
+/** Whether a refusal says the extension, or every extension, is switched off. */
+export const isOffRefusal = (err: ApiError): boolean =>
+  err.reason === "extension_off" || err.reason === "extensions_off";
+
+/** Whether a refusal says Go no longer keeps the view pressed: the extension's dialogs and places were let go. */
+export const isGoneRefusal = (err: ApiError): boolean => err.reason === "extension_dialog_gone";
+
+/** Whether a problem leaves the place unable to send anything more: switched off, or its view no longer kept. */
+export const isStopped = (p: PlaceProblem | null | undefined): boolean =>
+  p?.kind === "off" || (p?.kind === "refused" && isGoneRefusal(p.error));
+
 /** What a place shows when a press was refused before it left: switched off, or the error to try again. */
 export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): PlaceShown {
-  const off = error.reason === "extension_off" || error.reason === "extensions_off";
-  return { ...shown, problem: off ? { kind: "off" } : { kind: "refused", error, retry: press } };
+  return { ...shown, problem: isOffRefusal(error) ? { kind: "off" } : { kind: "refused", error, retry: press } };
 }
 
 /** The refs of a table's ref columns. */
@@ -144,27 +154,12 @@ export function openReplied(search: string, file: number): void {
 /** The toast of a reply: the tool's words "(from <extension>)", what it wrote with Undo, and the first refusal; none when it said and wrote nothing. */
 export function toastReplied(reply: ExtensionActReply, extension: string, command: string): void {
   if (reply.toast === "" && reply.written.step === 0 && reply.refused.length === 0) return;
-  const ran: ExtensionRan = {
-    run: "",
-    extension,
-    command,
-    state: "done",
-    done: 1,
-    calls: 1,
-    files: 0,
-    failure: "",
-    code: "",
-    message: "",
-    toast: reply.toast,
-    openSearch: reply.openSearch,
-    openFile: reply.openFile,
-    hasView: false,
-    dialog: "",
-    written: reply.written,
-    refused: reply.refused,
-  };
-  say({ kind: "extensionRan", ran, extension, command });
+  const { toast, written, refused } = reply;
+  say({ kind: "placeReplied", reply: { toast, written, refused }, extension, command });
 }
+
+/** Whether a reply wrote to the library or had a write refused: what its toast must still say when the place dropped it. */
+export const wrote = (reply: ExtensionActReply): boolean => reply.written.step !== 0 || reply.refused.length > 0;
 
 /** How a place sends a press and is told the reply: the call, and what to do once it took the reply (close it). */
 export interface PlaceWays {
@@ -173,6 +168,10 @@ export interface PlaceWays {
   replied: (reply: ExtensionActReply) => void;
   /** A press is done, taken or dropped; the place may be busy with others still. */
   settled?: () => void;
+  /** A reply the place dropped (shown or cleared since) that wrote or had a write refused: its toast, with Undo, still told. */
+  told?: (reply: ExtensionActReply) => void;
+  /** Go no longer keeps the view pressed (extension_dialog_gone): the place asks its view again instead of showing the problem. Without it the problem is shown. */
+  gone?: () => void;
 }
 
 /** One place's view and its presses: what it shows, the presses waiting, a press, Try again. */
@@ -253,11 +252,16 @@ export function place(ways: PlaceWays): Place {
 async function sendPress(ways: PlaceWays, at: Turn, press: Press): Promise<void> {
   try {
     const reply = await ways.send(press);
-    if (!at.current() || at.shown.value === null) return;
+    if (!at.current() || at.shown.value === null) {
+      if (wrote(reply)) ways.told?.(reply);
+      return;
+    }
     at.shown.value = shownAfter(at.shown.value, reply, press);
     if (reply.failure !== "cancelled") ways.replied(reply);
   } catch (err) {
-    if (at.current() && at.shown.value !== null)
-      at.shown.value = shownRefused(at.shown.value, api.toApiError(err), press);
+    if (!at.current() || at.shown.value === null) return;
+    const error = api.toApiError(err);
+    if (isGoneRefusal(error) && ways.gone) ways.gone();
+    else at.shown.value = shownRefused(at.shown.value, error, press);
   }
 }

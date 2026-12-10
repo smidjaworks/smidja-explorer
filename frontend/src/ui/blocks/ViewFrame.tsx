@@ -80,13 +80,12 @@ function stateWords(props: ViewFrameProps): Partial<BlockFrameProps> {
 
 /** The frame's head and fold as the place gives them, each left out when not given. */
 function headOf(props: ViewFrameProps): Partial<BlockFrameProps> {
-  const { name, icon, iconSrc, view, host, onMenu, open, onToggle, summary } = props;
+  const { icon, iconSrc, view, onMenu, open, onToggle, summary } = props;
   return {
     ...(view?.title ? { viewTitle: view.title } : {}),
     ...(icon !== undefined && isIconName(icon) ? { icon } : {}),
     ...(iconSrc ? { iconSrc } : {}),
     ...(onMenu ? { menu: frameMenu(), onMenu } : {}),
-    ...(host.place === "dialog" ? { from: t("ext.frame.from", { name }) } : {}),
     ...(open !== undefined ? { open } : {}),
     ...(onToggle ? { onToggle } : {}),
     ...(summary ? { summary } : {}),

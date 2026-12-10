@@ -152,20 +152,20 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not reachable while open</span>
-<x-import component-from-global-scope="AtelierPaper.InlineError" action="Start again">Rule engine is not reachable.</x-import>
-<span style="color: var(--mute)">The tool stopped answering. Start again for a tool the app starts, Try again for one the owner runs; the values wait. Not counted toward the switch-off.</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again">Rule engine is not reachable. Its program did not start.</x-import>
+<span style="color: var(--mute)">The tool stopped answering. Try again sends the same action, which starts a tool the app starts once more; the values wait. Not counted toward the switch-off.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Refused before it left</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" style="display: block">Rule engine refused it. The extension does not take actions.</x-import>
-<span style="color: var(--mute)">Any other refusal, in neutral words with the app's reason; "not reachable" only when the tool could not be reached. Try again only where sending again can help (too many calls at once, the app's own trouble). In a place shown (boards 196, 197), a view Go no longer keeps says "This view is no longer open." with Show again.</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError">Rule engine refused it. The extension does not take actions.</x-import>
+<span style="color: var(--mute)">Any other refusal, in neutral words with the app's reason; "not reachable" only when the tool could not be reached. Try again only where sending again can help (too many calls at once, the app's own trouble). A view Go no longer keeps (the extension switched off, its scope changed, removed) says "This view is no longer open." and the dialog is treated as off; a place shown (boards 196, 197) is asked again instead.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switched off while open</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open log" style="display: block">Rule engine was switched off after three failures in a minute. Nothing more is sent.</x-import>
-<span style="color: var(--mute)">Top of the dialog's body; its buttons but Cancel disabled; the values shown until the owner closes it. Also when the owner switches all extensions off.</span>
+<span style="color: var(--mute)">Top of the dialog's body, as soon as extension.changed says so; the confirm disabled and nothing in the view pressed, Cancel becomes Close; the values shown until the owner closes it. Also when the owner switches all extensions off. Every failure of an action above is an InlineError over the foot; only this is a Banner.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -255,7 +255,7 @@ const keepRows = [
 ];
 const goCalls = [
   { label: "Open", value: "The reply to files.command (or to an action of a tab or the viewer's part) holds view: Go sends extension.dialog {extension, view, refs} and the window opens the Dialog with from set; the view is in hand, so a dialog has no loading state" },
-  { label: "Press", value: "ExtensionsAPI.Act(ctx, extension, place \"dialog\", view, action, values, refs, state): Go checks the values against the form's fields, then sends POST /hooks/action; 10 s by default; cancelled when the dialog closes" },
+  { label: "Press", value: "ExtensionService.Act(ctx, {dialog, view, action, values}): Go checks the values against the form's fields, then sends POST /hooks/action; 10 s by default; cancelled when the dialog closes (ExtensionService.CloseDialog(dialog)); the open dialog read by ExtensionService.Dialog(dialog)" },
   { label: "Reply", value: "Go checks it (one of view, patch, close; ids known; blocks valid), makes the writes as one undo step \"<extension>: <action label>\", then returns {view | patch | close, errors, toast} for the dialog to apply" },
   { label: "Record", value: "One line in logs\\extensions.jsonl per action; each file the action named into Privacy › Sent as given to Rule engine, by the permission used" },
   { label: "Events", value: "extension.changed when the extension is switched off or stops answering, so an open dialog shows its state" },
@@ -263,7 +263,7 @@ const goCalls = [
 const rules = [
   { n: "1", text: "A dialog opens only from a reply's view; it is never declared in the manifest. Its title is the view's title, its foot carries From <extension> in mute at the start." },
   { n: "2", text: "Width dialog-wide (620 px); headings drawn at level 3; the blocks top to bottom, space-3 apart, each drawn by its own component." },
-  { n: "3", text: "The last actions block with align end forms the foot: its primary as the confirm, its quiet one as Cancel. Any other items of it stay as a row at the end of the body." },
+  { n: "3", text: "The last actions block with align end forms the foot: its primary as the confirm, its first quiet one (secondary or no variant) as the other button; without one the app's own Cancel. Any other items of it stay as a row at the end of the body." },
   { n: "4", text: "The extension's tag field is the app's tag field: a Field with the tags as Chips, the library's names only, a new one only with create and made only by the reply's tags." },
   { n: "5", text: "A folder field is a Picker opening the app's folder chooser held to the extension's scope; a file field the app's file chooser of the library, never the system's dialog." },
   { n: "6", text: "Go checks every value before an action leaves; a failed check shows the app's words under the field and nothing is sent." },

@@ -32,8 +32,14 @@ export async function readCalls(): Promise<void> {
   if ((await callsReading.read(got, () => api.extensionCalls(id))) && shown.value === id) calls.value = got.value;
 }
 
-/** Opens an extension's page; its calls are read, its last checks forgotten. */
-export function open(id: string): void {
+/** A part of the page to scroll to once it is drawn: Activity, for Open log; null for the top. */
+export type PagePart = "activity";
+/** The part the page opened is to be scrolled to; the part sets it back to null once it is in view. */
+export const scrollTo = signal<PagePart | null>(null);
+
+/** Opens an extension's page, at a part when one is named; its calls are read, its last checks forgotten. */
+export function open(id: string, at: PagePart | null = null): void {
+  scrollTo.value = at;
   shown.value = id;
   calls.value = [];
   checks.value = null;

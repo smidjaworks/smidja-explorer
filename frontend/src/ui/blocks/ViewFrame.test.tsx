@@ -72,8 +72,8 @@ describe("ViewFrame", () => {
     expect(onStart).toHaveBeenCalledOnce();
   });
 
-  it("gives what a tool needs as commands to copy, and the dialog's attribution", () => {
-    const host = testHost("dialog");
+  it("gives what a tool needs as commands to copy; no From of its own (the dialog's foot says it)", () => {
+    const host = testHost("viewer");
     render(
       <ViewFrame
         name="Tagger"
@@ -86,7 +86,7 @@ describe("ViewFrame", () => {
     expect(screen.getByText("Pillow is missing.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(host.copy).toHaveBeenCalledWith("pip install pillow\npip install numpy");
-    expect(screen.getByText("From Tagger")).toBeTruthy();
+    expect(screen.queryByText("From Tagger")).toBeNull();
   });
 
   it("stands on a raised panel with a level 2 heading in a tab", () => {

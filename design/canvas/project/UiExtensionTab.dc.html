@@ -279,11 +279,11 @@ const tabMenu = [
   { label: 'Close other tabs' },
 ];
 const goCalls = [
-  { label: 'Places', value: 'ExtensionService.Places("tab"): each extension\'s tab places with title and icon, for Tools › Extensions › and the extension\'s page; tabs.ts opens a tab of kind extension, its id "ext:<extension>:<place>", its aim (here the folder Refs) kept with the tab' },
-  { label: 'View', value: 'ExtensionService.View(extension, place, aim, state): called when the tab shows and on refresh (at least every 5 s while shown, if the view asks); Go checks the view: 200 blocks, 256 KiB, pictures sniffed and served from /ext/<id>/image/<token>, hotspots in bounds, refs in the extension\'s folders' },
+  { label: 'Places', value: 'The list (ExtensionService.List): each extension\'s tab places with title and icon, for Tools › Extensions › and the extension\'s page; tabs.ts opens a tab of kind extension, its path "<extension>/<place>/<aim>" (here the folder Refs as its aim) kept with the tab' },
+  { label: 'ShowPlace', value: 'ExtensionService.ShowPlace(ctx, {extension, place, aim, why, width, theme}): called when the tab shows and on refresh (at least every 5 s while shown, if the view asks); Go checks the view: 200 blocks, 256 KiB, pictures sniffed and served from /ext/<id>/image/<token>, hotspots in bounds, refs in the extension\'s folders; CloseDialog(shown) when the tab is left' },
   { label: 'Left out', value: 'What the checks leave out is logged per block (blocks[214], too_many_blocks) in logs\\extensions\\<id>.log and named to the screen as a count, the reason code view_trimmed' },
-  { label: 'Action', value: 'ExtensionService.Action: a hotspot sends {spot}, a chart\'s point {series, x, y}, a row {item}; a ref opens the viewer without a call; open {search} opens a tab of files' },
-  { label: 'Events', value: 'extensions.changed: off draws the Off state in the tab, on draws the view again; removed closes the tab' },
+  { label: 'Act', value: 'ExtensionService.Act(ctx, {dialog: shown, view, action, values}): a hotspot sends {spot}, a chart\'s point {series, x, y}, a row {item}; a ref opens the viewer without a call; open {search} opens a tab of files' },
+  { label: 'Events', value: 'extensions.changed: off draws the Off state in the tab, on draws the view again; removed closes the tab, pinned too; a press Go refuses as extension_dialog_gone asks the tab again' },
 ];
 const rules = [
   { n: '1', text: 'A tab place opens a tool tab of kind extension, titled with the place\'s title; from Tools › Extensions › or the extension\'s page, never a second tab of the same place and aim.' },

@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import type { ExtensionActReply, ExtensionRan } from "../api";
 import { dialogPlace, openDialog, openFrom } from "../extensiondialog";
+import { list } from "../extensionlist";
+import { extensionFixture } from "../test/fakeExtensions";
 import * as searchfield from "../searchfield";
 import type { View } from "../ui/blocks/types";
-import { ExtensionDialog } from "./ExtensionDialog";
+import { ExtensionDialog, footParts } from "./ExtensionDialog";
 
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
@@ -79,6 +81,8 @@ const reply = (over: Partial<ExtensionActReply>): ExtensionActReply => ({
 
 describe("an extension's dialog", () => {
   beforeEach(async () => {
+    vi.clearAllMocks();
+    list.value = null;
     vi.mocked(api.extensionDialog).mockResolvedValue({
       dialog: "r1",
       extension: "rules",
@@ -166,5 +170,62 @@ describe("an extension's dialog", () => {
     await vi.waitFor(() => expect(searchfield.typeText).toHaveBeenCalledWith("tag:dog"));
     expect(openWhenTyped).toBeNull();
     expect(api.closeExtensionDialog).toHaveBeenCalledWith("r1");
+  });
+
+  it("takes the first quiet item of the foot as the other button; without one the app's Cancel closes it", async () => {
+    const parts = footParts({
+      type: "actions",
+      align: "end",
+      items: [
+        { id: "drop", label: "Delete", variant: "danger" },
+        { id: "help", label: "Help", variant: "plain" },
+        { id: "back", label: "Back", variant: "secondary" },
+        { id: "save", label: "Save", variant: "primary" },
+      ],
+    });
+    expect(parts.cancel?.id).toBe("back");
+    expect(parts.rest?.items.map((a) => a.id)).toEqual(["drop", "help"]);
+    dialogPlace.show({
+      ...VIEW,
+      blocks: [
+        ...VIEW.blocks.filter((b) => b.type !== "actions"),
+        { type: "actions", align: "end", items: [{ id: "save", label: "Save rule", variant: "primary" }] },
+      ],
+    });
+    render(<ExtensionDialog />);
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    });
+    expect(openDialog.value).toBeNull();
+    expect(api.extensionAct).not.toHaveBeenCalled();
+  });
+
+  it("switched off as the list says: the Banner on top, the confirm disabled, Close, and nothing pressed", async () => {
+    list.value = { on: true, extensions: [extensionFixture({ id: "rules", on: false })], notice: null, profile: [] };
+    dialogPlace.show({
+      ...VIEW,
+      blocks: [{ type: "actions", items: [{ id: "check", label: "Check" }] }, ...VIEW.blocks],
+    });
+    render(<ExtensionDialog />);
+    expect(screen.getByText(/was switched off/)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save rule" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(api.extensionAct).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(openDialog.value).toBeNull();
+  });
+
+  it("treats its view gone in Go as off: the failure above the foot, the confirm disabled, Close", async () => {
+    render(<ExtensionDialog />);
+    vi.mocked(api.extensionAct).mockRejectedValue(
+      new Error("gone", { cause: { code: "not_found", reason: "extension_dialog_gone", message: "" } }),
+    );
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    });
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("This view is no longer open.")).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save rule" }).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 });

@@ -2,6 +2,7 @@
 // (board 191), and Check, the conformance check of Test (board 194): what
 // it was asked and how it answered.
 
+import { useEffect, useRef } from "preact/hooks";
 import type { JSX } from "preact";
 import type { ExtensionCall, ExtensionCheck as Check } from "../api";
 import * as x from "../extensions";
@@ -35,10 +36,17 @@ const drawCall = (c: ExtensionCall): TableRow => ({
   ],
 });
 
-/** Activity: the latest 20 calls, newest first. */
+/** Activity: the latest 20 calls, newest first; scrolled into view when the page was opened at it (Open log). */
 export function ExtensionActivity({ e }: ExtensionPartProps): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const at = x.scrollTo.value;
+  useEffect(() => {
+    if (at !== "activity") return;
+    box.current?.scrollIntoView?.({ block: "start" });
+    x.scrollTo.value = null;
+  }, [at]);
   return (
-    <div class="settings__part settings__part--ruled">
+    <div class="settings__part settings__part--ruled" ref={box}>
       <Heading level={2} title={t("ext.activity")}>
         {t("ext.activity.lead")}
       </Heading>

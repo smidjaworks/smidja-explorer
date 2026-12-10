@@ -2,7 +2,7 @@
 // view of one of its tab places, asked of its tool when the tab is shown
 // and forgotten when it is left, in its frame at level 2 with its own edge,
 // at most measure wide. Escape closes it, as any tool tab. Its extension
-// switched off, the tab stays in the Off state; removed, its tab closes.
+// switched off, the tab stays in the Off state; removed, its tab closes, pinned too.
 // The only markup written here is layout.
 
 import { useEffect } from "preact/hooks";
@@ -29,12 +29,12 @@ export interface OpenExtensionTabProps {
   on: tabs.ExtensionTabOf;
 }
 
-/** The tab of a place: closed once the list, read, lacks its extension or place. */
+/** The tab of a place: closed, pinned or not, once the list, read, lacks its extension or place. */
 function OpenExtensionTab({ tab, on }: OpenExtensionTabProps): JSX.Element | null {
   const list = x.list.value;
   const found = list ? tabPlace(list.extensions, on) : undefined;
   useEffect(() => {
-    if (list && !found) tabs.close(tab);
+    if (list && !found) tabs.drop(tab);
   }, [list, found, tab]);
   if (!found) return null;
   return <ExtensionTabPlace e={found.e} place={found.place} aim={on.aim} tab={tab} />;
