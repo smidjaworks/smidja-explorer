@@ -5,6 +5,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
+	"reflib/internal/extensions/runtime"
 )
 
 // The refusals of the extensions, as the UI words them.
@@ -58,6 +59,25 @@ func errFindings(findings []extensions.Finding) error {
 		}
 	}
 	return errRefused(extensions.CodeSchema, "", "")
+}
+
+// errRuntime refuses to start a tool whose runtime is not ready.
+func errRuntime(id string, r runtime.Result) error {
+	return apierr.New(api.APIUnavailable, api.ReasonExtensionRuntime, "The runtime of "+id+" is not ready: "+string(r.Status),
+		map[string]string{"id": id, "runtime": r.Runtime, "status": string(r.Status), "requires": r.Requires, "download": r.Download})
+}
+
+// Why a tool did not start (ReasonExtensionStart's why).
+const (
+	whyStart    = "start"     // it could not be started
+	whyExited   = "exited"    // it exited before it answered
+	whyNotReady = "not_ready" // it did not answer within 15 s
+)
+
+// errStart refuses a call whose tool did not start: why, and the cause.
+func errStart(id, why string, cause error) error {
+	return apierr.New(api.APIUnavailable, api.ReasonExtensionStart, "The tool of "+id+" did not start ("+why+"): "+errText(cause),
+		map[string]string{"id": id, "why": why})
 }
 
 // errUnreachable refuses an add whose handshake failed.

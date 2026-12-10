@@ -99,7 +99,8 @@ const (
 	InstallerResult  = "installer-result.json"
 	UpdatePending    = "update.json"
 	LanguageName     = "language.json"
-	SequenceRules    = "sequence-rules.json" // the sequence finder's table fitted on the owner's answers (ADR 0061 §2)
+	SequenceRules    = "sequence-rules.json"     // the sequence finder's table fitted on the owner's answers (ADR 0061 §2)
+	ExtensionCalling = "extensions-calling.json" // the extensions whose calls are under way: the crash marker (step 2.2)
 	RestorePending   = dbcopy.PendingFile
 	newSuffix        = ".new"
 	unmatchedPattern = "import-*-unmatched.jsonl"
@@ -108,7 +109,7 @@ const (
 // records are the small files.
 var records = []string{
 	WindowName, SessionName, LastExportName, ComparisonName, CatalogueName, BootstrapName,
-	CrashName, InstallerResult, UpdatePending, LanguageName, RestorePending, SequenceRules,
+	CrashName, InstallerResult, UpdatePending, LanguageName, RestorePending, SequenceRules, ExtensionCalling,
 }
 
 // Of is the kind of a file at the top of the data folder, by its name.

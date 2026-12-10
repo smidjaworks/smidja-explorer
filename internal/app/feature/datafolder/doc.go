@@ -8,7 +8,7 @@
 // lastversion.go); the copies of library.db and their restore (copies.go,
 // copiesapi.go, board 122); the health of library.db (integrity.go, board
 // 44); the logs, among them the rotated call logs, CallLog, the MCP's and
-// the extensions' (logfile.go); LanguageService (language.go); and
+// the extensions', and ToolLog, a tool's own output capped (logfile.go); LanguageService (language.go); and
 // StorageService, Settings › Storage (storage*.go, board 70). The App and Settings services' calls of it are
 // internal/app/datafolderuse.go.
 package datafolder

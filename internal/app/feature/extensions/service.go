@@ -36,7 +36,7 @@ func (s *ExtensionService) List() (api.ExtensionList, error) {
 	if err != nil {
 		return api.ExtensionList{}, storeError(err)
 	}
-	return api.ExtensionList{Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View)}, nil
+	return api.ExtensionList{Rev: rev, On: all, Extensions: conv.Map(rows, s.x.View), Notice: s.x.Notice()}, nil
 }
 
 // AddFolder adds the extension in the folder at path.
@@ -111,6 +111,18 @@ func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
 	}), nil
 }
 
+// CheckRun checks the runtime of a tool the app starts now and gives the
+// command it would start with, for Grant to agree to.
+func (s *ExtensionService) CheckRun(id string) (api.ExtensionRun, error) {
+	return s.x.CheckRun(context.Background(), id)
+}
+
+// DismissNotice keeps the extensions on after the notice of a crash.
+func (s *ExtensionService) DismissNotice() error {
+	s.x.DismissNotice()
+	return nil
+}
+
 // viewOf is the extension e as the UI gets it, or err.
 func (s *ExtensionService) viewOf(e c.Extension, err error) (api.Extension, error) {
 	if err != nil {
@@ -139,7 +151,18 @@ func (x *Extensions) View(e c.Extension) api.Extension {
 		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
 		Key: e.CallKey, Signer: e.Signer, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
+		Run: x.runOfView(e, h),
 	}
+}
+
+// runOfView is how the app starts e's tool, the zero value for a tool the
+// owner runs.
+func (x *Extensions) runOfView(e c.Extension, h held) api.ExtensionRun {
+	run, ok := runOf(e)
+	if !ok {
+		return api.ExtensionRun{}
+	}
+	return x.runView(e, run, h)
 }
 
 // msOf is t in Unix milliseconds; 0 for the zero time.

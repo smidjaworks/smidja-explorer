@@ -13,7 +13,8 @@
 //	table.go     the table: each runtime's programs, version and download page
 //	requires.go  requires (">=18", ">=3.10 <4") on dotted numbers
 //	check.go     Check: a runtime found, its version within requires, as codes
-//	start.go     Start: the program and arguments a tool starts with
+//	start.go     Start: the program and arguments a tool starts with; Shown:
+//	             the same as one line, as the owner agrees to it
 //	docker.go    docker's image reference, its container's name and stop
 package runtime
 
