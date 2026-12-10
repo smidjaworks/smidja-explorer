@@ -5,7 +5,7 @@
 // the given file and the claims, the versions, the manifest's checks after
 // the schema and the permissions. It is pure: it reads no file and reaches
 // no network; the caller hands it the bytes and the extension's files
-// (Files), and the client (later internal/extensions/call) sends what it
+// (Files), and the client, internal/extensions/call, sends what it
 // builds. The package file is read in pack/, the runtimes in runtime/.
 //
 // Files:

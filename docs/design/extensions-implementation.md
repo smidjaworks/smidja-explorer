@@ -217,6 +217,17 @@ As built, where it differs:
 
 **Tests**: against `httptest` servers: each limit, a redirect refused, a slow server, a body that never ends, progress lines, retries with one call ID. **About 600 lines.**
 
+As built, where it differs:
+
+- **The API**: `call.New(Options)` checks the address (`http://`, a port, the host `127.0.0.1`, `::1` or `localhost`, an optional path prefix, nothing else); `(*Client).Handshake` gives the manifest checked, its bytes and the versions shared; `call.Do[Req, Rep](ctx, c, Call[Req])` makes a hook call and returns the reply's `ok`; `call.Raw` sends a body as it is, for the conformance check only. A failure is a `*call.Failure` with its `Kind`: `refused`, `dropped` (the connection closed before a reply), `timed_out`, `cancelled` (the caller gave up), `too_large`, `not_json`, `invalid` (the schema, a status, a redirect, a stream with no reply), `error` (the tool's, with its code, message, `retryAfter`, `needs`), `request` (the app's own request refused by the schema, never sent), and from the handshake `other_app`, `needs_newer_app`, `too_old`.
+- **A connection per call**: keep-alives are off, so a name is resolved and checked at every call, as the protocol says.
+- **The reply's limit per hook point**: 8 MiB for `view`, `action`, `files.command` and `canvas.call`, whose replies may carry an image block or a canvas; 256 KiB for the handshake, `source.find` and the events. A stream of progress lines is held to the limit as a whole.
+- **Progress**: a line is passed on at most every 250 ms; the lines between are read and dropped.
+- **Retries** (only `Call.Background`): after a refused, dropped or timed-out call, a status of 500 or more, or the errors `unavailable`, `rate_limited` and `internal`; `retryAfter` replaces the wait it falls on (at most an hour); attempts 1 to 4 with one call ID and one `at`. `invalid`, `not_found` and `unsupported` are never retried.
+- **Headers**: `X-Smidja-App` on the handshake only, `X-Smidja-Call` on hook calls only; the key on both. The client logs nothing and no error holds the key.
+- **Depguard**: no rule held `net/http` to a list of packages, and the app's own server (`routes.go`, the shell) uses it; the new rule `extensions-requests` keeps it out of everything under `internal/extensions` and `internal/app/feature/extensions` but `call` and `exttest`.
+- **A served manifest with `run`** is not refused here: that is one of 1.2's checks.
+
 ### 1.5 `internal/extensions/exttest`: the fake and the conformance check
 
 - A fake extension on `httptest`, scripted per hook point (an answer, a delay, an error, a crash), recording every request; the profile's examples as its default answers.
@@ -224,6 +235,14 @@ As built, where it differs:
 - The fake also built as a small program (`cmd/extfake`) for live checks.
 
 **Tests**: the check passes the fake, and fails a fake scripted to break each rule. **About 500 lines.**
+
+As built, where it differs:
+
+- **Two packages**: the fake is test support (`internal/extensions/exttest`, depguard `test-support`, `cmd/extfake` exempted by name), but the check is used by `rl`, which is not a test; it is `internal/extensions/conform`: `conform.Check(ctx, address, Options) []Result`, each result a check's `Name` (`handshake`, `hook`, `events`, `bad_request`, `unknown_hook`, `key`, `retry`, `views`), the hook point, `pass`, `fail` or `skip`, the failure's kind and code, and a detail.
+- **The fake**: `exttest.New()` serves `exttest.Manifest()` (every hook point and event of profile 1, a command, a place, a component, `source.find` in the background, `checksKey`), refuses a key other than `DefaultKey` with 401, answers `unsupported` to a hook point it does not serve, `invalid` to a request the schema refuses, 204 to events. `Script(hook, Script{…})` sets a status, a body, progress lines, a delay, a crash, a body that never ends, an answer that differs on every call, or takes bad requests; `SetManifest`, `SetKey`, `SetUnknown` break the handshake's and the rules' side; `Requests()` records every request; `Serve(t)` serves it on loopback.
+- **Default answers**: generated in Go, valid against the schema (a test checks), not read from `testdata/`, which a program cannot embed from a parent folder.
+- **The checks' passes**: a hook point passes with `ok`, or with an error other than `internal` and `unsupported` (generated data may fairly get `not_found`); a wrong key is refused by 401, 403 or any error; a retry with the same call ID (attempt 2) gives equal JSON or the same failure; events pass a batch, a `reset` and a gap in `seq` each answered 204 or `ok`.
+- **Views** are checked against the schema only; "no block left out, no label missing" needs the blocks' package and joins the check with 4.1.
 
 ### 1.6 Runtimes
 
