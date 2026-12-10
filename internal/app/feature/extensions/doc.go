@@ -82,6 +82,10 @@
 //     source.find: one file a call, a file held back not sent, what was
 //     given recorded in Sent (sent.go), the answer kept, the sources read
 //     again.
+//   - found.go: the Source part's Found by chip (board 196): AskAgain,
+//     source.find for one file through Find source online's path, and
+//     ForgetFound, the extension's results and evidence of one file
+//     dropped and its sources read again.
 //   - background.go: the background lines of source.find (step 3.4), off
 //     by default and switched on per extension (SetBackground, the setting
 //     extensionsBackground), started and stopped by a manager as the

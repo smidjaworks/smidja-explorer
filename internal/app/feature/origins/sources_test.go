@@ -393,6 +393,46 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	eventually(t, "sources.changed after a label", func() bool { return ev.Count(api.EvSourcesChanged) == 2 })
 }
 
+// An extension's claim of a file shows as found by it, with the version
+// that answered, marked older when another is installed now; one removed
+// with what it found kept still shows.
+func TestFileSourceSaysWhichExtensionFoundIt(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := newRig(memlib.New(), platform.New(), platform.NewFiles(), aRun())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Files, aRun())
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(tctx))
+	file := ids["x.png"]
+	must(t, k.Lib.InsertExtension(tctx, c.Extension{ID: "lookup", Version: "2.0.0", Form: c.ExtensionFolder, Manifest: []byte(`{}`)}))
+	var put []c.Evidence
+	for _, id := range []string{"lookup", "gone"} {
+		ev, ok := sources.ExtraEvidence(file, sources.Extra{Model: sources.ExtraModel(id, "1.0.0"), Claims: []c.SourceClaim{
+			{Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/1", Artist: "ink", Confidence: 0.95},
+		}})
+		if !ok {
+			t.Fatal("no evidence of the claim")
+		}
+		put = append(put, ev)
+	}
+	must(t, k.Lib.RewriteEvidence(tctx, put, nil))
+	got, err := NewSourceService(k.Origins).FileSource(int64(file))
+	must(t, err)
+	want := []api.FoundBy{
+		{Extension: "gone", Version: "1.0.0", Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/1", Artist: "ink", Confidence: c.ExtensionCapDefault},
+		{Extension: "lookup", Version: "1.0.0", Older: true, Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/1", Artist: "ink", Confidence: c.ExtensionCapDefault},
+	}
+	for i := range got.FoundBy {
+		got.FoundBy[i].AtMs = 0
+	}
+	if !slices.Equal(got.FoundBy, want) {
+		t.Errorf("found by %+v, want %+v", got.FoundBy, want)
+	}
+}
+
 // A file whose folder left the library shows no source and no batch in
 // the panel, as the sites and batches leave it out; back in, it shows
 // them again.

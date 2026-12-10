@@ -1,6 +1,7 @@
 // Where the file came from, in the viewer's panel (design boards 36 and
 // 88): a Disclosure like every part, open at first and kept with the
-// panel's folds: its site, post, artist, how sure and from what; then its
+// panel's folds: its site, post, artist, how sure and from what; what
+// extensions found, with Ask again and Forget (board 196); then its
 // batch, a flush level 3 group in the part. The post is a link that opens
 // in the system's browser.
 
@@ -12,6 +13,7 @@ import * as meta from "../metadata";
 import * as src from "../sources";
 import { Disclosure, Heading, PropertyList, type PropertyItem } from "../ui";
 import { looking } from "../viewer";
+import { FoundByPart } from "./ViewerFoundBy";
 
 export interface ViewerSourceProps {
   /** The file shown: a source read for another file is not drawn. */
@@ -19,6 +21,8 @@ export interface ViewerSourceProps {
 }
 
 export interface SourceBodyProps {
+  /** The file shown. */
+  id: number;
   data: FileSource;
 }
 
@@ -58,12 +62,13 @@ function BatchPart({ batch }: BatchPartProps): JSX.Element {
   );
 }
 
-/** The source read: "not read yet" until the background reading reached the file. */
-function SourceBody({ data }: SourceBodyProps): JSX.Element {
+/** The source read: "not read yet" until the background reading reached the file; what extensions found under it (board 196). */
+function SourceBody({ id, data }: SourceBodyProps): JSX.Element {
   if (!data.read) return <span class="viewer__view-hint">{t("viewer.source.notRead")}</span>;
   return (
     <>
       <PropertyList items={source.sourceRows(data).map(asItem)} />
+      <FoundByPart file={id} data={data} />
       {data.batch ? <BatchPart batch={data.batch} /> : null}
     </>
   );
@@ -87,7 +92,7 @@ export function ViewerSource({ id }: ViewerSourceProps): JSX.Element | null {
       onToggle={(open) => meta.setOpen("source", open)}
       summary={summary(now.data)}
     >
-      <SourceBody data={now.data} />
+      <SourceBody id={id} data={now.data} />
     </Disclosure>
   );
 }

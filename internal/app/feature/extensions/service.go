@@ -24,6 +24,7 @@ var (
 	_ api.ExtensionCommandAPI    = (*ExtensionService)(nil)
 	_ api.ExtensionBackgroundAPI = (*ExtensionService)(nil)
 	_ api.ExtensionPlaceAPI      = (*ExtensionService)(nil)
+	_ api.ExtensionFoundAPI      = (*ExtensionService)(nil)
 )
 
 // NewExtensionService is the service over the extensions.
@@ -160,6 +161,17 @@ func (s *ExtensionService) CancelCommand(extension, command string) error {
 // on or off (step 3.4).
 func (s *ExtensionService) SetBackground(ctx context.Context, id string, on bool) error {
 	return s.x.SetBackground(ctx, id, on)
+}
+
+// AskAgain asks the extension where the file came from again (board 196's
+// Found by chip): how many claims were kept.
+func (s *ExtensionService) AskAgain(ctx context.Context, id string, file int64) (int, error) {
+	return s.x.AskAgain(ctx, id, c.FileID(file))
+}
+
+// ForgetFound drops what the extension found for the file.
+func (s *ExtensionService) ForgetFound(ctx context.Context, id string, file int64) error {
+	return s.x.ForgetFound(ctx, id, c.FileID(file))
 }
 
 // DismissNotice keeps the extensions on after the notice of a crash.

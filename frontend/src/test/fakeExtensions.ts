@@ -160,6 +160,8 @@ export function fakeExtensions() {
     extensionCalls: vi.fn(async (_id: string): Promise<ExtensionCall[]> => CALLS),
     checkExtensionRun: vi.fn(async (_id: string): Promise<ExtensionRun> => noRun),
     dismissExtensionNotice: vi.fn(async (): Promise<void> => change((l) => ({ ...l, notice: null }))),
+    askExtensionAgain: vi.fn(async (_id: string, _file: number): Promise<number> => 1),
+    forgetExtensionFound: vi.fn(async (_id: string, _file: number): Promise<void> => {}),
     onExtensionsChanged: vi.fn((fn: (n: ExtensionNotice | null) => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);

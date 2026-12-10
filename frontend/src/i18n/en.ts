@@ -2075,6 +2075,16 @@ export const en = defineMessages({
   "viewer.source.found.origin": "Download record",
   "viewer.source.found.filename": "File name",
   "viewer.source.found.sidecar": "Sidecar file",
+  "viewer.source.foundBy": "Found by {name}",
+  "viewer.source.foundBy.older": "{version}, an older version",
+  "viewer.source.foundBy.title": "{name} {version} found this ({when}); an extension's claim counts at most {cap}",
+  "viewer.source.foundBy.titleOlder":
+    "An older version of {name}, {version}, found this ({when}); an extension's claim counts at most {cap}",
+  "viewer.source.askAgain": "Ask again",
+  "viewer.source.forget": "Forget what was found",
+  "viewer.source.forget.title": "Forget what {name} found for this file?",
+  "viewer.source.forget.lead": "The claim leaves Source and the file's sources are read again. Nothing else changes.",
+  "viewer.source.forget.confirm": "Forget",
   "viewer.source.unknown": "Not known",
   "viewer.source.notRead": "Read in the background; not read yet.",
   "viewer.source.summary.notRead": "Not read yet",
@@ -7602,4 +7612,5 @@ export const en = defineMessages({
   "error.extension_denied": "This extension may not do that",
   "error.extension_no_files": "None of these files may be given to this extension",
   "error.extension_no_background": "This extension does not look for sources in the background",
+  "error.extension_no_find": "This extension does not find sources",
 });

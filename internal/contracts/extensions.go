@@ -194,6 +194,10 @@ type ExtensionResultStore interface {
 	// each file's in the order of CompareExtensionResults; a file without
 	// one is left out.
 	ExtensionResultsFor(ctx context.Context, files []FileID) (map[FileID][]ExtensionResult, error)
+	// DropExtensionResults deletes the results of one extension for one
+	// file, at every hook (Forget what was found), and says whether any
+	// went. An unknown file or extension drops nothing.
+	DropExtensionResults(ctx context.Context, extension string, file FileID) (bool, error)
 }
 
 // validOrEmpty says whether raw is empty or valid JSON.

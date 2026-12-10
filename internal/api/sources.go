@@ -116,7 +116,27 @@ type FileSource struct {
 	// Found is what named the site, Found constants in this order: the
 	// "Found from" of the panel. Empty when no site is known.
 	Found []string `json:"found"`
-	Batch *Batch   `json:"batch"` // nil when in none
+	// FoundBy are the extensions whose kept answer claims a source of the
+	// file (board 196, the Found by chip), by ID; none for a file no
+	// extension found a source for.
+	FoundBy []FoundBy `json:"foundBy"`
+	Batch   *Batch    `json:"batch"` // nil when in none
+}
+
+// FoundBy is an extension's claim of a file's source as the merge weighs
+// it: its strongest claim, capped (docs/design/extensions.md §11).
+type FoundBy struct {
+	Extension string `json:"extension"` // the extension's ID
+	Version   string `json:"version"`   // the version that answered
+	// Older says the version that answered is not the one installed now
+	// ("found by an older version"); false for an extension removed with
+	// what it found kept.
+	Older      bool    `json:"older"`
+	Site       string  `json:"site"` // its site's ID; empty when it names none
+	PostURL    string  `json:"postUrl"`
+	Artist     string  `json:"artist"`
+	Confidence float64 `json:"confidence"` // capped, at most 0.9
+	AtMs       int64   `json:"atMs"`       // when its answer was kept
 }
 
 // What named a file's site (FileSource.Found): the producers of the
@@ -125,6 +145,8 @@ const (
 	FoundOrigin   = "origin"   // the download record Windows kept
 	FoundFilename = "filename" // the file's name
 	FoundSidecar  = "sidecar"  // a file beside it with the same name
+	// FoundExtension: an extension's claim; FileSource.FoundBy names it.
+	FoundExtension = "extension"
 )
 
 // EvSourcesChanged says the sites, the batches or a file's source may have
