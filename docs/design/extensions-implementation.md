@@ -472,6 +472,14 @@ As built, where it differs:
 
 **Done when** the live check runs the rule engine on generated files. **About 250 lines.** **M2 reached.**
 
+As built, where it differs:
+
+- **Where**: smidja-extensions' `samples/explorer/rule-engine/` (beside the source lookup sample, as that repository keeps runnable tools in `samples/` and JSON in `examples/`), not `examples/rule-engine`. Node 18 or later, no packages; its use case's manifest (`examples/explorer/use-cases/rule-engine.manifest.json`) now names Node too.
+- **What it does**: rules in `rules.json` (`under` a library folder, `tagged` with every name, `add` the tags; chained), read again on every call; a wrong file makes the handshake answer `unavailable` with what is wrong. `files.added` is matched by the change's path alone (a new file has no tags); `tags.changed` asks `rl find 'tag:"a" tag:"b"' --json` once for each rule the added tags touch and takes the batch's refs among the files found. It writes with `rl tag add <tag> -`, the refs on standard input, one `rl` a tag, with `SMIDJA_CALL` set: the steps are the extension's and the loop guard keeps them out of its events. A `reset` or a gap in `seq` asks `rl find` again for every rule with tags over the whole library; a folder's rule is not caught up (rl lists a folder by its full path only). A retry of a call done does nothing again. When `rl` fails the event is still answered 204 and the failure logged, so an app that is not reachable does not switch the extension off.
+- **`rl` takes a ref** (`cmd/rl/commands.go`, `fileArg`): wherever a command takes a file, a word of digits alone is the file's ref, as `rl --json` and the events name it; `./42` names a file called 42 here. The guide's rl page says so (en, cs).
+- **Tests**: its own, `node --test` in the folder: the rules, the engine against a library in memory, and the tool end to end over loopback with a fake `rl` (`tests/fake-rl.mjs`); smidja-extensions' `check.py --sample` runs them and calls the tool live against the schema. `rl extension check <folder> --address` passes every check (the views skipped: it serves none).
+- **Not done yet**: the live check on generated files and the Queue line and menus held to board 2 need the app running; they wait for the next live check round, so M2 is not marked reached.
+
 ## 6. Stage 4: blocks and places
 
 **M3**: an extension's panel in the viewer, its tabs and dialogs, drawn from the design system.
