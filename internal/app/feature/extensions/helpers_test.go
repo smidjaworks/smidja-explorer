@@ -45,9 +45,11 @@ var quick = []time.Duration{time.Millisecond}
 // tried again soon, and still longer than a call that answers takes.
 const eventTime = 5 * time.Second
 
-// callTime is a call's time in a test, for the hook points a test does not
-// slow on purpose: short, still longer than a call that answers takes.
-const callTime = 5 * time.Second
+// callTime is a call's time in a test, for the handshake and the hook
+// points a test does not slow on purpose: short, so a stall fails fast,
+// and longer than the 10 to 20 s this machine's loopback filter was seen
+// to hold a new test binary's first flows, which a call then waits out.
+const callTime = 30 * time.Second
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
@@ -58,11 +60,11 @@ func newRig(t *testing.T) *rig {
 	x := NewExtensions(b, lib)
 	log := &memLog{}
 	x.Log = log
-	// Short times for the hook points a test does not slow on purpose
-	// (one that does sets its own): a call this machine's loopback filter
-	// stalls fails fast instead of waiting out the hook point's time.
+	// Short times for the handshake and the hook points a test does not
+	// slow on purpose (one that does sets its own): a call that stalls
+	// fails fast instead of waiting out the hook point's time.
 	x.Timeouts = map[string]time.Duration{
-		extensions.HookAction: callTime, extensions.HookView: callTime,
+		extensions.Handshake: callTime, extensions.HookAction: callTime, extensions.HookView: callTime,
 		extensions.HookSourceFind: callTime, extensions.HookFilesCommand: callTime, extensions.HookCanvasCall: callTime,
 	}
 	for _, ev := range extensions.Events() {
