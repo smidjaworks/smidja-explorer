@@ -75,7 +75,14 @@ func Free(path string) bool {
 // Eventually fails unless ok says true within three seconds.
 func Eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+	EventuallyWithin(t, 3*time.Second, what, ok)
+}
+
+// EventuallyWithin is Eventually with a wait of its own: a test whose
+// condition takes a program's start waits longer.
+func EventuallyWithin(t *testing.T, wait time.Duration, what string, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(wait); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
 		if ok() {
 			return
 		}

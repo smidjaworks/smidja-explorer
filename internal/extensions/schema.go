@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -194,4 +195,18 @@ func joinPath(name, p string) string {
 	default:
 		return name + "." + p
 	}
+}
+
+// SameJSON says whether a and b are the same JSON, whatever their spacing
+// and the order of their keys; JSON that does not parse is the same only
+// as the same bytes.
+func SameJSON(a, b []byte) bool {
+	if bytes.Equal(a, b) {
+		return true
+	}
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
+		return false
+	}
+	return reflect.DeepEqual(va, vb)
 }

@@ -13,7 +13,9 @@ import (
 	"reflib/internal/extensions"
 	extcall "reflib/internal/extensions/call"
 	"reflib/internal/extensions/conform"
+	extruntime "reflib/internal/extensions/runtime"
 	"reflib/internal/shape"
+	"reflib/internal/update"
 )
 
 // rl extension check (ADR 0072, docs/design/extensions.md §4.5, §17): an
@@ -23,17 +25,12 @@ import (
 // app would call it with generated data only. A folder with --address
 // gets both, and its served manifest is held to the file.
 
-// checkVersion is the app's version the checks send: the app's own
-// (internal/shell's version).
-const checkVersion = "0.1.0"
+// checkVersion is the app's version the checks send: the app's own.
+const checkVersion = update.Version
 
 // checkTimeouts replace the protocol's times in the checks; nil keeps
 // them. The tests give a loaded machine more.
 var checkTimeouts map[string]time.Duration
-
-// keyEnv is the variable the app hands a tool its caller's key in; the
-// check sends it unless --key names another.
-const keyEnv = "SMIDJA_KEY"
 
 // checkUsage is rl extension check's line in rl help.
 const checkUsage = "rl extension check <folder>|<address> [--address <address>] [--key <key>] [--json]"
@@ -42,7 +39,7 @@ func runExtensionCheck(c *call) int {
 	target, address := c.words[0], c.value("--address")
 	key := c.value("--key")
 	if !c.has("--key") {
-		key = os.Getenv(keyEnv)
+		key = os.Getenv(extruntime.KeyVariable) // the key the app hands a tool
 	}
 	out := shape.Checks{Target: target, Checks: []shape.Check{}}
 	if isFolder(target) {
@@ -82,10 +79,6 @@ func addressOf(s string) string {
 	return "http://" + s
 }
 
-// manifestNames are an extension's manifest in its folder: the app's
-// own first, then the one for every app.
-var manifestNames = []string{"extension." + extensions.AppID + ".json", "extension.json"}
-
 // checkFolder checks the manifest in dir as the app does on add: the
 // schema, then what it cannot say, with the folder's files.
 func checkFolder(dir string) (*extensions.Manifest, []shape.Check, error) {
@@ -93,22 +86,19 @@ func checkFolder(dir string) (*extensions.Manifest, []shape.Check, error) {
 	if !ok {
 		return nil, nil, fmt.Errorf("%s cannot be read", dir)
 	}
-	for _, name := range manifestNames {
-		raw, err := files.ReadFile(name)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return nil, nil, err
-		}
-		checked := extensions.CheckManifest(raw, files)
-		rows := findings("manifest", checked.Findings)
-		if checked.Refused() {
-			return nil, rows, nil
-		}
-		return &checked.Manifest, rows, nil
+	raw, err := extensions.ReadManifest(files)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, fmt.Errorf("%s has no %s", dir, strings.Join(extensions.ManifestNames(), " or "))
 	}
-	return nil, nil, fmt.Errorf("%s has no %s", dir, strings.Join(manifestNames, " or "))
+	if err != nil {
+		return nil, nil, err
+	}
+	checked := extensions.CheckManifest(raw, files)
+	rows := findings("manifest", checked.Findings)
+	if checked.Refused() {
+		return nil, rows, nil
+	}
+	return &checked.Manifest, rows, nil
 }
 
 // checkServed runs the conformance check against the tool at address and,
@@ -129,12 +119,10 @@ func checkServed(ctx context.Context, address, key string, file *extensions.Mani
 	if err != nil {
 		return append(rows, shape.Check{Check: "served", Status: string(conform.Fail), Detail: err.Error()})
 	}
-	var found []extensions.Finding
 	if file == nil {
-		file = &served
-		found = extensions.Check(served, nil).Findings
+		return append(rows, findings("served", extensions.CheckAddressed(served))...)
 	}
-	return append(rows, findings("served", append(found, extensions.CheckServed(*file, served)...))...)
+	return append(rows, findings("served", extensions.CheckServed(*file, served))...)
 }
 
 // servedManifest is the manifest the tool at address serves.

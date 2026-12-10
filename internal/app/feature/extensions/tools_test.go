@@ -142,7 +142,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	b := &base.Base{Lib: lib, Files: plat, Plat: plat, DataDir: data, Version: "0.1.0", Emit: (&apptest.Events{}).Add}
 	x := NewExtensions(b, lib)
 	x.Log = &memLog{}
-	x.Timeouts = map[string]time.Duration{call.Handshake: slow, call.HookAction: slow}
+	x.Timeouts = map[string]time.Duration{call.Handshake: slow, extensions.HookAction: slow}
 	tools := x.UseTools()
 	tools.Minute = 100 * time.Millisecond
 	t.Cleanup(plat.closeAll)
@@ -173,20 +173,9 @@ func exeRun() *extensions.Run {
 
 // action makes one action call to id.
 func (r *toolRig) action(id string) error {
-	in := call.Call[map[string]any]{Hook: call.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+	in := call.Call[map[string]any]{Hook: extensions.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
 	_, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1)
 	return err
-}
-
-// within waits up to slow for ok.
-func within(t *testing.T, what string, ok func() bool) {
-	t.Helper()
-	for end := time.Now().Add(slow); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatalf("not within %v: %s", slow, what)
 }
 
 // A tool with run is started by its first call, ready when its handshake
@@ -220,8 +209,8 @@ func TestAToolIsStartedWhenNeededAndStoppedWhenIdle(t *testing.T) {
 	if len(r.plat.started()) != 1 {
 		t.Errorf("started again while running")
 	}
-	within(t, "stopped when idle", jobs[0].Stopped)
-	within(t, "not running", func() bool { return !r.x.toolRunning(id) })
+	apptest.EventuallyWithin(t, slow, "stopped when idle", jobs[0].Stopped)
+	apptest.EventuallyWithin(t, slow, "not running", func() bool { return !r.x.toolRunning(id) })
 }
 
 // A tool that exits by itself is started again by the next call; three
@@ -233,7 +222,7 @@ func TestThreeExitsSwitchAToolOff(t *testing.T) {
 		must(t, r.action(id))
 		job := r.plat.started()[i]
 		job.Exit(errors.New("crashed"))
-		within(t, "the exit noted", func() bool { return !r.x.toolRunning(id) })
+		apptest.EventuallyWithin(t, slow, "the exit noted", func() bool { return !r.x.toolRunning(id) })
 	}
 	e, _ := r.lib.Extension(tctx, id)
 	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != failureExited {
@@ -284,7 +273,7 @@ func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
 		}
 	}
 	must(t, r.x.Switch(tctx, id, false))
-	within(t, "the job stopped", r.plat.started()[0].Stopped)
+	apptest.EventuallyWithin(t, slow, "the job stopped", r.plat.started()[0].Stopped)
 	r.plat.mu.Lock()
 	ran := slices.Clone(r.plat.ran)
 	r.plat.mu.Unlock()
@@ -355,5 +344,38 @@ func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
 	pulled := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, pull) })
 	if at < 0 || pulled < at || len(r.plat.started()) != 1 {
 		t.Errorf("ran %v, started %d", ran, len(r.plat.started()))
+	}
+}
+
+// The crash marker is written outside the lock, in order: a write older
+// than the last is dropped, and calls at once leave it naming what is
+// under way at the end.
+func TestTheCrashMarkerIsWrittenInOrder(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	cs := &calls{dataDir: dir}
+	read := func() string {
+		data, err := os.ReadFile(filepath.Join(dir, datafiles.ExtensionCalling))
+		must(t, err)
+		return string(data)
+	}
+	cs.write(2, []string{"b"})
+	cs.write(1, []string{"a"})
+	if got := read(); got != `{"calling":["b"]}` {
+		t.Errorf("after an older write: %s", got)
+	}
+	var wg sync.WaitGroup
+	for i := range 30 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			id := "x" + itoa(i%3)
+			cs.begin(id)
+			cs.end(id)
+		}()
+	}
+	wg.Wait()
+	if got := read(); got != `{"calling":[]}` {
+		t.Errorf("after the calls: %s", got)
 	}
 }

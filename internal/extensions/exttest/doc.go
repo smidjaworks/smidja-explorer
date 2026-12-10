@@ -13,6 +13,6 @@
 // Files:
 //   - fake.go: Fake, New, its settings and Serve; the requests recorded.
 //   - handle.go: the handler: the handshake, a hook call, the scripts.
-//   - answers.go: the default manifest (Manifest, DefaultKey) and the
-//     default replies.
+//   - answers.go: the default manifest (Manifest, DefaultKey), the
+//     default replies, and OK and Failure, a reply to write as JSON.
 package exttest

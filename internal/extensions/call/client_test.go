@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 	"reflib/internal/loopback"
 )
 
@@ -94,11 +95,11 @@ func TestNewIDIsAUUIDVersion4(t *testing.T) {
 func TestTheFailureSaysWhatTheToolSaid(t *testing.T) {
 	t.Parallel()
 	c := server(t, func(w http.ResponseWriter, _ *http.Request) {
-		answer(w, errReply(extensions.CodeNotFound, 0))
+		answer(w, exttest.Failure(extensions.CodeNotFound, 0))
 	}, Options{})
 	_, err := find(c, findCall())
 	f := wantKind(t, err, KindError)
-	if f.Code != extensions.CodeNotFound || f.Message != "said by the tool" {
+	if f.Code != extensions.CodeNotFound || f.Message != exttest.FailureMessage {
 		t.Fatalf("%+v", f)
 	}
 }

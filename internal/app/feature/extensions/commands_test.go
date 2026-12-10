@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 
 	c "reflib/internal/contracts"
@@ -38,7 +38,7 @@ func commandRig(t *testing.T) (*rig, *exttest.Fake, string) {
 	t.Helper()
 	r := newRig(t)
 	r.x.b.Jobs = job.NewJobBoard(r.lib)
-	r.x.Timeouts[call.HookFilesCommand] = slow
+	r.x.Timeouts[extensions.HookFilesCommand] = slow
 	f, address := served(t, commandManifest())
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
@@ -61,7 +61,7 @@ func commandRig(t *testing.T) (*rig, *exttest.Fake, string) {
 func (r *rig) ranOf(t *testing.T, run string) api.ExtensionRan {
 	t.Helper()
 	var out api.ExtensionRan
-	within(t, "the run's end", func() bool {
+	apptest.EventuallyWithin(t, slow, "the run's end", func() bool {
 		for _, ev := range r.events.All(api.EvExtensionRan) {
 			if ran, ok := ev.(api.ExtensionRan); ok && ran.Run == run {
 				out = ran
@@ -78,7 +78,7 @@ func commandRequests(t *testing.T, f *exttest.Fake) []extensions.Request[extensi
 	t.Helper()
 	var out []extensions.Request[extensions.FilesCommandRequest]
 	for _, req := range f.Requests() {
-		if req.Path == "/hooks/"+call.HookFilesCommand {
+		if req.Path == "/hooks/"+extensions.HookFilesCommand {
 			var got extensions.Request[extensions.FilesCommandRequest]
 			must(t, json.Unmarshal(req.Body, &got))
 			out = append(out, got)
@@ -166,14 +166,14 @@ func TestAFolderGoesInBatches(t *testing.T) {
 func TestACommandsProgressIsOnItsLine(t *testing.T) {
 	t.Parallel()
 	r, f, id := commandRig(t)
-	f.Script(call.HookFilesCommand, exttest.Script{
+	f.Script(extensions.HookFilesCommand, exttest.Script{
 		Progress: []extensions.ProgressState{{Done: 1, Total: 3, Text: "1 of 3"}, {Done: 2, Total: 3, Text: "2 of 3"}, {Done: 3, Total: 3, Text: "3 of 3"}},
 		Every:    300 * time.Millisecond,
 	})
 	run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "hello"})
 	must(t, err)
 	line := r.x.b.Jobs.Line(api.JobExtension, runKey(id, "hello"))
-	within(t, "the tool's progress", func() bool {
+	apptest.EventuallyWithin(t, slow, "the tool's progress", func() bool {
 		now := line.Snapshot().Now
 		return now.Code == api.NowExtension && now.Count == 3 && now.Path != ""
 	})
@@ -185,10 +185,10 @@ func TestACommandsProgressIsOnItsLine(t *testing.T) {
 func TestCancelStopsARun(t *testing.T) {
 	t.Parallel()
 	r, f, id := commandRig(t)
-	f.Script(call.HookFilesCommand, exttest.Script{Delay: slow})
+	f.Script(extensions.HookFilesCommand, exttest.Script{Delay: slow})
 	run, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "walk", Folder: 7})
 	must(t, err)
-	within(t, "the first call", func() bool { return len(commandRequests(t, f)) == 1 })
+	apptest.EventuallyWithin(t, slow, "the first call", func() bool { return len(commandRequests(t, f)) == 1 })
 	if _, err := r.x.RunCommand(tctx, api.ExtensionCommandRun{Extension: id, Command: "walk", Folder: 7}); reason(err) != api.ReasonExtensionCommandRunning {
 		t.Errorf("a second run at once: %v", err)
 	}

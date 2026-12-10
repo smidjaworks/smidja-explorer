@@ -8,6 +8,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/extensions"
 )
 
 // Watched is the library as the events see it (step 3.3): every call
@@ -67,11 +68,26 @@ func (w *Watched) path(ctx context.Context, id c.FileID) string {
 	return p
 }
 
-// paths is the files' paths, by ID.
+// paths is the files' paths, by ID: their rows read at once, each folder
+// once; a file not read is left out.
 func (w *Watched) paths(ctx context.Context, ids []c.FileID) map[c.FileID]string {
 	out := make(map[c.FileID]string, len(ids))
-	for _, id := range ids {
-		out[id] = w.path(ctx, id)
+	files, err := w.Files(ctx, ids)
+	if err != nil {
+		return out
+	}
+	dirs := map[c.DirID]string{}
+	for _, f := range files {
+		dir, ok := dirs[f.Dir]
+		if !ok {
+			if d, err := w.Dir(ctx, f.Dir); err == nil {
+				dir = d.Path
+			}
+			dirs[f.Dir] = dir
+		}
+		if dir != "" {
+			out[f.ID] = filepath.Join(dir, f.Name)
+		}
 	}
 	return out
 }
@@ -81,7 +97,7 @@ func (w *Watched) paths(ctx context.Context, ids []c.FileID) map[c.FileID]string
 // UpsertScan tells a file back at its path as added, one whose size or
 // time changed as changed, and keeps a new one for its MD5 (ClaimNew).
 func (w *Watched) UpsertScan(ctx context.Context, dir string, entries []c.ScanEntry) error {
-	if !w.listens(ctx, EvFilesAdded, EvFilesChanged) {
+	if !w.listens(ctx, extensions.EventFilesAdded, extensions.EventFilesChanged) {
 		return w.Library.UpsertScan(ctx, dir, entries)
 	}
 	before := w.scanState(ctx, dir)
@@ -126,9 +142,9 @@ func (w *Watched) scanned(dir string, entries []c.ScanEntry, before, after map[s
 		case was.ID == 0:
 			out = append(out, w.keepFresh(now.ID, path)...)
 		case was.Missing || was.Deleted:
-			out = append(out, Change{Event: EvFilesAdded, Ref: now.ID, Path: path})
+			out = append(out, Change{Event: extensions.EventFilesAdded, Ref: now.ID, Path: path})
 		case was.Size != e.Size || !was.ModifiedAt.Equal(e.ModifiedAt):
-			out = append(out, Change{Event: EvFilesChanged, Ref: now.ID, Path: path})
+			out = append(out, Change{Event: extensions.EventFilesChanged, Ref: now.ID, Path: path})
 		}
 	}
 	return out
@@ -140,7 +156,7 @@ func (w *Watched) keepFresh(id c.FileID, path string) []Change {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if len(w.fresh) >= freshKept {
-		return []Change{{Event: EvFilesAdded, Reset: true}}
+		return []Change{{Event: extensions.EventFilesAdded, Reset: true}}
 	}
 	w.fresh[id] = path
 	return nil
@@ -155,15 +171,25 @@ func (w *Watched) takeFresh(id c.FileID) (string, bool) {
 	return p, ok
 }
 
+// dropFresh keeps the files no longer for their MD5.
+func (w *Watched) dropFresh(ids []c.FileID) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, id := range ids {
+		delete(w.fresh, id)
+	}
+}
+
 // ClaimNew tells a new file as added once its MD5 is known and it is no
-// file that went (none it may be).
+// file that went (none it may be). One that may be is no longer kept:
+// the owner's choice (ResolveIdentityChoice) or AttachFile tells it.
 func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 	twins, err := w.Library.ClaimNew(ctx, id)
-	if err != nil || len(twins) > 0 {
+	if err != nil {
 		return twins, err
 	}
-	if path, ok := w.takeFresh(id); ok {
-		w.tell(ctx, Change{Event: EvFilesAdded, Ref: id, Path: path})
+	if path, ok := w.takeFresh(id); ok && len(twins) == 0 {
+		w.tell(ctx, Change{Event: extensions.EventFilesAdded, Ref: id, Path: path})
 	}
 	return twins, nil
 }
@@ -171,7 +197,7 @@ func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 // AttachFile tells a file moved outside the app: the row of the one that
 // went, now where the new one is.
 func (w *Watched) AttachFile(ctx context.Context, found, missing c.FileID) error {
-	if !w.listens(ctx, EvFilesMoved, EvFilesAdded) {
+	if !w.listens(ctx, extensions.EventFilesMoved, extensions.EventFilesAdded) {
 		return w.Library.AttachFile(ctx, found, missing)
 	}
 	from, to := w.path(ctx, missing), w.path(ctx, found)
@@ -179,13 +205,13 @@ func (w *Watched) AttachFile(ctx context.Context, found, missing c.FileID) error
 		return err
 	}
 	w.takeFresh(found)
-	w.tell(ctx, Change{Event: EvFilesMoved, Ref: missing, From: from, Path: to})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: missing, From: from, Path: to})
 	return nil
 }
 
 // ResolveIdentityChoice tells the owner's choice: a move, or a new file.
 func (w *Watched) ResolveIdentityChoice(ctx context.Context, found, chosen c.FileID) error {
-	if !w.listens(ctx, EvFilesMoved, EvFilesAdded) {
+	if !w.listens(ctx, extensions.EventFilesMoved, extensions.EventFilesAdded) {
 		return w.Library.ResolveIdentityChoice(ctx, found, chosen)
 	}
 	from, to := w.path(ctx, chosen), w.path(ctx, found)
@@ -194,23 +220,23 @@ func (w *Watched) ResolveIdentityChoice(ctx context.Context, found, chosen c.Fil
 	}
 	w.takeFresh(found)
 	if chosen == 0 {
-		w.tell(ctx, Change{Event: EvFilesAdded, Ref: found, Path: to})
+		w.tell(ctx, Change{Event: extensions.EventFilesAdded, Ref: found, Path: to})
 		return nil
 	}
-	w.tell(ctx, Change{Event: EvFilesMoved, Ref: chosen, From: from, Path: to})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: chosen, From: from, Path: to})
 	return nil
 }
 
 // MoveFile tells a file moved or renamed.
 func (w *Watched) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
-	if !w.listens(ctx, EvFilesMoved) {
+	if !w.listens(ctx, extensions.EventFilesMoved) {
 		return w.Library.MoveFile(ctx, id, dir, name, kind)
 	}
 	from := w.path(ctx, id)
 	if err := w.Library.MoveFile(ctx, id, dir, name, kind); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: EvFilesMoved, Ref: id, From: from, Path: w.path(ctx, id)})
+	w.tell(ctx, Change{Event: extensions.EventFilesMoved, Ref: id, From: from, Path: w.path(ctx, id)})
 	return nil
 }
 
@@ -219,8 +245,8 @@ func (w *Watched) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 	if err := w.Library.MoveDir(ctx, id, parent, name); err != nil {
 		return err
 	}
-	if w.listens(ctx, EvFilesMoved) {
-		w.resets(ctx, EvFilesMoved)
+	if w.listens(ctx, extensions.EventFilesMoved) {
+		w.resets(ctx, extensions.EventFilesMoved)
 	}
 	return nil
 }
@@ -246,9 +272,11 @@ func (w *Watched) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 }
 
 // removing runs write and tells the files removed, their paths read
-// before; folders, or more files than a batch names, as a reset.
+// before; folders, or more files than a batch names, as a reset. A file
+// removed is no longer kept for its MD5.
 func (w *Watched) removing(ctx context.Context, files []c.FileID, dirs []c.DirID, trashed bool, write func() error) error {
-	if !w.listens(ctx, EvFilesRemoved) {
+	defer w.dropFresh(files)
+	if !w.listens(ctx, extensions.EventFilesRemoved) {
 		return write()
 	}
 	wide := len(dirs) > 0 || len(files) > eventCap
@@ -260,12 +288,12 @@ func (w *Watched) removing(ctx context.Context, files []c.FileID, dirs []c.DirID
 		return err
 	}
 	if wide {
-		w.resets(ctx, EvFilesRemoved)
+		w.resets(ctx, extensions.EventFilesRemoved)
 		return nil
 	}
 	out := make([]Change, 0, len(files))
 	for _, id := range files {
-		out = append(out, Change{Event: EvFilesRemoved, Ref: id, Path: paths[id], Trashed: trashed})
+		out = append(out, Change{Event: extensions.EventFilesRemoved, Ref: id, Path: paths[id], Trashed: trashed})
 	}
 	w.tell(ctx, out...)
 	return nil

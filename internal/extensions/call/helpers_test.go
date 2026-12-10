@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 )
 
 // testKey is the caller's key the tests send; no error may show it.
@@ -53,22 +54,8 @@ func answer(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// okReply is a reply carrying ok.
-func okReply(ok any) map[string]any {
-	return map[string]any{"protocol": 1, "ok": ok}
-}
-
-// errReply is a reply carrying the tool's error.
-func errReply(code extensions.ErrorCode, retryAfter int) map[string]any {
-	e := map[string]any{"code": code, "message": "said by the tool"}
-	if retryAfter > 0 {
-		e["retryAfter"] = retryAfter
-	}
-	return map[string]any{"protocol": 1, "error": e}
-}
-
 // found is a source.find reply with one claim.
-var found = okReply(map[string]any{"claims": []any{map[string]any{"site": "example", "confidence": 0.5}}})
+var found = exttest.OK(map[string]any{"claims": []any{map[string]any{"site": "example", "confidence": 0.5}}})
 
 // findCall is a source.find call on a generated file.
 func findCall() Call[extensions.SourceFindRequest] {

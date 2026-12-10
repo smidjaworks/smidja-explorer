@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/contracts"
+	"reflib/internal/extensions"
 )
 
 // Run is the manifest's run, as far as the runtimes need it.
@@ -103,10 +104,7 @@ func Check(ctx context.Context, p Prober, run Run, w Where) Result {
 
 // checkExe finds the program for this system in the extension's folder.
 func checkExe(p Prober, run Run, w Where) (Status, string) {
-	entry := run.Entry
-	if e, ok := run.Entries[w.Target]; ok {
-		entry = e
-	}
+	entry := extensions.Entry{Path: run.Entry, ByPlatform: run.Entries}.For(w.Target)
 	if entry == "" {
 		return NoEntry, ""
 	}

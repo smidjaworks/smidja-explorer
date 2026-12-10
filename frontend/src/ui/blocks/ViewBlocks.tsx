@@ -1,20 +1,61 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { BlockView } from "./BlockView";
 import type { BlockEnv } from "./env";
-import { useForms } from "./forms";
+import { useForms, type FocusAsk } from "./forms";
 import type { BlockHost, Press } from "./host";
 import type { Block } from "./types";
 
 /** A block's key among its siblings: its id when it has one, so a patch keeps its state, else its place. */
 export const blockKey = (block: Block, i: number): string => (block.id === undefined ? `#${i}` : `id:${block.id}`);
 
-/** The press with the view's ticks added: the files as values.files, the rows as values.items. */
+/** The press with the view's ticks added: the files as values.files, the rows as values.items; a value of that name the press has stays. */
 export function withPicks(press: Press, files: readonly number[], items: readonly string[]): Press {
   const values = { ...press.values };
-  if (files.length > 0) values["files"] = files;
-  if (items.length > 0) values["items"] = items;
+  if (files.length > 0 && !("files" in values)) values["files"] = files;
+  if (items.length > 0 && !("items" in values)) values["items"] = items;
   return { ...press, values };
+}
+
+/** What can be ticked in a view now: the files of its files blocks and the rows of its tables with select many. */
+export interface Pickable {
+  files: ReadonlySet<number>;
+  items: ReadonlySet<string>;
+}
+
+/** The files and rows a view's blocks can tick, also inside a section or a card. */
+export function pickable(
+  blocks: readonly Block[],
+  into: { files: Set<number>; items: Set<string> } = { files: new Set(), items: new Set() },
+): Pickable {
+  for (const b of blocks) {
+    if (b.type === "files" && b.select === "many") b.refs.forEach((r) => into.files.add(r));
+    else if (b.type === "table" && b.select === "many") b.rows.forEach((r) => into.items.add(r.id));
+    else if (b.type === "section" || b.type === "card") pickable(b.blocks, into);
+  }
+  return into;
+}
+
+/** The ids of the sections that hold the form, outermost first; empty when it is in none. */
+export function sectionsHolding(blocks: readonly Block[], form: string): string[] {
+  for (const b of blocks) {
+    if (b.type === "form" && b.id === form) return [];
+    if (b.type !== "section" && b.type !== "card") continue;
+    const inner = sectionsHolding(b.blocks, form);
+    const found = inner.length > 0 || b.blocks.some((x) => x.type === "form" && x.id === form);
+    if (found) return b.type === "section" ? [b.id, ...inner] : inner;
+  }
+  return [];
+}
+
+/** The ticks of a view: what the owner ticked, less what a patch took away; dropped from the state as well. */
+function usePicks<T>(picked: readonly T[], live: ReadonlySet<T>, set: (next: readonly T[]) => void): readonly T[] {
+  const kept = picked.filter((p) => live.has(p));
+  const stale = kept.length !== picked.length;
+  useEffect(() => {
+    if (stale) set(kept);
+  });
+  return stale ? kept : picked;
 }
 
 export interface ViewBlocksProps {
@@ -30,14 +71,18 @@ export interface ViewBlocksProps {
 /** An extension's view drawn: its blocks one under another, and what it keeps across patches (folds, ticks, forms). */
 export function ViewBlocks({ blocks, host, errors, viewCount = 0 }: ViewBlocksProps): JSX.Element {
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const [pickedFiles, pickFiles] = useState<readonly number[]>([]);
-  const [pickedItems, pickItems] = useState<readonly string[]>([]);
+  const [ticked, pickFiles] = useState<readonly number[]>([]);
+  const [chosen, pickItems] = useState<readonly string[]>([]);
+  const live = pickable(blocks);
+  const pickedFiles = usePicks(ticked, live.files, pickFiles);
+  const pickedItems = usePicks(chosen, live.items, pickItems);
   const forms = useForms(blocks, errors, viewCount);
+  useUnfoldFor(forms.focus, blocks, setFolds);
   const env: BlockEnv = {
     ...host,
     press: (press) => host.press(withPicks(press, pickedFiles, pickedItems)),
     nested: false,
-    drawInner: (inner) => <BlockList blocks={inner} env={{ ...env, nested: true }} />,
+    drawInner: (inner, heading) => <BlockList blocks={inner} env={{ ...env, nested: true }} heading={heading} />,
     folded: (id, start) => folds.get(id) ?? start,
     setFold: (id, open) => setFolds((now) => new Map(now).set(id, open)),
     pickedFiles,
@@ -49,9 +94,25 @@ export function ViewBlocks({ blocks, host, errors, viewCount = 0 }: ViewBlocksPr
   return <BlockList blocks={blocks} env={env} />;
 }
 
+/** A field in error asks the focus: the sections that hold its form are opened, so the form is drawn and takes it. */
+function useUnfoldFor(
+  ask: FocusAsk | null,
+  blocks: readonly Block[],
+  setFolds: (next: (now: ReadonlyMap<string, boolean>) => ReadonlyMap<string, boolean>) => void,
+): void {
+  useEffect(() => {
+    if (!ask) return;
+    const ids = sectionsHolding(blocks, ask.key.slice(0, ask.key.indexOf(".")));
+    if (ids.length > 0) setFolds((now) => new Map([...now, ...ids.map((id): [string, boolean] => [id, true])]));
+    // Only a new ask opens them: the blocks are read from that render.
+  }, [ask]);
+}
+
 export interface BlockListProps {
   blocks: readonly Block[];
   env: BlockEnv;
+  /** The title the blocks stand under (a section's, a card's), until a heading among them. */
+  heading?: string | undefined;
 }
 
 /** Runs of blocks: a run of cards side by side in a tab, each other block alone. */
@@ -66,13 +127,24 @@ export function blockRuns(blocks: readonly Block[], cardsSideBySide: boolean): {
   return runs;
 }
 
+/** The words each block stands under: the last heading before it, else the title the list starts under. */
+export function headingsOf(blocks: readonly Block[], start: string | undefined): (string | undefined)[] {
+  let now = start;
+  return blocks.map((b) => {
+    const at = now;
+    if (b.type === "heading") now = b.text;
+    return at;
+  });
+}
+
 /** Blocks top to bottom, space-3 apart; cards next to each other wrap into columns in a tab. */
-export function BlockList({ blocks, env }: BlockListProps): JSX.Element {
+export function BlockList({ blocks, env, heading }: BlockListProps): JSX.Element {
   const runs = blockRuns(blocks, env.place === "tab" && !env.nested);
+  const headings = headingsOf(blocks, heading);
   return (
     <div class="xb-view">
       {runs.map((run) => (
-        <RunView key={runKey(run)} run={run} env={env} />
+        <RunView key={runKey(run)} run={run} env={env} headings={headings} />
       ))}
     </div>
   );
@@ -87,10 +159,14 @@ function runKey(run: { at: number; blocks: readonly Block[] }): string {
 export interface RunViewProps {
   run: { at: number; blocks: readonly Block[] };
   env: BlockEnv;
+  /** The words each block of the list stands under, by its place. */
+  headings: readonly (string | undefined)[];
 }
 
 /** One run: a block alone, or cards side by side. */
-function RunView({ run, env }: RunViewProps): JSX.Element {
-  const drawn = run.blocks.map((block, i) => <BlockView key={blockKey(block, run.at + i)} block={block} env={env} />);
+function RunView({ run, env, headings }: RunViewProps): JSX.Element {
+  const drawn = run.blocks.map((block, i) => (
+    <BlockView key={blockKey(block, run.at + i)} block={block} env={{ ...env, heading: headings[run.at + i] }} />
+  ));
   return run.blocks.length === 1 ? <>{drawn}</> : <div class="xb-cards">{drawn}</div>;
 }

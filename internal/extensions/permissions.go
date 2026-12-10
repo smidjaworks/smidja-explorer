@@ -46,6 +46,8 @@ const (
 	PermPath        = "file.path"
 	PermBytes       = "file.bytes"
 	PermClaim       = "sources.claim"
+	PermTagsAdd     = "tags.add"
+	PermTagsRemove  = "tags.remove"
 	PermCommand     = "ui.command"
 	PermEventsFiles = "events.files"
 	PermEventsTags  = "events.tags"
@@ -79,8 +81,8 @@ var permissionTable = []Permission{
 	{Name: PermBytes, Group: GroupGive, Default: Warned},
 	{Name: "library.read", Group: GroupRead, Default: Ticked},
 	{Name: PermClaim, Group: GroupWrite, Default: Ticked},
-	{Name: "tags.add", Group: GroupWrite, Default: Ticked},
-	{Name: "tags.remove", Group: GroupWrite, Default: Ticked},
+	{Name: PermTagsAdd, Group: GroupWrite, Default: Ticked},
+	{Name: PermTagsRemove, Group: GroupWrite, Default: Ticked},
 	{Name: "tags.suggest", Group: GroupWrite, Default: Ticked, Later: true},
 	{Name: "files.create", Group: GroupWrite, Default: Unticked, Later: true},
 	{Name: "ui.viewer", Group: GroupPlace, Default: Ticked},

@@ -13,6 +13,7 @@ import { PropertyList, type PropertyItem } from "../PropertyList";
 import { Status, type Tone } from "../Status";
 import type { BlockEnv, BlockProps } from "./env";
 import { ActionButton, useItemPress } from "./parts/ActionButton";
+import { ExtLink } from "./parts/ExtLink";
 import type {
   ActionItem,
   EmptyBlock,
@@ -62,19 +63,12 @@ export interface FieldValueProps {
 function FieldValue({ item, env }: FieldValueProps): JSX.Element {
   const link = item.link;
   const value: ComponentChildren =
-    link !== undefined && /^https?:\/\//i.test(link) ? (
-      <a
-        href={link}
-        title={t("ext.link.title", { url: link })}
-        onClick={(event) => {
-          event.preventDefault();
-          env.openLink(link);
-        }}
-      >
-        {item.value}
-      </a>
-    ) : (
+    link === undefined ? (
       item.value
+    ) : (
+      <ExtLink href={link} openLink={env.openLink}>
+        {item.value}
+      </ExtLink>
     );
   if (item.copy !== true) return <>{value}</>;
   return (
@@ -119,13 +113,14 @@ export interface StatusWithActionProps extends BlockProps<StatusBlock> {
 
 /** Status with its small button pressing the action. */
 function StatusWithAction({ block, action, env }: StatusWithActionProps): JSX.Element {
-  const { press, dialog } = useItemPress(action, env);
+  const { state, press, dialog } = useItemPress(action, env);
   return (
     <>
       <Status
         tone={statusTone(block.tone)}
         {...(block.detail ? { detail: block.detail } : {})}
         action={action.label}
+        actionState={state}
         onAction={press}
       >
         {block.text}
@@ -149,8 +144,7 @@ export function NoticeBlockView({ block, env }: BlockProps<NoticeBlock>): JSX.El
   const text = noticeText(block);
   return (
     <NoticeBanner tone={bannerTone(block.code ? "info" : block.tone)} action={block.action} env={env}>
-      {text}
-      {more > 0 ? ` ${t("ext.notice.more", { count: more })}` : null}
+      {more > 0 ? t("ext.block.noticeMore", { text, count: more }) : text}
     </NoticeBanner>
   );
 }
@@ -174,10 +168,16 @@ function NoticeBanner({ tone, action, env, children }: NoticeBannerProps): JSX.E
 
 /** The Banner with its action's press (and its confirm). */
 function ItemBanner({ tone, action, env, children }: NoticeBannerProps & { action: ActionItem }): JSX.Element {
-  const { press, dialog } = useItemPress(action, env);
+  const { state, press, dialog } = useItemPress(action, env);
   return (
     <>
-      <Banner tone={tone} action={action.label} primary={action.variant === "primary"} onAction={press}>
+      <Banner
+        tone={tone}
+        action={action.label}
+        primary={action.variant === "primary"}
+        actionState={state}
+        onAction={press}
+      >
         {children}
       </Banner>
       {dialog}
@@ -227,10 +227,17 @@ export interface EmptyWithActionProps extends BlockProps<EmptyBlock> {
 
 /** EmptyState with its one button pressing the action. */
 function EmptyWithAction({ block, action, env, icon }: EmptyWithActionProps): JSX.Element {
-  const { press, dialog } = useItemPress(action, env);
+  const { state, press, dialog } = useItemPress(action, env);
   return (
     <>
-      <EmptyState title={block.title} icon={icon} plain={env.place === "viewer"} action={action.label} onAction={press}>
+      <EmptyState
+        title={block.title}
+        icon={icon}
+        plain={env.place === "viewer"}
+        action={action.label}
+        actionState={state}
+        onAction={press}
+      >
         {block.text}
       </EmptyState>
       {dialog}

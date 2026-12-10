@@ -17,6 +17,8 @@ export interface PickerProps {
   expanded?: boolean;
   /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
   title?: string;
+  /** Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value in mute. */
+  disabled?: boolean;
   /** Opens what it opens. */
   onClick?: () => void;
 }
@@ -42,6 +44,7 @@ export function Picker({
   mono = false,
   expanded,
   title,
+  disabled = false,
   onClick,
 }: PickerProps): JSX.Element {
   return (
@@ -50,6 +53,7 @@ export function Picker({
       class={pickerClass({ fill, size })}
       title={title ?? value}
       aria-expanded={expanded}
+      disabled={disabled || undefined}
       onClick={onClick}
     >
       {label ? <span class="ap-picker__label">{label}</span> : null}

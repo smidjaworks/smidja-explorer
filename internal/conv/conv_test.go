@@ -112,3 +112,12 @@ func TestAQueueLetsItsArrayGo(t *testing.T) {
 		t.Errorf("after 600 of 1000: %d left in an array of %d, %d taken; want a new array of 400", q.Len(), cap(q.items), q.taken)
 	}
 }
+
+func TestDistinctKeepsTheFirstOfEach(t *testing.T) {
+	if got := Distinct([]id{3, 1, 3, 2, 1}); !slices.Equal(got, []id{3, 1, 2}) {
+		t.Errorf("Distinct: %v", got)
+	}
+	if Distinct([]string(nil)) == nil {
+		t.Error("nil for an empty slice")
+	}
+}

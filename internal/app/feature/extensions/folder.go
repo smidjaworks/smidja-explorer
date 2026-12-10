@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"path/filepath"
@@ -18,10 +17,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-// The names of an extension's manifest in its folder: the app's own first,
-// then the one for every app.
-var manifestNames = []string{"extension." + extensions.AppID + ".json", "extension.json"}
 
 // maxFolderFile is the most bytes one file of an extension's folder is read
 // with: the package's own limit.
@@ -40,19 +35,45 @@ type folderFiles struct {
 
 // ReadFile reads name, a path with /, below the folder.
 func (f folderFiles) ReadFile(name string) ([]byte, error) {
+	var data []byte
+	err := f.read(name, func(r io.Reader) error {
+		var err error
+		data, err = io.ReadAll(r)
+		return err
+	})
+	return data, err
+}
+
+// hash is the SHA-256 of name below the folder, in hex, the file streamed
+// through it and never held whole.
+func (f folderFiles) hash(name string) (string, error) {
+	h := sha256.New()
+	err := f.read(name, func(r io.Reader) error {
+		_, err := io.Copy(h, r)
+		return err
+	})
+	return hex.EncodeToString(h.Sum(nil)), err
+}
+
+// read opens name, a path with /, below the folder, and gives use its
+// bytes up to maxFolderFile; a file past it is errTooLarge.
+func (f folderFiles) read(name string, use func(io.Reader) error) error {
 	if !filepath.IsLocal(filepath.FromSlash(name)) {
-		return nil, fs.ErrNotExist
+		return fs.ErrNotExist
 	}
 	r, err := f.files.Open(f.ctx, filepath.Join(f.dir, filepath.FromSlash(name)))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { _ = r.Close() }()
-	data, err := io.ReadAll(io.LimitReader(r, maxFolderFile+1))
-	if err == nil && len(data) > maxFolderFile {
-		err = errTooLarge
+	lr := &io.LimitedReader{R: r, N: maxFolderFile + 1}
+	if err := use(lr); err != nil {
+		return err
 	}
-	return data, err
+	if lr.N == 0 {
+		return errTooLarge
+	}
+	return nil
 }
 
 // read is an extension's folder as the app takes it: the manifest's bytes
@@ -67,7 +88,7 @@ type read struct {
 // readFolder reads and checks the manifest in dir, and hashes its program.
 func readFolder(ctx context.Context, files c.Files, dir string) (read, error) {
 	ff := folderFiles{ctx: ctx, files: files, dir: dir}
-	raw, err := manifestOf(ff)
+	raw, err := extensions.ReadManifest(ff)
 	if err != nil {
 		return read{}, err
 	}
@@ -77,17 +98,6 @@ func readFolder(ctx context.Context, files c.Files, dir string) (read, error) {
 	}
 	out.program, err = programSum(ctx, files, dir, out.checked.Manifest.Run)
 	return out, err
-}
-
-// manifestOf is the bytes of the folder's manifest.
-func manifestOf(ff folderFiles) ([]byte, error) {
-	for _, name := range manifestNames {
-		raw, err := ff.ReadFile(name)
-		if err == nil || !errors.Is(err, fs.ErrNotExist) {
-			return raw, err
-		}
-	}
-	return nil, fmt.Errorf("no extension.json: %w", fs.ErrNotExist)
 }
 
 // sum is data's SHA-256 in hex.
@@ -106,31 +116,23 @@ func programSum(ctx context.Context, files c.Files, dir string, run *extensions.
 	ff := folderFiles{ctx: ctx, files: files, dir: dir}
 	switch run.Runtime {
 	case runtime.Exe:
-		entry := entryHere(run.Entry)
+		if run.Entry == nil {
+			return "", nil
+		}
+		entry := run.Entry.For(program.Target())
 		if entry == "" {
 			return "", nil
 		}
-		data, err := ff.ReadFile(entry)
-		return sum(data), err
+		return ff.hash(entry)
 	case runtime.Node, runtime.Python:
 		return folderSum(ctx, files, dir)
 	}
 	return "", nil
 }
 
-// entryHere is run's entry on this system; "" when it names none.
-func entryHere(e *extensions.Entry) string {
-	if e == nil {
-		return ""
-	}
-	if e.Path != "" {
-		return e.Path
-	}
-	return e.ByPlatform[program.Target()]
-}
-
 // folderSum hashes every file below dir: each relative path with / and
-// its SHA-256, one line each in order of path, hashed again.
+// its SHA-256, one line each in order of path, hashed again. Each file is
+// streamed through the hash, never held whole.
 func folderSum(ctx context.Context, files c.Files, dir string) (string, error) {
 	var paths []string
 	err := files.Walk(ctx, dir, func(e c.Entry) error {
@@ -150,11 +152,11 @@ func folderSum(ctx context.Context, files c.Files, dir string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		data, err := ff.ReadFile(filepath.ToSlash(rel))
+		h, err := ff.hash(filepath.ToSlash(rel))
 		if err != nil {
 			return "", err
 		}
-		lines.WriteString(sum(data) + "  " + filepath.ToSlash(rel) + "\n")
+		lines.WriteString(h + "  " + filepath.ToSlash(rel) + "\n")
 	}
 	return sum([]byte(lines.String())), nil
 }

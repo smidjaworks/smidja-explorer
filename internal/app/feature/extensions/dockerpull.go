@@ -33,7 +33,7 @@ func (t *Tools) pulled(ctx context.Context, e c.Extension, run toolRun, checked 
 	line := t.x.b.Jobs.Line(api.JobPull, e.ID)
 	line.Start(1)
 	line.Doing(api.NowFile, run.Image, 0)
-	pull, cancel := context.WithTimeout(ctx, t.pullLimit())
+	pull, cancel := context.WithTimeout(ctx, pullWithin)
 	defer cancel()
 	logger.Info("pull an extension's image", "extension", e.ID, "image", run.Image)
 	_, err := t.x.b.Plat.ProgramOutput(pull, checked.Program, "pull", run.Image)
@@ -54,12 +54,4 @@ func (t *Tools) hasImage(ctx context.Context, docker, image string) bool {
 	defer cancel()
 	_, err := t.x.b.Plat.ProgramOutput(look, docker, "image", "inspect", image)
 	return err == nil
-}
-
-// pullLimit is how long a pull may take.
-func (t *Tools) pullLimit() time.Duration {
-	if t.PullWithin > 0 {
-		return t.PullWithin
-	}
-	return pullWithin
 }

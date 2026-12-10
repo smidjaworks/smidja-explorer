@@ -96,6 +96,9 @@ describe("text", () => {
     expect(link.getAttribute("title")).toBe("Opens https://www.pixiv.net/artworks/1 in your browser");
     fireEvent.click(link);
     expect(host.openLink).toHaveBeenCalledWith("https://www.pixiv.net/artworks/1");
+    // A middle click opens it in the browser too, never in the app's window.
+    expect(fireEvent(link, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }))).toBe(false);
+    expect(host.openLink).toHaveBeenCalledTimes(2);
   });
 
   it("is the same in both themes", () => {

@@ -43,7 +43,7 @@ func newRig(t *testing.T) *rig {
 	x := NewExtensions(b, lib)
 	log := &memLog{}
 	x.Log = log
-	x.Timeouts = map[string]time.Duration{call.Handshake: slow, call.HookAction: slow, call.HookView: slow}
+	x.Timeouts = map[string]time.Duration{call.Handshake: slow, extensions.HookAction: slow, extensions.HookView: slow}
 	t.Cleanup(x.Job().Stop)
 	return &rig{x: x, lib: lib, events: events, log: log}
 }

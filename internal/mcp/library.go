@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/contracts"
 	"reflib/internal/instance"
 	"reflib/internal/shape"
 )
@@ -112,19 +113,14 @@ var apiCodes = map[string]string{
 	api.APIBusy:        CodeUnavailable,
 }
 
-// clientKey carries the client's name in a call's context.
-type clientKey struct{}
-
-// WithClient is ctx naming the client a call came from.
+// WithClient is ctx naming the client a call came from
+// (contracts.WithMCPClient, which the app reads without this package).
 func WithClient(ctx context.Context, client string) context.Context {
-	return context.WithValue(ctx, clientKey{}, client)
+	return contracts.WithMCPClient(ctx, client)
 }
 
 // ClientOf is the client a call came from, as its initialize named it.
-func ClientOf(ctx context.Context) string {
-	name, _ := ctx.Value(clientKey{}).(string)
-	return name
-}
+func ClientOf(ctx context.Context) string { return contracts.MCPClientOf(ctx) }
 
 // Call is one line of the call log (logs/mcp.jsonl).
 type Call struct {

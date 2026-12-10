@@ -7,15 +7,16 @@ The look of a button that shows the current choice. To open a Menu from it, use 
 
 ## Props
 
-| Prop       | Type           | Notes                                                                          |
-|------------|----------------|--------------------------------------------------------------------------------|
-| `value`    | `string`       | The current choice.                                                            |
-| `label`    | `string`       | Shown before the value in `mute`, such as `Sort`.                              |
-| `fill`     | `boolean`      | Stretch to the width of the container.                                         |
-| `size`     | `'md' \| 'lg'` | 32 or 40px tall.                                                               |
-| `mono`     | `boolean`      | Set the value in mono type, for paths.                                         |
-| `expanded` | `boolean`      | What it opens is open: `aria-expanded`.                                        |
-| `title`    | `string`       | Tooltip. Default the value, so a value cut with an ellipsis can be read whole. |
-| `onClick`  | `() => void`   | Opens what it chooses from.                                                    |
+| Prop       | Type           | Notes                                                                                                                                                  |
+|------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `value`    | `string`       | The current choice.                                                                                                                                    |
+| `label`    | `string`       | Shown before the value in `mute`, such as `Sort`.                                                                                                      |
+| `fill`     | `boolean`      | Stretch to the width of the container.                                                                                                                 |
+| `size`     | `'md' \| 'lg'` | 32 or 40px tall.                                                                                                                                       |
+| `mono`     | `boolean`      | Set the value in mono type, for paths.                                                                                                                 |
+| `expanded` | `boolean`      | What it opens is open: `aria-expanded`.                                                                                                                |
+| `title`    | `string`       | Tooltip. Default the value, so a value cut with an ellipsis can be read whole.                                                                         |
+| `disabled` | `boolean`      | Nothing to open now, such as a form's field the extension turned off or a chooser the place lacks: natively disabled, its value and chevron in `mute`. |
+| `onClick`  | `() => void`   | Opens what it chooses from.                                                                                                                            |
 
 Mount it as `AtelierPaper.Picker`.

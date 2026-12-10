@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { Button } from "./Button";
+import { Button, type ActionState } from "./Button";
 import { cx, has } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -15,6 +15,8 @@ export interface StatusProps {
   /** Label of one small plain button after it, such as Resume. */
   action?: string;
   onAction?: () => void;
+  /** The button disabled (with its reason) or busy, as Button takes them. */
+  actionState?: ActionState;
   /** The window's one summary of the background work: a pill at the right of the tab strip. */
   shape?: "pill";
   /** Pill only: on a panel surface. */
@@ -32,6 +34,7 @@ export interface PillShapeProps {
   icon: IconName | undefined;
   action: string | undefined;
   onAction: (() => void) | undefined;
+  actionState: ActionState | undefined;
   ground: "raised" | undefined;
   onOpen: (() => void) | undefined;
   menu: ComponentChildren;
@@ -39,7 +42,17 @@ export interface PillShapeProps {
 }
 
 /** The pill: what the background work is doing, with at most one button. */
-function PillShape({ tone, icon, action, onAction, ground, onOpen, menu, children }: PillShapeProps): JSX.Element {
+function PillShape({
+  tone,
+  icon,
+  action,
+  onAction,
+  actionState,
+  ground,
+  onOpen,
+  menu,
+  children,
+}: PillShapeProps): JSX.Element {
   return (
     <div class={cx("ap-pill", `ap-pill--${tone}`, ground === "raised" && "ap-pill--raised")} role="status">
       {icon ? <Icon name={icon} size={12} /> : null}
@@ -52,7 +65,7 @@ function PillShape({ tone, icon, action, onAction, ground, onOpen, menu, childre
       )}
       {action ? (
         <span class="ap-pill__action">
-          <Button size="xs" onClick={() => onAction?.()}>
+          <Button size="xs" {...actionState} onClick={() => onAction?.()}>
             {action}
           </Button>
         </span>
@@ -69,6 +82,7 @@ export function Status({
   detail,
   action,
   onAction,
+  actionState,
   shape,
   ground,
   onOpen,
@@ -82,6 +96,7 @@ export function Status({
         icon={icon}
         action={action}
         onAction={onAction}
+        actionState={actionState}
         ground={ground}
         onOpen={onOpen}
         menu={menu}
@@ -96,7 +111,7 @@ export function Status({
       <span>{children}</span>
       {has(detail) ? <span class="ap-status__detail">{detail}</span> : null}
       {action ? (
-        <Button size="xs" variant="plain" onClick={() => onAction?.()}>
+        <Button size="xs" variant="plain" {...actionState} onClick={() => onAction?.()}>
           {action}
         </Button>
       ) : null}

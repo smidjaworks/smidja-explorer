@@ -28,8 +28,7 @@ var (
 func NewExtensionService(x *Extensions) *ExtensionService { return &ExtensionService{x: x} }
 
 // List is the switch for all and every extension, by ID.
-func (s *ExtensionService) List() (api.ExtensionList, error) {
-	ctx := context.Background()
+func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) {
 	rev := s.x.revs.Last()
 	all, err := s.x.AllOn(ctx)
 	if err != nil {
@@ -56,24 +55,23 @@ func profileRow(p extensions.Permission) api.ExtensionPermission {
 }
 
 // AddFolder adds the extension in the folder at path.
-func (s *ExtensionService) AddFolder(path string) (api.Extension, error) {
-	return s.viewOf(s.x.AddFolder(context.Background(), path))
+func (s *ExtensionService) AddFolder(ctx context.Context, path string) (api.Extension, error) {
+	return s.viewOf(s.x.AddFolder(ctx, path))
 }
 
 // AddFile adds the .smidja-extension at path.
-func (s *ExtensionService) AddFile(path string) (api.Extension, error) {
-	return s.viewOf(s.x.AddPackage(context.Background(), path))
+func (s *ExtensionService) AddFile(ctx context.Context, path string) (api.Extension, error) {
+	return s.viewOf(s.x.AddPackage(ctx, path))
 }
 
 // AddAddress adds the tool at address.
-func (s *ExtensionService) AddAddress(address string) (api.Extension, error) {
-	return s.viewOf(s.x.AddAddress(context.Background(), address))
+func (s *ExtensionService) AddAddress(ctx context.Context, address string) (api.Extension, error) {
+	return s.viewOf(s.x.AddAddress(ctx, address))
 }
 
 // Reach makes the handshake now and gives the extension as it then is; a
 // handshake that did not match is the error.
-func (s *ExtensionService) Reach(id string) (api.Extension, error) {
-	ctx := context.Background()
+func (s *ExtensionService) Reach(ctx context.Context, id string) (api.Extension, error) {
 	if err := s.x.Reach(ctx, id); err != nil {
 		return api.Extension{}, err
 	}
@@ -81,8 +79,8 @@ func (s *ExtensionService) Reach(id string) (api.Extension, error) {
 }
 
 // Test runs the conformance checks against the tool.
-func (s *ExtensionService) Test(id string) ([]api.ExtensionCheck, error) {
-	results, err := s.x.Test(context.Background(), id)
+func (s *ExtensionService) Test(ctx context.Context, id string) ([]api.ExtensionCheck, error) {
+	results, err := s.x.Test(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -94,8 +92,8 @@ func (s *ExtensionService) Test(id string) ([]api.ExtensionCheck, error) {
 }
 
 // Switch switches one extension on or off.
-func (s *ExtensionService) Switch(id string, on bool) error {
-	return s.x.Switch(context.Background(), id, on)
+func (s *ExtensionService) Switch(ctx context.Context, id string, on bool) error {
+	return s.x.Switch(ctx, id, on)
 }
 
 // SwitchAll is the switch for all extensions.
@@ -110,8 +108,8 @@ func (s *ExtensionService) Grant(id string, permissions []string) error {
 
 // Agree is the review's: grants the permissions ticked and agrees to the
 // manifest and the command as they are now.
-func (s *ExtensionService) Agree(id string, permissions []string) error {
-	return s.x.Agree(context.Background(), id, permissions)
+func (s *ExtensionService) Agree(ctx context.Context, id string, permissions []string) error {
+	return s.x.Agree(ctx, id, permissions)
 }
 
 // Scope sets the library folders the extension may see; none is all.
@@ -120,8 +118,8 @@ func (s *ExtensionService) Scope(id string, folders []int64) error {
 }
 
 // Remove removes the extension, and with dropResults what it found.
-func (s *ExtensionService) Remove(id string, dropResults bool) error {
-	return s.x.Remove(context.Background(), id, dropResults)
+func (s *ExtensionService) Remove(ctx context.Context, id string, dropResults bool) error {
+	return s.x.Remove(ctx, id, dropResults)
 }
 
 // Calls are the extension's latest calls, newest first.
@@ -135,8 +133,8 @@ func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
 
 // CheckRun checks the runtime of a tool the app starts now and gives the
 // command it would start with, for Agree to agree to.
-func (s *ExtensionService) CheckRun(id string) (api.ExtensionRun, error) {
-	return s.x.CheckRun(context.Background(), id)
+func (s *ExtensionService) CheckRun(ctx context.Context, id string) (api.ExtensionRun, error) {
+	return s.x.CheckRun(ctx, id)
 }
 
 // Commands are the extensions' commands the owner may run now.
@@ -144,9 +142,10 @@ func (s *ExtensionService) Commands() ([]api.ExtensionCommandEntry, error) {
 	return s.x.Commands(context.Background())
 }
 
-// RunCommand starts a command's run and gives its ID.
-func (s *ExtensionService) RunCommand(req api.ExtensionCommandRun) (string, error) {
-	return s.x.RunCommand(context.Background(), req)
+// RunCommand starts a command's run and gives its ID; the run outlives
+// ctx (RunCommand).
+func (s *ExtensionService) RunCommand(ctx context.Context, req api.ExtensionCommandRun) (string, error) {
+	return s.x.RunCommand(ctx, req)
 }
 
 // CancelCommand stops the run of an extension's command.
@@ -174,11 +173,7 @@ func (s *ExtensionService) viewOf(e c.Extension, err error) (api.Extension, erro
 func (x *Extensions) View(e c.Extension) api.Extension {
 	var h held
 	x.with(e.ID, func(held *held) { h = *held })
-	m := h.served
-	if m == nil {
-		m = &extensions.Manifest{}
-		_ = json.Unmarshal(e.Manifest, m) // the store keeps what was checked
-	}
+	m := servedOr(h.served, e)
 	out := api.Extension{
 		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
 		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,

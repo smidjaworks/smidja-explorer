@@ -33,6 +33,28 @@ func (l *Library) Tags(_ context.Context, t c.TagType) ([]c.Tag, error) {
 	return out, nil
 }
 
+func (l *Library) TagsByID(_ context.Context, ids []c.TagID) (map[c.TagID]c.Tag, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := map[c.TagID]c.Tag{}
+	for _, id := range ids {
+		if t, ok := l.tags[id]; ok {
+			t.Series = nil
+			out[id] = t
+		}
+	}
+	return out, nil
+}
+
+func (l *Library) TagNamed(_ context.Context, t c.TagType, name string) (c.TagID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if id, ok := l.named(t, name); ok {
+		return id, nil
+	}
+	return 0, c.ErrNoRow
+}
+
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
 // whose type and name already exist returns the existing ID.
 func (l *Library) putTag(t c.Tag) (c.TagID, error) {

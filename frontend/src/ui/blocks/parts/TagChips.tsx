@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { formatPercent, t } from "../../../i18n";
 import { Chip } from "../../Chip";
 import type { BlockEnv } from "../env";
+import { sendAction } from "./ActionButton";
 
 export interface TagChipsProps {
   names: readonly string[];
@@ -17,7 +18,8 @@ export interface TagChipsProps {
 /**
  * Tag names as chips: a name the library has as its tag, another (or one
  * given with a confidence) as a suggested chip. A press sends the block's
- * action, or does what a library tag does everywhere; a plain chip does nothing.
+ * action (not again while it waits), or does what a library tag does
+ * everywhere; a plain chip does nothing.
  */
 export function TagChips({ names, env, confidence, action, truncate = false }: TagChipsProps): JSX.Element {
   return (
@@ -69,7 +71,7 @@ function pressOf(
   known: boolean,
 ): { run: () => void; label: string } | null {
   if (action !== undefined) {
-    return { run: () => env.press({ action, values: { tag: name }, key: `${action}@${name}` }), label: name };
+    return { run: () => sendAction(env, action, { tag: name }, name), label: name };
   }
   if (!known) return null;
   return { run: () => env.openTag(name), label: t("ext.tags.open", { name }) };

@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -29,8 +28,8 @@ type toolRun struct {
 
 // runOf is the run of e's manifest; false when the owner runs the tool.
 func runOf(e c.Extension) (toolRun, bool) {
-	var m extensions.Manifest
-	if json.Unmarshal(e.Manifest, &m) != nil || m.Run == nil || e.Form == c.ExtensionAddress {
+	m, err := agreedManifest(e)
+	if err != nil || m.Run == nil || e.Form == c.ExtensionAddress {
 		return toolRun{}, false
 	}
 	r := m.Run

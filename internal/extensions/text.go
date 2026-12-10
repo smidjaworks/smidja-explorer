@@ -72,6 +72,15 @@ type Entry struct {
 	ByPlatform map[string]string
 }
 
+// For is the entry on target ("windows-amd64"): the path for every system,
+// else target's; "" when it names none.
+func (e Entry) For(target string) string {
+	if e.Path != "" {
+		return e.Path
+	}
+	return e.ByPlatform[target]
+}
+
 // MarshalJSON writes the path, else the map.
 func (e Entry) MarshalJSON() ([]byte, error) {
 	if e.Path != "" {

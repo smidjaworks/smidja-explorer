@@ -61,12 +61,19 @@ interface Kept<V> {
 
 const NONE: ReadonlyMap<string, never> = new Map<string, never>();
 
-/** A map that belongs to the view drawn now, and its setter. */
-function useViewMap<V>(viewCount: number): [ReadonlyMap<string, V>, (next: ReadonlyMap<string, V>) => void] {
+/** A change of a view's map, from the map as it is then (two changes before a draw both count). */
+type MapUpdate<V> = (now: ReadonlyMap<string, V>) => ReadonlyMap<string, V>;
+
+/** A map that belongs to the view drawn now, and its setter, which takes the change. */
+function useViewMap<V>(viewCount: number): [ReadonlyMap<string, V>, (update: MapUpdate<V>) => void] {
   const [kept, setKept] = useState<Kept<V>>({ count: viewCount, map: NONE });
   const map = kept.count === viewCount ? kept.map : NONE;
-  return [map, (next) => setKept({ count: viewCount, map: next })];
+  return [map, (update) => setKept((k) => ({ count: viewCount, map: update(k.count === viewCount ? k.map : NONE) }))];
 }
+
+/** The map without one key. */
+const without = <V>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> =>
+  map.has(key) ? new Map([...map].filter(([k]) => k !== key)) : map;
 
 /** The tool's errors reply as error lines, and the focus to the first of them. */
 function useReplyErrors(
@@ -95,7 +102,7 @@ export function useForms(
   const [errors, setErrors] = useViewMap<FieldError>(viewCount);
   const [focus, setFocus] = useState<FocusAsk | null>(null);
   const show = (next: ReadonlyMap<string, FieldError>): void => {
-    setErrors(next);
+    setErrors(() => next);
     const key = firstKey(forms, new Set(next.keys()));
     if (key !== undefined) setFocus({ key, n: (focus?.n ?? 0) + 1 });
   };
@@ -120,8 +127,8 @@ export function useForms(
     value: (form, field) => shownValue(field, given.get(fieldKey(form.id, field.name))),
     change: (form, name, value) => {
       const key = fieldKey(form, name);
-      setGiven(new Map(given).set(key, value));
-      if (errors.has(key)) setErrors(new Map([...errors].filter(([k]) => k !== key)));
+      setGiven((now) => new Map(now).set(key, value));
+      setErrors((now) => without(now, key));
     },
     error: (form, name) => errors.get(fieldKey(form, name)),
     submit: (form, also) =>

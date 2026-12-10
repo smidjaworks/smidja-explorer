@@ -195,7 +195,7 @@
 
   function Picker(p) {
     var whole = has(p.title) ? p.title : typeof p.value === 'string' ? p.value : undefined;
-    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, title: whole, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
+    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, disabled: p.disabled || undefined, title: whole, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
       p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
       h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
       h(Icon, { name: 'chevron-down', size: 12 }));
@@ -204,15 +204,34 @@
   // What a numbers-only field takes as typed: a number on its way, one sign, one point or comma.
   var NUMBER_TYPED = /^[-+]?\d*(?:[.,]\d*)?$/;
 
+  // A text cut to the most characters, counted as code points (an emoji is one), as a form's check counts them.
+  function within(text, most) {
+    var chars = Array.from(text);
+    return most && chars.length > most ? chars.slice(0, most).join('') : text;
+  }
+
+  // A field that is not typed in: its label over the control, a group named by it and described by the line under it.
+  function FieldControl(p) {
+    var id = React.useId();
+    var below = p.error || p.hint ? id + 'below' : undefined;
+    return h('div', { className: cx('ap-field', p.className), role: 'group', 'aria-labelledby': p.label ? id + 'label' : undefined, 'aria-describedby': below, 'aria-invalid': p.error ? true : undefined },
+      p.label ? h('span', { id: id + 'label', className: 'ap-field__label' }, p.label) : null,
+      p.control,
+      p.error ? h('span', { id: below, className: 'ap-field__error' }, p.error) : p.hint ? h('span', { id: below, className: 'ap-field__hint' }, p.hint) : null);
+  }
+
   function Field(p) {
     var good = React.useRef(p.value !== undefined ? p.value : (p.defaultValue || ''));
+    if (p.control != null) return h(FieldControl, p);
     var multi = p.multiline && p.rows ? p.rows : 0;
-    var input = { className: cx('ap-field__input', p.numeric && 'ap-field__input--numeric'), placeholder: p.placeholder, spellCheck: p.numeric ? false : p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined, readOnly: p.readOnly || undefined, disabled: p.disabled || undefined, maxLength: p.maxLength, rows: multi || undefined };
+    var input = { className: cx('ap-field__input', p.numeric && 'ap-field__input--numeric'), placeholder: p.placeholder, spellCheck: p.numeric ? false : p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined, readOnly: p.readOnly || undefined, disabled: p.disabled || undefined, rows: multi || undefined };
     if (!p.multiline) input.type = p.secret ? 'password' : (p.type || 'text');
     if (p.numeric) { input.inputMode = 'decimal'; input.autoComplete = 'off'; }
     var take = function (e) {
       var text = e.target.value;
       if (p.numeric && !NUMBER_TYPED.test(text)) { e.target.value = good.current; return; }
+      text = within(text, p.maxLength);
+      if (text !== e.target.value) e.target.value = text;
       good.current = text;
       if (p.onChange) p.onChange(text);
     };
@@ -266,14 +285,14 @@
       return h('div', { className: cx('ap-pill', 'ap-pill--' + tone, p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
         p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
         p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
-        p.action ? h('span', { className: 'ap-pill__action' }, h(Button, { size: 'xs', onClick: p.onAction }, p.action)) : null,
+        p.action ? h('span', { className: 'ap-pill__action' }, h(Button, Object.assign({ size: 'xs' }, p.actionState, { onClick: p.onAction }), p.action)) : null,
         p.menu != null && !p.action ? h('span', { className: 'ap-pill__menu' }, p.menu) : null);
     }
     return h('span', { className: cx('ap-status', 'ap-status--' + tone, p.icon && 'ap-status--icon', p.className) },
       p.icon ? h(Icon, { name: p.icon, size: 12 }) : h('i', { 'aria-hidden': true }),
       h('span', null, p.children),
       has(p.detail) ? h('span', { className: 'ap-status__detail' }, p.detail) : null,
-      p.action ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onAction }, p.action) : null);
+      p.action ? h(Button, Object.assign({ size: 'xs', variant: 'plain' }, p.actionState, { onClick: p.onAction }), p.action) : null);
   }
 
   // The window's last line, under every tab (board 110): the screen's own counts at the left, then a segment per
@@ -953,7 +972,7 @@
   function Banner(p) {
     return h('div', { className: cx('ap-banner', p.tone && p.tone !== 'info' && 'ap-banner--' + p.tone, p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
       h('span', { className: 'ap-banner__text' }, p.title ? h('strong', null, p.title + ' ') : null, p.children),
-      p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null,
+      p.action ? h(Button, Object.assign({ size: 'sm', variant: p.primary ? 'primary' : 'quiet' }, p.actionState, { onClick: p.onAction }), p.action) : null,
       p.onClose && (!p.tone || p.tone === 'info') ? h('span', { className: 'ap-banner__close' }, h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel, title: p.closeLabel, onClick: p.onClose })) : null);
   }
 
@@ -1018,7 +1037,7 @@
       p.icon ? h(Icon, { name: p.icon, size: 24 }) : null,
       h('span', { className: 'ap-empty__title' }, p.title),
       p.children ? h('span', { className: 'ap-empty__body' }, p.children) : null,
-      p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
+      p.action ? h(Button, Object.assign({ size: 'sm' }, p.actionState, { onClick: p.onAction }), p.action) : null);
   }
 
   // A section that folds: a folding Heading (level 2 by default, 3 in a sidebar) and its body, drawn only while open.

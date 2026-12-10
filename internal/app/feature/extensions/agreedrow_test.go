@@ -56,10 +56,3 @@ func TestAgreeKeepsWhatChangedMeanwhile(t *testing.T) {
 		t.Errorf("agreed to %s, served %s", e.Manifest, served)
 	}
 }
-
-func TestSameJSONIgnoresSpacingAndKeyOrder(t *testing.T) {
-	t.Parallel()
-	if !sameJSON([]byte(`{"a":1,"b":[1,2]}`), []byte(`{ "b": [1, 2], "a": 1 }`)) || sameJSON([]byte(`{"a":1}`), []byte(`{"a":2}`)) {
-		t.Error("sameJSON")
-	}
-}

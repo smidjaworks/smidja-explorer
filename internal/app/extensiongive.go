@@ -32,7 +32,10 @@ func (k *Core) giveExtension(ctx context.Context, scope []c.DirID, grant extensi
 	if err != nil {
 		return nil, err
 	}
-	dirs := extensionDirs(s, scope)
+	dirs, some := extensionDirs(s, scope)
+	if !some {
+		return []extensions.GivenFile{}, nil // none of its folders is a library folder now
+	}
 	inScope, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: dirs, Recursive: true, InLibrary: true, Only: ids})
 	if err != nil || len(inScope) == 0 {
 		return []extensions.GivenFile{}, err
@@ -52,17 +55,15 @@ func withOnly(q c.Query, ids []c.FileID) c.Query {
 }
 
 // extensionDirs are the library folders of a scope: those named that the
-// library has, or every one for none.
-func extensionDirs(s *assistantScope, scope []c.DirID) []c.DirID {
+// library has, or every one for none; false when it names folders and
+// none of them is a library folder now, so nothing is in scope.
+func extensionDirs(s *assistantScope, scope []c.DirID) ([]c.DirID, bool) {
 	roots := conv.Map(s.roots, func(d c.Dir) c.DirID { return d.ID })
 	if len(scope) == 0 {
-		return roots
+		return roots, true
 	}
 	out := slices.DeleteFunc(slices.Clone(scope), func(d c.DirID) bool { return !slices.Contains(roots, d) })
-	if len(out) == 0 {
-		return []c.DirID{-1} // none of its folders is a library folder now: nothing
-	}
-	return out
+	return out, len(out) > 0
 }
 
 // giving is one call's files being given.
@@ -177,7 +178,8 @@ func (k *Core) extensionFolder(ctx context.Context, scope []c.DirID, dir c.DirID
 		return extensions.Folder{}, nil, apierr.Store(err, apierr.FolderUnknown())
 	}
 	root, ok := s.rootOf(d.Path)
-	if !ok || !slices.Contains(extensionDirs(s, scope), root.ID) {
+	dirs, _ := extensionDirs(s, scope) // none when nothing is in scope
+	if !ok || !slices.Contains(dirs, root.ID) {
 		return extensions.Folder{}, nil, errOutsideScope(d.Path)
 	}
 	under, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, Recursive: true, InLibrary: true})

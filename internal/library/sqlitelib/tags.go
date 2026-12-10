@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"reflib/internal/sqlitedb"
+	"reflib/internal/tagkey"
 
 	"github.com/uptrace/bun"
 
@@ -25,6 +26,30 @@ func (l *Library) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
 	}
 	tags := conv.Map(rows, tagRow.tag)
 	return tags, withSeries(ctx, l.db, tags)
+}
+
+// TagsByID reads the tags of the IDs, without their series.
+func (l *Library) TagsByID(ctx context.Context, ids []c.TagID) (map[c.TagID]c.Tag, error) {
+	out := map[c.TagID]c.Tag{}
+	err := eachChunk(ids, func(part []int64) error {
+		var rows []tagRow
+		if err := l.db.NewSelect().Model(&rows).Where("id IN (?)", bun.List(part)).Scan(ctx); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			out[c.TagID(r.ID)] = r.tag()
+		}
+		return nil
+	})
+	return out, err
+}
+
+// TagNamed finds the tag of a type by its name's key, as PutTag does.
+func (l *Library) TagNamed(ctx context.Context, t c.TagType, name string) (c.TagID, error) {
+	var id int64
+	err := l.db.NewSelect().Model((*tagRow)(nil)).Column("id").
+		Where("type = ?", string(t)).Where("name_key = ?", tagkey.Fold(name)).Scan(ctx, &id)
+	return c.TagID(id), found(err)
 }
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag

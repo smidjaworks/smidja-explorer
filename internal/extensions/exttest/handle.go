@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 )
 
 // maxBody is the most of a request the fake reads.
@@ -75,15 +74,15 @@ func requestOK(hook string, body []byte) bool {
 // event; with varies, one that names the call.
 func defaultReply(hook string, varies bool, n int) []byte {
 	switch {
-	case varies && hook == call.HookSourceFind:
+	case varies && hook == extensions.HookSourceFind:
 		return okBody(map[string]any{"claims": []any{}, "note": fmt.Sprintf("Call %d.", n)})
-	case varies && hook == call.HookView:
+	case varies && hook == extensions.HookView:
 		return okBody(map[string]any{"id": place, "title": fmt.Sprintf("Call %d", n), "blocks": []any{}})
-	case varies && (hook == call.HookFilesCommand || hook == call.HookAction):
+	case varies && (hook == extensions.HookFilesCommand || hook == extensions.HookAction):
 		return okBody(toast(fmt.Sprintf("Call %d.", n)))
 	case varies:
 		return okBody(map[string]any{"call": n})
-	case call.IsEvent(hook):
+	case extensions.IsEvent(hook):
 		return nil
 	}
 	return okBody(replies[hook])

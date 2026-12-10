@@ -1,24 +1,22 @@
 // The table block (components §7): rows with columns, sorted by the app, a
-// chosen row, Enter and Delete on it, a row's menu and its icon actions.
+// chosen row, Enter and Delete on the focused row, a row's menu and its icon actions.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import { compareText, formatDate, formatList, formatNumber, t } from "../../i18n";
+import { compareText, formatList, t } from "../../i18n";
 import { Floating } from "../Floating";
 import { asksMenu } from "../keys";
 import type { ListCell } from "../ListRow";
 import { Menu } from "../Menu";
 import type { Point } from "../place";
-import { Status } from "../Status";
 import { Table, type TableColumn, type TableRow } from "../Table";
 import type { TableSort } from "../tableSort";
 import type { BlockEnv, BlockProps } from "./env";
-import { ActionButton, usePresser, type Presser } from "./parts/ActionButton";
-import { FileRef } from "./parts/FileRef";
-import { TagChips } from "./parts/TagChips";
-import { statusTone } from "./StateBlocks";
+import { chooseItem, usePresser, type Presser } from "./parts/ActionButton";
+import { RowActions } from "./parts/RowActions";
+import { cellOf } from "./tablecells";
 import { firstWay, kindOf, sortRows, startSort } from "./tablesort";
-import type { ActionItem, TableBlock, TableCellValue, TableColumnSpec, TableRowSpec } from "./types";
+import type { ActionItem, TableBlock, TableColumnSpec, TableRowSpec } from "./types";
 
 /** Rows past this are windowed (components §7). */
 const WINDOWED = 200;
@@ -46,8 +44,11 @@ const rowMenu = (block: TableBlock, row: TableRowSpec): ActionItem[] => [
   ...(row.actions ?? []).filter((a) => !iconActions(row).includes(a)),
 ];
 
+/** Whether any row has icon actions: then the table has a last column for them. */
+const hasIconActions = (block: TableBlock): boolean => block.rows.some((r) => iconActions(r).length > 0);
+
 /** The table's columns as Table takes them, with a last column for icon actions when a row has some. */
-function columnsOf(block: TableBlock): TableColumn<string>[] {
+function columnsOf(block: TableBlock, icons: boolean): TableColumn<string>[] {
   const cols: TableColumn<string>[] = block.columns.map((c) => {
     const width = WIDTHS[c.width ?? "fill"];
     const kind = kindOf(c);
@@ -61,53 +62,8 @@ function columnsOf(block: TableBlock): TableColumn<string>[] {
       first: firstWay(c),
     };
   });
-  if (block.rows.some((r) => iconActions(r).length > 0)) cols.push({ key: ACTIONS, label: "", width: "auto" });
+  if (icons) cols.push({ key: ACTIONS, label: "", width: "auto" });
   return cols;
-}
-
-/** A number cell's words: the tool's text, else the number in the owner's language. */
-function numberText(cell: TableCellValue): string {
-  if (typeof cell === "number") return formatNumber(cell);
-  if (cell !== undefined && typeof cell === "object" && !Array.isArray(cell) && "value" in cell) {
-    return cell.text ?? formatNumber(cell.value);
-  }
-  return typeof cell === "string" ? cell : "";
-}
-
-/** A cell drawn by its column's kind. */
-function cellOf(column: TableColumnSpec, cell: TableCellValue, env: BlockEnv): ListCell | string {
-  switch (kindOf(column)) {
-    case "number":
-      return { text: numberText(cell), mono: true, align: column.align ?? "end" };
-    case "date":
-      return { text: typeof cell === "number" ? formatDate(cell) : "", mono: true };
-    case "ref":
-      return refCell(cell, env);
-    case "tags":
-      return { text: <TagChips names={Array.isArray(cell) ? cell : []} env={env} truncate /> };
-    case "status":
-      return statusCell(cell);
-    default:
-      return typeof cell === "string" ? cell : numberText(cell);
-  }
-}
-
-/** A status cell: a Status in its tone; nothing for a value of another shape. */
-function statusCell(cell: TableCellValue): ListCell | string {
-  if (cell === undefined || typeof cell !== "object" || Array.isArray(cell) || !("text" in cell)) return "";
-  if ("value" in cell) return cell.text ?? "";
-  return { text: <Status tone={statusTone(cell.tone)}>{cell.text}</Status> };
-}
-
-/** A ref cell: the file's thumbnail and name, a press of its own that opens the viewer; nothing for a file not shown. */
-function refCell(cell: TableCellValue, env: BlockEnv): ListCell | string {
-  const file = typeof cell === "number" ? env.file(cell) : undefined;
-  if (typeof cell !== "number" || !file) return "";
-  return {
-    text: <FileRef file={file} />,
-    onClick: () => env.openFile(cell),
-    pressLabel: t("ext.file.open", { name: file.name }),
-  };
 }
 
 /** Rows with columns, sortable, a chosen row; Enter and Delete press the actions that ask for them. */
@@ -119,23 +75,22 @@ export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Elem
   const nameOf = (ref: number): string => env.file(ref)?.name ?? "";
   const rows = sortRows(block, sort, nameOf, compareText);
   const many = block.select === "many";
-  const keys = (event: KeyboardEvent): void => pressKeyed(event, block, rows, chosen, presser);
-  const open = block.choose;
+  const keys = (event: KeyboardEvent): void => pressKeyed(event, block, rows, presser);
+  const open = chooseItem(block);
+  const drawn: RowDrawing = { block, env, presser, icons: hasIconActions(block) };
   return (
     <div class="xb-table" onKeyDown={keys}>
       <Table<TableRowSpec, string>
-        aria-label={formatList(block.columns.map((c) => c.label))}
-        columns={columnsOf(block)}
+        aria-label={env.heading ?? formatList(block.columns.map((c) => c.label))}
+        columns={columnsOf(block, drawn.icons)}
         rows={rows}
-        draw={(row) => drawRow(block, row, env, many && env.pickedItems.includes(row.id))}
+        draw={(row) => drawRow(drawn, row, many && env.pickedItems.includes(row.id))}
         sort={sort}
         onSort={(key, dir) => setSort({ key, dir })}
         {...(chosen === undefined ? {} : { chosen })}
         onChoose={(row, extend) => chooseRow(row, extend, many, env, setChosen)}
         {...(many ? { onPick: (picked: readonly TableRowSpec[]) => env.pickItems(picked.map((r) => r.id)) } : {})}
-        {...(open
-          ? { onOpen: (row: TableRowSpec) => presser.pressItem({ id: open, label: "" }, { item: row.id }, row.id) }
-          : {})}
+        {...(open ? { onOpen: (row: TableRowSpec) => presser.pressItem(open, { item: row.id }, row.id) } : {})}
         onContextMenu={(row, at) => (rowMenu(block, row).length > 0 ? setMenu({ row, at }) : undefined)}
         wrap={block.rows.length <= WINDOWED}
         {...(block.rows.length > WINDOWED ? { virtual: true, maxHeight: WINDOW_HEIGHT } : {})}
@@ -163,42 +118,37 @@ function chooseRow(
   else env.pickItems(on ? env.pickedItems.filter((id) => id !== row.id) : [...env.pickedItems, row.id]);
 }
 
-/** A row as Table draws it: its cells by kind, then its icon actions. */
-function drawRow(block: TableBlock, row: TableRowSpec, env: BlockEnv, picked: boolean): TableRow {
+/** What every row of one table is drawn with: the block, the place, its presser, and whether rows have icon actions. */
+interface RowDrawing {
+  block: TableBlock;
+  env: BlockEnv;
+  presser: Presser;
+  icons: boolean;
+}
+
+/** A row as Table draws it: its cells by kind, then its icon actions, their confirm asked outside the rows. */
+function drawRow({ block, env, presser, icons }: RowDrawing, row: TableRowSpec, picked: boolean): TableRow {
   const cells: (ListCell | string)[] = block.columns.map((c) => cellOf(c, row.cells[c.id], env));
-  const icons = iconActions(row);
-  if (block.rows.some((r) => iconActions(r).length > 0)) {
-    cells.push({
-      text: (
-        <span class="xb-row">
-          {icons.map((a) => (
-            <ActionButton
-              key={a.id}
-              item={{ variant: "plain", ...a }}
-              env={env}
-              values={{ item: row.id }}
-              on={row.id}
-              size="xs"
-            />
-          ))}
-        </span>
-      ),
-    });
+  if (icons) {
+    const items = iconActions(row).map((a): ActionItem => ({ variant: "plain", ...a }));
+    cells.push({ text: <RowActions items={items} env={env} on={row.id} presser={presser} size="xs" /> });
   }
   return { key: row.id, cells, selected: picked };
 }
 
-/** Enter or Delete on the chosen row presses the action that names that key; the menu key opens nothing here (Table does). */
-function pressKeyed(
-  event: KeyboardEvent,
-  block: TableBlock,
-  rows: readonly TableRowSpec[],
-  chosen: string | undefined,
-  presser: Presser,
-): void {
+/** The row a key was pressed on, by its place as drawn; undefined when it was pressed on something inside a row. */
+function keyedRow(event: KeyboardEvent, rows: readonly TableRowSpec[]): TableRowSpec | undefined {
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "row") return undefined;
+  const place = target.dataset["row"];
+  return place === undefined ? undefined : rows[Number(place)];
+}
+
+/** Enter or Delete on the focused row presses the action that names that key; the menu key opens nothing here (Table does). */
+function pressKeyed(event: KeyboardEvent, block: TableBlock, rows: readonly TableRowSpec[], presser: Presser): void {
   if ((event.key !== "Enter" && event.key !== "Delete") || asksMenu(event)) return;
-  const row = rows.find((r) => r.id === chosen);
-  if (!row || !(event.target instanceof HTMLElement) || event.target.getAttribute("role") !== "row") return;
+  const row = keyedRow(event, rows);
+  if (!row) return;
   const item = [...(row.actions ?? []), ...(block.menu ?? [])].find((a) => a.keys === event.key);
   if (!item || (event.key === "Enter" && block.choose)) return;
   event.preventDefault();

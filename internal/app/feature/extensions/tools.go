@@ -47,14 +47,10 @@ type Tools struct {
 	Log func(id string) (io.WriteCloser, error)
 	// Minute is a minute of idleAfterMinutes; tests shorten it.
 	Minute time.Duration
-	// ReadyWithin is how long the handshake may take to answer after a
-	// start; tests shorten it.
-	ReadyWithin time.Duration
-	// PullWithin is how long a docker image's pull may take; 0 is 30
-	// minutes.
-	PullWithin time.Duration
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// closed is the quit (StopAll): no tool is started after it.
+	closed   bool
 	running  map[string]*tool
 	starting map[string]*starting
 	ending   map[*tool]chan struct{} // the tools being ended, closed when each has
@@ -85,20 +81,23 @@ type tool struct {
 // the base's platform, and gives them to be set up further.
 func (x *Extensions) UseTools() *Tools {
 	t := &Tools{
-		x: x, Minute: time.Minute, ReadyWithin: readyWithin,
+		x: x, Minute: time.Minute,
 		running: map[string]*tool{}, starting: map[string]*starting{}, ending: map[*tool]chan struct{}{},
 	}
 	x.tools = t
-	x.Launch = t.Launch
 	return t
 }
 
 // Launch is the address of the tool of e: the one running, else one
 // started now. Two calls at once start it once; a start stopped is the
-// extension off for both.
+// extension off for both, as is any after the quit.
 func (t *Tools) Launch(ctx context.Context, e c.Extension) (string, error) {
 	for {
 		t.mu.Lock()
+		if t.closed {
+			t.mu.Unlock()
+			return "", errOff(e.ID)
+		}
 		if r, ok := t.running[e.ID]; ok {
 			t.mu.Unlock()
 			return r.address, nil
@@ -158,7 +157,7 @@ func (t *Tools) touch(id string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if r, ok := t.running[id]; ok {
-		r.last = time.Now()
+		r.last = t.x.now()
 	}
 }
 
@@ -225,10 +224,10 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 		return nil, errStart(e.ID, whyStart, err)
 	}
 	out := t.output(e.ID)
-	writeLine(out, "%s started: %s", time.Now().Format(time.RFC3339), t.x.shownOf(e.ID))
+	writeLine(out, "%s started: %s", t.x.now().Format(time.RFC3339), t.x.shownOf(e.ID))
 	proc, err := t.x.b.Plat.StartInJob(c.JobStart{
 		Path: launch.Program, Args: launch.Args, Dir: launch.Dir, Out: out,
-		Env:         []string{"SMIDJA_PORT=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey},
+		Env:         []string{runtime.PortVariable + "=" + strconv.Itoa(port), runtime.KeyVariable + "=" + e.CallKey},
 		MemoryBytes: toolMemory, Processes: toolProcesses,
 	})
 	if err != nil {
@@ -237,7 +236,7 @@ func (t *Tools) begin(e c.Extension, run toolRun, checked runtime.Result) (*tool
 	}
 	return &tool{
 		id: e.ID, address: "http://127.0.0.1:" + strconv.Itoa(port), launch: launch, proc: proc, out: out,
-		idle: time.Duration(run.idleMinutes) * t.Minute, last: time.Now(),
+		idle: time.Duration(run.idleMinutes) * t.Minute, last: t.x.now(),
 	}, nil
 }
 
@@ -262,7 +261,7 @@ func (t *Tools) ready(ctx context.Context, r *tool, key string) (call.Hello, err
 	if err != nil {
 		return call.Hello{}, err
 	}
-	deadline := time.Now().Add(t.ReadyWithin)
+	deadline := t.x.now().Add(readyWithin)
 	for {
 		hello, err := client.Handshake(ctx)
 		if err == nil {
@@ -281,7 +280,7 @@ func (t *Tools) ready(ctx context.Context, r *tool, key string) (call.Hello, err
 			return call.Hello{}, errStart(r.id, whyExited, r.proc.Err())
 		case <-time.After(readyEvery):
 		}
-		if time.Now().After(deadline) {
+		if t.x.now().After(deadline) {
 			t.x.with(r.id, func(h *held) { h.reach = api.ExtensionNotReady })
 			t.x.changed(nil)
 			return call.Hello{}, errStart(r.id, whyNotReady, err)
@@ -323,8 +322,9 @@ func (t *Tools) watch(r *tool) {
 				timer.Reset(left)
 				continue
 			}
-			logger.Info("an extension's tool was stopped after being idle", "extension", r.id)
-			t.Stop(r.id)
+			if t.stopIf(r) {
+				logger.Info("an extension's tool was stopped after being idle", "extension", r.id)
+			}
 			return
 		}
 	}
@@ -338,7 +338,7 @@ func (t *Tools) idleLeft(r *tool) time.Duration {
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return time.Until(r.last.Add(r.idle))
+	return r.last.Add(r.idle).Sub(t.x.now())
 }
 
 // lost notes a tool that exited by itself: counted towards the switch-off.
@@ -350,7 +350,7 @@ func (t *Tools) lost(r *tool) {
 	}
 	delete(t.running, r.id)
 	t.mu.Unlock()
-	writeLine(r.out, "%s exited: %v", time.Now().Format(time.RFC3339), r.proc.Err())
+	writeLine(r.out, "%s exited: %v", t.x.now().Format(time.RFC3339), r.proc.Err())
 	closeQuietly(r.out)
 	logger.Warn("an extension's tool exited", "extension", r.id, "err", r.proc.Err())
 	t.x.exited(context.Background(), r.id)
@@ -365,16 +365,26 @@ func (t *Tools) Stop(id string) {
 		s.cancel()
 	}
 	r, ok := t.running[id]
-	var done chan struct{}
-	if ok {
-		r.stopping = true
-		delete(t.running, id)
-		done = t.endingLocked(r)
-	}
 	t.mu.Unlock()
-	if !ok {
-		return
+	if ok {
+		t.stopIf(r)
 	}
+}
+
+// stopIf stops the tool r when it is the one of its extension running,
+// not one started after it (its idle watch may wake late); false when it
+// is not. It returns at once.
+func (t *Tools) stopIf(r *tool) bool {
+	id := r.id
+	t.mu.Lock()
+	if t.running[id] != r {
+		t.mu.Unlock()
+		return false
+	}
+	r.stopping = true
+	delete(t.running, id)
+	done := t.endingLocked(r)
+	t.mu.Unlock()
 	go t.ended(r, done)
 	t.x.with(id, func(h *held) {
 		if h.reach == api.ExtensionReachable {
@@ -382,11 +392,15 @@ func (t *Tools) Stop(id string) {
 		}
 	})
 	t.x.changed(nil)
+	return true
 }
 
 // StopAll stops every tool and waits for them together, at most
-// quitWithin: the app quits.
+// quitWithin: the app quits, and no tool starts after it.
 func (t *Tools) StopAll() {
+	t.mu.Lock()
+	t.closed = true
+	t.mu.Unlock()
 	t.stopEvery()
 	t.wait("", quitWithin)
 }
@@ -489,7 +503,7 @@ func (t *Tools) end(r *tool) {
 	case <-time.After(stopWithin):
 		logger.Warn("an extension's tool did not end", "extension", r.id)
 	}
-	writeLine(r.out, "%s stopped", time.Now().Format(time.RFC3339))
+	writeLine(r.out, "%s stopped", t.x.now().Format(time.RFC3339))
 	closeQuietly(r.out)
 }
 
@@ -541,24 +555,8 @@ func (x *Extensions) toolOf(id string) *tool {
 	return x.tools.running[id]
 }
 
-// lostToExit says whether a call to the tool r failed because the tool
-// exited: its connection dropped and the tool ended. That exit is counted
-// once, as an exit (lost), not again as the call's failure.
-func lostToExit(r *tool, err error) bool {
-	f := call.AsFailure(err)
-	if r == nil || f == nil || f.Kind != call.KindDropped {
-		return false
-	}
-	select {
-	case <-r.proc.Done():
-		return true
-	case <-time.After(exitNoticed):
-		return false
-	}
-}
-
 // exitNoticed is how long after a dropped call the tool's exit is looked
-// for.
+// for (settle).
 const exitNoticed = 2 * time.Second
 
 // toolRunning says whether the app started id's tool and it runs.

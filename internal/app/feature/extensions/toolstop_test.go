@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apptest"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 )
@@ -28,12 +30,12 @@ func TestAStopDuringTheStartEndsWhatStarted(t *testing.T) {
 	r.plat.listenAfter = slow
 	errs := make(chan error, 1)
 	go func() { errs <- r.action(id) }()
-	within(t, "started", func() bool { return len(r.plat.started()) == 1 })
+	apptest.EventuallyWithin(t, slow, "started", func() bool { return len(r.plat.started()) == 1 })
 	r.x.tools.Stop(id)
 	if err := <-errs; reason(err) != api.ReasonExtensionOff {
 		t.Errorf("the call: %v", err)
 	}
-	within(t, "the job stopped", r.plat.started()[0].Stopped)
+	apptest.EventuallyWithin(t, slow, "the job stopped", r.plat.started()[0].Stopped)
 	if !r.dockerStopped(0) || r.x.toolRunning(id) {
 		t.Errorf("docker stopped %v, running %v", r.dockerStopped(0), r.x.toolRunning(id))
 	}
@@ -64,15 +66,15 @@ func TestACrashDuringACallCountsOnce(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, exeRun())
 	must(t, r.action(id))
-	r.plat.fake(0).Script(call.HookAction, exttest.Script{Delay: slow})
+	r.plat.fake(0).Script(extensions.HookAction, exttest.Script{Delay: slow})
 	errs := make(chan error, 1)
 	go func() { errs <- r.action(id) }()
-	within(t, "the call made", func() bool { return len(r.plat.fake(0).Requests()) >= 3 })
+	apptest.EventuallyWithin(t, slow, "the call made", func() bool { return len(r.plat.fake(0).Requests()) >= 3 })
 	r.plat.started()[0].Exit(errors.New("crashed"))
 	if f := call.AsFailure(<-errs); f == nil || f.Kind != call.KindDropped {
 		t.Fatalf("the call: %v", f)
 	}
-	within(t, "the exit noted", func() bool { return !r.x.toolRunning(id) })
+	apptest.EventuallyWithin(t, slow, "the exit noted", func() bool { return !r.x.toolRunning(id) })
 	var n int
 	r.x.with(id, func(h *held) { n = len(h.failures) })
 	if n != 1 {
@@ -91,4 +93,47 @@ func TestAnAnswerAfterTheToolExitedIsNotIt(t *testing.T) {
 	if r.x.toolRunning(id) {
 		t.Error("another program's port kept as the tool")
 	}
+}
+
+// An idle watch that wakes after its tool was stopped and another started
+// leaves the newer one running.
+func TestAnIdleWatchStopsOnlyItsOwnTool(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	tools := r.x.UseTools()
+	newer := &tool{id: "a"}
+	tools.mu.Lock()
+	tools.running["a"] = newer
+	tools.mu.Unlock()
+	if tools.stopIf(&tool{id: "a"}) {
+		t.Error("an older tool's watch stopped the newer")
+	}
+	if address, ok := tools.Running("a"); !ok || tools.running["a"] != newer {
+		t.Errorf("running %q %v", address, ok)
+	}
+	tools.mu.Lock()
+	delete(tools.running, "a")
+	tools.mu.Unlock()
+}
+
+// A dropped call of a tool that still runs returns at once; it counts as
+// a failure once the tool is seen not to exit.
+func TestADroppedCallDoesNotWaitForTheExit(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, exeRun())
+	r.x.tools.Minute = time.Minute // not stopped as idle meanwhile
+	must(t, r.action(id))
+	r.plat.fake(0).Script(extensions.HookAction, exttest.Script{Crash: true})
+	start := time.Now()
+	if f := call.AsFailure(r.action(id)); f == nil || f.Kind != call.KindDropped {
+		t.Fatalf("the call: %v", f)
+	}
+	if took := time.Since(start); took >= exitNoticed {
+		t.Errorf("the call took %v", took)
+	}
+	apptest.EventuallyWithin(t, slow, "the failure counted", func() bool {
+		var n int
+		r.x.with(id, func(h *held) { n = len(h.failures) })
+		return n == 1
+	})
 }

@@ -87,8 +87,8 @@ var writeAreas = map[string]c.Area{
 	"RecordWritten": 0, "ForgetWritten": 0, "RepathWritten": 0,
 	// the extensions and what they found (no count; a result changes a
 	// site only through SaveSourceRead, which marks it)
-	"PutExtension": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0,
-	"RemoveExtension": 0, "PutExtensionResult": 0, "DropExtensionResults": 0, "DropExtensionResultsOf": 0,
+	"PutExtension": 0, "InsertExtension": 0, "SetExtensionAgreed": 0, "SetExtensionVersion": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0,
+	"RemoveExtension": 0, "PutExtensionResult": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -106,12 +106,12 @@ var reads = []string{
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "ProbedByExtension", "QueryDated", "QueryIDs", "CountQuery", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "SentSummary", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",
-	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsOf",
+	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsByID", "TagNamed", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
 	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "CountDescribeLeft", "EvidenceFiles",
-	"Extension", "Extensions", "ExtensionResultsFor", "ExtensionResults",
+	"Extension", "Extensions", "ExtensionResultsFor",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

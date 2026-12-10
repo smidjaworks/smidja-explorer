@@ -7145,7 +7145,13 @@ export const en = defineMessages({
   "ext.notice.newer": "This extension needs a newer smidja explorer.",
   "ext.notice.place": "This part of the extension is not shown here.",
   "ext.notice.image": "A picture was left out: {alt}",
-  "ext.notice.more": { one: "And {count} more notice.", other: "And {count} more notices." },
+  // A notice of an extension's, when the view had more than three: its words, then how many more
+  "ext.block.noticeMore": {
+    one: "{text} And {count} more notice.",
+    other: "{text} And {count} more notices.",
+  },
+  // Under a form's folder or file field when the app's chooser failed to open or to answer
+  "ext.block.chooserFailed": "The chooser could not be opened. Try again.",
   // A progress block with no value: going, its length unknown
   "ext.progress.going": "Working",
   "ext.progress.label": "Progress",

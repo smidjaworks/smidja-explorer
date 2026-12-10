@@ -1,6 +1,7 @@
 package sqlitelib
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -22,24 +23,23 @@ import (
 type extensionRow struct {
 	bun.BaseModel `bun:"table:extensions,alias:ex"`
 
-	ID             string  `bun:"id,pk"`
-	Name           string  `bun:"name"`
-	Version        string  `bun:"version"`
-	Form           string  `bun:"form"`
-	Path           string  `bun:"path"`
-	Address        string  `bun:"address"`
-	Manifest       string  `bun:"manifest"`
-	ManifestSHA256 string  `bun:"manifest_sha256"`
-	ProgramSHA256  string  `bun:"program_sha256"`
-	Command        string  `bun:"command"`
-	Granted        string  `bun:"granted"`
-	Scope          string  `bun:"scope"`
-	Enabled        bool    `bun:"enabled"`
-	Cap            float64 `bun:"cap"`
-	CallKey        string  `bun:"call_key"`
-	Signer         string  `bun:"signer"`
-	AddedAt        int64   `bun:"added_at"`
-	SeenAt         int64   `bun:"seen_at"`
+	ID             string `bun:"id,pk"`
+	Name           string `bun:"name"`
+	Version        string `bun:"version"`
+	Form           string `bun:"form"`
+	Path           string `bun:"path"`
+	Address        string `bun:"address"`
+	Manifest       string `bun:"manifest"`
+	ManifestSHA256 string `bun:"manifest_sha256"`
+	ProgramSHA256  string `bun:"program_sha256"`
+	Command        string `bun:"command"`
+	Granted        string `bun:"granted"`
+	Scope          string `bun:"scope"`
+	Enabled        bool   `bun:"enabled"`
+	CallKey        string `bun:"call_key"`
+	Signer         string `bun:"signer"`
+	AddedAt        int64  `bun:"added_at"`
+	SeenAt         int64  `bun:"seen_at"`
 }
 
 // extensionRowOf is an extension as its row.
@@ -48,7 +48,7 @@ func extensionRowOf(e c.Extension) extensionRow {
 	return extensionRow{
 		ID: e.ID, Name: e.Name, Version: e.Version, Form: string(e.Form), Path: e.Path, Address: e.Address,
 		Manifest: string(e.Manifest), ManifestSHA256: e.ManifestSHA256, ProgramSHA256: e.ProgramSHA256,
-		Command: e.Command, Granted: string(e.Granted), Scope: string(e.Scope), Enabled: e.On, Cap: e.Cap,
+		Command: e.Command, Granted: string(e.Granted), Scope: string(e.Scope), Enabled: e.On,
 		CallKey: e.CallKey, Signer: e.Signer, AddedAt: nanos(e.Added), SeenAt: nanos(e.Seen),
 	}
 }
@@ -58,7 +58,7 @@ func (r extensionRow) extension() c.Extension {
 	return c.Extension{
 		ID: r.ID, Name: r.Name, Version: r.Version, Form: c.ExtensionForm(r.Form), Path: r.Path, Address: r.Address,
 		Manifest: json.RawMessage(r.Manifest), ManifestSHA256: r.ManifestSHA256, ProgramSHA256: r.ProgramSHA256,
-		Command: r.Command, Granted: json.RawMessage(r.Granted), Scope: json.RawMessage(r.Scope), On: r.Enabled, Cap: r.Cap,
+		Command: r.Command, Granted: json.RawMessage(r.Granted), Scope: json.RawMessage(r.Scope), On: r.Enabled,
 		CallKey: r.CallKey, Signer: r.Signer, Added: fromNanos(r.AddedAt), Seen: fromNanos(r.SeenAt),
 	}
 }
@@ -75,10 +75,67 @@ func (l *Library) PutExtension(ctx context.Context, e c.Extension) error {
 		Set("name = EXCLUDED.name, version = EXCLUDED.version, form = EXCLUDED.form, path = EXCLUDED.path").
 		Set("address = EXCLUDED.address, manifest = EXCLUDED.manifest, manifest_sha256 = EXCLUDED.manifest_sha256").
 		Set("program_sha256 = EXCLUDED.program_sha256, command = EXCLUDED.command, granted = EXCLUDED.granted").
-		Set("scope = EXCLUDED.scope, enabled = EXCLUDED.enabled, cap = EXCLUDED.cap, call_key = EXCLUDED.call_key").
+		Set("scope = EXCLUDED.scope, enabled = EXCLUDED.enabled, call_key = EXCLUDED.call_key").
 		Set("signer = EXCLUDED.signer, seen_at = EXCLUDED.seen_at").
 		Exec(ctx)
 	return err
+}
+
+// InsertExtension adds an extension; ErrExists when its ID has a row.
+func (l *Library) InsertExtension(ctx context.Context, e c.Extension) error {
+	if !e.Valid() {
+		return c.ErrBadExtension
+	}
+	row := extensionRowOf(e)
+	res, err := l.db.NewInsert().Model(&row).On("CONFLICT (id) DO NOTHING").Exec(ctx)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return cmp.Or(err, c.ErrExists)
+	}
+	return nil
+}
+
+// SetExtensionAgreed writes the manifest read, the grant and the command.
+func (l *Library) SetExtensionAgreed(ctx context.Context, id string, a c.ExtensionAgreed) error {
+	if !a.Valid(a.Granted) {
+		return c.ErrBadExtension
+	}
+	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), a.ExtensionRead).
+		Set("granted = ?", string(orEmptyList(a.Granted))).Set("command = ?", a.Command).Where("id = ?", id)
+	return rowChanged(q.Exec(ctx))
+}
+
+// SetExtensionVersion writes the manifest read and its folder, and the
+// grant and the signer when given.
+func (l *Library) SetExtensionVersion(ctx context.Context, id string, v c.ExtensionVersion) error {
+	if !v.Valid(v.Granted) {
+		return c.ErrBadExtension
+	}
+	q := setRead(l.db.NewUpdate().Model((*extensionRow)(nil)), v.ExtensionRead).Set("path = ?", v.Path)
+	if v.Granted != nil {
+		q = q.Set("granted = ?", string(orEmptyList(v.Granted)))
+	}
+	if v.Signer != "" {
+		q = q.Set("signer = ?", v.Signer)
+	}
+	return rowChanged(q.Where("id = ?", id).Exec(ctx))
+}
+
+// setRead sets the columns a manifest read writes.
+func setRead(q *bun.UpdateQuery, r c.ExtensionRead) *bun.UpdateQuery {
+	return q.Set("name = ?", r.Name).Set("version = ?", r.Version).Set("address = ?", r.Address).
+		Set("manifest = ?", string(r.Manifest)).Set("manifest_sha256 = ?", r.ManifestSHA256).
+		Set("program_sha256 = ?", r.ProgramSHA256)
+}
+
+// orEmptyList is a grant as the row keeps it: [] for none.
+func orEmptyList(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 {
+		return json.RawMessage("[]")
+	}
+	return raw
 }
 
 func (l *Library) Extension(ctx context.Context, id string) (c.Extension, error) {
@@ -230,26 +287,6 @@ func (l *Library) ExtensionResultsFor(ctx context.Context, files []c.FileID) (ma
 	return out, nil
 }
 
-func (l *Library) ExtensionResults(ctx context.Context, extension string) ([]c.ExtensionResult, error) {
-	var rows []extensionResultRow
-	err := l.db.NewSelect().Model(&rows).Where("extension_id = ?", extension).
-		Order("file_id", "hook").Scan(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return conv.Map(rows, extensionResultRow.result), nil
-}
-
-func (l *Library) DropExtensionResults(ctx context.Context, extension string) ([]c.FileID, error) {
-	var files []c.FileID
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		var err error
-		files, err = dropResultsOf(ctx, tx, extension)
-		return err
-	})
-	return files, err
-}
-
 // dropResultsOf deletes every result of an extension and returns the
 // files that had one, in order.
 func dropResultsOf(ctx context.Context, tx bun.Tx, extension string) ([]c.FileID, error) {
@@ -261,14 +298,4 @@ func dropResultsOf(ctx context.Context, tx bun.Tx, extension string) ([]c.FileID
 	}
 	_, err = tx.NewDelete().Model((*extensionResultRow)(nil)).Where("extension_id = ?", extension).Exec(ctx)
 	return conv.Typed[c.FileID](ids), err
-}
-
-func (l *Library) DropExtensionResultsOf(ctx context.Context, extension string, files []c.FileID) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		return eachChunk(files, func(part []int64) error {
-			_, err := tx.NewDelete().Model((*extensionResultRow)(nil)).
-				Where("extension_id = ?", extension).Where("file_id IN (?)", bun.List(part)).Exec(ctx)
-			return err
-		})
-	})
 }

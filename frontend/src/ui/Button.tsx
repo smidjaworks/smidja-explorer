@@ -35,6 +35,9 @@ export interface ButtonProps {
   children?: ComponentChildren;
 }
 
+/** The state of a component's one button (Banner's, Status's, EmptyState's): Button's disabled, reason and busy. */
+export type ActionState = Pick<ButtonProps, "disabled" | "reason" | "busy">;
+
 /** What a button's look is made of: what `buttonClass` reads. */
 export type ButtonLook = Pick<ButtonProps, "variant" | "size" | "shape" | "iconOnly" | "muted">;
 

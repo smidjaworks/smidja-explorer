@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 )
 
 func TestACallSendsTheEnvelopeTheHeadersAndReadsTheReply(t *testing.T) {
@@ -78,13 +79,13 @@ func TestAReplyIsHeldToItsHookPointsLimit(t *testing.T) {
 	for i := range blocks {
 		blocks[i] = map[string]any{"type": "text", "text": strings.Repeat("v", 19000)}
 	}
-	view := okReply(map[string]any{"id": "big", "blocks": blocks}) // over 1 MiB
+	view := exttest.OK(map[string]any{"id": "big", "blocks": blocks}) // over 1 MiB
 	c := server(t, func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/view") {
 			answer(w, view)
 			return
 		}
-		answer(w, okReply(map[string]any{"claims": []any{}, "note": strings.Repeat("n", SmallReply)}))
+		answer(w, exttest.OK(map[string]any{"claims": []any{}, "note": strings.Repeat("n", SmallReply)}))
 	}, Options{})
 	_, err := find(c, findCall())
 	wantKind(t, err, KindTooLarge)
@@ -102,7 +103,7 @@ func TestABadReplyIsAFailedCall(t *testing.T) {
 	}{
 		"not JSON":             {func(w http.ResponseWriter) { _, _ = w.Write([]byte("fine, thanks")) }, KindNotJSON},
 		"neither ok nor error": {func(w http.ResponseWriter) { answer(w, map[string]any{"protocol": 1}) }, KindInvalid},
-		"ok off the schema":    {func(w http.ResponseWriter) { answer(w, okReply(map[string]any{"claims": "none"})) }, KindInvalid},
+		"ok off the schema":    {func(w http.ResponseWriter) { answer(w, exttest.OK(map[string]any{"claims": "none"})) }, KindInvalid},
 		"another status":       {func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) }, KindInvalid},
 		"204 to a hook point":  {func(w http.ResponseWriter) { w.WriteHeader(http.StatusNoContent) }, KindInvalid},
 	}
@@ -128,7 +129,7 @@ func TestAnEventIsAnswered204OrOK(t *testing.T) {
 	t.Parallel()
 	for _, write := range []func(http.ResponseWriter){
 		func(w http.ResponseWriter) { w.WriteHeader(http.StatusNoContent) },
-		func(w http.ResponseWriter) { answer(w, okReply(map[string]any{})) },
+		func(w http.ResponseWriter) { answer(w, exttest.OK(map[string]any{})) },
 	} {
 		c := server(t, func(w http.ResponseWriter, _ *http.Request) { write(w) }, Options{})
 		if _, err := Do[map[string]any, json.RawMessage](context.Background(), c, event()); err != nil {

@@ -9,6 +9,7 @@ import { PaletteStrip } from "../PaletteStrip";
 import { Swatch } from "../Swatch";
 import type { BlockEnv, BlockProps } from "./env";
 import type { FileInfo } from "./host";
+import { sendAction } from "./parts/ActionButton";
 import { TagChips } from "./parts/TagChips";
 import type { FilesBlock, SwatchesBlock, TagsBlock } from "./types";
 
@@ -43,27 +44,27 @@ export interface FileTileProps {
   opens: boolean;
 }
 
-/** One file's tile: a double click or Enter opens the viewer; with select many, a tick picks it. */
+/**
+ * One file's tile: a double click or Enter opens the viewer. With select
+ * many the tile is a group holding its tick, not a button around it: Enter
+ * and Space on the tile itself open and tick, on the tick only tick.
+ */
 function FileTile({ refId, file, env, medium, many, opens }: FileTileProps): JSX.Element {
   const picked = env.pickedFiles.includes(refId);
   const open = (): void => env.openFile(refId);
   const tick = (): void =>
     env.pickFiles(picked ? env.pickedFiles.filter((r) => r !== refId) : [...env.pickedFiles, refId]);
+  const onKey = (event: KeyboardEvent): void => {
+    // A key on the tick is the tick's own: Space ticks it through its click.
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" && opens) open();
+    if (event.key === " " && many) {
+      event.preventDefault();
+      tick();
+    }
+  };
   return (
-    <div
-      class="xb-tile ap-ring"
-      role="button"
-      tabIndex={0}
-      aria-label={file.name}
-      aria-pressed={many ? picked : undefined}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && opens) open();
-        if (event.key === " " && many) {
-          event.preventDefault();
-          tick();
-        }
-      }}
-    >
+    <div class="xb-tile ap-ring" role={many ? "group" : "button"} tabIndex={0} aria-label={file.name} onKeyDown={onKey}>
       <GridTile
         state={picked ? "selected" : "default"}
         title={file.name}
@@ -93,7 +94,7 @@ export function TagsBlockView({ block, env }: BlockProps<TagsBlock>): JSX.Elemen
 export function SwatchesBlockView({ block, env }: BlockProps<SwatchesBlock>): JSX.Element {
   const action = block.action;
   const pick = (hex: string): void => {
-    if (action) env.press({ action, values: { colour: hex }, key: `${action}@${hex}` });
+    if (action) sendAction(env, action, { colour: hex }, hex);
     else env.searchColour(hex);
   };
   const even = 1 / block.colours.length;
