@@ -9,11 +9,14 @@
 // the files goes back to Go for the pointer. On the drop the label by the
 // pointer goes, and Wails names the place, as for a drop it saw. A picture
 // dragged from a web browser comes the same way, as one file of the name it
-// would be saved under; only a folder takes it (board 136).
+// would be saved under; only a folder takes it (board 136). One extension
+// dragged makes the whole window a drop target besides (extensiondrop.ts,
+// board 189, 3).
 
 import * as api from "./api";
 import * as drag from "./dragging";
 import { dragData, elementAt, fireDrag } from "./dragevents";
+import * as extensiondrop from "./extensiondrop";
 import { say } from "./notice";
 import * as tagdrop from "./tagdrop";
 import { live } from "./live";
@@ -93,6 +96,7 @@ export function step(d: api.FileDragStep): void {
   if (d.phase === api.DRAG_ENTER) {
     now = { files: filesOf(d.paths, d.types), at: null, taken: false };
     tagdrop.fromExplorer(d.files);
+    extensiondrop.hold(d.web ? "" : (d.extension ?? ""));
     drag.fromBrowser(d.web ? (d.paths[0] ?? "") : null);
   }
   const under = now;
@@ -102,6 +106,7 @@ export function step(d: api.FileDragStep): void {
     if (d.phase === api.DRAG_LEAVE) leave(under);
     else dropped(under, d);
     tagdrop.fromExplorer(null);
+    extensiondrop.hold("");
     return;
   }
   move(under, d);
@@ -131,6 +136,7 @@ export function reset(): void {
   stop = null;
   now = null;
   tagdrop.fromExplorer(null);
+  extensiondrop.hold("");
 }
 
 // Kept up to date with Go (live.ts).

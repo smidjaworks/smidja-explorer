@@ -103,7 +103,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Opening by double-click</span>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{explorerHead}}" columns="{{explorerCols}}" style="display: block"></x-import>
 <sc-for list="{{explorer}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{explorerCols}}" style="display: block"></x-import></sc-for>
-<span style="color: var(--mute)">The installer registers .smidja-extension. A double-click in Windows Explorer starts the app, or brings the running one out of the tray to the front through its single-instance pipe, with this review over the tab that was open. A second file while a review is open waits behind it.</span>
+<span style="color: var(--mute)">The installer registers .smidja-extension. A double-click in Windows Explorer starts the app, or brings the running one out of the tray to the front through its single-instance pipe, with this review over the tab that was open. A second file while a review is open waits behind it. Not built yet: the installer registers no file association; a drop on the window is the way without a path (a second drop waits behind the open review the same way).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -204,7 +204,7 @@ const goCalls = [
   { label: 'Review', value: 'ExtensionAPI.AddFile(path): Go opens the zip, checks paths, size, files.sha256 and the signature, validates the manifest with explorer-1.json and checks the runtime; returns a review id and a DTO: name, about, icon, publisher, version, trust and fingerprint, permissions as the profile groups them, the command as it would run, the runtime found, the hosts, size, files' },
   { label: 'Verdicts', value: 'Codes, not words: ok, unsigned, runtime_missing (runtime, requires, found), not_for_app (app), needs_newer_app (profile), damaged (files), refused_path, too_large, bad_signature, invalid_manifest (first error), already_installed, older (installed)' },
   { label: 'Install', value: 'ExtensionAPI.Agree(id, permissions), after AddFile unpacks to extensions\\<id>\\<version>\\ through the app\'s own files (not the owner\'s), keeps the SHA-256s, the key as first seen and the grant; library.db\'s extensions row, its own migration' },
-  { label: 'Ways in', value: 'From a file: ExtensionAPI.OpenFile (the chooser in contracts.Desktop). A drop: the window\'s file drop. A double-click: the installer\'s file association starts smidja-explorer.exe with the path; internal/instance hands it to the running app over the pipe, which comes to the front and emits extension.review' },
+  { label: 'Ways in', value: 'From a file: the path typed, or Choose… (ExtensionService.ChooseAddFile, Windows\' dialog opened by Go; board 205), then ReviewFile and AddFile. A drop: the shell\'s one drop handler sends extensions.dropped {path, way} for one package or extension folder let go on the window, and Settings › Extensions runs Add with it. A double-click (not built): the installer\'s file association would start smidja-explorer.exe with the path; internal/instance would hand it to the running app over the pipe' },
   { label: 'Runtimes', value: 'internal/platform finds node, py -3, docker; the app\'s table of runtimes holds each one\'s version command and download page' },
 ];
 const rules = [

@@ -181,6 +181,8 @@ export interface Controls {
   assistantRefused: (client: string, atMs: number) => void;
   /** Puts these extensions in Settings › Extensions' list and sends extensions.changed, with a notice when given. */
   extensions: ReturnType<typeof fakeExtensions>["set"];
+  /** Sends extensions.dropped: one extension let go on the window (board 189, 3). */
+  extensionDropped: ReturnType<typeof fakeExtensions>["dropped"];
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -2205,6 +2207,7 @@ export async function fakeApi() {
     storageMeasured: storageParts.measured,
     assistantRefused: assistantParts.refusedAttempt,
     extensions: extensionParts.set,
+    extensionDropped: extensionParts.dropped,
     work: workParts.data,
     sendWork: workParts.sendWork,
     descriptions: describing.data,

@@ -12,10 +12,14 @@ import (
 // The kinds of file dialog, each starting where the last one of its kind
 // ended.
 const (
-	DialogList   = "list"   // a list saved as text: the files left unmatched or skipped
-	DialogExport = "export" // an export to open
-	DialogImage  = "image"  // an image to search with (board 72)
+	DialogList      = "list"      // a list saved as text: the files left unmatched or skipped
+	DialogExport    = "export"    // an export to open
+	DialogImage     = "image"     // an image to search with (board 72)
+	DialogExtension = "extension" // a .smidja-extension to add (board 205)
 )
+
+// ExtensionPattern is the filter of an extension's package to add.
+const ExtensionPattern = "*.smidja-extension"
 
 // ImagePattern is the filter of an image to search with: the images the
 // worker reads.

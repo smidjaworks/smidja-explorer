@@ -7,7 +7,9 @@ import type {
   Extension,
   ExtensionCall,
   ExtensionCheck,
+  ExtensionDrop,
   ExtensionList,
+  ExtensionReview,
   ExtensionNotice,
   ExtensionPermission,
   ExtensionRun,
@@ -119,9 +121,29 @@ const CHECKS: ExtensionCheck[] = [
   { check: "views", hook: "action", status: "fail", kind: "invalid", code: "", detail: "blocks[4] is not a block" },
 ];
 
+/** A package of no extension installed, as ReviewFile answers it: Add goes on (board 190). */
+const newReview = (path: string): ExtensionReview => ({
+  id: "dead-links",
+  name: { en: "Dead links" },
+  version: "0.1.0",
+  installed: "",
+  case: "new",
+  file: path,
+  openedMs: 0,
+  signer: "",
+  before: "",
+  newPermissions: [],
+  newHosts: [],
+  newSourceHosts: false,
+  newCommands: [],
+  runChanged: false,
+  iconFallback: false,
+});
+
 export function fakeExtensions() {
   let list: ExtensionList = { on: true, extensions: [], notice: null, profile: PROFILE };
   const listeners = new Set<(n: ExtensionNotice | null) => void>();
+  const drops = new Set<(d: ExtensionDrop) => void>();
   const change = (patch: (l: ExtensionList) => ExtensionList, notice: ExtensionNotice | null = null): void => {
     list = patch(list);
     listeners.forEach((fn) => fn(notice));
@@ -166,12 +188,21 @@ export function fakeExtensions() {
       listeners.add(fn);
       return () => listeners.delete(fn);
     }),
+    reviewExtensionFile: vi.fn(async (path: string): Promise<ExtensionReview> => newReview(path)),
+    chooseExtensionFile: vi.fn(async (_title: string, _filter: string): Promise<string> => ""),
+    chooseExtensionFolder: vi.fn(async (_title: string): Promise<string> => ""),
+    onExtensionDropped: vi.fn((fn: (d: ExtensionDrop) => void) => {
+      drops.add(fn);
+      return () => drops.delete(fn);
+    }),
   };
   return {
     spies,
     /** Puts these extensions in the list and sends extensions.changed, with a notice when given. */
     set: (extensions: Extension[], notice: ExtensionNotice | null = null): void =>
       change((l) => ({ ...l, extensions }), notice),
+    /** Sends extensions.dropped: one extension let go on the window. */
+    dropped: (d: ExtensionDrop): void => drops.forEach((fn) => fn(d)),
     reset: (): void => {
       list = { on: true, extensions: [], notice: null, profile: PROFILE };
     },

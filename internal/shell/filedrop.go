@@ -49,6 +49,7 @@ func (sh *shell) fileDrag() contracts.FileDrag {
 		for s := range steps {
 			if s.Phase == api.DragEnter && sh.core != nil {
 				s.Files = sh.core.LibraryFiles(context.Background(), s.Paths)
+				s.Extension = sh.core.DraggedExtension(context.Background(), s.Paths).Way
 			}
 			sh.send(api.EvFileDrag, s)
 		}
@@ -136,7 +137,9 @@ func dragStep(phase string, paths, types []string, at contracts.DragPoint) api.F
 // pins them where the page marked the pins with data-drop-pin, or searches
 // with them where it marked the search with data-drop-similar (board 72),
 // or tags those the library has where it marked a tag with data-drop-tag,
-// a medium with data-drop-medium too (board 104).
+// a medium with data-drop-medium too (board 104), or opens Add's review of
+// one extension let go anywhere else, where the page marked the window
+// with data-drop-extension (board 189, 3).
 func (sh *shell) dropped(e *application.WindowEvent) {
 	files := e.Context().DroppedFiles()
 	target := e.Context().DropTargetDetails()
@@ -156,6 +159,10 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 		sh.tagWith(files, tag, medium)
 		return
 	}
+	if target.Attributes["data-drop-extension"] == "1" {
+		sh.addExtension(files)
+		return
+	}
 	at := browse.DropTarget{
 		Dir:  target.Attributes["data-drop-dir"],
 		Path: target.Attributes["data-drop-path"],
@@ -164,6 +171,14 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 	}
 	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
 		logger.Error("drop", "err", err)
+	}
+}
+
+// addExtension tells the page to open Add's review of the extension let go
+// on the window; anything else let go there is left, as on no target.
+func (sh *shell) addExtension(files []string) {
+	if d := sh.core.DraggedExtension(context.Background(), files); d.Way != "" {
+		sh.emit(api.EvExtensionDropped, d)
 	}
 }
 
