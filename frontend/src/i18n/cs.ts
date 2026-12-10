@@ -8941,4 +8941,15 @@ export const cs = defineLanguage({
   "ext.table.menu": "Akce řádku",
   "ext.file.open": "Otevřít {name}",
   "ext.tags.open": "Zobrazit soubory se štítkem {name}",
+  "ext.files.hidden": {
+    one: "{count} soubor se nezobrazuje",
+    few: "{count} soubory se nezobrazují",
+    many: "{count} souboru se nezobrazuje",
+    other: "{count} souborů se nezobrazuje",
+  },
+  "ext.files.pick": "Vybrat {name}",
+  "ext.swatch.search": "Hledat podle {hex}",
+  "ext.field.removeTag": "Odebrat {name}",
+  "ext.field.chooseFolder": "Vybrat složku",
+  "ext.field.chooseFile": "Vybrat soubor",
 });

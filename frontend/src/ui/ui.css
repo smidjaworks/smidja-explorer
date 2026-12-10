@@ -202,3 +202,7 @@
 .xb-item__detail {
   color: var(--mute);
 }
+
+.xb-tile {
+  border-radius: var(--radius-sm);
+}

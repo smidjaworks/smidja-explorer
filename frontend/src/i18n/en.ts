@@ -7113,4 +7113,11 @@ export const en = defineMessages({
   "ext.file.open": "Open {name}",
   // A press on a chip of a tag the library has: it opens the files with it
   "ext.tags.open": "Show files tagged {name}",
+  "ext.files.hidden": { one: "{count} file is not shown", other: "{count} files are not shown" },
+  "ext.files.pick": "Pick {name}",
+  // A swatch of an extension's colours: a press searches the library by it
+  "ext.swatch.search": "Search by {hex}",
+  "ext.field.removeTag": "Remove {name}",
+  "ext.field.chooseFolder": "Choose a folder",
+  "ext.field.chooseFile": "Choose a file",
 });

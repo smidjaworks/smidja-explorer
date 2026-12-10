@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import type { BlockProps } from "./env";
 import { ActionsBlockView, CardBlockView, SectionBlockView } from "./GroupBlocks";
 import { ListBlockView } from "./ListBlock";
+import { FilesBlockView, SwatchesBlockView, TagsBlockView } from "./ProfileBlocks";
 import {
   EmptyBlockView,
   FactsBlockView,
@@ -58,6 +59,12 @@ function StructureBlockView({ block, env }: BlockProps<Block>): JSX.Element {
       return <CardBlockView block={block} env={env} />;
     case "actions":
       return <ActionsBlockView block={block} env={env} />;
+    case "files":
+      return <FilesBlockView block={block} env={env} />;
+    case "tags":
+      return <TagsBlockView block={block} env={env} />;
+    case "swatches":
+      return <SwatchesBlockView block={block} env={env} />;
     default:
       return <NewerBlockView env={env} />;
   }
