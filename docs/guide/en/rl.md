@@ -49,7 +49,7 @@ rl similar <file> --by palette: The files with the most similar colours
 rl status: The library's folders and the background work: what's running, what's paused and why
 ```
 
-`rl similar` by look needs an image model, just like **Find similar** in the app.
+`rl similar` by look needs an image model, just like **Find similar** in the app. Wherever a command takes a file, you can also give the file's number, the `ref` that `--json` prints: `rl info 4211`. A file in the current folder whose name is only digits is written `./42`.
 
 ## Add and take off tags
 

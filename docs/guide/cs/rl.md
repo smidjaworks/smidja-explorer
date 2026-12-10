@@ -50,7 +50,7 @@ rl similar <soubor> --by palette: Soubory s nejpodobnějšími barvami
 rl status: Složky knihovny a práce na pozadí: co běží, co je pozastaveno a proč
 ```
 
-`rl similar` podle vzhledu potřebuje obrazový model, stejně jako **Najít podobné** v aplikaci.
+`rl similar` podle vzhledu potřebuje obrazový model, stejně jako **Najít podobné** v aplikaci. Kde příkaz bere soubor, můžete zadat i jeho číslo, `ref`, které vypisuje `--json`: `rl info 4211`. Soubor v aktuální složce, jehož název tvoří jen číslice, se zapíše `./42`.
 
 ## Přidejte a odeberte štítky
 
