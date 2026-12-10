@@ -114,6 +114,7 @@ func (l *Library) foldOwned(from, into c.FileID) {
 	l.foldFacesApart(from, into)
 	l.foldFacesHidden(from, into)
 	l.foldFaceMarks(from, into)
+	l.foldExtResults(from, into)
 	l.foldEvidence(from, into)
 	l.foldSources(from, into)
 	l.moveRest(from, into)

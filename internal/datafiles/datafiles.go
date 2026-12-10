@@ -8,7 +8,8 @@
 // Standard library only, besides dbcopy's names of the library's copies.
 //
 // The kinds: the databases, every copy, the small files, the scratch files,
-// the logs, and the files of updates, standins and webview. A test in
+// the logs, the extensions' logs and unpacked archives, and the files of
+// updates, standins and webview. A test in
 // internal/app fails on a constant naming a file this list does not know.
 package datafiles
 
@@ -42,6 +43,8 @@ const (
 	Installer     Kind = "installer"      // updates\: an update's installer, whole or in part
 	StandIn       Kind = "stand_in"       // standins\: a stand-in for the worker
 	WebView       Kind = "web_view"       // webview\EBWebView\: a background run's web view
+	ExtensionLog  Kind = "extension_log"  // logs\extensions.jsonl, its rotations, and logs\extensions\<id>.log
+	Extension     Kind = "extension"      // extensions\<id>\: an extension's archive unpacked
 )
 
 // The databases of the data folder, by kind.
