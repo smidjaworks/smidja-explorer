@@ -60,7 +60,7 @@ Beyond that, an assistant only sees files in library folders. It gets thumbnails
 Three places keep track:
 
 - **Latest calls**, at the bottom of **Assistants (MCP)**, lists the most recent calls: the program, the tool, how many files and the result, such as **Refused: read only**. **Show in Explorer** opens the log of every call, `logs\mcp.jsonl` in the data folder.
-- **Sent to assistants**, in the viewer's info panel, shows what was sent about that picture, to which program and when.
+- **Sent**, in the viewer's info panel, shows what was sent about that picture, to which program and when.
 - **Sent list**, in **Privacy**, shows how many files went to each program over the last few days.
 
 ## Related

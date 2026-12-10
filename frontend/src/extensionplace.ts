@@ -5,8 +5,8 @@
 // blocks it names, keeping the forms, the folds and the ticks; a view of
 // the same id keeps the folds and drops the forms' values, one of another id
 // starts the place over; the writes are told in the toast, with Undo. The
-// dialog (extensiondialog.ts) holds one; the viewer's part and the tool tab
-// (4.7) hold theirs.
+// dialog (extensiondialog.ts) holds one; the places shown, the viewer's
+// part, a tool tab and the settings (extensionshown.ts), hold theirs.
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
@@ -210,7 +210,7 @@ export function place(ways: PlaceWays): Place {
     files,
     busy,
     show: (view) => {
-      shown.value = { view, viewCount: 0, errors: {}, problem: null };
+      shown.value = { view, viewCount: (shown.value?.viewCount ?? -1) + 1, errors: {}, problem: null };
       readFiles();
     },
     press,

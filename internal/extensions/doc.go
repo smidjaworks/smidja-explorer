@@ -25,6 +25,7 @@
 //   - command.go: files.command's request (with a folder's Batch) and
 //     reply (Toast, TagWrite, Open, RefClaims), the command scopes, MaxOf.
 //   - action.go: action's request and reply (with Patch), PlaceDialog.
+//   - view.go: view's request, why it is asked and the themes.
 //   - check.go: CheckManifest, Check, CheckServed and CheckAddressed, the
 //     checks a schema cannot make (smidja-extensions, core/manifest.md §6),
 //     as Findings with stable codes; Checked; ManifestNames and

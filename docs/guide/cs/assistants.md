@@ -61,7 +61,7 @@ Kromě toho asistent vidí jen soubory ve složkách knihovny. Dostane náhledy 
 Přehled vedou tři místa:
 
 - **Poslední volání** na konci části **Asistenti (MCP)** vypisuje nejnovější volání: program, nástroj, počet souborů a výsledek, například **Odmítnuto: jen čtení**. **Zobrazit v Průzkumníkovi** otevře protokol všech volání, `logs\mcp.jsonl` v datové složce.
-- **Odesláno asistentům** v panelu informací prohlížeče ukazuje, co bylo o obrázku odesláno, kterému programu a kdy.
+- **Odesláno** v panelu informací prohlížeče ukazuje, co bylo o obrázku odesláno, kterému programu a kdy.
 - **Seznam odeslaného** v části **Soukromí** ukazuje, kolik souborů v posledních dnech odešlo kterému programu.
 
 ## Related

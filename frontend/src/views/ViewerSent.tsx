@@ -1,7 +1,7 @@
-// The part "Sent to assistants" of the viewer's panel (board 106): only when
-// something of the file was sent; folded at first; one row per call, newest
-// first: which program, when, and what. A row of an extension (board 196)
-// says what it was given, by the extension's name.
+// The part Sent of the viewer's panel (boards 106 and 196, D5): only when
+// something of the file was sent to an assistant or given to an extension;
+// folded at first; one row per call, newest first: which program, when, and
+// what. A row of an extension says what it was given, by its name.
 
 import type { JSX } from "preact";
 import { byId, nameOf } from "../extensions";

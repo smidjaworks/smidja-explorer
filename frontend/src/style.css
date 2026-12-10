@@ -3222,6 +3222,20 @@ textarea {
   margin-block: var(--space-3) var(--space-2);
 }
 
+/* ---- an extension's tool tab (board 197): its view in the frame, at most measure wide ---- */
+
+.exttab__panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--space-4);
+}
+
+.exttab__panel > .ap-bframe {
+  max-width: var(--measure);
+}
+
 /* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */
 
 .filelog__panel {

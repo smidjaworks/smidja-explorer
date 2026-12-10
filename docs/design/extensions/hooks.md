@@ -141,13 +141,13 @@ Ask the tool where a picture came from.
 | A command whose `hook` is `source.find` (Find source online) | The picked files, up to the command's `max` | The owner: a Queue line "Finding sources: 3 of 20" |
 | An action's `run: "source.find"` | The place's files | The owner: the control's busy state, then the place again |
 | The viewer's Sources part, Ask again | The file shown | The owner |
-| The background line, when the manifest says `background` and the owner switched it on | Files of no settled site, newest first, not asked before by this version | No one |
+| The background line, when the manifest says `background` and the owner switched it on | Files of no settled site, newest first, never answered by this extension (by any version) | No one |
 
 The app sends **one file a call**, `concurrency` at once; a command over 20 files is 20 calls under one Queue line.
 
 **Request `data`**: `{"file": GivenFile, "reason": "asked" | "background" | "again"}`. All granted parts, `preview` included.
 
-**Reply `ok`**: `{"claims": [Claim], "note"?}`; at most 20 claims. A claim: `site`, `postURL`, `mediaURL`, `artist`, `names` (with roles), `confidence` 0 to 1, `title`. `[]` is an answer: kept, so the file is not asked again for this version.
+**Reply `ok`**: `{"claims": [Claim], "note"?}`; at most 20 claims. A claim: `site`, `postURL`, `mediaURL`, `artist`, `names` (with roles), `confidence` 0 to 1, `title`. `[]` is an answer: kept, so the background line does not ask about the file again, whatever the extension's version (only Ask again and Ask again for all do, [design §11](../extensions.md#11-results-and-the-pipeline)).
 
 **The app**: keeps one row of `extension_results` (file, extension, hook, version, claims, when) when `sources.claim` is granted, else shows the claims and keeps nothing; marks the file due for a read of its sources; the sources pass adds the claims as producer `extension` with the confidence capped ([design §11](../extensions.md#11-results-and-the-pipeline)).
 
@@ -157,7 +157,7 @@ The app sends **one file a call**, `concurrency` at once; a command over 20 file
 
 | Rule | Value |
 |---|---|
-| Which files | Images in scope with no settled site and no result of this version from this extension |
+| Which files | Images in scope with no settled site and no result from this extension, of any version; a file answered by an older version is asked again only when the owner chooses Ask again for all |
 | Order | Newest added first |
 | Rate | The manifest's `perMinute` (1 to 60), and `retryAfter` of `rate_limited` (at most an hour) |
 | Daily budget | Optional per extension in its settings; past it, the line waits for midnight |

@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { t } from "../../i18n";
 import { BlockFrame, type BlockFrameProps, type FrameMenuValue } from "../BlockFrame";
 import { isIconName } from "../Icon";
@@ -43,6 +43,8 @@ export interface ViewFrameProps {
   open?: boolean;
   onToggle?: (open: boolean) => void;
   summary?: string;
+  /** The app's own lines after the view's blocks, or in their place: the last press's problem, a file not given. */
+  children?: ComponentChildren;
 }
 
 /** The menu of the head, in the app's words. */
@@ -112,7 +114,7 @@ function withViewTags(host: BlockHost, view: View): BlockHost {
 
 /** An extension's view in its place: the app's frame, its states in the app's words, and the view's blocks. */
 export function ViewFrame(props: ViewFrameProps): JSX.Element {
-  const { name, title, view, status, host, errors, viewCount } = props;
+  const { name, title, view, status, host, errors, viewCount, children } = props;
   return (
     <BlockFrame
       title={title}
@@ -124,13 +126,18 @@ export function ViewFrame(props: ViewFrameProps): JSX.Element {
       {...headOf(props)}
       {...stateOf(props)}
     >
-      {view ? (
-        <ViewBlocks
-          blocks={view.blocks}
-          host={withViewTags(host, view)}
-          {...(errors ? { errors } : {})}
-          {...(viewCount !== undefined ? { viewCount } : {})}
-        />
+      {view || children ? (
+        <>
+          {view ? (
+            <ViewBlocks
+              blocks={view.blocks}
+              host={withViewTags(host, view)}
+              {...(errors ? { errors } : {})}
+              {...(viewCount !== undefined ? { viewCount } : {})}
+            />
+          ) : null}
+          {children}
+        </>
       ) : null}
     </BlockFrame>
   );

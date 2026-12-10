@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { useId } from "preact/hooks";
 import { cx } from "./cx";
 import { useDrop } from "./drop";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { asksMenu, moveFocus, wrapping } from "./keys";
 import { centreOf, pointOf, type Point } from "./place";
 
@@ -12,6 +12,8 @@ export interface TabItem<V extends string | number> {
   label: string;
   /** A pinned tab: the pin before its name, no close button, and a middle click does not close it. The parent keeps the pinned tabs first. */
   pinned?: boolean;
+  /** A 12px icon before the label, for a tab whose kind is not the app's own: an extension's tool tab carries its icon (board 197). */
+  icon?: IconName;
   /** Makes the tab a place things can be dropped on. */
   drop?: TabDrop;
 }
@@ -63,6 +65,7 @@ export interface TabProps {
   /** The tab's name for a screen reader when it is pinned; undefined for a tab that is not. */
   pinnedLabel: string | undefined;
   pinned: boolean;
+  icon: IconName | undefined;
   drop: TabDrop | undefined;
   active: boolean;
   /** The one tab the Tab key stops at; the arrow keys reach the others. */
@@ -130,6 +133,7 @@ function Tab({
   label,
   pinnedLabel,
   pinned,
+  icon,
   drop,
   active,
   reachable,
@@ -163,6 +167,7 @@ function Tab({
         onClick={onSelect}
       >
         {pinned ? <Icon name="pin" size={12} class="ap-tab__pin" /> : null}
+        {icon ? <Icon name={icon} size={12} class="ap-tab__icon" /> : null}
         {label}
       </button>
       {onClose ? (
@@ -209,6 +214,7 @@ export function Tabs<V extends string | number>({
           id={idOf(i)}
           label={item.label}
           pinned={item.pinned === true}
+          icon={item.icon}
           pinnedLabel={item.pinned ? pinnedLabel?.(item.label) : undefined}
           drop={item.drop}
           active={item.value === value}

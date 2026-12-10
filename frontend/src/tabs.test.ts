@@ -160,6 +160,27 @@ describe("a tool over the browser", () => {
   });
 });
 
+describe("an extension's tab (board 197)", () => {
+  it("is one tab a place and aim, titled with the place, and comes back in the next run", async () => {
+    const { api, tabs } = await started();
+    const on = { extension: "source-lookup", place: "map", aim: "Ref/1" };
+    tabs.openExtensionTab(on, "Map");
+    tabs.openExtensionTab(on, "Map");
+    tabs.openExtensionTab({ ...on, aim: "" }, "Map");
+    const mine = tabs.tabs.value.filter((t) => t.kind === "extension");
+    expect(mine).toHaveLength(2);
+    expect(tabs.extensionTabOf(mine[0] ?? { kind: "folder", path: "", name: "" })).toEqual(on);
+    expect(tabs.extensionTabShown()).toBe(mine[1]?.id);
+    const keptPaths = (): string[][] =>
+      api.saveTabs.mock.calls.map(([text]) =>
+        (tabs.parse(text)?.tabs ?? []).filter((t) => t.kind === "extension").map((t) => t.path),
+      );
+    await vi.waitFor(() => expect(keptPaths()).toContainEqual(mine.map((t) => t.path)), {
+      timeout: tabs.SAVE_MS * 4,
+    });
+  });
+});
+
 describe("between runs", () => {
   it("stores every tab's folder a moment after a change", async () => {
     const { api, s, tabs } = await started();

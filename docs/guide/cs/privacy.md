@@ -39,7 +39,7 @@ Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby
 
 Asistenti jsou jediná cesta, kudy může něco z vaší knihovny opustit váš počítač. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
-V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno asistentům**, co z obrázku bylo odesláno, komu a kdy.
+V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
 
 > **Note**
 > Co asistent s přečteným udělá, záleží na daném programu a jeho vlastních podmínkách ochrany soukromí.

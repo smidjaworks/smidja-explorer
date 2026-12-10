@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "./api";
+import type { ExtensionShown } from "./api";
+import { placesIn, shownPlace, type ShownSpec } from "./extensionshown";
+import { extensionFixture } from "./test/fakeExtensions";
+import type { View } from "./ui/blocks/types";
+
+vi.mock("./api", async () => {
+  const { toApiError, failInto } = await import("./apiError");
+  return {
+    toApiError,
+    failInto,
+    rows: vi.fn(() => Promise.resolve([])),
+    showExtensionPlace: vi.fn(),
+    extensionAct: vi.fn(),
+    closeExtensionDialog: vi.fn(() => Promise.resolve()),
+  };
+});
+vi.mock("./notice", () => ({ say: vi.fn() }));
+vi.mock("./searchfield", () => ({ typeText: vi.fn(), enter: vi.fn() }));
+vi.mock("./viewer", () => ({ openInItsFolder: vi.fn() }));
+
+const START: View = {
+  id: "start",
+  blocks: [
+    { type: "empty", title: "Not looked up yet" },
+    { type: "actions", items: [{ id: "find", label: "Find source online", variant: "primary" }] },
+  ],
+};
+
+const SPEC: ShownSpec = {
+  extension: "source-lookup",
+  place: "source",
+  in: "viewer",
+  aim: "",
+  names: () => ({ name: "Source lookup", title: "Source" }),
+};
+
+const shown = (over: Partial<ExtensionShown>): ExtensionShown => ({
+  shown: "",
+  view: null,
+  held: false,
+  outside: false,
+  failure: "",
+  code: "",
+  message: "",
+  misfit: false,
+  ...over,
+});
+
+/** The next asks answer these, in turn; each with its own give-up. */
+function answers(...got: (ExtensionShown | Promise<ExtensionShown>)[]): ReturnType<typeof vi.fn>[] {
+  const cancels = got.map(() => vi.fn());
+  let i = 0;
+  vi.mocked(api.showExtensionPlace).mockImplementation(() => {
+    const at = i++;
+    return { done: Promise.resolve(got[at] ?? shown({})), cancel: cancels[at] ?? vi.fn() };
+  });
+  return cancels;
+}
+
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+describe("a place shown", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.useRealTimers());
+
+  it("asks its view with the file, keeps it, sends a press to the view Go kept, and lets Go forget it when hidden", async () => {
+    answers(shown({ shown: "v1", view: START }));
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    expect(s.state.value.kind).toBe("loading");
+    await settle();
+    expect(api.showExtensionPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ extension: "source-lookup", place: "source", file: 7, why: "shown", width: 360 }),
+    );
+    expect(s.state.value.kind).toBe("ready");
+    expect(s.place.shown.value?.view.id).toBe("start");
+    vi.mocked(api.extensionAct).mockReturnValue(new Promise(() => undefined));
+    s.place.press({ action: "find", values: {}, key: "find" });
+    expect(api.extensionAct).toHaveBeenCalledWith({ dialog: "v1", view: "start", action: "find", values: {} });
+    s.hide();
+    expect(api.closeExtensionDialog).toHaveBeenCalledWith("v1");
+    expect(s.place.shown.value).toBeNull();
+  });
+
+  it("gives up the ask under way when the file changes, and never takes its late answer", async () => {
+    let first: (v: ExtensionShown) => void = () => undefined;
+    const late = new Promise<ExtensionShown>((r) => (first = r));
+    const cancels = answers(late, shown({ shown: "v2", view: { id: "matches", blocks: [] } }));
+    const s = shownPlace(SPEC);
+    s.show("shown", 7);
+    s.show("file", 8);
+    expect(cancels[0]).toHaveBeenCalled();
+    await settle();
+    first(shown({ shown: "v1", view: START }));
+    await settle();
+    expect(s.place.shown.value?.view.id).toBe("matches");
+    expect(s.file.value).toBe(8);
+    expect(vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0].why).toBe("file");
+  });
+
+  it("says a file held back, a tool not reachable, a failure, and the extension off", async () => {
+    const off = Promise.reject(new Error("off", { cause: { code: "refused", message: "", reason: "extension_off" } }));
+    off.catch(() => undefined); // taken only by the last ask
+    answers(shown({ held: true }), shown({ failure: "refused" }), shown({ failure: "timed_out" }), off);
+    const s = shownPlace(SPEC);
+    const kinds: string[] = [];
+    for (const why of ["shown", "again", "again", "again"] as const) {
+      s.show(why, 7);
+      await settle();
+      kinds.push(s.state.value.kind);
+    }
+    expect(kinds).toEqual(["held", "unreachable", "failed", "off"]);
+  });
+
+  it("asks again after the view's refresh, while shown", async () => {
+    vi.useFakeTimers();
+    answers(shown({ shown: "v1", view: { ...START, refresh: 5 } }), shown({ shown: "v2", view: START }));
+    const s = shownPlace({ ...SPEC, in: "tab", aim: "Refs" });
+    s.show("shown");
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    const second = vi.mocked(api.showExtensionPlace).mock.calls[1]?.[0];
+    expect(second).toEqual(expect.objectContaining({ why: "refresh", aim: "Refs", width: 820 }));
+    s.hide();
+  });
+});
+
+describe("the places an extension draws", () => {
+  const e = extensionFixture({
+    granted: ["ui.viewer"],
+    places: [
+      { id: "source", in: "viewer", title: { en: "Source" }, kinds: ["image"] },
+      { id: "map", in: "tab", title: { en: "Map" }, kinds: [] },
+    ],
+  });
+
+  it("draws a viewer place for the kinds it names, only granted, and none while every extension is off", () => {
+    expect(placesIn([e], true, "viewer", "image").map((p) => p.place.id)).toEqual(["source"]);
+    expect(placesIn([e], true, "viewer", "video")).toEqual([]);
+    expect(placesIn([e], true, "tab")).toEqual([]);
+    expect(placesIn([{ ...e, granted: ["ui.tab"] }], true, "tab").map((p) => p.place.id)).toEqual(["map"]);
+    expect(placesIn([e], false, "viewer", "image")).toEqual([]);
+  });
+});

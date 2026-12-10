@@ -5,7 +5,8 @@
 // Source, Sequence (a picture in one, board 117), Tags, Collections,
 // Colours (images), Note, or in the order the
 // owner set in Settings › Viewer, without the parts hidden there (board
-// 102); the keys hint at its foot. File, Description and Tags are open at
+// 102); then the extensions' parts (board 196) and Sent; the keys hint at
+// its foot. File, Description and Tags are open at
 // first; the owner's folds are kept.
 
 import type { JSX } from "preact";
@@ -35,6 +36,7 @@ import { ViewerFaces } from "./ViewerFaces";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
+import { ViewerExtensions } from "./ViewerExtensions";
 import { fromName } from "./ViewerBar";
 import { keysShown as reviewKeysShown, ViewerReview } from "./ViewerReview";
 
@@ -328,6 +330,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       {parts.drawnParts().map((p) => (
         <PanelPart key={p} part={p} id={id} row={row} actions />
       ))}
+      <ViewerExtensions id={id} kind={row?.kind ?? ""} />
       <ViewerSent id={id} />
       <ViewerKeys />
     </aside>
