@@ -92,12 +92,24 @@ type ExtensionNotice struct {
 
 // ExtensionList is Settings › Extensions' list: the switch for all, and
 // every extension by ID. Notice is the notice of a crash during a call
-// (ExtensionNoticeCrashed), nil when there is none.
+// (ExtensionNoticeCrashed), nil when there is none. Profile is the
+// profile's table of permissions, which the UI groups and ticks by.
 type ExtensionList struct {
 	Rev
-	On         bool             `json:"on"`
-	Extensions []Extension      `json:"extensions"`
-	Notice     *ExtensionNotice `json:"notice"`
+	On         bool                  `json:"on"`
+	Extensions []Extension           `json:"extensions"`
+	Notice     *ExtensionNotice      `json:"notice"`
+	Profile    []ExtensionPermission `json:"profile"`
+}
+
+// ExtensionPermission is a row of the profile's table
+// (internal/extensions/permissions.go): its name, its group (give, read,
+// write, place, event) and how it is offered (always, ticked, unticked,
+// warned).
+type ExtensionPermission struct {
+	Name    string `json:"name"`
+	Group   string `json:"group"`
+	Offered string `json:"offered"`
 }
 
 // Extension is one extension as Settings shows it. Texts are by language

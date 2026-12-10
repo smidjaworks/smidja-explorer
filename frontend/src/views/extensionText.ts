@@ -4,8 +4,9 @@
 // catalogue's, read by the code; one the catalogue lacks shows as Go sent it.
 
 import type { ApiError, Extension, ExtensionCall, ExtensionCheck, ExtensionRun } from "../api";
-import { nameOf } from "../extensions";
+import { nameOf, profile } from "../extensions";
 import {
+  failureKey,
   groupedKey,
   PERM_GROUPS,
   profileOf,
@@ -39,7 +40,8 @@ export interface StateText {
 
 /** A failure's kind in words, with the tool's code when it sent one: Timed out, Error: internal. */
 export function failureText(kind: string, code: string): string {
-  const said = textFor(`ext.failure.${kind}`) ?? kind;
+  const key = failureKey(kind);
+  const said = key ? t(key) : kind;
   return code === "" ? said : t("ext.failure.withCode", { failure: said, code });
 }
 
@@ -61,7 +63,7 @@ function detailOf(code: StateCode, e: Extension): string {
     case "review":
       return t("ext.state.review.detail");
     case "asksMore":
-      return formatList(e.asksMore);
+      return permissionsText(e.asksMore);
     case "updateWaiting":
       return t("ext.state.updateWaiting.detail", { version: e.waiting });
     case "on":
@@ -77,43 +79,54 @@ export function stateText(e: Extension, allOn: boolean): StateText {
   return { code, tone: toneOf(code), label: t(`ext.state.${code}`), detail: detailOf(code, e) };
 }
 
+/** A permission by its name in the catalogue (`ext.perm.<name>`); one it lacks as Go sent it. */
+export const permissionLabel = (name: string): string => textFor(`ext.perm.${name}`) ?? name;
+
+/** Permissions by name, as a list in words. */
+export const permissionsText = (names: readonly string[]): string => formatList(names.map(permissionLabel));
+
 /** The line under a permission: the tags it may add when it declares them, else what the permission gives. */
-function lineOf(e: Extension, name: string): string | undefined {
-  if (name === "tags.add" && e.tags.length > 0) return t("ext.perm.tags.add.named", { tags: formatList(e.tags) });
+function lineOf(tags: readonly string[], name: string): string | undefined {
+  if (name === "tags.add" && tags.length > 0) return t("ext.perm.tags.add.named", { tags: formatList(tags) });
   return textFor(`ext.perm.${name}.line`);
 }
 
-/** One permission as the list draws it. */
-function permissionOf(e: Extension, name: string, ticked: readonly string[]): Permission {
-  const offered = profileOf(name).offered;
-  const line = lineOf(e, name);
+/** One permission as the list draws it: ticked as `ticked` says, New when `added`. */
+function permissionOf(name: string, ticked: readonly string[], added: boolean, tags: readonly string[]): Permission {
+  const { group, offered } = profileOf(profile.value, name);
+  const line = lineOf(tags, name);
   return {
     id: name,
-    label: textFor(`ext.perm.${name}`) ?? name,
+    label: permissionLabel(name),
     ...(line !== undefined ? { line } : {}),
-    kind: profileOf(name).group === "write" ? "write" : "give",
+    kind: group === "write" ? "write" : "give",
     granted: ticked.includes(name) || offered === "always",
     always: offered === "always",
-    added: e.asksMore.includes(name),
+    added,
     warn: offered === "warned" || offered === "unticked",
   };
+}
+
+/** Permissions grouped as the owner reads them, each drawn by `item`. */
+function grouped(names: readonly string[], item: (name: string) => Permission): PermissionGroup[] {
+  const of = (g: PermGroup): string[] => names.filter((p) => profileOf(profile.value, p).group === g);
+  return PERM_GROUPS.filter((g) => of(g).length > 0).map((g) => ({
+    title: t(`ext.perm.group.${g}`),
+    items: of(g).map(item),
+  }));
 }
 
 /** What an extension asks for, grouped as the owner reads it, ticked as `ticked` says. */
 export function permissionGroups(e: Extension, ticked: readonly string[]): PermissionGroup[] {
   const asked = [...e.asked, ...e.asksMore.filter((p) => !e.asked.includes(p))];
-  const of = (g: PermGroup): string[] => asked.filter((p) => profileOf(p).group === g);
-  return PERM_GROUPS.filter((g) => of(g).length > 0).map((g) => ({
-    title: t(`ext.perm.group.${g}`),
-    items: of(g).map((p) => permissionOf(e, p, ticked)),
-  }));
+  return grouped(asked, (p) => permissionOf(p, ticked, e.asksMore.includes(p), e.tags));
 }
 
 /** The words of a long list of permissions. */
 export const permissionWords = (): PermissionWords => ({
   newLabel: t("ext.perm.new"),
   givenLabel: (given, of) => t("ext.perm.given", { given, count: of }),
-  allLabel: t("ext.perm.all"),
+  allLabel: (group) => t("ext.perm.all", { group }),
   moreLabel: (count) => t("ext.perm.more", { count }),
   noneLabel: t("ext.perm.none"),
 });
@@ -124,8 +137,8 @@ export const FOLD_AT = 12;
 /** The summary over a long list: how many are asked, may change the library, are off; nothing for a short one. */
 export function permissionSummary(e: Extension, ticked: readonly string[]): { summary?: string } {
   if (e.asked.length <= FOLD_AT) return {};
-  const writes = e.asked.filter((p) => profileOf(p).group === "write").length;
-  const off = e.asked.filter((p) => !ticked.includes(p) && profileOf(p).offered !== "always").length;
+  const writes = e.asked.filter((p) => profileOf(profile.value, p).group === "write").length;
+  const off = e.asked.filter((p) => !ticked.includes(p) && profileOf(profile.value, p).offered !== "always").length;
   return { summary: t("ext.perm.summary", { count: e.asked.length, writes, off }) };
 }
 
@@ -146,11 +159,11 @@ export function checkText(c: ExtensionCheck): { name: string; result: string; me
 }
 
 /** A line of the call log's result: ok, or a failure in words. */
-export const callResult = (c: ExtensionCall): string =>
-  c.result === "ok"
-    ? t("ext.calls.ok")
-    : (textFor(`ext.failure.${c.result}`) ??
-      t("ext.failure.withCode", { failure: t("ext.failure.error"), code: c.result }));
+export function callResult(c: ExtensionCall): string {
+  if (c.result === "ok") return t("ext.calls.ok");
+  const key = failureKey(c.result);
+  return key ? t(key) : t("ext.failure.withCode", { failure: t("ext.failure.error"), code: c.result });
+}
 
 /** What the review and the page say of the command a tool starts: the runtime found, how long it stays idle. */
 export function runFacts(run: ExtensionRun): { label: string; value: string }[] {
@@ -198,23 +211,5 @@ export function signerText(err: ApiError): string {
 }
 
 /** The permissions an update asks anew (board 192), each marked New, ticked as `ticked` says. */
-export function newPermissionGroups(asked: readonly string[], ticked: readonly string[]): PermissionGroup[] {
-  const of = (g: PermGroup): string[] => asked.filter((p) => profileOf(p).group === g);
-  return PERM_GROUPS.filter((g) => of(g).length > 0).map((g) => ({
-    title: t(`ext.perm.group.${g}`),
-    items: of(g).map((p) => {
-      const offered = profileOf(p).offered;
-      const line = textFor(`ext.perm.${p}.line`);
-      return {
-        id: p,
-        label: textFor(`ext.perm.${p}`) ?? p,
-        ...(line !== undefined ? { line } : {}),
-        kind: profileOf(p).group === "write" ? "write" : "give",
-        granted: ticked.includes(p) || offered === "always",
-        always: offered === "always",
-        added: true,
-        warn: offered === "warned" || offered === "unticked",
-      } satisfies Permission;
-    }),
-  }));
-}
+export const newPermissionGroups = (asked: readonly string[], ticked: readonly string[]): PermissionGroup[] =>
+  grouped(asked, (p) => permissionOf(p, ticked, true, []));

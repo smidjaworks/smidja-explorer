@@ -5,9 +5,9 @@ import type { JSX } from "preact";
 import type { Extension, ExtensionRun } from "../api";
 import * as x from "../extensions";
 import { groupedKey, trustOf } from "../extensionstate";
-import { t } from "../i18n";
+import { formatList, t } from "../i18n";
 import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
-import { runFacts, runtimeText, stateText } from "./extensionText";
+import { contactsOf, runFacts, runtimeText, stateText } from "./extensionText";
 
 /** The icon of the system its manifest names; the extension icon for one the system lacks. */
 export const iconOf = (e: Extension): IconName => (isIconName(e.icon) ? e.icon : "extension");
@@ -37,6 +37,12 @@ export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
       {...(e.signer !== "" ? { detail: groupedKey(e.signer), mono: true } : {})}
     />
   );
+}
+
+/** The services it says it contacts, as a list in words, or that it names none (boards 190, 191). */
+export function Contacts({ e }: ExtensionPartProps): JSX.Element {
+  const contacts = contactsOf(e);
+  return <>{contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone")}</>;
 }
 
 /** Its state as one Status, the switch for all counted. */

@@ -1,0 +1,173 @@
+// The dialogs of Settings › Extensions: Add by a folder, a file or an
+// address (boards 189, 194), the review before an extension is switched on
+// (board 190), and Remove (board 191, 9). A file of one installed opens its
+// update review (extensionupdates.ts) in place of Add's.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import type { Extension, ExtensionRun } from "./api";
+import { patchDialog } from "./dialogpatch";
+import { byId, change, load, nameOf, profile } from "./extensionlist";
+import { shown } from "./extensionpage";
+import { reviewTicks, tick } from "./extensionstate";
+import { openUpdate } from "./extensionupdates";
+import { say } from "./notice";
+
+/** The ways in of Add (board 189, 5). */
+export type AddWay = "folder" | "file" | "address";
+export const ADD_WAYS: readonly AddWay[] = ["file", "folder", "address"];
+
+/** Add's dialog: the way, what is typed, why it was refused, whether it runs. */
+export interface AddDialog {
+  kind: "add";
+  way: AddWay;
+  value: string;
+  error: api.ApiError | null;
+  busy: boolean;
+}
+
+/**
+ * The review (board 190): the extension added, what is ticked, Switch on
+ * after; `fresh` for a new add, whose Cancel removes it; `run` the command
+ * it starts and its runtime as checked just now (null for a tool not
+ * started by the app). Agree agrees to that command too; Switch on after
+ * stays off while the runtime is not ready.
+ */
+export interface ReviewDialog {
+  kind: "review";
+  id: string;
+  run: ExtensionRun | null;
+  ticked: string[];
+  switchOn: boolean;
+  fresh: boolean;
+}
+
+/** Remove's question (board 191, 9), with what it found ticked to go too or not. */
+export interface RemoveDialog {
+  kind: "remove";
+  id: string;
+  drop: boolean;
+}
+
+export type Dialog = AddDialog | ReviewDialog | RemoveDialog;
+export const dialog = signal<Dialog | null>(null);
+
+/** Whether the runtime checked for the review is ready, or the app starts no tool: only then may it be switched on. */
+export const runReady = (run: ExtensionRun | null): boolean => run === null || run.status === "ready";
+
+/** The runtime and command checked now, for the review; null for a tool not started by the app, or a check refused. */
+const runOf = (e: Extension): Promise<ExtensionRun | null> =>
+  e.run.runtime === "" ? Promise.resolve(null) : api.checkExtensionRun(e.id).catch(() => null);
+
+/** Opens Add's dialog for one way in; the folder's field starts with the folder open in the browser. */
+export function startAdd(way: AddWay, openFolder = ""): void {
+  dialog.value = { kind: "add", way, value: way === "folder" ? openFolder : "", error: null, busy: false };
+}
+
+export const typeAdd = (value: string): void => patchDialog(dialog, "add", () => ({ value, error: null }));
+
+const ADDS: Readonly<Record<AddWay, (value: string) => Promise<Extension>>> = {
+  folder: api.addExtensionFolder,
+  file: api.addExtensionFile,
+  address: api.addExtensionAddress,
+};
+
+/** Whether Add's dialog is still open: Cancel while it runs takes it away. */
+const adding = (): boolean => dialog.value?.kind === "add";
+
+/** A file of an extension installed already: its update review (board 192) in place of Add's; false for a new one. */
+async function updated(path: string): Promise<boolean> {
+  const review = await api.reviewExtensionFile(path);
+  if (review.case === "new") return false;
+  if (adding()) {
+    dialog.value = null;
+    openUpdate(review); // Go holds it as the update waiting either way
+  }
+  return true;
+}
+
+/** The review of one just added, unless Add was cancelled meanwhile: then it is taken back, as Cancel of its review would. */
+async function reviewAdded(e: Extension): Promise<void> {
+  await load();
+  const run = await runOf(e);
+  if (!adding()) {
+    await change(() => api.removeExtension(e.id, true));
+    return;
+  }
+  dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(profile.value, e), switchOn: false, fresh: true };
+}
+
+/** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
+export async function confirmAdd(): Promise<void> {
+  const d = dialog.value;
+  if (d?.kind !== "add" || d.busy || d.value.trim() === "") return;
+  const path = d.value.trim();
+  patchDialog(dialog, "add", () => ({ busy: true }));
+  try {
+    if (d.way === "file" && (await updated(path))) return;
+    await reviewAdded(await ADDS[d.way](path));
+  } catch (err) {
+    patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
+  }
+}
+
+/** Opens the review of an extension added: Review on its page, when it changed, its command changed or it asks for more. */
+export async function startReview(e: Extension): Promise<void> {
+  const run = await runOf(e);
+  dialog.value = {
+    kind: "review",
+    id: e.id,
+    run,
+    ticked: reviewTicks(profile.value, e),
+    switchOn: e.on && runReady(run),
+    fresh: false,
+  };
+}
+
+/** Ticks a permission in the review, or unticks it. */
+export const tickReview = (name: string, on: boolean): void =>
+  patchDialog(dialog, "review", (d) => ({ ticked: tick(profile.value, d.ticked, name, on) }));
+
+export const setSwitchOn = (switchOn: boolean): void =>
+  patchDialog(dialog, "review", (d) => ({ switchOn: switchOn && runReady(d.run) }));
+
+/** Install or Agree: grants what is ticked, agrees to the manifest and command, switches it on when asked and its runtime is ready, and says so. */
+export async function confirmReview(): Promise<void> {
+  const d = dialog.value;
+  if (d?.kind !== "review") return;
+  dialog.value = null;
+  const on = d.switchOn && runReady(d.run);
+  const done = await change(async () => {
+    await api.agreeExtension(d.id, d.ticked);
+    if (on) await api.switchExtension(d.id, true);
+  });
+  const e = byId(d.id);
+  if (done && d.fresh && e) say({ kind: "extensionAdded", id: d.id, name: nameOf(e), on });
+}
+
+/** Cancel in the review: a fresh add is taken back, its files with it; a later review changes nothing. */
+export async function cancelReview(): Promise<void> {
+  const d = dialog.value;
+  dialog.value = null;
+  if (d?.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
+}
+
+/** Asks before removing; what it found stays unless ticked. */
+export function startRemove(id: string): void {
+  dialog.value = { kind: "remove", id, drop: false };
+}
+
+export const setDrop = (drop: boolean): void => patchDialog(dialog, "remove", () => ({ drop }));
+
+/** Removes it, and goes back to the list. */
+export async function confirmRemove(): Promise<void> {
+  const d = dialog.value;
+  if (d?.kind !== "remove") return;
+  dialog.value = null;
+  if (shown.value === d.id) shown.value = null;
+  await change(() => api.removeExtension(d.id, d.drop));
+}
+
+export const closeDialog = (): void => {
+  dialog.value = null;
+};

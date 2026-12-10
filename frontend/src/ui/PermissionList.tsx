@@ -39,8 +39,8 @@ export interface PermissionWords {
   newLabel: string;
   /** A group's count at the right in a long list: 3 of 4 given. */
   givenLabel: (given: number, of: number) => string;
-  /** The group tick's name, before the group's title: All of. */
-  allLabel: string;
+  /** The group tick's name, a whole sentence with the group's title: All of What it may change. */
+  allLabel: (group: string) => string;
   /** The button under an open group's rows that need a decision: Show the other 3. */
   moreLabel: (n: number) => string;
   /** Said when nothing matches the find field. */
@@ -139,7 +139,7 @@ function GroupTick({ group, shared }: GroupTickProps): JSX.Element {
   return (
     <Checkbox
       checked={all ? true : none ? false : "mixed"}
-      aria-label={`${shared.words.allLabel} ${group.title}`}
+      aria-label={shared.words.allLabel(group.title)}
       onChange={(v) => free.forEach((it) => shared.onChange?.(it.id, v))}
     />
   );

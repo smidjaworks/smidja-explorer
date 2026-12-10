@@ -787,7 +787,7 @@
     var cols = Array.isArray(p.columns) ? p.columns : [];
     var rows = Array.isArray(p.rows) ? p.rows : [];
     var sort = p.sort && p.sort.key !== undefined ? p.sort : null;
-    var st = useValue(p.chosen, p.defaultChosen, p.onChoose);
+    var st = useValue(p.chosen, p.defaultChosen);
     var fo = useState(null);
     var box = React.useRef(null);
     var body = React.useRef(null);
@@ -804,9 +804,14 @@
       if (c.sortable) o.onClick = function () { if (p.onSort) p.onSort(c.key, nextSort(c, sort)); };
       return o;
     });
-    function pick(key, extend) {
+    // how: 'press' for a click, 'key' for the keys
+    function choose(key, extend, how) {
+      if (!extend) st[1](key);
+      if (p.onChoose) p.onChoose(key, extend, how);
+    }
+    function pick(key, extend, how) {
       fo[1](extend ? key : null);
-      if (extend) { if (p.onChoose) p.onChoose(key, true); } else st[1](key);
+      choose(key, extend, how);
     }
     function focusRow(to) {
       var el = body.current && body.current.querySelector('[data-row="' + to + '"]');
@@ -816,12 +821,12 @@
     function onKeyDown(e) {
       if (e.altKey || e.metaKey) return;
       if (cur >= 0 && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); if (p.onContextMenu) p.onContextMenu(keys[cur], e); return; }
-      if (e.key === ' ' && cur >= 0) { e.preventDefault(); pick(keys[cur], e.ctrlKey); return; }
+      if (e.key === ' ' && cur >= 0) { e.preventDefault(); pick(keys[cur], e.ctrlKey, 'key'); return; }
       if (e.key === 'Enter' && cur >= 0 && !e.ctrlKey) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[cur]); return; }
       var to = keys.length ? tableStep(e.key, cur, keys.length, win.on ? win.page : tablePage(box.current)) : -1;
       if (to < 0) return;
       e.preventDefault();
-      if (e.ctrlKey) fo[1](keys[to]); else { fo[1](null); st[1](keys[to]); }
+      if (e.ctrlKey) fo[1](keys[to]); else { fo[1](null); choose(keys[to], false, 'key'); }
       win.keep(to);
       focusRow(to);
     }
@@ -832,7 +837,7 @@
         key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
         'aria-rowindex': win.on ? i + 2 : undefined,
-        onClick: function (e) { pick(key, !!(e && e.ctrlKey)); },
+        onClick: function (e) { pick(key, !!(e && e.ctrlKey), 'press'); },
         onDoubleClick: function () { if (p.onOpen) p.onOpen(key); },
         onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(key, e); } : undefined
       });
@@ -2123,7 +2128,7 @@
     if (!p.long) return h('div', { className: 'ap-perms__group' }, has(g.title) ? h('span', { className: 'ap-perms__title' }, g.title) : null, shown.map(function (it) { return permRow(p, it); }));
     return h('div', { className: cx('ap-perms__group', 'ap-perms__group--fold', open && 'is-open') },
       h('div', { className: 'ap-perms__head' },
-        p.readOnly || !free.length ? h('span', { className: 'ap-perms__mark' }) : h(Checkbox, { checked: all ? true : none ? false : 'mixed', 'aria-label': (p.allLabel || 'All of') + ' ' + g.title,
+        p.readOnly || !free.length ? h('span', { className: 'ap-perms__mark' }) : h(Checkbox, { checked: all ? true : none ? false : 'mixed', 'aria-label': p.allLabel ? p.allLabel(g.title) : 'All of ' + g.title,
           onChange: function (v) { if (p.onChange) free.forEach(function (it) { p.onChange(it.id, v); }); } }),
         h('button', { type: 'button', className: 'ap-perms__fold ap-ring', 'aria-expanded': open, onClick: function () { st[1](!open); } },
           h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }), h('span', { className: 'ap-perms__title' }, g.title)),

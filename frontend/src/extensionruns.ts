@@ -35,11 +35,9 @@ export async function runPick(pick: ext.ExtensionPick, on: RunOn): Promise<void>
   void ext.load();
 }
 
-/** Cancel on a run's line of the Queue, named "<extension>/<command>". */
-export function cancel(key: string): void {
-  const at = key.indexOf("/");
-  if (at < 0) return;
-  void problem.attempt(() => api.cancelExtensionCommand(key.slice(0, at), key.slice(at + 1)));
+/** Cancel on a run's line of the Queue: the run of an extension's command stops. */
+export function cancel(extension: string, command: string): void {
+  void problem.attempt(() => api.cancelExtensionCommand(extension, command));
 }
 
 /** What the tool's last answer asked to open: a search in the tab shown, or a file in the viewer. */
@@ -53,8 +51,7 @@ function openAsked(ran: api.ExtensionRan): void {
 
 /** A run ended: the commands read again, the toast, what it asked to open. */
 function ended(ran: api.ExtensionRan): void {
-  const key = `${ran.extension}/${ran.command}`;
-  const c = ext.find(key);
+  const c = ext.find(ext.keyOf(ran.extension, ran.command));
   say({
     kind: "extensionRan",
     ran,

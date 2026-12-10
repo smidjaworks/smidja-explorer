@@ -5,7 +5,7 @@
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { controlsOf, rejection } from "../test/fakeApi";
 import { openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture, noRun } from "../test/fakeExtensions";
 
@@ -195,5 +195,68 @@ describe("Settings › Extensions", () => {
     expect(sentence({ kind: "extensionOff", id: "dead-links", name: "Dead links" })).toBe(
       "Dead links was switched off after 3 failures",
     );
+  });
+
+  it("keeps the last folder ticked however fast the folders are unticked, and shows them as wanted meanwhile", async () => {
+    const { api } = await opened([extensionFixture({ scope: [1, 2] })]);
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    const x = await import("../extensions");
+    const e = x.byId("dead-links")!;
+    void x.scopeFolder(e, 1, false);
+    expect(x.scopeNow(e)).toEqual([2]);
+    await x.scopeFolder(e, 2, false);
+    expect(api.scopeExtension).toHaveBeenCalledTimes(1);
+    expect(api.scopeExtension).toHaveBeenCalledWith("dead-links", [2]);
+  });
+
+  it("ticks a box back when it is clicked again while its change is on its way", async () => {
+    const { api } = await opened();
+    let answer: () => void = () => undefined;
+    vi.mocked(api.grantExtension).mockImplementationOnce(() => new Promise<void>((done) => (answer = done)));
+    fireEvent.click(await screen.findByText("Dead links"));
+    const box = await screen.findByRole("checkbox", { name: "Add tags" });
+    fireEvent.click(box);
+    await vi.waitFor(() => expect(box).toHaveProperty("checked", true));
+    fireEvent.click(box);
+    answer();
+    await vi.waitFor(() => expect(api.grantExtension).toHaveBeenLastCalledWith("dead-links", ["file.facts"]));
+  });
+
+  it("says the calls could not be read on the page, and leaves the list's own failure alone", async () => {
+    const { api } = await opened();
+    await screen.findByRole("grid", { name: "Installed extensions" });
+    const x = await import("../extensions");
+    vi.mocked(api.extensionList).mockRejectedValueOnce(rejection("internal", ""));
+    await x.load();
+    expect(x.failed.value).not.toBeNull();
+    vi.mocked(api.extensionCalls).mockRejectedValueOnce(rejection("internal", ""));
+    x.open("dead-links");
+    expect(await screen.findByText("Its calls could not be read")).toBeTruthy();
+    await x.readCalls();
+    expect(x.callsFailed.value).toBeNull();
+    expect(x.failed.value).not.toBeNull();
+  });
+
+  it("takes an add back when Add is cancelled while it runs, and opens no review", async () => {
+    const { api } = await opened([]);
+    const x = await import("../extensions");
+    let answer: (e: ReturnType<typeof extensionFixture>) => void = () => undefined;
+    vi.mocked(api.addExtensionFolder).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    x.startAdd("folder", "J:\\ext\\dead-links");
+    const adding = x.confirmAdd();
+    x.closeDialog();
+    answer(extensionFixture({ on: false, off: "owner" }));
+    await adding;
+    expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true);
+    expect(x.dialog.value).toBeNull();
+  });
+
+  it("shows a toast's switch refused as the window's problem", async () => {
+    const { api } = await opened();
+    const problem = await import("../problem");
+    vi.mocked(api.switchExtension).mockRejectedValueOnce(rejection("internal", ""));
+    const { run } = await import("./Notice");
+    run({ id: "switchOnExtension", extension: "dead-links" });
+    await vi.waitFor(() => expect(problem.problem.value).not.toBeNull());
   });
 });

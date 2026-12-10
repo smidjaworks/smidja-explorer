@@ -62,6 +62,9 @@ export interface TableEmpty {
   readonly action?: string;
 }
 
+/** How a row was chosen: by a press (a click), or by a key (Space, the arrow keys, Page Up and Down, Home, End). */
+export type ChooseHow = "press" | "key";
+
 export interface TableProps<T, K extends string> {
   columns: readonly TableColumn<K>[];
   /** The rows in the order to draw: the screen sorts, the table never does. */
@@ -78,9 +81,11 @@ export interface TableProps<T, K extends string> {
    * A click on a row, Space, or Up, Down, Page Up, Page Down, Home and End in
    * the rows (without Ctrl). `extend` for Ctrl and a click or Ctrl+Space: the
    * screen picks the row beside the others, or unpicks it when it was picked;
-   * a table that picks only one chooses it as without.
+   * a table that picks only one chooses it as without. `how` says whether it
+   * was chosen by a press (a click) or by a key, so a screen that opens a row
+   * on a press does not open each row the arrow keys pass.
    */
-  onChoose?: (row: T, extend: boolean) => void;
+  onChoose?: (row: T, extend: boolean, how: ChooseHow) => void;
   /**
    * A table that picks several: Shift and a click or Shift and the keys hand
    * over the rows from the one chosen to that one, Ctrl+A every row. The
@@ -162,7 +167,7 @@ export interface Rows {
   at: number;
   cur: number;
   /** Without extend: choose the row alone, the focus with it. With: pick or unpick it beside the others, the focus on it. */
-  choose: (place: number, extend: boolean) => void;
+  choose: (place: number, extend: boolean, how: ChooseHow) => void;
   /** The focus to a row, nothing chosen. */
   focus: (place: number) => void;
   /** With onPick: the rows from the chosen one to this one, the focus on it; false without onPick. */
@@ -177,7 +182,7 @@ export interface Rows {
 
 /** What the rows do, as the parent says. */
 interface RowHandlers<T> {
-  onChoose: ((row: T, extend: boolean) => void) | undefined;
+  onChoose: ((row: T, extend: boolean, how: ChooseHow) => void) | undefined;
   onPick: ((rows: readonly T[]) => void) | undefined;
   onClear: (() => boolean) | undefined;
   onOpen: ((row: T) => void) | undefined;
@@ -201,7 +206,7 @@ function useRows<T>(
   const at = drawn.findIndex((r) => r.key === current);
   const heldAt = held === null ? -1 : drawn.findIndex((r) => r.key === held);
   const keyAt = (place: number): string | number | null => drawn[place]?.key ?? null;
-  const choose = (place: number, extend: boolean): void => {
+  const choose = (place: number, extend: boolean, how: ChooseHow): void => {
     const row = rows[place];
     if (row === undefined) return;
     if (extend) setHeld(keyAt(place));
@@ -209,7 +214,7 @@ function useRows<T>(
       setChosen(keyAt(place) ?? undefined);
       setHeld(null);
     }
-    on.onChoose?.(row, extend);
+    on.onChoose?.(row, extend, how);
   };
   const pick = (picked: readonly T[], place: number): boolean => {
     if (!on.onPick) return false;
@@ -285,7 +290,7 @@ function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): bool
   if (asksMenu(e)) return rowMenu(e, on, r);
   if (isAll(e)) return rowAll(e, r);
   if (e.key === " ") {
-    if (!(e.shiftKey && r.range(on))) r.choose(on, e.ctrlKey);
+    if (!(e.shiftKey && r.range(on))) r.choose(on, e.ctrlKey, "key");
     return true;
   }
   if (e.key === "Enter" && !e.ctrlKey) {
@@ -300,7 +305,7 @@ function rowMove(e: KeyboardEvent, r: Rows, b: Boxes): boolean {
   const to = stepTo(e.key, r.cur, r.drawn.length, b.win.page ?? pageRows(b.table.current));
   if (to === undefined) return false;
   if (e.ctrlKey) r.focus(to);
-  else if (!(e.shiftKey && r.range(to))) r.choose(to, false);
+  else if (!(e.shiftKey && r.range(to))) r.choose(to, false, "key");
   focusRow(b, to);
   return true;
 }
@@ -318,7 +323,7 @@ function rowKeys(r: Rows, b: Boxes, opens: boolean): (e: KeyboardEvent) => void 
 function rowClick(r: Rows, place: number): (e: MouseEvent) => void {
   return (e: MouseEvent): void => {
     if (e.shiftKey && !e.ctrlKey && r.range(place)) return;
-    r.choose(place, e.ctrlKey);
+    r.choose(place, e.ctrlKey, "press");
   };
 }
 

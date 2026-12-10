@@ -32,13 +32,7 @@ import {
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { similarOffer } from "./pictureLines";
 import { paletteOffered } from "../palettelike";
-import {
-  extensionsSubmenu,
-  isExtensionPick,
-  load as loadExtensionCommands,
-  type ExtensionPick,
-} from "../extensioncommands";
-import { useEffect } from "preact/hooks";
+import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
 
 /** A command of the browser. */
@@ -206,10 +200,7 @@ function choose(command: MenuCommand, onEntry: boolean): void {
 /** The open context menu, or nothing. */
 export function ContextMenu(): JSX.Element | null {
   const open = act.menu.value;
-  // the extensions' commands read again as a menu opens: one switched on since shows in it
-  useEffect(() => {
-    if (open) void loadExtensionCommands();
-  }, [open]);
+  useCommandsOnOpen(open);
   if (!open) return null;
   const onEntry = open.on === "entry";
   return (

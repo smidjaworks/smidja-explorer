@@ -2,10 +2,12 @@ package extensions
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 )
 
@@ -23,6 +25,12 @@ func TestTheServiceGivesPlainDTOs(t *testing.T) {
 	must(t, err)
 	if !list.On || len(list.Extensions) != 1 {
 		t.Fatalf("list %+v", list)
+	}
+	if len(list.Profile) != len(extensions.Permissions()) || !slices.Contains(list.Profile,
+		api.ExtensionPermission{Name: "file.facts", Group: "give", Offered: "always"}) ||
+		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "file.bytes", Group: "give", Offered: "warned"}) ||
+		!slices.Contains(list.Profile, api.ExtensionPermission{Name: "events.tags", Group: "event", Offered: "ticked"}) {
+		t.Errorf("profile %+v", list.Profile)
 	}
 	e := list.Extensions[0]
 	if e.ID != added.ID || e.Name["en"] != "Fake" || e.Form != api.ExtensionAddress || e.Off != api.ExtensionOffByOwner || e.AddedMs == 0 || e.Key == "" {

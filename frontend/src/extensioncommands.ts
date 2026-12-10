@@ -6,7 +6,9 @@
 // read them from here. Running one is extensionruns.ts.
 
 import { signal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
 import * as api from "./api";
+import { textIn } from "./extensionstate";
 import { language, t } from "./i18n";
 import type { MenuEntry } from "./ui";
 
@@ -22,14 +24,31 @@ export async function load(): Promise<void> {
   }
 }
 
-/** An extension's words in the language shown, else in English. */
-export const wordsOf = (texts: api.Texts): string => texts[language.value] ?? texts["en"] ?? "";
+/** Reads the commands again each time a menu opens: one switched on since shows in it. */
+export function useCommandsOnOpen(open: unknown): void {
+  useEffect(() => {
+    if (open) void load();
+  }, [open]);
+}
+
+/** An extension's words in the language shown, else in English, else any. */
+export const wordsOf = (texts: api.ExtensionText): string => textIn(texts, language.value, "");
 
 /** A command's key: "<extension>/<command>", as its line of the Queue names it. */
-export const keyOf = (c: api.ExtensionMenuCommand): string => `${c.extension}/${c.id}`;
+export const keyOf = (extension: string, command: string): string => `${extension}/${command}`;
+
+/** The extension and the command a key names; null for one that is not a key. */
+export function partsOf(key: string): { extension: string; command: string } | null {
+  const at = key.indexOf("/");
+  return at < 0 ? null : { extension: key.slice(0, at), command: key.slice(at + 1) };
+}
+
+/** The key of a command listed. */
+const keyOfCommand = (c: api.ExtensionMenuCommand): string => keyOf(c.extension, c.id);
 
 /** The command of a key, while it is listed. */
-export const find = (key: string): api.ExtensionMenuCommand | undefined => entries.value.find((c) => keyOf(c) === key);
+export const find = (key: string): api.ExtensionMenuCommand | undefined =>
+  entries.value.find((c) => keyOfCommand(c) === key);
 
 /** A command's name with its extension's: "Dead link checker: Check links"; the key for one no longer listed. */
 export function fullName(key: string): string {
@@ -59,7 +78,7 @@ function lineOf(c: api.ExtensionMenuCommand, count: number): MenuEntry<Extension
   const label = wordsOf(c.label);
   const name = wordsOf(c.extensionName);
   const why = whyNot(c, count);
-  const value: ExtensionPick = `ext:${keyOf(c)}`;
+  const value: ExtensionPick = `ext:${keyOfCommand(c)}`;
   if (why === undefined)
     return { value, label, hint: name, title: t("ext.command.title", { command: label, extension: name }) };
   return {

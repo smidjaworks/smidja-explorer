@@ -3,7 +3,42 @@
 // only what is always given; extensions.changed sent to whoever listens.
 
 import { vi } from "vitest";
-import type { Extension, ExtensionCall, ExtensionCheck, ExtensionList, ExtensionNotice, ExtensionRun } from "../api";
+import type {
+  Extension,
+  ExtensionCall,
+  ExtensionCheck,
+  ExtensionList,
+  ExtensionNotice,
+  ExtensionPermission,
+  ExtensionRun,
+} from "../api";
+
+/** The profile's table as Go sends it (internal/extensions/permissions.go). */
+export const PROFILE: ExtensionPermission[] = [
+  ["file.facts", "give", "always"],
+  ["file.md5", "give", "ticked"],
+  ["file.sources", "give", "ticked"],
+  ["file.metadata", "give", "ticked"],
+  ["file.location", "give", "unticked"],
+  ["file.description", "give", "ticked"],
+  ["file.note", "give", "ticked"],
+  ["file.thumbnail", "give", "ticked"],
+  ["file.preview", "give", "ticked"],
+  ["file.path", "give", "unticked"],
+  ["file.bytes", "give", "warned"],
+  ["library.read", "read", "ticked"],
+  ["sources.claim", "write", "ticked"],
+  ["tags.add", "write", "ticked"],
+  ["tags.remove", "write", "ticked"],
+  ["tags.suggest", "write", "ticked"],
+  ["files.create", "write", "unticked"],
+  ["ui.viewer", "place", "ticked"],
+  ["ui.tab", "place", "ticked"],
+  ["ui.command", "place", "ticked"],
+  ["ui.settings", "place", "ticked"],
+  ["events.files", "event", "ticked"],
+  ["events.tags", "event", "ticked"],
+].map(([name = "", group = "", offered = ""]) => ({ name, group, offered }));
 
 /** A tool the app does not start: no runtime. */
 export const noRun: ExtensionRun = {
@@ -84,7 +119,7 @@ const CHECKS: ExtensionCheck[] = [
 ];
 
 export function fakeExtensions() {
-  let list: ExtensionList = { rev: 0, on: true, extensions: [], notice: null };
+  let list: ExtensionList = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
   const listeners = new Set<(n: ExtensionNotice | null) => void>();
   const change = (patch: (l: ExtensionList) => ExtensionList, notice: ExtensionNotice | null = null): void => {
     list = { ...patch(list), rev: list.rev + 1 };
@@ -132,7 +167,7 @@ export function fakeExtensions() {
     set: (extensions: Extension[], notice: ExtensionNotice | null = null): void =>
       change((l) => ({ ...l, extensions }), notice),
     reset: (): void => {
-      list = { rev: 0, on: true, extensions: [], notice: null };
+      list = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
     },
   };
 }

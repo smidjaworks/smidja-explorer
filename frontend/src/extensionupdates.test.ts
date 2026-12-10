@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { ExtensionReview } from "./api";
+import { list } from "./extensionlist";
 import { groupedKey, stateOf } from "./extensionstate";
 import { cancelUpdate, openUpdate, tickUpdate, updateTicks, versionDialog } from "./extensionupdates";
-import { extensionFixture as ext } from "./test/fakeExtensions";
+import { extensionFixture as ext, PROFILE } from "./test/fakeExtensions";
 
 const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
   id: "source-lookup",
@@ -24,6 +25,10 @@ const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
 });
 
 describe("an update", () => {
+  beforeEach(() => {
+    list.value = { rev: 0, on: true, extensions: [], notice: null, profile: PROFILE };
+  });
+
   it("ticks the new permissions the profile offers ticked, not those it warns of", () => {
     expect(updateTicks(review())).toEqual(["tags.add"]);
   });

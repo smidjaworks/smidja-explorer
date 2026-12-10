@@ -19,6 +19,19 @@ const (
 	Warned
 )
 
+// Group is where the owner reads a permission (board 201): what it is
+// given, may read, may change, where it shows, what it hears.
+type Group string
+
+// The groups, in the order the owner reads them.
+const (
+	GroupGive  Group = "give"
+	GroupRead  Group = "read"
+	GroupWrite Group = "write"
+	GroupPlace Group = "place"
+	GroupEvent Group = "event"
+)
+
 // The permissions the profile's checks name.
 const (
 	PermFacts       = "file.facts"
@@ -38,12 +51,13 @@ const (
 	PermEventsTags  = "events.tags"
 )
 
-// Permission is a row of the profile's table: its name, its default, the
-// given file's fields it lets the app send (JSON names), and whether only a
-// later version of the app gives it. What it means to the owner is the
-// interface's words, by name.
+// Permission is a row of the profile's table: its name, its group, its
+// default, the given file's fields it lets the app send (JSON names), and
+// whether only a later version of the app gives it. What it means to the
+// owner is the interface's words, by name.
 type Permission struct {
 	Name    string
+	Group   Group
 	Default Default
 	Sends   []string
 	Later   bool
@@ -52,29 +66,29 @@ type Permission struct {
 // permissionTable is profile 1's permissions, in the order the owner sees
 // them.
 var permissionTable = []Permission{
-	{Name: PermFacts, Default: Always, Sends: []string{"ref", "path", "name", "folder", "kind", "size", "added", "modified", "width", "height", "tags", "held"}},
-	{Name: PermMD5, Default: Ticked, Sends: []string{"md5"}},
-	{Name: PermSources, Default: Ticked, Sends: []string{"origin", "sources", "sidecars"}},
-	{Name: PermMetadata, Default: Ticked, Sends: []string{"metadata"}},
-	{Name: PermLocation, Default: Unticked, Sends: []string{"location"}},
-	{Name: PermDescription, Default: Ticked, Sends: []string{"description"}},
-	{Name: PermNote, Default: Ticked, Sends: []string{"note"}},
-	{Name: PermThumbnail, Default: Ticked, Sends: []string{"thumbnail"}},
-	{Name: PermPreview, Default: Ticked, Sends: []string{"preview"}},
-	{Name: PermPath, Default: Unticked, Sends: []string{"fullPath", "fileURL"}},
-	{Name: PermBytes, Default: Warned},
-	{Name: "library.read", Default: Ticked},
-	{Name: PermClaim, Default: Ticked},
-	{Name: "tags.add", Default: Ticked},
-	{Name: "tags.remove", Default: Ticked},
-	{Name: "tags.suggest", Default: Ticked, Later: true},
-	{Name: "files.create", Default: Unticked, Later: true},
-	{Name: "ui.viewer", Default: Ticked},
-	{Name: "ui.tab", Default: Ticked},
-	{Name: PermCommand, Default: Ticked},
-	{Name: "ui.settings", Default: Ticked},
-	{Name: PermEventsFiles, Default: Ticked},
-	{Name: PermEventsTags, Default: Ticked},
+	{Name: PermFacts, Group: GroupGive, Default: Always, Sends: []string{"ref", "path", "name", "folder", "kind", "size", "added", "modified", "width", "height", "tags", "held"}},
+	{Name: PermMD5, Group: GroupGive, Default: Ticked, Sends: []string{"md5"}},
+	{Name: PermSources, Group: GroupGive, Default: Ticked, Sends: []string{"origin", "sources", "sidecars"}},
+	{Name: PermMetadata, Group: GroupGive, Default: Ticked, Sends: []string{"metadata"}},
+	{Name: PermLocation, Group: GroupGive, Default: Unticked, Sends: []string{"location"}},
+	{Name: PermDescription, Group: GroupGive, Default: Ticked, Sends: []string{"description"}},
+	{Name: PermNote, Group: GroupGive, Default: Ticked, Sends: []string{"note"}},
+	{Name: PermThumbnail, Group: GroupGive, Default: Ticked, Sends: []string{"thumbnail"}},
+	{Name: PermPreview, Group: GroupGive, Default: Ticked, Sends: []string{"preview"}},
+	{Name: PermPath, Group: GroupGive, Default: Unticked, Sends: []string{"fullPath", "fileURL"}},
+	{Name: PermBytes, Group: GroupGive, Default: Warned},
+	{Name: "library.read", Group: GroupRead, Default: Ticked},
+	{Name: PermClaim, Group: GroupWrite, Default: Ticked},
+	{Name: "tags.add", Group: GroupWrite, Default: Ticked},
+	{Name: "tags.remove", Group: GroupWrite, Default: Ticked},
+	{Name: "tags.suggest", Group: GroupWrite, Default: Ticked, Later: true},
+	{Name: "files.create", Group: GroupWrite, Default: Unticked, Later: true},
+	{Name: "ui.viewer", Group: GroupPlace, Default: Ticked},
+	{Name: "ui.tab", Group: GroupPlace, Default: Ticked},
+	{Name: PermCommand, Group: GroupPlace, Default: Ticked},
+	{Name: "ui.settings", Group: GroupPlace, Default: Ticked},
+	{Name: PermEventsFiles, Group: GroupEvent, Default: Ticked},
+	{Name: PermEventsTags, Group: GroupEvent, Default: Ticked},
 }
 
 // Permissions is the profile's table, a copy.

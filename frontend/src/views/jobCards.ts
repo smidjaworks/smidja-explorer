@@ -8,6 +8,7 @@
 import * as api from "../api";
 import * as copies from "../copies";
 import * as exchange from "../exchange";
+import { partsOf } from "../extensioncommands";
 import * as extensionRuns from "../extensionruns";
 import { stoppedText } from "../holds";
 import { formatSize, formatTime, t, textFor } from "../i18n";
@@ -37,11 +38,13 @@ function openerOf(kind: string): (() => void) | null {
   return null;
 }
 
-/** Cancel on the line of an extension's command while it runs (board 195, 4). */
-const cancelAction = (l: api.JobStatus): UiAction | null =>
-  l.kind === "extension" && l.state === "working"
-    ? { label: t("ext.command.cancel"), onClick: () => extensionRuns.cancel(l.model) }
+/** Cancel on the line of an extension's command while it runs (board 195, 4); the line is named by the command's key. */
+function cancelAction(l: api.JobStatus): UiAction | null {
+  const run = l.kind === "extension" && l.state === "working" ? partsOf(l.model) : null;
+  return run
+    ? { label: t("ext.command.cancel"), onClick: () => extensionRuns.cancel(run.extension, run.command) }
     : null;
+}
 
 /** The state in words: the line's own, "Paused by you", or the stop's. */
 function statusOf(l: api.JobStatus, state: lines.CardState): string {

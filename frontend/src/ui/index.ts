@@ -91,6 +91,7 @@ export { AppMark, PRODUCT_NAME, Wordmark, type AppMarkProps, type WordmarkProps 
 export {
   pageRows,
   Table,
+  type ChooseHow,
   type TableColumn,
   type TableEmpty,
   type TableGroup,

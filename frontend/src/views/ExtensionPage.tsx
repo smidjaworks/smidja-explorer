@@ -6,15 +6,22 @@
 import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
-import { formatDateTime, formatList, t } from "../i18n";
+import { formatDateTime, t } from "../i18n";
 import { Button, ExtensionIcon, Facts, Heading, PermissionList, Switch } from "../ui";
 import type { FactItem } from "../ui";
 import { ExtensionActivity, ExtensionCheck } from "./ExtensionActivity";
-import { ExtensionStatus, ExtensionTrust, iconOf, WhatItStarts, type ExtensionPartProps } from "./ExtensionParts";
+import {
+  Contacts,
+  ExtensionStatus,
+  ExtensionTrust,
+  iconOf,
+  WhatItStarts,
+  type ExtensionPartProps,
+} from "./ExtensionParts";
 import { ExtensionScope } from "./ExtensionScope";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
 import { ExtensionVersion } from "./ExtensionVersions";
-import { contactsOf, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
+import { permissionGroups, permissionSummary, permissionWords } from "./extensionText";
 import { RefusedBanner } from "./RefusedBanner";
 
 export interface ExtensionPageProps {
@@ -50,7 +57,7 @@ function PageHead({ e }: ExtensionPartProps): JSX.Element {
   return (
     <div class="extensions__head">
       <ExtensionIcon name={iconOf(e)} size={32} />
-      <Heading level={1} title={x.nameOf(e)} meta={t(`ext.form.${formOf(e)}`, { version: e.version })} />
+      <Heading level={1} title={x.nameOf(e)} meta={t(`ext.source.${formOf(e)}`, { version: e.version })} />
       <Switch label={t("ext.on")} checked={e.on} disabled={!allOn} onChange={(on) => void x.switchOne(e.id, on)} />
       <Button size="sm" onClick={() => x.startRemove(e.id)}>
         {t("ext.remove")}
@@ -65,12 +72,11 @@ const formOf = (e: Extension): "folder" | "archive" | "address" =>
 
 /** Where it is, the services it names, its homepage and when it was added and last answered. */
 function overviewFacts(e: Extension): FactItem[] {
-  const contacts = contactsOf(e);
   const where = e.form === "address" ? e.address : e.path;
   const out: FactItem[] = [{ label: t(`ext.fact.where.${formOf(e)}`), value: where === "" ? "—" : where }];
   out.push({
     label: t("ext.fact.contacts"),
-    value: contacts.length > 0 ? formatList(contacts) : t("ext.review.contactsNone"),
+    value: <Contacts e={e} />,
     note: t("ext.fact.contactsNote"),
   });
   if (e.homepage !== "") out.push({ label: t("ext.fact.homepage"), value: e.homepage });
@@ -94,15 +100,16 @@ function Overview({ e }: ExtensionPartProps): JSX.Element {
 /** Permissions and scope: what it is given, editable (each change a Grant), and which files it may see; only read while it awaits the review, which the notice above opens. */
 function Permissions({ e }: ExtensionPartProps): JSX.Element {
   const locked = x.awaitsReview(e);
+  const granted = x.grantedNow(e);
   return (
     <div class="settings__part settings__part--ruled">
       <Heading level={2} title={t("ext.permissions")}>
         {t("ext.permissions.lead")}
       </Heading>
       <PermissionList
-        groups={permissionGroups(e, e.granted)}
+        groups={permissionGroups(e, granted)}
         words={permissionWords()}
-        {...permissionSummary(e, e.granted)}
+        {...permissionSummary(e, granted)}
         findLabel={t("ext.perm.find")}
         aria-label={t("ext.permissions.label", { name: x.nameOf(e) })}
         readOnly={locked}
