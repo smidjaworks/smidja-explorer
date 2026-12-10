@@ -1,0 +1,48 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "dead-links",
+  "version": "0.1.0",
+  "name": {
+    "en": "Dead link checker"
+  },
+  "about": {
+    "en": "Checks the post addresses your pictures were saved from and lists those that are gone, so you can find another copy while you still can."
+  },
+  "icon": { "file": "icon.svg", "fallback": "link" },
+  "permissions": [
+    "file.facts",
+    "file.sources",
+    "tags.add",
+    "ui.command"
+  ],
+  "hooks": [
+    "files.command",
+    "action"
+  ],
+  "commands": [
+    {
+      "id": "check-links",
+      "scope": "folder",
+      "label": {
+        "en": "Check saved links"
+      }
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

@@ -1,6 +1,6 @@
 # Extensions, protocol version 1
 
-The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Proposed): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). In order of authority: the ADR (the decision), this document (the meaning and the rules), [schema.json](extensions/schema.json) (the exact shape of every message) and the [examples](extensions/examples), which become golden files when built. Nothing here is built yet. A [sample extension](extensions/sample/source-lookup/README.md) shows every part, and its replies are checked against the schema. The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
+The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md), Proposed): the owner's own tools on this machine, which the app calls at fixed moments (hook points) and whose interface it draws from the design system (blocks). The protocol, the names, the schema and the examples are shared by the smidja family and live in the `smidja-extensions` repository, which wins where the two differ: the core (`docs/core/`), the explorer profile (`docs/profiles/explorer.md`), the profile's schema (`schema/explorer-1.json`, the exact shape of every message), the examples (`examples/explorer/`) and the sample extension, Source lookup (`samples/explorer/source-lookup/`), which shows every part. The app keeps copies of the schema and the examples, with the commit they came from: [internal/extensions/schema](../../internal/extensions/schema/SOURCE) and [internal/extensions/testdata](../../internal/extensions/testdata), copied again by `wails3 task ext:sync`. In order of authority: the ADR (the decision), smidja-extensions (the shared design and the schema), and this document (the app's part: the meaning and the rules as the app builds them). The same, as a page in the site's design with every block drawn beside its JSON: [Extensions](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv), the whole page (source `design/extensions-page/`).
 
 **Contents**
 
@@ -93,12 +93,14 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
 
 ### 4.1 The manifest file and its three forms
 
-An extension is defined by **`extension.json`**, the schema's `manifest`. The sample's ([sample/source-lookup/extension.json](extensions/sample/source-lookup/extension.json)):
+An extension is defined by **`extension.json`**, the schema's `manifest`. The sample's (smidja-extensions, `samples/explorer/source-lookup/extension.json`):
 
 ```json
 {
-  "$schema": "https://smidja.app/schema/extension-1.json",
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
   "protocol": [1],
+  "app": "explorer",
+  "profile": [1],
   "id": "source-lookup",
   "version": "0.1.0",
   "name": "%name%",
@@ -213,13 +215,13 @@ The app never runs `npm install`, `pip install` or a pull of an image itself: th
 
 ### 4.5 The schema, and what it cannot check
 
-`schema.json` is the one description of the manifest, the `locales` files and every message ([§5](#5-wire-protocol)):
+The explorer profile's schema, `explorer-1.json` in smidja-extensions (the core's schema with the profile's names built in), is the one description of the manifest, the `locales` files and every message ([§5](#5-wire-protocol)):
 
-- **For authors**: a manifest names it in `$schema`, `https://smidja.app/schema/extension-<protocol>.json` (on the product's site, one file per protocol version, never changed after release; the address follows the site's), so an editor completes the fields, lists the permissions and the block types and marks mistakes, with no kit.
-- **In the app**: the same file, embedded, validates every manifest, `locales` file and reply, with [`santhosh-tekuri/jsonschema`](https://github.com/santhosh-tekuri/jsonschema) (draft 2020-12, Apache-2.0: a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md` when built); an error names the field (`commands[0].hook: must be source.find`).
-- **In the tests**: the sample, the examples and the golden replies pass it, and fixtures that must not do not.
+- **For authors**: a manifest names it in `$schema`, `https://smidja.app/schema/extensions/explorer-1.json` (on the family's site, one file per profile version, never changed after release), so an editor completes the fields, lists the permissions and the block types and marks mistakes, with no kit.
+- **In the app**: a copy of the same file, embedded ([internal/extensions/schema](../../internal/extensions/schema/SOURCE)), validates every manifest, `locales` file and reply, with [`santhosh-tekuri/jsonschema`](https://github.com/santhosh-tekuri/jsonschema) (draft 2020-12, Apache-2.0); an error names the field (`commands[0].hook: must be source.find`). `wails3 task ext:sync` copies it and the examples again from `../smidja-extensions`, and a test fails when a copy differs from the commit `SOURCE` names.
+- **In the tests**: the examples and the use cases' manifests and views ([internal/extensions/testdata](../../internal/extensions/testdata)) pass it, and the negative cases of smidja-extensions' `tools/check.py` fail at the same path.
 
-After the schema passes, Go checks what a schema cannot, and `rl extension check <folder>` reports the same to an author:
+After the schema passes, the app checks what a schema cannot, and `rl extension check <folder>` reports the same to an author:
 
 - a command's `hook` is one of `hooks`; a place's and a command's permissions are asked (`ui.viewer`, `ui.command`);
 - `run.entry`, every component's `entry` and `locales/en.json` exist in the folder;
@@ -243,7 +245,7 @@ Request body (every `POST`):
 | Field | Type | Meaning |
 |---|---|---|
 | `protocol` | integer | `1` |
-| `app` | object | `{"name": "smidja explorer", "version": "…", "shape": 1}`: the app, and the version of the public shape the payloads use ([0062](../adr/0062-the-public-json-shape.md)) |
+| `app` | object | `{"id": "explorer", "name": "smidja explorer", "version": "…", "profile": 1}`: which app is calling and which version of its profile the payload follows; profile 1's payloads use the public shape version 1 ([0062](../adr/0062-the-public-json-shape.md)) |
 | `call` | object | `{"id": "<uuid>", "hook": "source.find", "attempt": 1, "at": "<RFC 3339 UTC>"}`; `id` is the same on a retry, so a tool can skip work done |
 | `language` | string | `en` or `cs`: the app's language; the tool answers in it |
 | `data` | object | The hook point's request ([§6](#6-hook-points)) |
@@ -280,9 +282,10 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | Field | Meaning |
 |---|---|
 | `protocol` | The protocol versions served, `[1]`; the app uses the highest both know, or refuses |
+| `app`, `profile` | `"explorer"` and the profile versions served, `[1]`; a manifest for another app is refused, and the app uses the highest profile both know |
 | `id` | Lower-case letters, digits and `-`, at most 40; stable for the tool's life |
 | `version` | The tool's version, any string; a change marks older results ([§11](#11-results-and-the-pipeline)) |
-| `$schema` | The schema's address, for editors; ignored by the app |
+| `$schema` | The profile schema's address, for editors; ignored by the app |
 | `name`, `about` | `{"en": …, "cs"?: …}` or `"%key%"` ([§4.1](#41-the-manifest-file-and-its-three-forms)); shown as the owner's names are |
 | `homepage` | Optional, `https://` |
 | `hooks` | The hook points served |
@@ -319,7 +322,7 @@ When an extension is registered, the app makes a random key and shows it on the 
 | `files.command` | 10 minutes; the Queue line shows it working (with the tool's progress when it streams it, [hooks §3.4](extensions/hooks.md#34-the-calls-life)) and Cancel closes the connection |
 | Events | 10 s |
 
-Headers sent: `Content-Type: application/json`, `User-Agent: smidja-explorer/<version>`, `X-Smidja-Key`, `X-Smidja-Call: <call id>`.
+Headers sent: `Content-Type: application/json`, `User-Agent: smidja-explorer/<version>`, `X-Smidja-Key`, `X-Smidja-Call: <call id>`, and on the handshake `X-Smidja-App: explorer; profile=1; version=<version>`.
 
 ### 5.6 Retries and order
 
@@ -381,7 +384,7 @@ Every block has `type` and an optional `id` (needed for a patch, [§9](#9-action
 | | `swatches` | `Swatch`, `Palette` | Colours, pressable |
 | Lists | `list` | `ListRow` | Up to 100 rows with actions |
 | | `table` | `Table` | Up to 1,000 rows with columns, sorting, ticks, a menu |
-| Input | `form` | `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, the tag field, `Picker` | Eleven field kinds, checked in Go |
+| Input | `form` | `Field`, `MenuButton`, `SegmentedControl`, `Checkbox`, `Switch`, `Slider`, the tag field, `Picker` | Eleven field kinds, checked by the app |
 | | `actions` | `Button` | Up to six buttons, More past what fits |
 | Grouping | `section` | `Disclosure` | A group that folds, one level |
 | | `card` | `Card` | A raised box with its actions |
@@ -402,7 +405,7 @@ An action is sent as `POST /hooks/action` with `data`:
 | `place`, `view` | Where it was used |
 | `action` | The button's, row action's, hotspot's or form's `id` |
 | `values` | What was pressed gives ([components §3](extensions/components.md#what-an-action-sends)): a form's fields by name, `{"item"}` for a row, `{"tag"}` for a chip, `{"colour"}` for a swatch, `{"spot"}` for a hotspot, `{"series", "x", "y"}` for a chart's point; ticked files and rows as `files` and `items` |
-| `files` | The place's files (the viewer's file, a dialog's picked files) |
+| `refs` | The place's files as refs (the viewer's file, a dialog's picked files) |
 | `point` | `{x, y}` in image pixels, for a click on a clickable image outside its hotspots |
 | `state` | The view's `state` |
 
@@ -431,13 +434,13 @@ Three levels of custom visuals, safest first. The frame around each (its title, 
 
 Its fields and behaviour: [components §10](extensions/components.md#image).
 
-The app checks the bytes' type by sniffing, never by `mime` alone, and serves them from `/ext/<id>/image/<token>` (a token per view, gone with the view). An SVG is shown in an `<img>`, where the browser runs no script and loads nothing. Hotspots are drawn as the system's focus ring on hover and focus, reachable by Tab in their order; a `file` hotspot opens the viewer and shows the tile's preview on hover.
+The app checks the bytes' type by sniffing, never by `mime` alone, and serves them from `/ext/<id>/image/<token>` (a token per view, gone with the view). An SVG is shown in an `<img>`, where the browser runs no script and loads nothing. Hotspots are drawn as the system's focus ring on hover and focus, reachable by Tab in their order; a `ref` hotspot opens the viewer and shows the tile's preview on hover.
 
 ### 10.2 `chart`
 
 Its fields and behaviour: [components §10](extensions/components.md#chart).
 
-Drawn by the system's chart component (not yet in the design system, [§16](#16-interface-and-design)) in its own colours, light and dark. A point with `file` opens the viewer; with `action`, sends it.
+Drawn by the system's chart component (not yet in the design system, [§16](#16-interface-and-design)) in its own colours, light and dark. A point with `ref` opens the viewer; with `action`, sends it.
 
 ### 10.3 `canvas`
 
@@ -460,7 +463,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | `{"type": "call", "id", "op", "args"}` | The app's API: `file.thumbnail` and `file.preview` (a Blob), `file.detail`, `search`, `similar`, `tags.list`, `tags.add`, `tags.remove`, `sources.claim`; the operations of `internal/capabilities` under a new surface `extension` | The operation's |
 | `{"type": "tool", "id", "name", "payload"}` | The tool's `canvas.call` ([hooks §10](extensions/hooks.md#10-canvascall)); the reply comes back | — |
 | `{"type": "action", "id", "values"?}` | Sent as an action of the place; its reply applies, and its `data` comes back | — |
-| `{"type": "open", "file": ref}` | Opens the viewer on a library file | — |
+| `{"type": "open", "ref": ref}` | Opens the viewer on a library file | — |
 | `{"type": "resize", "height"}` | Within the place's limit | — |
 | `{"type": "toast", "text"}` | A toast, the extension named | — |
 
@@ -469,7 +472,7 @@ The escape hatch for interactive visuals (a timer, drawing, a comparison, live z
 | `{"type": "reply", "id", "value"? , "error"?}` | The answer to a `call`, `tool` or `action` |
 | `{"type": "data", "data"}` | On load, and on an action's `data` reply |
 | `{"type": "theme", "mode": "light" \| "dark"}` | On load and when it changes |
-| `{"type": "selection" \| "file.changed", "data"}` | The picked files changed; the place's file changed |
+| `{"type": "selection" \| "item.changed", "data"}` | The picked files changed; the place's file changed |
 
 A component never calls the internet itself: its requests would leave no record, and most services refuse an opaque origin anyway. It asks its tool (`tool`), which may call any service.
 
@@ -594,7 +597,7 @@ The other blocks use components the system has: `Heading`, `Snippet`, `PropertyL
 | What | How |
 |---|---|
 | Manifest, envelope, views | Unit tests and fuzzing in `internal/extensions` and `blocks`: every limit, unknown fields, wrong versions, bad refs, the Markdown subset |
-| Golden files | `docs/design/extensions/examples` become golden files read by both the Go tests and `exttest`; compared byte for byte, LF |
+| Golden files | smidja-extensions' examples, copied into `internal/extensions/testdata` with the commit in `SOURCE` (`wails3 task ext:sync`), read by both the Go tests and `exttest`; a test compares the copies byte for byte with that commit's files when `../smidja-extensions` is there |
 | Client | Against `httptest`: loopback refused otherwise, redirects refused, timeouts, limits, retries with the same call ID, the key sent |
 | Feature | With `exttest`'s fake: handshake, on and off, the switch-off rule, events batched and the loop guard, writes as one step of undo, counts marked, `sent_log` rows |
 | Sources and merge | `derive_test`: extension claims settle a site; `SaveSourceRead` keeps them; the cap; an older version still counts |
@@ -626,7 +629,7 @@ owner            app                                     tool (127.0.0.1:7811)  
   │◀──────────────────│ Review shows the suggestion; the viewer's Sources "found by Source lookup"
 ```
 
-The request and reply are [source-find-request.json](extensions/examples/source-find-request.json) and [source-find-reply.json](extensions/examples/source-find-reply.json); the viewer part's view is [view-source.json](extensions/examples/view-source.json); the manifest [manifest.json](extensions/examples/manifest.json).
+The request and reply are [source-find-request.json](../../internal/extensions/testdata/source-find-request.json) and [source-find-reply.json](../../internal/extensions/testdata/source-find-reply.json); the viewer part's view is [view-source.json](../../internal/extensions/testdata/view-source.json); the manifest [manifest.json](../../internal/extensions/testdata/manifest.json) (copies of smidja-extensions' `examples/explorer/`).
 
 ### 18.2 A rule engine
 

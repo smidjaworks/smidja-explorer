@@ -15,7 +15,7 @@ Each Go package's doc comment says what it holds, file by file: `go doc ./intern
 - Outside the window: `internal/mcp` (the MCP server), `cmd/rl` (the owner's CLI), `internal/capabilities` (what each may do), `internal/shape` (their public JSON), `internal/instance` (lock and pipe).
 - Data folder: `internal/datafiles` (every name the app owns), `internal/smallfile`, `internal/ownfiles`, `internal/uninstall`, `internal/notices`.
 - `frontend/`: the Preact UI; `src/api/` alone calls Go. `worker/`: the Zig worker; `src/vips_shim.c` alone sees libvips.
-- Tools in `cmd/`: `dbtool`, `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `rlsetup`, `livecheck`, `synthlib`, `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
+- Tools in `cmd/`: `dbtool`, `extsync` (the extensions' schema and examples from smidja-extensions), `fetchdeps`, `tinyonnx`, `notices`, `modeldocs`, `site`, `sitedemo` (the site's demo pictures, by hand), `portable`, `rlsetup`, `livecheck`, `synthlib`, `measure`, `perfseed`, `modelrig`. Build: `Taskfile.yml`, `build/`.
 - Docs: `docs/plan.md` and `docs/phases.md` (what is open), `docs/adr/` (decisions, `README.md` is the index), `docs/build.md` (toolchains, build, what is on disk), `docs/failure-paths.md`, `docs/faces.md` (the face pipeline in plain words, ADR 0065, 0074), `docs/models.md` (written by `cmd/modeldocs`), `docs/guide/` (the user guide, English and Czech). Design sources: `design/`.
 
 ## Commands
@@ -29,6 +29,7 @@ wails3 task lint      golangci-lint (.golangci.yml), the UI type check and ESLin
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps   fetch libvips into worker/deps (the build runs it when missing)
 wails3 task models:docs   docs/models.md from the catalogue (the build runs it)
+wails3 task ext:sync      the extensions' schema and examples copied from ../smidja-extensions
 wails3 task site:serve    the product's site built and served on http://localhost:8080; CI publishes it (.github/workflows/site.yml)
 wails3 task installer     the portable folder, then the installer (needs makensis, NSIS 3)
 wails3 task livecheck CLI_ARGS="-check smoke -record"   a live check inside Windows Sandbox

@@ -1,0 +1,29 @@
+{
+  "id": "main",
+  "title": "example_artist",
+  "blocks": [
+    {
+      "type": "fields",
+      "items": [
+        {
+          "label": "pixiv",
+          "value": "pixiv.net/users/1234",
+          "link": "https://www.pixiv.net/users/1234"
+        },
+        {
+          "label": "Also known as",
+          "value": "例のアーティスト, ex_artist"
+        }
+      ]
+    },
+    {
+      "type": "actions",
+      "items": [
+        {
+          "id": "aliases",
+          "label": "Add these names as aliases"
+        }
+      ]
+    }
+  ]
+}

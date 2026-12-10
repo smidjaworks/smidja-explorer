@@ -1,6 +1,6 @@
 # Extensions: the components
 
-The detailed design of every component an extension's view is made of: what it is for, its fields with their types, defaults and limits, the design-system component that draws it, its states, how it behaves under the pointer and the keys, what it sends back, how a patch changes it, what the app checks, and an example. Part of [the extensions design](../extensions.md) (§8 to §10) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the [schema](schema.json) holds every field written here, and [the page](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv) draws each one beside its JSON.
+The detailed design of every component an extension's view is made of: what it is for, its fields with their types, defaults and limits, the design-system component that draws it, its states, how it behaves under the pointer and the keys, what it sends back, how a patch changes it, what the app checks, and an example. Part of [the extensions design](../extensions.md) (§8 to §10) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), **Proposed**; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's blocks in `docs/core/components.md`, the profile's in `docs/profiles/explorer.md` §6, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every field written here, and [the page](https://claude.ai/artifact/3QN7WSP6eN7N6arxHyCcBv) draws each one beside its JSON.
 
 ## Contents
 
@@ -90,7 +90,7 @@ Used by `actions`, a `list`'s and a `table`'s rows, a `form`'s submit and a `car
 
 ### What an action sends
 
-Every press sends `action` ([design §9](../extensions.md#9-actions)) with `place`, `view`, `action`, `files`, `state` and `values`:
+Every press sends `action` ([design §9](../extensions.md#9-actions)) with `place`, `view`, `action`, `refs`, `state` and `values`:
 
 | Pressed | `values` |
 |---|---|
@@ -314,8 +314,8 @@ Rows of one thing each: a title, a line under it, a few actions.
 
 | Field | Type | Default | Limits |
 |---|---|---|---|
-| `items` | `[{id, title, detail?, file?, icon?, status?, actions?}]` | required | 100 |
-| `items[].file` | ref | none | Its thumbnail at the start (`thumb-xs`), a click on it opens the viewer |
+| `items` | `[{id, title, detail?, ref?, icon?, status?, actions?}]` | required | 100 |
+| `items[].ref` | ref | none | Its thumbnail at the start (`thumb-xs`), a click on it opens the viewer |
 | `items[].icon` | icon | none | At the start when there is no file |
 | `items[].status` | `{tone, text}` | none | A `Status` at the end, before the actions |
 | `items[].actions` | action item[] | none | 3; the first `primary` at most |
@@ -334,7 +334,7 @@ Rows with columns, sortable, for many rows.
 | Field | Type | Default | Limits |
 |---|---|---|---|
 | `columns` | `[{id, label, kind?, align?, sort?, width?}]` | required | 8 |
-| `columns[].kind` | `text`, `number`, `date`, `file`, `tags`, `status` | `text` | How a cell of it is drawn |
+| `columns[].kind` | `text`, `number`, `date`, `ref`, `tags`, `status` | `text` | How a cell of it is drawn |
 | `columns[].sort` | boolean | true | The header sorts by it; the app sorts, the tool is not called |
 | `columns[].width` | `short`, `word`, `sm`, `md`, `fill` | `fill` | The design system's column widths |
 | `rows` | `[{id, cells: {<column id>: value}, actions?}]` | required | 1,000 |
@@ -343,12 +343,12 @@ Rows with columns, sortable, for many rows.
 | `select` | `none`, `many` | `none` | `many`: ticks; the ticked rows' ids sent as `values.items` |
 | `menu` | action item[] | none | 6; a row's context menu (right click, menu key, Shift+F10), each sending `{"item"}` |
 
-A cell's value by its column's kind: `text`, a text; `number`, a number (formatted by the app in the owner's language) or `{value, text}`; `date`, Unix milliseconds (formatted by the app); `file`, a ref (its thumbnail and name; a click opens the viewer); `tags`, names (chips, as `tags`); `status`, `{tone, text}`.
+A cell's value by its column's kind: `text`, a text; `number`, a number (formatted by the app in the owner's language) or `{value, text}`; `date`, Unix milliseconds (formatted by the app); `ref`, a ref (its thumbnail and name; a click opens the viewer); `tags`, names (chips, as `tags`); `status`, `{tone, text}`.
 
 Drawn by `Table` (`ListRow`s, sortable headers with `aria-sort`, the chosen row, the keys of the app's tables: Up, Down, Page Up, Page Down, Home, End), windowed past 200 rows. A row's `actions` are drawn at its end as plain icon buttons when `iconOnly`, else in the menu.
 
 ```json
-{ "type": "table", "id": "found", "columns": [{ "id": "file", "label": "Picture", "kind": "file", "width": "sm" }, { "id": "site", "label": "Site", "width": "word" }, { "id": "score", "label": "Similarity", "kind": "number", "align": "end", "width": "short" }], "rows": [{ "id": "r1", "cells": { "file": 101, "site": "pixiv", "score": { "value": 0.91, "text": "91 %" } } }], "sortBy": { "column": "score", "descending": true }, "menu": [{ "id": "use", "label": "Use this source" }] }
+{ "type": "table", "id": "found", "columns": [{ "id": "file", "label": "Picture", "kind": "ref", "width": "sm" }, { "id": "site", "label": "Site", "width": "word" }, { "id": "score", "label": "Similarity", "kind": "number", "align": "end", "width": "short" }], "rows": [{ "id": "r1", "cells": { "file": 101, "site": "pixiv", "score": { "value": 0.91, "text": "91 %" } } }], "sortBy": { "column": "score", "descending": true }, "menu": [{ "id": "use", "label": "Use this source" }] }
 ```
 
 ## 8. Input and actions
@@ -468,11 +468,11 @@ A picture the tool made, with places on it that do something.
 | `width`, `height` | integer | required | 4,096 |
 | `alt` | text | required | |
 | `caption` | text | none | Under it (`Figure`'s caption) |
-| `hotspots` | `[{shape, coords, label, action?, file?}]` | none | 500 |
+| `hotspots` | `[{shape, coords, label, action?, ref?}]` | none | 500 |
 | `clickable` | action id | none | A click outside the hotspots sends it with `point: {x, y}` in image pixels |
 | `zoom` | boolean | false | A click opens it whole over the window, as the site's screenshots do |
 
-`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`. Hotspots are invisible until the pointer or the focus is on one: then the system's focus ring and its label as a tooltip; Tab moves through them in their order, Enter presses; a `file` hotspot opens the viewer and shows the tile's preview on hover.
+`shape` is `rect` (`[x1, y1, x2, y2]`) or `poly` (`[x, y, …]`, 3 to 32 points), in image pixels. Drawn scaled to the place's width, its shape kept; an SVG in an `<img>`, so it runs no script and loads nothing; served from `/ext/<id>/image/<token>`. Hotspots are invisible until the pointer or the focus is on one: then the system's focus ring and its label as a tooltip; Tab moves through them in their order, Enter presses; a `ref` hotspot opens the viewer and shows the tile's preview on hover.
 
 ### `chart`
 
@@ -483,10 +483,10 @@ Numbers drawn.
 | `kind` | `bar`, `line`, `scatter`, `heatmap` | required | |
 | `title` | text | none | |
 | `x`, `y` | `{label?, type?: number, time, category}` | `category` for `bar`, else `number` | |
-| `series` | `[{name, points: [{x, y, file?, action?}]}]` | required | 10 series, 5,000 points in all |
+| `series` | `[{name, points: [{x, y, ref?, action?}]}]` | required | 10 series, 5,000 points in all |
 | `stacked` | boolean | false | `bar` only |
 
-Drawn by the design system's chart component (new, [§14](#14-what-the-design-system-needs)) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with `file` opens the viewer, with `action` sends it; every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`.
+Drawn by the design system's chart component (new, [§14](#14-what-the-design-system-needs)) in its own colours, light and dark: axes in `line`, marks in the series' colours from one validated categorical palette, the values formatted by the app. A point with `ref` opens the viewer, with `action` sends it; every point is reachable by the keys (Left and Right along a series, Up and Down between series) and read out as "<series>, <x>: <y>"; a table of the points is one press away (Show as table), drawn as a `table`.
 
 ### `canvas`
 

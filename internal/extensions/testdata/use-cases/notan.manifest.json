@@ -1,0 +1,51 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "notan",
+  "version": "0.1.0",
+  "name": {
+    "en": "Value and notan study"
+  },
+  "about": {
+    "en": "Shows the picture in two, three or five values, to see its big shapes and its light."
+  },
+  "icon": "contrast",
+  "permissions": [
+    "file.facts",
+    "file.preview",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "values",
+      "in": "viewer",
+      "title": {
+        "en": "Values"
+      },
+      "kinds": [
+        "image"
+      ],
+      "wantsPreview": true
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

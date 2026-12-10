@@ -1,0 +1,39 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "face-names",
+  "version": "0.1.0",
+  "name": {
+    "en": "Names for face groups"
+  },
+  "about": {
+    "en": "Names unnamed face groups by comparing them with a folder of named portraits you keep."
+  },
+  "icon": "face",
+  "permissions": [
+    "file.facts",
+    "file.thumbnail",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action",
+    "faces.view"
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

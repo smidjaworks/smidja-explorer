@@ -1,0 +1,81 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "source-lookup",
+  "version": "0.1.0",
+  "name": {
+    "en": "Source lookup"
+  },
+  "about": {
+    "en": "Finds where a picture was posted (SauceNAO, IQDB, ASCII2D) and offers the post and its artist as the picture's source."
+  },
+  "icon": "search",
+  "permissions": [
+    "file.facts",
+    "file.md5",
+    "file.thumbnail",
+    "sources.claim",
+    "ui.viewer",
+    "ui.command"
+  ],
+  "declaresHosts": [
+    "saucenao.com"
+  ],
+  "hooks": [
+    "source.find",
+    "view",
+    "action",
+    "canvas.call"
+  ],
+  "commands": [
+    {
+      "id": "find-source",
+      "scope": "files",
+      "label": {
+        "en": "Find source online"
+      },
+      "max": 50,
+      "hook": "source.find"
+    }
+  ],
+  "places": [
+    {
+      "id": "source",
+      "in": "viewer",
+      "title": {
+        "en": "Source lookup"
+      },
+      "kinds": [
+        "image"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "compare",
+      "entry": "ui/compare/index.html",
+      "height": 420
+    }
+  ],
+  "sourceFind": {
+    "onDemand": true,
+    "background": false,
+    "perMinute": 6
+  },
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

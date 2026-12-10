@@ -1,0 +1,50 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "harmony",
+  "version": "0.1.0",
+  "name": {
+    "en": "Colour harmony"
+  },
+  "about": {
+    "en": "Shows where a picture's colours sit on the colour wheel and which harmony they make (complementary, analogous, triad)."
+  },
+  "icon": "palette",
+  "permissions": [
+    "file.facts",
+    "file.thumbnail",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "harmony",
+      "in": "viewer",
+      "title": {
+        "en": "Harmony"
+      },
+      "kinds": [
+        "image"
+      ]
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

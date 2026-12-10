@@ -1,5 +1,5 @@
 // The use cases page: what extensions could do, and how each would be built. The data below is the
-// page; each manifest is checked against docs/design/extensions/schema.json, each preview drawn by
+// page; each manifest is checked against smidja-extensions' schema/explorer-1.json, each preview drawn by
 // blocks.js as the app would draw the tool's view.
 {
   const { esc, icon, ICONS, json, renderPlace } = window.SmidjaBlocks;

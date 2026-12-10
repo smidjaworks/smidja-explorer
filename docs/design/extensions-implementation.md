@@ -117,6 +117,8 @@ No code. Nothing in stage 1 starts before 0.1 and 0.2.
 - `docs/design/extensions/` keeps the app's own parts (the code map, the stores, the phases) and points to smidja-extensions for the protocol.
 - **Shared package vectors**: smidja-extensions gains `testdata/packages/`, packages made with smidja-marketplace's `mkt` (good, signed, unsigned, and one per refusal: a changed file, an extra file, a path climbing out, a case twin, a CRLF list, a bad signature, a manifest per app that disagree), each with the verdict expected (`verdicts.json`). The marketplace's tests and this app's (1.2) run the same files, so the two never disagree on a package. Copied here with the schema.
 
+As built: the copies are read from smidja-extensions' commit (`git show`), never its working tree, so `SOURCE` names exactly what was copied; the test compares them with that commit's files and skips when the folder is missing or at another commit. smidja-extensions had no `testdata/packages/` at the commit copied, so the vectors are not copied yet: `cmd/extsync` takes them in 1.2. The old sample (`docs/design/extensions/sample/`) went too; the sample is smidja-extensions' `samples/explorer/source-lookup/`.
+
 **Done when** the copies are in, the sync task works, the old schema and examples here are gone or point there. About 200 lines of task and test, and the vectors in smidja-extensions.
 
 ### 0.3 The design system's new components

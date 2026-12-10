@@ -1,0 +1,38 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "wiki",
+  "version": "0.1.0",
+  "name": {
+    "en": "Series and character wiki"
+  },
+  "about": {
+    "en": "Shows what a series or character tag is, from a local dump of a wiki: the series, the characters, their other names."
+  },
+  "icon": "book",
+  "permissions": [
+    "file.facts",
+    "ui.viewer"
+  ],
+  "hooks": [
+    "view",
+    "action",
+    "tag.view"
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

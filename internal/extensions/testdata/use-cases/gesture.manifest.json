@@ -1,0 +1,54 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "gesture",
+  "version": "0.1.0",
+  "name": {
+    "en": "Gesture drawing timer"
+  },
+  "about": {
+    "en": "Shows pictures from a search or a tag one after another for 30 seconds, 1, 2 or 5 minutes, for gesture drawing."
+  },
+  "icon": "timer",
+  "permissions": [
+    "file.facts",
+    "library.read",
+    "ui.tab"
+  ],
+  "hooks": [
+    "view",
+    "action"
+  ],
+  "places": [
+    {
+      "id": "session",
+      "in": "tab",
+      "title": {
+        "en": "Gesture drawing"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "timer",
+      "entry": "ui/timer/index.html",
+      "height": 640
+    }
+  ],
+  "run": {
+    "runtime": "node",
+    "requires": ">=18",
+    "entry": "server.mjs",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

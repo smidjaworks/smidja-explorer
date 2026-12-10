@@ -1,0 +1,78 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "study-sheet",
+  "version": "0.1.0",
+  "name": {
+    "en": "Study sheet"
+  },
+  "about": {
+    "en": "Lays out references chosen by tag or palette on one printable sheet."
+  },
+  "icon": "print",
+  "permissions": [
+    "file.facts",
+    "file.thumbnail",
+    "ui.command"
+  ],
+  "hooks": [
+    "files.command",
+    "action"
+  ],
+  "commands": [
+    {
+      "id": "sheet",
+      "scope": "files",
+      "label": {
+        "en": "Make a study sheet"
+      },
+      "max": 48,
+      "ask": {
+        "type": "form",
+        "id": "sheet",
+        "fields": [
+          {
+            "name": "paper",
+            "kind": "select",
+            "label": "Paper",
+            "value": "a4",
+            "options": [
+              {
+                "value": "a4",
+                "label": "A4"
+              },
+              {
+                "value": "a3",
+                "label": "A3"
+              }
+            ]
+          },
+          {
+            "name": "columns",
+            "kind": "number",
+            "label": "Columns",
+            "value": 3,
+            "min": 1,
+            "max": 6
+          }
+        ]
+      }
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "matches",
+  "title": "Source lookup",
+  "state": "file=42;page=1",
+  "blocks": [
+    {
+      "type": "notice",
+      "tone": "info",
+      "text": "Two possible sources found on SauceNAO."
+    },
+    {
+      "type": "list",
+      "id": "matches",
+      "items": [
+        {
+          "id": "m1",
+          "title": "pixiv: Sleeping cat study",
+          "detail": "example_artist · 91 % alike",
+          "actions": [
+            {
+              "id": "use",
+              "label": "Use this source",
+              "variant": "primary"
+            }
+          ]
+        },
+        {
+          "id": "m2",
+          "title": "danbooru: post 7654321",
+          "detail": "64 % alike",
+          "actions": [
+            {
+              "id": "use",
+              "label": "Use this source"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "files",
+      "refs": [
+        42,
+        77
+      ],
+      "size": "small"
+    },
+    {
+      "type": "actions",
+      "items": [
+        {
+          "id": "again",
+          "label": "Look up again",
+          "variant": "secondary"
+        },
+        {
+          "id": "none",
+          "label": "None of these",
+          "variant": "secondary"
+        }
+      ]
+    }
+  ]
+}

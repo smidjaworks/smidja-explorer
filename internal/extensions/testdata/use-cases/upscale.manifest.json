@@ -1,0 +1,49 @@
+{
+  "$schema": "https://smidja.app/schema/extensions/explorer-1.json",
+  "protocol": [
+    1
+  ],
+  "app": "explorer",
+  "profile": [
+    1
+  ],
+  "id": "upscale",
+  "version": "0.1.0",
+  "name": {
+    "en": "Upscale suggestions"
+  },
+  "about": {
+    "en": "Makes a larger copy of a small picture with an upscaling model, beside the original, never over it."
+  },
+  "icon": "zoom",
+  "permissions": [
+    "file.facts",
+    "file.path",
+    "ui.command",
+    "files.create"
+  ],
+  "hooks": [
+    "files.command",
+    "action"
+  ],
+  "commands": [
+    {
+      "id": "upscale",
+      "scope": "files",
+      "label": {
+        "en": "Upscale"
+      },
+      "max": 10
+    }
+  ],
+  "run": {
+    "runtime": "python",
+    "requires": ">=3.11",
+    "entry": "server.py",
+    "args": [
+      "--port",
+      "{port}"
+    ],
+    "idleAfterMinutes": 10
+  }
+}
