@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -195,10 +195,10 @@
   }
 
   function Picker(p) {
-    var whole = has(p.title) ? p.title : typeof p.value === 'string' ? p.value : undefined;
+    var whole = has(p.title) ? p.title : has(p.value) && typeof p.value === 'string' ? p.value : undefined;
     return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, disabled: p.disabled || undefined, title: whole, 'aria-haspopup': p.expanded === undefined ? undefined : 'menu', 'aria-expanded': p.expanded === undefined ? undefined : !!p.expanded },
       p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
-      h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
+      h('span', { className: cx('ap-picker__value', p.mono && (p.value || p.children) && 'ap-mono', !p.value && !p.children && 'is-empty') }, p.value || p.children || p.placeholder),
       h(Icon, { name: 'chevron-down', size: 12 }));
   }
 
@@ -467,6 +467,7 @@
       type: 'button', onClick: p.onClick, onContextMenu: p.onContextMenu, title: p.title, 'aria-current': p.current ? 'page' : undefined,
       'aria-pressed': typeof p.pressed === 'boolean' ? p.pressed : undefined,
       'aria-describedby': press.describedBy, onKeyDown: press.onKeyDown, onMouseDown: press.onMouseDown, onAuxClick: press.onAuxClick,
+      onDoubleClick: press.onDoubleClick, tabIndex: press.tabIndex, 'data-key': press.key,
       className: cx('ap-row', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, press['class'], p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
     }, p.lead != null ? p.lead : (p.icon ? h(Icon, { name: p.icon }) : null),
@@ -2211,6 +2212,90 @@
       : h(Icon, { name: p.name || 'extension', size: tile ? Math.round(size / 2) : size }));
   }
 
+  // The app's chooser of a library folder or a library file, in a Dialog: the path as Breadcrumbs, a find Field for
+  // large libraries, the rows as SidebarRows (a folder's icon or a file's thumbnail, its name, its count), and the
+  // states of a tab. Go sends only what may be shown: the extension's scope, never what the never-send rules hold
+  // back. One Tab stop in the rows; the keys of Windows Explorer's list: Up, Down, Home, End, Page Up and Page Down
+  // pick; Right or Enter on a folder opens it (Enter chooses it when folders are chosen); Left or Backspace goes up;
+  // Enter on a file chooses it; letters typed jump to the next name that starts with them; Ctrl+F goes to the find field.
+  var CHOOSER_PAGE = 8;
+  function chooserTyped(items, at, typed, ch) {
+    var now = Date.now();
+    var text = now - typed.at < 700 ? typed.text + ch : ch;
+    typed.text = text; typed.at = now;
+    var from = text.length === 1 ? at + 1 : Math.max(at, 0);
+    for (var k = 0; k < items.length; k++) {
+      var i = (from + k) % items.length;
+      if (String(items[i].name).toLowerCase().indexOf(text) === 0) return i;
+    }
+    return -1;
+  }
+  function call(f, v) { if (f) f(v); return true; }
+  // A key that opens, chooses or goes up: done, true; else false.
+  function chooserAct(p, it, key) {
+    var folder = it && it.kind !== 'file';
+    if (key === 'ArrowRight' && folder) return call(p.onOpen, it.key);
+    if (key === 'Enter' && it) return folder && p.pick === 'file' ? call(p.onOpen, it.key) : call(p.onChoose, it.key);
+    if ((key === 'ArrowLeft' || key === 'Backspace') && list(p.crumbs).length > 1) return call(p.onUp);
+    return false;
+  }
+  // A key that moves the pick: the row's index, or -1.
+  function chooserMove(items, at, e, typed) {
+    var to = tableStep(e.key, at, items.length, CHOOSER_PAGE);
+    if (to < 0 && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) to = chooserTyped(items, at, typed, e.key.toLowerCase());
+    return to;
+  }
+  function chooserRow(p, it, i, at, onOpen) {
+    var file = it.kind === 'file';
+    var lead = file ? h('span', { className: cx('ap-chooser__thumb', it.tint === 'warm' && 'ap-chooser__thumb--warm'), 'aria-hidden': true }, has(it.src) ? h('img', { src: it.src, alt: '', draggable: false }) : null) : null;
+    return h(SidebarRow, {
+      key: it.key, icon: file ? undefined : 'folder', lead: lead, label: it.name, note: it.detail, count: it.count, muted: it.muted, title: it.title,
+      pressed: it.key === p.value,
+      press: { 'class': 'ap-chooser__row', key: it.key, tabIndex: i === Math.max(at, 0) ? 0 : -1, onDoubleClick: function () { onOpen(it); } },
+      onClick: function () { if (p.onPick) p.onPick(it.key); }
+    });
+  }
+  function chooserBody(p, items, at, words, onOpen) {
+    var state = p.state || 'ready';
+    if (state === 'loading') return h(TabState, { state: 'loading', title: words.loading || 'Loading' });
+    if (state === 'failed') return h(LoadFailed, { title: words.failed || 'Could not read this folder', action: words.retry || 'Try again', onAction: p.onRetry }, words.failedDetail);
+    if (state === 'none') return h(EmptyState, { plain: true, icon: 'search', title: words.none || 'Nothing matches' }, words.noneDetail);
+    if (!items.length) return h(EmptyState, { plain: true, icon: p.pick === 'file' ? 'image' : 'folder', title: words.empty || (p.pick === 'file' ? 'No files here' : 'No folders here') }, words.emptyDetail);
+    return items.map(function (it, i) { return chooserRow(p, it, i, at, onOpen); });
+  }
+  function Chooser(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    var words = p.words || {};
+    var box = React.useRef(null);
+    var find = React.useRef(null);
+    var typed = React.useRef({ text: '', at: 0 });
+    var at = -1;
+    items.forEach(function (it, i) { if (it.key === p.value) at = i; });
+    function onOpen(it) { call(it.kind === 'file' ? p.onChoose : p.onOpen, it.key); }
+    function onKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F') && find.current) { e.preventDefault(); var input = find.current.querySelector('input'); if (input) input.focus(); return; }
+      if (!box.current || !box.current.contains(e.target) || e.target.tagName === 'INPUT') return;
+      if (chooserAct(p, items[at], e.key)) { e.preventDefault(); return; }
+      var to = chooserMove(items, at, e, typed.current);
+      if (to < 0) return;
+      e.preventDefault();
+      if (p.onPick) p.onPick(items[to].key);
+      var row = box.current.querySelectorAll('.ap-chooser__row')[to];
+      if (row) { row.focus(); if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); }
+    }
+    function onFindKey(e) {
+      if (e.key === 'Escape' && p.query) { e.stopPropagation(); if (p.onQuery) p.onQuery(''); }
+      if (e.key === 'ArrowDown' && box.current) { var first = box.current.querySelector('.ap-chooser__row'); if (first) { e.preventDefault(); first.focus(); } }
+    }
+    return h('div', { className: cx('ap-chooser', p.className), role: 'group', 'aria-label': p['aria-label'], onKeyDown: onKeyDown },
+      h('div', { className: 'ap-chooser__top' },
+        h(Breadcrumbs, { items: list(p.crumbs), onNavigate: p.onNavigate, badge: p.badge, 'aria-label': words.path || 'Where you are', className: 'ap-chooser__crumbs' }),
+        has(p.findLabel) ? h('div', { ref: find, className: 'ap-chooser__find', onKeyDown: onFindKey }, h(Field, { search: true, 'aria-label': p.findLabel, placeholder: p.findLabel, value: p.query || '', onChange: p.onQuery || function () {} })) : null),
+      h('div', { ref: box, className: cx('ap-chooser__list', (p.state && p.state !== 'ready' || !items.length) && 'is-state'), role: 'group', 'aria-label': words.list || (p.pick === 'file' ? 'Folders and files' : 'Folders'), 'aria-busy': p.state === 'loading' || undefined, style: p.rows ? { '--ap-chooser-rows': p.rows } : undefined },
+        chooserBody(p, items, at, words, onOpen)),
+      has(p.note) ? h('span', { className: 'ap-chooser__note' }, p.note) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2223,6 +2308,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser
   };
 })();

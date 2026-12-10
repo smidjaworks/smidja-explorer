@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extensions at work: the file and folder chooser</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+
+<!-- 205 The chooser of an extension's folder and file fields, at work -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 205, Extensions at work: the app's chooser of a library folder or file for an extension's fields (Chooser, new in the design system), and Add's way to a file anywhere on disk. ADR 0072, proposed" style="display: flex">To agree</x-import></div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--mark); display: flex; flex-direction: column; gap: 12px">
+<span style="color: var(--mute)">Refs › anatomy. Extensions › Rule engine › New rule… answered with a view holding a folder field and a file field (board 198). Choose a folder… opens the chooser over the dialog, on the field's folder.</span>
+<div style="display: flex; align-items: flex-start; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New rule" confirm="Save rule" cancel="Cancel" from="From Rule engine" width="{{w620}}" style="display: block; flex: none">
+<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Hands" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Folder" control="{{fieldFolderFocus}}" hint="The folder it watches. Only folders Rule engine may see." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Include its subfolders"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Like this picture" control="{{fieldFileEmpty}}" hint="Optional. Tags pictures that look like it." style="display: block"></x-import>
+</div>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Choose a folder" confirm="Choose" cancel="Cancel" from="For Rule engine" width="{{w560}}" style="display: block; flex: none; margin-top: 64px">
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="folder" aria-label="Folder" crumbs="{{crumbsAnatomy}}" badge="6 folders" find-label="Find in anatomy" items="{{anatomyFolders}}" value="hands" note="Only the folders Rule engine may see. Files your never-send rules hold back are not shown." style="display: block; margin-top: 4px"></x-import>
+</x-import>
+</div>
+<span style="color: var(--mute)">The chooser is a Dialog over the extension's dialog: its title says what is chosen, its foot For Rule engine, Cancel and Choose. It opens on the field's folder with its value picked (Refs › anatomy › hands here). Choose takes the picked folder, or the open one when none is picked; the field shows it in mono and the focus goes back to the field's Picker.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The chooser, state by state" style="display: block">One component, Chooser, with pick folder or file. The same path, find field, rows and states in each; Go sends only what may be shown.</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The top: what the extension may see</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsTop}}" badge="2 folders" items="{{topFolders}}" value="refs" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">A scope of picked folders: they are the first level, by their library names, and the path never goes above it. Left and Backspace stop here. The library's other folders are not listed, not counted, not found.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Every folder in its scope: the library</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsLibrary}}" badge="5 folders" find-label="Find in the library" items="{{libraryFolders}}" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">An extension given every folder starts at the library's folders, as the sidebar lists them. Nothing picked: Choose would take the open folder, so it stays off at the top, which is no folder.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. A file field: a picture picked</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="file" aria-label="Like this picture" crumbs="{{crumbsHands}}" badge="1,284 files" find-label="Find in hands" items="{{handFiles}}" value="h3" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Folders first, to open; then the files, each with its thumbnail from the thumbnail store (the grid's own, 24 px). Choose is on. Double-click or Enter on a file chooses it at once.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. A file field: a folder picked</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="file" aria-label="Like this picture" crumbs="{{crumbsHands}}" badge="1,284 files" find-label="Find in hands" items="{{handFiles}}" value="grip" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Choose is off: a folder is not a file. Enter, Right or a double-click opens it. A large folder comes a page at a time and only the rows in view are drawn.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Finding in a large library</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="file" aria-label="Like this picture" crumbs="{{crumbsAnatomy}}" badge="38 found" find-label="Find in anatomy" query="hand-study" items="{{found}}" value="f2" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Names below the open folder, within the scope, found by Go a page at a time; each row says its folder after the name. While it is typed, the old rows stay until the new ones replace them. Escape clears the words first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Nothing found</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsAnatomy}}" find-label="Find in anatomy" query="elbow" state="none" words="{{wordsNone}}" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Said in place of the rows. It never says that something was held back: a name outside the scope or held back by the never-send rules is not found at all.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. An empty folder</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" pick="file" aria-label="Like this picture" crumbs="{{crumbsEmpty}}" items="{{none}}" words="{{wordsEmpty}}" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">No folders here, or No files here when files are chosen. A folder whose every file is held back looks the same: empty.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The first read, past 150 ms</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsAnatomy}}" find-label="Find in anatomy" state="loading" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Only when the dialog opens and only past wait-slow; before it, nothing. Going to another folder keeps the old rows until the new replace them (board 110).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. The folder could not be read</span>
+<x-import component-from-global-scope="AtelierPaper.Chooser" aria-label="Folder" crumbs="{{crumbsAnatomy}}" find-label="Find in anatomy" state="failed" words="{{wordsFailed}}" rows="{{five}}" style="display: block"></x-import>
+<span style="color: var(--mute)">LoadFailed in place of the rows, the reason from Go's code in the app's words; Try again reads it again. The path stays usable to go elsewhere.</span>
+</div>
+
+</div>
+</div>
+
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: flex; flex-direction: column; gap: 8px">
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The field, wherever the view is drawn" style="display: block">A folder or file field is a Field whose control is a fill Picker. The same in a dialog, a viewer part, a tool tab and the extension's settings; the chooser always opens as a Dialog over the window.</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not chosen yet</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Folder" control="{{fieldFolderEmpty}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Like this picture" control="{{fieldFileEmpty}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The placeholder in mute, never in mono: the view's placeholder, else Choose a folder or Choose a file.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Chosen</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Folder" control="{{fieldFolder}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Like this picture" control="{{fieldFile}}" hint="In Refs/anatomy/hands" style="display: block"></x-import>
+<span style="color: var(--mute)">A folder as its library path; a file as its name, its folder as the hint. Cut with an ellipsis, whole in the tooltip.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Errors and off</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Folder" control="{{fieldFolderEmpty}}" error="Choose a folder." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Folder" control="{{fieldFolderOutside}}" error="Rule engine may not see this folder." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Like this picture" control="{{fieldFileOff}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Required and empty; a value the view sent that lies outside the scope (Go's check, nothing sent); disabled by the view.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the viewer's part, 300 px</span>
+<div style="width: 300px; max-width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Save the match to" control="{{fieldFolderLong}}" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Save</x-import></div>
+</div>
+<span style="color: var(--mute)">A long path is cut at the end; the tooltip gives it whole.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the extension's settings</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Where reports go" control="{{fieldFolderSettings}}" hint="A library folder. The report is written as a text file there." style="display: block"></x-import>
+<span style="color: var(--mute)">The settings place (board 198) at measure-text: the same Field, the same chooser.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several at once: not in explorer-1</span>
+<span>The schema's folder and file fields hold one value each (a folder field's value is one string, a file field's one file id); there is no multiple. So the chooser picks one. If a later schema adds it, Q2 says how it would look; nothing is built for it now.</span>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Adding an extension: the system's dialog, recommended" style="display: block">Settings › Extensions › Add › From a file… or From a folder… (developer mode) picks from anywhere on disk, not the library. That is Windows' own dialog, opened by Go, beside the path field that stays.</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Add from a file: opened</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a file" confirm="Review" confirm-disabled="{{yes}}" cancel="Cancel" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+<span>A .smidja-extension package. You see what it asks for before anything is installed.</span>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Package" placeholder="C:\Users\you\Downloads\name.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">Choose… beside the field, the first stop after it. The path can still be typed or pasted (and a live check types it: no system dialog in a check).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Windows' own Open dialog</span>
+<div style="box-sizing: border-box; min-height: 190px; padding: 12px; border-radius: 8px; border: 1px dashed var(--line); background: var(--raised); display: flex; flex-direction: column; gap: 6px; color: var(--mute)">
+<span style="color: var(--text); font-weight: 600">Drawn by Windows, not by the app</span>
+<span>Title: Add an extension</span>
+<span>Filter: Extension packages (*.smidja-extension)</span>
+<span>Starts in: the last folder used to add one, else Downloads</span>
+<span>Owned by the window, so it stays in front of it; Cancel changes nothing</span>
+</div>
+<span style="color: var(--mute)">Every drive, a network share, a USB stick, Quick access and recent files, as the owner knows them. The app's own chooser shows only the library, by design.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Chosen: the path filled in</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a file" confirm="Review" cancel="Cancel" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+<span>A .smidja-extension package. You see what it asks for before anything is installed.</span>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Package" value="D:\Downloads\source-lookup-0.1.0.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">The focus goes to Review. The checks are Add's as now: a refusal is the field's error, the review is board 190.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Add from a folder (developer mode)</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a folder" confirm="Review" cancel="Cancel" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+<span>It stays in this folder and reloads when it changes.</span>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Folder" value="J:\code\own-tagger" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">Choose… opens Windows' folder dialog (as Settings › Library › Add folder does). The folder must hold extension.json (board 194).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Not chosen: refused</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Package" value="D:\Downloads\notes.txt" error="This is not a .smidja-extension package." style="display: block"></x-import>
+<span style="color: var(--mute)">The filter makes this rare; a typed path is still checked by Go. A package of an installed extension opens its update review (board 192), as now.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Why the system's dialog here</span>
+<sc-for list="{{why}}" as="w" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{w.n}}</span> {{w.text}}</span></sc-for>
+</div>
+
+</div>
+
+<!-- Keys, the Go side, rules, decisions -->
+<div style="padding-top: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys, and the focus</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys of the chooser" style="display: block"></x-import>
+<span style="color: var(--mute)">Tab order: the path's crumbs, the find field, the rows (one stop: the picked row, else the first), Cancel, Choose. The dialog opens with the focus on the picked row. When it closes, the focus goes back to the field's Picker.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0072; board 198, rule 5)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const picker = (value, more) => mk('Picker', Object.assign({ fill: true, mono: true, value }, more || {}));
+const folder = (key, name, count, more) => Object.assign({ key, name, count }, more || {});
+const file = (key, name, tint, more) => Object.assign({ key, name, kind: 'file', tint }, more || {});
+const crumbsTop = ['Rule engine may see'];
+const crumbsLibrary = ['Library'];
+const crumbsAnatomy = ['Rule engine may see', 'Refs', 'anatomy'];
+const crumbsHands = ['Rule engine may see', 'Refs', 'anatomy', 'hands'];
+const crumbsEmpty = ['Rule engine may see', 'Studies', 'to sort'];
+const anatomyFolders = [
+  folder('arms', 'arms', '212'), folder('feet', 'feet', '96'), folder('hands', 'hands', '1,284'),
+  folder('heads', 'heads', '640'), folder('skeleton', 'skeleton', '58'), folder('torso', 'torso', '301'),
+];
+const topFolders = [folder('refs', 'Refs', '12,480', { title: 'D:\\Art\\Refs' }), folder('studies', 'Studies', '2,104', { title: 'E:\\Studies' })];
+const libraryFolders = [folder('refs', 'Refs', '12,480'), folder('studies', 'Studies', '2,104'), folder('photos', 'Photos 2024', '8,906'), folder('clips', 'Clips', '388'), folder('inbox', 'Inbox', '42')];
+const handFiles = [
+  folder('grip', 'grip studies', '48'), folder('poses', 'poses', '230'),
+  file('h1', 'hand-study-01.jpg', 'warm'), file('h2', 'hand-study-02.jpg', 'cool'), file('h3', 'hand-study-03.jpg', 'warm'), file('h4', 'hand-study-04.png', 'cool'),
+];
+const found = [
+  file('f1', 'hand-study-01.jpg', 'warm', { detail: 'hands' }), file('f2', 'hand-study-03.jpg', 'warm', { detail: 'hands' }),
+  file('f3', 'hand-study-12.jpg', 'cool', { detail: 'hands/grip studies' }), file('f4', 'hand-study-a.png', 'cool', { detail: 'arms' }),
+  file('f5', 'hand-study-old.jpg', 'warm', { detail: 'hands/poses' }),
+];
+const wordsNone = { noneDetail: 'Only names in anatomy and below are looked at.' };
+const wordsEmpty = { empty: 'No files here' };
+const wordsFailed = { failed: 'Could not read this folder', failedDetail: 'The disk D: is not connected.' };
+const keys = [
+  { keys: ['Up', 'Down'], text: 'Pick the row above or below' },
+  { keys: ['Home', 'End'], text: 'The first or the last row' },
+  { keys: ['Page Up', 'Page Down'], text: 'A page of rows' },
+  { keys: ['a–z'], text: 'The next name starting with what is typed' },
+  { keys: ['Right'], text: 'Open the folder' },
+  { keys: ['Left'], text: 'The folder above (also Backspace)' },
+  { keys: ['Enter'], text: 'Choose; on a folder when files are chosen, open it' },
+  { keys: ['Ctrl', 'F'], text: 'The find field; Down from it to the rows' },
+  { keys: ['Esc'], text: 'Clear the find words, then cancel' },
+];
+const goCalls = [
+  { label: 'Open', value: 'The field\'s Picker calls ExtensionService.ChooseIn(ctx, {dialog | place, form, field, folder}): Go checks the field is a folder or file field of a view it keeps, and answers the folder to open (the field\'s value, else the top) with its first page' },
+  { label: 'List', value: 'ExtensionService.ChooserList(ctx, {chooser, folder, query, after}) answers {crumbs, items[{key, name, kind, count, thumb}], total, after}: 200 rows a page, folders first by name, then files by name; the scope and the never-send rules applied in the query, never after it; thumbnails by the app\'s own thumbnail route' },
+  { label: 'Find', value: 'The same call with query: names below the open folder within the scope, through the library\'s name search; each row\'s folder as detail' },
+  { label: 'Value', value: 'Choose returns the field\'s value: a folder as FolderIn has it (the library folder\'s name, then the path below it); a file as its id. The field shows a folder\'s path and a file\'s name with its folder; nothing is sent to the extension until an action is pressed, checked again then (board 198, rule 6)' },
+  { label: 'Errors', value: 'extension_dialog_gone when the view is no longer kept (the chooser closes, the dialog shows its state); a folder gone or not readable answers the failed state with its code' },
+  { label: 'Add', value: 'ExtensionService.ChooseAddFile() through Base.ChooseFile with a new dialog kind, extension, remembering its last folder; ChooseAddFolder() through the system\'s folder dialog (developer mode only). Empty means cancelled; the path fills Add\'s field and nothing else happens' },
+];
+const rules = [
+  { n: '1', text: 'An extension\'s folder and file fields choose through the app\'s Chooser in a Dialog, never the system\'s dialog; adding an extension (a path anywhere on disk) is the system\'s dialog, never the Chooser.' },
+  { n: '2', text: 'One component for both kinds of field: pick folder lists folders only; pick file lists folders to open, then files.' },
+  { n: '3', text: 'Go sends only what the extension may see, with the never-send rules applied while they apply to it; the chooser never filters, and nothing held back is listed, counted or found.' },
+  { n: '4', text: 'The path starts at the top of the scope: the picked folders as the first level, or the library\'s folders when every folder is given; it never goes above.' },
+  { n: '5', text: 'Rows are SidebarRows, the picked one the current look; a file\'s lead is its thumbnail at 24 px. Rows come a page at a time and only those in view are drawn.' },
+  { n: '6', text: 'A find field wherever the library is large: names below the open folder, within the scope.' },
+  { n: '7', text: 'States as a tab\'s: loading only for the first read past wait-slow, empty, nothing found, failed with Try again.' },
+  { n: '8', text: 'The field is a Field with a fill Picker as its control: the value in mono, the placeholder in mute; an error is Field\'s own.' },
+  { n: '9', text: 'Choose takes the picked row; with folders, the open folder when none is picked. Cancel and Escape change nothing. The focus goes back to the Picker.' },
+  { n: '10', text: 'Interface text in sentence case; folder and file names as the owner wrote them.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Add from a file and from a folder: Windows\' own dialog beside the path field, or the app\'s chooser made to browse the whole disk? Recommended: Windows\' dialog. The rest of the app already picks outside the library with it (Add folder, export, search by an image), it reaches every drive and share, and a disk browser would be a second copy of Windows in the app.' },
+  { n: 'Q2', text: 'Several folders or files at once, if a schema adds it: a Checkbox before each row and the count in the dialog\'s foot, the field a list of Chips. Recommended: not now; explorer-1 has one value per field.' },
+  { n: 'Q3', text: 'Clearing an optional field: a Clear button in the chooser\'s foot, at the start where From is. Recommended: yes, only when the field is not required and has a value.' },
+  { n: 'Q4', text: 'Does the chooser say that the never-send rules held something back? Recommended: one line under the rows, without a count, only while the rules apply to that extension; the owner should not wonder why a file is missing.' },
+  { n: 'Q5', text: 'Which files a file field lists: every file the library holds, or only pictures? Recommended: every library file the browser shows; an extension narrows it later with a schema field (accept), not now.' },
+  { n: 'Q6', text: 'Thumbnails at 24 px in the rows, or a grid of GridTiles for a file field? Recommended: rows. The same keys as a folder field, and a 560 px dialog shows nine names at once; the grid is for browsing, the chooser for finding one.' },
+];
+const why = [
+  { n: '1', text: 'It must reach anywhere: Downloads, another drive, a share, a USB stick. The app\'s chooser is the library, held to a scope; the system\'s dialog is the whole computer.' },
+  { n: '2', text: 'One way for the app: Add folder, export and search by an image already open the system\'s dialog from Go (Base.ChooseFile, PickFolder).' },
+  { n: '3', text: 'Nothing new to build or keep: no disk listing outside the library in the platform layer.' },
+  { n: '4', text: 'The path field stays, so a path can be pasted and a live check never opens a system dialog.' },
+  { n: '5', text: 'Boards 189 and 194 say the same: the system\'s dialog opened by Go.' },
+];
+const fieldFolderEmpty = picker('', { placeholder: 'Choose a folder' });
+const fieldFileEmpty = picker('', { placeholder: 'Choose a file' });
+const fieldFolder = picker('Refs/anatomy/hands');
+const fieldFolderFocus = picker('Refs/anatomy/hands', { className: 'is-focus ap-focus' });
+const fieldFile = picker('hand-study-03.jpg', { title: 'Refs/anatomy/hands/hand-study-03.jpg' });
+const fieldFolderOutside = picker('Photos 2024/holiday');
+const fieldFileOff = picker('', { placeholder: 'Choose a file', disabled: true });
+const fieldFolderLong = picker('Refs/anatomy/hands/grip studies/2024 summer');
+const fieldFolderSettings = picker('Studies/reports');
+return { yes: true, five: 5, w620: 620, w560: 560, none: [], crumbsTop, crumbsLibrary, crumbsAnatomy, crumbsHands, crumbsEmpty, anatomyFolders, topFolders, libraryFolders, handFiles, found, wordsNone, wordsEmpty, wordsFailed, keys, goCalls, rules, questions, why, fieldFolderEmpty, fieldFileEmpty, fieldFolder, fieldFolderFocus, fieldFile, fieldFolderOutside, fieldFileOff, fieldFolderLong, fieldFolderSettings };
+}
+}
+</script>
+</body>
+</html>
