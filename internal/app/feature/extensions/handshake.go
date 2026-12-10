@@ -19,7 +19,7 @@ import (
 // another id or app is refused; a new version is kept; a hook point, place
 // or command gone is dropped at once (the served manifest is what the app
 // uses); a permission asked beyond what the owner agreed to is not granted
-// until Grant; a manifest file whose hash changed turns the extension off
+// until Agree; a manifest file whose hash changed turns the extension off
 // until the owner agrees again.
 
 // lookAll makes the handshake of every extension that is on, while the
@@ -108,7 +108,7 @@ func (x *Extensions) handshakeFailed(ctx context.Context, id string, err error) 
 
 // checkFile reads the manifest file of a folder or an archive again: one
 // whose hash changed turns the extension off until the owner agrees again
-// (Grant), and the handshake is not made.
+// (Agree), and the handshake is not made.
 func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 	raw, err := manifestOf(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
 	if err != nil {
@@ -165,7 +165,7 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 
 // servedFindings sorts the served manifest's findings: for a tool added
 // by address, the permissions asked beyond the agreed manifest, which wait
-// for Grant; anything else refuses it (for a folder or an archive, asking
+// for Agree; anything else refuses it (for a folder or an archive, asking
 // beyond the file too).
 func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMore []string, refusal *extensions.Finding) {
 	for _, f := range findings {
@@ -183,7 +183,7 @@ func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMo
 // keepServed keeps what a matching handshake changed: a new version; and
 // for a tool added by address, the manifest as served (a hook point gone
 // stays gone), unless it asks for more than the owner agreed to, which
-// waits for Grant. Only those columns are written, so a switch or a scope
+// waits for Agree. Only those columns are written, so a switch or a scope
 // changed meanwhile stays; a manifest the same as JSON is not changed.
 func (x *Extensions) keepServed(ctx context.Context, e c.Extension, hello call.Hello, asksMore bool) error {
 	var manifest json.RawMessage

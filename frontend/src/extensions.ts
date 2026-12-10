@@ -7,7 +7,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionCall, ExtensionCheck, ExtensionList, ExtensionNotice, ExtensionRun } from "./api";
 import { failure } from "./apiError";
-import { reviewTicks, textIn, tick, type Filter } from "./extensionstate";
+import { needsReview, reviewTicks, textIn, tick, type Filter } from "./extensionstate";
 import { language } from "./i18n";
 import { live } from "./live";
 import { say } from "./notice";
@@ -42,7 +42,8 @@ export interface AddDialog {
  * The review (board 190): the extension added, what is ticked, Switch on
  * after; `fresh` for a new add, whose Cancel removes it; `run` the command
  * it starts and its runtime as checked just now (null for a tool not
- * started by the app). Grant agrees to that command too.
+ * started by the app). Agree agrees to that command too; Switch on after
+ * stays off while the runtime is not ready.
  */
 export interface ReviewDialog {
   kind: "review";
@@ -84,7 +85,13 @@ export async function load(): Promise<void> {
     say({ kind: "extensionsCrashed", id: n.extension, name: e ? nameOf(e) : n.extension });
   }
   const id = shown.value;
-  if (id !== null) await reading.read(calls, () => api.extensionCalls(id));
+  if (id !== null) await readCalls(id);
+}
+
+/** Reads the latest calls of id; a reply after its page was left is dropped. */
+async function readCalls(id: string): Promise<void> {
+  const got = { value: [] as ExtensionCall[] };
+  if ((await reading.read(got, () => api.extensionCalls(id))) && shown.value === id) calls.value = got.value;
 }
 
 /** An extension of the list by ID. */
@@ -108,20 +115,64 @@ const change = (run: () => Promise<unknown>): Promise<boolean> => refusal.run(ru
 export const switchAll = (on: boolean): Promise<boolean> => change(() => api.switchAllExtensions(on));
 export const switchOne = (id: string, on: boolean): Promise<boolean> => change(() => api.switchExtension(id, on));
 export const reach = (id: string): Promise<boolean> => change(() => api.reachExtension(id));
-export const scope = (id: string, folders: readonly number[]): Promise<boolean> =>
-  change(() => api.scopeExtension(id, folders));
 
-/** Grants one permission more or one less, from the page's list: the others stay as granted. */
-export function grantOne(e: Extension, name: string, on: boolean): Promise<boolean> {
-  return change(() => api.grantExtension(e.id, tick(e.granted, name, on)));
+/** A list the page wants for one extension, ahead of the list read while its change is on its way. */
+interface Wanted<T> {
+  id: string;
+  value: readonly T[];
 }
+
+/**
+ * Sends the latest list the page wants (a grant, a scope), one change at a
+ * time: the ticks made at once (a group's tick) go as one, and each tick
+ * starts from the last one wanted, not from the list read before it.
+ */
+function latest<T>(send: (id: string, value: readonly T[]) => Promise<unknown>) {
+  let wanted: Wanted<T> | null = null;
+  let sending: Promise<boolean> | null = null;
+  async function flush(): Promise<boolean> {
+    await Promise.resolve(); // the ticks of one group come in one go
+    let ok = true;
+    let sent: Wanted<T> | null = null;
+    for (let next = wanted; next !== null && next !== sent; next = wanted) {
+      const now: Wanted<T> = next;
+      sent = now;
+      ok = await change(() => send(now.id, now.value));
+    }
+    wanted = null;
+    sending = null;
+    return ok;
+  }
+  return (id: string, from: readonly T[], edit: (value: readonly T[]) => T[]): Promise<boolean> => {
+    wanted = { id, value: edit(wanted?.id === id ? wanted.value : from) };
+    sending ??= flush();
+    return sending;
+  };
+}
+
+const grants = latest<string>(api.grantExtension);
+const scopes = latest<number>(api.scopeExtension);
+
+/** Grants one permission more or one less, from the page's list: the others stay as granted or as ticked just before. */
+export const grantOne = (e: Extension, name: string, on: boolean): Promise<boolean> =>
+  grants(e.id, e.granted, (g) => tick(g, name, on));
+
+/** Lets it see one library folder more or one less; the others stay as chosen or as ticked just before. */
+export const scopeFolder = (e: Extension, dir: number, on: boolean): Promise<boolean> =>
+  scopes(e.id, e.scope, (s) => (on ? [...s.filter((d) => d !== dir), dir] : s.filter((d) => d !== dir)));
+
+/** Lets it see every library folder again. */
+export const scopeAll = (e: Extension): Promise<boolean> => scopes(e.id, e.scope, () => []);
+
+/** Whether its permissions wait for the review: a changed manifest or command, or more asked. The page's list is then only read. */
+export const awaitsReview = (e: Extension): boolean => needsReview(e) || e.off === "changed" || e.asksMore.length > 0;
 
 /** Opens an extension's page; its calls are read, its last checks forgotten. */
 export function open(id: string): void {
   shown.value = id;
   calls.value = [];
   checks.value = null;
-  void reading.read(calls, () => api.extensionCalls(id));
+  void readCalls(id);
 }
 
 /** Back to the list. */
@@ -131,12 +182,15 @@ export function back(): boolean {
   return true;
 }
 
-/** Test: the conformance checks against the running tool. */
+/** Test: the conformance checks against the running tool; a reply after its page was left is dropped. */
 export async function test(id: string): Promise<void> {
   testing.value = true;
-  await refusal.run(async () => (checks.value = await api.testExtension(id)));
+  await refusal.run(async () => {
+    const got = await api.testExtension(id);
+    if (shown.value === id) checks.value = got;
+  });
   testing.value = false;
-  void reading.read(calls, () => api.extensionCalls(id));
+  if (shown.value === id) void readCalls(id);
 }
 
 /** A notice of extensions.changed: an extension switched off after failing, said as a toast wherever the owner is. */
@@ -148,19 +202,19 @@ function heard(notice: ExtensionNotice | null): void {
   });
 }
 
-/** Follows extensions.changed. */
-export const listen = (): (() => void) => api.onExtensionsChanged(heard);
-
 /** After a crash: keep the extensions on, the notice put away. */
 export const keepOn = (): Promise<boolean> => change(api.dismissExtensionNotice);
 
 live("extensions", {
   listen: () => {
-    void listen();
+    void api.onExtensionsChanged(heard); // the one listener, for the whole app
     void load(); // the notice of a crash is in the list, so it is read at the start
   },
   readAgain: () => void load(),
 });
+
+/** Whether the runtime checked for the review is ready, or the app starts no tool: only then may it be switched on. */
+export const runReady = (run: ExtensionRun | null): boolean => run === null || run.status === "ready";
 
 /** The runtime and command checked now, for the review; null for a tool not started by the app, or a check refused. */
 const runOf = (e: Extension): Promise<ExtensionRun | null> =>
@@ -203,7 +257,14 @@ export async function confirmAdd(): Promise<void> {
 /** Opens the review of an extension added: Review on its page, when it changed, its command changed or it asks for more. */
 export async function startReview(e: Extension): Promise<void> {
   const run = await runOf(e);
-  dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(e), switchOn: e.on, fresh: false };
+  dialog.value = {
+    kind: "review",
+    id: e.id,
+    run,
+    ticked: reviewTicks(e),
+    switchOn: e.on && runReady(run),
+    fresh: false,
+  };
 }
 
 /** Ticks a permission in the review, or unticks it. */
@@ -214,20 +275,21 @@ export function tickReview(name: string, on: boolean): void {
 
 export function setSwitchOn(switchOn: boolean): void {
   const d = dialog.value;
-  if (d?.kind === "review") dialog.value = { ...d, switchOn };
+  if (d?.kind === "review") dialog.value = { ...d, switchOn: switchOn && runReady(d.run) };
 }
 
-/** Install: grants what is ticked, agrees to the manifest, switches it on when asked, and says so. */
+/** Install or Agree: grants what is ticked, agrees to the manifest and command, switches it on when asked and its runtime is ready, and says so. */
 export async function confirmReview(): Promise<void> {
   const d = dialog.value;
   if (d?.kind !== "review") return;
   dialog.value = null;
+  const on = d.switchOn && runReady(d.run);
   const done = await change(async () => {
-    await api.grantExtension(d.id, d.ticked);
-    if (d.switchOn) await api.switchExtension(d.id, true);
+    await api.agreeExtension(d.id, d.ticked);
+    if (on) await api.switchExtension(d.id, true);
   });
   const e = byId(d.id);
-  if (done && d.fresh && e) say({ kind: "extensionAdded", id: d.id, name: nameOf(e), on: d.switchOn });
+  if (done && d.fresh && e) say({ kind: "extensionAdded", id: d.id, name: nameOf(e), on });
 }
 
 /** Cancel in the review: a fresh add is taken back, its files with it; a later review changes nothing. */

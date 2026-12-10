@@ -82,7 +82,7 @@ export function Settings(): JSX.Element | null {
 
 /** The open tab: the section list and the section. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  useEffect(() => void Promise.all([lib.load(), ex.load(), assistants.load(), extensions.load()]), []);
+  useEffect(() => void Promise.all([lib.load(), ex.load(), assistants.load()]), []);
   const markRef = useMarkHit();
   return (
     <ToolTab name="settings" onKey={onKey}>

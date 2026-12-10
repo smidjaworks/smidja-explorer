@@ -29,10 +29,10 @@ func TestAHandshakeWritesOnlyWhatItChanged(t *testing.T) {
 	}
 }
 
-// What Grant agreed to is written onto the row as it is then; and an
+// What Agree agreed to is written onto the row as it is then; and an
 // address's manifest is kept as served, so the next handshake finds it
 // the same.
-func TestGrantKeepsWhatChangedMeanwhile(t *testing.T) {
+func TestAgreeKeepsWhatChangedMeanwhile(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	_, id := r.added(t)
@@ -47,7 +47,7 @@ func TestGrantKeepsWhatChangedMeanwhile(t *testing.T) {
 		t.Errorf("on %v, command %q", e.On, e.Command)
 	}
 	must(t, r.x.handshake(tctx, id))
-	must(t, r.x.Grant(tctx, id, nil))
+	must(t, r.x.Agree(tctx, id, nil))
 	var served []byte
 	r.x.with(id, func(h *held) { served = h.servedRaw })
 	e, err = r.lib.Extension(tctx, id)

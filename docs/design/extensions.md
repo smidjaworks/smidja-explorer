@@ -592,7 +592,7 @@ The other blocks use components the system has: `Heading`, `Snippet`, `PropertyL
 5. A dialog view after a command
 6. The notices: switched off, asks for more, needs a newer app
 
-**The guide**: `docs/guide/{en,cs}/extensions.md` when built: what an extension is, adding one, what it is sent, and for authors a link to this document.
+**The guide**: chapter 12, Extensions (`docs/guide/{en,cs}/`): adding one, using one, and for authors writing one, the blocks beside their JSON and the ideas, the last two drawn by `design/extensions-page`'s scripts, which `cmd/site` copies in; the home page's Extensions band links it (board 204).
 
 ## 17. Testing
 

@@ -107,6 +107,9 @@ export function fakeExtensions() {
     grantExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
       edit(id, { granted: [...granted] }),
     ),
+    agreeExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
+      edit(id, { granted: [...granted], off: "", asksMore: [] }),
+    ),
     scopeExtension: vi.fn(async (id: string, scope: readonly number[]): Promise<void> =>
       edit(id, { scope: [...scope] }),
     ),

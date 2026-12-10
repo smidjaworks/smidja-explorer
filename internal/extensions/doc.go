@@ -20,6 +20,8 @@
 //   - text.go: the fields that are a string or an object: Localised, Icon,
 //     Entry, and the generic helper they share.
 //   - file.go: GivenFile, Folder, Claim, and source.find's request and reply.
+//   - command.go: files.command's request (with a folder's Batch) and
+//     reply (Toast, TagWrite, Open, RefClaims), the command scopes, MaxOf.
 //   - check.go: CheckManifest, Check and CheckServed, the checks a schema
 //     cannot make (smidja-extensions, core/manifest.md §6), as Findings
 //     with stable codes; Checked.

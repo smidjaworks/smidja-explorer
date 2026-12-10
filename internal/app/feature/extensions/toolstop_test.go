@@ -3,20 +3,13 @@ package extensions
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"reflib/internal/api"
-	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 )
-
-// dockerRun is a docker tool's run.
-func dockerRun() *extensions.Run {
-	return &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080}
-}
 
 // dockerStopped says whether docker stop ran for the i-th job's container.
 func (r *toolRig) dockerStopped(i int) bool {
@@ -31,6 +24,7 @@ func (r *toolRig) dockerStopped(i int) bool {
 func TestAStopDuringTheStartEndsWhatStarted(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, dockerRun())
+	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]" // the image is there
 	r.plat.listenAfter = slow
 	errs := make(chan error, 1)
 	go func() { errs <- r.action(id) }()
@@ -49,6 +43,7 @@ func TestAStopDuringTheStartEndsWhatStarted(t *testing.T) {
 func TestAStopReturnsAndTheQuitWaits(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, dockerRun())
+	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]" // the image is there
 	must(t, r.action(id))
 	r.plat.mu.Lock()
 	r.plat.stopTakes = time.Second

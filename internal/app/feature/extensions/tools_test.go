@@ -161,7 +161,7 @@ func newToolRig(t *testing.T, run *extensions.Run) (*toolRig, string) {
 	r := &toolRig{x: x, lib: lib, plat: plat, dir: dir, data: data}
 	e, err := x.AddFolder(tctx, dir)
 	must(t, err)
-	must(t, x.Grant(tctx, e.ID, nil))
+	must(t, x.Agree(tctx, e.ID, nil))
 	must(t, x.Switch(tctx, e.ID, true))
 	return r, e.ID
 }
@@ -245,7 +245,7 @@ func TestThreeExitsSwitchAToolOff(t *testing.T) {
 }
 
 // A program that changed is not started: the extension is off until
-// Grant agrees to it again.
+// Agree agrees to it again.
 func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, exeRun())
@@ -260,7 +260,7 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {
 		t.Errorf("switched on before agreeing: %v", err)
 	}
-	must(t, r.x.Grant(tctx, id, nil))
+	must(t, r.x.Agree(tctx, id, nil))
 	must(t, r.x.Switch(tctx, id, true))
 	must(t, r.action(id))
 }
@@ -269,7 +269,8 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 // name; switched off, its container is stopped by name.
 func TestADockerToolStartsAndStopsItsContainer(t *testing.T) {
 	t.Parallel()
-	r, id := newToolRig(t, &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080})
+	r, id := newToolRig(t, dockerRun())
+	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]"
 	must(t, r.action(id))
 	s := r.plat.started()[0].Start
 	name := s.Args[3]
@@ -326,4 +327,33 @@ func TestTheCrashMarkerNamesTheCallUnderWay(t *testing.T) {
 		t.Error("the notice stays after switching off")
 	}
 	r.x.calls.end(id)
+}
+
+// dockerRun is the run of the dead-link checker's image.
+func dockerRun() *extensions.Run {
+	return &extensions.Run{Runtime: "docker", Image: "smidja/dead-links@sha256:" + strings.Repeat("ab", 32), Port: 8080}
+}
+
+// An image the engine lacks is pulled before the first start, so the
+// handshake's 15 s do not have to cover the download; a pull that fails
+// refuses the start with why pull.
+func TestADockerImageIsPulledBeforeTheFirstStart(t *testing.T) {
+	t.Parallel()
+	r, id := newToolRig(t, dockerRun())
+	pull := []string{`C:\docker\docker.exe`, "pull", dockerRun().Image}
+	err := r.action(id)
+	if reason(err) != api.ReasonExtensionStart || apiValue(err, "why") != whyPull || len(r.plat.started()) != 0 {
+		t.Fatalf("started with a pull that failed: %v", err)
+	}
+	r.plat.Outputs[strings.Join(pull, " ")] = "pulled"
+	must(t, r.action(id))
+	r.plat.mu.Lock()
+	ran := slices.Clone(r.plat.ran)
+	r.plat.mu.Unlock()
+	inspect := []string{`C:\docker\docker.exe`, "image", "inspect", dockerRun().Image}
+	at := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, inspect) })
+	pulled := slices.IndexFunc(ran, func(a []string) bool { return slices.Equal(a, pull) })
+	if at < 0 || pulled < at || len(r.plat.started()) != 1 {
+		t.Errorf("ran %v, started %d", ran, len(r.plat.started()))
+	}
 }

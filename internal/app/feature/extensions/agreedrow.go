@@ -6,7 +6,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// putAgreed writes what Grant agreed to onto the row as it is now, read
+// putAgreed writes what Agree agreed to onto the row as it is now, read
 // again just before: the manifest, its hashes, version, name and address,
 // the grant and the command. A switch, a scope or a cap changed while the
 // files were read and the runtime checked stays as it was changed.

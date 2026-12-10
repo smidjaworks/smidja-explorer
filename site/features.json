@@ -1,0 +1,677 @@
+{
+  "groups": [
+    {
+      "chapter": "Getting started",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "library-folders",
+          "en": {
+            "name": "Library folders, kept up to date",
+            "what": "Folders you add are read and watched; leave out the subfolders you don't want"
+          },
+          "cs": {
+            "name": "Složky knihovny, stále aktuální",
+            "what": "Složky, které přidáte, se načtou a sledují; podsložky, které nechcete, vynecháte"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "window",
+          "en": {
+            "name": "Keeps working in the tray",
+            "what": "Close the window and the app can finish its work in the tray"
+          },
+          "cs": {
+            "name": "Pracuje dál v oznamovací oblasti",
+            "what": "Zavřete okno a aplikace může dokončit práci v oznamovací oblasti"
+          }
+        }
+      ]
+    },
+    {
+      "chapter": "Browsing",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "browsing",
+          "en": {
+            "name": "Folders, tabs and pins",
+            "what": "Any folder on your PC, in tabs, with a folder tree and pinned places"
+          },
+          "cs": {
+            "name": "Složky, karty a připnutí",
+            "what": "Kterákoli složka v počítači, v kartách, se stromem složek a připnutými místy"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "views",
+          "en": {
+            "name": "Grid, cards, list and details",
+            "what": "Four views, sorting by up to three keys, one tile size on a slider"
+          },
+          "cs": {
+            "name": "Mřížka, karty, seznam a podrobnosti",
+            "what": "Čtyři zobrazení, řazení až podle tří klíčů, velikost dlaždic na posuvníku"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "collections",
+          "en": {
+            "name": "Favourites, collections and saved searches",
+            "what": "Pictures at hand without copying them anywhere"
+          },
+          "cs": {
+            "name": "Oblíbené, kolekce a uložená hledání",
+            "what": "Obrázky po ruce, aniž byste je někam kopírovali"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "file-operations",
+          "en": {
+            "name": "Copy, move and rename",
+            "what": "It asks what to do when a name is taken; drag files in from Explorer"
+          },
+          "cs": {
+            "name": "Kopírování, přesun a přejmenování",
+            "what": "Zeptá se, co dělat, když název už existuje; soubory přetáhnete z Průzkumníka"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "viewer",
+          "en": { "name": "The viewer", "what": "Zoom, turn, full screen, the picture's facts and palette beside it" },
+          "cs": {
+            "name": "Prohlížeč",
+            "what": "Přiblížení, otočení, celá obrazovka, údaje o obrázku a jeho paleta vedle"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "viewer",
+          "en": { "name": "Where a photo was taken", "what": "Shown in the viewer when the file says so" },
+          "cs": { "name": "Kde byla fotka pořízena", "what": "Prohlížeč to ukáže, když to soubor uvádí" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "settings",
+          "en": {
+            "name": "Animated pictures in the grid",
+            "what": "They play where you browse, or stay still if you choose"
+          },
+          "cs": {
+            "name": "Animované obrázky v mřížce",
+            "what": "Přehrávají se tam, kde procházíte, nebo stojí, pokud chcete"
+          }
+        },
+        {
+          "status": "trying",
+          "card": "works",
+          "plan": "Real sample files",
+          "en": {
+            "name": "Photoshop, Clip Studio Paint and camera raw",
+            "what": "Their previews, without opening the program; some kinds of file not checked yet"
+          },
+          "cs": {
+            "name": "Photoshop, Clip Studio Paint a raw z fotoaparátu",
+            "what": "Jejich náhledy bez otevírání programu; některé druhy souborů zatím nejsou ověřené"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Compare the picked files side by side",
+          "en": { "name": "Compare picked pictures side by side", "what": "Two or more next to each other" },
+          "cs": { "name": "Porovnání vybraných obrázků vedle sebe", "what": "Dva nebo více obrázků vedle sebe" }
+        },
+        {
+          "status": "planned",
+          "plan": "APNG, animated AVIF and JPEG XL",
+          "en": { "name": "Video and more animated formats", "what": "Video, APNG, animated AVIF and JPEG XL" },
+          "cs": { "name": "Video a další animované formáty", "what": "Video, APNG, animovaný AVIF a JPEG XL" }
+        }
+      ]
+    },
+    {
+      "chapter": "Tags and review",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "tags-by-hand",
+          "en": { "name": "Tags by hand", "what": "Your own tags, each of a kind such as artist or character" },
+          "cs": { "name": "Štítky ručně", "what": "Vaše vlastní štítky, každý svého druhu, třeba umělec nebo postava" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "tag-manager",
+          "en": { "name": "The tag manager", "what": "Rename and merge tags, give them other names and descriptions" },
+          "cs": { "name": "Správce štítků", "what": "Přejmenování a sloučení štítků, jejich jiné názvy a popisy" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "tag-display",
+          "en": {
+            "name": "Which tags show where",
+            "what": "Choose the kinds of tag for the sidebar, the tiles and the viewer"
+          },
+          "cs": {
+            "name": "Které štítky se kde zobrazují",
+            "what": "Zvolíte druhy štítků pro postranní panel, dlaždice a prohlížeč"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "review",
+          "en": {
+            "name": "Suggested tags, answered in Review",
+            "what": "Models suggest; you accept or reject with one key"
+          },
+          "cs": {
+            "name": "Navrhované štítky a kontrola",
+            "what": "Modely navrhnou, vy jednou klávesou přijmete nebo odmítnete"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "review",
+          "en": {
+            "name": "Tags learned from your answers",
+            "what": "Your answers teach it a tag, and it suggests that tag for pictures like them"
+          },
+          "cs": {
+            "name": "Štítky naučené z vašich odpovědí",
+            "what": "Z vašich odpovědí se štítek naučí a navrhne ho u podobných obrázků"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "recognising-by-face",
+          "en": { "name": "Recognising a person by face", "what": "Name a face once and it finds that person again" },
+          "cs": {
+            "name": "Rozpoznání osoby podle obličeje",
+            "what": "Obličej jednou pojmenujete a aplikace tu osobu najde znovu"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "faces-view",
+          "en": {
+            "name": "Naming the people in your photos",
+            "what": "Faces grouped together, so you name a whole group at once"
+          },
+          "cs": {
+            "name": "Pojmenování lidí na fotkách",
+            "what": "Obličeje seskupené k sobě, takže pojmenujete celou skupinu najednou"
+          }
+        }
+      ]
+    },
+    {
+      "chapter": "Searching",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "search",
+          "en": {
+            "name": "Words, tags, sites and batches",
+            "what": "Names, tags and text in the files; a minus leaves a word out"
+          },
+          "cs": {
+            "name": "Slova, štítky, weby a dávky",
+            "what": "Názvy, štítky a text v souborech; mínus slovo vynechá"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "search-colour",
+          "en": { "name": "Colour", "what": "A colour, a hex code, or a palette like this one" },
+          "cs": { "name": "Barva", "what": "Barva, kód hex nebo paleta podobná této" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "search-size",
+          "en": { "name": "Size", "what": "At least so big; portrait, landscape or square" },
+          "cs": { "name": "Velikost", "what": "Aspoň tak velké; na výšku, na šířku nebo čtverec" }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "search-meaning",
+          "en": {
+            "name": "A whole sentence",
+            "what": "\"a knight on a horse at dusk\" finds pictures by what they show"
+          },
+          "cs": { "name": "Celá věta", "what": "„rytíř na koni za soumraku“ najde obrázky podle toho, co ukazují" }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "find-similar",
+          "en": { "name": "Find similar", "what": "From any picture, or one dropped in from outside the library" },
+          "cs": { "name": "Najít podobné", "what": "Z kteréhokoli obrázku, i z takového, který přetáhnete zvenku" }
+        },
+        {
+          "status": "planned",
+          "plan": "find similar by the descriptions' vectors",
+          "en": {
+            "name": "Find similar by descriptions too",
+            "what": "Pictures alike in what they show, not only in how they look"
+          },
+          "cs": { "name": "Podobné i podle popisů", "what": "Obrázky podobné tím, co ukazují, nejen tím, jak vypadají" }
+        },
+        {
+          "status": "planned",
+          "plan": "search and filter by place, a map of the library",
+          "en": {
+            "name": "Search by place, a map of the library",
+            "what": "For photos whose files say where they were taken"
+          },
+          "cs": {
+            "name": "Hledání podle místa, mapa knihovny",
+            "what": "Pro fotky, jejichž soubory uvádějí, kde vznikly"
+          }
+        }
+      ]
+    },
+    {
+      "chapter": "Sorting out",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "duplicates",
+          "en": {
+            "name": "Duplicates",
+            "what": "Exact copies and the same picture saved again, with which one to keep"
+          },
+          "cs": {
+            "name": "Duplikáty",
+            "what": "Přesné kopie i tentýž obrázek uložený znovu, s návrhem, který ponechat"
+          }
+        },
+        {
+          "status": "now",
+          "card": "card",
+          "article": "look-alikes",
+          "en": { "name": "Look-alike groups", "what": "Pictures that are nearly the same, grouped" },
+          "cs": { "name": "Skupiny podobných obrázků", "what": "Obrázky, které jsou skoro stejné, ve skupinách" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "finding-sequences",
+          "en": {
+            "name": "Sequences",
+            "what": "The steps of one drawing, from sketch to final, found and kept in order"
+          },
+          "cs": { "name": "Sekvence", "what": "Kroky jedné kresby od skici po hotový obrázek, nalezené a seřazené" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "missing-files",
+          "en": { "name": "Missing files", "what": "A file that moved or came back is found again" },
+          "cs": { "name": "Chybějící soubory", "what": "Soubor, který se přesunul nebo vrátil, se znovu najde" }
+        }
+      ]
+    },
+    {
+      "chapter": "Models and descriptions",
+      "rows": [
+        {
+          "status": "now",
+          "card": "card",
+          "article": "models",
+          "en": {
+            "name": "Models on your own PC",
+            "what": "Downloaded when you choose, each after you've read its licence"
+          },
+          "cs": {
+            "name": "Modely ve vašem počítači",
+            "what": "Stáhnou se, až je zvolíte, každý po přečtení jeho licence"
+          }
+        },
+        {
+          "status": "trying",
+          "card": "card",
+          "article": "descriptions",
+          "en": {
+            "name": "Descriptions by a local model",
+            "what": "A sentence or two about every picture, searchable, written on your PC"
+          },
+          "cs": {
+            "name": "Popisy místním modelem",
+            "what": "Věta nebo dvě o každém obrázku, prohledávatelné, napsané ve vašem počítači"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "queue",
+          "en": {
+            "name": "Background work that gives way",
+            "what": "It waits while a full-screen program runs, on battery or outside your hours"
+          },
+          "cs": {
+            "name": "Práce na pozadí, která ustoupí",
+            "what": "Počká, když běží program přes celou obrazovku, na baterii nebo mimo vámi zvolené hodiny"
+          }
+        }
+      ]
+    },
+    {
+      "chapter": "Bringing in and taking out",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "import-folder",
+          "en": { "name": "Import a folder with tags", "what": "Tags taken from its subfolders' names" },
+          "cs": { "name": "Import složky se štítky", "what": "Štítky převzaté z názvů jejích podsložek" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "sources",
+          "en": { "name": "Sources, sites and batches", "what": "Where a file came from, its site and its post" },
+          "cs": { "name": "Zdroje, weby a dávky", "what": "Odkud soubor pochází, jeho web a příspěvek" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "export",
+          "en": { "name": "Export and import", "what": "Your tags and answers, taken to another computer" },
+          "cs": { "name": "Export a import", "what": "Vaše štítky a odpovědi, přenesené do jiného počítače" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "metadata-files",
+          "en": { "name": "Metadata files beside the pictures", "what": "Sidecar files that other programs read too" },
+          "cs": { "name": "Soubory metadat vedle obrázků", "what": "Doprovodné soubory, které čtou i jiné programy" }
+        }
+      ]
+    },
+    {
+      "chapter": "Keeping things safe",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "undo",
+          "en": { "name": "Undo and redo", "what": "Every change can be undone, from its toast or with Ctrl+Z" },
+          "cs": { "name": "Zpět a znovu", "what": "Každou změnu lze vrátit, z jejího oznámení nebo klávesami Ctrl+Z" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "file-log",
+          "en": { "name": "The file log", "what": "Every change to your files, found by day or by file" },
+          "cs": {
+            "name": "Protokol souborů",
+            "what": "Každá změna vašich souborů, dohledatelná podle dne nebo souboru"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "deleting",
+          "en": {
+            "name": "Deleting only to the recycle bin",
+            "what": "Off until you allow it; nothing is ever deleted for good"
+          },
+          "cs": { "name": "Mazání jen do koše", "what": "Vypnuté, dokud ho nepovolíte; nic se nikdy nesmaže natrvalo" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "library-copies",
+          "en": { "name": "Copies of the library", "what": "Scheduled copies, and a restore when you need one" },
+          "cs": { "name": "Kopie knihovny", "what": "Pravidelné kopie a obnovení, když ho potřebujete" }
+        }
+      ]
+    },
+    {
+      "chapter": "Settings",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "language",
+          "en": { "name": "English and Czech", "what": "The whole app and this guide in both" },
+          "cs": { "name": "Angličtina a čeština", "what": "Celá aplikace i tato příručka v obou" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "keyboard",
+          "en": { "name": "The keyboard everywhere", "what": "Press ? to see every key of the screen you're on" },
+          "cs": { "name": "Klávesnice všude", "what": "Klávesa ? ukáže všechny klávesy obrazovky, na které jste" }
+        }
+      ]
+    },
+    {
+      "chapter": "For power users",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "rl",
+          "en": { "name": "rl, the command line", "what": "Search, read and tag from a terminal" },
+          "cs": { "name": "rl, příkazový řádek", "what": "Hledání, čtení a štítkování z terminálu" }
+        },
+        {
+          "status": "trying",
+          "card": "works",
+          "article": "assistants",
+          "en": {
+            "name": "Assistants (MCP)",
+            "what": "Let a program such as Claude Desktop read and tag what you allow"
+          },
+          "cs": { "name": "Asistenti (MCP)", "what": "Program jako Claude Desktop smí číst a štítkovat, co dovolíte" }
+        }
+      ]
+    },
+    {
+      "chapter": "The app itself",
+      "rows": [
+        {
+          "status": "now",
+          "card": "works",
+          "article": "updates",
+          "en": { "name": "Updates", "what": "Checked when you ask, or once a day if you choose" },
+          "cs": { "name": "Aktualizace", "what": "Kontrola, když o ni požádáte, nebo jednou denně, pokud chcete" }
+        },
+        {
+          "status": "now",
+          "card": "works",
+          "article": "privacy",
+          "en": { "name": "Nothing leaves your PC", "what": "Every time the app uses the network is listed for you" },
+          "cs": { "name": "Nic neopouští váš počítač", "what": "Každé použití sítě aplikací máte zapsané" }
+        },
+        {
+          "status": "planned",
+          "plan": "The Guide tab, Help, F1 and Learn more in the app",
+          "en": { "name": "The guide inside the app", "what": "F1 opens the article for the screen you're on" },
+          "cs": { "name": "Příručka v aplikaci", "what": "F1 otevře článek k obrazovce, na které jste" }
+        },
+        {
+          "status": "planned",
+          "plan": "Code signing, later",
+          "en": { "name": "A signed installer", "what": "No SmartScreen warning when you install" },
+          "cs": { "name": "Podepsaný instalátor", "what": "Bez varování SmartScreen při instalaci" }
+        },
+        {
+          "status": "planned",
+          "plan": "Linux, later",
+          "en": { "name": "Linux", "what": "Later; Windows comes first" },
+          "cs": { "name": "Linux", "what": "Později; Windows má přednost" }
+        }
+      ]
+    },
+    {
+      "chapter": "Extensions",
+      "note": { "en": "Being built now", "cs": "Právě vzniká" },
+      "rows": [
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "Adding from a file, a folder or an address",
+            "what": "You see what each one asks for before it can run"
+          },
+          "cs": {
+            "name": "Přidání ze souboru, ze složky nebo podle adresy",
+            "what": "U každého uvidíte, o co žádá, dřív než se smí spustit"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "Your own tools, called by the app",
+            "what": "At the moments they're made for, such as a command you pick"
+          },
+          "cs": {
+            "name": "Vaše vlastní nástroje, volané aplikací",
+            "what": "Ve chvílích, pro které jsou udělané, třeba když zvolíte jejich příkaz"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "Permissions you grant, and the Sent list",
+            "what": "It's given only what you tick, and what went to it is recorded"
+          },
+          "cs": {
+            "name": "Oprávnění, která udělíte, a seznam odeslaného",
+            "what": "Dostane jen to, co zaškrtnete, a co mu odešlo, se zaznamená"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "Docker, Node, Python or its own program",
+            "what": "The app checks what it runs on and starts it; it never installs anything"
+          },
+          "cs": {
+            "name": "Docker, Node, Python nebo vlastní program",
+            "what": "Aplikace ověří, na čem běží, a spustí ho; sama nikdy nic neinstaluje"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "Panels and commands drawn by the app",
+            "what": "Its lists, tables and buttons look and behave like the rest of the app"
+          },
+          "cs": {
+            "name": "Panely a příkazy vykreslené aplikací",
+            "what": "Jeho seznamy, tabulky a tlačítka vypadají a chovají se jako zbytek aplikace"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "rl extension check, for authors",
+            "what": "Checks an extension the way the app does, without the app"
+          },
+          "cs": {
+            "name": "rl extension check pro autory",
+            "what": "Zkontroluje rozšíření stejně jako aplikace, bez ní"
+          }
+        },
+        {
+          "status": "planned",
+          "plan": "Accepted and being built from 2026-12-10",
+          "en": {
+            "name": "The dead-link checker",
+            "what": "The first example: finds pictures whose page has gone and tags them"
+          },
+          "cs": {
+            "name": "Kontrola mrtvých odkazů",
+            "what": "První příklad: najde obrázky, jejichž stránka zmizela, a označí je štítkem"
+          }
+        }
+      ]
+    }
+  ],
+  "notDoing": [
+    {
+      "plan": "macOS",
+      "en": { "name": "A Mac version", "what": "Windows first, Linux later, macOS not at all." },
+      "cs": { "name": "Verze pro Mac", "what": "Nejdřív Windows, později Linux, macOS vůbec." }
+    },
+    {
+      "plan": "telemetry",
+      "en": {
+        "name": "Usage tracking or crash reports",
+        "what": "Nothing about you or your library is ever sent. The log stays on your PC."
+      },
+      "cs": {
+        "name": "Sledování používání a hlášení pádů",
+        "what": "Nic o vás ani o vaší knihovně se nikdy neodesílá. Záznam zůstává ve vašem počítači."
+      }
+    },
+    {
+      "plan": "reverse image lookup",
+      "en": {
+        "name": "Looking a picture up online",
+        "what": "The app never sends a picture, or a fingerprint of one, to find where it came from. An extension you add could, with only what you let it have."
+      },
+      "cs": {
+        "name": "Vyhledání obrázku na internetu",
+        "what": "Aplikace nikdy neodešle obrázek ani jeho otisk, aby zjistila, odkud pochází. Rozšíření, které přidáte, to udělat může, jen s tím, co mu dovolíte."
+      }
+    },
+    {
+      "plan": "gallery-dl or any downloader",
+      "en": {
+        "name": "Downloading from websites",
+        "what": "No downloader built in. Drag pictures in from your browser instead."
+      },
+      "cs": {
+        "name": "Stahování z webů",
+        "what": "Žádné vestavěné stahování. Obrázky místo toho přetáhněte z prohlížeče."
+      }
+    },
+    {
+      "plan": "library folders on network or removable drives",
+      "en": { "name": "Library folders on network drives", "what": "Library folders are on this PC's own drives." },
+      "cs": {
+        "name": "Složky knihovny na síťových discích",
+        "what": "Složky knihovny jsou na vlastních discích tohoto počítače."
+      }
+    },
+    {
+      "plan": "several separate libraries",
+      "en": { "name": "Several separate libraries", "what": "One library, with as many folders as you like." },
+      "cs": { "name": "Několik oddělených knihoven", "what": "Jedna knihovna s tolika složkami, kolik chcete." }
+    }
+  ]
+}
