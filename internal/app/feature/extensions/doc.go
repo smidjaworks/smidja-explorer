@@ -18,6 +18,10 @@
 //   - add.go: AddFolder, AddPackage and AddAddress: the manifest read and
 //     checked (internal/extensions), the row written, the key made; one
 //     install at a time with Update and GoBack.
+//   - dropped.go: Add without typing a path (boards 189, 205): Dragged,
+//     whether what is dragged over the window or dropped on it is one
+//     .smidja-extension or one extension's folder; ChooseAddFile and
+//     ChooseAddFolder, the system's dialogs beside Add's field.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
 //   - extensionfiles.go: a package unpacked into the data folder's

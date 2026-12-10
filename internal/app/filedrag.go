@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"mime"
 	"path/filepath"
 	"strings"
@@ -49,6 +50,17 @@ func draggedType(path string) string {
 		return "application/octet-stream" // an image the app does not read is not one to search with
 	}
 	return known
+}
+
+// DraggedExtension is the way Add takes what is dragged over the window or
+// dropped on it, when it is one .smidja-extension or one extension's
+// folder (board 189, 3); no Way otherwise, or before the extensions are
+// ready.
+func (k *Core) DraggedExtension(ctx context.Context, paths []string) api.ExtensionDrop {
+	if k.Extensions == nil {
+		return api.ExtensionDrop{}
+	}
+	return k.Extensions.Dragged(ctx, paths)
 }
 
 // RefusedOutside is the drop on the search field that could not be taken,

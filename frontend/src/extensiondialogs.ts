@@ -1,7 +1,9 @@
 // The dialogs of Settings › Extensions: Add by a folder, a file or an
-// address (boards 189, 194), the review before an extension is switched on
-// (board 190), and Remove (board 191, 9). A file of one installed opens its
-// update review (extensionupdates.ts) in place of Add's.
+// address (boards 189, 194), its path typed or chosen with the system's
+// dialog (Choose…, board 205) or dropped on the window (extensiondrop.ts),
+// the review before an extension is switched on (board 190), and Remove
+// (board 191, 9). A file of one installed opens its update review
+// (extensionupdates.ts) in place of Add's.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -10,7 +12,8 @@ import { patchDialog } from "./dialogpatch";
 import { byId, change, list, load, nameOf, profile } from "./extensionlist";
 import { shown } from "./extensionpage";
 import { reviewTicks, tick } from "./extensionstate";
-import { openUpdate } from "./extensionupdates";
+import { openUpdate, versionDialog } from "./extensionupdates";
+import { t } from "./i18n";
 import { say } from "./notice";
 
 /** The ways in of Add (board 189, 5). */
@@ -114,6 +117,40 @@ export async function confirmAdd(): Promise<void> {
   } catch (err) {
     if (adding(add)) patchDialog(dialog, "add", () => ({ busy: false, error: api.toApiError(err) }));
   }
+}
+
+/** The system's dialog of Choose… for a way: a package filtered to .smidja-extension, or a folder (board 205). */
+const CHOOSES: Readonly<Record<Exclude<AddWay, "address">, () => Promise<string>>> = {
+  file: () => api.chooseExtensionFile(t("ext.add.file.choose.title"), t("ext.add.file.choose.filter")),
+  folder: () => api.chooseExtensionFolder(t("ext.add.folder.choose.title")),
+};
+
+/** Choose… beside Add's field (board 205): the system's dialog; the path chosen fills the field and nothing else happens, cancelled leaves it. */
+export async function chooseAdd(): Promise<void> {
+  const d = dialog.value;
+  if (d?.kind !== "add" || d.busy || d.way === "address") return;
+  const add = adds;
+  try {
+    const path = await CHOOSES[d.way]();
+    if (path !== "" && adding(add)) typeAdd(path);
+  } catch (err) {
+    if (adding(add)) patchDialog(dialog, "add", () => ({ error: api.toApiError(err) }));
+  }
+}
+
+/** Whether a drop may open Add now: no dialog of the section open, or Add's not running, and no update review. */
+const free = (): boolean => {
+  const d = dialog.value;
+  return (d === null || (d.kind === "add" && !d.busy)) && versionDialog.value === null;
+};
+
+/** One extension dropped on the window (board 189, 3): Add's dialog with its path, reviewed at once as Review would; false while another dialog is open, which stays. */
+export function addDropped(way: Exclude<AddWay, "address">, path: string): boolean {
+  if (!free()) return false;
+  adds += 1;
+  dialog.value = { kind: "add", way, value: path, error: null, busy: false };
+  void confirmAdd();
+  return true;
 }
 
 /** Opens the review of an extension added, unless a dialog was opened while its runtime was checked: Review on its page, when it changed, its command changed or it asks for more. */

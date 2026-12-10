@@ -52,13 +52,15 @@ export const onAppRequest = (fn: (kind: string) => void): (() => void) => on(App
 // ---- files dragged in from Explorer (board 23, board 72) ----
 
 /** One step of a drag of files from Explorer over the window: where the pointer is, in the window's pixels, the keys, and on entering and dropping the paths, with their types on entering. */
-export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files" | "web"> {
+export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files" | "web" | "extension"> {
   paths: string[];
   types: string[];
   /** On entering: the library's files among the paths, by ID (board 104). */
   files: number[];
   /** A picture from a web browser, without a path (board 136): paths holds the name it would be saved under. */
   web?: boolean;
+  /** On entering: the way Add takes what is dragged when it is one extension, "file" or "folder" (board 189, 3); else empty. */
+  extension?: string;
 }
 /** The steps of a drag from Explorer (FileDrag.phase). */
 export const DRAG_ENTER = "enter";

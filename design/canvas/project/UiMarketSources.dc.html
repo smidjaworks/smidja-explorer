@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reaching the marketplace: the switch, the sources, what is sent</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 206 Settings › Extensions › Browse, before the first reach; and Browse › Sources -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+
+<div style="flex: 1 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 24px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Browse, the first time: nothing has been reached yet</span>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block">Programs on this computer that add to the app. Each runs as you, is given only what you allow, and starts only after you have seen the command it runs.</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Installed,Browse,Updates" default-value="Browse" aria-label="Extensions"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 680px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Browse extensions others have published" style="display: block">The list comes from the sources below. Nothing is read from them until you switch this on.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace</span><x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Reach the marketplace"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whatSent}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-right">Sources</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Open Privacy › Sent</x-import></div>
+<span style="color: var(--mute)">An extension can still be added from a file on Installed, with the switch off.</span>
+</div>
+</div>
+
+<div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Browse › Sources: where Browse and Updates look</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Browse</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Sources" count="3" style="display: block">Each source is a signed list of extensions. The app reads a list only if it is signed by the key it was given for that source.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reach the marketplace <span style="color: var(--mute)">Off: no source is read.</span></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Reach the marketplace"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{s.name}}" note="{{s.note}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" detail="{{s.detail}}">{{s.state}}</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{s.on}}" aria-label="{{s.switchLabel}}" disabled="{{s.locked}}"></x-import></div><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{s.facts}}"></x-import></div></x-import></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">Add a source…</x-import><span style="color: var(--mute)">Read when Browse opens or updates are checked, never in the background unless the daily check is on (Updates).</span></div>
+</div>
+</div>
+</div>
+
+<!-- Add a source, the states, Sent, the Go side, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Add a source: the address first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Add a source" confirm="Read its list" width="{{w560}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="https://tools.kanaworks.jp/smidja/" spellcheck="{{no}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The address of a list published as the smidja marketplace publishes it: <span style="font-family: 'Geist Mono', monospace; font-size: 12px">v1/products/explorer/catalog.json</span> and its signature under it. Reading it is one request, in Privacy › Sent.</span>
+</div>
+</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Add a source: the key it was signed with, to confirm (trust on first use)</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Trust the key of tools.kanaworks.jp?" confirm="Add the source" width="{{w560}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{probe}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">Compare the key with the one its publisher gives on its own page. From now on its list is read only if this key signed it; its extensions show at most Signed.</x-import>
+</div>
+</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Add: nothing answers there</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" style="display: block">No signed list at this address: catalog.json answered 404.</x-import>
+<span style="color: var(--mute)">In the dialog, under the field; Read its list stays, nothing is added.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Add: a list for another product</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" style="display: block">This list is for smidja notes, not smidja explorer.</x-import>
+<span style="color: var(--mute)">The document's product is checked before its key is shown; a format the app does not know says the app needs updating.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A source's states, one Status on its card, in the order they win</span>
+<sc-for list="{{states}}" as="t" hint-placeholder-count="7"><div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; align-items: start; padding: 4px 0; border-bottom: 1px solid var(--line)"><div><x-import component-from-global-scope="AtelierPaper.Status" tone="{{t.tone}}" detail="{{t.detail}}">{{t.label}}</x-import></div><span style="color: var(--mute)">{{t.line}}</span></div></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy › Sent: every request names its source (board 106's list)</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Requests to the internet" columns="{{sentCols}}" rows="{{sentRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">No request names the library, what is installed or this computer: the lists are read whole and compared here. An item's page and an install add requests that name that one item, and say so.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A source's menu</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{sourceMenu}}" aria-label="Source"></x-import>
+<span style="color: var(--mute)">On a source the owner added, in its Card's end. A built-in source can be switched off, never removed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Remove a source</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove tools.kanaworks.jp?" confirm="Remove the source">Extensions installed from it stay and keep working; their updates are no longer looked for.</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keyboard and focus</span>
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="4"><span>{{k}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (proposed, not built)</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (stage 10.2; marketplace formats §4, security, privacy)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() {
+const sections = [
+  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Browsing" }, { label: "Sidebar" }, { label: "Viewer" }] },
+  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
+  { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
+  { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
+];
+const whatSent = [
+  { label: "When", value: "Only when you open Browse or Updates, or press Check now; once a day only if you switch that on in Updates" },
+  { label: "What is asked", value: "Each source's whole list and its signature; an extension's picture and description when its page opens; its package when you install it" },
+  { label: "What is never sent", value: "Nothing of your library, nothing of what is installed, no number naming this computer, no account" },
+  { label: "Where it shows", value: "Every request in Settings › Privacy › Sent, naming its source" },
+];
+const src = (name, note, tone, state, detail, on, locked, switchLabel, facts) => ({ name, note, tone, state, detail, on, locked, switchLabel, facts });
+const sources = [
+  src("smidja marketplace", "Built in", "idle", "Not open yet", "the service is not hosted yet; Browse skips it", true, false, "Read smidja marketplace", [
+    { label: "Address", value: "https://market.smidja.app/v1/products/explorer/", mono: true },
+    { label: "Key", value: "ed25519: 7dc5 gbei qz2g jfrc t2yu fc34 du, built into the app", mono: true },
+    { label: "Levels", value: "Signed, Verified publisher, Reviewed: the marketplace checks publishers and reviews versions" },
+    { label: "Last read", value: "Never" },
+  ]),
+  src("smidja-explorer-extensions", "Built in", "ok", "Ready", "read 14:20 · 1 extension · good until 17 Dec", true, false, "Read smidja-explorer-extensions", [
+    { label: "Address", value: "https://smidja.github.io/smidja-explorer-extensions/v1/products/explorer/", mono: true },
+    { label: "Key", value: "ed25519: k7qx 2mfa 9d3b 41pt hc6n wy8e za, smidja's own, built into the app", mono: true },
+    { label: "Levels", value: "At most Signed: a list published by one publisher, on GitHub Pages" },
+    { label: "Last read", value: "Today 14:20" },
+  ]),
+  src("tools.kanaworks.jp", "Added by you", "warn", "Out of date", "its list expired 9 Dec; not used", false, false, "Read tools.kanaworks.jp", [
+    { label: "Address", value: "https://tools.kanaworks.jp/smidja/v1/products/explorer/", mono: true },
+    { label: "Key", value: "ed25519: q3mv 8tza 1kce 77rd m2xp lf4g ub, trusted on 2 Dec", mono: true },
+    { label: "Levels", value: "At most Signed" },
+    { label: "Last read", value: "Today 14:20" },
+  ]),
+];
+const probe = [
+  { label: "Address", value: "https://tools.kanaworks.jp/smidja/", mono: true },
+  { label: "Its list", value: "smidja explorer, 3 extensions, signed 8 Dec, good until 15 Dec" },
+  { label: "Signed by", value: "ed25519: q3mv 8tza 1kce 77rd m2xp lf4g ub", mono: true },
+  { label: "Name", value: "tools.kanaworks.jp, from the address; rename it later" },
+];
+const states = [
+  { tone: "danger", label: "Not signed by its key", detail: "nothing used", line: "The list or its signature does not match the key kept for the source, or the key changed. Nothing from it is shown or used, and it is logged. A changed key means removing the source and adding it again." },
+  { tone: "danger", label: "Turned back", detail: "an older list than the last", line: "Its serial is lower than the last one read: an old list replayed, which could hide a revocation. Refused; the last good list is not kept past its expiry either." },
+  { tone: "warn", label: "Out of date", detail: "expired 9 Dec", line: "The list is past its expiry (a week after it was signed); it is not used. The source has stopped signing, or a stale copy answered." },
+  { tone: "warn", label: "Not reachable", detail: "tried 14:20", line: "No answer, or not a list. Installed extensions work as before; Try again on Browse." },
+  { tone: "warn", label: "Needs a newer smidja explorer", detail: "format 2", line: "A document whose format this version does not read: Settings › Updates." },
+  { tone: "idle", label: "Not open yet", detail: "smidja marketplace", line: "Only the built-in marketplace, until it is hosted: not counted as a failure, not shown on Browse as one." },
+  { tone: "ok", label: "Ready", detail: "read 14:20 · good until 17 Dec", line: "Signed by its key, for this product, not expired, not older than the last." },
+  { tone: "idle", label: "Off", detail: "", line: "Switched off on its card: not read, its extensions not listed; installed ones stay." },
+];
+const sentCols = [
+  { key: "when", label: "When", width: "14ch" },
+  { key: "what", label: "What", width: "minmax(0, 1.4fr)" },
+  { key: "host", label: "To", width: "minmax(0, 1.2fr)", mono: true },
+  { key: "got", label: "Got", width: "minmax(0, 1fr)" },
+];
+const s = (key, when, what, host, got, tone) => Object.assign({ key, cells: [when, what, host, got] }, tone ? { tone } : {});
+const sentRows = [
+  s("1", "10 Dec, 14:21", "Extension package, from smidja-explorer-extensions", "smidja.github.io", "dead-links 0.1.0, 4.2 MB"),
+  s("2", "10 Dec, 14:20", "Extension list, from smidja-explorer-extensions", "smidja.github.io", "catalog.json, index.json and signatures"),
+  s("3", "10 Dec, 14:20", "Extension list, from smidja marketplace", "market.smidja.app", "Not open yet"),
+  s("4", "10 Dec, 14:20", "Extension list, from tools.kanaworks.jp", "tools.kanaworks.jp", "Out of date: expired 9 Dec", "warn"),
+];
+const sourceMenu = [{ label: "Read now", value: "read" }, { label: "Rename…", value: "rename" }, { label: "Copy the address", value: "copy" }, "-", { label: "Remove…", value: "remove", danger: true }];
+const keys = [
+  "Browse: Tab from the segmented control to Reach the marketplace, then Sources and Open Privacy; Sources' Back is Alt+Left too.",
+  "Sources: each Card is a group; Tab goes switch, menu, next card, then Add a source.",
+  "Add a source: the focus starts in Address; Enter reads its list. The second step starts on Cancel, so trusting a key is never a stray Enter.",
+  "Escape closes either step; the focus returns to Add a source.",
+];
+const goCalls = [
+  { label: "Sources", value: "MarketService.Sources() []SourceDTO: name, address, key fingerprint, built in, on, state code, last read and expiry in Unix ms (proposed)" },
+  { label: "Switch", value: "MarketService.SetReach(on) and SetSourceOn(id, on): settings market.reach (off) and the sources' list in library.db's settings (proposed)" },
+  { label: "Add", value: "MarketService.ProbeSource(ctx, address) ProbeDTO: one read of catalog.json and .sig, product and format checked, the key's fingerprint returned; then AddSource(probeID, name) pins it (proposed)" },
+  { label: "Remove", value: "MarketService.RemoveSource(id): the owner's sources only; installed extensions keep their record of where they came from (proposed)" },
+  { label: "Read", value: "internal/extensions/market (10.1) verifies; one client beside internal/models/fetch reaches (10.2); every request a Sent row with the source's name" },
+];
+const rules = [
+  { n: "1", text: "Off until the owner switches Reach the marketplace on, as the app's own update check." },
+  { n: "2", text: "A source is read only when Browse or Updates opens, on Check now, or by the daily check when that is on." },
+  { n: "3", text: "A request names nothing of the owner: lists are read whole; what is installed is compared on this computer." },
+  { n: "4", text: "Each source is pinned to one key: the marketplace's and smidja's are built in; an added one's is confirmed once, shown in full." },
+  { n: "5", text: "A list must be for explorer, in a format the app reads, unexpired, signed by its key, and not older than the last read (formats §4)." },
+  { n: "6", text: "Verified publisher and Reviewed come only from the smidja marketplace; every other source's items are at most Signed." },
+  { n: "7", text: "Two built in: the smidja marketplace (Not open yet until it is hosted) and smidja-explorer-extensions on GitHub, a static mirror of its read routes." },
+  { n: "8", text: "A source is never added from a link, a file or an extension: only by the owner, here." },
+  { n: "9", text: "Removing a source removes no extension." },
+];
+const questions = [
+  { n: "M1", text: "Where Browse lives: a segment of Settings › Extensions beside Installed and Updates (board 200, D5). Recommended: yes; Sources is a page inside Browse, not a fourth segment, as it is set once." },
+  { n: "M2", text: "One switch for every source, or one per source only? Recommended: one switch, Reach the marketplace, plus each source's own; the first answers 'does this app go out for extensions at all'." },
+  { n: "M3", text: "May owners add their own sources? Recommended: yes, by address with the key shown to confirm, capped at Signed, never from a link; a studio can then run its own list. Not behind developer mode, as the cap and the review keep it safe enough." },
+  { n: "M4", text: "The GitHub source's address and its key: smidja.github.io/smidja-explorer-extensions and smidja's publisher key are placeholders here; which account and key? Recommended: the key that signs smidja's packages, so its list and its packages are one identity." },
+  { n: "M5", text: "How the app knows the marketplace is not open yet: a flag in the build, cleared by an app update, rather than reading its failure as 'not open'. Recommended: the flag; a failure is then always a failure." },
+  { n: "M6", text: "Fingerprints in lower case and groups of four as the marketplace writes them (formats §2); boards 189 to 192 show upper case. Recommended: lower case everywhere, fixed on those boards when they are next changed." },
+];
+return { yes: true, no: false, w560: 560, sections, whatSent, sources, probe, states, sentCols, sentRows, sourceMenu, keys, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

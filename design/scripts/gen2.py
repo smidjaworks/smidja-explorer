@@ -938,7 +938,7 @@ button.ap-facebox{cursor:pointer}
 .ap-trust--verified,.ap-trust--reviewed{background:$chip;color:$text;font-weight:600}
 .ap-trust--reviewed .ap-icon{color:$ok}
 .ap-trust--unsigned .ap-icon{color:$warn}
-.ap-trust--refused{color:$danger;font-weight:600;box-shadow:inset 0 0 0 1px $danger;background:transparent}
+.ap-trust--refused,.ap-trust--revoked{color:$danger;font-weight:600;box-shadow:inset 0 0 0 1px $danger;background:transparent}
 .ap-trust__detail{font-weight:400;color:$mute;overflow:hidden;text-overflow:ellipsis}
 
 .ap-toast__from{opacity:.7;font-size:12px}
@@ -958,6 +958,26 @@ button.ap-facebox{cursor:pointer}
 .ap-chooser__thumb--warm{background:$warm}
 .ap-chooser__thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .ap-chooser__note{color:$mute;font-size:12px;line-height:16px}
+
+.ap-extcard{position:relative;display:flex;flex-direction:column;gap:$stwo;min-width:0;box-sizing:border-box;padding:$sthree;border-radius:$rmd;background:$raised;color:$text}
+.ap-extcard:hover{box-shadow:inset 0 0 0 $hair $line}
+.ap-extcard:has(.ap-extcard__open:focus-visible),.ap-extcard.is-focus{box-shadow:$ring}
+.ap-extcard.is-muted .ap-extcard__name,.ap-extcard.is-muted .ap-extcard__line{color:$mute}
+.ap-extcard__head{display:flex;align-items:center;gap:$sthree;min-width:0}
+.ap-extcard__names{display:flex;flex-direction:column;min-width:0}
+.ap-extcard__open{display:block;min-width:0;max-width:100%;padding:0;border:0;background:transparent;color:$text;font:inherit;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ap-extcard__open:focus-visible{outline:0;box-shadow:none}
+.ap-extcard__open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.ap-extcard__by{color:$mute;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-extcard__line{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:40px}
+.ap-extcard__foot{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo;margin-top:auto}
+.ap-extcard__state{flex:1 1 auto;min-width:0}
+.ap-extcard__action{position:relative;z-index:$lraised;margin-left:auto}
+.ap-extcard--row{flex-direction:row;align-items:center;gap:$sthree;padding:$stwo $sthree}
+.ap-extcard--row .ap-extcard__head{flex:0 1 $colmd}
+.ap-extcard--row .ap-extcard__line{flex:1 1 0;-webkit-line-clamp:1;min-height:0;color:$mute}
+.ap-extcard--row .ap-extcard__foot{flex:none;flex-wrap:nowrap;margin-top:0}
+.ap-extcard--row .ap-extcard__state{flex:none}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -2352,16 +2372,17 @@ add("ExtensionIcon", "Content", 170, [
      "Decorative beside the name; give `label` only where the mark stands alone."])
 
 add("TrustMark", "Content", 150, [
-    ("level", "'unsigned' | 'signed' | 'verified' | 'reviewed' | 'refused'", "Default `unsigned`."),
+    ("level", "'unsigned' | 'signed' | 'verified' | 'verified-publisher' | 'reviewed' | 'refused' | 'revoked'", "Default `unsigned`. `verified-publisher` is `verified` under the marketplace index's own word, so Go passes the index's level as it is. `revoked`: the version or its key was revoked by the marketplace; it replaces the level wherever the installed one is named (board 211)."),
     ("detail", "string", "After the level in `mute`: the key's fingerprint, the publisher's name, the version reviewed."),
     ("mono", "boolean", "The detail in mono, for a fingerprint."),
     ("label", "string", "Replaces the level's word, for another language."),
     ("title", "string", "Tooltip: what the level means, in one line."),
-], """row(h(A.TrustMark,{level:'unsigned'}),h(A.TrustMark,{level:'signed',detail:'K7QX 2MFA 9D3B',mono:true}),h(A.TrustMark,{level:'verified',detail:'smidja'}),h(A.TrustMark,{level:'reviewed',detail:'0.3.0'}),h(A.TrustMark,{level:'refused'}))""",
+], """row(h(A.TrustMark,{level:'unsigned'}),h(A.TrustMark,{level:'signed',detail:'K7QX 2MFA 9D3B',mono:true}),h(A.TrustMark,{level:'verified',detail:'smidja'}),h(A.TrustMark,{level:'reviewed',detail:'0.3.0'}),h(A.TrustMark,{level:'refused'}),h(A.TrustMark,{level:'revoked',detail:'0.4.1'}))""",
     "How much is known of who made an extension: the one mark wherever an extension is named.",
-    ["Not signed (`warn` alert icon on `raised`), Signed (a key, the fingerprint in mono), Verified publisher (a shield, on `chip`), Reviewed (a check in `ok`, on `chip`), Signed by someone else (`danger` outline, an update refused).",
+    ["Not signed (`warn` alert icon on `raised`), Signed (a key, the fingerprint in mono), Verified publisher (a shield, on `chip`), Reviewed (a check in `ok`, on `chip`), Signed by someone else (`danger` outline, an update refused), Revoked (`danger` outline with the alert icon: the marketplace revoked this version or its key, board 211).",
      "A level says who made the tool, never that it is good: its tooltip says what the level means in one line.",
-     "Shown in the extensions list, the review before an install, the extension's page and the catalogue later."])
+     "Shown in the extensions list, the review before an install, the extension's page, and in the marketplace on each ExtensionCard, each version and each update (boards 206 to 211).",
+     "A static source (a publisher's own mirror of the marketplace's read routes) gives at most Signed: Verified publisher and Reviewed come only from the smidja marketplace, which checked them. A level belongs to a version, never to an extension as a whole."])
 
 add("Chooser", "Inputs", 900, [
     ("pick", "'folder' | 'file'", "What is chosen: a library folder (only folders are listed), or a library file (folders to open, then files). Default `folder`."),
@@ -2394,6 +2415,42 @@ row(h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','empty'],rows:3,item
      "Keys as Windows Explorer's list. One Tab stop in the rows (the picked row, else the first); the order: path, find, rows, then the Dialog's Cancel and Choose. Up, Down, Home, End, Page Up, Page Down move the pick; Right opens a folder, Left or Backspace goes up; Enter on a folder opens it when files are chosen and chooses it when folders are; Enter on a file chooses it; letters jump to the next name that starts with them; Ctrl+F goes to the find field, Down from it to the rows; Escape clears the find words first, then cancels. The focus ring in the rows is `ring-inset`, as in any box that scrolls.",
      "States in place of the rows: loading (a Status), only for the first read and only past `wait-slow`: going to another folder or finding keeps the old rows until the new replace them; empty (EmptyState: No folders here, No files here), nothing found, failed (LoadFailed with Try again).",
      "The field it fills is a Field with a fill Picker as its `control`: the path chosen, in mono, or the `placeholder` in `mute`; the dialog opens with the field's folder open and its value picked, and the focus returns to the Picker when it closes. Adding an extension from a file or a folder anywhere on disk is not this: that is the system's dialog (board 205)."])
+
+add("ExtensionCard", "Content", 520, [
+    ("name", "string", "The extension's title in the app's language, from the index; its press opens the extension's page (`onOpen`), and that press covers the whole card."),
+    ("publisher", "string", "The publisher's name, after it in `mute`."),
+    ("source", "string", "Where it is listed, after the publisher: `smidja marketplace`, `smidja-explorer-extensions`. Give it while more than one source is switched on."),
+    ("summary", "string", "One line of what it does (the index's `about`, cut): two lines at most on a card, one on a row."),
+    ("icon", "IconName", "As ExtensionIcon `name`: the index's `icon`, also the fallback of `src`."),
+    ("src", "string", "As ExtensionIcon `src`: its own picture, read from the index's `iconUrl` and checked against `iconSha256`, served from the app's own route."),
+    ("level", "TrustMark level", "The level of the version it would install (the newest the owner may install): a TrustMark."),
+    ("levelDetail", "string", "After the level: the version reviewed, the publisher verified."),
+    ("state", "'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs'", "How it stands on this computer, as a Status after the level: `installed` (`ok`), `update` (an update to review, the download icon), `revoked` (`danger`: the installed version was revoked), `below` (`warn`: under the least level set), `needs` (`warn`: needs a newer smidja explorer). Default `none`: nothing drawn."),
+    ("stateLabel", "string", "The state's words: `Installed`, `0.2.0 to review`, `0.4.1 revoked`, `Below your least level`, `Needs smidja explorer 1.6`."),
+    ("action", "string", "One quiet button at the foot: `Install`, `Update`, `Open`. Its press never installs: it opens the review."),
+    ("actionState", "{ disabled?: boolean; reason?: string; busy?: boolean }", "As Banner: disabled with its reason (below the least level), or busy while the package downloads."),
+    ("onAction", "() => void", ""),
+    ("onOpen", "() => void", "The name pressed, or Enter on it: the extension's page."),
+    ("layout", "'card' | 'row'", "`card` (default) in Browse's grid; `row`, one line, in Browse under 720 px and in a list of results."),
+    ("muted", "boolean", "Name and line in `mute`: listed, but cannot be installed here (`needs`)."),
+    ("focus", "boolean", "For a board: the ring, as when the name has the keyboard's focus."),
+    ("failed", "boolean", "For a board: its picture failed the app's check, the system icon is shown."),
+], """(function(){var dl='data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+';
+function grid(){return h.apply(null,['div',{style:{display:'grid',gridTemplateColumns:'repeat(3, minmax(0, 1fr))',gap:12,width:'100%'}}].concat([].slice.call(arguments)));}
+return col(grid(h(A.ExtensionCard,{name:'Tag translator',publisher:'Kana Works',source:'smidja marketplace',icon:'book',summary:'Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names.',level:'reviewed',levelDetail:'1.2.0',action:'Install',focus:true}),
+h(A.ExtensionCard,{name:'Source lookup',publisher:'smidja',source:'smidja marketplace',icon:'search',summary:'Looks pictures up on SauceNAO and suggests their post and artist.',level:'reviewed',levelDetail:'0.2.0',state:'update',stateLabel:'0.2.0 to review',action:'Update'}),
+h(A.ExtensionCard,{name:'Gesture timer',publisher:'Linework Studio',source:'smidja-explorer-extensions',src:dl,icon:'brush',summary:'Shows pictures one after another for gesture drawing, with a timer you set.',level:'signed',levelDetail:'Q3MV 8TZA',state:'installed',stateLabel:'Installed',action:'Open'})),
+grid(h(A.ExtensionCard,{name:'Wayback',publisher:'archive-tools',icon:'bookmark',summary:'Finds archived copies of source pages that are gone.',level:'revoked',levelDetail:'0.4.1',state:'revoked',stateLabel:'0.4.1 revoked, switched off',action:'Open'}),
+h(A.ExtensionCard,{name:'Dead links',publisher:'oddments',icon:'external',summary:'Checks that recorded source links still answer.',level:'signed',levelDetail:'M4TB 9PLV',state:'below',stateLabel:'Below your least level',action:'Install',actionState:{disabled:true,reason:'This computer installs only Reviewed extensions'}}),
+h(A.ExtensionCard,{name:'Palette lab',publisher:'mapmaker',icon:'palette',summary:'Builds a study palette from the pictures you pick.',level:'verified',levelDetail:'mapmaker',state:'needs',stateLabel:'Needs smidja explorer 1.6',muted:true})),
+h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:'100%'}},h(A.ExtensionCard,{layout:'row',name:'Tag translator',publisher:'Kana Works',icon:'book',summary:'Turns Japanese, Chinese and Korean raw tags into your tag names.',level:'reviewed',levelDetail:'1.2.0',action:'Install'}),h(A.ExtensionCard,{layout:'row',name:'Source lookup',publisher:'smidja',icon:'search',summary:'Looks pictures up on SauceNAO and suggests their post and artist.',level:'reviewed',levelDetail:'0.2.0',state:'update',stateLabel:'0.2.0 to review',action:'Update'})));})()""",
+    "An extension as the marketplace lists it, in Browse: its mark, name, publisher and source, a line of what it does, the level of the version it would install, and how it stands here.",
+    ["The one way an extension of the marketplace is shown in a list: Browse's grid (`card`), Browse narrow and a search's results (`row`). Installed extensions stay rows of the Table on Installed (board 189); updates stay rows of a Table (board 210).",
+     "Card: a `raised` box, `radius-md`, `space-3` inside: the ExtensionIcon at 48 and the name (600) over the publisher and the source in `mute`; the line, two lines at most; at the foot the TrustMark, the state as a Status, and one quiet button. Row: the same in one line, the icon at 32, the line one line in `mute`.",
+     "The name is the card's one press: its button's area covers the card, so a click anywhere opens the extension's page, and the focus ring is the card's (`ring`). The action is a second Tab stop above it. Tab order: name, action, then the next card. One primary button per view holds: the card's button is always quiet; it opens the review, never installs by itself.",
+     "The level is the version's it would install, never a mark of the extension as a whole; the state wins over nothing: a card shows at most one Status, in the order revoked, below, needs, update, installed.",
+     "No install counts, ratings, prices or ranks: a card says who made it, what was checked, and where it is listed. Its picture is the index's checked icon; a card never shows a screenshot.",
+     "The words are the screen's: the app's i18n gives `stateLabel`, `action` and the reasons; Go sends the item's title, publisher, source, level and state as codes and data."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -2460,14 +2517,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -2486,7 +2543,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one Chooser for a library folder or file. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

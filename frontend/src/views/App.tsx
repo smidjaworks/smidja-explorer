@@ -3,10 +3,13 @@
 // queue, the tag manager, the history of undo, the batches, the question before a delete,
 // and those of closing the window and quitting; the viewer while a file is
 // open, over the browser or over the screen it was opened from (board 57);
-// the toast over every tab.
+// the toast over every tab. One extension dragged in from Explorer makes the
+// whole window a drop target with its veil (board 189, 3).
 
 import type { JSX } from "preact";
-import { ToastHost } from "../ui";
+import { windowDrop } from "../extensiondrop";
+import { t } from "../i18n";
+import { DropTarget, ToastHost } from "../ui";
 import { Batches } from "./Batches";
 import { Descriptions } from "./Descriptions";
 import { DescribeAsk } from "./DescribeAsk";
@@ -96,7 +99,7 @@ function Overlays(): JSX.Element {
 /** The strip, and under it the browser with the viewer, the settings, the queue, the tag manager, the duplicates or the review over it; the question before a delete over all. */
 export function App(): JSX.Element {
   return (
-    <div class="frame">
+    <DropTarget class="frame" files={windowDrop()} veil={t("ext.drop.veil")} how={t("ext.drop.how")}>
       <WindowStrip />
       <DamagedBanner />
       <FileLogBanner />
@@ -124,6 +127,6 @@ export function App(): JSX.Element {
         <Notice />
       </ToastHost>
       <Overlays />
-    </div>
+    </DropTarget>
   );
 }

@@ -1698,8 +1698,8 @@ export interface ExtensionIconProps {
 export declare function ExtensionIcon(props: ExtensionIconProps): JSX.Element;
 
 export interface TrustMarkProps {
-  /** Default unsigned. */
-  level?: 'unsigned' | 'signed' | 'verified' | 'reviewed' | 'refused';
+  /** Default unsigned. verified-publisher is verified under the marketplace index's own word, so Go passes the index's level as it is. revoked: the version or its key was revoked by the marketplace; it replaces the level wherever the installed one is named (board 211). */
+  level?: 'unsigned' | 'signed' | 'verified' | 'verified-publisher' | 'reviewed' | 'refused' | 'revoked';
   /** After the level in mute: the key's fingerprint, the publisher's name, the version reviewed. */
   detail?: string;
   /** The detail in mono, for a fingerprint. */
@@ -1752,3 +1752,42 @@ export interface ChooserProps {
   'aria-label'?: string;
 }
 export declare function Chooser(props: ChooserProps): JSX.Element;
+
+export interface ExtensionCardProps {
+  /** The extension's title in the app's language, from the index; its press opens the extension's page (onOpen), and that press covers the whole card. */
+  name?: string;
+  /** The publisher's name, after it in mute. */
+  publisher?: string;
+  /** Where it is listed, after the publisher: smidja marketplace, smidja-explorer-extensions. Give it while more than one source is switched on. */
+  source?: string;
+  /** One line of what it does (the index's about, cut): two lines at most on a card, one on a row. */
+  summary?: string;
+  /** As ExtensionIcon name: the index's icon, also the fallback of src. */
+  icon?: IconName;
+  /** As ExtensionIcon src: its own picture, read from the index's iconUrl and checked against iconSha256, served from the app's own route. */
+  src?: string;
+  /** The level of the version it would install (the newest the owner may install): a TrustMark. */
+  level?: TrustMark level;
+  /** After the level: the version reviewed, the publisher verified. */
+  levelDetail?: string;
+  /** How it stands on this computer, as a Status after the level: installed (ok), update (an update to review, the download icon), revoked (danger: the installed version was revoked), below (warn: under the least level set), needs (warn: needs a newer smidja explorer). Default none: nothing drawn. */
+  state?: 'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs';
+  /** The state's words: Installed, 0.2.0 to review, 0.4.1 revoked, Below your least level, Needs smidja explorer 1.6. */
+  stateLabel?: string;
+  /** One quiet button at the foot: Install, Update, Open. Its press never installs: it opens the review. */
+  action?: string;
+  /** As Banner: disabled with its reason (below the least level), or busy while the package downloads. */
+  actionState?: { disabled?: boolean; reason?: string; busy?: boolean };
+  onAction?: () => void;
+  /** The name pressed, or Enter on it: the extension's page. */
+  onOpen?: () => void;
+  /** card (default) in Browse's grid; row, one line, in Browse under 720 px and in a list of results. */
+  layout?: 'card' | 'row';
+  /** Name and line in mute: listed, but cannot be installed here (needs). */
+  muted?: boolean;
+  /** For a board: the ring, as when the name has the keyboard's focus. */
+  focus?: boolean;
+  /** For a board: its picture failed the app's check, the system icon is shown. */
+  failed?: boolean;
+}
+export declare function ExtensionCard(props: ExtensionCardProps): JSX.Element;

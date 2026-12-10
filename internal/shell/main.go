@@ -107,6 +107,7 @@ func init() {
 	application.RegisterEvent[api.Rev](api.EvFacesChanged) // the Faces view (ADR 0070)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
 	application.RegisterEvent[api.ExtensionsChanged](api.EvExtensionsChanged)
+	application.RegisterEvent[api.ExtensionDrop](api.EvExtensionDropped) // board 189, 3
 }
 
 // Main runs the app until it quits; cmd/smidja-explorer's main calls it.
