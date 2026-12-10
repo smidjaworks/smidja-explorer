@@ -61,6 +61,7 @@ var jobStarts = []jobStart{
 	{kind: KindTextFix},
 	{kind: api.JobSearch},
 	{kind: KindUpdateLook}, // the daily check, while the setting says so
+	{kind: KindExtensions}, // the handshakes, at the start and every ten minutes
 	// Started by the owner alone: nothing starts with the app. An export
 	// or import on the core works until its stop, as before the runner.
 	{kind: KindOwnerRuns, inTurn: true},
@@ -78,7 +79,8 @@ type StopStage int
 // The stages, in the order they stop: each job before what it uses.
 const (
 	// StopFirst is before the assistants and everything else: the updates'
-	// daily check and download, before the library closes.
+	// daily check and download, and the extensions' handshakes and call
+	// log, before the library closes.
 	StopFirst StopStage = iota
 	// StopGovernor is the governor, once no call of an assistant reads it.
 	StopGovernor
@@ -104,7 +106,7 @@ const (
 
 // jobStops are the jobs of each stage in the order they stop.
 var jobStops = [stopStages][]string{
-	StopFirst:    {KindUpdateLook},
+	StopFirst:    {KindUpdateLook, KindExtensions},
 	StopGovernor: {KindGovernor},
 	StopReaders: {
 		api.JobSources,      // between two files; it needs only the library

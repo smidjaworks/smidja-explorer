@@ -15,6 +15,7 @@ import (
 	"reflib/internal/app/feature/metafiles"
 
 	"reflib/internal/app/feature/exchanges"
+	"reflib/internal/app/feature/extensions"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
@@ -217,6 +218,7 @@ func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 	sh.useLifetime(plat, core)
 	sh.useAssistants(plat, core)
 	sh.useUpdates(plat, core)
+	core.UseExtensions()
 	sh.core = core
 	return core, nil
 }
@@ -606,6 +608,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewPrivacyService(core)),
 		application.NewService(app.NewWorkService(core)),
 		application.NewService(updates.NewUpdatesService(core.Updates)),
+		application.NewService(extensions.NewExtensionService(core.Extensions)),
 	}
 }
 

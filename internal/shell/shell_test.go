@@ -45,7 +45,7 @@ func assembled(t *testing.T) (*shell, *app.Core) {
 var shellJobs = []string{
 	"counts", "check", "governor", "prune", "hash", "palette", "sequences", "purge", "thumbnail", "sweep.animations",
 	"sources", "merge", "census", "describe", "classify", "caption_match", "lookalike", "facegroups",
-	"repair.vectors", "repair.textvectors", "search", "updates", "runs", "compare", "cleanup", "copy",
+	"repair.vectors", "repair.textvectors", "search", "updates", "extensions", "runs", "compare", "cleanup", "copy",
 }
 
 // The shell registers every job of the plan with the runner, and no job

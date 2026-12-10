@@ -64,6 +64,8 @@ func appDataNames(lib string) []string {
 		filepath.Join(standInsFolder, "812-1a2b-kx3e9f0-psd2"+thumbwork.StandInJPEG),
 		datafiles.UpdatePending, uninstall.ResultName, filepath.Join(datafiles.UpdatesFolder, "smidja-explorer-0.2.0-amd64-installer.exe.part"),
 		filepath.Join(datafiles.WebViewFolder, "EBWebView", "Local State"),
+		filepath.Join(logs, datafiles.ExtensionCalls), filepath.Join(logs, "extensions.2.jsonl"), filepath.Join(logs, datafiles.ToolLog("dead-links")),
+		filepath.Join(datafiles.ExtensionDir("dead-links"), "extension.json"), filepath.Join(datafiles.ExtensionDir("dead-links"), "META", "files.sha256"),
 	}
 	for _, kind := range dbcopy.Kinds {
 		name := filepath.Base(dbcopy.Name(lib, kind, at))

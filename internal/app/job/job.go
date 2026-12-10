@@ -32,6 +32,7 @@ const (
 	KindVectorFix  = "repair.vectors"     // the repair of vectors.db
 	KindTextFix    = "repair.textvectors" // the repair of textvectors.db
 	KindUpdateLook = "updates"            // the daily look for a newer release
+	KindExtensions = "extensions"         // the extensions' handshakes, at the start and every ten minutes (ADR 0072)
 	KindAnimSweep  = "sweep.animations"   // the headers of the animations read before the probe told their length (ADR 0068)
 	KindFaceGroups = "facegroups"         // the groups of the faces no one is named for (ADR 0070 §5)
 )
