@@ -3,17 +3,18 @@
 // or the extension's settings. Its view is asked of the tool while it is
 // shown: when it opens, when the viewer's file changes (the call before it
 // given up), by Refresh and Try again, and by the view's own refresh while
-// the window is in view. Its presses go through extensionplace.ts, as the
-// dialog's do. A file the never-send rules hold back, or one outside the
+// the window is in view and no press waits (asked again would give the
+// press up). Its presses go through extensionplace.ts, as the dialog's do. A file the never-send rules hold back, or one outside the
 // extension's folders, is not asked about: the place says so in the app's
-// words. Hidden, Go forgets it and a press waiting is dropped.
+// words. Hidden, Go forgets it and a press waiting is dropped; a tab's or
+// the settings' place is then let go here too.
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import * as api from "./api";
 import type { ApiError, Extension, ExtensionPlace, ExtensionShown, ShowWhy } from "./api";
-import { openReplied, place, toastReplied, type Place } from "./extensionplace";
-import { nameById, sentText } from "./extensionlist";
-import { failureWords } from "./extensionstate";
+import { openReplied, place, toastReplied, unreachable, type Place, type PlaceWays } from "./extensionplace";
+import { byId, nameById, sentText } from "./extensionlist";
+import { failureText } from "./extensionstate";
 import { errorText, t } from "./i18n";
 import * as problem from "./problem";
 import type { ExtensionTabOf } from "./tabs";
@@ -67,19 +68,13 @@ function themeNow(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-/** What a call's failure says: the tool's message, or the app's words for its kind. */
-function failureReason(got: ExtensionShown): string {
-  if (got.failure === "error" && got.message !== "") return got.message;
-  const { key, values } = failureWords(got.failure, got.code);
-  return values.code === "" ? t(key) : t("ext.failure.withCode", { failure: t(key), code: values.code });
-}
+/** What a call's failure says, in the one wording of every place. */
+const failureReason = (got: ExtensionShown): string => failureText(got.failure, got.code, got.message);
 
 /** Where a place is after a refusal before the call: off, or not reachable with the app's words. */
 export function refusedState(err: ApiError): ShownState {
   if (err.reason === "extension_off" || err.reason === "extensions_off") return { kind: "off" };
-  if (err.reason === "extension_runtime" || err.reason === "extension_start" || err.reason === "extension_no_address") {
-    return { kind: "unreachable", reason: errorText(err) };
-  }
+  if (unreachable(err)) return { kind: "unreachable", reason: errorText(err) };
   return { kind: "failed", reason: errorText(err) };
 }
 
@@ -132,38 +127,94 @@ function oneAtATime(): {
   return { run, stop };
 }
 
-/** The view's own refresh: `again` after its seconds while the window is in view, planned anew after each view. */
-function refresher(again: () => void): { plan: (view: View | undefined) => void; stop: () => void } {
+/** The view's own refresh: `again` after its seconds while the window is in view, planned anew after each view; while a press waits it does nothing, and is planned anew once the press is done. */
+function refresher(
+  again: () => void,
+  busy: () => boolean,
+): { plan: (view: View | undefined) => void; stop: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = (): void => clearTimeout(timer);
+  const due = (view: View | undefined): void => {
+    if (busy()) return;
+    if (document.hidden) plan(view);
+    else again();
+  };
   const plan = (view: View | undefined): void => {
     stop();
     const every = refreshOf(view);
-    if (every > 0) timer = setTimeout(() => (document.hidden ? plan(view) : again()), every * 1000);
+    if (every > 0) timer = setTimeout(() => due(view), every * 1000);
   };
   return { plan, stop };
+}
+
+/** The ways a place shown sends its presses to the view Go keeps, and takes their replies: the toast, what they open, the refresh planned anew once none waits. */
+function shownWays(spec: ShownSpec, kept: () => { id: string; view: View | undefined }, replan: () => void): PlaceWays {
+  return {
+    send: (press) => {
+      const { id, view } = kept();
+      return api.extensionAct({ dialog: id, view: view?.id ?? "", action: press.action, values: press.values });
+    },
+    replied: (reply) => {
+      const { name, title } = spec.names();
+      toastReplied(reply, name, title);
+      if (reply.failure === "" && reply.misfit === "") openReplied(reply.openSearch, reply.openFile);
+    },
+    settled: replan,
+  };
+}
+
+/** Asks a place's view of its tool, for a file, at its kind's width and in the theme shown. */
+const askView = (spec: ShownSpec, why: ShowWhy, file: number): ReturnType<typeof api.showExtensionPlace> =>
+  api.showExtensionPlace({
+    extension: spec.extension,
+    place: spec.place,
+    file,
+    aim: spec.aim,
+    why,
+    width: WIDTHS[spec.in],
+    theme: themeNow(),
+  });
+
+/** The view Go keeps of a place, by its ID: kept with the view it shows, forgotten here and in Go. */
+function keptView(p: Place): { id: () => string; keep: (id: string, view: View) => void; forget: () => void } {
+  let kept = "";
+  return {
+    id: () => kept,
+    keep: (id, view) => {
+      kept = id;
+      p.show(view);
+    },
+    forget: () => {
+      const id = kept;
+      if (id !== "") void problem.attempt(() => api.closeExtensionDialog(id));
+      kept = "";
+      p.clear();
+    },
+  };
 }
 
 /** A place shown, its view asked of its tool. */
 export function shownPlace(spec: ShownSpec): ShownPlace {
   const state = signal<ShownState>({ kind: "idle" });
   const file = signal(0);
-  let id = ""; // the view kept in Go
   const calls = oneAtATime();
   const view = (): View | undefined => p.shown.value?.view;
-  const refresh = refresher(() => show("refresh"));
-  const forget = (): void => {
-    if (id !== "") void problem.attempt(() => api.closeExtensionDialog(id));
-    id = "";
-    p.clear();
-  };
+  const busy = (): boolean => p.busy.value.size > 0;
+  const refresh = refresher(() => show("refresh"), busy);
+  const p = place(
+    shownWays(
+      spec,
+      () => ({ id: kept.id(), view: view() }),
+      () => !busy() && refresh.plan(view()),
+    ),
+  );
+  const kept = keptView(p);
   const take = (got: ExtensionShown): void => {
     const after = stateAfter(got);
-    if (after?.kind === "held" || after?.kind === "outside") forget();
+    if (after?.kind === "held" || after?.kind === "outside") kept.forget();
     if (after) state.value = after;
     if (after || !got.view) return;
-    id = got.shown;
-    p.show(got.view);
+    kept.keep(got.shown, got.view);
     state.value = { kind: "ready" };
     refresh.plan(got.view);
   };
@@ -171,24 +222,12 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
     refresh.stop();
     file.value = f;
     state.value = { kind: "loading" };
-    const ask = { extension: spec.extension, place: spec.place, file: f, aim: spec.aim, why };
-    const call = api.showExtensionPlace({ ...ask, width: WIDTHS[spec.in], theme: themeNow() });
-    calls.run(call, take, (err) => (state.value = refusedState(api.toApiError(err))));
+    calls.run(askView(spec, why, f), take, (err) => (state.value = refusedState(api.toApiError(err))));
   };
-  const p = place({
-    send: (press) =>
-      api.extensionAct({ dialog: id, view: view()?.id ?? "", action: press.action, values: press.values }),
-    replied: (reply) => {
-      const { name, title } = spec.names();
-      toastReplied(reply, name, title);
-      if (reply.failure === "" && reply.misfit === "") openReplied(reply.openSearch, reply.openFile);
-      refresh.plan(view());
-    },
-  });
   const hide = (): void => {
     calls.stop();
     refresh.stop();
-    forget();
+    kept.forget();
     state.value = { kind: "idle" };
   };
   return { spec, place: p, state, file, show, hide };
@@ -196,13 +235,22 @@ export function shownPlace(spec: ShownSpec): ShownPlace {
 
 const kept = new Map<string, ShownPlace>();
 
-/** The place shown of a key, made once: a part, a tab or a settings place keeps its view across redraws. */
+/** The place shown of a key, made once: a part, a tab or a settings place keeps its view across redraws. A tab's or the settings' place is let go when hidden; a viewer's part stays, folded. */
 export function shownOf(key: string, spec: () => ShownSpec): ShownPlace {
-  let s = kept.get(key);
-  if (!s) {
-    s = shownPlace(spec());
-    kept.set(key, s);
-  }
+  const had = kept.get(key);
+  if (had) return had;
+  const made = shownPlace(spec());
+  const s: ShownPlace =
+    made.spec.in === "viewer"
+      ? made
+      : {
+          ...made,
+          hide: () => {
+            made.hide();
+            if (kept.get(key) === s) kept.delete(key);
+          },
+        };
+  kept.set(key, s);
   return s;
 }
 
@@ -265,6 +313,9 @@ export function shownFor(kind: ShownKind, e: Extension, place: ExtensionPlace, a
     place: place.id,
     in: kind,
     aim,
-    names: () => ({ name: nameById(e.id), title: placeTitle(place) }),
+    names: () => ({
+      name: nameById(e.id),
+      title: placeTitle(byId(e.id)?.places.find((x) => x.id === place.id) ?? place),
+    }),
   }));
 }

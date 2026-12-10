@@ -104,4 +104,38 @@ describe("a place's round trip", () => {
     p.press(PRESS);
     await vi.waitFor(() => expect(p.shown.value?.problem).toEqual({ kind: "off" }));
   });
+
+  it("drops a reply to a view shown anew or cleared since, and is no longer busy with it", async () => {
+    const answers: ((r: ExtensionActReply) => void)[] = [];
+    const send = vi.fn(() => new Promise<ExtensionActReply>((resolve) => answers.push(resolve)));
+    const replied = vi.fn();
+    const p = place({ send, replied });
+    p.show(VIEW);
+    p.press(PRESS);
+    p.show({ id: "other", blocks: [] });
+    expect(p.busy.value.size).toBe(0);
+    answers[0]?.(reply({ view: { id: "late", blocks: [] } }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.shown.value?.view.id).toBe("other");
+    p.press(PRESS);
+    p.clear();
+    expect(p.busy.value.size).toBe(0);
+    answers[1]?.(reply({ failure: "timed_out" }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(p.shown.value).toBeNull();
+    expect(replied).not.toHaveBeenCalled();
+  });
+
+  it("takes a call the app gave up as no problem", async () => {
+    const replied = vi.fn();
+    const p = place({ send: () => Promise.resolve(reply({ failure: "cancelled" })), replied });
+    p.show(VIEW);
+    p.press(PRESS);
+    await vi.waitFor(() => expect(p.busy.value.size).toBe(0));
+    expect(p.shown.value?.problem).toBeNull();
+    expect(replied).not.toHaveBeenCalled();
+    expect(shownAfter(SHOWN, reply({ failure: "cancelled" }), PRESS)).toBe(SHOWN);
+  });
 });

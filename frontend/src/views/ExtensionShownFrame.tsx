@@ -5,13 +5,14 @@
 // last press; a viewer's file the tool was not given says why instead.
 // The frame's menu: Refresh, and Open log and Settings of this extension,
 // which open its page. A place found off is asked again once the extension
-// is on. The only markup written here is layout.
+// is on (Switch on only switches it; the effect asks, once). The only markup written here is layout.
 
 import { useEffect } from "preact/hooks";
 import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import type { ShownPlace, ShownState } from "../extensionshown";
+import { stateOf } from "../extensionstate";
 import { t } from "../i18n";
 import { openSettingsAt } from "../tabs";
 import { EmptyState, useWaited } from "../ui";
@@ -22,8 +23,9 @@ import { PlaceProblemBanner } from "./PlaceProblem";
 
 /** What the frame shows: the extension off or lacking something first, then the place's own state; loading only once it is slow. */
 export function frameStatus(st: ShownState, e: Extension, allOn: boolean, slow: boolean): FrameStatus {
-  if (!allOn || !e.on || st.kind === "off") return { state: "off" };
-  if (e.reach === "unavailable" && e.needs.length > 0) {
+  const code = stateOf(e, allOn);
+  if (code === "allOff" || !e.on || st.kind === "off") return { state: "off" };
+  if (code === "needs" && e.needs.length > 0) {
     return { state: "needs", message: e.needs.map((n) => n.what).join(" "), how: e.needs.map((n) => n.how) };
   }
   switch (st.kind) {
@@ -108,7 +110,9 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
     notGiven || now?.problem ? (
       <>
         {notGiven ? <NotGiven state={st} e={e} /> : null}
-        {now?.problem ? <PlaceProblemBanner problem={now.problem} name={name} onRetry={shown.place.retry} /> : null}
+        {now?.problem ? (
+          <PlaceProblemBanner problem={now.problem} name={name} onRetry={shown.place.retry} onShowAgain={again} />
+        ) : null}
       </>
     ) : null;
   return (
@@ -120,8 +124,8 @@ export function ExtensionShownFrame(props: ExtensionShownFrameProps): JSX.Elemen
       status={frameStatus(st, e, x.allOn.value, slow)}
       host={placeHost(shown.place, shown.spec.in)}
       onRetry={again}
-      onStart={() => void x.reach(e.id).then(again)}
-      onSwitchOn={() => void x.switchOne(e.id, true).then((on) => on && again())}
+      onStart={() => void x.reach(e.id).then((ok) => ok && again())}
+      onSwitchOn={() => void x.switchOne(e.id, true)}
       onMenu={onMenu}
       {...(open !== undefined ? { open } : {})}
       {...(onToggle ? { onToggle } : {})}

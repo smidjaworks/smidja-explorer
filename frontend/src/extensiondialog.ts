@@ -2,7 +2,8 @@
 // holds a view opens it over the window when its run ends, the view in hand
 // (no loading state). Its presses are actions (extensionplace.ts); a reply's
 // close, Cancel and Escape close it, sending nothing more, and Go drops a
-// press still waiting. One dialog is open at a time; a later one takes its
+// press still waiting; a reply that opens a search or a file closes it
+// first, so what it opens is not behind it. One dialog is open at a time; a later one takes its
 // place.
 
 import { signal, type ReadonlySignal } from "@preact/signals";
@@ -42,13 +43,19 @@ function send(press: Press): Promise<ExtensionActReply> {
   return api.extensionAct({ dialog: d.dialog, view: view.id, action: press.action, values: press.values });
 }
 
-/** A reply taken: its toast, what it opens, and close. */
+/** Whether a reply opens something elsewhere in the window: a search or a file. */
+const opensElsewhere = (reply: ExtensionActReply): boolean =>
+  reply.failure === "" && reply.misfit === "" && (reply.openSearch !== "" || reply.openFile !== 0);
+
+/** A reply taken: close, its toast, and what it opens, which the dialog makes way for (closed first, as a press that leads elsewhere). */
 function replied(reply: ExtensionActReply): void {
   const d = opened.value;
   if (!d) return;
+  const opens = opensElsewhere(reply);
   if (reply.close) shut();
+  else if (opens) close();
   toastReplied(reply, d.name, d.label);
-  if (reply.failure === "" && reply.misfit === "") openReplied(reply.openSearch, reply.openFile);
+  if (opens) openReplied(reply.openSearch, reply.openFile);
 }
 
 /** Takes the dialog away here; Go has let it go already or is told by close. */

@@ -111,10 +111,13 @@ function TabRow(): JSX.Element {
 
 /** A tab as the strip draws it. A folder's tab takes files dragged in from Explorer. */
 function item(tab: tabs.Tab): TabItem<number> {
+  const pinned = tab.pinned === true;
+  if (tab.kind === "extension") {
+    const ext = extensionTab(tab);
+    return { value: tab.id, label: ext?.title ?? tab.name, pinned, icon: ext?.icon ?? "extension" };
+  }
   const label = labelOf(tab);
   const path = folderOf(tab);
-  const pinned = tab.pinned === true;
-  if (tab.kind === "extension") return { value: tab.id, label, pinned, icon: extensionTab(tab)?.icon ?? "extension" };
   if (!path) return { value: tab.id, label, pinned };
   const dest = { name: label };
   return {

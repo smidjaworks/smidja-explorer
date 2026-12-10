@@ -161,13 +161,21 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. A file the privacy rules hold back</span>
 <div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" style="display: block">
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="shield" title="Not given to Source lookup" action="Open Privacy">Your privacy rules hold this file back: it is under D:\Refs\_inbox\private.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="shield" title="Not given to Source lookup" action="Open Privacy">Your privacy rules hold this file back, so it is not sent.</x-import>
 </x-import></div>
 <span style="color: var(--mute)">The app's own words in the frame (D4); the tool is not called for this file, and Find source online is disabled on it with the same reason.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. The frame's menu, and Forget what was found</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12. A file outside its folders</span>
+<div style="width: 332px"><x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" icon="search" level="3" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="folder" title="Outside Source lookup's folders" action="Choose its folders">This file is in a folder Source lookup may not see.</x-import>
+</x-import></div>
+<span style="color: var(--mute)">The app's own words, as for a held file; the tool is not called. Choose its folders opens the extension's page in Settings › Extensions.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">13. The frame's menu, and Forget what was found</span>
 <div style="display: flex; justify-content: flex-end; width: 332px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{frameMenu}}" aria-label="Source lookup" style="display: block; width: 240px"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Forget what Source lookup found for this file?" confirm="Forget" style="display: block">The claim leaves Source and the file's sources are read again. Nothing else changes.</x-import>
 </div>
@@ -195,7 +203,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

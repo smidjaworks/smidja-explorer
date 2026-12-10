@@ -2,13 +2,12 @@
 // tag field, choosing among the library's tags, with the names chosen as
 // chips; with create, the last line adds the name typed as a new one, made
 // only when the action's reply writes it. Its hint and its error stand under
-// it.
+// it, in the field's own line.
 
 import type { JSX } from "preact";
 import type { Tag } from "../api";
 import { t } from "../i18n";
 import * as tagging from "../tagging";
-import { InlineError } from "../ui";
 import type { TagInputProps } from "../ui/blocks/host";
 import { TagField } from "./TagField";
 
@@ -22,18 +21,17 @@ function idsOf(names: readonly string[]): Set<number> {
 export function ExtensionTagInput({ label, hint, error, create, names, onAdd, chips }: TagInputProps): JSX.Element {
   const add = (tag: Tag | string): void => (typeof tag === "string" ? onAdd(tag, false) : onAdd(tag.name, true));
   return (
-    <div class="xb-stack">
-      <TagField
-        on={idsOf(names)}
-        onAdd={add}
-        label={label}
-        labelShown
-        allowNew={false}
-        {...(create ? { newRow: (name: string) => ({ label: t("ext.form.newTag", { name }) }) } : {})}
-      >
-        {chips}
-      </TagField>
-      {error ? <InlineError>{error}</InlineError> : hint ? <span class="hint">{hint}</span> : null}
-    </div>
+    <TagField
+      on={idsOf(names)}
+      onAdd={add}
+      label={label}
+      labelShown
+      allowNew={false}
+      {...(create ? { newRow: (name: string) => ({ label: t("ext.form.newTag", { name }) }) } : {})}
+      {...(hint ? { hint } : {})}
+      {...(error ? { error } : {})}
+    >
+      {chips}
+    </TagField>
   );
 }

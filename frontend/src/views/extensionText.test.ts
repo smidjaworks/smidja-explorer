@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ExtensionCall } from "../api";
 import { extensionFixture } from "../test/fakeExtensions";
-import { callResult, failureText, newPermissionSummary, permissionSummary } from "./extensionText";
+import { failureText } from "../extensionstate";
+import { callResult, newPermissionSummary, permissionSummary } from "./extensionText";
 
 const names = (n: number, from = 0): string[] => Array.from({ length: n }, (_, i) => `x.p${from + i}`);
 

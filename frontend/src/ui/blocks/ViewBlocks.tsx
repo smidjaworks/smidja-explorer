@@ -1,8 +1,8 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import { BlockView } from "./BlockView";
 import type { BlockEnv } from "./env";
-import { useForms, type FocusAsk } from "./forms";
+import { useForms, useHeldFor, type FocusAsk } from "./forms";
 import type { BlockHost, Press } from "./host";
 import type { ActionsBlock, Block } from "./types";
 
@@ -79,13 +79,38 @@ export interface ViewBlocksProps {
   viewCount?: number;
   /** Draws the view's foot apart, around the body (footOf); without it the foot is drawn as its blocks. */
   frame?: FootFrame;
+  /** The view's id: a view of another id starts its folds and ticks over, one of the same id keeps them. */
+  viewId?: string;
+}
+
+const NO_FOLDS: ReadonlyMap<string, boolean> = new Map();
+const NO_PICKS: readonly never[] = [];
+
+/** What a view keeps of its folds and ticks, for its id. */
+function useViewState(viewId: string): {
+  folds: ReadonlyMap<string, boolean>;
+  setFolds: (update: (now: ReadonlyMap<string, boolean>) => ReadonlyMap<string, boolean>) => void;
+  ticked: readonly number[];
+  pickFiles: (next: readonly number[]) => void;
+  chosen: readonly string[];
+  pickItems: (next: readonly string[]) => void;
+} {
+  const [folds, setFolds] = useHeldFor<string, ReadonlyMap<string, boolean>>(viewId, NO_FOLDS);
+  const [ticked, setTicked] = useHeldFor<string, readonly number[]>(viewId, NO_PICKS);
+  const [chosen, setChosen] = useHeldFor<string, readonly string[]>(viewId, NO_PICKS);
+  return {
+    folds,
+    setFolds,
+    ticked,
+    pickFiles: (next) => setTicked(() => next),
+    chosen,
+    pickItems: (next) => setChosen(() => next),
+  };
 }
 
 /** An extension's view drawn: its blocks one under another, and what it keeps across patches (folds, ticks, forms). */
-export function ViewBlocks({ blocks, host, errors, viewCount = 0, frame }: ViewBlocksProps): JSX.Element {
-  const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const [ticked, pickFiles] = useState<readonly number[]>([]);
-  const [chosen, pickItems] = useState<readonly string[]>([]);
+export function ViewBlocks({ blocks, host, errors, viewCount = 0, frame, viewId = "" }: ViewBlocksProps): JSX.Element {
+  const { folds, setFolds, ticked, pickFiles, chosen, pickItems } = useViewState(viewId);
   const live = pickable(blocks);
   const pickedFiles = usePicks(ticked, live.files, pickFiles);
   const pickedItems = usePicks(chosen, live.items, pickItems);

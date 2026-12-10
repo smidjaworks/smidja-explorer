@@ -7195,6 +7195,9 @@ export const en = defineMessages({
   "ext.dialog.misfit": "The extension's answer did not fit its view.",
   "ext.dialog.off": "{name} was switched off. Nothing more is sent.",
   "ext.dialog.refused": "{name} is not reachable. {why}",
+  "ext.dialog.refusedOther": "{name} refused it. {why}",
+  "ext.dialog.gone": "This view is no longer open.",
+  "ext.dialog.showAgain": "Show again",
   "ext.dialog.close": "Close",
   "settings.section.extensions": "Extensions",
   "ext.lead":
