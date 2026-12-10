@@ -70,6 +70,7 @@ describe("reading", () => {
       faceBoxes: false,
       order: [],
       hidden: [],
+      extensions: [],
     };
     expect(m.panel.value).toEqual(first);
     expect(m.isOpen("source") || m.isOpen("colours")).toBe(false);

@@ -1,19 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "./api";
 import type { ExtensionActReply, ExtensionShown } from "./api";
-import { placesIn, shownPlace, type ShownSpec } from "./extensionshown";
+import { list } from "./extensionlist";
+import { partsOpen, placesIn, setPartOpen, shownPlace, type ShownSpec } from "./extensionshown";
+import * as meta from "./metadata";
 import { extensionFixture } from "./test/fakeExtensions";
 import type { View } from "./ui/blocks/types";
 
-vi.mock("./api", async () => {
+vi.mock("./api", async (importOriginal) => {
   const { toApiError, failInto } = await import("./apiError");
   return {
+    ...(await importOriginal<typeof import("./api")>()),
     toApiError,
     failInto,
     rows: vi.fn(() => Promise.resolve([])),
     showExtensionPlace: vi.fn(),
     extensionAct: vi.fn(),
     closeExtensionDialog: vi.fn(() => Promise.resolve()),
+    savePanel: vi.fn(() => Promise.resolve()),
   };
 });
 vi.mock("./notice", () => ({ say: vi.fn() }));
@@ -211,5 +215,22 @@ describe("the places an extension draws", () => {
     expect(placesIn([e], true, "tab")).toEqual([]);
     expect(placesIn([{ ...e, granted: ["ui.tab"] }], true, "tab").map((p) => p.place.id)).toEqual(["map"]);
     expect(placesIn([e], false, "viewer", "image")).toEqual([]);
+  });
+});
+
+describe("a viewer part's fold", () => {
+  it("is kept with the panel's folds and survives a reload of the setting, a removed extension's dropped", () => {
+    const e = extensionFixture({ id: "source-lookup" });
+    list.value = { on: true, extensions: [e], notice: null, profile: [] };
+    meta.takePanel({ ...meta.defaultPanel(), extensions: ["gone/part"] });
+    setPartOpen("source-lookup", "source", true);
+    const saved = vi.mocked(api.savePanel).mock.lastCall?.[0];
+    expect(saved?.extensions).toEqual(["source-lookup/source"]);
+    meta.takePanel(meta.defaultPanel());
+    expect(partsOpen.value.has("source-lookup/source")).toBe(false);
+    meta.takePanel(saved);
+    expect(partsOpen.value.has("source-lookup/source")).toBe(true);
+    setPartOpen("source-lookup", "source", false);
+    expect(vi.mocked(api.savePanel).mock.lastCall?.[0].extensions).toEqual([]);
   });
 });
