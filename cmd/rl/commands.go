@@ -46,6 +46,14 @@ var commands = []command{
 		flags: []flagSpec{{names: []string{"--list"}}, {names: []string{"--cancel"}}, flagJSON},
 		max:   1, run: runRestore,
 	},
+	{name: "extensions list", usage: "rl extensions list [--json]", flags: []flagSpec{flagJSON}, run: runExtensions},
+	{name: "extensions on", usage: "rl extensions on [<id>] [--json]", flags: []flagSpec{flagJSON}, max: 1, run: runExtensionsOn},
+	{name: "extensions off", usage: "rl extensions off [<id>] [--json]", flags: []flagSpec{flagJSON}, max: 1, run: runExtensionsOff},
+	{
+		name: "extension check", usage: checkUsage,
+		flags: []flagSpec{{names: []string{"--address"}, valued: true}, {names: []string{"--key"}, valued: true}, flagJSON},
+		min:   1, max: 1, run: runExtensionCheck,
+	},
 }
 
 // restoreUsage is rl restore's line in rl help.

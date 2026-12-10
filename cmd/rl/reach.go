@@ -26,10 +26,14 @@ type reach struct {
 	start   func() error
 	wait    time.Duration
 	poll    time.Duration
+	// call is the ID of the extension's call rl runs in (SMIDJA_CALL),
+	// handed on with each request; "" outside one.
+	call string
 }
 
 // systemReach reaches the app as installed: REFLIB_DATA or the system's
-// data folder, the bootstrap file in it, smidja-explorer.exe beside rl.exe.
+// data folder, the bootstrap file in it, smidja-explorer.exe beside rl.exe;
+// SMIDJA_CALL when an extension's tool runs rl during a call.
 func systemReach(plat contracts.Platform) reach {
 	return reach{
 		dataDir: func() (string, error) { return dataFolder(plat) },
@@ -43,6 +47,7 @@ func systemReach(plat contracts.Platform) reach {
 		},
 		wait: startWait,
 		poll: startPoll,
+		call: os.Getenv(instance.CallEnv),
 	}
 }
 

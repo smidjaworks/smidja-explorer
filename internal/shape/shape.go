@@ -11,7 +11,7 @@
 // Standard library only: rl holds no other code of the app.
 //
 // The shapes: file, listing, hits, file detail, tags, similar, writes,
-// library, status, errors.
+// library, status, extensions, extension checks, errors.
 package shape
 
 // Version is the version of the shape below.
@@ -304,6 +304,56 @@ type Job struct {
 	Pending int    `json:"pending"`
 	Failed  int    `json:"failed"`
 	Paused  bool   `json:"paused"`
+}
+
+// Extensions are the extensions the owner added (ADR 0072): the switch
+// for all and each extension. rl extensions list, on and off.
+type Extensions struct {
+	On         bool        `json:"on"`
+	Extensions []Extension `json:"extensions"`
+}
+
+// Extension is one extension: its ID and English name, its form
+// ("folder", "archive", "address"), where it is, whether it is on, why
+// not ("owner", "failures", "changed"), whether its tool answers
+// ("reachable", "not_reachable", "not_started", …), and its last failure's
+// kind and the tool's code.
+type Extension struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Form        string `json:"form"`
+	FullPath    string `json:"fullPath,omitempty"`
+	Address     string `json:"address,omitempty"`
+	On          bool   `json:"on"`
+	Off         string `json:"off,omitempty"`
+	Reach       string `json:"reach"`
+	Failure     string `json:"failure,omitempty"`
+	FailureCode string `json:"failureCode,omitempty"`
+}
+
+// Checks are what rl extension check found: what it checked (a folder, an
+// address), whether every check passed, and each check.
+type Checks struct {
+	Target string  `json:"target"`
+	Passed bool    `json:"passed"`
+	Checks []Check `json:"checks"`
+}
+
+// Check is one check: its name ("manifest" for a folder's manifest,
+// "served" for the served manifest against the file, else the
+// conformance check's: "handshake", "hook", "events", …), the hook point,
+// the manifest's JSON path, "pass", "fail", "warn" or "skip", the
+// failure's kind, its code (the tool's error code, or a manifest
+// finding's) and a detail for the author.
+type Check struct {
+	Check  string `json:"check"`
+	Hook   string `json:"hook,omitempty"`
+	Path   string `json:"path,omitempty"`
+	Status string `json:"status"`
+	Kind   string `json:"kind,omitempty"`
+	Code   string `json:"code,omitempty"`
+	Detail string `json:"detail,omitempty"`
 }
 
 // The codes of a refused or failed request.

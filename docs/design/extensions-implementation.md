@@ -314,6 +314,13 @@ As built, where it differs:
 
 **Tests**: the commands against the fake; the capabilities test. **About 250 lines.**
 
+As built, where it differs:
+
+- **The commands**: `rl extensions list`, `rl extensions on [id]`, `rl extensions off [id]` (no ID is the switch for all) ask the app (`instance.CmdExtensions…`, `Request.Extension`), which answers `shape.Extensions` (`internal/app/commandextensions.go`, over the feature's `Switch`, `SwitchAll` and the service's `List`); plain output is one extension a line: ID, on or off and why, reach and failure, version, English name, folder or address.
+- **`rl extension check <folder>|<address> [--address <address>] [--key <key>] [--json]`** never asks the app: a folder's `extension.explorer.json` or `extension.json` read from disk and put through `extensions.CheckManifest` (rows `manifest`, `fail` or `warn` with the finding's code and path); an address (`http://` added when missing) through `conform.Check`, then its served manifest through `Check` and `CheckServed` against itself, as the app does on add (rows `served`); a folder with `--address` both, the served manifest held to the file. The key is `--key`, else `SMIDJA_KEY`. `--json` prints `shape.Checks` in a `shape.Reply`; a failure exits 1. The checks send the app's version as a constant in `cmd/rl` (rl has no version of its own).
+- **Capabilities**: `extensions.list`, `extensions.on`, `extensions.off` and `extension.check`, `rl` only; ADR 0028's table. The public shapes `Extensions`, `Extension`, `Checks`, `Check` in `internal/shape` with their goldens (new shapes keep version 1).
+- **The call ID** (from 3.3, built here): `rl` reads `SMIDJA_CALL` and sends it as `Request.Call` with every request. The feature notes each hook call under way by its ID while `Do` runs (`underway.go`, `Extensions.CallOf`); the app refuses a command whose call is not under way (`invalid`), and `extensions on` from within one; otherwise the command runs with `base.AsExtension`, so its undo step's arguments are `by: extension`, `extension: <id>`, `call: <call id>`. **Left for later**: 3.3's loop guard reads those arguments (the step's or the change's actor); the undo history's words for a step by an extension (the UI shows it as the owner's until then, `stepText.ts` knows only `mcp`); a call 2.2 or 3.x makes outside `Do` must note itself under way the same way.
+
 ### 2.5 Settings › Extensions and the viewer's sources
 
 - From boards 189, 191, 193, 194, 196 and 201: the list; Add with the notice, the command, the hosts and the permissions (folded past 12, board 201); the extension's page; Test; the log; runtimes found; developer mode.

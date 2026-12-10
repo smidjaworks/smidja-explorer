@@ -33,6 +33,7 @@ type reply struct {
 // ask sends one request to the app, starting it in the tray when no copy
 // runs, and reads the reply.
 func (c *call) ask(req instance.Request) (reply, error) {
+	req.Call = c.reach.call
 	conn, err := c.reach.connect()
 	if err != nil {
 		return reply{}, err

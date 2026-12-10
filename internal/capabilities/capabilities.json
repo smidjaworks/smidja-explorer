@@ -90,6 +90,30 @@
       "access": "write",
       "about": "Lists the copies of the library, and sets one to be restored at the next start or cancels that.",
       "surfaces": { "rl": "restore" }
+    },
+    {
+      "name": "extensions.list",
+      "access": "read",
+      "about": "The extensions added, each on or off and whether its tool answers, and the switch for all of them.",
+      "surfaces": { "rl": "extensions list" }
+    },
+    {
+      "name": "extensions.on",
+      "access": "write",
+      "about": "Switches one extension on, by its ID, or with none the switch for all extensions.",
+      "surfaces": { "rl": "extensions on" }
+    },
+    {
+      "name": "extensions.off",
+      "access": "write",
+      "about": "Switches one extension off, by its ID, or with none every extension at once.",
+      "surfaces": { "rl": "extensions off" }
+    },
+    {
+      "name": "extension.check",
+      "access": "read",
+      "about": "Checks an extension for an author: its folder's manifest, and the tool at an address as the app calls it, with generated data only.",
+      "surfaces": { "rl": "extension check" }
     }
   ]
 }

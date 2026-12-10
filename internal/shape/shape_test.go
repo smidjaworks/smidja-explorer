@@ -80,6 +80,15 @@ var samples = map[string]any{
 		},
 		Pending: &Copy{Made: "2026-12-02T20:40:00Z", Kind: "update", Bytes: 409 << 20, FullPath: `C:\Users\me\AppData\Roaming\reflib\library.db.before-migration-20261202T204000.000Z.bak`},
 	},
+	"extensions": Extensions{On: true, Extensions: []Extension{
+		{ID: "dead-links", Name: "Dead links", Version: "1.0.0", Form: "folder", FullPath: `C:\Tools\dead-links`, On: true, Reach: "reachable"},
+		{ID: "source-lookup", Name: "Source lookup", Version: "0.2.0", Form: "address", Address: "http://127.0.0.1:7890", Off: "failures", Reach: "failing", Failure: "error", FailureCode: "internal"},
+	}},
+	"checks": Checks{Target: "http://127.0.0.1:7890", Passed: false, Checks: []Check{
+		{Check: "manifest", Path: "name", Status: "warn", Code: "key-missing", Detail: "cs:name"},
+		{Check: "handshake", Status: "pass"},
+		{Check: "hook", Hook: "source.find", Status: "fail", Kind: "timed_out", Detail: "no answer within 60s"},
+	}},
 	"status": Status{
 		Library: library, Light: "run", Heavy: "paused", Reason: "", HeavyReason: "game", Until: "2026-12-04T12:00:00Z",
 		PausedKinds: []string{"palette"},
