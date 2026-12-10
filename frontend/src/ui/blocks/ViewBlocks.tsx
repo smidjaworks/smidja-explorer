@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { BlockView } from "./BlockView";
 import type { BlockEnv } from "./env";
+import { useForms } from "./forms";
 import type { BlockHost, Press } from "./host";
 import type { Block } from "./types";
 
@@ -20,13 +21,18 @@ export interface ViewBlocksProps {
   /** The view's blocks, as the app checked them. */
   blocks: readonly Block[];
   host: BlockHost;
+  /** The last reply's errors, by "<form>.<field>": shown under the fields, the first taking the focus. */
+  errors?: Readonly<Record<string, string>>;
+  /** Counts the whole views the place drew (a view reply); a new count drops the forms' values, a patch keeps them. */
+  viewCount?: number;
 }
 
-/** An extension's view drawn: its blocks one under another, and what it keeps across patches (folds, ticks). */
-export function ViewBlocks({ blocks, host }: ViewBlocksProps): JSX.Element {
+/** An extension's view drawn: its blocks one under another, and what it keeps across patches (folds, ticks, forms). */
+export function ViewBlocks({ blocks, host, errors, viewCount = 0 }: ViewBlocksProps): JSX.Element {
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [pickedFiles, pickFiles] = useState<readonly number[]>([]);
   const [pickedItems, pickItems] = useState<readonly string[]>([]);
+  const forms = useForms(blocks, errors, viewCount);
   const env: BlockEnv = {
     ...host,
     press: (press) => host.press(withPicks(press, pickedFiles, pickedItems)),
@@ -38,6 +44,7 @@ export function ViewBlocks({ blocks, host }: ViewBlocksProps): JSX.Element {
     pickFiles,
     pickedItems,
     pickItems,
+    forms,
   };
   return <BlockList blocks={blocks} env={env} />;
 }

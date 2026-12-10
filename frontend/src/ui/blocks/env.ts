@@ -1,8 +1,10 @@
 // What every block is drawn with: the place's host and what the view keeps
 // across patches while it is shown (ViewBlocks holds it): the folds of its
-// sections by id, the files and the rows ticked, sent with every press.
+// sections by id, the files and the rows ticked, sent with every press, and
+// its forms' values and error lines.
 
 import type { JSX } from "preact";
+import type { FormsAccess } from "./forms";
 import type { BlockHost } from "./host";
 import type { Block } from "./types";
 
@@ -20,6 +22,8 @@ export interface BlockEnv extends BlockHost {
   /** The rows ticked in a table with select many (values.items). */
   pickedItems: readonly string[];
   pickItems: (ids: readonly string[]) => void;
+  /** The forms' values, error lines and focus (forms.ts). */
+  forms: FormsAccess;
 }
 
 /** The props of every block's component: its block and what it is drawn with. */

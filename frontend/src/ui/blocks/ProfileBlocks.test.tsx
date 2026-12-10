@@ -130,6 +130,15 @@ function fieldEnv(more: Parameters<typeof testHost>[1] = {}): BlockEnv {
     pickFiles: () => undefined,
     pickedItems: [],
     pickItems: () => undefined,
+    forms: {
+      value: () => undefined,
+      change: () => undefined,
+      error: () => undefined,
+      submit: () => null,
+      loose: () => null,
+      focus: null,
+      focused: () => undefined,
+    },
   };
 }
 

@@ -40,7 +40,7 @@ export function CardBlockView({ block, env }: BlockProps<CardBlock>): JSX.Elemen
   );
 }
 
-/** A row of buttons: the primary first at the start, last at the end (a dialog's foot). */
+/** A row of buttons: the primary first at the start, last at the end (a dialog's foot); the forms without a submit go with each. */
 export function ActionsBlockView({ block, env }: BlockProps<ActionsBlock>): JSX.Element {
   const end = block.align === "end";
   const primary = block.items.filter((a) => a.variant === "primary");
@@ -48,7 +48,7 @@ export function ActionsBlockView({ block, env }: BlockProps<ActionsBlock>): JSX.
   const items = end ? [...rest, ...primary] : [...primary, ...rest];
   return (
     <div class={cx("xb-row", end && "xb-row--end")}>
-      <Buttons items={items} env={env} />
+      <Buttons items={items} env={env} gather />
     </div>
   );
 }
@@ -56,14 +56,16 @@ export function ActionsBlockView({ block, env }: BlockProps<ActionsBlock>): JSX.
 export interface ButtonsProps {
   items: readonly ActionItem[];
   env: BlockEnv;
+  /** A button of actions: the values of every form without a submit go with it, checked first. */
+  gather?: boolean;
 }
 
 /** Action items as Buttons, in their order. */
-function Buttons({ items, env }: ButtonsProps): JSX.Element {
+function Buttons({ items, env, gather = false }: ButtonsProps): JSX.Element {
   return (
     <>
       {items.map((item) => (
-        <ActionButton key={item.id} item={item} env={env} />
+        <ActionButton key={item.id} item={item} env={env} {...(gather ? { values: () => env.forms.loose() } : {})} />
       ))}
     </>
   );
