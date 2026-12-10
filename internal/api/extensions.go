@@ -71,7 +71,8 @@ const (
 	// ready; values: id, runtime, status (Run.Status), requires, download.
 	ReasonExtensionRuntime = "extension_runtime"
 	// ReasonExtensionStart: the tool could not be started, or did not
-	// answer within 15 s; values: id, why ("start", "exited", "not_ready").
+	// answer within 15 s; values: id, why ("start", "exited", "not_ready",
+	// "pull": docker could not pull its image).
 	ReasonExtensionStart = "extension_start"
 )
 

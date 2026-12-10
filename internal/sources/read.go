@@ -173,10 +173,28 @@ func ignoreGone(err error) error {
 // sidecars reads the sidecar files beside the file at path, one of each
 // format at most, leaving out those that say nothing.
 func (p *Pass) sidecars(ctx context.Context, path string) []Sidecar {
+	named := p.Sidecars(ctx, path)
+	out := make([]Sidecar, 0, len(named))
+	for _, n := range named {
+		out = append(out, n.Sidecar)
+	}
+	return out
+}
+
+// NamedSidecar is a sidecar file read, with its name.
+type NamedSidecar struct {
+	Name string
+	Sidecar
+}
+
+// Sidecars are the sidecar files beside the file at path, read as the
+// pass reads them, each with its file's name: what an extension is given
+// with file.sources.
+func (p *Pass) Sidecars(ctx context.Context, path string) []NamedSidecar {
 	dir, base := filepath.Split(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
 	names := p.list(ctx, dir)
-	out := []Sidecar{}
+	out := []NamedSidecar{}
 	for _, f := range sidecarNames {
 		for _, name := range f.names(stem, base) {
 			real, ok := names[c.NameKey(name)]
@@ -190,7 +208,7 @@ func (p *Pass) sidecars(ctx context.Context, path string) []Sidecar {
 				continue
 			}
 			if s := Parse(f.format, text); !s.Empty() {
-				out = append(out, s)
+				out = append(out, NamedSidecar{Name: real, Sidecar: s})
 			}
 			break
 		}
