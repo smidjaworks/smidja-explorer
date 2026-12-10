@@ -7,9 +7,8 @@
 
 import { computed } from "@preact/signals";
 import type { JSX } from "preact";
-import * as api from "../api";
 import * as colours from "../colours";
-import type { Place } from "../extensionplace";
+import { copyText, openURL, type Place } from "../extensionplace";
 import * as problem from "../problem";
 import * as tabs from "../tabs";
 import * as tagging from "../tagging";
@@ -37,8 +36,8 @@ export function placeHost(place: Place, kind: PlaceKind, leave: () => void = () 
     place: kind,
     press: place.press,
     busy: place.busy.value,
-    copy: (text) => void problem.attempt(() => api.copyText(text)),
-    openLink: (url) => void problem.attempt(() => api.openURL(url)),
+    copy: (text) => void problem.attempt(() => copyText(text)),
+    openLink: (url) => void problem.attempt(() => openURL(url)),
     file: (ref) => files.get(ref),
     openFile: away((ref: number) => viewer.openInItsFolder(ref)),
     knownTags: libraryNames.value,
