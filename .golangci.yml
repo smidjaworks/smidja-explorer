@@ -317,6 +317,29 @@ linters:
               desc: "A pure package knows nothing of the app's services."
             - pkg: reflib/internal/platform
               desc: "A pure package knows nothing of the machine."
+        # The extensions' schema and types (ADR 0072) are pure as well: they
+        # check and read what the client sends and receives, and reach
+        # nothing themselves. The packages below it (the client, the fake)
+        # are not held by this rule.
+        extensions-pure:
+          files:
+            - "**/internal/extensions/*.go"
+            - "!$test"
+          deny:
+            - pkg: os$
+              desc: "internal/extensions reads and writes no file; the schema is embedded and the caller hands it the bytes."
+            - pkg: os/exec
+              desc: "internal/extensions starts no program."
+            - pkg: net$
+              desc: "internal/extensions does not reach the network; the client, internal/extensions/call, does."
+            - pkg: net/http
+              desc: "internal/extensions does not reach the network; the client, internal/extensions/call, does."
+            - pkg: reflib/internal/app$
+              desc: "internal/extensions knows nothing of the app's services."
+            - pkg: reflib/internal/app/
+              desc: "internal/extensions knows nothing of the app's services."
+            - pkg: reflib/internal/platform
+              desc: "internal/extensions knows nothing of the machine."
         # The leaves of internal/app, which every feature's package uses (ADR
         # 0069 §3, §4): they import nothing of internal/app, not the assembly
         # and not one another. A prefix: the package and all below it.

@@ -170,6 +170,14 @@ Pure Go and the stores; no interface, no feature. Steps 1.1 to 1.7 may run in pa
 
 **Tests**: every example of `testdata/` passes as its def; every negative case of smidja-extensions' `check.py` fails with the same path. **About 500 lines.**
 
+As built, where it differs:
+
+- **A pattern with lookaheads**: Go's `regexp` has none, and the schema's icon file pattern starts with two negative lookaheads (`^(?!/)(?!…)…`). The validator's regexp engine (`pattern.go`) compiles every pattern with `regexp` and reads one it cannot as that form: the rest matches and no lookahead matches at the start. No new dependency.
+- **Beside `Decode`**: `DecodeReply[T](def, b)` checks the envelope against `reply`, then its `ok` against `def`, the paths under `ok`; `Encode(def, v)` checks what the app sends before it leaves. A problem is a leaf of the validation error, so a value failing a `oneOf` names each branch's reason (`icon: got object, want string`, `icon.file: … does not match pattern`).
+- **Formats are not asserted** (`uuid`, `date-time`), as `check.py` does not; a request the app builds has them right by construction.
+- **The negative cases**: all but one; "a profile block in a core-only view" needs the core's schema, which the app does not hold. "An envelope from a core app with no profile" is checked against the profile's schema, which refuses it at `app` too.
+- **The types**: the envelope (`Request[T]`, `Reply[T]`), the manifest, the errors, the given file, the claims and `source.find`'s data; the other hook points' data come with their steps (the blocks with 4.1).
+
 ### 1.2 The manifest and its checks
 
 - Parse a manifest from a folder, an archive or bytes served; `locales/<lang>.json`; every `%key%` resolved per language, English required.
