@@ -63,6 +63,8 @@ export const noRun: ExtensionRun = {
 export function extensionFixture(over: Partial<Extension> = {}): Extension {
   return {
     id: "dead-links",
+    source: "",
+    revoked: "",
     name: { en: "Dead links", cs: "Mrtvé odkazy" },
     about: { en: "Finds the dead links in the files' sources." },
     version: "0.1.0",
@@ -124,6 +126,8 @@ const CHECKS: ExtensionCheck[] = [
 /** A package of no extension installed, as ReviewFile answers it: Add goes on (board 190). */
 const newReview = (path: string): ExtensionReview => ({
   id: "dead-links",
+  source: "",
+  newKeyOf: "",
   name: { en: "Dead links" },
   version: "0.1.0",
   installed: "",
