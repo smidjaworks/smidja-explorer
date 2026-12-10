@@ -19,7 +19,10 @@ type ExtensionService struct {
 	x *Extensions
 }
 
-var _ api.ExtensionAPI = (*ExtensionService)(nil)
+var (
+	_ api.ExtensionAPI        = (*ExtensionService)(nil)
+	_ api.ExtensionCommandAPI = (*ExtensionService)(nil)
+)
 
 // NewExtensionService is the service over the extensions.
 func NewExtensionService(x *Extensions) *ExtensionService { return &ExtensionService{x: x} }
@@ -121,6 +124,21 @@ func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
 // command it would start with, for Agree to agree to.
 func (s *ExtensionService) CheckRun(id string) (api.ExtensionRun, error) {
 	return s.x.CheckRun(context.Background(), id)
+}
+
+// Commands are the extensions' commands the owner may run now.
+func (s *ExtensionService) Commands() ([]api.ExtensionCommandEntry, error) {
+	return s.x.Commands(context.Background())
+}
+
+// RunCommand starts a command's run and gives its ID.
+func (s *ExtensionService) RunCommand(req api.ExtensionCommandRun) (string, error) {
+	return s.x.RunCommand(context.Background(), req)
+}
+
+// CancelCommand stops the run of an extension's command.
+func (s *ExtensionService) CancelCommand(extension, command string) error {
+	return s.x.CancelCommand(extension, command)
 }
 
 // DismissNotice keeps the extensions on after the notice of a crash.

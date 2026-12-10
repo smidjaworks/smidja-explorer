@@ -11,7 +11,7 @@ import (
 var templateFiles embed.FS
 
 // pageTemplates names each page's template; each is parsed with the layout.
-var pageTemplates = []string{"home", "shots", "sheet", "credits", "guidehome", "article"}
+var pageTemplates = []string{"home", "shots", "features", "sheet", "credits", "guidehome", "article"}
 
 func templates() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{"dict": dict, "inc": inc, "pad2": pad2}

@@ -46,12 +46,16 @@ type Rendered struct {
 	Title    string
 	HTML     template.HTML
 	Sections []Section
+	// Scripts are design/extensions-page's scripts its extension blocks need, in the order they run; none for a page
+	// without them.
+	Scripts []string
 }
 
 // Render turns a guide article or a site page into the body of an Article (board 166, D2): the first h1 is
 // the Article's title and is left out; "> **Note**", "> **Tip**" and "> **Caution: …**" are Callouts; a
 // picture alone in its paragraph a Figure; a keys block KeyHints, props a PropertyList, facts the Facts;
-// <kbd> a key Badge. Anything else a guide does not use is an error, so a typo fails the build.
+// <kbd> a key Badge; json a Snippet as written; the extension blocks (extblocks.go) the places the Extensions
+// pages' scripts draw in. Anything else a guide does not use is an error, so a typo fails the build.
 func Render(src []byte, r Resolver) (Rendered, error) {
 	md := goldmark.New(
 		goldmark.WithParserOptions(parser.WithAttribute()),
@@ -70,15 +74,17 @@ func Render(src []byte, r Resolver) (Rendered, error) {
 		Title:    t.title,
 		HTML:     template.HTML(buf.String()), // goldmark escapes the text; raw HTML is refused but <kbd>
 		Sections: sections(doc, src),
+		Scripts:  scriptsFor(t.fences),
 	}, nil
 }
 
 // tidy changes the parsed file into what the page draws, before it is rendered.
 type tidy struct {
-	src   []byte
-	r     Resolver
-	title string
-	ids   map[string]bool
+	src    []byte
+	r      Resolver
+	title  string
+	ids    map[string]bool
+	fences []string
 }
 
 func (t *tidy) run(doc ast.Node) error {
@@ -250,7 +256,7 @@ func (t *tidy) raw(r *ast.RawHTML) error {
 
 func (t *tidy) fence(f *ast.FencedCodeBlock) error {
 	switch lang := string(f.Language(t.src)); lang {
-	case "", "keys", "props", "facts":
+	case "", "keys", "props", "facts", "json":
 		return nil
 	case download:
 		if t.r.Download == nil {
@@ -258,6 +264,10 @@ func (t *tidy) fence(f *ast.FencedCodeBlock) error {
 		}
 		return nil
 	default:
+		if _, ok := extensionFences[lang]; ok {
+			t.fences = append(t.fences, lang)
+			return nil
+		}
 		return fmt.Errorf("a block of %q", lang)
 	}
 }
