@@ -10,6 +10,7 @@
 import type { JSX } from "preact";
 import type * as api from "../api";
 import * as describing from "../describing";
+import { searchWith } from "../describesearch";
 import * as dv from "../descriptionsview";
 import * as dt from "../descriptiontags";
 import { t } from "../i18n";
@@ -146,7 +147,7 @@ function menuOf(file: number, d: api.Description): { end?: JSX.Element } {
   ];
   const onSelect = (c: SideChoice): void => {
     if (c === "copy") void describing.copy(d.text);
-    else if (c === "search") void describing.searchWith(file, d.text);
+    else if (c === "search") void searchWith(file, d.text);
     else void dv.removeEdit();
   };
   return {

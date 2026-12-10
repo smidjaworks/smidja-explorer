@@ -12,6 +12,7 @@ import type { JSX } from "preact";
 import type * as api from "../api";
 import * as ask from "../describeask";
 import * as describing from "../describing";
+import { searchWith } from "../describesearch";
 import { formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import { bothSources, matchOf } from "../searching";
@@ -202,7 +203,7 @@ function DescriptionMenu({ id, description: d }: DescriptionMenuProps): JSX.Elem
   if (items.length === 0) return null;
   const onSelect = (c: MenuChoice): void => {
     if (c === "copy") void describing.copy(d.text);
-    else if (c === "search") void describing.searchWith(id, d.text);
+    else if (c === "search") void searchWith(id, d.text);
     else if (c === "all") openDescriptions();
     else if (c === "edit") describing.startEdit(id, d.text);
     else void describing.describeNow([id]);
