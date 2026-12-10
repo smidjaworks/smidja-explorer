@@ -15,8 +15,12 @@ import (
 // FileMetadata reads the embedded metadata the probe stored as evidence
 // (design board 31).
 func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
-	ctx := context.Background()
-	f, err := s.core.File(ctx, c.FileID(id))
+	return s.core.fileMetadata(context.Background(), c.FileID(id))
+}
+
+// fileMetadata is the file's embedded metadata as the viewer shows it.
+func (k *Core) fileMetadata(ctx context.Context, id c.FileID) (api.Metadata, error) {
+	f, err := k.File(ctx, id)
 	if err != nil {
 		return api.Metadata{}, err
 	}
@@ -26,7 +30,7 @@ func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
 	case !f.Probed:
 		return noMetadata(api.MetadataNotRead), nil
 	}
-	raw, err := s.storedMetadata(ctx, f.ID)
+	raw, err := k.storedMetadata(ctx, f.ID)
 	if err != nil {
 		return api.Metadata{}, err
 	}
@@ -36,7 +40,7 @@ func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
 	}
 	out := metadataDTO(m)
 	if !m.Place.Empty() {
-		out.Photo, err = s.core.isPhoto(ctx, f.ID)
+		out.Photo, err = k.isPhoto(ctx, f.ID)
 	}
 	return out, err
 }
@@ -62,8 +66,8 @@ func (k *Core) isPhoto(ctx context.Context, file c.FileID) (bool, error) {
 }
 
 // storedMetadata is the probe's map; empty when the file carries none.
-func (s *LibraryService) storedMetadata(ctx context.Context, file c.FileID) (map[string]string, error) {
-	rows, err := s.core.Lib.EvidenceFor(ctx, file)
+func (k *Core) storedMetadata(ctx context.Context, file c.FileID) (map[string]string, error) {
+	rows, err := k.Lib.EvidenceFor(ctx, file)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}

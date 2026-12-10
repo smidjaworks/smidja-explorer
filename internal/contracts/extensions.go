@@ -53,9 +53,6 @@ type Extension struct {
 	Granted json.RawMessage
 	Scope   json.RawMessage
 	On      bool
-	// Cap is the most confidence its claims count with, 0 to 1; 0 is the
-	// default cap.
-	Cap float64
 	// CallKey is the key each call carries (X-Smidja-Key); Signer the
 	// fingerprint of the key that signed its package, "" when none did.
 	CallKey string
@@ -65,12 +62,12 @@ type Extension struct {
 }
 
 // ErrBadExtension is an extension or a result the stores cannot keep.
-var ErrBadExtension = errors.New("an extension needs an id, a form of folder, archive or address, a cap of 0 to 1 and valid JSON; a result needs a file, an extension, a hook and valid JSON")
+var ErrBadExtension = errors.New("an extension needs an id, a form of folder, archive or address and valid JSON; a result needs a file, an extension, a hook and valid JSON")
 
-// Valid says whether the extension can be stored: an id, a form, a cap
-// of 0 to 1, and JSON that is JSON where there is some.
+// Valid says whether the extension can be stored: an id, a form, and JSON
+// that is JSON where there is some.
 func (e Extension) Valid() bool {
-	return e.ID != "" && e.Form.Valid() && e.Cap >= 0 && e.Cap <= 1 &&
+	return e.ID != "" && e.Form.Valid() &&
 		json.Valid(e.Manifest) && validOrEmpty(e.Granted) && validOrEmpty(e.Scope)
 }
 
@@ -159,15 +156,6 @@ type ExtensionResultStore interface {
 	// each file's in the order of CompareExtensionResults; a file without
 	// one is left out.
 	ExtensionResultsFor(ctx context.Context, files []FileID) (map[FileID][]ExtensionResult, error)
-	// ExtensionResults lists every result of an extension, in the order of
-	// CompareExtensionResults.
-	ExtensionResults(ctx context.Context, extension string) ([]ExtensionResult, error)
-	// DropExtensionResults deletes every result of an extension and
-	// returns the files that had one, in order.
-	DropExtensionResults(ctx context.Context, extension string) ([]FileID, error)
-	// DropExtensionResultsOf deletes an extension's results of the files
-	// given, at every hook.
-	DropExtensionResultsOf(ctx context.Context, extension string, files []FileID) error
 }
 
 // validOrEmpty says whether raw is empty or valid JSON.

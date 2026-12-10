@@ -20,8 +20,8 @@ import (
 // times.
 func init() {
 	slow := 30 * time.Second
-	checkTimeouts = map[string]time.Duration{extcall.Handshake: slow, extcall.HookSourceFind: slow, extcall.HookFilesCommand: slow, extcall.HookView: slow, extcall.HookAction: slow, extcall.HookCanvasCall: slow}
-	for _, e := range extcall.Events() {
+	checkTimeouts = map[string]time.Duration{extcall.Handshake: slow, extensions.HookSourceFind: slow, extensions.HookFilesCommand: slow, extensions.HookView: slow, extensions.HookAction: slow, extensions.HookCanvasCall: slow}
+	for _, e := range extensions.Events() {
 		checkTimeouts[e] = slow
 	}
 }
@@ -116,12 +116,12 @@ func TestCheckFailsABrokenToolAndExitsOne(t *testing.T) {
 	t.Parallel()
 	f := exttest.New()
 	f.SetManifest(asking())
-	f.Script(extcall.HookSourceFind, exttest.Script{Status: 500})
+	f.Script(extensions.HookSourceFind, exttest.Script{Status: 500})
 	code, got, errs := check(t, f.Serve(t), "--key", exttest.DefaultKey)
 	if code != exitFailed || got.Passed || !strings.Contains(errs, "failed") {
 		t.Fatalf("exit %d, %+v: %s", code, got, errs)
 	}
-	if !hasCheck(got, "hook", extcall.HookSourceFind, "fail") {
+	if !hasCheck(got, "hook", extensions.HookSourceFind, "fail") {
 		t.Fatalf("source.find not failed: %+v", got.Checks)
 	}
 }

@@ -10,7 +10,6 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apptest"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 
 	c "reflib/internal/contracts"
@@ -38,7 +37,7 @@ func replyRig(t *testing.T) (*rig, *exttest.Fake, string, []c.FileID) {
 
 // reply scripts the fake's files.command to answer ok.
 func reply(f *exttest.Fake, ok string) {
-	f.Script(call.HookFilesCommand, exttest.Script{Reply: []byte(`{"protocol":1,"ok":` + ok + `}`)})
+	f.Script(extensions.HookFilesCommand, exttest.Script{Reply: []byte(`{"protocol":1,"ok":` + ok + `}`)})
 }
 
 // refsJSON are files as a JSON list of refs.
@@ -126,7 +125,7 @@ func TestAWriteNotGrantedIsRefused(t *testing.T) {
 	for _, x := range ran.Refused {
 		whys[x.Why+x.Permission] = x
 	}
-	if _, ok := whys[api.RefusedDenied+permTagsRemove]; !ok {
+	if _, ok := whys[api.RefusedDenied+extensions.PermTagsRemove]; !ok {
 		t.Errorf("tags.remove not refused: %+v", ran.Refused)
 	}
 	if u := whys[api.RefusedUnknownTag]; !slices.Equal(u.Names, []string{"nowhere"}) {

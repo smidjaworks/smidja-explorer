@@ -247,8 +247,7 @@ func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
 	if e == nil {
 		return out
 	}
-	var was extensions.Manifest
-	_ = json.Unmarshal(e.Manifest, &was) // the store keeps what was checked
+	was, _ := agreedManifest(*e) // the store keeps what was checked
 	out.Installed, out.Before, out.Case = e.Version, e.Signer, caseOf(e.Version, m.Version)
 	out.NewPermissions = added(was.Permissions, m.Permissions)
 	out.NewHosts = added(was.DeclaresHosts, m.DeclaresHosts)
@@ -256,7 +255,9 @@ func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
 	out.NewCommands = conv.Map(slices.DeleteFunc(slices.Clone(m.Commands), func(cmd extensions.Command) bool {
 		return slices.ContainsFunc(was.Commands, func(o extensions.Command) bool { return o.ID == cmd.ID })
 	}), command)
-	out.RunChanged = !sameWritten(was.Run, m.Run)
+	wasRun, _ := json.Marshal(was.Run)
+	nowRun, _ := json.Marshal(m.Run)
+	out.RunChanged = !extensions.SameJSON(wasRun, nowRun)
 	return out
 }
 
@@ -286,17 +287,9 @@ func added(before, now []string) []string {
 	return out
 }
 
-// sameWritten says whether a and b are written the same as JSON.
-func sameWritten(a, b any) bool {
-	ja, errA := json.Marshal(a)
-	jb, errB := json.Marshal(b)
-	return errA == nil && errB == nil && string(ja) == string(jb)
-}
-
 // askedOf is what e's manifest asks.
 func askedOf(e c.Extension) []string {
-	var m extensions.Manifest
-	_ = json.Unmarshal(e.Manifest, &m) // the store keeps what was checked
+	m, _ := agreedManifest(e) // the store keeps what was checked
 	return m.Permissions
 }
 

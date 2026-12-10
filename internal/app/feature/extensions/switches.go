@@ -80,8 +80,8 @@ func (x *Extensions) Grant(ctx context.Context, id string, ticked []string) erro
 	if err != nil {
 		return storeError(err)
 	}
-	var m extensions.Manifest
-	if err := json.Unmarshal(e.Manifest, &m); err != nil {
+	m, err := agreedManifest(e)
+	if err != nil {
 		return storeError(err)
 	}
 	if err := x.store.SetExtensionGrant(ctx, id, grantJSON(extensions.NewGrant(m.Permissions, ticked))); err != nil {
@@ -105,8 +105,8 @@ func (x *Extensions) Agree(ctx context.Context, id string, ticked []string) erro
 	if err != nil {
 		return err
 	}
-	var m extensions.Manifest
-	if err := json.Unmarshal(next.Manifest, &m); err != nil {
+	m, err := agreedManifest(next)
+	if err != nil {
 		return storeError(err)
 	}
 	next.Granted = grantJSON(extensions.NewGrant(m.Permissions, ticked))

@@ -8,8 +8,11 @@
 // tools' output files and the sources read again.
 //
 // Files:
-//   - extensions.go: Extensions, Config, the stores it takes, what it holds
-//     in memory of each extension, and the event extensions.changed.
+//   - extensions.go: Extensions and its settings, the stores it takes, what
+//     it holds in memory of each extension, the one clock, and the event
+//     extensions.changed.
+//   - manifest.go: the manifest the app goes by (the served, else the
+//     agreed) and the agreed one read from the row.
 //   - add.go: AddFolder, AddPackage and AddAddress: the manifest read and
 //     checked (internal/extensions), the row written, the key made.
 //   - folder.go: an extension's folder read through contracts.Files (the
@@ -64,7 +67,8 @@
 //   - conformance.go: Test, the conformance checks against the tool, and
 //     Reach, the handshake now (Try again).
 //   - refusals.go: the UI's errors of the extensions.
-//   - events.go: the six events (step 3.3): Change, Tell and Listening,
+//   - events.go: the six events (step 3.3; their names are
+//     internal/extensions'): Change, Tell and Listening,
 //     the extensions that listen (on, asked, granted events.files or
 //     events.tags) built again when the extensions change, the scope, who
 //     made a change (by) and the loop guard; FromRL marks rl's commands.

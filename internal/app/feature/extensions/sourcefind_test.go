@@ -12,7 +12,6 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/job"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 
 	c "reflib/internal/contracts"
 )
@@ -32,11 +31,11 @@ func newFindRig(t *testing.T, granted ...string) *findRig {
 	t.Helper()
 	r := newRig(t)
 	r.x.b.Jobs = job.NewJobBoard(r.lib)
-	r.x.Timeouts[call.HookSourceFind] = slow
+	r.x.Timeouts[extensions.HookSourceFind] = slow
 	m := manifest()
 	m.Permissions = append(m.Permissions, extensions.PermMD5, extensions.PermThumbnail)
 	en := func(s string) extensions.Localised { return extensions.Localised{Text: map[string]string{"en": s}} }
-	m.Commands = []extensions.Command{{ID: "find", Scope: extensions.ScopeFiles, Label: en("Find source online"), Max: 2, Hook: call.HookSourceFind}}
+	m.Commands = []extensions.Command{{ID: "find", Scope: extensions.ScopeFiles, Label: en("Find source online"), Max: 2, Hook: extensions.HookSourceFind}}
 	_, address := served(t, m)
 	e, err := r.x.AddAddress(tctx, address)
 	must(t, err)
@@ -91,7 +90,7 @@ func TestFindSourceKeepsTheClaims(t *testing.T) {
 	r := newFindRig(t, extensions.PermCommand, extensions.PermClaim, extensions.PermMD5)
 	got, err := r.x.Commands(tctx)
 	must(t, err)
-	if len(got) != 1 || got[0].ID != "find" || got[0].Hook != call.HookSourceFind {
+	if len(got) != 1 || got[0].ID != "find" || got[0].Hook != extensions.HookSourceFind {
 		t.Fatalf("commands %+v", got)
 	}
 	asked, held := r.files[0], r.files[1]
@@ -106,7 +105,7 @@ func TestFindSourceKeepsTheClaims(t *testing.T) {
 	if !slices.Equal(r.reread, []c.FileID{asked}) {
 		t.Errorf("read again %v", r.reread)
 	}
-	if lines := r.log.Latest(); len(lines) == 0 || lines[0].Hook != call.HookSourceFind || lines[0].Files != 1 {
+	if lines := r.log.Latest(); len(lines) == 0 || lines[0].Hook != extensions.HookSourceFind || lines[0].Files != 1 {
 		t.Errorf("call log %+v", lines)
 	}
 }

@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -20,16 +19,6 @@ import (
 // in the library, sent to each extension on that asked for the event and
 // was granted it, batched per extension (eventhub.go). Nothing is kept
 // across a quit.
-
-// The six events of profile 1.
-const (
-	EvFilesAdded        = "files.added"
-	EvFilesChanged      = "files.changed"
-	EvFilesMoved        = "files.moved"
-	EvFilesRemoved      = "files.removed"
-	EvTagsChanged       = "tags.changed"
-	EvVocabularyChanged = "vocabulary.changed"
-)
 
 // Who made a change, as an event's by names it.
 const (
@@ -154,10 +143,10 @@ func (l *listener) tell(ch Change, by, from string) {
 // scoped is ch as l may see it: none for a file outside its scope, a move
 // out of it as a removal and one into it as an addition.
 func (l *listener) scoped(ch Change) []Change {
-	if ch.Event == EvVocabularyChanged || len(l.scope) == 0 {
+	if ch.Event == extensions.EventVocabularyChanged || len(l.scope) == 0 {
 		return []Change{ch}
 	}
-	if ch.Event != EvFilesMoved {
+	if ch.Event != extensions.EventFilesMoved {
 		if l.sees(ch.Path) {
 			return []Change{ch}
 		}
@@ -168,9 +157,9 @@ func (l *listener) scoped(ch Change) []Change {
 	case was && is:
 		return []Change{ch}
 	case is:
-		return []Change{{Event: EvFilesAdded, Ref: ch.Ref, Path: ch.Path}}
+		return []Change{{Event: extensions.EventFilesAdded, Ref: ch.Ref, Path: ch.Path}}
 	case was:
-		return []Change{{Event: EvFilesRemoved, Ref: ch.Ref, Path: ch.From}}
+		return []Change{{Event: extensions.EventFilesRemoved, Ref: ch.Ref, Path: ch.From}}
 	}
 	return nil
 }
@@ -193,13 +182,13 @@ func (l *listener) sees(path string) bool {
 // payload is ch as the event's changes name it.
 func payload(ch Change) any {
 	switch ch.Event {
-	case EvFilesMoved:
+	case extensions.EventFilesMoved:
 		return movedChange{Ref: ch.Ref, From: ch.From, To: ch.Path}
-	case EvFilesRemoved:
+	case extensions.EventFilesRemoved:
 		return removedChange{Ref: ch.Ref, Path: ch.Path, Trashed: ch.Trashed}
-	case EvTagsChanged:
+	case extensions.EventTagsChanged:
 		return tagsChange{Ref: ch.Ref, Added: nonNil(ch.Added), Removed: nonNil(ch.Removed)}
-	case EvVocabularyChanged:
+	case extensions.EventVocabularyChanged:
 		return vocabularyChange{Kind: ch.Kind, Tag: ch.Tag, To: ch.To}
 	}
 	return fileChange{Ref: ch.Ref, Path: ch.Path}
@@ -328,17 +317,11 @@ func (x *Extensions) listening(ctx context.Context) []c.Extension {
 // listenerOf is e as a listener: the events its manifest asks for and its
 // grant allows, and the paths of its scope's folders.
 func (x *Extensions) listenerOf(ctx context.Context, e c.Extension) *listener {
-	var served *extensions.Manifest
-	x.with(e.ID, func(h *held) { served = h.served })
-	m := served
-	if m == nil {
-		m = &extensions.Manifest{}
-		_ = json.Unmarshal(e.Manifest, m) // the store keeps what was checked
-	}
+	m := x.manifestOf(e)
 	grant := grantOf(e.Granted)
 	l := &listener{id: e.ID, events: map[string]bool{}}
 	for _, ev := range m.Events {
-		if extensions.Allowed(grant, permissionOf(ev)) {
+		if p, ok := extensions.EventPermission(ev); ok && extensions.Allowed(grant, p) {
 			l.events[ev] = true
 		}
 	}
@@ -356,14 +339,6 @@ func (ev *events) everyOr() time.Duration {
 		return ev.every
 	}
 	return eventEvery
-}
-
-// permissionOf is the permission an event needs.
-func permissionOf(event string) string {
-	if strings.HasPrefix(event, "files.") {
-		return extensions.PermEventsFiles
-	}
-	return extensions.PermEventsTags
 }
 
 // closeEvents closes every hub: what was not sent is dropped (nothing is

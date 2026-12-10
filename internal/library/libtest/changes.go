@@ -88,7 +88,7 @@ var writeAreas = map[string]c.Area{
 	// the extensions and what they found (no count; a result changes a
 	// site only through SaveSourceRead, which marks it)
 	"PutExtension": 0, "SetExtensionOn": 0, "SetExtensionGrant": 0, "SetExtensionScope": 0, "SetExtensionSeen": 0, "SetExtensionServed": 0,
-	"RemoveExtension": 0, "PutExtensionResult": 0, "DropExtensionResults": 0, "DropExtensionResultsOf": 0,
+	"RemoveExtension": 0, "PutExtensionResult": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -111,7 +111,7 @@ var reads = []string{
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
 	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "CountDescribeLeft", "EvidenceFiles",
-	"Extension", "Extensions", "ExtensionResultsFor", "ExtensionResults",
+	"Extension", "Extensions", "ExtensionResultsFor",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

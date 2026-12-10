@@ -161,11 +161,7 @@ func (s *ExtensionService) viewOf(e c.Extension, err error) (api.Extension, erro
 func (x *Extensions) View(e c.Extension) api.Extension {
 	var h held
 	x.with(e.ID, func(held *held) { h = *held })
-	m := h.served
-	if m == nil {
-		m = &extensions.Manifest{}
-		_ = json.Unmarshal(e.Manifest, m) // the store keeps what was checked
-	}
+	m := servedOr(h.served, e)
 	out := api.Extension{
 		ID: e.ID, Name: texts(m.Name), About: texts(m.About), Version: e.Version, Form: string(e.Form),
 		Path: e.Path, Address: e.Address, Icon: iconName(m.Icon), Homepage: m.Homepage,

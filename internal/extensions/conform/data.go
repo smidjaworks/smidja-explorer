@@ -9,7 +9,6 @@ import (
 	"image/png"
 
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 )
 
 // The generated data's names.
@@ -47,21 +46,21 @@ func thumbnail() []byte {
 // data is the request of hook built from m, or errNothingToCall.
 func data(m extensions.Manifest, hook string) (any, error) {
 	switch hook {
-	case call.HookSourceFind:
+	case extensions.HookSourceFind:
 		return extensions.SourceFindRequest{File: file(), Reason: "asked"}, nil
-	case call.HookFilesCommand:
+	case extensions.HookFilesCommand:
 		return commandData(m)
-	case call.HookView:
+	case extensions.HookView:
 		if len(m.Places) == 0 {
 			return nil, errNothingToCall
 		}
 		return viewData(m.Places[0]), nil
-	case call.HookAction:
+	case extensions.HookAction:
 		if len(m.Places) == 0 {
 			return nil, errNothingToCall
 		}
 		return map[string]any{"place": m.Places[0].ID, "view": id, "action": id, "refs": []int64{1}}, nil
-	case call.HookCanvasCall:
+	case extensions.HookCanvasCall:
 		if len(m.Components) == 0 {
 			return nil, errNothingToCall
 		}
@@ -109,10 +108,10 @@ func reset(event string, seq int) map[string]any {
 
 // changes are a generated change of each event, as JSON.
 var changes = map[string]string{
-	"files.moved":        `{"ref": 1, "from": "` + fileA + `", "to": "` + folder + `/b.png"}`,
-	"files.removed":      `{"ref": 1, "path": "` + fileA + `", "trashed": true}`,
-	"tags.changed":       `{"ref": 1, "added": ["` + tag + `"], "removed": []}`,
-	"vocabulary.changed": `{"kind": "made", "tag": "` + tag + `"}`,
+	extensions.EventFilesMoved:        `{"ref": 1, "from": "` + fileA + `", "to": "` + folder + `/b.png"}`,
+	extensions.EventFilesRemoved:      `{"ref": 1, "path": "` + fileA + `", "trashed": true}`,
+	extensions.EventTagsChanged:       `{"ref": 1, "added": ["` + tag + `"], "removed": []}`,
+	extensions.EventVocabularyChanged: `{"kind": "made", "tag": "` + tag + `"}`,
 }
 
 // change is one generated change of event.

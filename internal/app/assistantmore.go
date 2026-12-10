@@ -183,7 +183,7 @@ func (a *Assistant) pending(ctx context.Context, q c.Query, v vocabView, tagName
 
 // suggestionsOf are a page of suggestions with their files and confidence.
 func (a *Assistant) suggestionsOf(ctx context.Context, s *assistantScope, v vocabView, pairs []pendingPair) ([]mcp.Suggestion, error) {
-	files := firstOfEach(conv.Map(pairs, func(p pendingPair) c.FileID { return p.file }))
+	files := conv.Distinct(conv.Map(pairs, func(p pendingPair) c.FileID { return p.file }))
 	refs, err := s.refs(ctx, files)
 	if err != nil {
 		return nil, err
@@ -255,7 +255,7 @@ func (a *Assistant) AddTags(ctx context.Context, args mcp.TagWriteArgs) (mcp.Wri
 	if err != nil {
 		return mcp.WriteAnswer{}, err
 	}
-	return mcp.WriteAnswer{Files: len(files), Tags: firstOfEach(names), Changed: len(files)}, nil
+	return mcp.WriteAnswer{Files: len(files), Tags: conv.Distinct(names), Changed: len(files)}, nil
 }
 
 // RemoveTags takes confirmed tags off files, as one step naming the
@@ -268,7 +268,7 @@ func (a *Assistant) RemoveTags(ctx context.Context, args mcp.TagWriteArgs) (mcp.
 	if err != nil {
 		return mcp.WriteAnswer{}, err
 	}
-	return mcp.WriteAnswer{Files: len(files), Tags: firstOfEach(names), Changed: len(files)}, nil
+	return mcp.WriteAnswer{Files: len(files), Tags: conv.Distinct(names), Changed: len(files)}, nil
 }
 
 // AnswerSuggestions accepts or rejects a suggested tag on files, as one
@@ -314,7 +314,7 @@ const ProducerMCP = "mcp"
 // RecordSent notes in each file's sent list what an answer sent of it.
 func (a *Assistant) RecordSent(ctx context.Context, client string, files []int64, what []string) error {
 	rows := make([]c.SentRecord, 0, len(files))
-	for _, f := range firstOfEach(files) {
+	for _, f := range conv.Distinct(files) {
 		rows = append(rows, c.SentRecord{File: c.FileID(f), Producer: ProducerMCP, Host: client, What: strings.Join(what, ",")})
 	}
 	return a.k.Lib.RecordSents(context.WithoutCancel(ctx), rows)

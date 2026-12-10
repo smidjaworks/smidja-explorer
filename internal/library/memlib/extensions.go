@@ -154,38 +154,6 @@ func (l *Library) ExtensionResultsFor(_ context.Context, files []c.FileID) (map[
 	return out, nil
 }
 
-func (l *Library) ExtensionResults(_ context.Context, extension string) ([]c.ExtensionResult, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	out := []c.ExtensionResult{}
-	for k, r := range l.extResults {
-		if k.extension == extension {
-			out = append(out, ownedResult(r))
-		}
-	}
-	slices.SortFunc(out, c.CompareExtensionResults)
-	return out, nil
-}
-
-func (l *Library) DropExtensionResults(_ context.Context, extension string) ([]c.FileID, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.dropResultsOf(extension), nil
-}
-
-func (l *Library) DropExtensionResultsOf(_ context.Context, extension string, files []c.FileID) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	drop := map[c.FileID]bool{}
-	for _, f := range files {
-		drop[f] = true
-	}
-	maps.DeleteFunc(l.extResults, func(k resultKey, _ c.ExtensionResult) bool {
-		return k.extension == extension && drop[k.file]
-	})
-	return nil
-}
-
 // dropResultsOf deletes every result of an extension and returns the
 // files that had one, in order. The lock is held.
 func (l *Library) dropResultsOf(extension string) []c.FileID {

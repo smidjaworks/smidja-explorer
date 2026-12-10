@@ -3,7 +3,6 @@ package conform
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"slices"
 	"time"
 
@@ -31,7 +30,7 @@ func (r *run) events() []Result {
 func (r *run) eventNames() []string {
 	var out []string
 	for _, h := range slices.Concat(r.m.Hooks, r.m.Events) {
-		if call.IsEvent(h) && !slices.Contains(out, h) {
+		if extensions.IsEvent(h) && !slices.Contains(out, h) {
 			out = append(out, h)
 		}
 	}
@@ -147,8 +146,8 @@ func (r *run) retry() Result {
 // backgroundHook is source.find when it runs in the background, else the
 // first event served, else "".
 func (r *run) backgroundHook() string {
-	if sf := r.m.SourceFind; sf != nil && sf.Background && slices.Contains(r.m.Hooks, call.HookSourceFind) {
-		return call.HookSourceFind
+	if sf := r.m.SourceFind; sf != nil && sf.Background && slices.Contains(r.m.Hooks, extensions.HookSourceFind) {
+		return extensions.HookSourceFind
 	}
 	if evs := r.eventNames(); len(evs) > 0 {
 		return evs[0]
@@ -163,10 +162,7 @@ func sameAnswer(a, b json.RawMessage, errA, errB error) bool {
 	if errA != nil || errB != nil {
 		return fa != nil && fb != nil && fa.Kind == fb.Kind && fa.Code == fb.Code
 	}
-	var va, vb any
-	_ = json.Unmarshal(orNull(a), &va)
-	_ = json.Unmarshal(orNull(b), &vb)
-	return reflect.DeepEqual(va, vb)
+	return extensions.SameJSON(orNull(a), orNull(b))
 }
 
 // orNull is b, or null when empty (an event's 204).

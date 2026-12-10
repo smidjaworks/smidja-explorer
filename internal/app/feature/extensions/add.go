@@ -83,8 +83,8 @@ func (x *Extensions) AddAddress(ctx context.Context, address string) (c.Extensio
 		return c.Extension{}, errUnreachable(err)
 	}
 	m := hello.Manifest
-	defer x.logCall(Call{At: start, Extension: m.ID, Hook: call.Handshake, Result: ok, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
-	findings := append(extensions.Check(m, nil).Findings, extensions.CheckServed(m, m)...)
+	defer x.logCall(Call{At: start, Extension: m.ID, Hook: call.Handshake, Result: resultOK, Ms: x.now().Sub(start).Milliseconds(), Got: int64(len(hello.Raw))})
+	findings := extensions.CheckAddressed(m)
 	if extensions.Refusing(findings) {
 		return c.Extension{}, errFindings(findings)
 	}

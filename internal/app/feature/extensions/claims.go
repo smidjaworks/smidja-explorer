@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/sites"
 	"reflib/internal/sources"
 
@@ -93,10 +92,11 @@ func resultClaims(r c.ExtensionResult) []extensions.Claim {
 	return rep.Claims
 }
 
-// extraOf is a result as the sources read it, at the extension's cap.
-func extraOf(r c.ExtensionResult, limit float64) sources.Extra {
+// extraOf is a result as the sources read it, at the default cap: the
+// owner raises no extension's cap yet.
+func extraOf(r c.ExtensionResult) sources.Extra {
 	claims := resultClaims(r)
-	out := sources.Extra{Model: sources.ExtraModel(r.Extension, r.Version), Cap: limit}
+	out := sources.Extra{Model: sources.ExtraModel(r.Extension, r.Version)}
 	for _, cl := range claims {
 		out.Claims = append(out.Claims, claimOf(cl))
 	}
@@ -105,37 +105,19 @@ func extraOf(r c.ExtensionResult, limit float64) sources.Extra {
 
 // Extra are the extensions' claims of the files, kept as their results of
 // source.find, by file: what the sources' pass weighs (sources.Reader's
-// Extra). A result outlives its extension's row: it counts at the default
-// cap then.
+// Extra), each at the default cap.
 func (x *Extensions) Extra(ctx context.Context, files []c.FileID) (map[c.FileID][]sources.Extra, error) {
 	results, err := x.store.ExtensionResultsFor(ctx, files)
 	if err != nil || len(results) == 0 {
 		return nil, err
 	}
-	caps, err := x.caps(ctx)
-	if err != nil {
-		return nil, err
-	}
 	out := make(map[c.FileID][]sources.Extra, len(results))
 	for file, rs := range results {
 		for _, r := range rs {
-			if r.Hook == call.HookSourceFind {
-				out[file] = append(out[file], extraOf(r, caps[r.Extension]))
+			if r.Hook == extensions.HookSourceFind {
+				out[file] = append(out[file], extraOf(r))
 			}
 		}
-	}
-	return out, nil
-}
-
-// caps are the extensions' caps by ID.
-func (x *Extensions) caps(ctx context.Context) (map[string]float64, error) {
-	rows, err := x.store.Extensions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]float64, len(rows))
-	for _, e := range rows {
-		out[e.ID] = e.Cap
 	}
 	return out, nil
 }
@@ -150,7 +132,7 @@ func (x *Extensions) SourceVersions(ctx context.Context) ([]string, error) {
 	}
 	var out []string
 	for _, e := range rows {
-		if slices.Contains(x.manifestOf(e).Hooks, call.HookSourceFind) {
+		if slices.Contains(x.manifestOf(e).Hooks, extensions.HookSourceFind) {
 			out = append(out, sources.ExtraModel(e.ID, e.Version))
 		}
 	}

@@ -41,14 +41,14 @@ const (
 	CallsShown = 20
 )
 
-// ok is the result of a call that worked.
-const ok = "ok"
+// resultOK is the result of a call that worked.
+const resultOK = "ok"
 
-// result is the call log's result of err: ok, the tool's error code, or
+// result is the call log's result of err: resultOK, the tool's error code, or
 // the failure's kind.
 func result(err error) string {
 	if err == nil {
-		return ok
+		return resultOK
 	}
 	f := call.AsFailure(err)
 	switch {

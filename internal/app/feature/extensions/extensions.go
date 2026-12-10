@@ -62,12 +62,6 @@ type Extensions struct {
 	// Reread has the sources of files read again, after the results of an
 	// extension removed were dropped; nil reads nothing again.
 	Reread func(ctx context.Context, files []c.FileID)
-	// Launch starts the tool of an extension with run and gives its
-	// address (step 2.2): UseTools sets it; nil starts none, and such a
-	// tool is not reached.
-	Launch func(ctx context.Context, e c.Extension) (address string, err error)
-	// Now is the clock; nil is time.Now.
-	Now func() time.Time
 	// Timeouts replace hook points' times (call.Options.Timeouts): tests.
 	Timeouts map[string]time.Duration
 	// Backoff replaces the waits before a background call's retries
@@ -78,9 +72,11 @@ type Extensions struct {
 	Give        Give
 	FolderFiles FolderFiles
 
-	look  job.Periodic
-	revs  event.Sequence
-	tools *Tools // the tools the app starts; nil before UseTools
+	look job.Periodic
+	revs event.Sequence
+	// tools start the tool of an extension with run and give its address
+	// (step 2.2); nil before UseTools, when such a tool is not reached.
+	tools *Tools
 	calls calls  // the hook calls under way, and the crash marker
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
@@ -158,13 +154,8 @@ func (j extensionsJob) Stop() {
 	}
 }
 
-// now is the time by the clock.
-func (x *Extensions) now() time.Time {
-	if x.Now != nil {
-		return x.Now()
-	}
-	return time.Now()
-}
+// now is the time by the one clock of the extensions and their tools.
+func (x *Extensions) now() time.Time { return time.Now() }
 
 // heldOf is what is held of id, made when missing. Call it under mu.
 func (x *Extensions) heldOf(id string) *held {

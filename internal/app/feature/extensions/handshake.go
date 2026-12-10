@@ -1,10 +1,8 @@
 package extensions
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"reflect"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -110,7 +108,7 @@ func (x *Extensions) handshakeFailed(ctx context.Context, id string, err error) 
 // whose hash changed turns the extension off until the owner agrees again
 // (Agree), and the handshake is not made.
 func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
-	raw, err := manifestOf(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
+	raw, err := extensions.ReadManifest(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
 	if err != nil {
 		x.with(e.ID, func(h *held) { h.reach, h.failure, h.code = api.ExtensionNotReachable, extensions.CodeFileMissing, "" })
 		x.changed(nil)
@@ -134,8 +132,8 @@ func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 // compare compares the manifest served with the one the app holds, and
 // keeps what it may.
 func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hello) error {
-	var kept extensions.Manifest
-	if err := json.Unmarshal(e.Manifest, &kept); err != nil {
+	kept, err := agreedManifest(e)
+	if err != nil {
 		return storeError(err)
 	}
 	served := hello.Manifest
@@ -158,7 +156,7 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 	if err := x.store.SetExtensionSeen(ctx, e.ID, x.now()); err != nil {
 		return storeError(err)
 	}
-	err := x.keepServed(ctx, e, hello, len(asksMore) > 0)
+	err = x.keepServed(ctx, e, hello, len(asksMore) > 0)
 	x.changed(nil)
 	return err
 }
@@ -187,26 +185,13 @@ func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMo
 // changed meanwhile stays; a manifest the same as JSON is not changed.
 func (x *Extensions) keepServed(ctx context.Context, e c.Extension, hello call.Hello, asksMore bool) error {
 	var manifest json.RawMessage
-	if e.Form == c.ExtensionAddress && !asksMore && !sameJSON(hello.Raw, e.Manifest) {
+	if e.Form == c.ExtensionAddress && !asksMore && !extensions.SameJSON(hello.Raw, e.Manifest) {
 		manifest = json.RawMessage(hello.Raw)
 	}
 	if hello.Manifest.Version == e.Version && manifest == nil {
 		return nil
 	}
 	return storeError(x.store.SetExtensionServed(ctx, e.ID, hello.Manifest.Version, manifest, english(hello.Manifest.Name)))
-}
-
-// sameJSON says whether a and b are the same JSON, whatever their spacing
-// and the order of their keys.
-func sameJSON(a, b []byte) bool {
-	if bytes.Equal(a, b) {
-		return true
-	}
-	var va, vb any
-	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
-		return false
-	}
-	return reflect.DeepEqual(va, vb)
 }
 
 // english is a text's English words.

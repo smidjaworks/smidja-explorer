@@ -18,6 +18,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/models"
 	"reflib/internal/platform"
+	"reflib/internal/update"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -25,7 +26,7 @@ import (
 
 // appVersion is the version bin/smidja-explorer.exe records; written into the new
 // library so the app does not take it for one opened by another version.
-const appVersion = "0.1.0"
+const appVersion = update.Version
 
 // The settings the rig writes, as the app keeps them: the models folder
 // (internal/models) and the heavy work's rules (internal/app).
