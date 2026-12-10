@@ -143,11 +143,15 @@ type SentSummary struct {
 
 // SentLine is one row of a file's sent list (the viewer's "Sent to
 // assistants"): which program, when, and what (facts, tags, suggestions,
-// description, palette, metadata, sources, note, thumbnail).
+// description, palette, metadata, sources, note, thumbnail). A line of
+// an extension (step 2.3) is "given to" it: Extension set, Host its ID,
+// What the parts given (also md5, location, preview, fullPath, and refs
+// alone for a file held back).
 type SentLine struct {
-	Host string   `json:"host"`
-	AtMs int64    `json:"atMs"`
-	What []string `json:"what"`
+	Host      string   `json:"host"`
+	AtMs      int64    `json:"atMs"`
+	What      []string `json:"what"`
+	Extension bool     `json:"extension"`
 }
 
 // SentDays is how long the sent list keeps a row (ADR 0028).

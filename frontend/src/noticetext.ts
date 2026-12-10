@@ -268,11 +268,12 @@ const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>
 const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
   say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
 
-/** What the run's replies wrote: the files tagged, or the tool's own words; null for nothing. */
+/** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {
   const { ran, extension } = told;
   if (ran.toast !== "") return say("ext.ran.from", { text: ran.toast, extension });
   if (ran.written.files > 0) return say("ext.ran.tagged", { extension, count: ran.written.files });
+  if (ran.written.claims > 0) return say("ext.ran.found", { extension, count: ran.written.claims });
   return null;
 }
 

@@ -5704,6 +5704,10 @@ export const en = defineMessages({
   "ext.command.cancel": "Cancel",
   "ext.ran.from": "{text} (from {extension})",
   "ext.ran.tagged": { one: "{extension} tagged {count} file", other: "{extension} tagged {count} files" },
+  "ext.ran.found": {
+    one: "{extension} found a source for {count} file",
+    other: "{extension} found a source for {count} files",
+  },
   "ext.ran.done": "{extension} finished {command}",
   "ext.ran.cancelled": "{command} was cancelled; what it wrote before stays",
   "ext.ran.failed": "{command} stopped: {why}",
@@ -6388,6 +6392,11 @@ export const en = defineMessages({
   "assistants.part.note": "note",
   "assistants.part.sequence": "sequence",
   "assistants.part.thumbnail": "thumbnail",
+  "assistants.part.md5": "MD5",
+  "assistants.part.location": "place",
+  "assistants.part.preview": "preview",
+  "assistants.part.fullPath": "full path",
+  "assistants.part.refs": "reference only",
 
   // Settings › Privacy, board 106
   "privacy.lead":
@@ -6425,6 +6434,7 @@ export const en = defineMessages({
   "viewer.sent.times": { one: "{count} time", other: "{count} times" },
   "viewer.sent.when": "{host} · {when}",
   "viewer.sent.what": "Sent: {parts}",
+  "viewer.sent.given": "Given to {name}: {parts}",
 
   // The tray's line while assistants are on (board 106)
   "tray.assistants.on": "Assistants: on",

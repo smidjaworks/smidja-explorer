@@ -22,8 +22,8 @@ import (
 // files of its scope (its library folders, none for all), each as the
 // public file with the parts its grant names; a file the never-send rules
 // hold back as its ref and kind with held; a file outside the scope never
-// named. Metadata, location, thumbnail and preview are given from step
-// 2.3 on.
+// named. Metadata, location, thumbnail and preview are made only when
+// granted (extensiongiveparts.go, step 2.3).
 
 // giveExtension builds the given files of ids for an extension of scope
 // and grant, in the order of ids.
@@ -127,6 +127,7 @@ func (g *giving) one(ctx context.Context, f c.File, fa facts.File) (extensions.G
 	if extensions.Allowed(g.grant, extensions.PermSources) {
 		g.sourcesOf(ctx, &out, fa, path)
 	}
+	g.moreParts(ctx, &out, f, path)
 	return out, nil
 }
 

@@ -27,6 +27,8 @@ export interface ExtensionMenuCommand {
   asks: boolean;
   /** A run of it is under way: Already running. */
   running: boolean;
+  /** "source.find" for Find source online (step 2.3), "" for a command of files.command. */
+  hook: string;
 }
 
 /** A write of a reply the app refused, and why: a permission not granted, names the library lacks, files the call did not give. */

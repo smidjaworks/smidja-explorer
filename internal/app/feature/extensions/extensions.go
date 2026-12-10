@@ -29,17 +29,18 @@ const (
 )
 
 // stores are what the extensions read and write: their rows, their
-// results, the switch for all, the library folders a scope names, and
-// for the commands' replies (step 3.2) the tags, the steps of undo and
-// the sent list.
+// results with the evidence they write of them and the record of what was
+// sent, the switch for all, the library folders a scope names, and for
+// the commands' replies (step 3.2) the tags and the steps of undo.
 type stores interface {
 	c.ExtensionStore
 	c.ExtensionResultStore
+	c.EvidenceStore
+	c.SentLog
 	c.SettingsStore
 	c.FileLookup
 	c.TagNames
 	tagWriter
-	c.SentLog
 	NewStep(ctx context.Context, info c.StepInfo) (c.StepID, error)
 }
 

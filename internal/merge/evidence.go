@@ -185,6 +185,9 @@ func claimedName(e c.Evidence, n c.RawTag, p float64) observation {
 	if n.Score > 0 {
 		p = float64(n.Score)
 	}
+	if e.Producer == c.ProducerExtension {
+		p = min(p, c.ExtensionCapMost) // no name of an extension past the most an owner may raise it to
+	}
 	from := string(n.From)
 	if from == "" {
 		from = FromArtist

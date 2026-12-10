@@ -24,6 +24,11 @@ const (
 	// ProducerCaptionMatch is the tags matched against a file's description
 	// (ADR 0036, board 111): by the text model's vectors and by their words.
 	ProducerCaptionMatch = "caption_match"
+	// ProducerExtension is an extension's source claims, kept as its
+	// results (ADR 0072, step 2.3): model "<id>@<version>". It is not one
+	// of SourceProducers: a read of the sources keeps its evidence, which
+	// the extensions write when a result is kept or dropped.
+	ProducerExtension = "extension"
 	// The face models' markers (ADR 0065 §5): a picture a detector looked
 	// at, with the count of its faces, and one whose faces a recogniser
 	// read.

@@ -7031,6 +7031,12 @@ export const cs = defineLanguage({
     many: "{extension} označilo štítkem {count} souboru",
     other: "{extension} označilo štítkem {count} souborů",
   },
+  "ext.ran.found": {
+    one: "{extension} našlo zdroj u {count} souboru",
+    few: "{extension} našlo zdroj u {count} souborů",
+    many: "{extension} našlo zdroj u {count} souboru",
+    other: "{extension} našlo zdroj u {count} souborů",
+  },
   "ext.ran.done": "{extension} dokončilo příkaz {command}",
   "ext.ran.cancelled": "Příkaz {command} byl zrušen; co zapsal předtím, zůstává",
   "ext.ran.failed": "Příkaz {command} se zastavil: {why}",
@@ -7975,6 +7981,11 @@ export const cs = defineLanguage({
   "assistants.part.note": "poznámka",
   "assistants.part.sequence": "sekvence",
   "assistants.part.thumbnail": "náhled",
+  "assistants.part.md5": "MD5",
+  "assistants.part.location": "místo",
+  "assistants.part.preview": "větší náhled",
+  "assistants.part.fullPath": "celá cesta",
+  "assistants.part.refs": "jen odkaz",
   "privacy.lead":
     "Nic o vaší knihovně neopustí tento počítač, dokud to nezapnete. Zatím lze zapnout jen asistenty (Asistenti (MCP)).",
   "privacy.never": "Nikdy neodesílat",
@@ -8015,6 +8026,7 @@ export const cs = defineLanguage({
   "viewer.sent.times": { one: "{count}krát", few: "{count}krát", many: "{count}krát", other: "{count}krát" },
   "viewer.sent.when": "{host} · {when}",
   "viewer.sent.what": "Odesláno: {parts}",
+  "viewer.sent.given": "Předáno rozšíření {name}: {parts}",
   "tray.assistants.on": "Asistenti: zapnuto",
   "tray.assistants.connected": "Asistenti: {client} (připojeno)",
   "undo.step.tags.offMany": {

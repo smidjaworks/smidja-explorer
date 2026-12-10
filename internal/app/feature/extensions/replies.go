@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/base"
@@ -32,10 +31,6 @@ const (
 	permTagsAdd    = "tags.add"
 	permTagsRemove = "tags.remove"
 )
-
-// ProducerExtension is the sent list's producer of what an extension was
-// given; the host is the extension's id.
-const ProducerExtension = "extension"
 
 // stepAction is the action of a run's step of undo; its label names the
 // extension and the command (args extension, command).
@@ -314,36 +309,6 @@ func (x *Extensions) keepClaims(ctx context.Context, r *commandRun, given map[c.
 		}
 		r.writeOf().claims++
 	}
-}
-
-// recordSent notes in Sent, per file, what a call gave and by which
-// permissions; a file held back was given only its ref.
-func (x *Extensions) recordSent(r *commandRun, files []extensions.GivenFile) {
-	what := strings.Join(sendingParts(r.grant), ",")
-	rows := make([]c.SentRecord, 0, len(files))
-	for _, f := range files {
-		if !f.Held {
-			rows = append(rows, c.SentRecord{File: c.FileID(f.Ref), Producer: ProducerExtension, Host: r.ext.ID, What: what, At: x.now()})
-		}
-	}
-	if len(rows) == 0 {
-		return
-	}
-	if err := x.store.RecordSents(context.WithoutCancel(r.ctx), rows); err != nil {
-		logger.Error("record what an extension was given", "extension", r.ext.ID, "err", err)
-	}
-}
-
-// sendingParts are the permissions of grant that send a part of a file,
-// in the profile's order; preview is never given to a command.
-func sendingParts(g extensions.Grant) []string {
-	var out []string
-	for _, p := range extensions.Permissions() {
-		if len(p.Sends) > 0 && p.Name != extensions.PermPreview && extensions.Allowed(g, p.Name) {
-			out = append(out, p.Name)
-		}
-	}
-	return out
 }
 
 // closeWrite ends the run's writes: the UI told of the tags changed and

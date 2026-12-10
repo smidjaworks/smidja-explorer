@@ -143,7 +143,7 @@ func TestAWriteNotGrantedIsRefused(t *testing.T) {
 	}
 	sent, err := r.lib.SentFor(tctx, files[0])
 	must(t, err)
-	if len(sent) != 1 || sent[0].Producer != ProducerExtension || sent[0].Host != id || sent[0].What != "file.facts,file.sources" {
+	if len(sent) != 1 || sent[0].Producer != c.ProducerExtension || sent[0].Host != id || sent[0].What != "facts" { // the parts given, as recordGiven names them
 		t.Errorf("sent %+v", sent)
 	}
 }

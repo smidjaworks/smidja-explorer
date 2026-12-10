@@ -52,6 +52,7 @@ type commandRun struct {
 	files   int // the files given
 	last    extensions.FilesCommandReply
 	write   *runWrite // what the replies wrote (replies.go)
+	find    *finding  // a run of source.find (sourcefind.go); nil for files.command
 }
 
 // commandRuns are the runs under way, by runKey, and the views of the
@@ -149,6 +150,9 @@ func (x *Extensions) RunCommand(ctx context.Context, req api.ExtensionCommandRun
 	if err := x.plan(ctx, r, req); err != nil {
 		return "", err
 	}
+	if err := prepare(r); err != nil {
+		return "", err
+	}
 	r.ctx, r.cancel = context.WithCancel(context.Background())
 	if !x.runs.add(r) {
 		r.cancel()
@@ -212,7 +216,7 @@ func (x *Extensions) runCommand(r *commandRun) {
 	r.line = x.b.Jobs.Line(api.JobExtension, r.key)
 	r.line.Start(len(r.batches))
 	r.line.Progress(0, len(r.batches))
-	err := x.callAll(r)
+	err := x.runCalls(r)
 	x.closeWrite(r)
 	r.line.Doing("", "", 0)
 	r.line.End(err)
@@ -255,7 +259,7 @@ func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, 
 	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: call.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
 	if err == nil {
-		x.recordSent(r, req.Files)
+		x.recordGiven(r.ctx, r.ext.ID, req.Files)
 	}
 	return answered{call: in.ID, given: req.Files, rep: rep}, err
 }
@@ -314,6 +318,7 @@ func (x *Extensions) ran(r *commandRun, err error) {
 		x.lastSaid(r, &out)
 	}
 	x.written(r, &out)
+	foundInto(r, &out)
 	if x.b.Emit != nil {
 		x.b.Emit(api.EvExtensionRan, out)
 	}
