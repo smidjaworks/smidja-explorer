@@ -62,13 +62,16 @@ func (r *commandRun) writeOf() *runWrite {
 }
 
 // answer takes in call i's reply: its tags and claims written, the last
-// call's toast, open and view kept.
-func (x *Extensions) answer(r *commandRun, i int, given []extensions.GivenFile, rep extensions.FilesCommandReply) {
+// call's toast, open and view kept. The writes are the extension's, in
+// that call (base.AsExtension), so the loop guard of the events never
+// sends them back to it.
+func (x *Extensions) answer(r *commandRun, i int, a answered) {
+	rep := a.rep
 	if i == len(r.batches)-1 {
 		r.last = rep
 	}
-	refs := conv.Set(conv.Map(given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
-	ctx := context.WithoutCancel(r.ctx) // a write is never half made
+	refs := conv.Set(conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
+	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
 	if rep.Tags != nil {
 		x.writePairs(ctx, r, refs, rep.Tags.Add, permTagsAdd)
 		x.writePairs(ctx, r, refs, rep.Tags.Remove, permTagsRemove)

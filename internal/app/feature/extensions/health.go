@@ -121,7 +121,7 @@ func (x *Extensions) client(id, address, key string) (*call.Client, error) {
 	if h.client != nil && h.clientFor == address {
 		return h.client, nil
 	}
-	cl, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts})
+	cl, err := call.New(call.Options{Address: address, Key: key, AppVersion: x.b.Version, Timeouts: x.Timeouts, Backoff: x.Backoff})
 	if err != nil {
 		return nil, errAddress(address)
 	}

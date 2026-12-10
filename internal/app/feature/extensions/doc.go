@@ -1,5 +1,5 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
-// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.6, 3.1 and 3.2): Extensions
+// docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.6, 3.1, 3.2 and 3.3): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -58,6 +58,15 @@
 //   - conformance.go: Test, the conformance checks against the tool, and
 //     Reach, the handshake now (Try again).
 //   - refusals.go: the UI's errors of the extensions.
+//   - events.go: the six events (step 3.3): Change, Tell and Listening,
+//     the extensions that listen (on, asked, granted events.files or
+//     events.tags) built again when the extensions change, the scope, who
+//     made a change (by) and the loop guard; FromRL marks rl's commands.
+//   - eventhub.go: one extension's batches, sent through Do at most every
+//     2 s, one at a time with seq, folded into resets past 2,000 or after
+//     a batch dropped, held by the pause, dropped at a quit.
+//   - eventlib.go, eventtags.go: Watched, the library as the events see
+//     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.
 package extensions
 

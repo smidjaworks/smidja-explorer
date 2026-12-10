@@ -6468,6 +6468,8 @@ export const en = defineMessages({
     one: '{client} rejected "{tag}" on {count} file',
     other: '{client} rejected "{tag}" on {count} files',
   },
+  // An extension's step names the extension (ADR 0072, step 3.3)
+  "undo.step.extension": "{extension}: {step}",
   // ---- the Descriptions tab (board 96) ----
   "descriptions.title": "Descriptions",
   "search.suggest.descriptions": "Search in the descriptions",

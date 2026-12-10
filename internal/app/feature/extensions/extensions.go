@@ -69,6 +69,9 @@ type Extensions struct {
 	Now func() time.Time
 	// Timeouts replace hook points' times (call.Options.Timeouts): tests.
 	Timeouts map[string]time.Duration
+	// Backoff replaces the waits before a background call's retries
+	// (call.Options.Backoff): tests.
+	Backoff []time.Duration
 	// Give and FolderFiles build what a command is given (step 3.1): set
 	// by the assembly; nil gives no file.
 	Give        Give
@@ -78,6 +81,7 @@ type Extensions struct {
 	revs  event.Sequence
 	tools *Tools // the tools the app starts; nil before UseTools
 	calls calls  // the hook calls under way, and the crash marker
+	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 
 	mu     sync.Mutex
@@ -142,6 +146,7 @@ func (j extensionsJob) Kick()        { j.x.look.Kick() }
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
 	j.x.runs.stopAll()
+	j.x.closeEvents()
 	if j.x.tools != nil {
 		j.x.tools.StopAll()
 	}
@@ -185,6 +190,7 @@ func (x *Extensions) AllOn(ctx context.Context) (bool, error) {
 // changed tells the UI the extensions changed, with notice when there is
 // one.
 func (x *Extensions) changed(notice *api.ExtensionNotice) {
+	x.ev.stale()
 	x.revs.Send(x.b.Emit, api.EvExtensionsChanged, func(rev api.Rev) (any, bool) {
 		return api.ExtensionsChanged{Rev: rev, Notice: notice}, true
 	})
