@@ -33,6 +33,9 @@ const (
 // change a generation; the writer writes the newest not written yet.
 type calls struct {
 	dataDir string // "" keeps no marker
+	// retry is when a failed write is tried again; nil is markerRetry
+	// later (a test holds it).
+	retry func() <-chan time.Time
 
 	mu      sync.Mutex
 	n       map[string]int
@@ -133,9 +136,17 @@ func (cs *calls) writeTried(quit <-chan struct{}) {
 		select {
 		case <-quit:
 			return
-		case <-time.After(markerRetry):
+		case <-cs.retried():
 		}
 	}
+}
+
+// retried is when a failed write is tried again.
+func (cs *calls) retried() <-chan time.Time {
+	if cs.retry != nil {
+		return cs.retry()
+	}
+	return time.After(markerRetry)
 }
 
 // write writes the names now when they are newer than the last written.

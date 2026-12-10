@@ -1,10 +1,14 @@
-// The UI's calls to Go: an extension's places (step 4.6, board 198): the
-// dialog a command's last reply opened, a press of its view sent as an
-// action, and the dialog closed. Go checked every view and block it hands
-// over; the shapes are narrowed here once.
+// The UI's calls to Go: an extension's places (steps 4.6 and 4.7, boards
+// 196 to 198): the dialog a command's last reply opened, a place's view
+// asked of its tool, a press of a view sent as an action, and the dialog
+// or the place forgotten. Go checked every view and block it hands over;
+// the shapes are narrowed here once.
 // Only the files of this folder talk to Go (ADR 0019).
 
-import type { ExtensionActReply as ReplyDTO } from "../../bindings/reflib/internal/api/models";
+import type {
+  ExtensionActReply as ReplyDTO,
+  ExtensionShown as ShownDTO,
+} from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import type { Block, View } from "../ui/blocks/types";
 import type { ExtensionRan } from "./extensioncommands";
@@ -101,5 +105,39 @@ export const extensionAct = async (act: {
   values: Readonly<Record<string, unknown>>;
 }): Promise<ExtensionActReply> => replyOf(await ExtensionService.Act({ ...act, values: { ...act.values } }));
 
-/** Forgets the dialog in Go; a press waiting is dropped. */
+/** Forgets the dialog, or the place shown, in Go; a press waiting is dropped. */
 export const closeExtensionDialog = (dialog: string): Promise<void> => ExtensionService.CloseDialog(dialog);
+
+/** Why a place's view is asked: shown, its refresh, Try again, the viewer's file changed. */
+export type ShowWhy = "shown" | "refresh" | "again" | "file";
+
+/** What a place's view is asked with: the extension and the place's id, the viewer's file (0 for none), a tab's aim, why, the place's width and the theme. */
+export interface ShowPlaceAsk {
+  extension: string;
+  place: string;
+  file: number;
+  aim: string;
+  why: ShowWhy;
+  width: number;
+  theme: "light" | "dark";
+}
+
+/** How a place's view was asked: its ID in Go and the view; the viewer's file held back or outside the extension's folders (not asked); a call's failure; a view the app does not draw. */
+export interface ExtensionShown {
+  shown: string;
+  view: View | null;
+  held: boolean;
+  outside: boolean;
+  failure: string;
+  code: string;
+  message: string;
+  misfit: boolean;
+}
+
+const shownOf = (s: ShownDTO): ExtensionShown => ({ ...s, view: viewOf(s.view) });
+
+/** Asks a place's view of its tool; the call can be given up (the file changed), and a refusal before it (the extension off) is the error. */
+export function showExtensionPlace(ask: ShowPlaceAsk): { done: Promise<ExtensionShown>; cancel: () => void } {
+  const call = ExtensionService.ShowPlace(ask);
+  return { done: call.then(shownOf), cancel: () => void call.cancel() };
+}

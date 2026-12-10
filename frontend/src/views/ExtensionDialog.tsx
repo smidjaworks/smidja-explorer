@@ -10,24 +10,18 @@
 // written here is layout.
 
 import type { JSX } from "preact";
-import * as api from "../api";
-import * as colours from "../colours";
 import { close, dialogPlace, openDialog, type OpenDialog } from "../extensiondialog";
-import type { PlaceProblem, PlaceShown } from "../extensionplace";
-import { failureWords } from "../extensionstate";
-import { errorText, t } from "../i18n";
-import * as problem from "../problem";
-import * as tabs from "../tabs";
-import * as tagging from "../tagging";
-import { Banner, Dialog, DIALOG_WIDE } from "../ui";
+import type { PlaceShown } from "../extensionplace";
+import { t } from "../i18n";
+import { Dialog, DIALOG_WIDE } from "../ui";
 import type { BlockEnv } from "../ui/blocks/env";
 import { ActionsBlockView } from "../ui/blocks/GroupBlocks";
-import { pressKey, type BlockHost } from "../ui/blocks/host";
+import { pressKey } from "../ui/blocks/host";
 import { useItemPress } from "../ui/blocks/parts/ActionButton";
 import type { ActionItem, ActionsBlock } from "../ui/blocks/types";
 import { ViewBlocks, type FootFrame } from "../ui/blocks/ViewBlocks";
-import * as viewer from "../viewer";
-import { ExtensionTagInput } from "./ExtensionTagInput";
+import { placeHost } from "./placeHost";
+import { PlaceProblemBanner } from "./PlaceProblem";
 
 /** The extension's dialog while one is open. */
 export function ExtensionDialog(): JSX.Element | null {
@@ -36,35 +30,6 @@ export function ExtensionDialog(): JSX.Element | null {
   if (!open || !shown) return null;
   // A view of another id starts the dialog over; the same id keeps its folds.
   return <DialogView key={`${open.dialog}/${shown.view.id}`} open={open} shown={shown} />;
-}
-
-/** Closes the dialog, then does what leads elsewhere in the window. */
-const away =
-  <A extends unknown[]>(go: (...args: A) => void) =>
-  (...args: A): void => {
-    close();
-    go(...args);
-  };
-
-/** What the dialog hands its blocks. */
-function dialogHost(): BlockHost {
-  const files = dialogPlace.files.value;
-  return {
-    place: "dialog",
-    press: dialogPlace.press,
-    busy: dialogPlace.busy.value,
-    copy: (text) => void problem.attempt(() => api.copyText(text)),
-    openLink: (url) => void problem.attempt(() => api.openURL(url)),
-    file: (ref) => files.get(ref),
-    openFile: away((ref: number) => viewer.openInItsFolder(ref)),
-    knownTags: new Set(tagging.vocabulary.value.map((tag) => tag.name)),
-    openTag: away((name: string) => {
-      const tag = tagging.vocabulary.value.find((x) => x.name === name);
-      if (tag) void tabs.showTagged(tag.id);
-    }),
-    searchColour: away((hex: string) => colours.add(hex)),
-    tagInput: (props) => <ExtensionTagInput {...props} />,
-  };
 }
 
 export interface DialogViewProps {
@@ -80,7 +45,7 @@ function DialogView({ open, shown }: DialogViewProps): JSX.Element {
   return (
     <ViewBlocks
       blocks={shown.view.blocks}
-      host={dialogHost()}
+      host={placeHost(dialogPlace, "dialog", close)}
       errors={shown.errors}
       viewCount={shown.viewCount}
       frame={frame}
@@ -99,42 +64,6 @@ export function footParts(foot: ActionsBlock | undefined): {
   const cancel = items.find((a) => a !== confirm && a.variant !== "danger" && a.disabled !== true);
   const [first, ...more] = items.filter((a) => a !== confirm && a !== cancel);
   return { confirm, cancel, rest: first ? { type: "actions", align: "end", items: [first, ...more] } : undefined };
-}
-
-/** What the problem says over the foot, and its Try again. */
-function problemWords(p: PlaceProblem, name: string): { text: string; retry: boolean } {
-  switch (p.kind) {
-    case "failed": {
-      const { key, values } = failureWords(p.failure, p.code);
-      const said = p.failure === "error" && p.message !== "" ? p.message : t(key);
-      const why = values.code === "" ? said : t("ext.failure.withCode", { failure: said, code: values.code });
-      return { text: t("ext.dialog.failed", { name, why }), retry: true };
-    }
-    case "refused":
-      return { text: t("ext.dialog.refused", { name, why: errorText(p.error) }), retry: true };
-    case "misfit":
-      return { text: t("ext.dialog.misfit"), retry: false };
-    case "off":
-      return { text: t("ext.dialog.off", { name }), retry: false };
-  }
-}
-
-export interface DialogProblemProps {
-  problem: PlaceProblem;
-  name: string;
-}
-
-/** The problem of the last press, over the foot. */
-function DialogProblem({ problem: p, name }: DialogProblemProps): JSX.Element {
-  const { text, retry } = problemWords(p, name);
-  return (
-    <Banner
-      tone={p.kind === "misfit" ? "warn" : "danger"}
-      {...(retry ? { action: t("ext.frame.tryAgain"), onAction: dialogPlace.retry } : {})}
-    >
-      {text}
-    </Banner>
-  );
 }
 
 const NONE: ActionItem = { id: "", label: "" };
@@ -173,7 +102,9 @@ function DialogFrame({ open, shown, body, foot, env }: DialogFrameProps): JSX.El
       <div class="xb-view">
         {body}
         {rest ? <ActionsBlockView block={rest} env={env} /> : null}
-        {shown.problem ? <DialogProblem problem={shown.problem} name={open.name} /> : null}
+        {shown.problem ? (
+          <PlaceProblemBanner problem={shown.problem} name={open.name} onRetry={dialogPlace.retry} />
+        ) : null}
       </div>
       {ok.dialog}
       {other.dialog}

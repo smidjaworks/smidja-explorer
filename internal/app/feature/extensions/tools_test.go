@@ -41,7 +41,7 @@ type toolPlat struct {
 	// once while its port still answers, as another program's would.
 	listenAfter time.Duration
 	squat       bool
-	stopTakes   time.Duration // how long docker stop takes
+	stopHold    chan struct{} // docker stop ends once it is closed; nil at once
 	closers     []func()
 	// missing finds no program; finds counts the looks for one.
 	missing bool
@@ -128,10 +128,10 @@ func (p *toolPlat) closeAll() {
 func (p *toolPlat) ProgramOutput(ctx context.Context, path string, args ...string) (string, error) {
 	p.mu.Lock()
 	p.ran = append(p.ran, append([]string{path}, args...))
-	takes := p.stopTakes
+	hold := p.stopHold
 	p.mu.Unlock()
-	if len(args) > 0 && args[0] == "stop" {
-		time.Sleep(takes)
+	if len(args) > 0 && args[0] == "stop" && hold != nil {
+		<-hold
 	}
 	return p.Fake.ProgramOutput(ctx, path, args...)
 }
@@ -411,16 +411,27 @@ func TestTheCrashMarkerIsWrittenInTheBackground(t *testing.T) {
 }
 
 // A write of the marker that fails is tried again by the writer: a marker
-// whose rename was refused a while ends naming what is under way.
+// whose rename was refused a while ends naming what is under way. The
+// retry waits for the test, which lets the rename through first: no race
+// with the writer's tries.
 func TestAFailedMarkerWriteIsTriedAgain(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, datafiles.ExtensionCalling)
 	must(t, os.Mkdir(path, 0o755)) // the rename over a folder fails
-	cs := &calls{dataDir: dir}
+	failed, tick := make(chan struct{}, markerTries), make(chan time.Time)
+	cs := &calls{dataDir: dir, retry: func() <-chan time.Time {
+		failed <- struct{}{}
+		return tick
+	}}
 	cs.begin("x")
-	time.Sleep(markerRetry / 2)
+	select {
+	case <-failed:
+	case <-time.After(slow):
+		t.Fatal("the first write never failed")
+	}
 	must(t, os.Remove(path))
+	tick <- time.Now()
 	apptest.EventuallyWithin(t, slow, "the marker written", func() bool {
 		data, err := os.ReadFile(path)
 		return err == nil && string(data) == `{"calling":["x"]}`

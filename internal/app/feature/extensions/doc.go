@@ -59,11 +59,17 @@
 //     write checked against the grant; claims as results.
 //   - dialogs.go: a command's dialog (step 4.6): the last reply's view
 //     checked (internal/extensions/blocks) and kept, at most one a command
-//     and maxDialogs in all, each at most maxDialogView; Dialog and
-//     CloseDialog; RefsIn and FolderIn, handed in by the assembly.
-//   - act.go: Act, a press in a dialog sent as an action with the picked
-//     files and the view's state, its reply's writes made as a command's
-//     are, then its view, patch or close taken.
+//     and maxDialogs in all (places shown counted), each at most
+//     maxDialogView; Dialog and CloseDialog; RefsIn and FolderIn, handed
+//     in by the assembly.
+//   - places.go: a place shown (step 4.7): ShowPlace asks view for a part
+//     of the viewer (its file given as the grant allows; a file held back
+//     or outside the scope not), a tool tab or the settings, keeps the
+//     view as a dialog's, one a place, and drops an ask a later one
+//     replaced; an action's run of source.find on the viewer's file.
+//   - act.go: Act, a press in a dialog or a place sent as an action with
+//     the place's files and the view's state, its reply's writes made as
+//     a command's are, then its run, view, patch or close taken.
 //   - checks.go: Go's own checks of a press's values (required, pattern,
 //     the library's tags, a folder or a file in scope) and the action's
 //     label for its step of undo.
@@ -75,8 +81,8 @@
 //     by default and switched on per extension (SetBackground, the setting
 //     extensionsBackground), started and stopped by a manager as the
 //     extensions change, held by the pause and the light hold.
-//   - backgroundline.go: one line: the files due (none answered by this
-//     version, the never answered first), one a call paced by perMinute,
+//   - backgroundline.go: one line: the files due (those never answered by
+//     the extension, whatever its version), one a call paced by perMinute,
 //     the waits after rate_limited, unavailable and a tool not reachable,
 //     the answers kept and the sources read again.
 //   - sent.go: the Sent rows, what a call of source.find or of a command

@@ -41,20 +41,28 @@ func TestAStopDuringTheStartEndsWhatStarted(t *testing.T) {
 	}
 }
 
-// A stop returns before the tool has ended; the quit waits for it.
+// A stop returns before the tool has ended; the quit waits for it. docker
+// stop is held until the switch-off returned, so a switch-off that waited
+// for it would never return: no clock decides.
 func TestAStopReturnsAndTheQuitWaits(t *testing.T) {
 	t.Parallel()
 	r, id := newToolRig(t, dockerRun())
 	r.plat.Outputs[`C:\docker\docker.exe image inspect `+dockerRun().Image] = "[]" // the image is there
 	must(t, r.action(id))
+	hold := make(chan struct{})
 	r.plat.mu.Lock()
-	r.plat.stopTakes = time.Second
+	r.plat.stopHold = hold
 	r.plat.mu.Unlock()
-	start := time.Now()
-	must(t, r.x.Switch(tctx, id, false))
-	if took := time.Since(start); took >= time.Second {
-		t.Errorf("the switch-off took %v", took)
+	switched := make(chan error, 1)
+	go func() { switched <- r.x.Switch(tctx, id, false) }()
+	select {
+	case err := <-switched:
+		must(t, err)
+	case <-time.After(slow):
+		close(hold)
+		t.Fatal("the switch-off waited for the tool to end")
 	}
+	close(hold)
 	r.x.tools.StopAll()
 	if !r.plat.started()[0].Stopped() {
 		t.Error("the quit did not wait for the tool to end")

@@ -17,23 +17,25 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// A press in a dialog (step 4.6; core hooks §3, views §5 and §6, board
-// 198): its values checked by Go first (checks.go), then sent as an action
-// with the dialog's files and the view's state; the reply's writes made
-// first, under base.AsExtension, as one step of undo named after the
+// A press in a dialog or a place shown (steps 4.6 and 4.7; core hooks §3,
+// views §5 and §6, boards 196 to 198): its values checked by Go first
+// (checks.go), then sent as an action with the place's files (a dialog's
+// picked ones, the viewer's file) and the view's state; the reply's writes
+// made first, under base.AsExtension, as one step of undo named after the
 // extension and the action, as a command's replies are (replies.go); then
-// its view, patch or close taken. A reply after the dialog closed is
-// dropped.
+// its run (source.find on the viewer's file, then the place shown again),
+// view, patch or close (a dialog's only) taken. A reply after the dialog
+// closed, or the place was hidden, is dropped.
 
-// Act sends a press of a dialog's view to its tool and gives how the
-// dialog changes.
+// Act sends a press of a dialog's or a place's view to its tool and gives
+// how it changes.
 func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.ExtensionActReply, error) {
 	out := api.ExtensionActReply{Refused: []api.ExtensionRefusal{}, Written: api.ExtensionWritten{Made: []string{}}}
 	d, ok := x.dialogs.get(req.Dialog)
 	if !ok {
 		return out, errDialogGone(req.Dialog)
 	}
-	e, m, err := x.actable(ctx, d.ext)
+	e, m, err := x.actable(ctx, d)
 	if err != nil {
 		return out, err
 	}
@@ -51,18 +53,26 @@ func (x *Extensions) Act(ctx context.Context, req api.ExtensionAct) (api.Extensi
 		return out, nil
 	}
 	w := x.actWrite(d, e, m, view, req.Action, a)
-	x.takeReply(ctx, d, view, a.rep, &out)
 	out.Written, out.Refused = writtenOf(x, w)
+	if a.rep.Run != "" && d.in != extensions.PlaceDialog {
+		said(a.rep, &out)
+		return out, x.runFromPlace(ctx, d, e, m, a.rep.Run, &out)
+	}
+	x.takeReply(ctx, d, view, a.rep, &out)
 	return out, nil
 }
 
-// actable is the extension of a dialog when it may take actions: callable,
-// ui.command granted (a dialog is a command's), the hook point action
-// served.
-func (x *Extensions) actable(ctx context.Context, id string) (c.Extension, extensions.Manifest, error) {
-	e, err := x.runnable(ctx, id)
+// actable is the extension of a dialog or a place when it may take
+// actions: callable, its place granted (ui.command for a dialog, a
+// command's; ui.<kind> for a place), the hook point action served.
+func (x *Extensions) actable(ctx context.Context, d *dialog) (c.Extension, extensions.Manifest, error) {
+	id := d.ext
+	e, err := x.callable(ctx, id)
 	if err != nil {
 		return c.Extension{}, extensions.Manifest{}, err
+	}
+	if need := placePermission(d.in); !extensions.Allowed(grantOf(e.Granted), need) {
+		return c.Extension{}, extensions.Manifest{}, errDenied(id, need)
 	}
 	m := x.manifestOf(e)
 	if !slices.Contains(m.Hooks, extensions.HookAction) {
@@ -80,7 +90,11 @@ type acted struct {
 
 // callAction sends the press; it is dropped when the dialog closes.
 func (x *Extensions) callAction(d *dialog, view blocks.View, req api.ExtensionAct) (acted, error) {
-	data := extensions.ActionRequest{Place: extensions.PlaceDialog, View: view.ID, Action: req.Action, Refs: d.refs, State: view.State}
+	place := d.place.ID
+	if d.in == extensions.PlaceDialog {
+		place = extensions.PlaceDialog
+	}
+	data := extensions.ActionRequest{Place: place, View: view.ID, Action: req.Action, Refs: d.refs, State: view.State}
 	if len(req.Values) > 0 {
 		values, err := json.Marshal(req.Values)
 		if err != nil {
@@ -163,8 +177,9 @@ func writtenOf(x *Extensions, r *commandRun) (api.ExtensionWritten, []api.Extens
 	return ran.Written, ran.Refused
 }
 
-// takeReply takes the reply's view, patch or close, and what it says.
-func (x *Extensions) takeReply(ctx context.Context, d *dialog, view blocks.View, rep extensions.ActionReply, out *api.ExtensionActReply) {
+// said puts what a reply says into out: its errors, its toast, what it
+// opens.
+func said(rep extensions.ActionReply, out *api.ExtensionActReply) {
 	out.Errors = rep.Errors
 	if rep.Toast != nil {
 		out.Toast = rep.Toast.Text
@@ -172,11 +187,16 @@ func (x *Extensions) takeReply(ctx context.Context, d *dialog, view blocks.View,
 	if o := rep.Open; o != nil {
 		out.OpenSearch, out.OpenFile = o.Search, o.File
 	}
-	if rep.Data != nil || rep.Run != "" {
-		logger.Info("an action's reply asked for what a dialog does not take", "extension", d.ext, "run", rep.Run)
+}
+
+// takeReply takes the reply's view, patch or close, and what it says.
+func (x *Extensions) takeReply(ctx context.Context, d *dialog, view blocks.View, rep extensions.ActionReply, out *api.ExtensionActReply) {
+	said(rep, out)
+	if rep.Data != nil || rep.Run != "" || (rep.Close && d.in != extensions.PlaceDialog) {
+		logger.Info("an action's reply asked for what its place does not take", "extension", d.ext, "place", d.in, "run", rep.Run)
 	}
 	switch {
-	case rep.Close:
+	case rep.Close && d.in == extensions.PlaceDialog:
 		x.dialogs.drop(d.id)
 		out.Close = true
 	case len(rep.View) > 0:
@@ -188,7 +208,19 @@ func (x *Extensions) takeReply(ctx context.Context, d *dialog, view blocks.View,
 
 // newView checks and keeps a view that replaces the dialog's.
 func (x *Extensions) newView(ctx context.Context, d *dialog, raw json.RawMessage, out *api.ExtensionActReply) {
-	v, problems, err := blocks.Check(raw, x.viewEnv(ctx, d.scope))
+	b, err := x.checkedView(ctx, d, raw)
+	if err != nil {
+		logger.Warn("an action's view is not drawn", "extension", d.ext, "err", err)
+		out.Misfit = api.MisfitView
+		return
+	}
+	out.View = b
+}
+
+// checkedView checks a view for d's place and keeps it there: the view
+// as JSON, or why it is not drawn.
+func (x *Extensions) checkedView(ctx context.Context, d *dialog, raw json.RawMessage) (json.RawMessage, error) {
+	v, problems, err := blocks.Check(raw, x.viewEnv(ctx, d.in, d.scope))
 	logProblems(d.ext, problems)
 	if err == nil && !fits(v) {
 		err = errors.New("the view is past " + itoa(maxDialogView) + " bytes")
@@ -198,19 +230,17 @@ func (x *Extensions) newView(ctx context.Context, d *dialog, raw json.RawMessage
 		b, err = json.Marshal(v)
 	}
 	if err != nil {
-		logger.Warn("an action's view is not drawn", "extension", d.ext, "err", err)
-		out.Misfit = api.MisfitView
-		return
+		return nil, err
 	}
 	d.show(v)
-	out.View = b
+	return b, nil
 }
 
 // patchView checks a patch and puts it in place; one the app does not
 // take leaves the view as it was.
 func (x *Extensions) patchView(ctx context.Context, d *dialog, view blocks.View, patches []extensions.Patch, out *api.ExtensionActReply) {
 	in := conv.Map(patches, func(p extensions.Patch) blocks.PatchBlock { return blocks.PatchBlock{ID: p.ID, Block: p.Block} })
-	got, err := blocks.Patch(view, in, x.viewEnv(ctx, d.scope))
+	got, err := blocks.Patch(view, in, x.viewEnv(ctx, d.in, d.scope))
 	logProblems(d.ext, got.Problems)
 	if err == nil && !fits(got.View) {
 		err = errors.New("the view is past " + itoa(maxDialogView) + " bytes")

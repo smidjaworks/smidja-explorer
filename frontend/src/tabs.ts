@@ -7,6 +7,9 @@
 // folder is the folder's, not the tab's (ADR 0035). A pinned tab (board 148)
 // stands first with the other pinned ones and is closed by nothing until it is
 // unpinned; a tab's menu also closes the tabs on a side of it, or the others.
+// An extension's tab place opens a tab of kind extension (board 197), one a
+// place and aim, kept between runs with its aim as a folder's tab keeps its
+// folder.
 //
 // This module knows no screen. A screen that opens in a tab registers what
 // its tab does (`screen`): what happens when the tab comes on screen or
@@ -28,7 +31,7 @@ import * as tabstate from "./tabstate";
 import type { TabState } from "./tabstate";
 import * as undo from "./undo";
 
-export type TabKind = "folder" | ToolKind | "similar";
+export type TabKind = "folder" | ToolKind | "similar" | "extension";
 /** The tools that open in a tab of their own. */
 export type ToolKind =
   | "settings"
@@ -48,7 +51,7 @@ export type ToolKind =
 /** What is kept of a tab between runs. */
 export interface KeptTab {
   kind: TabKind;
-  /** The folder; empty for a tool. */
+  /** The folder; empty for a tool; an extension's tab's place and aim (extensionTabPath). */
   path: string;
   /** The folder's name, for the tab's label before it is shown. */
   name: string;
@@ -113,7 +116,7 @@ export interface OpenedOn {
 type Aimed<K> = K extends keyof OpenedOn ? { aim: (on: OpenedOn[K], tab: number) => void } : unknown;
 
 /** The kinds of tab whose screen registers. A folder's tab has none: state.ts holds it; the settings and the history are reached directly. */
-export type ScreenKind = Exclude<TabKind, "folder" | "settings" | "history">;
+export type ScreenKind = Exclude<TabKind, "folder" | "settings" | "history" | "extension">;
 
 /** Every screen, by the kind of its tab. */
 type Screens = { [K in ScreenKind]: TabScreen & Aimed<K> };
@@ -534,6 +537,49 @@ function similarTab(on: SimilarOn): void {
   screens.similar?.aim(on, t.id);
 }
 
+/** An extension's tab place, and its aim: what an extension's tab is opened on (board 197). */
+export interface ExtensionTabOf {
+  extension: string;
+  place: string;
+  aim: string;
+}
+
+/** The path an extension's tab keeps: its extension, place and aim, each escaped. */
+export const extensionTabPath = ({ extension, place, aim }: ExtensionTabOf): string =>
+  [extension, place, aim].map(encodeURIComponent).join("/");
+
+/** What an extension's tab is opened on; null for another tab, or a path that does not read. */
+export function extensionTabOf(t: KeptTab): ExtensionTabOf | null {
+  if (t.kind !== "extension") return null;
+  const [extension, place, aim] = t.path.split("/").map((p) => {
+    try {
+      return decodeURIComponent(p);
+    } catch {
+      return "";
+    }
+  });
+  return extension && place && aim !== undefined ? { extension, place, aim } : null;
+}
+
+/** Opens an extension's tab place in a tab of its own, titled with the place's title (board 197); never a second tab of the same place and aim. */
+export function openExtensionTab(on: ExtensionTabOf, title: string): void {
+  const path = extensionTabPath(on);
+  const open = tabs.value.find((t) => t.kind === "extension" && t.path === path);
+  if (open) {
+    void activate(open.id);
+    return;
+  }
+  const t: Tab = { id: nextId++, kind: "extension", path, name: title, state: null };
+  insert(t);
+  void activate(t.id);
+}
+
+/** The id of the extension's tab shown; undefined when another tab is shown. */
+export const extensionTabShown = (): number | undefined => {
+  const tab = activeTab();
+  return tab?.kind === "extension" ? tab.id : undefined;
+};
+
 /** Opens find similar in a tab of its own (board 25): one file, or images like several. */
 export function openSimilar(asked: Asked): void {
   if (asked.files.length > 0) similarTab({ how: "similar", asked });
@@ -726,6 +772,7 @@ const tabKinds: readonly TabKind[] = [
   "sequences",
   "batches",
   "descriptions",
+  "extension",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
@@ -746,16 +793,24 @@ function keptTab(v: unknown): KeptTab | null {
   const list: unknown = Reflect.get(v, "list");
   if (!isTabKind(kind)) return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
-  if (kind === "folder" && path === "") return null;
+  if ((kind === "folder" || kind === "extension") && path === "") return null;
   const kept: KeptTab = { kind, path, name };
   if (keepsList(kind) && typeof list === "string") kept.list = list;
   if (Reflect.get(v, "pinned") === true) kept.pinned = true;
   return kept;
 }
 
-/** The tabs with a tool kept once, at its first place: a run before board 98 may have kept Models and the settings both. */
+/** The tabs with a tool kept once, at its first place: a run before board 98 may have kept Models and the settings both. An extension's tab is one a place and aim. */
 const onceEach = (list: readonly KeptTab[]): KeptTab[] =>
-  list.filter((t, i) => t.kind === "folder" || list.findIndex((o) => o.kind === t.kind) === i);
+  list.filter(
+    (t, i) =>
+      t.kind === "folder" ||
+      list.findIndex((o) => o.kind === t.kind && (t.kind !== "extension" || o.path === t.path)) === i,
+  );
+
+/** Whether two kept tabs are the one tool: the same kind but a folder, an extension's tab of the same place and aim. */
+const sameTool = (t: KeptTab, o: KeptTab): boolean =>
+  t.kind !== "folder" && t.kind === o.kind && (t.kind !== "extension" || t.path === o.path);
 
 /** Reads a stored record; null when there is none or it does not parse. A tab that does not read is left out. */
 export function parse(text: string): Stored | null {
@@ -773,7 +828,7 @@ export function parse(text: string): Stored | null {
   const wanted = typeof at === "number" && Number.isInteger(at) ? read[at] : undefined;
   const kept = pinnedFirst(onceEach(read.filter((t): t is KeptTab => t !== null)));
   if (kept.length === 0) return null;
-  const index = wanted ? kept.findIndex((t) => t === wanted || (t.kind !== "folder" && t.kind === wanted.kind)) : 0;
+  const index = wanted ? kept.findIndex((t) => t === wanted || sameTool(t, wanted)) : 0;
   return { active: Math.max(0, index), tabs: kept };
 }
 

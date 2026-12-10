@@ -1,0 +1,48 @@
+// What a place hands the blocks of an extension's view (ui/blocks/host.ts),
+// the same for the dialog (board 198), a part of the viewer (196), a tool
+// tab (197) and the settings: the place's presses and the files its view
+// names, the app's own copy, links, viewer, tags and colour search, and
+// its tag field. A press that leads elsewhere in the window goes through
+// `leave` first (the dialog closes).
+
+import type { JSX } from "preact";
+import * as api from "../api";
+import * as colours from "../colours";
+import type { Place } from "../extensionplace";
+import * as problem from "../problem";
+import * as tabs from "../tabs";
+import * as tagging from "../tagging";
+import type { BlockHost, Place as PlaceKind } from "../ui/blocks/host";
+import * as viewer from "../viewer";
+import { ExtensionTagInput } from "./ExtensionTagInput";
+
+/** Does `go` after `leave`. */
+const after =
+  (leave: () => void) =>
+  <A extends unknown[]>(go: (...args: A) => void) =>
+  (...args: A): void => {
+    leave();
+    go(...args);
+  };
+
+/** What a place of the kind hands its blocks; `leave` runs before a press that leads elsewhere in the window. */
+export function placeHost(place: Place, kind: PlaceKind, leave: () => void = () => undefined): BlockHost {
+  const files = place.files.value;
+  const away = after(leave);
+  return {
+    place: kind,
+    press: place.press,
+    busy: place.busy.value,
+    copy: (text) => void problem.attempt(() => api.copyText(text)),
+    openLink: (url) => void problem.attempt(() => api.openURL(url)),
+    file: (ref) => files.get(ref),
+    openFile: away((ref: number) => viewer.openInItsFolder(ref)),
+    knownTags: new Set(tagging.vocabulary.value.map((tag) => tag.name)),
+    openTag: away((name: string) => {
+      const tag = tagging.vocabulary.value.find((x) => x.name === name);
+      if (tag) void tabs.showTagged(tag.id);
+    }),
+    searchColour: away((hex: string) => colours.add(hex)),
+    tagInput: (props): JSX.Element => <ExtensionTagInput {...props} />,
+  };
+}

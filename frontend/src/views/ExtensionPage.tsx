@@ -20,6 +20,7 @@ import {
 } from "./ExtensionParts";
 import { ExtensionBackground } from "./ExtensionBackground";
 import { ExtensionScope } from "./ExtensionScope";
+import { ExtensionSettingsPlace } from "./ExtensionSettingsPlace";
 import { ExtensionStateBanner } from "./ExtensionStateBanner";
 import { ExtensionVersion } from "./ExtensionVersions";
 import { FOLD_AT, permissionGroups, permissionSummary, permissionWords } from "./extensionText";
@@ -45,6 +46,7 @@ export function ExtensionPage({ e }: ExtensionPageProps): JSX.Element {
       <ExtensionStateBanner e={e} />
       <Overview e={e} />
       <Permissions e={e} />
+      <ExtensionSettingsPlace e={e} />
       <ExtensionVersion e={e} />
       <ExtensionActivity e={e} />
       <ExtensionCheck e={e} />

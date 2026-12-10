@@ -27,9 +27,12 @@ import type { Filter } from "../filter";
 import * as views from "../savedviews";
 import * as tabmenu from "../tabmenu";
 import * as tabs from "../tabs";
+import * as extensions from "../extensions";
+import { placeTitle, tabPlace } from "../extensionshown";
+import { iconOf } from "./ExtensionParts";
 import { nameOf } from "./Collections";
 import { similarTitle } from "./similarText";
-import { Status, Tabs, type TabItem, TitleBar, useWindowKey } from "../ui";
+import { Status, Tabs, type IconName, type TabItem, TitleBar, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
@@ -111,6 +114,7 @@ function item(tab: tabs.Tab): TabItem<number> {
   const label = labelOf(tab);
   const path = folderOf(tab);
   const pinned = tab.pinned === true;
+  if (tab.kind === "extension") return { value: tab.id, label, pinned, icon: extensionTab(tab)?.icon ?? "extension" };
   if (!path) return { value: tab.id, label, pinned };
   const dest = { name: label };
   return {
@@ -147,6 +151,13 @@ function namedBy(f: Filter): string | undefined {
   return f.savedView !== 0 ? views.list.value.find((v) => v.id === f.savedView)?.name : undefined;
 }
 
+/** An extension's tab: its place's title and the extension's icon (board 197); undefined for another tab, or one whose extension the list lacks. */
+function extensionTab(tab: tabs.Tab): { title: string; icon: IconName } | undefined {
+  const on = tabs.extensionTabOf(tab);
+  const found = on ? tabPlace(extensions.list.value?.extensions ?? [], on) : undefined;
+  return found ? { title: placeTitle(found.place), icon: iconOf(found.e) } : undefined;
+}
+
 /** What a tab of find similar shows (board 25); undefined for any other. */
 function similarLabel(tab: tabs.Tab): string | undefined {
   if (tab.kind !== "similar") return undefined;
@@ -156,6 +167,7 @@ function similarLabel(tab: tabs.Tab): string | undefined {
 
 /** What a tab shows: the tool's title, the search's, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
+  if (tab.kind === "extension") return extensionTab(tab)?.title ?? tab.name;
   if (tab.kind !== "folder" && tab.kind !== "similar") return TOOL_TITLES[tab.kind]();
   const tool = similarLabel(tab);
   if (tool !== undefined) return tool;

@@ -14,11 +14,12 @@ import (
 )
 
 // One extension's background line (background.go): a pass asks about the
-// files due, those with no result of this extension first, then those
-// answered by an older version, each newest first; one file a call, paced
-// by perMinute, with the background retries; a file answered by this
-// version is never asked again, so a pass cut by the quit goes on at the
-// next start. What a call gave goes into Sent, the answer is kept as Find
+// files due, those with no result of this extension, newest first; one
+// file a call, paced by perMinute, with the background retries. A file
+// answered is never asked again by the line, by whatever version of the
+// extension (docs/design/extensions.md §11: a result of an older version
+// still counts; only Ask again for all asks again), so a pass cut by the
+// quit goes on at the next start. What a call gave goes into Sent, the answer is kept as Find
 // source online keeps it (keepResult), and the sources are read again
 // every few files. A tool not reachable is tried again a minute later,
 // then every ten minutes; rate_limited and unavailable wait their
@@ -86,8 +87,8 @@ func (x *Extensions) idle(ctx context.Context, wake <-chan struct{}) {
 }
 
 // findTodo are the files due: those of the scope the assembly lists, less
-// those passed over in this run and those answered by this version, the
-// ones never answered first.
+// those passed over in this run and those the extension answered, by any
+// version.
 func (x *Extensions) findTodo(ctx context.Context, s *findState) ([]c.FileID, error) {
 	if x.FindFiles == nil {
 		return nil, nil
@@ -97,23 +98,19 @@ func (x *Extensions) findTodo(ctx context.Context, s *findState) ([]c.FileID, er
 		return nil, err
 	}
 	ids = slices.DeleteFunc(ids, func(id c.FileID) bool { return s.skip[id] })
-	var fresh, older []c.FileID
+	var due []c.FileID
 	for chunk := range slices.Chunk(ids, findChunk) {
 		results, err := x.store.ExtensionResultsFor(ctx, chunk)
 		if err != nil {
 			return nil, err
 		}
 		for _, id := range chunk {
-			v, ok := foundVersion(results[id], s.plan.e.ID)
-			switch {
-			case !ok:
-				fresh = append(fresh, id)
-			case v != s.plan.m.Version:
-				older = append(older, id)
+			if _, ok := foundVersion(results[id], s.plan.e.ID); !ok {
+				due = append(due, id)
 			}
 		}
 	}
-	return append(fresh, older...), nil
+	return due, nil
 }
 
 // foundVersion is the version whose source.find answer of the extension id
@@ -191,15 +188,15 @@ func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (nex
 	return false, x.waitFind(ctx, s, wait)
 }
 
-// answeredNow says whether the file was answered by this version meanwhile
-// (Find source online asked about it).
+// answeredNow says whether the file was answered meanwhile (Find source
+// online asked about it).
 func (x *Extensions) answeredNow(ctx context.Context, s *findState, id c.FileID) bool {
 	results, err := x.store.ExtensionResultsFor(ctx, []c.FileID{id})
 	if err != nil {
 		return false
 	}
-	v, ok := foundVersion(results[id], s.plan.e.ID)
-	return ok && v == s.plan.m.Version
+	_, ok := foundVersion(results[id], s.plan.e.ID)
+	return ok
 }
 
 // findWait is how long the line waits before it asks about the same file

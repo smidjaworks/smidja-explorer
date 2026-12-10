@@ -96,6 +96,27 @@ func TestTheBackgroundLineAsksEachFileOnce(t *testing.T) {
 	}
 }
 
+// A file answered by an older version of the extension is not asked again
+// by the line: only Ask again for all asks again (design §11).
+func TestTheBackgroundLinePassesOverOlderAnswers(t *testing.T) {
+	t.Parallel()
+	r := newBackgroundRig(t, &atomic.Bool{})
+	older := c.ExtensionResult{
+		File: r.files[0], Extension: r.id, Hook: extensions.HookSourceFind, Version: "0.0.1", Payload: []byte(`{"claims":[]}`), At: time.Now(),
+	}
+	must(t, r.lib.PutExtensionResult(tctx, older))
+	must(t, r.x.SetBackground(tctx, r.id, true))
+	// The files are asked in order, so the older one would have been asked first.
+	apptest.EventuallyWithin(t, slow, "the new file answered", func() bool { return kept(t, r)[r.files[2]] != "" })
+	reqs := findRequests(r)
+	if len(reqs) != 1 || !bytes.Contains(reqs[0].Body, []byte(`"ref":`+itoa(int(r.files[2])))) {
+		t.Fatalf("requests %d, first %s", len(reqs), firstBody(reqs))
+	}
+	if v := kept(t, r)[r.files[0]]; v != "0.0.1" {
+		t.Errorf("the older answer became %q", v)
+	}
+}
+
 func firstBody(reqs []exttest.Request) string {
 	if len(reqs) == 0 {
 		return ""

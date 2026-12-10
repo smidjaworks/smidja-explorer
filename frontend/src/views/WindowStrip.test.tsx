@@ -171,6 +171,7 @@ describe("the strip at the top of the window", () => {
       "HistoryCtrl H",
       "File log",
       "Missing files",
+      "Extensions",
       "Models",
       "SettingsCtrl ,",
       "Keyboard shortcuts?",
