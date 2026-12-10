@@ -13,10 +13,15 @@ import (
 // maxRedirects is the most redirects SameHost follows, as Go's default.
 const maxRedirects = 10
 
-// The dialer's limits, as http.DefaultTransport's.
+// The dialer's limits. A connection to this computer opens at once or has
+// stalled: a filter on some machines (an antivirus's) drops one connect in
+// many under load, which then waits seconds for the system's retry. So an
+// attempt gets connectLimit and is made again, at most connectTries times;
+// a refused connection is not tried again.
 const (
-	dialLimit = 30 * time.Second
-	keepAlive = 30 * time.Second
+	connectLimit = 500 * time.Millisecond
+	connectTries = 6
+	keepAlive    = 30 * time.Second
 )
 
 // ErrRedirect is a redirect the client did not follow.
@@ -31,7 +36,8 @@ var ErrRedirect = errors.New("loopback: a redirect not followed")
 func Client(limit time.Duration, r Resolver) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = nil
-	tr.DialContext = dialer{r: r, d: &net.Dialer{Timeout: dialLimit, KeepAlive: keepAlive}}.dial
+	nd := &net.Dialer{Timeout: connectLimit, KeepAlive: keepAlive}
+	tr.DialContext = dialer{r: r, connect: nd.DialContext}.dial
 	return &http.Client{Transport: tr, Timeout: limit, CheckRedirect: NoRedirect}
 }
 
@@ -55,8 +61,8 @@ func SameHost(req *http.Request, via []*http.Request) error {
 
 // dialer connects only to the loopback addresses its resolver gives.
 type dialer struct {
-	r Resolver
-	d *net.Dialer
+	r       Resolver
+	connect func(ctx context.Context, network, addr string) (net.Conn, error)
 }
 
 // dial connects to addr's host at the first of its loopback addresses
@@ -72,11 +78,34 @@ func (d dialer) dial(ctx context.Context, network, addr string) (net.Conn, error
 	}
 	var last error
 	for _, ip := range ips {
-		conn, err := d.d.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		conn, err := d.tries(ctx, network, net.JoinHostPort(ip.String(), port))
 		if err == nil {
 			return conn, nil
 		}
 		last = err
 	}
 	return nil, last
+}
+
+// tries connects to addr, again after an attempt that timed out, until
+// connectTries attempts or ctx ends.
+func (d dialer) tries(ctx context.Context, network, addr string) (net.Conn, error) {
+	var err error
+	for range connectTries {
+		var conn net.Conn
+		conn, err = d.connect(ctx, network, addr)
+		if err == nil {
+			return conn, nil
+		}
+		if ctx.Err() != nil || !timedOut(err) {
+			return nil, err
+		}
+	}
+	return nil, err
+}
+
+// timedOut reports whether err is a connect that ran out of time.
+func timedOut(err error) bool {
+	var ne net.Error
+	return errors.As(err, &ne) && ne.Timeout()
 }
