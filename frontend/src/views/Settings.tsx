@@ -17,6 +17,8 @@ import type { LibraryDir } from "../api";
 import { formatNumber, t } from "../i18n";
 import { setSpacing, spacing, spacings } from "../gridspacing";
 import * as assistants from "../assistants";
+import * as extensions from "../extensions";
+import { attentionCount } from "../extensionstate";
 import * as ex from "../exclusions";
 import * as leaving from "../leaving";
 import * as lib from "../library";
@@ -31,6 +33,7 @@ import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading
 import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
 import { AssistantsSection } from "./Assistants";
+import { ExtensionsSection } from "./Extensions";
 import { PrivacySection } from "./Privacy";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
@@ -79,7 +82,7 @@ export function Settings(): JSX.Element | null {
 
 /** The open tab: the section list and the section. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  useEffect(() => void Promise.all([lib.load(), ex.load(), assistants.load()]), []);
+  useEffect(() => void Promise.all([lib.load(), ex.load(), assistants.load(), extensions.load()]), []);
   const markRef = useMarkHit();
   return (
     <ToolTab name="settings" onKey={onKey}>
@@ -116,9 +119,7 @@ function SectionGroups(): JSX.Element {
               key={id}
               label={t(`settings.section.${id}`)}
               current={set.section.value === id}
-              {...(id === "assistants" && assistants.isOn(assistants.state.value)
-                ? { note: t("settings.section.on") }
-                : {})}
+              {...sectionMark(id)}
               onClick={() => set.goTo(id)}
             />
           ))}
@@ -126,6 +127,14 @@ function SectionGroups(): JSX.Element {
       ))}
     </>
   );
+}
+
+/** What a section's row says beside its name: On for Assistants, the extensions that need attention as an alert. */
+function sectionMark(id: set.Section): { note?: string; count?: string; alert?: boolean } {
+  if (id === "assistants" && assistants.isOn(assistants.state.value)) return { note: t("settings.section.on") };
+  const l = extensions.list.value;
+  const n = id === "extensions" && l !== null ? attentionCount(l.extensions, l.on) : 0;
+  return n > 0 ? { count: formatNumber(n), alert: true } : {};
 }
 
 /** The library folders, what is excluded from them, and the folders whose Not in the library note is hidden (board 168). */
@@ -162,6 +171,7 @@ const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
   language: LanguageSection,
   privacy: PrivacySection,
   assistants: AssistantsSection,
+  extensions: ExtensionsSection,
   keyboard: KeyboardSection,
   updates: UpdatesSection,
   about: AboutPage,

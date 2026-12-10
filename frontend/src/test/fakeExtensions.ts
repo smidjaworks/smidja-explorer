@@ -1,0 +1,133 @@
+// Settings › Extensions of the fake API (boards 189 to 201): the list held
+// in memory as the Go side keeps it, every extension added off, granted
+// only what is always given; extensions.changed sent to whoever listens.
+
+import { vi } from "vitest";
+import type { Extension, ExtensionCall, ExtensionCheck, ExtensionList, ExtensionNotice, ExtensionRun } from "../api";
+
+/** A tool the app does not start: no runtime. */
+export const noRun: ExtensionRun = {
+  runtime: "",
+  status: "",
+  program: "",
+  version: "",
+  engine: "",
+  requires: "",
+  download: "",
+  image: "",
+  pinned: false,
+  command: "",
+  agreed: "",
+  running: false,
+  idleMinutes: 10,
+};
+
+/** The dead-link checker as Go lists it, on and well, with what a test changes. */
+export function extensionFixture(over: Partial<Extension> = {}): Extension {
+  return {
+    id: "dead-links",
+    name: { en: "Dead links", cs: "Mrtvé odkazy" },
+    about: { en: "Finds the dead links in the files' sources." },
+    version: "0.1.0",
+    form: "folder",
+    path: "J:\\ext\\dead-links",
+    address: "",
+    icon: "",
+    homepage: "",
+    on: true,
+    off: "",
+    reach: "reachable",
+    failure: "",
+    failureCode: "",
+    needs: [],
+    asked: ["file.facts", "file.sources", "tags.add", "ui.command"],
+    granted: ["file.facts"],
+    asksMore: [],
+    scope: [],
+    hooks: ["files.command"],
+    events: [],
+    declaresHosts: [],
+    commands: [],
+    places: [],
+    key: "",
+    signer: "",
+    addedMs: 1_764_770_000_000,
+    seenMs: 0,
+    warnings: [],
+    tags: ["dead link"],
+    declaresSourceHosts: true,
+    publisher: { id: "smidja", name: "smidja" },
+    run: noRun,
+    ...over,
+  };
+}
+
+const CALLS: ExtensionCall[] = [
+  { atMs: 1_764_770_700_000, hook: "files.command", call: "c1", files: 20, result: "ok", ms: 840, sent: 1, got: 1 },
+  {
+    atMs: 1_764_770_600_000,
+    hook: "files.command",
+    call: "c2",
+    files: 1,
+    result: "timed_out",
+    ms: 30_000,
+    sent: 1,
+    got: 0,
+  },
+];
+
+const CHECKS: ExtensionCheck[] = [
+  { check: "handshake", hook: "", status: "pass", kind: "", code: "", detail: "" },
+  { check: "views", hook: "action", status: "fail", kind: "invalid", code: "", detail: "blocks[4] is not a block" },
+];
+
+export function fakeExtensions() {
+  let list: ExtensionList = { rev: 0, on: true, extensions: [], notice: null };
+  const listeners = new Set<(n: ExtensionNotice | null) => void>();
+  const change = (patch: (l: ExtensionList) => ExtensionList, notice: ExtensionNotice | null = null): void => {
+    list = { ...patch(list), rev: list.rev + 1 };
+    listeners.forEach((fn) => fn(notice));
+  };
+  const edit = (id: string, over: Partial<Extension>): void =>
+    change((l) => ({ ...l, extensions: l.extensions.map((e) => (e.id === id ? { ...e, ...over } : e)) }));
+  const add = async (path: string): Promise<Extension> => {
+    const e = extensionFixture({ on: false, off: "owner", path });
+    change((l) => ({ ...l, extensions: [...l.extensions, e] }));
+    return e;
+  };
+  const spies = {
+    extensionList: vi.fn(async (): Promise<ExtensionList> => list),
+    addExtensionFolder: vi.fn(add),
+    addExtensionFile: vi.fn(add),
+    addExtensionAddress: vi.fn(add),
+    reachExtension: vi.fn(async (id: string): Promise<Extension> => extensionFixture({ id })),
+    testExtension: vi.fn(async (_id: string): Promise<ExtensionCheck[]> => CHECKS),
+    switchExtension: vi.fn(async (id: string, on: boolean): Promise<void> => edit(id, { on, off: on ? "" : "owner" })),
+    switchAllExtensions: vi.fn(async (on: boolean): Promise<void> => change((l) => ({ ...l, on }))),
+    grantExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
+      edit(id, { granted: [...granted] }),
+    ),
+    scopeExtension: vi.fn(async (id: string, scope: readonly number[]): Promise<void> =>
+      edit(id, { scope: [...scope] }),
+    ),
+    removeExtension: vi.fn(async (id: string, _drop: boolean): Promise<void> =>
+      change((l) => ({ ...l, extensions: l.extensions.filter((e) => e.id !== id) })),
+    ),
+    extensionCalls: vi.fn(async (_id: string): Promise<ExtensionCall[]> => CALLS),
+    checkExtensionRun: vi.fn(async (_id: string): Promise<ExtensionRun> => noRun),
+    dismissExtensionNotice: vi.fn(async (): Promise<void> => change((l) => ({ ...l, notice: null }))),
+    onExtensionsChanged: vi.fn((fn: (n: ExtensionNotice | null) => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }),
+  };
+  return {
+    spies,
+    /** Puts these extensions in the list and sends extensions.changed, with a notice when given. */
+    set: (extensions: Extension[], notice: ExtensionNotice | null = null): void =>
+      change((l) => ({ ...l, extensions }), notice),
+    reset: (): void => {
+      list = { rev: 0, on: true, extensions: [], notice: null };
+    },
+  };
+}
