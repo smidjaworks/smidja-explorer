@@ -2,7 +2,7 @@
 
 How extensions get built, step by step, from the owner accepting the design to the kits, the later hook points and the marketplace. The design is in [extensions.md](extensions.md) and, shared by the smidja family, in the `smidja-extensions` repository (the core, the explorer profile, the schemas, the examples, the sample, the distribution). The marketplace these extensions are later listed in is the `smidja-marketplace` repository, one service for every smidja product and kind of item (its contract: `docs/openapi.yaml` there). This plan says **what to build, in what order, and how each step is shown to be done**. It does not change the design.
 
-**State (2026-12-09)**: final. The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
+**State (2026-12-10)**: building; 0.1 done (ADR 0072 accepted). The design system's components and the boards (Extensions, boards 189 to 201) are agreed; work starts on 2026-12-10 with [§0](#0-starting-on-2026-12-10).
 
 Each step is one branch in its own worktree and one merge into `main`, with `wails3 task fmt`, `lint`, `build` and `test` passing, as every change here. A step that changes the interface runs the app on generated folders and is looked at against its boards. Sizes are lines including tests.
 

@@ -694,6 +694,8 @@ About 8,700 to 11,100 lines in all with the kits and the later runtimes.
 
 ## 21. Decisions left to the owner
 
+Decided (2026-12-10): every row takes its recommendation ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md#decided)).
+
 | Question | Recommended | Why |
 |---|---|---|
 | Do the never-send rules of Settings › Privacy apply to extensions? | Yes, with a switch per extension to turn them off | A tool may send on what it is given; the rules were made for what may leave |

@@ -12,6 +12,9 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 ### One extra program
 
+Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in beside `rl` and MCP: the app calls the owner's tool on loopback at fixed hook points, and the tool calls back through `rl`, carrying the call ID (`SMIDJA_CALL`) so its writes are the extension's.
+
+
 `rl.exe`, a console program from the same Go module (`smidja-explorer.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
 
 ### rl and MCP: one capabilities file
