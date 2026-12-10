@@ -33,11 +33,11 @@ describe("text", () => {
       [{ type: "text", text: "<b>not bold</b>\nnext line", muted: true }],
       testHost("tab"),
     );
-    const p = container.querySelector("p.xb-text");
+    const p = container.querySelector("p.ap-prose");
     expect(p?.textContent).toBe("<b>not bold</b>\nnext line");
     expect(p?.querySelector("b")).toBeNull();
-    expect(p?.classList.contains("xb-text--reading")).toBe(true);
-    expect(p?.classList.contains("xb-text--muted")).toBe(true);
+    expect(p?.classList.contains("ap-prose--reading")).toBe(true);
+    expect(p?.classList.contains("ap-prose--muted")).toBe(true);
   });
 
   it("draws the Markdown tree as elements; a link opens in the browser, another scheme stays text", () => {
@@ -101,7 +101,7 @@ describe("text", () => {
   it("is the same in both themes", () => {
     const seen = themeClasses([{ type: "text", text: "Hello" }]);
     expect(seen.paper).toEqual(seen.graphite);
-    expect(seen.paper).toContain("xb-text");
+    expect(seen.paper).toContain("ap-prose");
     expect(seen.inlineColour).toBe(false);
   });
 });
