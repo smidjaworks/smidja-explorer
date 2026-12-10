@@ -72,6 +72,7 @@ const (
 	whyStart    = "start"     // it could not be started
 	whyExited   = "exited"    // it exited before it answered
 	whyNotReady = "not_ready" // it did not answer within 15 s
+	whyPull     = "pull"      // docker could not pull its image
 )
 
 // errStart refuses a call whose tool did not start: why, and the cause.
@@ -87,4 +88,45 @@ func errUnreachable(err error) error {
 		values["kind"], values["code"] = string(f.Kind), string(f.Code)
 	}
 	return apierr.New(api.APIUnavailable, api.ReasonExtensionUnreachable, "The extension did not answer: "+err.Error(), values)
+}
+
+func errDenied(id, permission string) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionDenied, "The extension "+id+" is not granted "+permission,
+		map[string]string{"id": id, "permission": permission})
+}
+
+func errCommandUnknown(id, command string) error {
+	return apierr.New(api.APINotFound, api.ReasonExtensionCommandUnknown, "The extension "+id+" has no command "+command,
+		commandValues(id, command))
+}
+
+func errNeedsNewer(id, command string) error {
+	return apierr.New(api.APIUnavailable, api.ReasonExtensionNeedsNewer, "The command "+command+" of "+id+" needs a newer app",
+		commandValues(id, command))
+}
+
+func errRunning(id, command string) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionCommandRunning, "The command "+command+" of "+id+" is running already",
+		commandValues(id, command))
+}
+
+func errTooMany(id, command string, most int) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionTooMany, "The command "+command+" of "+id+" takes at most "+itoa(most)+" files",
+		withValue(commandValues(id, command), "max", itoa(most)))
+}
+
+func errNoFiles(id, command string) error {
+	return apierr.New(api.APIInvalid, api.ReasonExtensionNoFiles, "No file the extension "+id+" may be given",
+		commandValues(id, command))
+}
+
+// commandValues are the values of a refusal of a command.
+func commandValues(id, command string) map[string]string {
+	return map[string]string{"id": id, "command": command}
+}
+
+// withValue is values with one more.
+func withValue(values map[string]string, key, value string) map[string]string {
+	values[key] = value
+	return values
 }

@@ -47,6 +47,9 @@ type Tools struct {
 	// ReadyWithin is how long the handshake may take to answer after a
 	// start; tests shorten it.
 	ReadyWithin time.Duration
+	// PullWithin is how long a docker image's pull may take; 0 is 30
+	// minutes.
+	PullWithin time.Duration
 
 	mu       sync.Mutex
 	running  map[string]*tool
@@ -135,6 +138,9 @@ func (t *Tools) start(ctx context.Context, e c.Extension) (string, error) {
 	}
 	checked, err := t.x.consented(ctx, e, run)
 	if err != nil {
+		return "", err
+	}
+	if err := t.pulled(ctx, e, run, checked); err != nil {
 		return "", err
 	}
 	r, err := t.begin(e, run, checked)

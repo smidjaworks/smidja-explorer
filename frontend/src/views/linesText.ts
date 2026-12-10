@@ -3,6 +3,7 @@
 // in words, for Recent activity.
 
 import * as api from "../api";
+import { fullName } from "../extensioncommands";
 import { dayFrom, midnight } from "../days";
 import { formatShortDateTime, formatTime, t, textFor } from "../i18n";
 import { heldFor, stoppedWhy, waitOf } from "../holds";
@@ -24,6 +25,8 @@ export function lineName(l: api.JobStatus): string {
   }
   if (kind === "download") return t("lines.name.download", { model: nameOf(l.model) });
   if (kind === "update") return t("lines.name.update", { version: l.model });
+  if (kind === "extension") return fullName(l.model);
+  if (kind === "pull") return t("lines.name.pull", { name: l.model });
   return t(`lines.name.${kind}`);
 }
 
@@ -161,6 +164,9 @@ const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> 
   copying: (_, { path }) => t("lines.now.copying", { path }),
   moving: (_, { path }) => t("lines.now.moving", { path }),
   remade: () => t("lines.now.remade"),
+  // an extension's command: the tool's own words as it streamed them, else its count (board 195, 4)
+  extension: (_, { path, count, done }) =>
+    path !== "" ? path : count > 0 ? t("lines.count.of", { done: done ?? 0, total: count }) : "",
 };
 
 /** What Go says the line is doing now (rule 6); null for a code it does not know. */
