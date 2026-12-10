@@ -78,6 +78,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 
 .ap-slider{display:inline-flex;align-items:center;gap:8px;color:$mute}
 .ap-slider input{width:96px;height:4px;margin:0;accent-color:$accent}
+.ap-slider--fill{display:flex;flex:1 1 auto;min-width:0}
+.ap-slider--fill input{flex:1;width:auto;min-width:0}
+.ap-slider input:disabled{accent-color:$line;cursor:default}
 
 .ap-picker{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box;height:$ctl;padding:0 10px;border:0;border-radius:$rsm;background:$raised;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-picker--fill{display:flex;width:100%;box-sizing:border-box}
@@ -95,11 +98,16 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-field__well--lg{height:40px;padding:0 12px}
 .ap-field__well--multi{align-items:flex-start;height:auto;min-height:72px;padding:8px 10px}
 .ap-field__well--multi .ap-field__input{min-height:56px;resize:none;line-height:20px}
+.ap-field__well--rows{min-height:0}
+.ap-field__well--rows .ap-field__input{min-height:calc(var(--ap-rows) * 20px)}
 .ap-field__well--panel{background:$panel}
 .ap-field__well:focus-within,.ap-field__well.is-focus{box-shadow:inset 0 0 0 2px $accent}
 .ap-field__well.is-error{box-shadow:inset 0 0 0 2px $danger}
 .ap-field__input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:$text;font:inherit}
 .ap-field__input::placeholder{color:$mute}
+.ap-field__input--numeric{font-variant-numeric:tabular-nums}
+.ap-field__input:disabled{color:$mute;cursor:default}
+.ap-field__input:disabled::placeholder{color:$line}
 .ap-field__error{color:$danger}
 .ap-field__hint{color:$mute}
 .ap-field--float{position:relative}
@@ -1018,7 +1026,7 @@ add("Checkbox", "Actions", 90, [
      "Ticks on pictures (Review's files, board 109) are a list's multi-selection where the screen starts some ticked: a click on the box, Ctrl and a click on the tile, or Space ticks or unticks one; Shift and a click gives every picture from the one ticked or unticked last to this one that same state, so a run is ticked or unticked alike; Shift with an arrow key gives it to each picture the cursor passes; Ctrl+A ticks every one. Pictures outside the run keep their ticks, and Esc never unticks: ticks are answers being made, not a selection.",
      "On a picture (`onPicture`) an unticked box has the `panel` fill; a screen never fills it in its own stylesheet."])
 
-add("Field", "Inputs", 250, [
+add("Field", "Inputs", 420, [
     ("label", "string", "Shown above in `mute`. Without one, pass `aria-label`."),
     ("aria-label", "string", "Names the field when it has no label; default the placeholder."),
     ("value", "string", "With `onChange` it is controlled; without, it is the starting text."),
@@ -1031,6 +1039,10 @@ add("Field", "Inputs", 250, [
     ("keyHint", "string", "Key hint at the right edge, such as `Ctrl K`."),
     ("size", "'md' | 'lg'", "32 or 40px tall. `lg` is for the one main search of a screen."),
     ("multiline", "boolean", "A note field, several lines tall."),
+    ("rows", "number", "With `multiline`: the note field's height in lines of text (20px each), for a field that wants more or fewer than the default three."),
+    ("maxLength", "number", "The most characters it takes; typing stops there. A form still says the limit in the hint or the error."),
+    ("numeric", "boolean", "A number: the keyboard's number layout (`inputmode=decimal`), tabular figures, no spelling check, and only what can be part of a number is taken as typed (digits, one sign, one point or comma); anything else leaves the text as it was. Whether the number is in range is the parent's check, shown as `error`."),
+    ("disabled", "boolean", "Cannot be typed in now (a form's field the extension turned off): natively disabled and skipped by Tab, its text and placeholder in `mute`; the well keeps its fill. Not for a field whose text is still loading: that is `readOnly`."),
     ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
     ("icon", "IconName", "Icon at the left edge."),
     ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
@@ -1038,7 +1050,7 @@ add("Field", "Inputs", 250, [
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("readOnly", "boolean", "Shown but not yet to be typed in: the text it holds is still being read (the viewer's note until the stored note has come). No look of its own."),
     ("onChange", "(value: string) => void", ""),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}),h('div',{style:{display:'flex',gap:12}},h(A.Field,{label:'Concurrent checks',numeric:true,value:'4',hint:'1 to 16'}),h(A.Field,{label:'Timeout',numeric:true,value:'30',disabled:true})),h(A.Field,{label:'Message',multiline:true,rows:2,maxLength:200,value:'',placeholder:'Shown at the top of the report'}))""")
 
 add("Chip", "Inputs", 150, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
@@ -1282,7 +1294,7 @@ add("EmptyState", "Feedback", 160, [
 ], """h(A.EmptyState,{title:'No images match these filters',action:'Clear filters'},'Remove a filter or search the whole library.')""")
 
 
-add("Slider", "Inputs", 70, [
+add("Slider", "Inputs", 150, [
     ("label", "string", "Shown to the left in `mute`."),
     ("aria-label", "string", "Names the slider when it has no label."),
     ("value", "number", "With `onChange` it is controlled; without, it is the starting value."),
@@ -1291,10 +1303,12 @@ add("Slider", "Inputs", 70, [
     ("step", "number", "A slider over a few steps (tile sizes) runs over their indices, 0 to the count less one, with step 1."),
     ("valueText", "string", "The value in words, for a screen reader and the tooltip, such as `320 pixels`."),
     ("title", "string", "Tooltip; default the value in words."),
+    ("fill", "boolean", "Stretches the track over the width it is given, beside its value in a form (board 198), instead of 96px."),
+    ("disabled", "boolean", "Cannot move now: natively disabled and skipped by Tab, the track in `line`."),
     ("onChange", "(value: number) => void", ""),
-], """h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'})""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:360}},h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'}),h('div',{style:{display:'flex',alignItems:'center',gap:8}},h(A.Slider,{label:'Threshold',fill:true,value:60,valueText:'60 %'}),h('span',{className:'ap-mono'},'60 %')),h(A.Slider,{label:'Quality',value:80,disabled:true,valueText:'80'}))""",
     "A small slider for a value you set by feel, such as thumbnail size.",
-    ["96px wide, in `accent`. The label sits to the left in `mute`.",
+    ["96px wide, in `accent`; with `fill` it takes the width it is given (a form's slider with its value beside it, board 198). The label sits to the left in `mute`. Disabled, the track is in `line`.",
      "Use only where the exact number does not matter. For a number that matters, use a Field.",
      "Over a few fixed steps, such as the tile sizes of the browser's toolbar (board 66), it runs over their indices and says the step in words with `valueText`; the keys that step the same value (Ctrl+ and Ctrl−) move it too."])
 

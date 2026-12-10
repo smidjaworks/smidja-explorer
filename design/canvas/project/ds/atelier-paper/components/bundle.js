@@ -187,10 +187,10 @@
   }
 
   function Slider(p) {
-    var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, 'aria-label': p['aria-label'] || p.label, 'aria-valuetext': p.valueText, title: p.title || p.valueText };
+    var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, disabled: p.disabled || undefined, 'aria-label': p['aria-label'] || p.label, 'aria-valuetext': p.valueText, title: p.title || p.valueText };
     if (p.onChange) { input.value = p.value; input.onChange = function (e) { p.onChange(Number(e.target.value)); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
-    return h('label', { className: cx('ap-slider', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
+    return h('label', { className: cx('ap-slider', p.fill && 'ap-slider--fill', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
   }
 
   function Picker(p) {
@@ -201,15 +201,28 @@
       h(Icon, { name: 'chevron-down', size: 12 }));
   }
 
+  // What a numbers-only field takes as typed: a number on its way, one sign, one point or comma.
+  var NUMBER_TYPED = /^[-+]?\d*(?:[.,]\d*)?$/;
+
   function Field(p) {
-    var input = { className: 'ap-field__input', placeholder: p.placeholder, spellCheck: p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined, readOnly: p.readOnly || undefined };
+    var good = React.useRef(p.value !== undefined ? p.value : (p.defaultValue || ''));
+    var multi = p.multiline && p.rows ? p.rows : 0;
+    var input = { className: cx('ap-field__input', p.numeric && 'ap-field__input--numeric'), placeholder: p.placeholder, spellCheck: p.numeric ? false : p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined, readOnly: p.readOnly || undefined, disabled: p.disabled || undefined, maxLength: p.maxLength, rows: multi || undefined };
     if (!p.multiline) input.type = p.secret ? 'password' : (p.type || 'text');
-    if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
+    if (p.numeric) { input.inputMode = 'decimal'; input.autoComplete = 'off'; }
+    var take = function (e) {
+      var text = e.target.value;
+      if (p.numeric && !NUMBER_TYPED.test(text)) { e.target.value = good.current; return; }
+      good.current = text;
+      if (p.onChange) p.onChange(text);
+    };
+    if (p.onChange) { input.value = p.value || ''; good.current = input.value; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
+    input.onChange = take;
     var icon = p.icon || (p.search ? 'search' : null);
     return h('div', { className: cx('ap-field', p.below === 'float' && 'ap-field--float', p.className) }, h('label', { className: 'ap-field__main' },
       p.label ? h('span', { className: 'ap-field__label' }, p.label) : null,
-      h('span', { className: cx('ap-field__well', (p.search || p.rounded) && 'ap-field__well--search', p.size === 'lg' && 'ap-field__well--lg', p.multiline && 'ap-field__well--multi', p.ground === 'panel' && 'ap-field__well--panel', p.error && 'is-error', p.focused && 'is-focus') },
+      h('span', { className: cx('ap-field__well', (p.search || p.rounded) && 'ap-field__well--search', p.size === 'lg' && 'ap-field__well--lg', p.multiline && 'ap-field__well--multi', multi && 'ap-field__well--rows', p.ground === 'panel' && 'ap-field__well--panel', p.error && 'is-error', p.focused && 'is-focus'), style: multi ? { '--ap-rows': multi } : undefined },
         icon ? h(Icon, { name: icon }) : null,
         p.children,
         h(p.multiline ? 'textarea' : 'input', input),

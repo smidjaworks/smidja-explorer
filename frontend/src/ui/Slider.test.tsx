@@ -33,4 +33,21 @@ describe("Slider", () => {
     render(<Slider label="Size" value={1} valueText="168 pixels" title="Tile size" />);
     expect(screen.getByRole("slider", { name: "Size" }).getAttribute("title")).toBe("Tile size");
   });
+
+  it("is disabled when asked", () => {
+    render(<Slider label="Quality" value={80} disabled />);
+    expect(screen.getByRole("slider", { name: "Quality" })).toHaveProperty("disabled", true);
+  });
+
+  it("stretches over its width with fill, and is 96px wide without", () => {
+    const { container } = render(
+      <>
+        <Slider label="Threshold" value={60} fill />
+        <Slider label="Size" value={1} />
+      </>,
+    );
+    const labels = container.querySelectorAll("label");
+    expect(labels[0]?.classList.contains("ap-slider--fill")).toBe(true);
+    expect(labels[1]?.classList.contains("ap-slider--fill")).toBe(false);
+  });
 });

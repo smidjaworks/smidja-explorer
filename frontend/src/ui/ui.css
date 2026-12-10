@@ -114,6 +114,14 @@
   min-width: 0;
 }
 
+/* A form's fields one under another, and its foot. */
+.xb-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .xb-grow {
   flex: 1 1 auto;
   min-width: 0;

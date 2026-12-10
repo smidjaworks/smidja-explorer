@@ -100,4 +100,45 @@ describe("Field", () => {
     const { container } = render(<Field aria-label="Key" secret value="abc" onChange={() => undefined} />);
     expect(container.querySelector("input")?.getAttribute("type")).toBe("password");
   });
+
+  it("takes only a number's characters when numeric, and opens the number keyboard", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Field label="Count" numeric value="" onChange={onChange} />);
+    const box = screen.getByLabelText<HTMLInputElement>("Count");
+    expect(box.getAttribute("inputmode")).toBe("decimal");
+    type(box, "-1,5");
+    type(box, "1x");
+    type(box, "1.2.3");
+    expect(onChange.mock.calls).toEqual([["-1,5"]]);
+  });
+
+  it("goes back to its last number when a letter is typed without onChange", () => {
+    render(<Field label="Count" numeric value="4" />);
+    const box = screen.getByLabelText<HTMLInputElement>("Count");
+    type(box, "42");
+    type(box, "42a");
+    expect(box.value).toBe("42");
+  });
+
+  it("is disabled when asked, apart from read only", () => {
+    render(<Field label="Timeout" value="30" disabled />);
+    const box = screen.getByLabelText<HTMLInputElement>("Timeout");
+    expect(box.disabled).toBe(true);
+    expect(box.readOnly).toBe(false);
+  });
+
+  it("stops at maxLength and gives a note field its rows", () => {
+    render(
+      <>
+        <Field label="Name" maxLength={20} />
+        <Field label="Message" multiline rows={6} />
+      </>,
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Name").maxLength).toBe(20);
+    const note = screen.getByLabelText<HTMLTextAreaElement>("Message");
+    expect(note.getAttribute("rows")).toBe("6");
+    const well = note.parentElement;
+    expect(well?.classList.contains("ap-field__well--rows")).toBe(true);
+    expect(well?.style.getPropertyValue("--ap-rows")).toBe("6");
+  });
 });

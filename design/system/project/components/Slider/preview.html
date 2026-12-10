@@ -1,4 +1,4 @@
-<!-- @dsCard group="Inputs" height=70 -->
+<!-- @dsCard group="Inputs" height=150 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'}));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:360}},h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'}),h('div',{style:{display:'flex',alignItems:'center',gap:8}},h(A.Slider,{label:'Threshold',fill:true,value:60,valueText:'60 %'}),h('span',{className:'ap-mono'},'60 %')),h(A.Slider,{label:'Quality',value:80,disabled:true,valueText:'80'})));
 })();
 </script>
 </body>

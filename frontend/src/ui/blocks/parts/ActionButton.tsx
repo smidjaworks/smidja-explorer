@@ -77,19 +77,29 @@ export interface ItemPress {
 
 /**
  * The press of an action item as a component's own button takes it (Banner's,
- * Status's, EmptyState's): `values` go with it, `on` tells its busy state from
- * another row's.
+ * Status's, EmptyState's): `values` go with it, or are gathered at the press
+ * (a form's, checked first: null sends nothing), `on` tells its busy state
+ * from another row's.
  */
-export function useItemPress(item: ActionItem, env: BlockEnv, values: Values = {}, on?: string | number): ItemPress {
+export function useItemPress(
+  item: ActionItem,
+  env: BlockEnv,
+  values: Values | (() => Values | null) = {},
+  on?: string | number,
+): ItemPress {
   const { pressItem, dialog } = usePresser(env);
-  return { busy: env.busy.has(pressKey(item.id, on)), press: () => pressItem(item, values, on), dialog };
+  const press = (): void => {
+    const sent = typeof values === "function" ? values() : values;
+    if (sent !== null) pressItem(item, sent, on);
+  };
+  return { busy: env.busy.has(pressKey(item.id, on)), press, dialog };
 }
 
 export interface ActionButtonProps {
   item: ActionItem;
   env: BlockEnv;
-  /** What the press sends besides the view's ticks: {item} for a row's action. */
-  values?: Values;
+  /** What the press sends besides the view's ticks: {item} for a row's action; or gathered at the press, null sending nothing (a form's, checked first). */
+  values?: Values | (() => Values | null);
   /** The row or thing it is pressed on. */
   on?: string | number;
   /** Default sm. */

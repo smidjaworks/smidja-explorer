@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { useId } from "preact/hooks";
+import { useId, useRef } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -27,6 +27,14 @@ export interface FieldProps {
   size?: "md" | "lg";
   /** A note field, several lines tall. */
   multiline?: boolean;
+  /** With multiline: the height in lines of text, instead of the default three. */
+  rows?: number;
+  /** The most characters it takes; typing stops there. */
+  maxLength?: number;
+  /** A number: the number keyboard, tabular figures, and only a number's characters taken as typed. */
+  numeric?: boolean;
+  /** Cannot be typed in now: natively disabled, its text in mute. Not for text still loading (readOnly). */
+  disabled?: boolean;
   /** Use on a raised surface, so the well stays visible. */
   ground?: "panel";
   /** Icon at the left edge. */
@@ -43,12 +51,13 @@ export interface FieldProps {
   onChange?: (value: string) => void;
 }
 
-function wellClasses({ search, rounded, size, multiline, ground, error }: FieldProps): string {
+function wellClasses({ search, rounded, size, multiline, rows, ground, error }: FieldProps): string {
   return cx(
     "ap-field__well",
     (search || rounded) && "ap-field__well--search",
     size === "lg" && "ap-field__well--lg",
     multiline && "ap-field__well--multi",
+    multiline && rows !== undefined && "ap-field__well--rows",
     ground === "panel" && "ap-field__well--panel",
     error && "is-error",
   );
@@ -60,36 +69,56 @@ export interface TextBoxProps extends FieldProps {
   describedBy: string | undefined;
 }
 
-/** The input or the textarea of a field. With onChange the text is the parent's. */
-function TextBox({
-  label,
-  "aria-label": ariaLabel,
-  value,
-  placeholder,
-  error,
-  multiline = false,
-  spellcheck,
-  secret = false,
-  readOnly = false,
-  onChange,
-  id,
-  describedBy,
-}: TextBoxProps): JSX.Element {
-  const box = {
-    id,
-    class: "ap-field__input",
-    "aria-describedby": describedBy,
-    placeholder,
-    spellcheck,
-    "aria-label": label ? undefined : (ariaLabel ?? placeholder),
-    "aria-invalid": error ? true : undefined,
-    readOnly: readOnly || undefined,
-    value: onChange ? (value ?? "") : undefined,
-    defaultValue: onChange ? undefined : value,
+/** What a numbers-only field takes as typed: a number on its way, one sign, one point or comma. */
+const NUMBER_TYPED = /^[-+]?\d*(?:[.,]\d*)?$/;
+
+/** The text a box takes as typed: everything, or for a numbers-only box only a number on its way, the box going back to the last good text otherwise. */
+function useTyping(
+  numeric: boolean,
+  value: string | undefined,
+  onChange: ((value: string) => void) | undefined,
+): (box: HTMLInputElement | HTMLTextAreaElement) => void {
+  const good = useRef(value ?? "");
+  if (onChange) good.current = value ?? "";
+  return (box) => {
+    if (numeric && !NUMBER_TYPED.test(box.value)) {
+      box.value = good.current;
+      return;
+    }
+    good.current = box.value;
+    onChange?.(box.value);
   };
-  if (multiline) return <textarea {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
-  if (secret) return <input type="password" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
-  return <input type="text" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
+}
+
+/** The attributes the input and the textarea share. */
+function boxAttributes(p: TextBoxProps) {
+  const numeric = p.numeric === true;
+  return {
+    id: p.id,
+    class: cx("ap-field__input", numeric && "ap-field__input--numeric"),
+    "aria-describedby": p.describedBy,
+    placeholder: p.placeholder,
+    spellcheck: numeric ? false : p.spellcheck,
+    "aria-label": p.label ? undefined : (p["aria-label"] ?? p.placeholder),
+    "aria-invalid": p.error ? true : undefined,
+    readOnly: p.readOnly || undefined,
+    disabled: p.disabled || undefined,
+    maxLength: p.maxLength,
+    inputMode: numeric ? "decimal" : undefined,
+    autoComplete: numeric ? "off" : undefined,
+    value: p.onChange ? (p.value ?? "") : undefined,
+    defaultValue: p.onChange ? undefined : p.value,
+  };
+}
+
+/** The input or the textarea of a field. With onChange the text is the parent's. */
+function TextBox(props: TextBoxProps): JSX.Element {
+  const { multiline = false, secret = false, numeric = false, rows, value, onChange } = props;
+  const typed = useTyping(numeric, value, onChange);
+  const box = boxAttributes(props);
+  if (multiline) return <textarea {...box} rows={rows} onInput={(e) => typed(e.currentTarget)} />;
+  if (secret) return <input type="password" {...box} onInput={(e) => typed(e.currentTarget)} />;
+  return <input type="text" {...box} onInput={(e) => typed(e.currentTarget)} />;
 }
 
 export interface BelowProps {
@@ -115,6 +144,11 @@ function Below({ id, error, hint }: BelowProps): JSX.Element | null {
   );
 }
 
+/** A note field's height in lines, as the variable its well's rule reads. */
+function rowsStyle({ multiline, rows }: FieldProps): Record<string, string> | undefined {
+  return multiline && rows !== undefined ? { "--ap-rows": String(rows) } : undefined;
+}
+
 /** A text field: form field, search, address or note, with a hint or an error under it. */
 export function Field(props: FieldProps): JSX.Element {
   const {
@@ -133,7 +167,7 @@ export function Field(props: FieldProps): JSX.Element {
     <div class={cx("ap-field", place === "float" && "ap-field--float")}>
       <label class="ap-field__main">
         {label ? <span class="ap-field__label">{label}</span> : null}
-        <span class={wellClasses(props)}>
+        <span class={wellClasses(props)} style={rowsStyle(props)}>
           {icon ? <Icon name={icon} /> : null}
           {children}
           <TextBox {...props} id={id} describedBy={below} />
