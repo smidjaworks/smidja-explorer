@@ -51,6 +51,8 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     places: [],
     key: "",
     signer: "",
+    previous: "",
+    waiting: "",
     addedMs: 1_764_770_000_000,
     seenMs: 0,
     warnings: [],
@@ -106,6 +108,9 @@ export function fakeExtensions() {
     switchAllExtensions: vi.fn(async (on: boolean): Promise<void> => change((l) => ({ ...l, on }))),
     grantExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
       edit(id, { granted: [...granted] }),
+    ),
+    agreeExtension: vi.fn(async (id: string, granted: readonly string[]): Promise<void> =>
+      edit(id, { granted: [...granted], off: "", asksMore: [] }),
     ),
     scopeExtension: vi.fn(async (id: string, scope: readonly number[]): Promise<void> =>
       edit(id, { scope: [...scope] }),

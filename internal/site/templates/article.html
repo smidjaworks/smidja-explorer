@@ -9,6 +9,7 @@
 <div class="ap-article__body">{{$d.Article.HTML}}</div>
 {{if or $d.Prev $d.Next}}<footer class="ap-article__end"><nav class="ap-pagenav" aria-label="{{.T.Nav.OtherArticles}}">{{with $d.Prev}}<a class="ap-pagenav__link ap-pagenav__link--prev" href="{{.Href}}" rel="prev">{{$.Icon "chevron-left"}}<span class="ap-pagenav__words"><span class="ap-pagenav__label">{{$.T.Nav.Previous}}</span><span class="ap-pagenav__title">{{.Title}}</span></span></a>{{else}}<span></span>{{end}}{{with $d.Next}}<a class="ap-pagenav__link ap-pagenav__link--next" href="{{.Href}}" rel="next">{{$.Icon "chevron-right"}}<span class="ap-pagenav__words"><span class="ap-pagenav__label">{{$.T.Nav.Next}}</span><span class="ap-pagenav__title">{{.Title}}</span></span></a>{{else}}<span></span>{{end}}</nav></footer>{{end}}
 </article>
+{{with $d.Article.Scripts}}<link rel="stylesheet" href="{{$.Asset "assets/extensions/page.css"}}">{{range .}}<script src="{{$.Asset (print "assets/extensions/" .)}}" defer></script>{{end}}{{end}}
 </div>
 <nav class="site-rail site-rail--page" aria-label="{{.T.Nav.OnThisPage}}">
 <div class="ap-heading ap-heading--l3"><div class="ap-heading__line"><h2 class="ap-heading__title">{{.T.Nav.OnThisPage}}</h2></div></div>

@@ -145,6 +145,58 @@ summary.ap-row {
   gap: var(--space-3);
 }
 
+/* The Extensions band's figure: an extension's panel as the app draws it, a BlockFrame of ListRows with
+   their pictures, on the ground of the band's panel (board 204). */
+.site-ext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-ext .ap-bframe--panel {
+  background: var(--bg);
+}
+
+.site-ext__mark {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.site-ext__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.site-ext__row {
+  grid-template-columns: var(--thumb-sm) minmax(0, 1fr);
+  align-items: center;
+}
+
+.site-ext__row .ap-tile__img {
+  height: var(--thumb-sm);
+}
+
+.site-ext__words {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-ext__words > span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.site-ext__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.site-ext__credit {
+  margin: 0;
+}
+
 .site-measure {
   max-width: var(--measure-text, 680px);
 }
@@ -447,6 +499,45 @@ a.site-shot:focus-visible {
   display: flex;
 }
 
+/* The Features page (board 202): the filter and the legend over one Table of every feature, its groups the guide's
+   chapters; what the app won't do as Facts' rows under it. Narrow, the table gives way to Facts' rows per group (D7). */
+.site-features__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.site-features__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.site-features__panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.site-features__notdoing {
+  padding-top: var(--space-4);
+}
+
+.site-features__table .ap-lrow {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) var(--column-xs) var(--column-xs);
+}
+
+.site-features__narrow {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 /* Medium: the guide's rails fold into Contents over the article; On this page is left out (board 166, D5). */
 @media (max-width: 900px) {
   .site-guide {
@@ -540,6 +631,18 @@ a.site-shot:focus-visible {
   .site-stage__caption,
   .site-stage__strip {
     margin: 0;
+  }
+
+  .site-features__wide {
+    display: none;
+  }
+
+  .site-features__narrow {
+    display: flex;
+  }
+
+  .site-features__bar > .ap-seg {
+    flex: 1 1 100%;
   }
 }
 

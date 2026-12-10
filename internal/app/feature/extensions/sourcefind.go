@@ -162,8 +162,12 @@ func foundInto(r *commandRun, out *api.ExtensionRan) {
 }
 
 // recordGiven notes in Sent what a call gave of each file: "given to"
-// the extension, with the parts given.
+// the extension, with the parts given. It is the one way an extension's
+// Sent rows are written, for source.find and for a command's calls.
 func (x *Extensions) recordGiven(ctx context.Context, id string, given []extensions.GivenFile) {
+	if len(given) == 0 {
+		return
+	}
 	at := x.now()
 	rows := make([]c.SentRecord, 0, len(given))
 	for _, f := range given {

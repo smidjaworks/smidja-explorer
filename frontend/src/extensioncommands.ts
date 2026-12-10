@@ -11,7 +11,7 @@ import { language, t } from "./i18n";
 import type { MenuEntry } from "./ui";
 
 /** The commands the owner may run now; empty until read. */
-export const entries = signal<readonly api.ExtensionCommandEntry[]>([]);
+export const entries = signal<readonly api.ExtensionMenuCommand[]>([]);
 
 /** Reads the commands again: at the start, when a menu opens, after a run. A failure keeps the last. */
 export async function load(): Promise<void> {
@@ -26,10 +26,10 @@ export async function load(): Promise<void> {
 export const wordsOf = (texts: api.Texts): string => texts[language.value] ?? texts["en"] ?? "";
 
 /** A command's key: "<extension>/<command>", as its line of the Queue names it. */
-export const keyOf = (c: api.ExtensionCommandEntry): string => `${c.extension}/${c.id}`;
+export const keyOf = (c: api.ExtensionMenuCommand): string => `${c.extension}/${c.id}`;
 
 /** The command of a key, while it is listed. */
-export const find = (key: string): api.ExtensionCommandEntry | undefined => entries.value.find((c) => keyOf(c) === key);
+export const find = (key: string): api.ExtensionMenuCommand | undefined => entries.value.find((c) => keyOf(c) === key);
 
 /** A command's name with its extension's: "Dead link checker: Check links"; the key for one no longer listed. */
 export function fullName(key: string): string {
@@ -38,7 +38,7 @@ export function fullName(key: string): string {
 }
 
 /** Why a command cannot run on `count` files now; undefined when it can. */
-export function whyNot(c: api.ExtensionCommandEntry, count: number): string | undefined {
+export function whyNot(c: api.ExtensionMenuCommand, count: number): string | undefined {
   if (c.asks) return t("ext.command.needsNewer");
   if (c.running) return t("ext.command.running");
   if (c.scope === "files" && count > c.max) return t("ext.command.tooMany", { count: c.max });
@@ -52,10 +52,10 @@ export type ExtensionPick = `ext:${string}`;
 export const isExtensionPick = (value: string): value is ExtensionPick => value.startsWith("ext:");
 
 /** The command a line names. */
-export const pickedCommand = (pick: ExtensionPick): api.ExtensionCommandEntry | undefined => find(pick.slice(4));
+export const pickedCommand = (pick: ExtensionPick): api.ExtensionMenuCommand | undefined => find(pick.slice(4));
 
 /** One line: the command's label, its extension's name as the hint, or the reason it is greyed (board 195, 7). */
-function lineOf(c: api.ExtensionCommandEntry, count: number): MenuEntry<ExtensionPick> {
+function lineOf(c: api.ExtensionMenuCommand, count: number): MenuEntry<ExtensionPick> {
   const label = wordsOf(c.label);
   const name = wordsOf(c.extensionName);
   const why = whyNot(c, count);
@@ -73,7 +73,7 @@ function lineOf(c: api.ExtensionCommandEntry, count: number): MenuEntry<Extensio
 
 /** "Extensions ›" with the commands of a scope on `count` files, after a rule; nothing when no extension has one. */
 export function extensionsSubmenu<V extends string>(
-  scope: api.ExtensionCommandEntry["scope"],
+  scope: api.ExtensionMenuCommand["scope"],
   count: number,
 ): MenuEntry<V | ExtensionPick>[] {
   const mine = entries.value.filter((c) => c.scope === scope);

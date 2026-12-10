@@ -54,6 +54,12 @@ var commands = []command{
 		flags: []flagSpec{{names: []string{"--address"}, valued: true}, {names: []string{"--key"}, valued: true}, flagJSON},
 		min:   1, max: 1, run: runExtensionCheck,
 	},
+	{
+		name: "extension pack", usage: packUsage,
+		flags: []flagSpec{{names: []string{"--key"}, valued: true}, {names: []string{"--out"}, valued: true}},
+		min:   1, max: 1, run: runExtensionPack,
+	},
+	{name: "extension keygen", usage: keygenUsage, min: 1, max: 1, run: runExtensionKeygen},
 }
 
 // restoreUsage is rl restore's line in rl help.

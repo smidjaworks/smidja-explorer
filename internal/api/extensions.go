@@ -36,7 +36,7 @@ const (
 const (
 	ExtensionOffByOwner  = "owner"    // the owner switched it off, or never on
 	ExtensionOffFailures = "failures" // three failures within a minute switched it off
-	ExtensionOffChanged  = "changed"  // its manifest file changed: Grant agrees again
+	ExtensionOffChanged  = "changed"  // its manifest file changed: Agree agrees again
 )
 
 // ExtensionNoticeSwitchedOff is the notice of an extension switched off
@@ -61,7 +61,7 @@ const (
 	// ReasonExtensionUnreachable: the handshake failed; values: kind (the
 	// failure's kind), code (the tool's error code).
 	ReasonExtensionUnreachable = "extension_unreachable"
-	ReasonExtensionChanged     = "extension_changed"    // switched on or started before Grant agrees to the changed manifest, program or command
+	ReasonExtensionChanged     = "extension_changed"    // switched on or started before Agree agrees to the changed manifest, program or command
 	ReasonExtensionsOff        = "extensions_off"       // the switch for all extensions is off
 	ReasonExtensionOff         = "extension_off"        // the extension is off; values: id
 	ReasonExtensionAddress     = "extension_address"    // not an address of a tool on this computer (http://, a port); values: address
@@ -127,7 +127,7 @@ type Extension struct {
 	Needs []ExtensionNeed `json:"needs"`
 	// Asked are the permissions it asks for, Granted those granted, and
 	// AsksMore those its tool asks for beyond what the owner agreed to:
-	// not granted until Grant.
+	// not granted until Agree.
 	Asked    []string `json:"asked"`
 	Granted  []string `json:"granted"`
 	AsksMore []string `json:"asksMore"`
@@ -148,8 +148,12 @@ type Extension struct {
 	// Key is the caller's key each call carries, for the owner to copy.
 	Key string `json:"key"`
 	// Signer is the fingerprint of its package's key, "" when unsigned.
-	Signer  string `json:"signer"`
-	AddedMs int64  `json:"addedMs"`
+	Signer string `json:"signer"`
+	// Previous is the version kept for Go back, "" for none; Waiting the
+	// version of an update read and not installed yet (PendingUpdate).
+	Previous string `json:"previous"`
+	Waiting  string `json:"waiting"`
+	AddedMs  int64  `json:"addedMs"`
 	// SeenMs is its last handshake that answered; 0 for never.
 	SeenMs int64 `json:"seenMs"`
 	// Warnings are the codes of its manifest's warnings (internal/extensions'
@@ -163,7 +167,7 @@ type Extension struct {
 // ExtensionRun is how the app starts an extension's tool, for the owner
 // to read and agree to (docs/design/extensions.md §4.3, §4.4): the
 // runtime as last checked, the command it would start with now, and the
-// command agreed to. Grant agrees to Command as it agrees to the manifest;
+// command agreed to. Agree agrees to Command as it agrees to the manifest;
 // a tool whose Command differs from Agreed, or whose program changed, is
 // not started and is off (Off "changed") until then.
 type ExtensionRun struct {
@@ -269,9 +273,13 @@ type ExtensionAPI interface {
 	Switch(id string, on bool) error
 	// SwitchAll is the one switch for all extensions.
 	SwitchAll(on bool) error
-	// Grant grants the permissions ticked among those asked (those always
-	// given are given), and agrees to the manifest as it is now.
+	// Grant grants the permissions ticked among those of the manifest
+	// agreed to (those always given are given), from the page; it agrees to
+	// nothing new.
 	Grant(id string, permissions []string) error
+	// Agree is the review's: it grants the permissions ticked among those
+	// asked now, and agrees to the manifest and the command as they are now.
+	Agree(id string, permissions []string) error
 	// Scope sets the library folders it may see; none is all of them.
 	Scope(id string, folders []int64) error
 	// Remove removes it; dropResults removes what it found too.
@@ -279,7 +287,7 @@ type ExtensionAPI interface {
 	// Calls are its latest calls, newest first.
 	Calls(id string) ([]ExtensionCall, error)
 	// CheckRun checks the runtime of a tool the app starts now and gives
-	// the command it would start with, for the owner to agree to (Grant).
+	// the command it would start with, for the owner to agree to (Agree).
 	CheckRun(id string) (ExtensionRun, error)
 	// DismissNotice keeps the extensions on after the notice of a crash
 	// during a call (ExtensionList.Notice).
@@ -296,4 +304,81 @@ type ExtensionTag struct {
 type ExtensionPublisher struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+// The cases of a package reviewed (ExtensionReview.Case; smidja-extensions'
+// distribution.md §4, board 192).
+const (
+	ExtensionCaseNew     = "new"     // no extension has its ID: AddFile and the review of board 190
+	ExtensionCaseUpdate  = "update"  // a later version of the one installed
+	ExtensionCaseSame    = "same"    // the version installed: Update installs it again
+	ExtensionCaseOlder   = "older"   // an earlier version: allowed, said
+	ExtensionCaseReplace = "replace" // versions that do not compare: Replace <installed> with <version>
+)
+
+// The refusals of a package's update and of Go back.
+const (
+	// ReasonExtensionSigner: the package is signed by another key than the
+	// one the installed extension was, or not signed when it was; values:
+	// id, before (the key remembered), signer ("" unsigned). The way on is
+	// Remove, then a new install.
+	ReasonExtensionSigner   = "extension_signer"
+	ReasonExtensionNoUpdate = "extension_no_update" // no update of the extension waits; values: id
+	ReasonExtensionNoBack   = "extension_no_back"   // no previous version is kept; values: id
+	// ReasonExtensionNotPackage: an extension of that ID is a folder or an
+	// address, which a package does not update; values: id, form.
+	ReasonExtensionNotPackage = "extension_not_package"
+)
+
+// ExtensionReview is a package checked against the extension installed
+// with its ID (board 192): only what changed. The package is held, as the
+// update waiting, until Update installs it or Forget drops it.
+type ExtensionReview struct {
+	ID      string            `json:"id"`
+	Name    map[string]string `json:"name"`
+	Version string            `json:"version"`
+	// Installed is the version installed, "" for a new one.
+	Installed string `json:"installed"`
+	Case      string `json:"case"`
+	// File is the package's file name; OpenedMs when it was read.
+	File     string `json:"file"`
+	OpenedMs int64  `json:"openedMs"`
+	// Signer is the package's key fingerprint, "" unsigned; Before the key
+	// remembered, "" when the installed one was not signed (the package's
+	// key is then remembered).
+	Signer string `json:"signer"`
+	Before string `json:"before"`
+	// NewPermissions are those it asks that the installed one did not;
+	// NewHosts the services it names anew, NewSourceHosts whether it now
+	// contacts the sites named in the files' sources.
+	NewPermissions []string `json:"newPermissions"`
+	NewHosts       []string `json:"newHosts"`
+	NewSourceHosts bool     `json:"newSourceHosts"`
+	// NewCommands are the commands it adds.
+	NewCommands []ExtensionCommand `json:"newCommands"`
+	// RunChanged says how it starts its tool changed: after the update it
+	// stays off until Grant agrees to the command.
+	RunChanged bool `json:"runChanged"`
+	// IconFallback says its own icon failed its checks: the fallback shows.
+	IconFallback bool `json:"iconFallback"`
+}
+
+// ExtensionVersionAPI is the packages' versions (board 192), on the same
+// service as ExtensionAPI.
+type ExtensionVersionAPI interface {
+	// ReviewFile checks a .smidja-extension against the extension with its
+	// ID: case new for none (then AddFile); otherwise the update is held
+	// for Update, and a key other than the one remembered is refused.
+	ReviewFile(path string) (ExtensionReview, error)
+	// PendingUpdate is the review of the update waiting: Review again.
+	PendingUpdate(id string) (ExtensionReview, error)
+	// Update installs the update waiting: its tool stopped, the version
+	// unpacked beside the one in use, which is kept for Go back (the one
+	// before it goes). Granted stays granted; of the new permissions, those
+	// ticked are granted.
+	Update(id string, ticked []string) error
+	// Forget drops the update waiting; the file opened is not touched.
+	Forget(id string) error
+	// GoBack swaps the version in use and the previous one kept.
+	GoBack(id string) error
 }

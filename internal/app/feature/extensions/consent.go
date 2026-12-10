@@ -14,10 +14,10 @@ import (
 
 // The owner's consent to the command (docs/design/extensions.md §4.3):
 // the command a tool starts with, as runtime.Shown writes it, is kept in
-// the row's Command when Grant agrees to the manifest, beside the
+// the row's Command when Agree agrees to the manifest, beside the
 // program's hash (ProgramSHA256). Before each start, and when it is
 // switched on, the runtime is checked and both are compared with what
-// they are now: a change turns the extension off until Grant agrees again.
+// they are now: a change turns the extension off until Agree agrees again.
 
 // toolRun is a manifest's run as the runtimes take it, with the manifest's
 // own and its idle time.
@@ -75,7 +75,7 @@ func (x *Extensions) shownOf(id string) string {
 
 // consented checks e's runtime and compares its command and program with
 // those agreed to: a runtime not ready is refused; a change turns e off
-// until Grant agrees again.
+// until Agree agrees again.
 func (x *Extensions) consented(ctx context.Context, e c.Extension, run toolRun) (runtime.Result, error) {
 	res, shown := x.checkRun(ctx, e, run)
 	if !res.OK() {

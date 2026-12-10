@@ -89,8 +89,9 @@ func readEntries(zr *zip.Reader, limits Limits) (map[string][]byte, error) {
 	return files, nil
 }
 
-// checkPath refuses a link, a path that is not relative with /, or one
-// twice with letter case ignored.
+// checkPath refuses a link, a path that is not relative with /, one with
+// a part ending in a dot or a space (Windows drops those, so run.exe. is
+// run.exe there), or one twice with letter case ignored.
 func checkPath(f *zip.File, seen map[string]bool) error {
 	name := f.Name
 	mode := f.Mode()
@@ -102,7 +103,7 @@ func checkPath(f *zip.File, seen map[string]bool) error {
 		return refuse(ReasonPath, "path %q is not allowed", name)
 	}
 	for _, seg := range strings.Split(trimmed, "/") {
-		if seg == "" || seg == "." || seg == ".." {
+		if seg == "" || strings.HasSuffix(seg, ".") || strings.HasSuffix(seg, " ") {
 			return refuse(ReasonPath, "path %q is not allowed", name)
 		}
 	}

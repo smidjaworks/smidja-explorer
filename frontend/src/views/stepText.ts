@@ -34,9 +34,11 @@ export function labelKey(step: Step): string {
   return step.args["by"] === "mcp" ? `undo.step.mcp.${action}` : `undo.step.${action}`;
 }
 
-/** What a step did, as one sentence: "Added "rim light" to 500 files", "Claude Desktop added "cat" to 12 files". */
+/** What a step did, as one sentence: "Added "rim light" to 500 files", "Claude Desktop added "cat" to 12 files", "dead-links: Added "cat" to 3 files" for an extension's. */
 export function stepText(step: Step): string {
-  return textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
+  const text = textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
+  const extension = step.args["by"] === "extension" ? step.args["extension"] : undefined;
+  return extension ? t("undo.step.extension", { extension, step: text }) : text;
 }
 
 /** When a step was made, as the history's first column says it: the time today, "Yesterday", else the day. */

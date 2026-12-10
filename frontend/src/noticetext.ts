@@ -196,7 +196,7 @@ type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
 const isUpdate = kindIn(UPDATES);
 
 /** The toasts of extensions (boards 190 and 193). */
-const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionsCrashed"] as const;
+const EXTENSIONS = ["extensionOff", "extensionAdded", "extensionVersion", "extensionsCrashed"] as const;
 type ExtensionTold = Extract<Told, { kind: (typeof EXTENSIONS)[number] }>;
 const isExtension = kindIn(EXTENSIONS);
 
@@ -204,13 +204,15 @@ const isExtension = kindIn(EXTENSIONS);
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
   if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  if (told.kind === "extensionVersion")
+    return say(told.back ? "ext.toast.wentBack" : "ext.toast.updated", { name: told.name, version: told.version });
   return say(told.on ? "ext.toast.addedOn" : "ext.toast.addedOff", { name: told.name });
 }
 
 /** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
 function extensionOffers(told: ExtensionTold): Offered[] {
   const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
-  if (told.kind === "extensionAdded") return [open];
+  if (told.kind === "extensionAdded" || told.kind === "extensionVersion") return [open];
   if (told.kind === "extensionsCrashed") {
     return [
       { label: say("ext.toast.allOff"), act: { id: "switchOffExtensions" } },
@@ -232,39 +234,39 @@ type OtherTold = Exclude<
   | UpdateTold
   | DefaultsBack
   | BulkKept
-  | ExtensionTold
   | ExtensionRanTold
+  | ExtensionTold
 >;
 
 /** The words of why a run failed, by a call's failure kind or a refusal's reason. */
 type FailureKey =
-  | "ext.ranFailure.timed_out"
-  | "ext.ranFailure.refused"
-  | "ext.ranFailure.dropped"
-  | "ext.ranFailure.error"
-  | "ext.ranFailure.invalid"
-  | "ext.ranFailure.extension_start"
-  | "ext.ranFailure.extension_off"
-  | "ext.ranFailure.extensions_off"
-  | "ext.ranFailure.extension_no_files"
-  | "ext.ranFailure.other";
+  | "ext.ran.why.timed_out"
+  | "ext.ran.why.refused"
+  | "ext.ran.why.dropped"
+  | "ext.ran.why.error"
+  | "ext.ran.why.invalid"
+  | "ext.ran.why.extension_start"
+  | "ext.ran.why.extension_off"
+  | "ext.ran.why.extensions_off"
+  | "ext.ran.why.extension_no_files"
+  | "ext.ran.why.other";
 const failureKeys: ReadonlyMap<string, FailureKey> = new Map<string, FailureKey>([
-  ["timed_out", "ext.ranFailure.timed_out"],
-  ["refused", "ext.ranFailure.refused"],
-  ["dropped", "ext.ranFailure.dropped"],
-  ["error", "ext.ranFailure.error"],
-  ["invalid", "ext.ranFailure.invalid"],
-  ["not_json", "ext.ranFailure.invalid"],
-  ["too_large", "ext.ranFailure.invalid"],
-  ["extension_start", "ext.ranFailure.extension_start"],
-  ["extension_off", "ext.ranFailure.extension_off"],
-  ["extensions_off", "ext.ranFailure.extensions_off"],
-  ["extension_no_files", "ext.ranFailure.extension_no_files"],
+  ["timed_out", "ext.ran.why.timed_out"],
+  ["refused", "ext.ran.why.refused"],
+  ["dropped", "ext.ran.why.dropped"],
+  ["error", "ext.ran.why.error"],
+  ["invalid", "ext.ran.why.invalid"],
+  ["not_json", "ext.ran.why.invalid"],
+  ["too_large", "ext.ran.why.invalid"],
+  ["extension_start", "ext.ran.why.extension_start"],
+  ["extension_off", "ext.ran.why.extension_off"],
+  ["extensions_off", "ext.ran.why.extensions_off"],
+  ["extension_no_files", "ext.ran.why.extension_no_files"],
 ]);
 
 /** Why a run failed, in a few words. */
 const failureSaid = (ran: ExtensionRanTold["ran"]): Sentence =>
-  say(failureKeys.get(ran.failure) ?? "ext.ranFailure.other");
+  say(failureKeys.get(ran.failure) ?? "ext.ran.why.other");
 
 /** What the run's replies wrote: the files tagged, the files Find source online found a source for (step 2.3), or the tool's own words; null for nothing. */
 function writtenSentence(told: ExtensionRanTold): Sentence | null {

@@ -51,7 +51,8 @@ type commandRun struct {
 	done    int // the calls answered
 	files   int // the files given
 	last    extensions.FilesCommandReply
-	find    *finding // a run of source.find (sourcefind.go); nil for files.command
+	write   *runWrite // what the replies wrote (replies.go)
+	find    *finding  // a run of source.find (sourcefind.go); nil for files.command
 }
 
 // commandRuns are the runs under way, by runKey, and the views of the
@@ -229,30 +230,38 @@ func (x *Extensions) callAll(r *commandRun) error {
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}
-		given, rep, err := x.callBatch(r, i, ids)
+		a, err := x.callBatch(r, i, ids)
 		if err != nil {
 			return err
 		}
 		r.done = i + 1
 		r.line.Progress(r.done, len(r.batches))
-		x.answer(r, i, given, rep)
+		x.answer(r, i, a)
 	}
 	return nil
 }
 
-// callBatch builds and makes one call: the files it gave and the reply.
-func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) ([]extensions.GivenFile, extensions.FilesCommandReply, error) {
+// answered is one call of a run answered: its ID, the files it gave and
+// the reply.
+type answered struct {
+	call  string
+	given []extensions.GivenFile
+	rep   extensions.FilesCommandReply
+}
+
+// callBatch builds and makes one call.
+func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, error) {
 	req, err := x.request(r, i, ids)
 	if err != nil {
-		return nil, extensions.FilesCommandReply{}, err
+		return answered{}, err
 	}
 	r.files += len(req.Files)
-	in := call.Call[extensions.FilesCommandRequest]{Hook: call.HookFilesCommand, Data: req, Progress: r.progress}
+	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: call.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
 	if err == nil {
-		x.recordSent(r, req.Files)
+		x.recordGiven(r.ctx, r.ext.ID, req.Files)
 	}
-	return req.Files, rep, err
+	return answered{call: in.ID, given: req.Files, rep: rep}, err
 }
 
 // request is call i's data: the command, its files as given, and for a

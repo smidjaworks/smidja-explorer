@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"reflect"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
@@ -18,7 +19,7 @@ import (
 // another id or app is refused; a new version is kept; a hook point, place
 // or command gone is dropped at once (the served manifest is what the app
 // uses); a permission asked beyond what the owner agreed to is not granted
-// until Grant; a manifest file whose hash changed turns the extension off
+// until Agree; a manifest file whose hash changed turns the extension off
 // until the owner agrees again.
 
 // lookAll makes the handshake of every extension that is on, while the
@@ -107,7 +108,7 @@ func (x *Extensions) handshakeFailed(ctx context.Context, id string, err error) 
 
 // checkFile reads the manifest file of a folder or an archive again: one
 // whose hash changed turns the extension off until the owner agrees again
-// (Grant), and the handshake is not made.
+// (Agree), and the handshake is not made.
 func (x *Extensions) checkFile(ctx context.Context, e c.Extension) error {
 	raw, err := manifestOf(folderFiles{ctx: ctx, files: x.b.Files, dir: e.Path})
 	if err != nil {
@@ -145,13 +146,14 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 			reach = api.ExtensionOtherExtension
 		}
 		x.with(e.ID, func(h *held) {
-			h.served, h.reach, h.failure, h.code = nil, reach, string(call.KindInvalid), refusal.Code
+			h.served, h.servedRaw, h.reach, h.failure, h.code = nil, nil, reach, string(call.KindInvalid), refusal.Code
 		})
 		x.changed(nil)
 		return errRefused(refusal.Code, refusal.Path, refusal.Detail)
 	}
 	x.with(e.ID, func(h *held) {
-		h.served, h.reach, h.failure, h.code, h.needs, h.asksMore = &served, api.ExtensionReachable, "", "", nil, asksMore
+		h.served, h.servedRaw = &served, hello.Raw
+		h.reach, h.failure, h.code, h.needs, h.asksMore = api.ExtensionReachable, "", "", nil, asksMore
 	})
 	if err := x.store.SetExtensionSeen(ctx, e.ID, x.now()); err != nil {
 		return storeError(err)
@@ -163,7 +165,7 @@ func (x *Extensions) compare(ctx context.Context, e c.Extension, hello call.Hell
 
 // servedFindings sorts the served manifest's findings: for a tool added
 // by address, the permissions asked beyond the agreed manifest, which wait
-// for Grant; anything else refuses it (for a folder or an archive, asking
+// for Agree; anything else refuses it (for a folder or an archive, asking
 // beyond the file too).
 func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMore []string, refusal *extensions.Finding) {
 	for _, f := range findings {
@@ -181,17 +183,30 @@ func servedFindings(form c.ExtensionForm, findings []extensions.Finding) (asksMo
 // keepServed keeps what a matching handshake changed: a new version; and
 // for a tool added by address, the manifest as served (a hook point gone
 // stays gone), unless it asks for more than the owner agreed to, which
-// waits for Grant.
+// waits for Agree. Only those columns are written, so a switch or a scope
+// changed meanwhile stays; a manifest the same as JSON is not changed.
 func (x *Extensions) keepServed(ctx context.Context, e c.Extension, hello call.Hello, asksMore bool) error {
-	next := e
-	next.Version = hello.Manifest.Version
-	if e.Form == c.ExtensionAddress && !asksMore {
-		next.Manifest, next.Name = json.RawMessage(hello.Raw), english(hello.Manifest.Name)
+	var manifest json.RawMessage
+	if e.Form == c.ExtensionAddress && !asksMore && !sameJSON(hello.Raw, e.Manifest) {
+		manifest = json.RawMessage(hello.Raw)
 	}
-	if next.Version == e.Version && bytes.Equal(next.Manifest, e.Manifest) {
+	if hello.Manifest.Version == e.Version && manifest == nil {
 		return nil
 	}
-	return storeError(x.store.PutExtension(ctx, next))
+	return storeError(x.store.SetExtensionServed(ctx, e.ID, hello.Manifest.Version, manifest, english(hello.Manifest.Name)))
+}
+
+// sameJSON says whether a and b are the same JSON, whatever their spacing
+// and the order of their keys.
+func sameJSON(a, b []byte) bool {
+	if bytes.Equal(a, b) {
+		return true
+	}
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
+		return false
+	}
+	return reflect.DeepEqual(va, vb)
 }
 
 // english is a text's English words.
