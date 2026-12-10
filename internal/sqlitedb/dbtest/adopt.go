@@ -12,25 +12,46 @@ import (
 
 // testAdopted: a file made before the baseline, which records the
 // migrations the baseline replaced, opens with the baseline recorded in
-// their place, copied first when the schema copies.
+// their place, copied first when the schema copies; the migrations after
+// the baseline it holds stay, those it lacks run.
 func testAdopted(t *testing.T, schema sqlitedb.Schema) {
 	if len(schema.Replaces) == 0 {
 		t.Skip("the schema replaced no migrations")
 	}
-	path := fromBeforeTheBaseline(t, schema, schema.Replaces)
-	st, err := schema.State(ctx, path)
-	if err != nil || st.Applied != 1 || st.Pending != 0 || st.Newer != "" || st.Update() {
-		t.Errorf("the state of a file from before the baseline: %+v, %v", st, err)
+	later := laterNames(t, schema)
+	for held := range len(later) + 1 {
+		upTo := schema
+		if held < len(later) {
+			upTo = Before(t, schema, later[held])
+		}
+		path := fromBeforeTheBaseline(t, upTo, append(slices.Clone(schema.Replaces), later[:held]...))
+		st, err := schema.State(ctx, path)
+		if err != nil || st.Applied != 1+held || st.Pending != len(later)-held || st.Newer != "" {
+			t.Errorf("holding %d later: the state %+v, %v", held, st, err)
+		}
+		db, err := sqlitedb.Open(ctx, path, schema)
+		Must(t, err)
+		names := recorded(t, db)
+		Must(t, db.Close())
+		if len(names) != 1+len(later) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(schema.Replaces, n) }) {
+			t.Errorf("holding %d later: recorded after opening %v", held, names)
+		}
+		if hasCopy(path) != schema.CopyBeforeChange {
+			t.Errorf("copy before adopting: %v, want %v", hasCopy(path), schema.CopyBeforeChange)
+		}
 	}
-	db, err := sqlitedb.Open(ctx, path, schema)
+}
+
+// laterNames are the schema's migrations after its baseline.
+func laterNames(t *testing.T, schema sqlitedb.Schema) []string {
+	t.Helper()
+	all, _, err := schema.Read(ctx, func() *bun.DB { db, _ := connect(t); return db }())
 	Must(t, err)
-	defer func() { _ = db.Close() }()
-	if names := recorded(t, db); len(names) != 1 || slices.Contains(schema.Replaces, names[0]) {
-		t.Errorf("recorded after opening: %v", names)
+	names := []string{}
+	for _, m := range all[1:] {
+		names = append(names, m.Name)
 	}
-	if hasCopy(path) != schema.CopyBeforeChange {
-		t.Errorf("copy before adopting: %v, want %v", hasCopy(path), schema.CopyBeforeChange)
-	}
+	return names
 }
 
 // testTooOld: a file that records only some of the replaced migrations is
@@ -39,7 +60,7 @@ func testTooOld(t *testing.T, schema sqlitedb.Schema) {
 	if len(schema.Replaces) < 2 {
 		t.Skip("the schema replaced fewer than two migrations")
 	}
-	path := fromBeforeTheBaseline(t, schema, schema.Replaces[:len(schema.Replaces)-1])
+	path := fromBeforeTheBaseline(t, Before(t, schema, "20261201000000_~"), schema.Replaces[:len(schema.Replaces)-1])
 	if _, err := schema.State(ctx, path); !errors.Is(err, sqlitedb.ErrTooOld) {
 		t.Errorf("the state: got %v, want ErrTooOld", err)
 	}
@@ -52,7 +73,7 @@ func testTooOld(t *testing.T, schema sqlitedb.Schema) {
 }
 
 // fromBeforeTheBaseline makes a file with the schema and records names in
-// place of the baseline, as a build from before it would have.
+// place of what it applied, as a build from before the baseline would have.
 func fromBeforeTheBaseline(t *testing.T, schema sqlitedb.Schema, names []string) string {
 	t.Helper()
 	db, path := connect(t)

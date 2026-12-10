@@ -30,6 +30,10 @@ type FileDrag struct {
 	// Files are the library's files among Paths, by ID, on entering: a drop
 	// on a tag tags only these (board 104). Empty on the other steps.
 	Files []int64 `json:"files"`
+	// Extension is the way Add takes what is dragged, on entering, when it
+	// is one .smidja-extension or one extension's folder (ExtensionDrop's
+	// Way): the window takes it to add it (board 189, 3). Empty otherwise.
+	Extension string `json:"extension"`
 	// X and Y are where the pointer is in the window, in the window's pixels
 	// (the page divides by its device pixel ratio).
 	X     int  `json:"x"`

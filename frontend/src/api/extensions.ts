@@ -118,6 +118,23 @@ export const addExtensionFile = (path: string): Promise<Extension> => ExtensionS
 /** Adds a tool the owner runs at an address on this computer: its handshake must answer. */
 export const addExtensionAddress = (address: string): Promise<Extension> =>
   ExtensionService.AddAddress(address).then(extensionOf);
+/** Choose… beside Add's file field (board 205): the system's dialog, filtered to .smidja-extension and starting where the last one ended; "" when cancelled. */
+export const chooseExtensionFile = (title: string, filter: string): Promise<string> =>
+  ExtensionService.ChooseAddFile(title, filter);
+/** Choose… beside Add's folder field (board 205): the system's folder dialog; "" when cancelled. */
+export const chooseExtensionFolder = (title: string): Promise<string> => ExtensionService.ChooseAddFolder(title);
+/** The way Add takes an extension dropped on the window (ExtensionDrop.way). */
+export type ExtensionDropWay = "file" | "folder";
+/** One extension let go on the window (board 189, 3): its path and the way Add takes it. */
+export interface ExtensionDrop {
+  path: string;
+  way: ExtensionDropWay;
+}
+/** Calls back when one extension is let go on the window anywhere but on a folder (extensions.dropped). */
+export const onExtensionDropped = (fn: (d: ExtensionDrop) => void): (() => void) =>
+  on("extensions.dropped", (d) => {
+    if (d.way === "file" || d.way === "folder") fn({ path: d.path, way: d.way });
+  });
 /** The handshake now: Try again. */
 export const reachExtension = (id: string): Promise<Extension> => ExtensionService.Reach(id).then(extensionOf);
 /** The conformance checks against the running tool. */

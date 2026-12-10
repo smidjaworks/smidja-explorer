@@ -15,10 +15,11 @@ import (
 // A build from before the baseline opens it, and then this one can.
 var ErrTooOld = errors.New("the file was written by a version of the app too old to update")
 
-// replaced reports whether the file records exactly the migrations
-// s.Replaces names: a file from before the baseline, whose schema is the
-// baseline's. A file that records some of them but not all is ErrTooOld.
-// The table of migrations must be there.
+// replaced reports whether the file records every migration s.Replaces
+// names: a file from before the baseline, whose schema was the baseline's
+// when the last of them ran. Migrations after the baseline it may hold as
+// well. A file that records some of them but not all is ErrTooOld. The
+// table of migrations must be there.
 func (s Schema) replaced(ctx context.Context, db bun.IDB) (bool, error) {
 	if len(s.Replaces) == 0 {
 		return false, nil
@@ -41,7 +42,7 @@ func (s Schema) replaced(ctx context.Context, db bun.IDB) (bool, error) {
 	switch {
 	case hits == 0:
 		return false, nil
-	case hits == len(s.Replaces) && hits == len(names):
+	case hits == len(s.Replaces):
 		return true, nil
 	default:
 		return false, ErrTooOld
@@ -49,7 +50,7 @@ func (s Schema) replaced(ctx context.Context, db bun.IDB) (bool, error) {
 }
 
 // adopt records the baseline in place of the migrations it replaced, when
-// the file holds exactly those. The schema is not touched: it is the
+// the file holds all of those; the later ones it holds stay recorded. The schema is not touched: it is the
 // baseline's already. A file that is copied before a change is copied
 // first.
 func (s Schema) adopt(ctx context.Context, db *bun.DB, path string) error {
@@ -92,8 +93,8 @@ func (s Schema) baseline() (migrate.Migration, error) {
 }
 
 // asAdopted is what Read reports for a file that adopt would change: the
-// baseline applied, the migrations after it pending, as the file will be
-// once it is opened.
+// baseline applied and the later migrations as the file records them, as
+// the file will be once it is opened.
 func asAdopted(all migrate.MigrationSlice) migrate.MigrationSlice {
 	out := make(migrate.MigrationSlice, len(all))
 	copy(out, all)

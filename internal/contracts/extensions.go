@@ -57,8 +57,12 @@ type Extension struct {
 	// fingerprint of the key that signed its package, "" when none did.
 	CallKey string
 	Signer  string
-	Added   time.Time // when it was first registered
-	Seen    time.Time // its last handshake; zero for never
+	// Source is the market source it was installed from (ADR 0076), whose
+	// updates and revocations alone apply to it; "" for one added from a
+	// file, a folder or an address.
+	Source string
+	Added  time.Time // when it was first registered
+	Seen   time.Time // its last handshake; zero for never
 }
 
 // ExtensionRead is what a manifest read sets on an extension's row.
@@ -174,6 +178,9 @@ type ExtensionStore interface {
 	// ErrNoRow when there is no such extension, ErrBadExtension for a
 	// manifest that is not JSON.
 	SetExtensionServed(ctx context.Context, id, version string, manifest json.RawMessage, name string) error
+	// SetExtensionSource writes the market source it was installed from,
+	// "" for none; ErrNoRow when there is no such extension.
+	SetExtensionSource(ctx context.Context, id, source string) error
 	// RemoveExtension removes an extension's row, and with dropResults its
 	// results, returning the files whose results went (so their sources
 	// are read again). An unknown ID removes nothing.

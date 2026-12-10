@@ -153,7 +153,7 @@ body{margin:0}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Adding an extension: the system's dialog, recommended" style="display: block">Settings › Extensions › Add › From a file… or From a folder… (developer mode) picks from anywhere on disk, not the library. That is Windows' own dialog, opened by Go, beside the path field that stays.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Adding an extension: the system's dialog, recommended" style="display: block">Settings › Extensions › Add › From a file… or From a folder… picks from anywhere on disk, not the library. That is Windows' own dialog, opened by Go, beside the path field that stays.</x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 
@@ -162,7 +162,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a file" confirm="Review" confirm-disabled="{{yes}}" cancel="Cancel" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
 <span>A .smidja-extension package. You see what it asks for before anything is installed.</span>
-<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Package" placeholder="C:\Users\you\Downloads\name.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="File" hint="The whole path of the .smidja-extension file" placeholder="C:\Users\you\Downloads\name.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
 </div>
 </x-import>
 <span style="color: var(--mute)">Choose… beside the field, the first stop after it. The path can still be typed or pasted (and a live check types it: no system dialog in a check).</span>
@@ -174,7 +174,7 @@ body{margin:0}
 <span style="color: var(--text); font-weight: 600">Drawn by Windows, not by the app</span>
 <span>Title: Add an extension</span>
 <span>Filter: Extension packages (*.smidja-extension)</span>
-<span>Starts in: the last folder used to add one, else Downloads</span>
+<span>Starts in: the last folder used to add one, else Documents (as every file dialog of the app)</span>
 <span>Owned by the window, so it stays in front of it; Cancel changes nothing</span>
 </div>
 <span style="color: var(--mute)">Every drive, a network share, a USB stick, Quick access and recent files, as the owner knows them. The app's own chooser shows only the library, by design.</span>
@@ -185,18 +185,18 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a file" confirm="Review" cancel="Cancel" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
 <span>A .smidja-extension package. You see what it asks for before anything is installed.</span>
-<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Package" value="D:\Downloads\source-lookup-0.1.0.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="File" hint="The whole path of the .smidja-extension file" value="D:\Downloads\source-lookup-0.1.0.smidja-extension" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
 </div>
 </x-import>
-<span style="color: var(--mute)">The focus goes to Review. The checks are Add's as now: a refusal is the field's error, the review is board 190.</span>
+<span style="color: var(--mute)">The focus stays on Choose…. The checks are Add's as now: a refusal is the field's error, the review is board 190.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Add from a folder (developer mode)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Add from a folder</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Add an extension from a folder" confirm="Review" cancel="Cancel" style="display: block">
 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
 <span>It stays in this folder and reloads when it changes.</span>
-<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Folder" value="J:\code\own-tagger" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Folder" hint="The folder that holds extension.json or extension.explorer.json" value="J:\code\own-tagger" style="display: block; flex: 1 1 auto; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Choose…</x-import></div>
 </div>
 </x-import>
 <span style="color: var(--mute)">Choose… opens Windows' folder dialog (as Settings › Library › Add folder does). The folder must hold extension.json (board 194).</span>
@@ -204,7 +204,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Not chosen: refused</span>
-<x-import component-from-global-scope="AtelierPaper.Field" label="Package" value="D:\Downloads\notes.txt" error="This is not a .smidja-extension package." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="File" hint="The whole path of the .smidja-extension file" value="D:\Downloads\notes.txt" error="This is not a .smidja-extension package." style="display: block"></x-import>
 <span style="color: var(--mute)">The filter makes this rare; a typed path is still checked by Go. A package of an installed extension opens its update review (board 192), as now.</span>
 </div>
 
@@ -292,7 +292,7 @@ const goCalls = [
   { label: 'Find', value: 'The same call with query: names below the open folder within the scope, through the library\'s name search; each row\'s folder as detail' },
   { label: 'Value', value: 'Choose returns the field\'s value: a folder as FolderIn has it (the library folder\'s name, then the path below it); a file as its id. The field shows a folder\'s path and a file\'s name with its folder; nothing is sent to the extension until an action is pressed, checked again then (board 198, rule 6)' },
   { label: 'Errors', value: 'extension_dialog_gone when the view is no longer kept (the chooser closes, the dialog shows its state); a folder gone or not readable answers the failed state with its code' },
-  { label: 'Add', value: 'ExtensionService.ChooseAddFile() through Base.ChooseFile with a new dialog kind, extension, remembering its last folder; ChooseAddFolder() through the system\'s folder dialog (developer mode only). Empty means cancelled; the path fills Add\'s field and nothing else happens' },
+  { label: 'Add', value: 'ExtensionService.ChooseAddFile(title, filter) through Base.ChooseFile with a new dialog kind, extension, remembering its last folder; ChooseAddFolder(title) through the system\'s folder dialog (Base.Pick, as Settings › Library › Add folder). Empty means cancelled; the path fills Add\'s field and nothing else happens' },
 ];
 const rules = [
   { n: '1', text: 'An extension\'s folder and file fields choose through the app\'s Chooser in a Dialog, never the system\'s dialog; adding an extension (a path anywhere on disk) is the system\'s dialog, never the Chooser.' },

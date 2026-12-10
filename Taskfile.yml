@@ -40,6 +40,13 @@ tasks:
     cmds:
       - go run ./cmd/extsync {{.CLI_ARGS}}
 
+  ext:market-sync:
+    summary: "Writes internal/extensions/market/testdata/mirror, the market's golden documents: a static source built by ../smidja-marketplace's mkt static from the shared package vector, and testdata/SOURCE naming its commit (cmd/marketsync); run after ext:sync; CLI_ARGS=\"-from <folder>\" for another checkout"
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/marketsync {{.CLI_ARGS}}
+
   notices:
     summary: Writes internal/notices/licences.json, every part of the build that others made with its licence; the app embeds it
     deps:

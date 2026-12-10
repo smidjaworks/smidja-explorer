@@ -1,5 +1,6 @@
 // The dialogs of Settings › Extensions: Add by a folder, a file or an
-// address (boards 189, 194), the review before an extension is switched on
+// address (boards 189, 194), a file's or a folder's path chosen with the
+// system's dialog too (board 205), the review before an extension is switched on
 // (board 190, long lists folded as board 201), and Remove (board 191, 9).
 // The only markup written here is layout.
 
@@ -10,7 +11,7 @@ import * as x from "../extensions";
 import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
 import { trustOf } from "../extensionstate";
 import { t } from "../i18n";
-import { Banner, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
+import { Banner, Button, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
 import {
   addErrorText,
   FOLD_AT,
@@ -39,7 +40,27 @@ export interface AddDialogViewProps {
   d: AddDialog;
 }
 
-/** Add by one way in: the folder, the file or the address typed, then Review; a refusal under the field. */
+/** The path's field of Add from a file or a folder (board 205): the path typed or pasted, and Choose… after it, which opens the system's dialog; a refusal under both. */
+function AddPath({ d }: AddDialogViewProps): JSX.Element {
+  const label = t(`ext.add.${d.way}.label`);
+  return (
+    <Field
+      label={label}
+      hint={t(`ext.add.${d.way}.hint`)}
+      {...(d.error !== null ? { error: addErrorText(d.error) } : {})}
+      control={
+        <div class="extensions__path">
+          <Field aria-label={label} value={d.value} spellcheck={false} onChange={x.typeAdd} />
+          <Button icon="folder" disabled={d.busy} onClick={() => void x.chooseAdd()}>
+            {t("ext.add.choose")}
+          </Button>
+        </div>
+      }
+    />
+  );
+}
+
+/** Add by one way in: the folder, the file or the address typed (a path chosen too), then Review; a refusal under the field. */
 function AddDialogView({ d }: AddDialogViewProps): JSX.Element {
   return (
     <Dialog
@@ -51,14 +72,18 @@ function AddDialogView({ d }: AddDialogViewProps): JSX.Element {
       onCancel={x.closeDialog}
     >
       <p>{t(`ext.add.${d.way}.lead`)}</p>
-      <Field
-        label={t(`ext.add.${d.way}.label`)}
-        value={d.value}
-        spellcheck={false}
-        hint={t(`ext.add.${d.way}.hint`)}
-        {...(d.error !== null ? { error: addErrorText(d.error) } : {})}
-        onChange={x.typeAdd}
-      />
+      {d.way === "address" ? (
+        <Field
+          label={t("ext.add.address.label")}
+          value={d.value}
+          spellcheck={false}
+          hint={t("ext.add.address.hint")}
+          {...(d.error !== null ? { error: addErrorText(d.error) } : {})}
+          onChange={x.typeAdd}
+        />
+      ) : (
+        <AddPath d={d} />
+      )}
     </Dialog>
   );
 }

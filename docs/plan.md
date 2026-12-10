@@ -75,7 +75,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 - The M1 live check in the sandbox (step 2.7), once Windows Sandbox is on (above).
 - M4, pictures (`image` with hotspots, `chart`), and M5, the canvas and its bridge; then the kits for authors and profile 2.
-- Later: the marketplace (`../smidja-marketplace`), when the extensions are fully built and one works.
+- The marketplace (stage 10, [0076](adr/0076-the-marketplaces-sources.md), proposed): two sources, the smidja marketplace (not open yet) and the static source of `smidja-explorer-extensions`, each verified by its own pinned key. The Go side is built: `internal/extensions/market` (the documents verified, ported from the marketplace), the client in Privacy › Sent, `ExtensionMarketService` (sources, Refresh, Browse, Item, Review, Install, Cancel, Updates), install through the file's review, updates from the extension's own source, revocation. Open: the screens (boards 206 on), the static source's key, the marketplace's key when it is hosted, the minimum level setting, and the live check (10.5).
 
 ### The log and local metrics
 

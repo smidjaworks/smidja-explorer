@@ -5,8 +5,8 @@ chapter: Rozšíření
 lead: Rozšíření je malý program, který máte u sebe a který aplikace volá v určených chvílích a vykresluje jeho panely. Přidáte ho, zvolíte, co smí dostat, a odsouhlasíte příkaz, kterým se spouští.
 version: 0.1.0
 minutes: 5
-screens: [boards 189, 190, 191, 201]
-translatedFrom: 6c2ff7a81ac533e15d07f4b92e129a63110de0afd49a7b76bcd6993d39f79913
+screens: [boards 189, 190, 191, 201, 205]
+translatedFrom: 3145ad1dcddcec82bf5dd8cb91e01371853c90ecebbc22df13695a0a0ca67fab
 ---
 
 # Přidání rozšíření
@@ -28,7 +28,7 @@ Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kop�
 
 1. Otevřete **Nastavení** a zvolte **Rozšíření**.
 2. Stiskněte **Přidat** a zvolte, jak jste rozšíření získali.
-3. Napište nebo vložte celou cestu k souboru či složce, nebo adresu, a stiskněte **Zkontrolovat**.
+3. Stiskněte **Vybrat…** a vyberte soubor nebo složku ve vlastním dialogu Windows, nebo napište či vložte celou cestu k nim, případně adresu. Pak stiskněte **Zkontrolovat**.
 4. Přečtěte si přehled a stiskněte **Nainstalovat**.
 
 ```props
@@ -36,6 +36,8 @@ Ze souboru…: Soubor .smidja-extension. Aplikace ho zkontroluje a rozbalí do d
 Ze složky…: Složka se souborem extension.json, která zůstane, kde je. Hodí se, když rozšíření píšete.
 Podle adresy…: Nástroj, který spouštíte sami, ve WSL, v Dockeru nebo jako službu, na adrese v tomto počítači: 127.0.0.1, ::1 nebo localhost, s portem.
 ```
+
+Soubor .smidja-extension nebo složku rozšíření můžete také přetáhnout z Průzkumníka souborů do okna, na kterékoli kartě: okno ukáže **Přidat rozšíření**, a když je pustíte, otevře se Nastavení v části **Rozšíření** s jeho přehledem. Nad složkou knihovny ho složka vezme jako každý jiný soubor. Otevřít soubor .smidja-extension dvojím kliknutím zatím nejde.
 
 Zatímco čtete přehled, nic neběží. Ukazuje název rozšíření, co o sobě říká, že dělá, služby, které podle svých slov kontaktuje, oprávnění, o která žádá, a příkaz, kterým by se spustilo. Zaškrtněte **Po instalaci zapnout**, chcete-li ho mít zapnuté hned; po stisknutí **Zrušit** se nic nepřidá.
 

@@ -9,6 +9,8 @@ import (
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/datafiles"
+	marketreach "reflib/internal/extensions/market/reach"
+	modelfetch "reflib/internal/models/fetch"
 
 	c "reflib/internal/contracts"
 )
@@ -19,8 +21,9 @@ import (
 // (extensionplace.go), the tools the app starts with
 // their output there, the crash marker read at the start, the sources read
 // again when an extension's results are dropped, the files and the hold of
-// their background lines (step 3.4, extensionfind.go), and the job of their
-// handshakes, whose stop also stops the tools.
+// their background lines (step 3.4, extensionfind.go), the client of the
+// marketplace's sources (ADR 0076), and the job of their handshakes, whose
+// stop also stops the tools.
 
 // UseExtensions makes the extensions over the core's library and base,
 // with their call log when the core has a data folder, and registers their
@@ -49,6 +52,9 @@ func (k *Core) UseExtensions() {
 	x.Give, x.FolderFiles, x.FindFiles = k.giveExtension, k.extensionFolder, k.extensionFindFiles
 	x.RefsIn, x.FolderIn = k.extensionRefs, k.extensionFolderIn
 	x.UseFindHold(k.Runner.Hold(api.JobExtensionFind, false, nil)) // the pause and the governor's light hold
+	if k.Plat != nil {                                             // the marketplace's sources, through the app's client of the internet (ADR 0076)
+		x.UseMarket(&marketreach.Client{HTTP: modelfetch.ExternalClient(k.Plat)}, nil)
+	}
 	k.useExtensionEvents(x)
 	k.Extensions = x
 	k.Runner.Add(x.Job())

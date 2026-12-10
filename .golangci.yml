@@ -212,6 +212,7 @@ linters:
             - "!**/internal/metadata/metatest/**"
             - "!**/internal/app/apptest/**"
             - "!**/internal/extensions/exttest/**"
+            - "!**/internal/extensions/market/markettest/**"
             - "!**/cmd/extfake/**"
           deny:
             - pkg: reflib/internal/platform/platformtest
@@ -244,6 +245,8 @@ linters:
               desc: "Test support, the helpers the tests of internal/app share: only a _test file imports it."
             - pkg: reflib/internal/extensions/exttest
               desc: "Test support, the fake extension: only a _test file and cmd/extfake import it."
+            - pkg: reflib/internal/extensions/market/markettest
+              desc: "Test support, a market source in memory: only a _test file imports it."
         # Bun's models and types stay inside the stores and the package that
         # opens their files (AGENTS.md); cmd/dbtool runs the migrations.
         bun:
@@ -331,6 +334,7 @@ linters:
             - "**/internal/extensions/*.go"
             - "**/internal/extensions/pack/*.go"
             - "**/internal/extensions/blocks/*.go"
+            - "**/internal/extensions/market/*.go"
             - "!$test"
           deny:
             - pkg: os$
@@ -349,13 +353,17 @@ linters:
               desc: "internal/extensions knows nothing of the machine."
         # Only the extensions' client makes requests to an extension (ADR
         # 0072): below internal/extensions and in the feature, net/http is
-        # the client's (internal/extensions/call) and the fake's (exttest).
+        # the client's (internal/extensions/call) and the fake's (exttest),
+        # and the market sources' client's (market/reach, ADR 0076) and its
+        # test source's (market/markettest).
         extensions-requests:
           files:
             - "**/internal/extensions/**"
             - "**/internal/app/feature/extensions/**"
             - "!**/internal/extensions/call/**"
             - "!**/internal/extensions/exttest/**"
+            - "!**/internal/extensions/market/reach/**"
+            - "!**/internal/extensions/market/markettest/**"
             - "!$test"
           deny:
             - pkg: net/http

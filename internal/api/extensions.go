@@ -12,6 +12,25 @@ import "context"
 // off after failing. The UI reads the list again.
 const EvExtensionsChanged = "extensions.changed" // ExtensionsChanged
 
+// EvExtensionDropped is one .smidja-extension, or one extension's folder,
+// let go on the window anywhere but on a folder (board 189, 3): the UI
+// opens Settings › Extensions with Add's review of it (board 190).
+const EvExtensionDropped = "extensions.dropped" // ExtensionDrop
+
+// The ways Add takes an extension dragged or dropped (ExtensionDrop.Way).
+const (
+	ExtensionDropFile   = "file"   // a .smidja-extension: Add › From a file…
+	ExtensionDropFolder = "folder" // a folder holding a manifest: Add › From a folder…
+)
+
+// ExtensionDrop is an extension dragged over the window or dropped on it:
+// its path and the way Add takes it; no Way when what is dragged is not
+// one extension.
+type ExtensionDrop struct {
+	Path string `json:"path"`
+	Way  string `json:"way"`
+}
+
 // The forms an extension comes in (Extension.Form).
 const (
 	ExtensionFolder  = "folder"  // left where the owner keeps it
@@ -163,6 +182,11 @@ type Extension struct {
 	Key string `json:"key"`
 	// Signer is the fingerprint of its package's key, "" when unsigned.
 	Signer string `json:"signer"`
+	// Source is the market source it was installed from, "" for a file, a
+	// folder or an address; Revoked the reason that source gave when it
+	// revoked it (Off ExtensionOffRevoked), "" for none.
+	Source  string `json:"source"`
+	Revoked string `json:"revoked"`
 	// Previous is the version kept for Go back, "" for none; Waiting the
 	// version of an update read and not installed yet (PendingUpdate).
 	Previous string `json:"previous"`
@@ -282,6 +306,14 @@ type ExtensionAPI interface {
 	// AddAddress adds a tool the owner runs at an address on this
 	// computer: its handshake must answer.
 	AddAddress(ctx context.Context, address string) (Extension, error)
+	// ChooseAddFile asks for a .smidja-extension with the system's dialog,
+	// title its title and filter its filter's name, starting in the folder
+	// the last one was chosen in (board 205). Empty means cancelled; the
+	// path only fills Add's field.
+	ChooseAddFile(title, filter string) (string, error)
+	// ChooseAddFolder asks for an extension's folder with the system's
+	// folder dialog (board 205). Empty means cancelled.
+	ChooseAddFolder(title string) (string, error)
 	// Reach makes the handshake now: Try again.
 	Reach(ctx context.Context, id string) (Extension, error)
 	// Test runs the conformance checks against the running tool.
@@ -378,6 +410,12 @@ type ExtensionReview struct {
 	RunChanged bool `json:"runChanged"`
 	// IconFallback says its own icon failed its checks: the fallback shows.
 	IconFallback bool `json:"iconFallback"`
+	// Source is the market source it was downloaded from, "" for a file.
+	// NewKeyOf is the publisher's name when the package is signed by a new
+	// key the source lists as that publisher's (accepted, said "Signed by
+	// a new key of <publisher>"); "" otherwise.
+	Source   string `json:"source"`
+	NewKeyOf string `json:"newKeyOf"`
 }
 
 // ExtensionVersionAPI is the packages' versions (board 192), on the same

@@ -51,10 +51,11 @@ type Schema struct {
 	PageSize          int
 	IncrementalVacuum bool
 	// Replaces names the migrations the baseline stands for, the ones a
-	// file made before it records. A file that records exactly those gets
+	// file made before it records. A file that records all of them gets
 	// the baseline recorded in their place when it is opened, after the
-	// copy; its schema is the baseline's already (baseline.go). One that
-	// records only some of them is ErrTooOld.
+	// copy; its schema is the baseline's already, and the later migrations
+	// it holds stay recorded (baseline.go). One that records only some of
+	// them is ErrTooOld.
 	Replaces []string
 }
 

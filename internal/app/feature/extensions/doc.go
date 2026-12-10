@@ -4,7 +4,8 @@
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
-// Settings › Extensions as the UI calls it. It imports no other feature;
+// Settings › Extensions as the UI calls it, and the marketplace's sources
+// (ExtensionMarketService, ADR 0076). It imports no other feature;
 // the assembly (internal/app/extensionsuse.go) hands it the call log, the
 // tools' output files and the sources read again.
 //
@@ -17,6 +18,10 @@
 //   - add.go: AddFolder, AddPackage and AddAddress: the manifest read and
 //     checked (internal/extensions), the row written, the key made; one
 //     install at a time with Update and GoBack.
+//   - dropped.go: Add without typing a path (boards 189, 205): Dragged,
+//     whether what is dragged over the window or dropped on it is one
+//     .smidja-extension or one extension's folder; ChooseAddFile and
+//     ChooseAddFolder, the system's dialogs beside Add's field.
 //   - folder.go: an extension's folder read through contracts.Files (the
 //     owner's), its manifest, texts and hashes.
 //   - extensionfiles.go: a package unpacked into the data folder's
@@ -122,6 +127,25 @@
 //   - eventlib.go, eventtags.go: Watched, the library as the events see
 //     it: the writes of the files and the tags told after they commit.
 //   - service.go: ExtensionService and the DTOs.
+//   - market.go: the marketplace's sources in this run (ADR 0076, stage
+//     10): the switch for reaching them (off by default), the sources'
+//     settings, the serials kept per source, UseMarket (the client of
+//     internal/extensions/market/reach, every request in Sent with its
+//     source's name).
+//   - marketsources.go: MarketState, SwitchMarket, SwitchSource,
+//     CheckSource, AddSource (the owner's, static, the key's fingerprint
+//     confirmed), RemoveSource, and reachable.
+//   - marketread.go: Refresh, a source's catalogue and index read and
+//     verified, its revoked lists applied.
+//   - marketrevoked.go: a source's revocation of an extension installed
+//     from it: switched off with the reason, kept, Switch on refused.
+//   - marketbrowse.go: Browse and Item, from the reads of this run.
+//   - marketinstall.go: Review (the package downloaded, checked against
+//     the index, written to a scratch file, then ReviewFile's review),
+//     Install (AddPackage or Update, the source recorded) and Cancel.
+//   - marketupdates.go: MarketUpdates, each extension's update from its
+//     own source.
+//   - marketservice.go: ExtensionMarketService.
 package extensions
 
 import "reflib/internal/applog"

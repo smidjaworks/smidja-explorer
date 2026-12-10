@@ -41,6 +41,11 @@ textarea {
   height: 100%;
 }
 
+/* An extension held over the window (board 189, 3): its veil over every screen and the viewer. */
+.frame.ap-drop--veil {
+  --layer-drop: var(--layer-float);
+}
+
 .stage {
   position: relative;
   flex: 1;
@@ -1230,6 +1235,18 @@ textarea {
 
 /* Settings › Extensions (boards 189, 191): Add and the filters in one bar; a row's icon before its name;
    the page's head (the mark, the name, the switch, Remove) and the trust and state under it. */
+/* Add's path and Choose… after it (board 205) */
+.extensions__path {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extensions__path > .ap-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .extensions__bar,
 .extensions__marks {
   display: flex;

@@ -32,6 +32,11 @@ func (x *Extensions) Switch(ctx context.Context, id string, on bool) error {
 	if err != nil {
 		return storeError(err)
 	}
+	if on {
+		if err := x.notRevoked(ctx, e); err != nil { // its source revoked it (marketrevoked.go)
+			return err
+		}
+	}
 	if on && e.Form != c.ExtensionAddress {
 		if err := x.checkFile(ctx, e); err != nil {
 			return err

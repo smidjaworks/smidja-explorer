@@ -118,8 +118,8 @@ An extension is defined by **`extension.json`**, the schema's `manifest`. The sa
 
 | Form | Added by | Where it lives | For |
 |---|---|---|---|
-| **Folder** | Add from folder | Left where it is; a changed manifest or program turns it off until the owner agrees again (watching the folder and offering to reload is not built) | Developing one |
-| **Archive** `.smidja-extension` (a zip of the folder with `META/files.sha256` and an optional Ed25519 signature) | Add from file (dropped on the window and a double-click: not built) | Unpacked into `<data>\extensions\<id>\<version>\`, the version before kept for Go back; the signer's key remembered and required of every update | Sharing |
+| **Folder** | Add from folder: typed, chosen with Windows' folder dialog, or the folder dropped on the window | Left where it is; a changed manifest or program turns it off until the owner agrees again (watching the folder and offering to reload is not built) | Developing one |
+| **Archive** `.smidja-extension` (a zip of the folder with `META/files.sha256` and an optional Ed25519 signature) | Add from file: a path typed, chosen with Windows' own dialog (Choose…, the last folder remembered) or the file dropped on the window anywhere but on a folder (board 189, 3); a double-click through a file association is not built | Unpacked into `<data>\extensions\<id>\<version>\`, the version before kept for Go back; the signer's key remembered and required of every update | Sharing |
 | **Address** | Add by address | Nothing on disk; the manifest from `GET /extension`, its texts already resolved ([§5.3](#53-the-handshake)) | A tool the owner runs elsewhere (WSL, Docker, a service) |
 
 A folder or archive holds:
