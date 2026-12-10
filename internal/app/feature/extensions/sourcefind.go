@@ -32,7 +32,7 @@ type finding struct {
 
 // bySourceFind says whether a command of m runs source.find on its files.
 func bySourceFind(m extensions.Manifest, cmd extensions.Command) bool {
-	return cmd.Hook == call.HookSourceFind && slices.Contains(m.Hooks, call.HookSourceFind)
+	return cmd.Hook == extensions.HookSourceFind && slices.Contains(m.Hooks, extensions.HookSourceFind)
 }
 
 // listed says whether a command of m is one the owner runs: through
@@ -44,7 +44,7 @@ func listed(m extensions.Manifest, cmd extensions.Command) bool {
 // hookOf is the hook a listed command names: source.find, or "" for
 // files.command.
 func hookOf(cmd extensions.Command) string {
-	if cmd.Hook == call.HookSourceFind {
+	if cmd.Hook == extensions.HookSourceFind {
 		return cmd.Hook
 	}
 	return ""
@@ -54,7 +54,7 @@ func hookOf(cmd extensions.Command) string {
 // and takes one file a call; files.command is given no preview (a tool
 // that needs one asks rl).
 func prepare(r *commandRun) error {
-	if r.cmd.Hook != call.HookSourceFind {
+	if r.cmd.Hook != extensions.HookSourceFind {
 		r.grant = slices.DeleteFunc(slices.Clone(r.grant), func(p string) bool { return p == extensions.PermPreview })
 		return nil
 	}
@@ -102,7 +102,7 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 		return nil
 	}
 	in := call.Call[extensions.SourceFindRequest]{
-		Hook: call.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: reasonAsked},
+		Hook: extensions.HookSourceFind, Data: extensions.SourceFindRequest{File: file, Reason: reasonAsked},
 	}
 	rep, err := Do[extensions.SourceFindRequest, extensions.SourceFindReply](r.ctx, x, r.ext.ID, in, 1)
 	r.files++
@@ -121,7 +121,7 @@ func (x *Extensions) findOne(r *commandRun, ids []c.FileID) error {
 // keepFound keeps an answer (keepResult), whole even when the run is
 // cancelled meanwhile.
 func (x *Extensions) keepFound(r *commandRun, file c.FileID, rep extensions.SourceFindReply) error {
-	n, err := x.keepResult(context.WithoutCancel(r.ctx), r, call.HookSourceFind, file, rep)
+	n, err := x.keepResult(context.WithoutCancel(r.ctx), r, extensions.HookSourceFind, file, rep)
 	if err != nil {
 		return storeError(err)
 	}

@@ -26,7 +26,7 @@ func TestAnAssistantIsNotToldWhereAPictureWasTaken(t *testing.T) {
 	}}))
 	a := &Assistant{k: r.core}
 	for _, owner := range []bool{false, true} {
-		parts, err := a.metadataOf(file, owner)
+		parts, err := a.metadataOf(tctx, file, owner)
 		must(t, err)
 		if got := hasLocation(parts); got != owner {
 			t.Errorf("owner %v: a position sent is %v, in %+v", owner, got, parts)

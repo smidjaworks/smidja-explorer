@@ -123,7 +123,7 @@ func handshake(m extensions.Manifest) Result {
 func (r *run) hooks() []Result {
 	var out []Result
 	for _, h := range r.m.Hooks {
-		if !call.IsEvent(h) {
+		if !extensions.IsEvent(h) {
 			out = append(out, r.hook(h))
 		}
 	}
@@ -138,7 +138,7 @@ func (r *run) hook(h string) Result {
 		return Result{Check: CheckHook, Hook: h, Status: Fail, Detail: err.Error()}
 	}
 	_, err = call.Do[any, json.RawMessage](r.ctx, r.c, call.Call[any]{Hook: h, Data: d})
-	if h == call.HookView {
+	if h == extensions.HookView {
 		r.viewErr = err
 	}
 	if f := call.AsFailure(err); f != nil && !acceptable(f) {
@@ -157,10 +157,10 @@ func acceptable(f *call.Failure) bool {
 // added with it (step 4.1).
 func (r *run) views() Result {
 	switch {
-	case !slices.Contains(r.m.Hooks, call.HookView):
+	case !slices.Contains(r.m.Hooks, extensions.HookView):
 		return Result{Check: CheckViews, Status: Skip, Detail: "view is not served"}
 	case r.viewErr != nil:
-		return failed(CheckViews, call.HookView, r.viewErr)
+		return failed(CheckViews, extensions.HookView, r.viewErr)
 	}
 	return Result{Check: CheckViews, Status: Pass, Detail: "checked against the schema"}
 }

@@ -159,3 +159,21 @@ func jsonEqual(a, b []byte) bool {
 	var x, y any
 	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
 }
+
+func TestSameJSON(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		same bool
+	}{
+		{`{"a":1,"b":[1,2]}`, `{ "b": [1, 2], "a": 1 }`, true},
+		{`{"a":1}`, `{"a":2}`, false},
+		{`[1,2]`, `[2,1]`, false},
+		{`null`, ` null `, true},
+		{`{`, `{`, true},
+		{`{`, `{}`, false},
+	} {
+		if got := SameJSON([]byte(c.a), []byte(c.b)); got != c.same {
+			t.Errorf("SameJSON(%s, %s) = %v", c.a, c.b, got)
+		}
+	}
+}

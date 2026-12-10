@@ -297,7 +297,7 @@ func (s *TagService) AddMany(files []int64, tags []int64) error {
 
 // addTags is AddMany, by whoever ctx names.
 func (k *Core) addTags(ctx context.Context, files []int64, tags []int64) error {
-	tags = firstOfEach(tags)
+	tags = conv.Distinct(tags)
 	switch len(tags) {
 	case 0:
 		return nil
@@ -333,19 +333,6 @@ func (k *Core) knownTags(ctx context.Context, tags []int64) error {
 		}
 	}
 	return nil
-}
-
-// firstOfEach is a list without the repeats, in its order.
-func firstOfEach[T comparable](in []T) []T {
-	seen := make(map[T]bool, len(in))
-	out := make([]T, 0, len(in))
-	for _, v := range in {
-		if !seen[v] {
-			seen[v] = true
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 // add puts a tag on files as part of a step.
@@ -430,7 +417,7 @@ func (s *TagService) TakeOff(files []int64, tag int64) error {
 // takeOff takes tags off files, by whoever ctx names, as one step: one
 // tag is TakeOff's step; more name the first two and count them.
 func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
-	tags = firstOfEach(tags)
+	tags = conv.Distinct(tags)
 	if len(tags) == 0 {
 		return nil
 	}

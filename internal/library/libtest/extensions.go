@@ -25,7 +25,6 @@ var extensionTests = map[string]func(*testing.T, Store){
 	"ExtensionsAreChangedByID":               testExtensionsAreChangedByID,
 	"ExtensionsRefuseWhatIsNotOne":           testExtensionsRefuseWhatIsNotOne,
 	"ExtensionResultsAreOneAFileAndHook":     testExtensionResultsAreOneAFileAndHook,
-	"ExtensionResultsAreDropped":             testExtensionResultsAreDropped,
 	"RemovingAnExtensionKeepsOrDropsResults": testRemovingAnExtensionKeepsOrDropsResults,
 	"ExtensionResultsFollowTheirFiles":       testExtensionResultsFollowTheirFiles,
 	"AnExtensionIsInsertedOnce":              testAnExtensionIsInsertedOnce,
@@ -39,7 +38,7 @@ func anExtension(id string) c.Extension {
 		ID: id, Name: "Source lookup", Version: "0.1.0", Form: c.ExtensionArchive, Path: `C:\data\extensions\` + id,
 		Manifest: json.RawMessage(`{"id":"` + id + `","version":"0.1.0"}`), ManifestSHA256: "aa11", ProgramSHA256: "bb22",
 		Command: "node server.mjs --port {port}", Granted: json.RawMessage(`["file.facts","file.md5"]`),
-		Scope: json.RawMessage(`{"all":true}`), On: true, Cap: 0.8, CallKey: "key-1", Signer: "ed25519:abcd",
+		Scope: json.RawMessage(`{"all":true}`), On: true, CallKey: "key-1", Signer: "ed25519:abcd",
 		Added: t0, Seen: t0.Add(time.Minute),
 	}
 }
@@ -60,7 +59,7 @@ func sameExtension(t *testing.T, what string, got, want c.Extension) {
 func sameFields(a, b c.Extension) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Version == b.Version && a.Form == b.Form && a.Path == b.Path &&
 		a.Address == b.Address && a.ManifestSHA256 == b.ManifestSHA256 && a.ProgramSHA256 == b.ProgramSHA256 &&
-		a.Command == b.Command && a.On == b.On && a.Cap == b.Cap && a.CallKey == b.CallKey && a.Signer == b.Signer
+		a.Command == b.Command && a.On == b.On && a.CallKey == b.CallKey && a.Signer == b.Signer
 }
 
 func extensionOf(t *testing.T, l Store, id string) c.Extension {
@@ -143,7 +142,6 @@ func testExtensionsRefuseWhatIsNotOne(t *testing.T, l Store) {
 		"no manifest":    {ID: "x", Form: c.ExtensionFolder},
 		"a broken one":   {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{"id":`)},
 		"a broken scope": {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{}`), Scope: json.RawMessage(`{`)},
-		"a cap above 1":  {ID: "x", Form: c.ExtensionFolder, Manifest: json.RawMessage(`{}`), Cap: 1.5},
 	}
 	for name, e := range bad {
 		if err := l.PutExtension(ctx, e); !errors.Is(err, c.ErrBadExtension) {
@@ -199,11 +197,10 @@ func resultsFor(t *testing.T, l Store, files ...c.FileID) []c.ExtensionResult {
 	return out
 }
 
-func resultsOf(t *testing.T, l Store, extension string) []c.ExtensionResult {
+// resultsOf is extension's results of the files, in resultsFor's order.
+func resultsOf(t *testing.T, l Store, extension string, files ...c.FileID) []c.ExtensionResult {
 	t.Helper()
-	got, err := l.ExtensionResults(ctx, extension)
-	must(t, err)
-	return got
+	return slices.DeleteFunc(resultsFor(t, l, files...), func(r c.ExtensionResult) bool { return r.Extension != extension })
 }
 
 func sameResults(t *testing.T, what string, got []c.ExtensionResult, want ...string) {
@@ -229,30 +226,9 @@ func testExtensionResultsAreOneAFileAndHook(t *testing.T, l Store) {
 	if r := got[1]; string(r.Payload) != `{"claims":[]}` || !r.At.Equal(again.At) {
 		t.Errorf("the result replaced reads %s at %v, want the new one", r.Payload, r.At)
 	}
-	sameResults(t, "the results of x", resultsOf(t, l, "x"),
+	sameResults(t, "the results of x", resultsOf(t, l, "x", files...),
 		key(a, "x/action/0.1.0"), key(a, "x/source.find/0.2.0"), key(b, "x/source.find/0.1.0"))
-	sameResults(t, "the results of nobody", resultsOf(t, l, "nobody"))
-}
-
-func testExtensionResultsAreDropped(t *testing.T, l Store) {
-	files := libFiles(t, l, 3)
-	a, b, d := files[0], files[1], files[2]
-	for _, f := range files {
-		must(t, l.PutExtensionResult(ctx, result(f, "x", "source.find")))
-		must(t, l.PutExtensionResult(ctx, result(f, "y", "source.find")))
-	}
-	must(t, l.PutExtensionResult(ctx, result(a, "x", "action")))
-	must(t, l.DropExtensionResultsOf(ctx, "x", []c.FileID{a, d}))
-	sameResults(t, "x's after two files' went", resultsOf(t, l, "x"), key(b, "x/source.find/0.1.0"))
-	dropped, err := l.DropExtensionResults(ctx, "y")
-	must(t, err)
-	if !slices.Equal(dropped, files) {
-		t.Errorf("dropping y's results gave the files %v, want %v", dropped, files)
-	}
-	sameResults(t, "every result after y's went", resultsFor(t, l, files...), key(b, "x/source.find/0.1.0"))
-	if dropped, err := l.DropExtensionResults(ctx, "y"); err != nil || len(dropped) != 0 {
-		t.Errorf("dropping none: %v, %v", dropped, err)
-	}
+	sameResults(t, "the results of nobody", resultsOf(t, l, "nobody", files...))
 }
 
 func testRemovingAnExtensionKeepsOrDropsResults(t *testing.T, l Store) {
@@ -299,7 +275,7 @@ func testExtensionResultsFollowTheirFiles(t *testing.T, l Store) {
 	gone(t, l, d)
 	_, err := l.RemoveMissing(ctx, []c.FileID{d})
 	must(t, err)
-	sameResults(t, "after d's row went", resultsOf(t, l, "x"), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
+	sameResults(t, "after d's row went", resultsOf(t, l, "x", files...), key(b, "x/action/0.1.0"), key(b, "x/source.find/0.2.0"))
 }
 
 func testAnExtensionIsInsertedOnce(t *testing.T, l Store) {

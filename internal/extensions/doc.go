@@ -10,7 +10,8 @@
 //
 // Files:
 //   - schema.go: the schema embedded and compiled, Validate, Encode, and the
-//     generic Decode and DecodeReply that validate, then unmarshal; Problem.
+//     generic Decode and DecodeReply that validate, then unmarshal; Problem;
+//     SameJSON.
 //   - pattern.go: the schema's patterns compiled, with the leading negative
 //     lookaheads Go's regexp lacks.
 //   - versions.go: Protocol, Profile, the app's ID, its Languages, and
@@ -18,14 +19,18 @@
 //   - envelope.go: Request, Reply, App, Call, Error and its codes, Progress.
 //   - manifest.go: Manifest and its parts (commands, places, components, run).
 //   - text.go: the fields that are a string or an object: Localised, Icon,
-//     Entry, and the generic helper they share.
+//     Entry (For, its program on a system), and the generic helper they
+//     share.
 //   - file.go: GivenFile, Folder, Claim, and source.find's request and reply.
 //   - command.go: files.command's request (with a folder's Batch) and
 //     reply (Toast, TagWrite, Open, RefClaims), the command scopes, MaxOf.
-//   - check.go: CheckManifest, Check and CheckServed, the checks a schema
-//     cannot make (smidja-extensions, core/manifest.md §6), as Findings
-//     with stable codes; Checked.
+//   - check.go: CheckManifest, Check, CheckServed and CheckAddressed, the
+//     checks a schema cannot make (smidja-extensions, core/manifest.md §6),
+//     as Findings with stable codes; Checked; ManifestNames and
+//     ReadManifest, the manifest in a folder.
 //   - rules.go: those checks: hook points, permissions, entries, locales.
+//   - hooks.go: the hook points' and the events' names, Events, IsEvent
+//     and EventPermission, the permission each event needs.
 //   - locales.go: Files and FileMap, Locales read and checked, Resolve,
 //     the manifest's Texts and their %key%s.
 //   - icon.go: an icon's own picture checked as smidja-marketplace does.

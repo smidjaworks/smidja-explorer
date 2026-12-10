@@ -24,7 +24,7 @@ func extensionRig(t *testing.T) (*assistantRig, *exttest.Fake, string) {
 	r := newAssistantRig(t)
 	r.k.UseExtensions()
 	slow := 30 * time.Second
-	r.k.Extensions.Timeouts = map[string]time.Duration{call.Handshake: slow, call.HookAction: slow}
+	r.k.Extensions.Timeouts = map[string]time.Duration{call.Handshake: slow, extdefs.HookAction: slow}
 	m := exttest.Manifest()
 	m.Permissions = []string{
 		extdefs.PermFacts, extdefs.PermClaim, extdefs.PermCommand, "ui.viewer", extdefs.PermEventsFiles, extdefs.PermEventsTags,
@@ -65,12 +65,12 @@ func TestRLListsAndSwitchesTheExtensions(t *testing.T) {
 func TestRLDuringAnExtensionsCallWritesAsTheExtension(t *testing.T) {
 	t.Parallel()
 	r, f, id := extensionRig(t)
-	f.Script(call.HookAction, exttest.Script{Delay: time.Minute})
+	f.Script(extdefs.HookAction, exttest.Script{Delay: time.Minute})
 	ctx, cancel := context.WithCancel(tctx)
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
-		in := call.Call[map[string]any]{Hook: call.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+		in := call.Call[map[string]any]{Hook: extdefs.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
 		_, _ = extensions.Do[map[string]any, json.RawMessage](ctx, r.k.Extensions, id, in, 1)
 	}()
 	callID := callUnderway(t, f)
@@ -96,7 +96,7 @@ func callUnderway(t *testing.T, f *exttest.Fake) string {
 	t.Helper()
 	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		for _, req := range f.Requests() {
-			if req.Path == "/hooks/"+call.HookAction {
+			if req.Path == "/hooks/"+extdefs.HookAction {
 				return req.Header.Get("X-Smidja-Call")
 			}
 		}

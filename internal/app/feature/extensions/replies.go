@@ -9,7 +9,6 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -24,12 +23,6 @@ import (
 // after the extension and the command; the store's writes mark the
 // counts' areas (ADR 0051). The last call's toast, open and view are
 // kept. Never a file operation.
-
-// The permissions of a reply's writes.
-const (
-	permTagsAdd    = "tags.add"
-	permTagsRemove = "tags.remove"
-)
 
 // stepAction is the action of a run's step of undo; its label names the
 // extension and the command (args extension, command).
@@ -67,13 +60,13 @@ func (x *Extensions) answer(r *commandRun, i int, a answered) {
 	refs := conv.Set(conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
 	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
 	if rep.Tags != nil {
-		x.writePairs(ctx, r, refs, rep.Tags.Add, permTagsAdd)
-		x.writePairs(ctx, r, refs, rep.Tags.Remove, permTagsRemove)
+		x.writePairs(ctx, r, refs, rep.Tags.Add, extensions.PermTagsAdd)
+		x.writePairs(ctx, r, refs, rep.Tags.Remove, extensions.PermTagsRemove)
 	}
 	x.keepClaims(ctx, r, refs, rep.Claims)
 }
 
-// writePairs writes the pairs of add (permTagsAdd) or remove.
+// writePairs writes the pairs of add (extensions.PermTagsAdd) or remove.
 func (x *Extensions) writePairs(ctx context.Context, r *commandRun, given map[c.FileID]bool, pairs []extensions.TagPairs, perm string) {
 	if len(pairs) == 0 {
 		return
@@ -87,9 +80,9 @@ func (x *Extensions) writePairs(ctx context.Context, r *commandRun, given map[c.
 		if len(files) == 0 {
 			continue
 		}
-		for _, name := range firstOfEach(p.Names) {
-			if tag, ok := x.tagFor(ctx, r, name, perm == permTagsAdd); ok {
-				x.put(ctx, r, files, tag, perm == permTagsAdd)
+		for _, name := range conv.Distinct(p.Names) {
+			if tag, ok := x.tagFor(ctx, r, name, perm == extensions.PermTagsAdd); ok {
+				x.put(ctx, r, files, tag, perm == extensions.PermTagsAdd)
 			}
 		}
 	}
@@ -99,7 +92,7 @@ func (x *Extensions) writePairs(ctx context.Context, r *commandRun, given map[c.
 func (r *commandRun) onlyGiven(given map[c.FileID]bool, refs []int64) []c.FileID {
 	var out []c.FileID
 	left := 0
-	for _, ref := range firstOfEach(refs) {
+	for _, ref := range conv.Distinct(refs) {
 		if given[c.FileID(ref)] {
 			out = append(out, c.FileID(ref))
 		} else {
@@ -119,7 +112,7 @@ func (x *Extensions) denied(r *commandRun, perm string) {
 		w.refused = append(w.refused, api.ExtensionRefusal{Why: api.RefusedDenied, Permission: perm, Names: []string{}})
 	}
 	logger.Warn("an extension's reply wrote what it was not granted", "extension", r.ext.ID, "permission", perm)
-	x.logCall(Call{At: x.now(), Extension: r.ext.ID, Hook: call.HookFilesCommand, ID: r.id, Result: string(extensions.CodeDenied)})
+	x.logCall(Call{At: x.now(), Extension: r.ext.ID, Hook: extensions.HookFilesCommand, ID: r.id, Result: string(extensions.CodeDenied)})
 }
 
 // refuseCount counts n refused for why.
@@ -297,7 +290,7 @@ func (x *Extensions) keepClaims(ctx context.Context, r *commandRun, given map[c.
 		if len(r.onlyGiven(given, []int64{rc.Ref})) == 0 {
 			continue
 		}
-		n, err := x.keepResult(ctx, r, call.HookFilesCommand, c.FileID(rc.Ref), extensions.SourceFindReply{Claims: rc.Claims})
+		n, err := x.keepResult(ctx, r, extensions.HookFilesCommand, c.FileID(rc.Ref), extensions.SourceFindReply{Claims: rc.Claims})
 		if err != nil {
 			logger.Error("keep an extension's claims", "extension", r.ext.ID, "file", rc.Ref, "err", err)
 			continue

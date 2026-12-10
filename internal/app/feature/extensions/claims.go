@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/sites"
 	"reflib/internal/sources"
 
@@ -62,7 +61,7 @@ func (x *Extensions) keepResult(ctx context.Context, r *commandRun, hook string,
 	if err := x.store.PutExtensionResult(ctx, res); err != nil {
 		return 0, err
 	}
-	extra, err := x.evidenceExtra(ctx, res, r.ext.Cap)
+	extra, err := x.evidenceExtra(ctx, res)
 	if err == nil {
 		err = x.writeEvidence(ctx, r.ext.ID, file, extra)
 	}
@@ -76,21 +75,21 @@ func (x *Extensions) keepResult(ctx context.Context, r *commandRun, hook string,
 // claimsHook says whether a result of hook holds claims: source.find's,
 // or those of a files.command reply.
 func claimsHook(hook string) bool {
-	return hook == call.HookSourceFind || hook == call.HookFilesCommand
+	return hook == extensions.HookSourceFind || hook == extensions.HookFilesCommand
 }
 
 // evidenceExtra is the result res as the sources weigh it, with the
 // claims of its extension's result of the file at the other hook: the
 // extension's one row of evidence of the file holds both.
-func (x *Extensions) evidenceExtra(ctx context.Context, res c.ExtensionResult, limit float64) (sources.Extra, error) {
-	out := extraOf(res, limit)
+func (x *Extensions) evidenceExtra(ctx context.Context, res c.ExtensionResult) (sources.Extra, error) {
+	out := extraOf(res)
 	all, err := x.store.ExtensionResultsFor(ctx, []c.FileID{res.File})
 	if err != nil {
 		return out, err
 	}
 	for _, o := range all[res.File] {
 		if o.Extension == res.Extension && o.Hook != res.Hook && claimsHook(o.Hook) {
-			out.Claims = append(out.Claims, extraOf(o, limit).Claims...)
+			out.Claims = append(out.Claims, extraOf(o).Claims...)
 		}
 	}
 	return out, nil
@@ -153,10 +152,11 @@ func resultClaims(r c.ExtensionResult) []extensions.Claim {
 	return rep.Claims
 }
 
-// extraOf is a result as the sources read it, at the extension's cap.
-func extraOf(r c.ExtensionResult, limit float64) sources.Extra {
+// extraOf is a result as the sources read it, at the default cap: the
+// owner raises no extension's cap yet.
+func extraOf(r c.ExtensionResult) sources.Extra {
 	claims := resultClaims(r)
-	out := sources.Extra{Model: sources.ExtraModel(r.Extension, r.Version), Cap: limit}
+	out := sources.Extra{Model: sources.ExtraModel(r.Extension, r.Version)}
 	for _, cl := range claims {
 		out.Claims = append(out.Claims, claimOf(cl))
 	}
@@ -164,38 +164,20 @@ func extraOf(r c.ExtensionResult, limit float64) sources.Extra {
 }
 
 // Extra are the extensions' claims of the files, kept as their results of
-// source.find and of files.command, by file: what the sources' pass weighs (sources.Reader's
-// Extra). A result outlives its extension's row: it counts at the default
-// cap then.
+// source.find and of files.command, by file: what the sources' pass
+// weighs (sources.Reader's Extra), each at the default cap.
 func (x *Extensions) Extra(ctx context.Context, files []c.FileID) (map[c.FileID][]sources.Extra, error) {
 	results, err := x.store.ExtensionResultsFor(ctx, files)
 	if err != nil || len(results) == 0 {
-		return nil, err
-	}
-	caps, err := x.caps(ctx)
-	if err != nil {
 		return nil, err
 	}
 	out := make(map[c.FileID][]sources.Extra, len(results))
 	for file, rs := range results {
 		for _, r := range rs {
 			if claimsHook(r.Hook) {
-				out[file] = append(out[file], extraOf(r, caps[r.Extension]))
+				out[file] = append(out[file], extraOf(r))
 			}
 		}
-	}
-	return out, nil
-}
-
-// caps are the extensions' caps by ID.
-func (x *Extensions) caps(ctx context.Context) (map[string]float64, error) {
-	rows, err := x.store.Extensions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]float64, len(rows))
-	for _, e := range rows {
-		out[e.ID] = e.Cap
 	}
 	return out, nil
 }
@@ -210,7 +192,7 @@ func (x *Extensions) SourceVersions(ctx context.Context) ([]string, error) {
 	}
 	var out []string
 	for _, e := range rows {
-		if slices.Contains(x.manifestOf(e).Hooks, call.HookSourceFind) {
+		if slices.Contains(x.manifestOf(e).Hooks, extensions.HookSourceFind) {
 			out = append(out, sources.ExtraModel(e.ID, e.Version))
 		}
 	}

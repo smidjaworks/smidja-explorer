@@ -4,7 +4,8 @@
 // file only when its SHA-256 is in the release's SHA256SUMS and that list
 // is signed with the owner's Ed25519 key built into the app.
 //
-// The build values ReleasesURL and PublicKey turn it on, empty is off; the
+// Version is the app's own version. The build values ReleasesURL and
+// PublicKey turn it on, empty is off; the
 // newest release is read through Source (GitHub, or a test's server). The
 // download, the dialogs' state and the install are
 // internal/app/feature/updates; the shell's updates.go starts the installer.
@@ -33,6 +34,10 @@ var (
 	ReleasesURL = ""
 	PublicKey   = ""
 )
+
+// Version is this build's version of the app: the one the shell records and
+// sends, and the one rl's checks send as the app's.
+const Version = "0.1.0"
 
 // UserAgent is what every request says it is: the app's name, no version
 // and nothing about the computer (board 120, D14). GitHub's API needs one.

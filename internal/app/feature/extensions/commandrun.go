@@ -156,7 +156,7 @@ func (x *Extensions) CancelCommand(id, command string) error {
 func (x *Extensions) plan(ctx context.Context, r *commandRun, req api.ExtensionCommandRun) error {
 	switch r.cmd.Scope {
 	case extensions.ScopeFiles:
-		files := firstOfEach(conv.Typed[c.FileID](req.Files))
+		files := conv.Distinct(conv.Typed[c.FileID](req.Files))
 		if len(files) == 0 {
 			return errNoFiles(r.ext.ID, r.cmd.ID)
 		}
@@ -237,7 +237,7 @@ func (x *Extensions) callBatch(r *commandRun, i int, ids []c.FileID) (answered, 
 		return answered{}, err
 	}
 	r.files += len(req.Files)
-	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: call.HookFilesCommand, Data: req, Progress: r.progress}
+	in := call.Call[extensions.FilesCommandRequest]{ID: call.NewID(), Hook: extensions.HookFilesCommand, Data: req, Progress: r.progress}
 	rep, err := Do[extensions.FilesCommandRequest, extensions.FilesCommandReply](r.ctx, x, r.ext.ID, in, len(req.Files))
 	if sent(err) {
 		x.recordGiven(r.ctx, r.ext.ID, req.Files)

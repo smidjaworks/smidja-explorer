@@ -1,6 +1,10 @@
 package call
 
-import "time"
+import (
+	"time"
+
+	"reflib/internal/extensions"
+)
 
 // The limits of the protocol (docs/design/extensions.md §5.5).
 const (
@@ -18,20 +22,6 @@ const (
 	Handshake = "extension"
 )
 
-// The hook points of profile 1, by name.
-const (
-	HookSourceFind   = "source.find"
-	HookFilesCommand = "files.command"
-	HookView         = "view"
-	HookAction       = "action"
-	HookCanvasCall   = "canvas.call"
-)
-
-// Events are profile 1's events, each a hook point answered 204.
-func Events() []string {
-	return []string{"files.added", "files.changed", "files.moved", "files.removed", "tags.changed", "vocabulary.changed"}
-}
-
 // hookSpec is how a hook point is called: its reply's definition in the
 // schema ("" for any object), its time, the most bytes of its reply, and
 // whether it is an event, answered 204 as well.
@@ -46,17 +36,17 @@ type hookSpec struct {
 // canvas.call may carry an image block or a canvas, so their replies are
 // held to the larger limit.
 var hooks = map[string]hookSpec{
-	HookSourceFind:       {reply: "sourceFindReply", timeout: 60 * time.Second, limit: SmallReply},
-	HookFilesCommand:     {reply: "filesCommandReply", timeout: 10 * time.Minute, limit: LargeReply},
-	HookView:             {reply: "view", timeout: 5 * time.Second, limit: LargeReply},
-	HookAction:           {reply: "actionReply", timeout: 15 * time.Second, limit: LargeReply},
-	HookCanvasCall:       {timeout: 60 * time.Second, limit: LargeReply},
-	"files.added":        eventSpec,
-	"files.changed":      eventSpec,
-	"files.moved":        eventSpec,
-	"files.removed":      eventSpec,
-	"tags.changed":       eventSpec,
-	"vocabulary.changed": eventSpec,
+	extensions.HookSourceFind:         {reply: "sourceFindReply", timeout: 60 * time.Second, limit: SmallReply},
+	extensions.HookFilesCommand:       {reply: "filesCommandReply", timeout: 10 * time.Minute, limit: LargeReply},
+	extensions.HookView:               {reply: "view", timeout: 5 * time.Second, limit: LargeReply},
+	extensions.HookAction:             {reply: "actionReply", timeout: 15 * time.Second, limit: LargeReply},
+	extensions.HookCanvasCall:         {timeout: 60 * time.Second, limit: LargeReply},
+	extensions.EventFilesAdded:        eventSpec,
+	extensions.EventFilesChanged:      eventSpec,
+	extensions.EventFilesMoved:        eventSpec,
+	extensions.EventFilesRemoved:      eventSpec,
+	extensions.EventTagsChanged:       eventSpec,
+	extensions.EventVocabularyChanged: eventSpec,
 }
 
 // eventSpec is how every event is called.
@@ -72,9 +62,4 @@ func specOf(hook string) hookSpec {
 		return s
 	}
 	return hookSpec{timeout: eventSpec.timeout, limit: SmallReply}
-}
-
-// IsEvent says whether hook is one of the profile's events.
-func IsEvent(hook string) bool {
-	return hooks[hook].event
 }

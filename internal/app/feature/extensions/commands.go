@@ -3,14 +3,12 @@ package extensions
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 
 	c "reflib/internal/contracts"
 )
@@ -19,23 +17,10 @@ import (
 // profiles/explorer.md §5.2): what the menus, the key help and the palette
 // list, and the checks before a run.
 
-// manifestOf is the manifest the app goes by for e: the one its tool
-// served at the last handshake that matched, else the one agreed to.
-func (x *Extensions) manifestOf(e c.Extension) extensions.Manifest {
-	var served *extensions.Manifest
-	x.with(e.ID, func(h *held) { served = h.served })
-	if served != nil {
-		return *served
-	}
-	var m extensions.Manifest
-	_ = json.Unmarshal(e.Manifest, &m) // the store keeps what was checked
-	return m
-}
-
 // byFilesCommand says whether a command of m is called through the hook
 // point files.command; Find source online is source.find (sourcefind.go).
 func byFilesCommand(m extensions.Manifest, cmd extensions.Command) bool {
-	return (cmd.Hook == "" || cmd.Hook == call.HookFilesCommand) && slices.Contains(m.Hooks, call.HookFilesCommand)
+	return (cmd.Hook == "" || cmd.Hook == extensions.HookFilesCommand) && slices.Contains(m.Hooks, extensions.HookFilesCommand)
 }
 
 // Commands are the commands the owner may run now: of the extensions on,
@@ -110,40 +95,18 @@ func (x *Extensions) commandOf(ctx context.Context, id, command string) (c.Exten
 	return e, m, m.Commands[i], nil
 }
 
-// runnable is the extension id when its commands may run: the switch for
-// all on, it on, ui.command granted.
+// runnable is the extension id when its commands may run: callable, and
+// ui.command granted. Each call of a run checks callable again (ready), so
+// a switch turned off stops the run's next call.
 func (x *Extensions) runnable(ctx context.Context, id string) (c.Extension, error) {
-	all, err := x.AllOn(ctx)
+	e, err := x.callable(ctx, id)
 	if err != nil {
-		return c.Extension{}, storeError(err)
-	}
-	if !all {
-		return c.Extension{}, errAllOff()
-	}
-	e, err := x.store.Extension(ctx, id)
-	if err != nil {
-		return c.Extension{}, storeError(err)
-	}
-	if !e.On {
-		return c.Extension{}, errOff(id)
+		return c.Extension{}, err
 	}
 	if !extensions.Allowed(grantOf(e.Granted), extensions.PermCommand) {
 		return c.Extension{}, errDenied(id, extensions.PermCommand)
 	}
 	return e, nil
-}
-
-// firstOfEach is s with each value once, in the order first seen.
-func firstOfEach[T comparable](s []T) []T {
-	seen := make(map[T]bool, len(s))
-	out := make([]T, 0, len(s))
-	for _, v := range s {
-		if !seen[v] {
-			seen[v] = true
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 // itoa is n in decimal.

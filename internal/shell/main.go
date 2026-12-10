@@ -34,6 +34,7 @@ import (
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/update"
 	"reflib/internal/vectors/sqlitevec"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -41,7 +42,8 @@ import (
 
 var logger = applog.For("shell")
 
-const version = "0.1.0"
+// version is the app's version (update.Version).
+const version = update.Version
 
 // appName is the app's name where Windows shows it: the window's title,
 // the start-up window (ADR 0064).

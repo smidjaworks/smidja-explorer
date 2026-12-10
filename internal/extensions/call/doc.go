@@ -9,9 +9,9 @@
 // Files:
 //   - client.go: Options, Client and New (the address checked), the
 //     requests and their headers, one exchange read within its limits.
-//   - hooks.go: the hook points' names, Events and IsEvent, and their
-//     table: the reply's definition, the time and the reply's limit of
-//     each; the request's limit.
+//   - hooks.go: the hook points' table (their names and the events are
+//     internal/extensions'): the reply's definition, the time and the
+//     reply's limit of each; the request's limit.
 //   - handshake.go: Handshake, GET /extension: the manifest or the tool's
 //     error, the versions both serve.
 //   - do.go: Call, Do (a hook call, retried with the same call ID when it

@@ -1,6 +1,9 @@
 package extensions
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"strconv"
 	"strings"
 )
@@ -133,6 +136,31 @@ func CheckServed(file, served Manifest) []Finding {
 		}
 	}
 	return out
+}
+
+// CheckAddressed checks the manifest served by a tool known only by its
+// address, as the app does when it is added: Check without files, and the
+// served manifest held to itself.
+func CheckAddressed(m Manifest) []Finding {
+	return append(Check(m, nil).Findings, CheckServed(m, m)...)
+}
+
+// ManifestNames are the names of an extension's manifest in its folder:
+// the app's own first, then the one for every app.
+func ManifestNames() []string {
+	return []string{"extension." + AppID + ".json", "extension.json"}
+}
+
+// ReadManifest is the bytes of the manifest in files: the first of
+// ManifestNames there. The error wraps fs.ErrNotExist when there is none.
+func ReadManifest(files Files) ([]byte, error) {
+	for _, name := range ManifestNames() {
+		raw, err := files.ReadFile(name)
+		if err == nil || !errors.Is(err, fs.ErrNotExist) {
+			return raw, err
+		}
+	}
+	return nil, fmt.Errorf("no extension.json: %w", fs.ErrNotExist)
 }
 
 // checkVersions: a protocol and a profile version the app serves too.

@@ -83,19 +83,9 @@ func (x *Extensions) settle(ctx context.Context, id string, r *tool, err error) 
 // ready is the client of the extension id when it may be called: the
 // switch for all on, it on, and an address to call.
 func (x *Extensions) ready(ctx context.Context, id string) (*call.Client, error) {
-	all, err := x.AllOn(ctx)
+	e, err := x.callable(ctx, id)
 	if err != nil {
-		return nil, storeError(err)
-	}
-	if !all {
-		return nil, errAllOff()
-	}
-	e, err := x.store.Extension(ctx, id)
-	if err != nil {
-		return nil, storeError(err)
-	}
-	if !e.On {
-		return nil, errOff(id)
+		return nil, err
 	}
 	address, err := x.address(ctx, e)
 	if err != nil {
@@ -104,17 +94,37 @@ func (x *Extensions) ready(ctx context.Context, id string) (*call.Client, error)
 	return x.client(id, address, e.CallKey)
 }
 
+// callable is the extension id's row when it may be called: the switch
+// for all on and it on.
+func (x *Extensions) callable(ctx context.Context, id string) (c.Extension, error) {
+	all, err := x.AllOn(ctx)
+	if err != nil {
+		return c.Extension{}, storeError(err)
+	}
+	if !all {
+		return c.Extension{}, errAllOff()
+	}
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return c.Extension{}, storeError(err)
+	}
+	if !e.On {
+		return c.Extension{}, errOff(id)
+	}
+	return e, nil
+}
+
 // address is where the extension listens: its row's, or its tool started
-// (Launch, step 2.2).
+// (Tools.Launch, step 2.2).
 func (x *Extensions) address(ctx context.Context, e c.Extension) (string, error) {
 	if e.Address != "" {
 		return e.Address, nil
 	}
-	if x.Launch == nil {
+	if x.tools == nil {
 		x.with(e.ID, func(h *held) { h.reach = api.ExtensionNotStarted })
 		return "", errNoAddress(e.ID)
 	}
-	return x.Launch(ctx, e)
+	return x.tools.Launch(ctx, e)
 }
 
 // touch notes a call of id's tool now, for its idle time.

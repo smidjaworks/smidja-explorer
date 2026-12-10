@@ -27,7 +27,7 @@ const previewMost = 2048
 // moreParts puts into out the parts of f the grant names that cost a read.
 func (g *giving) moreParts(ctx context.Context, out *extensions.GivenFile, f c.File, path string) {
 	if extensions.Allowed(g.grant, extensions.PermMetadata) || extensions.Allowed(g.grant, extensions.PermLocation) {
-		g.metadataOf(out, f)
+		g.metadataOf(ctx, out, f)
 	}
 	if g.k.Thumbs == nil {
 		return
@@ -45,8 +45,8 @@ func (g *giving) moreParts(ctx context.Context, out *extensions.GivenFile, f c.F
 }
 
 // metadataOf puts into out the file's metadata, its place apart.
-func (g *giving) metadataOf(out *extensions.GivenFile, f c.File) {
-	m, err := (&LibraryService{core: g.k}).FileMetadata(int64(f.ID))
+func (g *giving) metadataOf(ctx context.Context, out *extensions.GivenFile, f c.File) {
+	m, err := g.k.fileMetadata(ctx, f.ID)
 	if err != nil {
 		return
 	}

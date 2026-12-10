@@ -36,7 +36,7 @@ func TestAToolIsAddedByItsAddress(t *testing.T) {
 	if v := r.x.View(e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 {
 		t.Errorf("reach %q, seen %d", v.Reach, v.SeenMs)
 	}
-	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != call.Handshake || calls[0].Result != ok {
+	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != call.Handshake || calls[0].Result != resultOK {
 		t.Errorf("calls %+v", calls)
 	}
 	if _, err := r.x.AddAddress(tctx, address); reason(err) != api.ReasonExtensionExists {
@@ -177,18 +177,18 @@ func TestAHookGoneIsDropped(t *testing.T) {
 	r := newRig(t)
 	f, id := r.added(t)
 	m := manifest()
-	m.Hooks = slices.DeleteFunc(m.Hooks, func(h string) bool { return h == call.HookView || h == call.HookAction })
+	m.Hooks = slices.DeleteFunc(m.Hooks, func(h string) bool { return h == extensions.HookView || h == extensions.HookAction })
 	m.Places = nil
 	f.SetManifest(m)
 	must(t, r.x.Reach(tctx, id))
 	e, _ := r.lib.Extension(tctx, id)
 	v := r.x.View(e)
-	if slices.Contains(v.Hooks, call.HookView) || len(v.Places) != 0 {
+	if slices.Contains(v.Hooks, extensions.HookView) || len(v.Places) != 0 {
 		t.Errorf("hooks %v, places %v", v.Hooks, v.Places)
 	}
 	var kept extensions.Manifest
 	must(t, json.Unmarshal(e.Manifest, &kept))
-	if slices.Contains(kept.Hooks, call.HookView) {
+	if slices.Contains(kept.Hooks, extensions.HookView) {
 		t.Errorf("the stored manifest keeps view: %v", kept.Hooks)
 	}
 }
@@ -221,8 +221,8 @@ func TestThreeFailuresSwitchItOff(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	f, id := r.added(t)
-	f.Script(call.HookAction, exttest.Script{Status: 500})
-	in := call.Call[map[string]any]{Hook: call.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+	f.Script(extensions.HookAction, exttest.Script{Status: 500})
+	in := call.Call[map[string]any]{Hook: extensions.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
 	if _, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1); reason(err) != api.ReasonExtensionOff {
 		t.Fatalf("called while off: %v", err)
 	}
@@ -241,7 +241,7 @@ func TestThreeFailuresSwitchItOff(t *testing.T) {
 	if last.Notice == nil || last.Notice.Code != api.ExtensionNoticeSwitchedOff || last.Notice.Extension != id {
 		t.Errorf("the last event %+v", last)
 	}
-	if calls := r.x.Calls(id); len(calls) != 4 || calls[0].Hook != call.HookAction || calls[0].Result != string(call.KindInvalid) {
+	if calls := r.x.Calls(id); len(calls) != 4 || calls[0].Hook != extensions.HookAction || calls[0].Result != string(call.KindInvalid) {
 		t.Errorf("calls %+v", calls)
 	}
 }
@@ -271,12 +271,12 @@ func TestARecoveryIsTold(t *testing.T) {
 	r := newRig(t)
 	f, id := r.added(t)
 	must(t, r.x.Switch(tctx, id, true))
-	in := call.Call[map[string]any]{Hook: call.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
-	f.Script(call.HookAction, exttest.Script{Status: 500})
+	in := call.Call[map[string]any]{Hook: extensions.HookAction, Data: map[string]any{"place": "panel", "view": "v1", "action": "a1", "refs": []int64{1}}}
+	f.Script(extensions.HookAction, exttest.Script{Status: 500})
 	if _, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1); call.AsFailure(err) == nil {
 		t.Fatalf("the failing call: %v", err)
 	}
-	f.Script(call.HookAction, exttest.Script{})
+	f.Script(extensions.HookAction, exttest.Script{})
 	before := r.events.Count(api.EvExtensionsChanged)
 	_, err := Do[map[string]any, json.RawMessage](tctx, r.x, id, in, 1)
 	must(t, err)

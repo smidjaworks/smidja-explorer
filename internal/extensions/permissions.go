@@ -33,6 +33,8 @@ const (
 	PermPath        = "file.path"
 	PermBytes       = "file.bytes"
 	PermClaim       = "sources.claim"
+	PermTagsAdd     = "tags.add"
+	PermTagsRemove  = "tags.remove"
 	PermCommand     = "ui.command"
 	PermEventsFiles = "events.files"
 	PermEventsTags  = "events.tags"
@@ -65,8 +67,8 @@ var permissionTable = []Permission{
 	{Name: PermBytes, Default: Warned},
 	{Name: "library.read", Default: Ticked},
 	{Name: PermClaim, Default: Ticked},
-	{Name: "tags.add", Default: Ticked},
-	{Name: "tags.remove", Default: Ticked},
+	{Name: PermTagsAdd, Default: Ticked},
+	{Name: PermTagsRemove, Default: Ticked},
 	{Name: "tags.suggest", Default: Ticked, Later: true},
 	{Name: "files.create", Default: Unticked, Later: true},
 	{Name: "ui.viewer", Default: Ticked},

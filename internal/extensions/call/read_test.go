@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/extensions"
+	"reflib/internal/extensions/exttest"
 )
 
 // stream answers lines as ndjson, a []byte as it is.
@@ -50,7 +51,7 @@ func command(c *Client) ([]extensions.ProgressState, error) {
 
 func TestProgressLinesThenTheReplyAreRead(t *testing.T) {
 	t.Parallel()
-	lines := []any{progress(1), progress(2), progress(3), okReply(map[string]any{"toast": map[string]any{"text": "Done."}})}
+	lines := []any{progress(1), progress(2), progress(3), exttest.OK(map[string]any{"toast": map[string]any{"text": "Done."}})}
 	every := server(t, stream(lines...), Options{ProgressEvery: -1})
 	got, err := command(every)
 	if err != nil || len(got) != 3 || got[2].Done != 3 || got[2].Total != 5 {

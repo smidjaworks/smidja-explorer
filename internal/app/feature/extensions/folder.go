@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"path/filepath"
@@ -18,10 +17,6 @@ import (
 
 	c "reflib/internal/contracts"
 )
-
-// The names of an extension's manifest in its folder: the app's own first,
-// then the one for every app.
-var manifestNames = []string{"extension." + extensions.AppID + ".json", "extension.json"}
 
 // maxFolderFile is the most bytes one file of an extension's folder is read
 // with: the package's own limit.
@@ -93,7 +88,7 @@ type read struct {
 // readFolder reads and checks the manifest in dir, and hashes its program.
 func readFolder(ctx context.Context, files c.Files, dir string) (read, error) {
 	ff := folderFiles{ctx: ctx, files: files, dir: dir}
-	raw, err := manifestOf(ff)
+	raw, err := extensions.ReadManifest(ff)
 	if err != nil {
 		return read{}, err
 	}
@@ -103,17 +98,6 @@ func readFolder(ctx context.Context, files c.Files, dir string) (read, error) {
 	}
 	out.program, err = programSum(ctx, files, dir, out.checked.Manifest.Run)
 	return out, err
-}
-
-// manifestOf is the bytes of the folder's manifest.
-func manifestOf(ff folderFiles) ([]byte, error) {
-	for _, name := range manifestNames {
-		raw, err := ff.ReadFile(name)
-		if err == nil || !errors.Is(err, fs.ErrNotExist) {
-			return raw, err
-		}
-	}
-	return nil, fmt.Errorf("no extension.json: %w", fs.ErrNotExist)
 }
 
 // sum is data's SHA-256 in hex.
@@ -132,7 +116,10 @@ func programSum(ctx context.Context, files c.Files, dir string, run *extensions.
 	ff := folderFiles{ctx: ctx, files: files, dir: dir}
 	switch run.Runtime {
 	case runtime.Exe:
-		entry := entryHere(run.Entry)
+		if run.Entry == nil {
+			return "", nil
+		}
+		entry := run.Entry.For(program.Target())
 		if entry == "" {
 			return "", nil
 		}
@@ -141,17 +128,6 @@ func programSum(ctx context.Context, files c.Files, dir string, run *extensions.
 		return folderSum(ctx, files, dir)
 	}
 	return "", nil
-}
-
-// entryHere is run's entry on this system; "" when it names none.
-func entryHere(e *extensions.Entry) string {
-	if e == nil {
-		return ""
-	}
-	if e.Path != "" {
-		return e.Path
-	}
-	return e.ByPlatform[program.Target()]
 }
 
 // folderSum hashes every file below dir: each relative path with / and

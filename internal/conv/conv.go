@@ -1,11 +1,12 @@
 // Package conv holds the small generic helpers over slices and sets that
 // the standard library lacks, shared by the stores and the app: a slice
-// mapped or keyed, IDs as plain numbers and back, a set of a slice, a page
+// mapped or keyed, IDs as plain numbers and back, a set of a slice, a
+// slice without its repeats (Distinct), a page
 // of a slice or a set, the runs of a sorted slice (Runs), a caller's
 // limit bounded (Limit), and a queue taken from the front (Queue). It
 // imports nothing from this module.
 //
-// Map, Keyed, Plain and Typed, Set, First and Window, PageOf, Runs, Limit
+// Map, Keyed, Plain and Typed, Set, Distinct, First and Window, PageOf, Runs, Limit
 // and Queue are the names.
 package conv
 
@@ -57,6 +58,20 @@ func Keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
 	out := make(map[K]V, len(in))
 	for _, v := range in {
 		out[key(v)] = v
+	}
+	return out
+}
+
+// Distinct is in with each value once, in the order first seen. It never
+// returns nil.
+func Distinct[T comparable](in []T) []T {
+	seen := make(map[T]bool, len(in))
+	out := make([]T, 0, len(in))
+	for _, v := range in {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
 	}
 	return out
 }

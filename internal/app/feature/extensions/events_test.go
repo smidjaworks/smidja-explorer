@@ -14,7 +14,6 @@ import (
 	"reflib/internal/app/apptest"
 	"reflib/internal/app/base"
 	"reflib/internal/extensions"
-	"reflib/internal/extensions/call"
 	"reflib/internal/extensions/exttest"
 	"reflib/internal/library/memlib"
 
@@ -55,7 +54,7 @@ func sentEvents(f *exttest.Fake) []eventRequest {
 
 // isEvent says whether hook is an event's, not a command's.
 func isEvent(hook string) bool {
-	return (strings.HasPrefix(hook, "files.") && hook != call.HookFilesCommand) || strings.Contains(hook, "tags.") || strings.HasPrefix(hook, "vocabulary.")
+	return (strings.HasPrefix(hook, "files.") && hook != extensions.HookFilesCommand) || strings.Contains(hook, "tags.") || strings.HasPrefix(hook, "vocabulary.")
 }
 
 // waitEvents waits until the fake got n events.
@@ -83,11 +82,11 @@ func TestEventsAreBatchedInOrderWithSeq(t *testing.T) {
 	must(t, err)
 	must(t, w.SetState(tctx, step, ids, tag, c.TagConfirmed))
 	got := waitEvents(t, f, 2)
-	if got[0].Event != EvVocabularyChanged || got[0].Seq != 1 || got[0].By != byOwner || len(got[0].Changes) != 1 {
+	if got[0].Event != extensions.EventVocabularyChanged || got[0].Seq != 1 || got[0].By != byOwner || len(got[0].Changes) != 1 {
 		t.Errorf("first %+v", got[0])
 	}
 	tags := got[1]
-	if tags.Event != EvTagsChanged || tags.Seq != 2 || tags.Reset || len(tags.Changes) != 2 {
+	if tags.Event != extensions.EventTagsChanged || tags.Seq != 2 || tags.Reset || len(tags.Changes) != 2 {
 		t.Fatalf("second %+v", tags)
 	}
 	ch, _ := tags.Changes[0].(map[string]any)
@@ -104,8 +103,8 @@ func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 	r := newRig(t)
 	r.x.Backoff = []time.Duration{time.Millisecond}
 	f, _, _ := r.listened(t, 20*time.Millisecond)
-	f.Script(EvTagsChanged, exttest.Script{Status: 500})
-	r.x.Tell(tctx, []Change{{Event: EvTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
+	f.Script(extensions.EventTagsChanged, exttest.Script{Status: 500})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"cat"}}})
 	apptest.Eventually(t, "the reset", func() bool {
 		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Reset })
 	})
@@ -126,11 +125,11 @@ func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 	r := newRig(t)
 	f, id, _ := r.listened(t, 20*time.Millisecond)
 	own := base.AsExtension(tctx, id, "call-1")
-	r.x.Tell(own, []Change{{Event: EvTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"own"}}})
-	r.x.Tell(FromRL(tctx), []Change{{Event: EvTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"rl"}}})
+	r.x.Tell(own, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"own"}}})
+	r.x.Tell(FromRL(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"rl"}}})
 	// The owner's change after them: sent in order, it comes after any
 	// batch of its own would have.
-	r.x.Tell(tctx, []Change{{Event: EvTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []string{"owner"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []string{"owner"}}})
 	got := waitEvents(t, f, 2)
 	if len(got) != 2 || got[0].By != byRL || len(got[0].Changes) != 1 || got[1].By != byOwner {
 		t.Errorf("events %+v", got)
@@ -146,12 +145,12 @@ func TestTheScopeDecidesWhatIsNamed(t *testing.T) {
 		ch   Change
 		want string
 	}{
-		{Change{Event: EvFilesAdded, Path: `C:\lib\a.png`}, EvFilesAdded},
-		{Change{Event: EvFilesAdded, Path: `C:\library\a.png`}, ""},
-		{Change{Event: EvFilesMoved, From: `C:\lib\a.png`, Path: `D:\a.png`}, EvFilesRemoved},
-		{Change{Event: EvFilesMoved, From: `D:\a.png`, Path: `C:\LIB\x\a.png`}, EvFilesAdded},
-		{Change{Event: EvFilesMoved, From: `D:\a.png`, Path: `D:\b.png`}, ""},
-		{Change{Event: EvVocabularyChanged, Kind: VocabularyMade, Tag: "cat"}, EvVocabularyChanged},
+		{Change{Event: extensions.EventFilesAdded, Path: `C:\lib\a.png`}, extensions.EventFilesAdded},
+		{Change{Event: extensions.EventFilesAdded, Path: `C:\library\a.png`}, ""},
+		{Change{Event: extensions.EventFilesMoved, From: `C:\lib\a.png`, Path: `D:\a.png`}, extensions.EventFilesRemoved},
+		{Change{Event: extensions.EventFilesMoved, From: `D:\a.png`, Path: `C:\LIB\x\a.png`}, extensions.EventFilesAdded},
+		{Change{Event: extensions.EventFilesMoved, From: `D:\a.png`, Path: `D:\b.png`}, ""},
+		{Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: "cat"}, extensions.EventVocabularyChanged},
 	}
 	for _, tc := range cases {
 		got := l.scoped(tc.ch)
@@ -166,10 +165,10 @@ func TestTooManyChangesFoldIntoAReset(t *testing.T) {
 	t.Parallel()
 	h := newHub(nil, "", time.Hour)
 	for i := range eventCap + 1 {
-		h.add(EvTagsChanged, byOwner, "", tagsChange{Ref: c.FileID(i + 1)})
+		h.add(extensions.EventTagsChanged, byOwner, "", tagsChange{Ref: c.FileID(i + 1)})
 	}
-	h.add(EvFilesAdded, byScan, "", fileChange{Ref: 1})
-	if len(h.queue) != 2 || !h.queue[0].reset || h.queue[0].event != EvTagsChanged || h.queue[1].reset {
+	h.add(extensions.EventFilesAdded, byScan, "", fileChange{Ref: 1})
+	if len(h.queue) != 2 || !h.queue[0].reset || h.queue[0].event != extensions.EventTagsChanged || h.queue[1].reset {
 		t.Errorf("queue %+v", h.queue)
 	}
 	h.close()
@@ -200,7 +199,7 @@ func TestACommandsOwnWritesAreNotSentBack(t *testing.T) {
 	must(t, err)
 	must(t, w.SetState(tctx, step, files[:1], tag, c.TagConfirmed))
 	apptest.Eventually(t, "the owner's tags", func() bool {
-		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Event == EvTagsChanged })
+		return slices.ContainsFunc(sentEvents(f), func(e eventRequest) bool { return e.Event == extensions.EventTagsChanged })
 	})
 	// The owner's write came after the run's: in order, a batch of the
 	// extension's own would have come before it.
@@ -220,15 +219,15 @@ func TestNothingIsToldAfterTheQuit(t *testing.T) {
 	r := newRig(t)
 	_, id, _ := r.listened(t, 20*time.Millisecond)
 	tools := r.x.UseTools()
-	if !r.x.Listening(tctx, EvTagsChanged) {
+	if !r.x.Listening(tctx, extensions.EventTagsChanged) {
 		t.Fatal("not listening before the quit")
 	}
 	r.x.Job().Stop()
 	r.x.changed(nil) // a change of the extensions after the quit
-	if r.x.Listening(tctx, EvTagsChanged) {
+	if r.x.Listening(tctx, extensions.EventTagsChanged) {
 		t.Error("listening after the quit")
 	}
-	r.x.Tell(tctx, []Change{{Event: EvTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"late"}}})
+	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"late"}}})
 	r.x.ev.mu.Lock()
 	n := len(r.x.ev.all)
 	r.x.ev.mu.Unlock()
@@ -285,7 +284,7 @@ func TestATagWriteReadsOnlyWhatItChanged(t *testing.T) {
 		t.Errorf("paths %v", p)
 	}
 	made, tags, renamed := got[0], got[1], got[2]
-	if made.Event != EvVocabularyChanged || len(made.Changes) != 1 || tags.Event != EvTagsChanged || len(tags.Changes) != 1 {
+	if made.Event != extensions.EventVocabularyChanged || len(made.Changes) != 1 || tags.Event != extensions.EventTagsChanged || len(tags.Changes) != 1 {
 		t.Fatalf("events %+v", got)
 	}
 	ch, _ := tags.Changes[0].(map[string]any)

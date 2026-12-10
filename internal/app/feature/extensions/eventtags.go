@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/extensions"
 )
 
 // The tags' events of the watched library: tags.changed with each file's
@@ -30,14 +31,14 @@ func (w *Watched) SettleTags(ctx context.Context, step c.StepID, files []c.FileI
 // tagging runs write and tells each file's confirmed tags it changed;
 // more files than a batch names as a reset.
 func (w *Watched) tagging(ctx context.Context, files []c.FileID, write func() error) error {
-	if !w.listens(ctx, EvTagsChanged) {
+	if !w.listens(ctx, extensions.EventTagsChanged) {
 		return write()
 	}
 	if len(files) > eventCap {
 		if err := write(); err != nil {
 			return err
 		}
-		w.resets(ctx, EvTagsChanged)
+		w.resets(ctx, extensions.EventTagsChanged)
 		return nil
 	}
 	before := w.confirmed(ctx, files)
@@ -73,7 +74,7 @@ func (w *Watched) tagChanges(ctx context.Context, files []c.FileID, before, afte
 	out := make([]Change, 0, len(diffs))
 	for _, d := range diffs {
 		out = append(out, Change{
-			Event: EvTagsChanged, Ref: d.file, Path: paths[d.file], Added: named(d.added, names), Removed: named(d.removed, names),
+			Event: extensions.EventTagsChanged, Ref: d.file, Path: paths[d.file], Added: named(d.added, names), Removed: named(d.removed, names),
 		})
 	}
 	return out
@@ -148,7 +149,7 @@ func named(tags []c.TagID, names map[c.TagID]string) []string {
 // PutTag tells a tag made, or one renamed; one of its type and name made
 // again is neither.
 func (w *Watched) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error) {
-	if !w.listens(ctx, EvVocabularyChanged) {
+	if !w.listens(ctx, extensions.EventVocabularyChanged) {
 		return w.Library.PutTag(ctx, step, t)
 	}
 	old, existed := w.tagBefore(ctx, t)
@@ -158,9 +159,9 @@ func (w *Watched) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, 
 	}
 	switch {
 	case !existed:
-		w.tell(ctx, Change{Event: EvVocabularyChanged, Kind: VocabularyMade, Tag: t.Name})
+		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMade, Tag: t.Name})
 	case t.ID != 0 && old != t.Name:
-		w.tell(ctx, Change{Event: EvVocabularyChanged, Kind: VocabularyRenamed, Tag: old, To: t.Name})
+		w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRenamed, Tag: old, To: t.Name})
 	}
 	return id, nil
 }
@@ -180,35 +181,35 @@ func (w *Watched) tagBefore(ctx context.Context, t c.Tag) (string, bool) {
 // MergeTags tells a tag merged into another, and the files' tags as a
 // reset.
 func (w *Watched) MergeTags(ctx context.Context, step c.StepID, from, into c.TagID) error {
-	if !w.listens(ctx, EvVocabularyChanged, EvTagsChanged) {
+	if !w.listens(ctx, extensions.EventVocabularyChanged, extensions.EventTagsChanged) {
 		return w.Library.MergeTags(ctx, step, from, into)
 	}
 	names := w.namesOf(ctx, []c.TagID{from, into})
 	if err := w.Library.MergeTags(ctx, step, from, into); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: EvVocabularyChanged, Kind: VocabularyMerged, Tag: names[from], To: names[into]},
-		Change{Event: EvTagsChanged, Reset: true})
+	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyMerged, Tag: names[from], To: names[into]},
+		Change{Event: extensions.EventTagsChanged, Reset: true})
 	return nil
 }
 
 // DeleteTag tells a tag removed, and the files' tags as a reset.
 func (w *Watched) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) error {
-	if !w.listens(ctx, EvVocabularyChanged, EvTagsChanged) {
+	if !w.listens(ctx, extensions.EventVocabularyChanged, extensions.EventTagsChanged) {
 		return w.Library.DeleteTag(ctx, step, tag)
 	}
 	names := w.namesOf(ctx, []c.TagID{tag})
 	if err := w.Library.DeleteTag(ctx, step, tag); err != nil {
 		return err
 	}
-	w.tell(ctx, Change{Event: EvVocabularyChanged, Kind: VocabularyRemoved, Tag: names[tag]},
-		Change{Event: EvTagsChanged, Reset: true})
+	w.tell(ctx, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: names[tag]},
+		Change{Event: extensions.EventTagsChanged, Reset: true})
 	return nil
 }
 
 // DeleteEmptyTags tells the tags removed.
 func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID, error) {
-	if !w.listens(ctx, EvVocabularyChanged) {
+	if !w.listens(ctx, extensions.EventVocabularyChanged) {
 		return w.Library.DeleteEmptyTags(ctx, step)
 	}
 	names := w.tagNames(ctx)
@@ -218,7 +219,7 @@ func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID
 	}
 	out := make([]Change, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, Change{Event: EvVocabularyChanged, Kind: VocabularyRemoved, Tag: names[id]})
+		out = append(out, Change{Event: extensions.EventVocabularyChanged, Kind: VocabularyRemoved, Tag: names[id]})
 	}
 	w.tell(ctx, out...)
 	return ids, nil
@@ -230,7 +231,7 @@ func (w *Watched) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID
 func (w *Watched) UndoStep(ctx context.Context, step c.StepID) (c.UndoResult, error) {
 	r, err := w.Library.UndoStep(ctx, step)
 	if err == nil {
-		w.resets(ctx, EvTagsChanged, EvVocabularyChanged)
+		w.resets(ctx, extensions.EventTagsChanged, extensions.EventVocabularyChanged)
 	}
 	return r, err
 }
@@ -239,7 +240,7 @@ func (w *Watched) UndoStep(ctx context.Context, step c.StepID) (c.UndoResult, er
 func (w *Watched) RedoStep(ctx context.Context, step c.StepID) (c.UndoResult, error) {
 	r, err := w.Library.RedoStep(ctx, step)
 	if err == nil {
-		w.resets(ctx, EvTagsChanged, EvVocabularyChanged)
+		w.resets(ctx, extensions.EventTagsChanged, extensions.EventVocabularyChanged)
 	}
 	return r, err
 }
@@ -248,7 +249,7 @@ func (w *Watched) RedoStep(ctx context.Context, step c.StepID) (c.UndoResult, er
 func (w *Watched) ImportFiles(ctx context.Context, step c.StepID, files []c.ImportFile) (c.ImportCounts, error) {
 	n, err := w.Library.ImportFiles(ctx, step, files)
 	if err == nil {
-		w.resets(ctx, EvTagsChanged, EvVocabularyChanged)
+		w.resets(ctx, extensions.EventTagsChanged, extensions.EventVocabularyChanged)
 	}
 	return n, err
 }
@@ -257,7 +258,7 @@ func (w *Watched) ImportFiles(ctx context.Context, step c.StepID, files []c.Impo
 func (w *Watched) MergeDuplicate(ctx context.Context, step c.StepID, removed, kept c.FileID) error {
 	err := w.Library.MergeDuplicate(ctx, step, removed, kept)
 	if err == nil {
-		w.resets(ctx, EvTagsChanged)
+		w.resets(ctx, extensions.EventTagsChanged)
 	}
 	return err
 }
