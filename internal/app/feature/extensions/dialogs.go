@@ -20,19 +20,21 @@ import (
 // A command's dialog (step 4.6; core views §2, board 198): the view of a
 // run's last reply, checked (internal/extensions/blocks) and kept for the
 // dialog the UI opens with it, until the dialog closes, a reply closes it,
-// a later run of the same command answers with a view of its own, or more
-// than maxDialogs are open. Its presses (act.go) go to the tool with the
-// files picked and the view's state; a reply may write to any file of its
-// run. A place shown (places.go: a part of the viewer, a tool tab, the
-// settings) keeps its view the same way, one a place (and a tab's aim).
+// a later run of the same command answers with a view of its own, more
+// than maxDialogs are open, or its extension is removed, switched off or
+// given other folders. Its presses (act.go) go to the tool one at a time,
+// with the files picked and the view's state; a reply may write to any
+// file of its run. A place shown (places.go: a part of the viewer, a tool
+// tab, the settings) keeps its view the same way, one a place (and a
+// tab's aim). Once the app quits, none is kept.
 
 const (
 	// maxDialogs are the dialogs and places shown kept at once; past them
 	// the oldest goes.
 	maxDialogs = 16
 	// maxDialogView is the most a dialog's checked view may be, as JSON
-	// (its images included); a bigger one is not kept.
-	maxDialogView = 2 << 20
+	// (its images included): the most any view the protocol allows may be.
+	maxDialogView = blocks.MaxWireBytes
 )
 
 // RefsIn answers which of refs the library shows the owner (shown) and
@@ -60,16 +62,18 @@ type dialog struct {
 	file  c.FileID
 	width int
 	theme string
-	scope []c.DirID
-	refs  []int64    // the files picked (scope files), sent as an action's refs
-	files []c.FileID // every file the run gave, sorted: a reply may write to them
 	// ctx ends when the dialog is no longer kept: an action waiting is
 	// dropped.
 	ctx    context.Context
 	cancel context.CancelFunc
+	// press is held through a press, so presses go one at a time and each
+	// patches the view the one before left.
+	press sync.Mutex
 
-	mu   sync.Mutex
-	view blocks.View
+	mu    sync.Mutex
+	view  blocks.View
+	refs  []int64    // the files picked (scope files), sent as an action's refs
+	files []c.FileID // every file the run gave, sorted: a reply may write to them
 }
 
 // current is the dialog's view now.
@@ -89,31 +93,60 @@ func (d *dialog) show(v blocks.View) {
 // closed says whether the dialog is no longer kept.
 func (d *dialog) closed() bool { return d.ctx.Err() != nil }
 
+// setFiles makes files the dialog's: those a reply may write to, sorted,
+// and refs those sent as an action's.
+func (d *dialog) setFiles(refs []int64, files []c.FileID) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.refs, d.files = refs, files
+}
+
+// picked are the files sent as an action's refs.
+func (d *dialog) picked() []int64 {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.refs
+}
+
 // gave says whether the run gave the file.
 func (d *dialog) gave(f c.FileID) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	_, ok := slices.BinarySearch(d.files, f)
 	return ok
 }
 
 // dialogs are the dialogs and places kept, oldest first, and the views
-// being asked for by place (places.go).
+// being asked for by place (places.go); stopped, once the app quits, none
+// is kept or asked for.
 type dialogs struct {
-	mu    sync.Mutex
-	open  []*dialog
-	asked map[string]*asking
+	mu      sync.Mutex
+	open    []*dialog
+	asked   map[string]*asking
+	stopped bool
 }
 
 // keep holds d, in place of a dialog of the same command, the oldest
-// going past maxDialogs.
-func (ds *dialogs) keep(d *dialog) {
+// going past maxDialogs; false, d's context ended, once the app quits.
+func (ds *dialogs) keep(d *dialog) bool {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
+	return ds.keepLocked(d)
+}
+
+// keepLocked is keep under mu.
+func (ds *dialogs) keepLocked(d *dialog) bool {
+	if ds.stopped {
+		d.cancel()
+		return false
+	}
 	ds.open = slices.DeleteFunc(ds.open, func(o *dialog) bool { return o.key == d.key && closeDialog(o) })
 	for len(ds.open) >= maxDialogs {
 		closeDialog(ds.open[0])
 		ds.open = ds.open[1:]
 	}
 	ds.open = append(ds.open, d)
+	return true
 }
 
 // closeDialog ends what waits on d; true, for DeleteFunc.
@@ -140,47 +173,69 @@ func (ds *dialogs) drop(id string) {
 	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return d.id == id && closeDialog(d) })
 }
 
-// dropAll forgets every dialog: the app quits.
+// dropAll forgets every dialog and keeps none from now on: the app quits.
 func (ds *dialogs) dropAll() {
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
+	ds.stopped = true
 	for _, d := range ds.open {
 		closeDialog(d)
 	}
 	ds.open = nil
+	for _, a := range ds.asked {
+		a.cancel()
+	}
+}
+
+// dropOf forgets the dialogs and places of the extension id, and ends its
+// asks under way: it was removed, switched off or given other folders.
+func (ds *dialogs) dropOf(id string) {
+	ds.mu.Lock()
+	defer ds.mu.Unlock()
+	ds.open = slices.DeleteFunc(ds.open, func(d *dialog) bool { return d.ext == id && closeDialog(d) })
+	for key, a := range ds.asked {
+		if a.ext == id {
+			a.cancel()
+			delete(ds.asked, key)
+		}
+	}
 }
 
 // keepView keeps the view of a run's last reply for its dialog and gives
 // the dialog's ID; "" when the view is not drawn (refused by its check, or
-// too big), which is logged.
+// too big), which is logged, or the app quits.
 func (x *Extensions) keepView(r *commandRun) string {
-	ctx := context.WithoutCancel(r.ctx)
-	v, problems, err := blocks.Check(r.last.View, x.viewEnv(ctx, blocks.PlaceDialog, r.scope))
-	logProblems(r.ext.ID, problems)
-	if err == nil && !fits(v) {
-		err = errors.New("the view is past " + itoa(maxDialogView) + " bytes")
+	d := &dialog{id: r.id, key: r.key, ext: r.ext.ID, cmd: r.cmd, in: extensions.PlaceDialog}
+	files := slices.Compact(slices.Sorted(slices.Values(r.gave)))
+	var refs []int64
+	if r.cmd.Scope == extensions.ScopeFiles {
+		refs = conv.Map(files, func(f c.FileID) int64 { return int64(f) })
 	}
-	if err != nil {
+	d.setFiles(refs, files)
+	ctx := context.WithoutCancel(r.ctx)
+	e, err := x.store.Extension(ctx, r.ext.ID) // its folders now: they may have changed during the run
+	if err != nil || !e.On {
+		logger.Info("an extension's view is not kept: it is gone or off", "extension", r.ext.ID, "err", err)
+		return ""
+	}
+	if _, err := x.checkedView(ctx, d, ScopeOf(e.Scope).Folders, r.last.View); err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", r.ext.ID, "command", r.cmd.ID, "err", err)
 		return ""
 	}
-	d := &dialog{
-		id: r.id, key: r.key, ext: r.ext.ID, cmd: r.cmd, in: extensions.PlaceDialog, scope: r.scope, view: v,
-		files: slices.Sorted(slices.Values(r.gave)),
-	}
-	d.files = slices.Compact(d.files)
-	if r.cmd.Scope == extensions.ScopeFiles {
-		d.refs = conv.Map(d.files, func(f c.FileID) int64 { return int64(f) })
-	}
 	d.ctx, d.cancel = context.WithCancel(context.Background())
-	x.dialogs.keep(d)
+	if !x.dialogs.keep(d) {
+		return ""
+	}
 	return d.id
 }
 
-// fits says whether a view is small enough to keep.
-func fits(v blocks.View) bool {
+// fitting is a checked view as JSON, or why it is too big to keep.
+func fitting(v any) ([]byte, error) {
 	b, err := json.Marshal(v)
-	return err == nil && len(b) <= maxDialogView
+	if err == nil && len(b) > maxDialogView {
+		err = errors.New("the view is past " + itoa(maxDialogView) + " bytes")
+	}
+	return b, err
 }
 
 // logProblems logs what a view's check left out or mended, for the

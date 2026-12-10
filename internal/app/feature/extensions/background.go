@@ -23,9 +23,11 @@ import (
 // one a call, while the owner has its line on (off by default), it is on,
 // the switch for all is, and it is granted sources.claim. One line of the
 // Queue each (api.JobExtensionFind), on the extensions' job: a manager
-// starts and stops the lines as the extensions change; each line is held
-// by the pause and the governor's light hold (UseFindHold). The line
-// itself is backgroundline.go.
+// starts and stops the lines as the extensions change (a line whose plan
+// is the same goes on undisturbed), and wakes them when files may have
+// become due (WakeFinders); each line is held by the pause and the
+// governor's light hold (UseFindHold). The line itself is
+// backgroundline.go.
 
 // KeyBackground is the setting of the extensions whose background line the
 // owner switched on, by ID; none when never written.
@@ -38,11 +40,13 @@ const KeyBackground = "extensionsBackground"
 type FindFiles func(ctx context.Context, scope []c.DirID) ([]c.FileID, error)
 
 // finders are the background lines running, by extension, and what wakes
-// their manager.
+// their manager: wake to look at the extensions again, due to wake the
+// lines.
 type finders struct {
 	life  job.Group // the manager and the lines; its stop ends them all
 	start sync.Once
 	wake  chan struct{}
+	due   chan struct{}
 	held  atomic.Pointer[func() bool]
 	times findTimes
 	// running are the lines by extension ID; only the manager touches it.
@@ -76,12 +80,11 @@ func (x *Extensions) findHeld() bool {
 
 // kickFinders has the manager look at the extensions again. It never
 // blocks.
-func (x *Extensions) kickFinders() {
-	select {
-	case x.find.wake <- struct{}{}:
-	default:
-	}
-}
+func (x *Extensions) kickFinders() { wakeUp(x.find.wake) }
+
+// WakeFinders has the background lines look for files due at once: the
+// sources were read, so files may have settled no site. It never blocks.
+func (x *Extensions) WakeFinders() { wakeUp(x.find.due) }
 
 // startFinders starts the manager of the background lines, once.
 func (x *Extensions) startFinders() {
@@ -96,18 +99,23 @@ func (x *Extensions) stopFinders() { x.find.life.Stop() }
 // ctx ends.
 func (x *Extensions) manageFinders(ctx context.Context) {
 	x.find.running = map[string]*finder{}
+	x.reconcileFinders(ctx)
 	for {
-		x.reconcileFinders(ctx)
 		select {
 		case <-ctx.Done():
 			return
 		case <-x.find.wake:
+			x.reconcileFinders(ctx)
+		case <-x.find.due:
+			for _, f := range x.find.running {
+				wakeUp(f.wake)
+			}
 		}
 	}
 }
 
-// reconcileFinders stops the lines no longer wanted or wanted otherwise,
-// starts those missing, and wakes the others.
+// reconcileFinders stops the lines no longer wanted or wanted otherwise
+// and starts those missing; the others go on as they were.
 func (x *Extensions) reconcileFinders(ctx context.Context) {
 	want, err := x.wantedFinders(ctx)
 	if err != nil {
@@ -124,11 +132,9 @@ func (x *Extensions) reconcileFinders(ctx context.Context) {
 		}
 	}
 	for id, p := range want {
-		if f, ok := x.find.running[id]; ok {
-			wakeUp(f.wake)
-			continue
+		if _, ok := x.find.running[id]; !ok {
+			x.startFinder(ctx, p)
 		}
-		x.startFinder(ctx, p)
 	}
 }
 
@@ -236,15 +242,20 @@ func (x *Extensions) writeBackground(ctx context.Context, id string, on bool) er
 	return setting.Write(ctx, x.store, KeyBackground, ids)
 }
 
-// backgroundView is e's background line as its page shows it.
-func (x *Extensions) backgroundView(e c.Extension, m extensions.Manifest) api.ExtensionBackground {
-	out := api.ExtensionBackground{Offered: offersBackground(m), PerMinute: perMinuteOf(m)}
-	ids, err := setting.Read[[]string](context.Background(), x.store, KeyBackground)
+// backgroundOn are the extensions whose background line is switched on,
+// read once for a page or a list; none, logged, when they cannot be read.
+func (x *Extensions) backgroundOn(ctx context.Context) []string {
+	ids, err := setting.Read[[]string](ctx, x.store, KeyBackground)
 	if err != nil {
 		logger.Error("read the extensions' background lines", "err", err)
 	}
-	out.On = slices.Contains(ids, e.ID)
-	return out
+	return ids
+}
+
+// backgroundView is e's background line as its page shows it, on the
+// lines on.
+func backgroundView(e c.Extension, m extensions.Manifest, on []string) api.ExtensionBackground {
+	return api.ExtensionBackground{Offered: offersBackground(m), PerMinute: perMinuteOf(m), On: slices.Contains(on, e.ID)}
 }
 
 func errNoBackground(id string) error {

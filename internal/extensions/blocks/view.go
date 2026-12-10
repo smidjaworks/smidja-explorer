@@ -21,8 +21,9 @@ const (
 	MaxNotices     = 3         // the rest drawn as one, "and N more"
 	MaxImageBytes  = 4 << 20   // an image, decoded
 	MaxImagesBytes = 16 << 20  // a view's images, decoded
-	// maxWireBytes is past any view: its JSON and its images in base64.
-	maxWireBytes = MaxViewBytes + MaxImagesBytes/3*4 + 4<<10
+	// MaxWireBytes is the most any view may be: its JSON and its images
+	// in base64.
+	MaxWireBytes = MaxViewBytes + MaxImagesBytes/3*4 + 4<<10
 )
 
 // The codes of the app's own notices; the interface has the words.
@@ -49,7 +50,7 @@ const (
 const (
 	PlaceViewer   = "viewer"
 	PlaceTab      = "tab"
-	PlaceDialog   = "dialog"
+	PlaceDialog   = extensions.PlaceDialog
 	PlaceSettings = "settings"
 )
 
@@ -98,7 +99,7 @@ type wireView struct {
 // the extension's log; the caller logs them. An error (ErrRefused) is a view
 // not drawn at all: not JSON, too big, without an id or blocks.
 func Check(b []byte, env Env) (View, []extensions.Problem, error) {
-	if len(b) > maxWireBytes {
+	if len(b) > MaxWireBytes {
 		return View{}, nil, fmt.Errorf("%w: %d bytes", ErrRefused, len(b))
 	}
 	w, err := readView(b)

@@ -31,6 +31,11 @@ func (c *Client) Handshake(ctx context.Context) (Hello, error) {
 		return Hello{}, classify(ctx, err)
 	}
 	req.Header.Set("X-Smidja-App", extensions.AppID+"; profile="+strconv.Itoa(extensions.Profile)+"; version="+c.version)
+	// A connection of its own, closed after: a pooled keep-alive one may
+	// have been stalled meanwhile (an antivirus's loopback filter was seen
+	// to), and the handshake's short time has no room for that; only a new
+	// dial is retried.
+	req.Close = true
 	b, err := c.exchange(req, handshakeSpec, nil)
 	if err != nil {
 		return Hello{}, classify(ctx, err)

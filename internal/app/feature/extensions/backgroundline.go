@@ -14,17 +14,19 @@ import (
 )
 
 // One extension's background line (background.go): a pass asks about the
-// files due, those with no result of this extension, newest first; one
-// file a call, paced by perMinute, with the background retries. A file
-// answered is never asked again by the line, by whatever version of the
-// extension (docs/design/extensions.md §11: a result of an older version
-// still counts; only Ask again for all asks again), so a pass cut by the
-// quit goes on at the next start. What a call gave goes into Sent, the answer is kept as Find
-// source online keeps it (keepResult), and the sources are read again
-// every few files. A tool not reachable is tried again a minute later,
-// then every ten minutes; rate_limited and unavailable wait their
-// retryAfter; any other failure passes the file over for this run, and
-// counts towards the switch-off as every call's does.
+// files due, those with no result of this extension and not held back by
+// the never-send rules, newest first; one file a call, paced by perMinute,
+// with the background retries. A file answered meanwhile is passed over
+// before the pace's wait. A file answered is never asked again by the
+// line, by whatever version of the extension (docs/design/extensions.md
+// §11: a result of an older version still counts; only Ask again for all
+// asks again), so a pass cut by the quit goes on at the next start. What
+// a call gave goes into Sent, the answer is kept as Find source online
+// keeps it (keepResult), and the sources are read again every few files.
+// A tool not reachable is tried again a minute later, then every ten
+// minutes; rate_limited and unavailable wait their retryAfter; any other
+// failure passes the file over for this run, and counts towards the
+// switch-off as every call's does.
 
 // reasonBackground is source.find's reason for the background line.
 const reasonBackground = "background"
@@ -52,10 +54,7 @@ type findState struct {
 // at once.
 func (x *Extensions) runFinder(ctx context.Context, p findPlan, wake <-chan struct{}) {
 	s := &findState{plan: p, line: x.b.Jobs.Line(api.JobExtensionFind, p.e.ID), skip: map[c.FileID]bool{}}
-	s.run = &commandRun{
-		ext: p.e, m: p.m, grant: grantOf(p.e.Granted), scope: ScopeOf(p.e.Scope).Folders, ctx: ctx,
-		find: &finding{reason: reasonBackground, background: true},
-	}
+	s.run = findRun(ctx, p.e, p.m, reasonBackground)
 	defer s.line.End(context.Canceled)
 	for job.Turn(ctx, x.findHeld) {
 		todo, err := x.findTodo(ctx, s)
@@ -131,7 +130,15 @@ func (x *Extensions) findPass(ctx context.Context, s *findState, todo []c.FileID
 	s.line.Progress(0, len(todo))
 	defer x.readFound(s, 0)
 	for i := 0; i < len(todo); {
-		if !job.Turn(ctx, x.findHeld) || !x.pace(ctx, s) {
+		if !job.Turn(ctx, x.findHeld) {
+			return
+		}
+		if x.answeredNow(ctx, s, todo[i]) {
+			i++
+			s.line.Progress(i, len(todo))
+			continue
+		}
+		if !x.pace(ctx, s) {
 			return
 		}
 		next, ok := x.askOne(ctx, s, todo[i])
@@ -162,9 +169,6 @@ func (x *Extensions) pace(ctx context.Context, s *findState) bool {
 // askOne asks about one file: next says the line goes on to the next file,
 // ok false that ctx ended.
 func (x *Extensions) askOne(ctx context.Context, s *findState, id c.FileID) (next, ok bool) {
-	if x.answeredNow(ctx, s, id) {
-		return true, true
-	}
 	sentBefore := s.run.files
 	err := x.findOne(s.run, []c.FileID{id})
 	x.readFound(s, rereadEvery)

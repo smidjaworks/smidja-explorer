@@ -17,7 +17,8 @@ import (
 // UseSources has the sources read in the background: held with the
 // backlog, kicked by what the scans find, and saying through
 // sources.changed what a pass changed and waking the merge, whenever that
-// is set up. Call it after UseExtensions, whose claims the reads weigh.
+// is set up, and the extensions' background lines. Call it after
+// UseExtensions, whose claims the reads weigh.
 func (k *Core) UseSources(s *origins.Sources) {
 	k.Origins.Sources = s
 	s.Files = k.Origins.SourceFiles
@@ -29,6 +30,9 @@ func (k *Core) UseSources(s *origins.Sources) {
 	s.Changed.Add(func(struct{}) {
 		k.SourcesChanged.Reset()
 		k.Runner.Kick(api.JobMerge) // the merge, if there is one, made before or after
+		if k.Extensions != nil {
+			k.Extensions.WakeFinders() // files may have settled no site: due to the background lines
+		}
 	})
 	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
 }

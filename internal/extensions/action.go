@@ -6,6 +6,15 @@ import "encoding/json"
 // a manifest (core views §2), sent as an action's place.
 const PlaceDialog = "dialog"
 
+// PlacePermission is the permission a place of the kind in needs: a
+// dialog is a command's (ui.command), any other ui.<kind>.
+func PlacePermission(in string) string {
+	if in == PlaceDialog {
+		return PermCommand
+	}
+	return "ui." + in
+}
+
 // ActionRequest is action's data (core views §5): where it was pressed,
 // the action, what the press gave, the place's files and the view's state.
 type ActionRequest struct {
@@ -19,8 +28,8 @@ type ActionRequest struct {
 
 // ActionReply is action's ok (core views §6, profile §7): one of a view, a
 // patch or close, the errors under the fields, a toast, and the profile's
-// writes and openings. Data (a canvas's) and Run are read but not taken
-// yet.
+// writes and openings. Run is taken in the viewer's part (source.find on
+// its file); Data (a canvas's) is read but not taken yet.
 type ActionReply struct {
 	View   json.RawMessage   `json:"view,omitempty"`
 	Patch  []Patch           `json:"patch,omitempty"`

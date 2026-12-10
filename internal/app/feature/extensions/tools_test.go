@@ -223,7 +223,7 @@ func TestAToolIsStartedWhenNeededAndStoppedWhenIdle(t *testing.T) {
 		!slices.Contains(s.Env, "SMIDJA_KEY="+e.CallKey) || s.MemoryBytes != toolMemory || s.Processes != toolProcesses {
 		t.Errorf("started %+v at %q", s, address)
 	}
-	if v := r.x.View(e); !v.Run.Running || v.Run.Status != "ready" || v.Run.Command != e.Command {
+	if v := r.x.View(tctx, e); !v.Run.Running || v.Run.Status != "ready" || v.Run.Command != e.Command {
 		t.Errorf("run %+v", v.Run)
 	}
 	must(t, r.action(id)) // the same tool
@@ -246,7 +246,7 @@ func TestThreeExitsSwitchAToolOff(t *testing.T) {
 		apptest.EventuallyWithin(t, slow, "the exit noted", func() bool { return !r.x.toolRunning(id) })
 	}
 	e, _ := r.lib.Extension(tctx, id)
-	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != failureExited {
+	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != failureExited {
 		t.Errorf("on %v, off %q, failure %q", e.On, v.Off, v.Failure)
 	}
 	if err := r.action(id); reason(err) != api.ReasonExtensionOff {
@@ -264,7 +264,7 @@ func TestAChangedProgramIsOffUntilAgreed(t *testing.T) {
 		t.Fatalf("started a changed program: %v", err)
 	}
 	e, _ := r.lib.Extension(tctx, id)
-	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffChanged || len(r.plat.started()) != 0 {
+	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffChanged || len(r.plat.started()) != 0 {
 		t.Errorf("on %v, off %q, %d starts", e.On, v.Off, len(r.plat.started()))
 	}
 	if err := r.x.Switch(tctx, id, true); reason(err) != api.ReasonExtensionChanged {

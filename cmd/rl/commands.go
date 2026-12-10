@@ -2,6 +2,8 @@ package main
 
 import (
 	"bufio"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -80,12 +82,23 @@ func commandOf(args []string) (command, []string, bool) {
 // fileArg is a file as the app takes it: a word of digits alone is a ref,
 // the file's number as rl --json names it (an extension's tool knows its
 // files by ref); anything else a path, full. A file here named with
-// digits alone is written ./42.
-func fileArg(word string) string {
-	if word != "" && strings.Trim(word, "0123456789") == "" {
-		return word
+// digits alone is written ./42; the word 42 alone is then refused, as it
+// could mean either.
+func fileArg(word string) (string, error) {
+	if word == "" || strings.Trim(word, "0123456789") != "" {
+		return full(word), nil
 	}
-	return full(word)
+	if _, err := os.Lstat(word); err == nil {
+		return "", &ambiguousError{word: word}
+	}
+	return word, nil
+}
+
+// ambiguousError is a word of digits alone that names a file here too.
+type ambiguousError struct{ word string }
+
+func (e *ambiguousError) Error() string {
+	return e.word + " is both a ref and a file here: write ./" + e.word + " for the file, or give the ref from another folder"
 }
 
 // full is a path as the app takes it: full, from the current folder.
@@ -120,7 +133,12 @@ func runFind(c *call) int {
 }
 
 func runInfo(c *call) int {
-	return do(c, instance.Request{Command: instance.CmdInfo, Path: fileArg(c.words[0])}, showDetail)
+	file, err := fileArg(c.words[0])
+	if err != nil {
+		c.say("rl: %v\n", err)
+		return exitUsage
+	}
+	return do(c, instance.Request{Command: instance.CmdInfo, Path: file}, showDetail)
 }
 
 func runTags(c *call) int {
@@ -136,7 +154,12 @@ func runSimilar(c *call) int {
 		c.say("rl: %v\n", err)
 		return exitUsage
 	}
-	req := instance.Request{Command: instance.CmdSimilar, Path: fileArg(c.words[0]), By: c.value("--by"), Limit: n}
+	file, err := fileArg(c.words[0])
+	if err != nil {
+		c.say("rl: %v\n", err)
+		return exitUsage
+	}
+	req := instance.Request{Command: instance.CmdSimilar, Path: file, By: c.value("--by"), Limit: n}
 	return do(c, req, showSimilar)
 }
 
@@ -147,7 +170,12 @@ func runTagRm(c *call) int { return c.tagWrite(instance.CmdTagRm) }
 // tagWrite puts a tag on files or takes it off: one step of undo.
 func (c *call) tagWrite(cmd string) int {
 	files, err := c.filesNamed(c.words[1:])
-	if err != nil {
+	var ambiguous *ambiguousError
+	switch {
+	case errors.As(err, &ambiguous):
+		c.say("rl: %v\n", err)
+		return exitUsage
+	case err != nil:
 		c.say("rl: %v\n", err)
 		return exitFailed
 	}
@@ -165,14 +193,22 @@ func (c *call) filesNamed(words []string) ([]string, error) {
 	var out []string
 	for _, w := range words {
 		if w != "-" {
-			out = append(out, fileArg(w))
+			file, err := fileArg(w)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, file)
 			continue
 		}
 		lines := bufio.NewScanner(c.in)
 		lines.Buffer(make([]byte, 64<<10), 1<<20)
 		for lines.Scan() {
 			if line := strings.TrimSpace(strings.SplitN(lines.Text(), "\t", 2)[0]); line != "" {
-				out = append(out, fileArg(line))
+				file, err := fileArg(line)
+				if err != nil {
+					return nil, err
+				}
+				out = append(out, file)
 			}
 		}
 		if err := lines.Err(); err != nil {

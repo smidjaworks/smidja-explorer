@@ -33,7 +33,7 @@ func TestAToolIsAddedByItsAddress(t *testing.T) {
 	if g := grantOf(e.Granted); !slices.Equal(g, extensions.Grant{extensions.PermFacts}) {
 		t.Errorf("granted %v, want only file.facts", g)
 	}
-	if v := r.x.View(e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 {
+	if v := r.x.View(tctx, e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 {
 		t.Errorf("reach %q, seen %d", v.Reach, v.SeenMs)
 	}
 	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != extensions.Handshake || calls[0].Result != resultOK {
@@ -61,7 +61,7 @@ func TestAFolderChangedIsOffUntilAgreed(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(dir, "dial", "index.html"), []byte("<p>dial</p>"), 0o644))
 	e, err := r.x.AddFolder(tctx, dir)
 	must(t, err)
-	if v := r.x.View(e); v.Name["en"] != "Folder fake" || e.Form != c.ExtensionFolder || e.ManifestSHA256 == "" {
+	if v := r.x.View(tctx, e); v.Name["en"] != "Folder fake" || e.Form != c.ExtensionFolder || e.ManifestSHA256 == "" {
 		t.Errorf("added %+v, name %v", e, v.Name)
 	}
 	must(t, r.x.Switch(tctx, e.ID, true))
@@ -71,7 +71,7 @@ func TestAFolderChangedIsOffUntilAgreed(t *testing.T) {
 		t.Fatalf("switched on after a change: %v", err)
 	}
 	e, _ = r.lib.Extension(tctx, e.ID)
-	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffChanged {
+	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffChanged {
 		t.Errorf("on %v, off %q", e.On, v.Off)
 	}
 	must(t, r.x.Agree(tctx, e.ID, nil))
@@ -102,7 +102,7 @@ func TestGrantDoesNotAgreeToAChange(t *testing.T) {
 	}
 	must(t, r.x.Grant(tctx, e.ID, []string{extensions.PermMD5}))
 	e, _ = r.lib.Extension(tctx, e.ID)
-	if v := r.x.View(e); v.Off != api.ExtensionOffChanged || e.Version == "1.1.0" || slices.Contains(v.Granted, extensions.PermMD5) {
+	if v := r.x.View(tctx, e); v.Off != api.ExtensionOffChanged || e.Version == "1.1.0" || slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Errorf("after Grant: off %q, version %q, granted %v", v.Off, e.Version, v.Granted)
 	}
 	if err := r.x.Switch(tctx, e.ID, true); reason(err) != api.ReasonExtensionChanged {
@@ -149,7 +149,7 @@ func TestAHandshakeAsAnotherExtensionIsRefused(t *testing.T) {
 		t.Fatalf("reached: %v", err)
 	}
 	e, _ := r.lib.Extension(tctx, id)
-	if v := r.x.View(e); v.Reach != api.ExtensionOtherExtension || v.ID != id {
+	if v := r.x.View(tctx, e); v.Reach != api.ExtensionOtherExtension || v.ID != id {
 		t.Errorf("reach %q", v.Reach)
 	}
 }
@@ -165,7 +165,7 @@ func TestANewVersionIsKept(t *testing.T) {
 	f.SetManifest(m)
 	r.x.lookAll(tctx)
 	e, _ := r.lib.Extension(tctx, id)
-	if v := r.x.View(e); e.Version != "2.0.0" || v.Version != "2.0.0" || !e.On || v.Reach != api.ExtensionReachable {
+	if v := r.x.View(tctx, e); e.Version != "2.0.0" || v.Version != "2.0.0" || !e.On || v.Reach != api.ExtensionReachable {
 		t.Errorf("version %q, on %v, reach %q", e.Version, e.On, v.Reach)
 	}
 }
@@ -182,7 +182,7 @@ func TestAHookGoneIsDropped(t *testing.T) {
 	f.SetManifest(m)
 	must(t, r.x.Reach(tctx, id))
 	e, _ := r.lib.Extension(tctx, id)
-	v := r.x.View(e)
+	v := r.x.View(tctx, e)
 	if slices.Contains(v.Hooks, extensions.HookView) || len(v.Places) != 0 {
 		t.Errorf("hooks %v, places %v", v.Hooks, v.Places)
 	}
@@ -204,13 +204,13 @@ func TestMorePermissionsAskedAreNotGranted(t *testing.T) {
 	f.SetManifest(m)
 	must(t, r.x.Reach(tctx, id))
 	e, _ := r.lib.Extension(tctx, id)
-	v := r.x.View(e)
+	v := r.x.View(tctx, e)
 	if !slices.Equal(v.AsksMore, []string{extensions.PermMD5}) || slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Fatalf("asks more %v, granted %v", v.AsksMore, v.Granted)
 	}
 	must(t, r.x.Agree(tctx, id, []string{extensions.PermMD5}))
 	e, _ = r.lib.Extension(tctx, id)
-	if v = r.x.View(e); len(v.AsksMore) != 0 || !slices.Contains(v.Granted, extensions.PermMD5) {
+	if v = r.x.View(tctx, e); len(v.AsksMore) != 0 || !slices.Contains(v.Granted, extensions.PermMD5) {
 		t.Errorf("after Agree: asks more %v, granted %v", v.AsksMore, v.Granted)
 	}
 }
@@ -234,7 +234,7 @@ func TestThreeFailuresSwitchItOff(t *testing.T) {
 		}
 	}
 	e, _ := r.lib.Extension(tctx, id)
-	if v := r.x.View(e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != string(call.KindInvalid) {
+	if v := r.x.View(tctx, e); e.On || v.Off != api.ExtensionOffFailures || v.Failure != string(call.KindInvalid) {
 		t.Errorf("on %v, off %q, failure %q", e.On, v.Off, v.Failure)
 	}
 	last, _ := r.events.Last(api.EvExtensionsChanged).(api.ExtensionsChanged)

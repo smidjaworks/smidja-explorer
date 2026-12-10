@@ -25,32 +25,30 @@ import (
 // place and kept as a dialog's is (dialogs.go), one a place and a tab's
 // aim, so its presses go through Act; a later ask for the same place drops
 // one under way. An action's run, source.find, asks about the viewer's
-// file as Find source online does, then the place is asked again.
+// file as Find source online does, then the place is asked again. The
+// folders a file is checked against are always the extension's now.
 
-// asking is an ask for a place's view under way.
+// asking is an ask for a place's view of the extension ext under way.
 type asking struct {
+	ext    string
 	cancel context.CancelFunc
 }
 
 // placeKey names a place shown: one view a place, and a tab's aim.
 func placeKey(id, place, aim string) string { return "place:" + id + "/" + place + "\x00" + aim }
 
-// placePermission is the permission a place of the kind in needs: a
-// dialog is a command's (ui.command), any other ui.<kind>.
-func placePermission(in string) string {
-	if in == extensions.PlaceDialog {
-		return extensions.PermCommand
-	}
-	return "ui." + in
-}
-
-// ask notes an ask for key's view, ending one under way: its context, the
-// ask, and done, which lets it go.
-func (ds *dialogs) ask(ctx context.Context, key string) (context.Context, *asking, func()) {
+// ask notes an ask of the extension ext for key's view, ending one under
+// way: its context, the ask, and done, which lets it go; a nil ask once
+// the app quits.
+func (ds *dialogs) ask(ctx context.Context, ext, key string) (context.Context, *asking, func()) {
 	ctx, cancel := context.WithCancel(ctx)
-	a := &asking{cancel: cancel}
+	a := &asking{ext: ext, cancel: cancel}
 	ds.mu.Lock()
 	defer ds.mu.Unlock()
+	if ds.stopped {
+		cancel()
+		return ctx, nil, func() {}
+	}
 	if ds.asked == nil {
 		ds.asked = map[string]*asking{}
 	}
@@ -69,15 +67,15 @@ func (ds *dialogs) ask(ctx context.Context, key string) (context.Context, *askin
 }
 
 // keepAsked keeps d when a is still the newest ask of its place; false
-// when a later one took its place.
+// when a later one took its place, its extension changed or the app quits.
 func (ds *dialogs) keepAsked(d *dialog, a *asking) bool {
 	ds.mu.Lock()
-	newest := ds.asked[d.key] == a
-	ds.mu.Unlock()
-	if newest {
-		ds.keep(d)
+	defer ds.mu.Unlock()
+	if ds.asked[d.key] != a {
+		d.cancel()
+		return false
 	}
-	return newest
+	return ds.keepLocked(d)
 }
 
 // stateOf is the state of the view kept for the place key, "" for none.
@@ -105,24 +103,26 @@ func (x *Extensions) ShowPlace(ctx context.Context, ask api.ExtensionShowPlace) 
 	}
 	d := &dialog{
 		id: call.NewID(), key: placeKey(e.ID, p.ID, ask.Aim), ext: e.ID, in: p.In, place: p, aim: ask.Aim,
-		file: c.FileID(ask.File), width: max(ask.Width, 0), theme: themeOf(ask.Theme), scope: ScopeOf(e.Scope).Folders,
+		file: c.FileID(ask.File), width: max(ask.Width, 0), theme: themeOf(ask.Theme),
 	}
-	actx, a, done := x.dialogs.ask(ctx, d.key)
+	actx, a, done := x.dialogs.ask(ctx, e.ID, d.key)
 	defer done()
+	if a == nil {
+		out.Failure = string(call.KindCancelled)
+		return out, nil
+	}
 	raw, err := x.callView(actx, d, e, whyOf(ask.Why), x.dialogs.stateOf(d.key), &out)
 	if err != nil || raw == nil {
 		return out, shownFailed(&out, err)
 	}
-	d.ctx, d.cancel = context.WithCancel(context.Background())
-	b, err := x.checkedView(actx, d, raw)
+	b, err := x.checkedView(actx, d, ScopeOf(e.Scope).Folders, raw)
 	if err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", e.ID, "place", p.ID, "err", err)
-		d.cancel()
 		out.Misfit = true
 		return out, nil
 	}
+	d.ctx, d.cancel = context.WithCancel(context.Background())
 	if !x.dialogs.keepAsked(d, a) {
-		d.cancel()
 		out.Failure = string(call.KindCancelled)
 		return out, nil
 	}
@@ -144,7 +144,7 @@ func (x *Extensions) placeOf(ctx context.Context, id, place string) (c.Extension
 		return c.Extension{}, extensions.Place{}, errNoPlace(id, place)
 	}
 	p := m.Places[i]
-	if need := placePermission(p.In); !extensions.Allowed(grantOf(e.Granted), need) {
+	if need := extensions.PlacePermission(p.In); !extensions.Allowed(grantOf(e.Granted), need) {
 		return c.Extension{}, extensions.Place{}, errDenied(id, need)
 	}
 	return e, p, nil
@@ -187,29 +187,29 @@ func (x *Extensions) giveShown(ctx context.Context, d *dialog, e c.Extension) ([
 	if !d.place.WantsPreview {
 		grant = slices.DeleteFunc(slices.Clone(grant), func(p string) bool { return p == extensions.PermPreview })
 	}
-	given, err := x.Give(ctx, d.scope, grant, []c.FileID{d.file})
+	given, err := x.Give(ctx, ScopeOf(e.Scope).Folders, grant, []c.FileID{d.file})
 	if err != nil || len(given) == 0 {
+		d.setFiles(nil, nil) // no longer the place's: neither named nor written
 		return nil, err
 	}
 	if k := d.place.Kinds; len(k) > 0 && !slices.Contains(k, given[0].Kind) {
 		return nil, errNoPlace(e.ID, d.place.ID)
 	}
-	d.refs, d.files = []int64{int64(d.file)}, []c.FileID{d.file}
+	d.setFiles([]int64{int64(d.file)}, []c.FileID{d.file})
 	return given[:1], nil
 }
 
-// runFromPlace makes an action's run: source.find on the viewer's file,
-// as Find source online asks (sources.claim needed), then the place asked
-// again, its view in out.
+// runFromPlace makes an action's run under ctx, a press's: source.find on
+// the viewer's file, as Find source online asks (sources.claim needed),
+// then the place asked again, its view in out. A file that is no longer
+// given (held back, or outside the extension's folders now) is not asked
+// about, and the view stays.
 func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension, m extensions.Manifest, run string, out *api.ExtensionActReply) error {
 	if run != extensions.HookSourceFind || d.in != blocks.PlaceViewer || !slices.Contains(m.Hooks, extensions.HookSourceFind) {
 		logger.Info("an action's run is not taken", "extension", d.ext, "place", d.in, "run", run)
 		return nil
 	}
-	r := &commandRun{
-		ext: e, m: m, grant: grantOf(e.Granted), scope: d.scope, ctx: d.ctx, hook: extensions.HookSourceFind,
-		find: &finding{reason: reasonAsked},
-	}
+	r := findRun(ctx, e, m, reasonAsked)
 	if !extensions.Allowed(r.grant, extensions.PermClaim) {
 		return errDenied(e.ID, extensions.PermClaim)
 	}
@@ -220,11 +220,15 @@ func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension,
 	}
 	out.Written.Claims += r.find.found
 	var shown api.ExtensionShown
-	raw, err := x.callView(d.ctx, d, e, extensions.WhyRefresh, d.current().State, &shown)
-	if err != nil || raw == nil {
+	raw, err := x.callView(ctx, d, e, extensions.WhyRefresh, d.current().State, &shown)
+	if err != nil {
 		return actFailed(out, err)
 	}
-	if out.View, err = x.checkedView(ctx, d, raw); err != nil {
+	if raw == nil {
+		logger.Info("a place's file is no longer given; its view stays", "extension", d.ext, "place", d.place.ID, "held", shown.Held)
+		return nil
+	}
+	if out.View, err = x.checkedView(ctx, d, r.scope, raw); err != nil {
 		logger.Warn("an extension's view is not drawn", "extension", d.ext, "place", d.place.ID, "err", err)
 		out.Misfit, out.View = api.MisfitView, nil
 	}
@@ -234,15 +238,9 @@ func (x *Extensions) runFromPlace(ctx context.Context, d *dialog, e c.Extension,
 // shownFailed puts a call's failure into out; a refusal before the call
 // is the error.
 func shownFailed(out *api.ExtensionShown, err error) error {
-	if err == nil {
-		return nil
-	}
-	var a api.ExtensionActReply
-	if refusal := actFailed(&a, err); refusal != nil {
-		return refusal
-	}
-	out.Failure, out.Code, out.Message = a.Failure, a.Code, a.Message
-	return nil
+	f, refusal := failureOf(err)
+	out.Failure, out.Code, out.Message = f.kind, f.code, f.message
+	return refusal
 }
 
 // whyOf is a why the profile knows; shown for any other.

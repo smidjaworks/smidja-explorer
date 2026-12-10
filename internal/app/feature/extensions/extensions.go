@@ -136,7 +136,7 @@ type held struct {
 func NewExtensions(b *base.Base, store stores) *Extensions {
 	x := &Extensions{b: b, store: store, held: map[string]*held{}, calls: calls{dataDir: b.DataDir}}
 	x.look = job.NewPeriodic(KindExtensions, firstLook, lookEvery, x.lookAll)
-	x.find.wake, x.find.times = make(chan struct{}, 1), defaultFindTimes
+	x.find.wake, x.find.due, x.find.times = make(chan struct{}, 1), make(chan struct{}, 1), defaultFindTimes
 	return x
 }
 
