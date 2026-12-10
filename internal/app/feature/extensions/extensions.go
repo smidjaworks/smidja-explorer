@@ -85,6 +85,8 @@ type Extensions struct {
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
 
+	adding sync.Mutex // one add at a time (add.go)
+
 	mu     sync.Mutex
 	held   map[string]*held
 	notice *api.ExtensionNotice // a crash during a call in the last run; nil for none

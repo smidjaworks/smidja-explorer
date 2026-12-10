@@ -163,3 +163,60 @@ func TestANewPackageIsSaidNew(t *testing.T) {
 		t.Errorf("review %+v", rev)
 	}
 }
+
+// An update holds no package in memory: Update reads it again, and one
+// changed since its review is refused and forgotten.
+func TestAnUpdateChangedSinceItsReviewIsRefused(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.installed(t, "0.1.0", keyA)
+	path := packageFile(t, "0.2.0", keyA)
+	_, err := r.x.ReviewFile(tctx, path)
+	must(t, err)
+	var w *waiting
+	r.x.with("versions", func(h *held) { w = h.waiting })
+	if w == nil || w.verdict.Package != nil || w.sha256 == "" {
+		t.Fatalf("held %+v", w)
+	}
+	other, err := os.ReadFile(packageFile(t, "0.3.0", keyA))
+	must(t, err)
+	must(t, os.WriteFile(path, other, 0o644))
+	if err := r.x.Update(tctx, "versions", nil); reason(err) != api.ReasonExtensionChanged {
+		t.Fatalf("the update: %v", err)
+	}
+	if v := r.view(t); v.Version != "0.1.0" || v.Waiting != "" {
+		t.Errorf("version %s, waiting %q", v.Version, v.Waiting)
+	}
+}
+
+// A package added twice at once is one add: the other is refused and
+// never touches the files of the first.
+func TestAPackageAddedTwiceAtOnceIsOneAdd(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	path := packageFile(t, "0.1.0", keyA)
+	errs := make(chan error, 2)
+	for range 2 {
+		go func() {
+			_, err := r.x.AddPackage(tctx, path)
+			errs <- err
+		}()
+	}
+	first, second := <-errs, <-errs
+	if (first == nil) == (second == nil) || reason(cmpOr(first, second)) != api.ReasonExtensionExists {
+		t.Fatalf("the adds: %v, %v", first, second)
+	}
+	if _, err := os.Stat(filepath.Join(r.view(t).Path, "extension.json")); err != nil {
+		t.Errorf("the files of the add: %v", err)
+	}
+}
+
+// cmpOr is the first error not nil.
+func cmpOr(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}

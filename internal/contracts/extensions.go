@@ -64,6 +64,37 @@ type Extension struct {
 	Seen    time.Time // its last handshake; zero for never
 }
 
+// ExtensionRead is what a manifest read sets on an extension's row.
+type ExtensionRead struct {
+	Name, Version, Address string
+	Manifest               json.RawMessage
+	ManifestSHA256         string
+	ProgramSHA256          string
+}
+
+// ExtensionAgreed is what the owner agreed to: the manifest read, the
+// permissions granted and the command.
+type ExtensionAgreed struct {
+	ExtensionRead
+	Granted json.RawMessage
+	Command string
+}
+
+// ExtensionVersion is a version swapped in: the manifest read from Path;
+// Granted nil and Signer "" keep the row's.
+type ExtensionVersion struct {
+	ExtensionRead
+	Path    string
+	Granted json.RawMessage
+	Signer  string
+}
+
+// Valid says whether the JSON is JSON: the manifest, and the grant where
+// there is one.
+func (r ExtensionRead) Valid(granted json.RawMessage) bool {
+	return json.Valid(r.Manifest) && validOrEmpty(granted)
+}
+
 // ErrBadExtension is an extension or a result the stores cannot keep.
 var ErrBadExtension = errors.New("an extension needs an id, a form of folder, archive or address, a cap of 0 to 1 and valid JSON; a result needs a file, an extension, a hook and valid JSON")
 
@@ -118,6 +149,17 @@ type ExtensionStore interface {
 	// replaced keeps the time it was first added. ErrBadExtension when it
 	// is not valid.
 	PutExtension(ctx context.Context, e Extension) error
+	// InsertExtension adds an extension; ErrExists when one of its ID is
+	// there (nothing is written), ErrBadExtension when it is not valid.
+	InsertExtension(ctx context.Context, e Extension) error
+	// SetExtensionAgreed writes what the owner agreed to, and only that:
+	// the manifest read, the grant and the command. ErrNoRow when there is
+	// no such extension, ErrBadExtension for JSON that is not.
+	SetExtensionAgreed(ctx context.Context, id string, a ExtensionAgreed) error
+	// SetExtensionVersion writes a version swapped in, and only that: the
+	// manifest read and the folder, the grant when not nil and the signer
+	// when not "". ErrNoRow and ErrBadExtension as SetExtensionAgreed.
+	SetExtensionVersion(ctx context.Context, id string, v ExtensionVersion) error
 	// Extension is the extension of the ID; ErrNoRow when there is none.
 	Extension(ctx context.Context, id string) (Extension, error)
 	// Extensions lists every extension by ID.

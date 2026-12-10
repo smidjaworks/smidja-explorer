@@ -5,7 +5,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
-	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
 )
@@ -78,7 +77,7 @@ func ExtensionOf(ctx context.Context) (id, callID string) {
 // byWhom is a step's info naming the assistant or the extension ctx
 // carries, if any.
 func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
-	client := mcp.ClientOf(ctx)
+	client := c.MCPClientOf(ctx)
 	id, callID := ExtensionOf(ctx)
 	if client == "" && id == "" {
 		return info

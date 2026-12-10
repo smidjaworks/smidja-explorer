@@ -43,6 +43,59 @@ func (l *Library) PutExtension(_ context.Context, e c.Extension) error {
 	return nil
 }
 
+func (l *Library) InsertExtension(_ context.Context, e c.Extension) error {
+	if !e.Valid() {
+		return c.ErrBadExtension
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, ok := l.extensions[e.ID]; ok {
+		return c.ErrExists
+	}
+	l.extensions[e.ID] = owned(e.Stored())
+	return nil
+}
+
+func (l *Library) SetExtensionAgreed(_ context.Context, id string, a c.ExtensionAgreed) error {
+	if !a.Valid(a.Granted) {
+		return c.ErrBadExtension
+	}
+	return l.editExtension(id, func(e *c.Extension) {
+		setRead(e, a.ExtensionRead)
+		e.Granted, e.Command = orEmptyList(a.Granted), a.Command
+	})
+}
+
+func (l *Library) SetExtensionVersion(_ context.Context, id string, v c.ExtensionVersion) error {
+	if !v.Valid(v.Granted) {
+		return c.ErrBadExtension
+	}
+	return l.editExtension(id, func(e *c.Extension) {
+		setRead(e, v.ExtensionRead)
+		e.Path = v.Path
+		if v.Granted != nil {
+			e.Granted = orEmptyList(v.Granted)
+		}
+		if v.Signer != "" {
+			e.Signer = v.Signer
+		}
+	})
+}
+
+// setRead sets what a manifest read writes on e.
+func setRead(e *c.Extension, r c.ExtensionRead) {
+	e.Name, e.Version, e.Address = r.Name, r.Version, r.Address
+	e.Manifest, e.ManifestSHA256, e.ProgramSHA256 = slices.Clone(r.Manifest), r.ManifestSHA256, r.ProgramSHA256
+}
+
+// orEmptyList is a copy of a grant as the store keeps it: [] for none.
+func orEmptyList(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 {
+		return json.RawMessage("[]")
+	}
+	return slices.Clone(raw)
+}
+
 func (l *Library) Extension(_ context.Context, id string) (c.Extension, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // An extension's commands (ADR 0072, step 3.1, board 195): the menus, the
 // key help and the palette read them from ExtensionCommandAPI.Commands;
 // a run goes on the Queue as one line of the kind JobExtension and ends
@@ -100,8 +102,8 @@ type ExtensionRan struct {
 	// for nothing.
 	OpenSearch string `json:"openSearch"`
 	OpenFile   int64  `json:"openFile"`
-	// HasView says the last call answered with a view, kept for its
-	// dialog (step 4.6 draws it).
+	// HasView says the last call answered with a view; it is not kept
+	// until its dialog (step 4.6).
 	HasView bool               `json:"hasView"`
 	Written ExtensionWritten   `json:"written"`
 	Refused []ExtensionRefusal `json:"refused"`
@@ -147,7 +149,7 @@ type ExtensionCommandAPI interface {
 	Commands() ([]ExtensionCommandEntry, error)
 	// RunCommand starts a command's run and gives its ID; the run goes on
 	// in the background, on the Queue, and ends with EvExtensionRan.
-	RunCommand(req ExtensionCommandRun) (string, error)
+	RunCommand(ctx context.Context, req ExtensionCommandRun) (string, error)
 	// CancelCommand stops the run of an extension's command (one runs at
 	// a time): no further call is made, the one under way is dropped; what
 	// earlier calls wrote stays.

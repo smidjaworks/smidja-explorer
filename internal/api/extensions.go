@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Extensions: the tools the owner adds, which the app calls over HTTP on
 // this computer (ADR 0072, docs/design/extensions.md). Settings ›
 // Extensions lists them (boards 189 to 201); Go sends codes, the UI words
@@ -252,25 +254,26 @@ type ExtensionCheck struct {
 	Detail string `json:"detail"`
 }
 
-// ExtensionAPI is Settings › Extensions (boards 189 to 201).
+// ExtensionAPI is Settings › Extensions (boards 189 to 201). The slow
+// calls take the call's context: a call the UI drops ends.
 type ExtensionAPI interface {
 	// List is the switch for all and every extension.
-	List() (ExtensionList, error)
+	List(ctx context.Context) (ExtensionList, error)
 	// AddFolder adds the extension in a folder: its extension.json read and
 	// checked; nothing runs. Off until the owner switches it on.
-	AddFolder(path string) (Extension, error)
+	AddFolder(ctx context.Context, path string) (Extension, error)
 	// AddFile adds a .smidja-extension: checked and unpacked into the data
 	// folder.
-	AddFile(path string) (Extension, error)
+	AddFile(ctx context.Context, path string) (Extension, error)
 	// AddAddress adds a tool the owner runs at an address on this
 	// computer: its handshake must answer.
-	AddAddress(address string) (Extension, error)
+	AddAddress(ctx context.Context, address string) (Extension, error)
 	// Reach makes the handshake now: Try again.
-	Reach(id string) (Extension, error)
+	Reach(ctx context.Context, id string) (Extension, error)
 	// Test runs the conformance checks against the running tool.
-	Test(id string) ([]ExtensionCheck, error)
+	Test(ctx context.Context, id string) ([]ExtensionCheck, error)
 	// Switch switches one extension on or off.
-	Switch(id string, on bool) error
+	Switch(ctx context.Context, id string, on bool) error
 	// SwitchAll is the one switch for all extensions.
 	SwitchAll(on bool) error
 	// Grant grants the permissions ticked among those of the manifest
@@ -279,16 +282,16 @@ type ExtensionAPI interface {
 	Grant(id string, permissions []string) error
 	// Agree is the review's: it grants the permissions ticked among those
 	// asked now, and agrees to the manifest and the command as they are now.
-	Agree(id string, permissions []string) error
+	Agree(ctx context.Context, id string, permissions []string) error
 	// Scope sets the library folders it may see; none is all of them.
 	Scope(id string, folders []int64) error
 	// Remove removes it; dropResults removes what it found too.
-	Remove(id string, dropResults bool) error
+	Remove(ctx context.Context, id string, dropResults bool) error
 	// Calls are its latest calls, newest first.
 	Calls(id string) ([]ExtensionCall, error)
 	// CheckRun checks the runtime of a tool the app starts now and gives
 	// the command it would start with, for the owner to agree to (Agree).
-	CheckRun(id string) (ExtensionRun, error)
+	CheckRun(ctx context.Context, id string) (ExtensionRun, error)
 	// DismissNotice keeps the extensions on after the notice of a crash
 	// during a call (ExtensionList.Notice).
 	DismissNotice() error
@@ -369,16 +372,16 @@ type ExtensionVersionAPI interface {
 	// ReviewFile checks a .smidja-extension against the extension with its
 	// ID: case new for none (then AddFile); otherwise the update is held
 	// for Update, and a key other than the one remembered is refused.
-	ReviewFile(path string) (ExtensionReview, error)
+	ReviewFile(ctx context.Context, path string) (ExtensionReview, error)
 	// PendingUpdate is the review of the update waiting: Review again.
 	PendingUpdate(id string) (ExtensionReview, error)
 	// Update installs the update waiting: its tool stopped, the version
 	// unpacked beside the one in use, which is kept for Go back (the one
 	// before it goes). Granted stays granted; of the new permissions, those
 	// ticked are granted.
-	Update(id string, ticked []string) error
+	Update(ctx context.Context, id string, ticked []string) error
 	// Forget drops the update waiting; the file opened is not touched.
 	Forget(id string) error
 	// GoBack swaps the version in use and the previous one kept.
-	GoBack(id string) error
+	GoBack(ctx context.Context, id string) error
 }

@@ -67,11 +67,26 @@ func (w *Watched) path(ctx context.Context, id c.FileID) string {
 	return p
 }
 
-// paths is the files' paths, by ID.
+// paths is the files' paths, by ID: their rows read at once, each folder
+// once; a file not read is left out.
 func (w *Watched) paths(ctx context.Context, ids []c.FileID) map[c.FileID]string {
 	out := make(map[c.FileID]string, len(ids))
-	for _, id := range ids {
-		out[id] = w.path(ctx, id)
+	files, err := w.Files(ctx, ids)
+	if err != nil {
+		return out
+	}
+	dirs := map[c.DirID]string{}
+	for _, f := range files {
+		dir, ok := dirs[f.Dir]
+		if !ok {
+			if d, err := w.Dir(ctx, f.Dir); err == nil {
+				dir = d.Path
+			}
+			dirs[f.Dir] = dir
+		}
+		if dir != "" {
+			out[f.ID] = filepath.Join(dir, f.Name)
+		}
 	}
 	return out
 }
@@ -155,14 +170,24 @@ func (w *Watched) takeFresh(id c.FileID) (string, bool) {
 	return p, ok
 }
 
+// dropFresh keeps the files no longer for their MD5.
+func (w *Watched) dropFresh(ids []c.FileID) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, id := range ids {
+		delete(w.fresh, id)
+	}
+}
+
 // ClaimNew tells a new file as added once its MD5 is known and it is no
-// file that went (none it may be).
+// file that went (none it may be). One that may be is no longer kept:
+// the owner's choice (ResolveIdentityChoice) or AttachFile tells it.
 func (w *Watched) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 	twins, err := w.Library.ClaimNew(ctx, id)
-	if err != nil || len(twins) > 0 {
+	if err != nil {
 		return twins, err
 	}
-	if path, ok := w.takeFresh(id); ok {
+	if path, ok := w.takeFresh(id); ok && len(twins) == 0 {
 		w.tell(ctx, Change{Event: EvFilesAdded, Ref: id, Path: path})
 	}
 	return twins, nil
@@ -246,8 +271,10 @@ func (w *Watched) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 }
 
 // removing runs write and tells the files removed, their paths read
-// before; folders, or more files than a batch names, as a reset.
+// before; folders, or more files than a batch names, as a reset. A file
+// removed is no longer kept for its MD5.
 func (w *Watched) removing(ctx context.Context, files []c.FileID, dirs []c.DirID, trashed bool, write func() error) error {
+	defer w.dropFresh(files)
 	if !w.listens(ctx, EvFilesRemoved) {
 		return write()
 	}
