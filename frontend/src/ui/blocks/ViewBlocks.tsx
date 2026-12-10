@@ -4,7 +4,7 @@ import { BlockView } from "./BlockView";
 import type { BlockEnv } from "./env";
 import { useForms, type FocusAsk } from "./forms";
 import type { BlockHost, Press } from "./host";
-import type { Block } from "./types";
+import type { ActionsBlock, Block } from "./types";
 
 /** A block's key among its siblings: its id when it has one, so a patch keeps its state, else its place. */
 export const blockKey = (block: Block, i: number): string => (block.id === undefined ? `#${i}` : `id:${block.id}`);
@@ -58,6 +58,17 @@ function usePicks<T>(picked: readonly T[], live: ReadonlySet<T>, set: (next: rea
   return stale ? kept : picked;
 }
 
+/** A view's blocks with its foot apart: the last actions block with align end, which a dialog draws as its own foot (board 198, rule 3). */
+export function footOf(blocks: readonly Block[]): { body: readonly Block[]; foot: ActionsBlock | undefined } {
+  const at = blocks.findLastIndex((b) => b.type === "actions" && b.align === "end");
+  const foot = blocks[at];
+  if (foot?.type !== "actions") return { body: blocks, foot: undefined };
+  return { body: blocks.filter((_, i) => i !== at), foot };
+}
+
+/** A place that draws the view's foot itself (a dialog): handed the body drawn, the foot's block and what the blocks are drawn with. */
+export type FootFrame = (body: JSX.Element, foot: ActionsBlock | undefined, env: BlockEnv) => JSX.Element;
+
 export interface ViewBlocksProps {
   /** The view's blocks, as the app checked them. */
   blocks: readonly Block[];
@@ -66,10 +77,12 @@ export interface ViewBlocksProps {
   errors?: Readonly<Record<string, string>>;
   /** Counts the whole views the place drew (a view reply); a new count drops the forms' values, a patch keeps them. */
   viewCount?: number;
+  /** Draws the view's foot apart, around the body (footOf); without it the foot is drawn as its blocks. */
+  frame?: FootFrame;
 }
 
 /** An extension's view drawn: its blocks one under another, and what it keeps across patches (folds, ticks, forms). */
-export function ViewBlocks({ blocks, host, errors, viewCount = 0 }: ViewBlocksProps): JSX.Element {
+export function ViewBlocks({ blocks, host, errors, viewCount = 0, frame }: ViewBlocksProps): JSX.Element {
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [ticked, pickFiles] = useState<readonly number[]>([]);
   const [chosen, pickItems] = useState<readonly string[]>([]);
@@ -91,7 +104,9 @@ export function ViewBlocks({ blocks, host, errors, viewCount = 0 }: ViewBlocksPr
     pickItems,
     forms,
   };
-  return <BlockList blocks={blocks} env={env} />;
+  if (!frame) return <BlockList blocks={blocks} env={env} />;
+  const { body, foot } = footOf(blocks);
+  return frame(<BlockList blocks={body} env={env} />, foot, env);
 }
 
 /** A field in error asks the focus: the sections that hold its form are opened, so the form is drawn and takes it. */

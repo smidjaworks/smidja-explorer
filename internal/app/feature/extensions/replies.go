@@ -58,6 +58,9 @@ func (x *Extensions) answer(r *commandRun, i int, a answered) {
 		r.last = rep
 	}
 	refs := conv.Set(conv.Map(a.given, func(f extensions.GivenFile) c.FileID { return c.FileID(f.Ref) }))
+	for _, f := range a.given {
+		r.gave = append(r.gave, c.FileID(f.Ref))
+	}
 	ctx := base.AsExtension(context.WithoutCancel(r.ctx), r.ext.ID, a.call) // a write is never half made
 	if rep.Tags != nil {
 		x.writePairs(ctx, r, refs, rep.Tags.Add, extensions.PermTagsAdd)
@@ -112,7 +115,7 @@ func (x *Extensions) denied(r *commandRun, perm string) {
 		w.refused = append(w.refused, api.ExtensionRefusal{Why: api.RefusedDenied, Permission: perm, Names: []string{}})
 	}
 	logger.Warn("an extension's reply wrote what it was not granted", "extension", r.ext.ID, "permission", perm)
-	x.logCall(Call{At: x.now(), Extension: r.ext.ID, Hook: extensions.HookFilesCommand, ID: r.id, Result: string(extensions.CodeDenied)})
+	x.logCall(Call{At: x.now(), Extension: r.ext.ID, Hook: cmp.Or(r.hook, extensions.HookFilesCommand), ID: r.id, Result: string(extensions.CodeDenied)})
 }
 
 // refuseCount counts n refused for why.

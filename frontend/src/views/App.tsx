@@ -22,6 +22,7 @@ import { SequenceRename } from "./SequenceRename";
 import { DragLabel } from "./DragHint";
 import { FileLogBanner } from "./FileLogSettings";
 import { ExchangeDialogs } from "./Exchange";
+import { ExtensionDialog } from "./ExtensionDialog";
 import { ImportDialogs } from "./ImportDialogs";
 import { CopyUpDialogs } from "./CopyUp";
 import { FolderImportDialogs } from "./FolderImport";
@@ -68,6 +69,7 @@ function Overlays(): JSX.Element {
       <NewCollectionDialog />
       <SaveViewDialog />
       <ExchangeDialogs />
+      <ExtensionDialog />
       <ImportDialogs />
       <CopyUpDialogs />
       <FolderImportDialogs />

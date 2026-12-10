@@ -30,6 +30,8 @@
 //   - library.go: the profile's files, tags and swatches.
 //   - markdown.go: the Markdown subset parsed to Nodes.
 //   - icons.go: the design system's icon names.
+//   - patch.go: Patch, a patch reply's blocks checked and put in place by id;
+//     IDOf and Forms, what the app reads of a checked view.
 //
 // testdata/golden holds each use-case view of internal/extensions/testdata
 // as checked, with its problems (go test -update writes them).

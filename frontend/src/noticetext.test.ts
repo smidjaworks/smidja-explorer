@@ -272,6 +272,7 @@ describe("a run's failure", () => {
       openSearch: "",
       openFile: 0,
       hasView: false,
+      dialog: "",
       written: { added: 0, removed: 0, files: 0, made: [], claims: 0, step: 0 },
       refused: [],
     },

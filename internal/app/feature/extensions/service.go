@@ -22,6 +22,7 @@ type ExtensionService struct {
 var (
 	_ api.ExtensionAPI        = (*ExtensionService)(nil)
 	_ api.ExtensionCommandAPI = (*ExtensionService)(nil)
+	_ api.ExtensionPlaceAPI   = (*ExtensionService)(nil)
 )
 
 // NewExtensionService is the service over the extensions.
@@ -283,4 +284,21 @@ func publisherOf(p *extensions.Publisher) api.ExtensionPublisher {
 		return api.ExtensionPublisher{}
 	}
 	return api.ExtensionPublisher{ID: p.ID, Name: p.Name}
+}
+
+// Dialog is the dialog a run's last reply opened (step 4.6).
+func (s *ExtensionService) Dialog(dialog string) (api.ExtensionDialog, error) {
+	return s.x.Dialog(dialog)
+}
+
+// Act sends a press of a dialog's view to its tool and gives how the
+// dialog changes; the reply's writes are made first.
+func (s *ExtensionService) Act(ctx context.Context, act api.ExtensionAct) (api.ExtensionActReply, error) {
+	return s.x.Act(ctx, act)
+}
+
+// CloseDialog forgets the dialog; an action waiting is dropped.
+func (s *ExtensionService) CloseDialog(dialog string) error {
+	s.x.CloseDialog(dialog)
+	return nil
 }

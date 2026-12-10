@@ -71,6 +71,11 @@ type Extensions struct {
 	// by the assembly; nil gives no file.
 	Give        Give
 	FolderFiles FolderFiles
+	// RefsIn and FolderIn answer what a dialog's view and its values are
+	// checked against (step 4.6): set by the assembly; nil shows no file
+	// and takes no folder.
+	RefsIn   RefsIn
+	FolderIn FolderIn
 
 	look job.Periodic
 	revs event.Sequence
@@ -80,6 +85,9 @@ type Extensions struct {
 	calls calls  // the hook calls under way, and the crash marker
 	ev    events // the extensions that listen to events, and their batches (events.go)
 	runs  commandRuns
+	// dialogs are the views of commands' last replies kept for their
+	// dialogs (dialogs.go).
+	dialogs dialogs
 
 	installing sync.Mutex // one add, update or go back at a time (add.go, versions.go)
 
@@ -146,6 +154,7 @@ func (j extensionsJob) Kick()        { j.x.look.Kick() }
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
 	j.x.runs.stopAll()
+	j.x.dialogs.dropAll()
 	j.x.closeEvents()
 	if j.x.tools != nil {
 		j.x.tools.StopAll()

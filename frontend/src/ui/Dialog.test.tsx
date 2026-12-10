@@ -6,6 +6,16 @@ import { Dialog } from "./Dialog";
 const escape = (): boolean => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
 
 describe("Dialog", () => {
+  it("says where an extension's dialog came from and shows its confirm busy", () => {
+    const onConfirm = vi.fn<() => void>();
+    render(<Dialog title="New rule" confirm="Save rule" confirmBusy from="From Rule engine" onConfirm={onConfirm} />);
+    expect(screen.getByText("From Rule engine")).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Save rule" });
+    expect(save.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(save);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("names itself after its question and calls the button pressed", () => {
     const onConfirm = vi.fn<() => void>();
     const onCancel = vi.fn<() => void>();

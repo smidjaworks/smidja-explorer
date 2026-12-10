@@ -1,0 +1,235 @@
+// A place of an extension's view, whatever it is (step 4.6; core views §5,
+// §6, board 198): the view shown and what a reply changes of it. A press
+// goes out once while it waits (its control busy, the rest usable); Go's
+// checks and the tool's errors go under their fields; a patch replaces the
+// blocks it names, keeping the forms, the folds and the ticks; a view of
+// the same id keeps the folds and drops the forms' values, one of another id
+// starts the place over; the writes are told in the toast, with Undo. The
+// dialog (extensiondialog.ts) holds one; the viewer's part and the tool tab
+// (4.7) hold theirs.
+
+import { signal, type ReadonlySignal } from "@preact/signals";
+import * as api from "./api";
+import type { ApiError, ExtensionActReply, ExtensionRan, ValueCheck } from "./api";
+import { t } from "./i18n";
+import { say } from "./notice";
+import { thumbUrl } from "./picture";
+import * as searchfield from "./searchfield";
+import type { FileInfo, Press } from "./ui/blocks/host";
+import type { Block, View } from "./ui/blocks/types";
+import * as viewer from "./viewer";
+
+/** Why a place's last press did not change it: a call that failed (Try again sends it again), a reply that did not fit, the extension switched off. */
+export type PlaceProblem =
+  | { kind: "failed"; failure: string; code: string; message: string; retry: Press }
+  | { kind: "refused"; error: ApiError; retry: Press }
+  | { kind: "misfit" }
+  | { kind: "off" };
+
+/** What a place shows: its view, the whole views it drew (a new count drops the forms' values), the error lines, and its problem. */
+export interface PlaceShown {
+  view: View;
+  viewCount: number;
+  errors: Readonly<Record<string, string>>;
+  problem: PlaceProblem | null;
+}
+
+/** The words of Go's own checks under a field. */
+export function checkWords(code: ValueCheck): string {
+  switch (code) {
+    case "pattern":
+      return t("ext.form.pattern");
+    case "unknown_tag":
+      return t("ext.form.unknownTag");
+    case "outside":
+      return t("ext.form.outside");
+    case "required":
+      return t("ext.form.required");
+  }
+}
+
+/** The blocks with those a patch names replaced, wherever they are (inside a section or a card too). */
+export function patched(blocks: readonly Block[], patch: readonly { id: string; block: Block }[]): Block[] {
+  return blocks.map((b) => {
+    const p = patch.find((x) => x.id === b.id);
+    if (p) return p.block;
+    if (b.type === "section" || b.type === "card") return { ...b, blocks: patched(b.blocks, patch) };
+    return b;
+  });
+}
+
+/** The error lines of a reply: Go's checks in the app's words, the tool's as it wrote them. */
+export function errorsOf(reply: ExtensionActReply): Record<string, string> {
+  const out: Record<string, string> = { ...reply.errors };
+  for (const [key, code] of Object.entries(reply.checks)) out[key] = checkWords(code);
+  return out;
+}
+
+/** The view after a reply: a whole view, or the blocks patched with the names of their tags the library has. */
+function viewAfter(shown: PlaceShown, reply: ExtensionActReply): { view: View; whole: boolean } {
+  if (reply.view) return { view: reply.view, whole: true };
+  if (reply.patch.length === 0) return { view: shown.view, whole: false };
+  const known = [...(shown.view.knownTags ?? []), ...reply.knownTags];
+  return { view: { ...shown.view, blocks: patched(shown.view.blocks, reply.patch), knownTags: known }, whole: false };
+}
+
+/** What a place shows after a reply to a press. */
+export function shownAfter(shown: PlaceShown, reply: ExtensionActReply, press: Press): PlaceShown {
+  if (reply.failure !== "") {
+    const { failure, code, message } = reply;
+    return { ...shown, problem: { kind: "failed", failure, code, message, retry: press } };
+  }
+  if (reply.misfit !== "") return { ...shown, errors: errorsOf(reply), problem: { kind: "misfit" } };
+  const { view, whole } = viewAfter(shown, reply);
+  return { view, viewCount: shown.viewCount + (whole ? 1 : 0), errors: errorsOf(reply), problem: null };
+}
+
+/** What a place shows when a press was refused before it left: switched off, or the error to try again. */
+export function shownRefused(shown: PlaceShown, error: ApiError, press: Press): PlaceShown {
+  const off = error.reason === "extension_off" || error.reason === "extensions_off";
+  return { ...shown, problem: off ? { kind: "off" } : { kind: "refused", error, retry: press } };
+}
+
+/** The refs of a table's ref columns. */
+function tableRefs(b: Extract<Block, { type: "table" }>): number[] {
+  const cols = b.columns.filter((c) => c.kind === "ref").map((c) => c.id);
+  return b.rows.flatMap((r) => cols.map((c) => r.cells[c]).filter((v): v is number => typeof v === "number"));
+}
+
+/** The files a block names: a files block's, a row's, a table's ref cells, inside groups too. */
+function blockRefs(b: Block): number[] {
+  switch (b.type) {
+    case "files":
+      return [...b.refs];
+    case "list":
+      return b.items.flatMap((i) => (i.ref === undefined ? [] : [i.ref]));
+    case "table":
+      return tableRefs(b);
+    case "section":
+    case "card":
+      return b.blocks.flatMap(blockRefs);
+    case "form":
+      return b.fields.flatMap((f) => (f.kind === "file" && typeof f.value === "number" ? [f.value] : []));
+    default:
+      return [];
+  }
+}
+
+/** The files a view names, once each. */
+export const refsOf = (view: View): number[] => [...new Set(view.blocks.flatMap(blockRefs))];
+
+/** The names and thumbnails of files, read from the library. */
+export async function filesOf(ids: readonly number[]): Promise<Map<number, FileInfo>> {
+  const out = new Map<number, FileInfo>();
+  if (ids.length === 0) return out;
+  for (const r of await api.rows([...ids])) {
+    out.set(r.id, { name: r.name, ...(r.thumbV ? { src: thumbUrl(r.id, r.thumbV) } : {}) });
+  }
+  return out;
+}
+
+/** What a reply asked to open: a search in the tab shown, or a file in the viewer. */
+export function openReplied(search: string, file: number): void {
+  if (search !== "") {
+    searchfield.typeText(search);
+    searchfield.enter();
+  } else if (file !== 0) viewer.openInItsFolder(file);
+}
+
+/** The toast of a reply: the tool's words "(from <extension>)", what it wrote with Undo, and the first refusal; none when it said and wrote nothing. */
+export function toastReplied(reply: ExtensionActReply, extension: string, command: string): void {
+  if (reply.toast === "" && reply.written.step === 0 && reply.refused.length === 0) return;
+  const ran: ExtensionRan = {
+    run: "",
+    extension,
+    command,
+    state: "done",
+    done: 1,
+    calls: 1,
+    files: 0,
+    failure: "",
+    code: "",
+    message: "",
+    toast: reply.toast,
+    openSearch: reply.openSearch,
+    openFile: reply.openFile,
+    hasView: false,
+    dialog: "",
+    written: reply.written,
+    refused: reply.refused,
+  };
+  say({ kind: "extensionRan", ran, extension, command });
+}
+
+/** How a place sends a press and is told the reply: the call, and what to do once it took the reply (close it). */
+export interface PlaceWays {
+  send: (press: Press) => Promise<ExtensionActReply>;
+  /** The reply taken: shown already; close, toast and opening are the holder's. */
+  replied: (reply: ExtensionActReply) => void;
+}
+
+/** One place's view and its presses: what it shows, the presses waiting, a press, Try again. */
+export interface Place {
+  shown: ReadonlySignal<PlaceShown | null>;
+  /** The files the view names, as the library has them; read again after each view or patch. */
+  files: ReadonlySignal<ReadonlyMap<number, FileInfo>>;
+  busy: ReadonlySignal<ReadonlySet<string>>;
+  show: (view: View) => void;
+  press: (press: Press) => void;
+  retry: () => void;
+  clear: () => void;
+}
+
+/** A place: its view and its presses, each sent once while it waits. */
+export function place(ways: PlaceWays): Place {
+  const shown = signal<PlaceShown | null>(null);
+  const busy = signal<ReadonlySet<string>>(new Set());
+  const files = signal<ReadonlyMap<number, FileInfo>>(new Map());
+  const readFiles = (): void => {
+    const now = shown.value;
+    if (now)
+      void filesOf(refsOf(now.view))
+        .then((got) => shown.value === now && (files.value = got))
+        .catch(() => undefined);
+  };
+  const settle = (key: string): void => {
+    const next = new Set(busy.value);
+    next.delete(key);
+    busy.value = next;
+  };
+  const press = (p: Press): void => {
+    if (busy.value.has(p.key) || shown.value === null) return;
+    busy.value = new Set(busy.value).add(p.key);
+    void sendPress(ways, shown, p).finally(() => {
+      settle(p.key);
+      readFiles();
+    });
+  };
+  return {
+    shown,
+    files,
+    busy,
+    show: (view) => {
+      shown.value = { view, viewCount: 0, errors: {}, problem: null };
+      readFiles();
+    },
+    press,
+    retry: () => {
+      const p = shown.value?.problem;
+      if (p && (p.kind === "failed" || p.kind === "refused")) press(p.retry);
+    },
+    clear: () => (shown.value = null),
+  };
+}
+
+/** Sends a press and puts its reply into the place, if it is still shown. */
+async function sendPress(ways: PlaceWays, shown: { value: PlaceShown | null }, press: Press): Promise<void> {
+  try {
+    const reply = await ways.send(press);
+    if (shown.value === null) return;
+    shown.value = shownAfter(shown.value, reply, press);
+    ways.replied(reply);
+  } catch (err) {
+    if (shown.value !== null) shown.value = shownRefused(shown.value, api.toApiError(err), press);
+  }
+}

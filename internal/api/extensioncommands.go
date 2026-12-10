@@ -102,9 +102,11 @@ type ExtensionRan struct {
 	// for nothing.
 	OpenSearch string `json:"openSearch"`
 	OpenFile   int64  `json:"openFile"`
-	// HasView says the last call answered with a view; it is not kept
-	// until its dialog (step 4.6).
+	// HasView says the last call answered with a view; Dialog is the
+	// dialog's ID when the view was kept for it (ExtensionPlaceAPI.Dialog),
+	// "" when the app did not draw it (refused by its check).
 	HasView bool               `json:"hasView"`
+	Dialog  string             `json:"dialog"`
 	Written ExtensionWritten   `json:"written"`
 	Refused []ExtensionRefusal `json:"refused"`
 }
