@@ -126,7 +126,7 @@ const places = [
   place('Missing files', '18', 'Not offered: the file is gone', 'None', '—', { muted: true }),
   place('Search with an outside image; a search by a sentence', '72, 73', 'Board 25\'s tab; the browser\'s grid', added, built),
 ];
-const offMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Needs the image similarity model', disabled: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
+const offMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', reason: 'Needs the image similarity model', disabled: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
 const tabs = [{ value: 'review', label: 'Review' }, { value: 'sim', label: 'Similar to coat_back_01.jpg' }];
 const rules = [
   { n: '1', text: 'One action: every picture offers Find similar through the same command (actions.findSimilar), whatever screen it is on; a screen gives only the files and, when it has one, the folder for the scope.' },

@@ -22,6 +22,8 @@ import {
   dateTimeIn,
   compareIn,
   listIn,
+  andPartsIn,
+  type ListPart,
   monthIn,
   monthYearIn,
   numberIn,
@@ -37,6 +39,7 @@ import {
 import { language, type Language } from "./language";
 import type { Values } from "./message";
 
+export type { ListPart } from "./format";
 export type { Catalogue, MessageArgs, MessageKey, MessageValues } from "./catalogue";
 export {
   asChoice,
@@ -118,6 +121,8 @@ export const formatKeys = (hints: readonly string[]): string =>
   hints.reduce((keys, key) => (keys === "" ? key : t("key.list", { keys, key })), "");
 
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
+/** Items joined with "and" in the app's language, in pieces, each item to be drawn as an element: "A, B and C". */
+export const formatAndParts = (items: readonly string[]): ListPart[] => andPartsIn(language.value, items);
 /** Two names in the app's language's order (Č after C in Czech), not the system's. */
 export const compareText = (a: string, b: string): number => compareIn(language.value, a, b);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);

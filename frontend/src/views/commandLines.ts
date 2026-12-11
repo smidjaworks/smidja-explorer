@@ -12,8 +12,10 @@ import type { MenuItem } from "../ui";
 export interface LineLook {
   /** The menu's own words for the command here ("Copy path of this folder"). */
   label?: string;
-  /** Another text at the right (why the line is greyed), or false: drawn without its key. */
+  /** Another key or text at the right, or false: drawn without its key. */
   hint?: string | false;
+  /** Why the line is greyed, in muted words at the right in place of its key (Menu's `reason`). */
+  reason?: string;
   /** Drawn highlighted, and where the focus starts: the command Enter would run. */
   active?: boolean;
   /** For a line that destroys something. */
@@ -29,11 +31,12 @@ function drawn<S extends Scope>(
   look: LineLook,
   on: On<S>,
 ): Omit<MenuItem<string>, "value"> {
-  const hint = look.hint === false ? undefined : (look.hint ?? hintOf(scope, id));
+  const hint = look.hint === false || look.reason !== undefined ? undefined : (look.hint ?? hintOf(scope, id));
   const off = look.disabled ?? !enabled(scope, id, ...on);
   return {
     label: look.label ?? labelOf(scope, id, ...on),
     ...(hint === undefined ? {} : { hint }),
+    ...(look.reason === undefined ? {} : { reason: look.reason }),
     ...(look.active ? { active: true } : {}),
     ...(look.danger ? { danger: true } : {}),
     ...(off ? { disabled: true } : {}),
@@ -52,11 +55,12 @@ export function commandItem<S extends Scope>(
 
 /** A command as a line where the menu itself knows what it is on: the label and the key of its table, greyed only as the menu says. */
 export function tableItem<S extends Scope>(scope: S, id: CommandId<S>, look: LineLook = {}): MenuItem<CommandId<S>> {
-  const hint = look.hint === false ? undefined : (look.hint ?? hintOf(scope, id));
+  const hint = look.hint === false || look.reason !== undefined ? undefined : (look.hint ?? hintOf(scope, id));
   return {
     value: id,
     label: look.label ?? t(definition(scope, id).label),
     ...(hint === undefined ? {} : { hint }),
+    ...(look.reason === undefined ? {} : { reason: look.reason }),
     ...(look.active ? { active: true } : {}),
     ...(look.danger ? { danger: true } : {}),
     ...(look.disabled ? { disabled: true } : {}),

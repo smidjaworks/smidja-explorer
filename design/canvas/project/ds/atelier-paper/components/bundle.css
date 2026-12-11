@@ -185,6 +185,7 @@
 .ap-menu button:hover,.ap-menu button.is-active{background:var(--chip, #e6e6e6)}
 .ap-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-menu kbd{flex:none;white-space:nowrap;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;font-weight:500;color:var(--mute, #5a5a5a)}
+.ap-menu .ap-menu__reason{flex:none;white-space:nowrap;color:var(--mute, #5a5a5a)}
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:var(--danger, #b3261e)}
 .ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:var(--mute, #5a5a5a);opacity:.55;cursor:default}
 .ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:var(--line, #c4c4c4)}

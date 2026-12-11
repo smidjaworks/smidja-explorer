@@ -184,13 +184,14 @@ export function setTogether(on: boolean): void {
   if (on && id !== undefined) followFrom(id);
 }
 
-/** Takes a file out: the rest stay side by side; with one left, Compare closes on it picked, and the toast's Undo brings the comparison back. */
+/** Takes a file out: the rest stay side by side, the active file still active (the one after it when it was taken out); with one left, Compare closes on it picked, and the toast's Undo brings the comparison back. */
 export function takeOut(id: number): void {
   const left = files.value.filter((f) => f !== id);
   if (left.length >= FEWEST) {
+    const kept = left.indexOf(activeFile() ?? id);
     batch(() => {
       files.value = left;
-      active.value = Math.min(active.value, left.length - 1);
+      active.value = kept >= 0 ? kept : Math.min(active.value, left.length - 1);
     });
     return;
   }

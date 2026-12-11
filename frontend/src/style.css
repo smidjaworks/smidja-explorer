@@ -2738,9 +2738,8 @@ textarea {
   padding-top: var(--space-1);
 }
 
-/* The From line (board 217): the word, each page a plain link with "and" between them, Files checked at the end. */
-.models__from,
-.models__from-link {
+/* The From line (board 217): the word, the pages as plain links listed as the language lists them ("A, B and C"), Files checked at the end. */
+.models__from {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

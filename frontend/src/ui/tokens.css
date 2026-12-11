@@ -185,7 +185,7 @@
   --under-name: 4px;
   --name-leading: 16px;
   --tile-lines: 1;
-  --row: 26px;
+  --row: 28px; /* no smaller than --control-sm: a small button fits a row */
   --panel-gap: 8px;
   --setting-gap: 8px;
 }

@@ -5385,7 +5385,6 @@ export const en = defineMessages({
   "models.byHand.copy": "Copy the addresses",
   "models.byHand.address": "{name}\n{url}\nSHA-256 {sha256}, {size}",
   "models.from": "From",
-  "models.from.and": "and",
   "models.from.open": "Open {address} in the browser",
   "models.from.checked": "Files checked",
   "models.files.table": "The model's files",

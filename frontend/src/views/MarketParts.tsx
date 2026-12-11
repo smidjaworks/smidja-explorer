@@ -126,7 +126,7 @@ export interface MarketDownloadFailedProps {
 /** A download that stopped short (board 209): paused with how far it came and Try again, which goes on from there; or failed, with why. */
 export function MarketDownloadFailed({ name, f }: MarketDownloadFailedProps): JSX.Element {
   const look = failedLook(f.error);
-  const again = (): void => void install(f.source, f.name);
+  const again = (): void => void install(f.source, f.name, f.version);
   if (look === "paused") {
     return (
       <DownloadRow
