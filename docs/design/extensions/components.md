@@ -534,7 +534,7 @@ A patch naming an `id` the view does not have fails the reply ("The extension's 
 | Images | 4 MiB each, 16 MiB a view | Left out with their `alt` as a notice |
 | A reply's time | `view` 5 s, `action` 15 s | Failed with Try again |
 
-Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`); `rl extension check` checks the views a tool answers against the schema.
+Every limit that leaves something out is named in the extension's log with the block's path (`blocks[3].items[2].label`); `smidja extension check` checks the views a tool answers against the schema.
 
 ## 14. What the design system needs
 
@@ -561,6 +561,6 @@ A component every extension may use is added by the app, never by an extension:
 2. The design system first: the component, its states, its preview; a board in the canvas.
 3. The schema: a new block type, fields with limits; the protocol's minor version raised (a tool learns the app's version from `app.version` and the manifest's `protocol`).
 4. The renderer, its checks in Go, its tests: the component's own, the block's validation, golden views.
-5. This file, the page's catalogue and `rl extension check`.
+5. This file, the page's catalogue and `smidja extension check`.
 
 A tool that sends the new type to an older app gets it drawn as "This extension needs a newer smidja explorer"; a tool may check `app.version` and send something older instead.

@@ -13,11 +13,11 @@ type flagSpec struct {
 	valued bool
 }
 
-// command is one of rl's commands: how it is used, its flags, how many
+// command is one of smidja's commands: how it is used, its flags, how many
 // words it takes, and what it does with them.
 type command struct {
 	name  string
-	usage string // the line rl help shows
+	usage string // the line smidja help shows
 	flags []flagSpec
 	// min and max are how many words it takes; max -1 is any. A loose
 	// command takes a word that looks like a flag it lacks as a word: a

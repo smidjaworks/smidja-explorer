@@ -39,7 +39,7 @@ Windows only asks this about files it doesn't recognise. It's the checksum you c
 The installer installs the app for your user account only, and asks you three things.
 
 1. The program folder. By default it's `Programs\smidja explorer` in your own AppData folder. Your library isn't stored here; it has a data folder of its own. Models you download later go into a `models` folder here, unless you pick a different one in the app.
-2. The parts. "A shortcut in the Start menu" is always added, because that's also where you find the uninstaller. "A shortcut on the desktop" and "Start with Windows, in the tray" are off unless you tick them. "rl, the command line, on the PATH for you" is ticked; it's there for `rl` and for assistants.
+2. The parts. "A shortcut in the Start menu" is always added, because that's also where you find the uninstaller. "A shortcut on the desktop" and "Start with Windows, in the tray" are off unless you tick them. "smidja, the command line, on the PATH for you" is ticked; it's there for `smidja` and for assistants.
 3. The last page. "Start smidja explorer now" opens the app straight away.
 
 You can change whether the app starts with Windows later, in **Settings** › **Window and tray**.

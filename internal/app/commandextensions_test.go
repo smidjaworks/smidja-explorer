@@ -38,7 +38,7 @@ func extensionRig(t *testing.T) (*assistantRig, *exttest.Fake, string) {
 	return r, f, e.ID
 }
 
-func TestRLListsAndSwitchesTheExtensions(t *testing.T) {
+func TestCLIListsAndSwitchesTheExtensions(t *testing.T) {
 	t.Parallel()
 	r, _, id := extensionRig(t)
 	cl := NewCommandLine(r.k)
@@ -59,10 +59,10 @@ func TestRLListsAndSwitchesTheExtensions(t *testing.T) {
 	}
 }
 
-// rl run by the tool during a call, with SMIDJA_CALL, writes as the
+// smidja run by the tool during a call, with SMIDJA_CALL, writes as the
 // extension; after the call, or from within one switching extensions on,
 // it is refused.
-func TestRLDuringAnExtensionsCallWritesAsTheExtension(t *testing.T) {
+func TestCLIDuringAnExtensionsCallWritesAsTheExtension(t *testing.T) {
 	t.Parallel()
 	r, f, id := extensionRig(t)
 	f.Script(extdefs.HookAction, exttest.Script{Delay: time.Minute})

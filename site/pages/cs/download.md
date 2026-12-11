@@ -30,4 +30,4 @@ První vydání.
 - Popisy od modelu na vaší kartě.
 - Import složky se štítky; export a soubory metadat vedle obrázků.
 - Zpět, protokol souborů, mazání jen do koše, plánované kopie knihovny.
-- rl, příkazový řádek, a asistenti (MCP). Čeština a angličtina.
+- smidja, příkazový řádek, a asistenti (MCP). Čeština a angličtina.

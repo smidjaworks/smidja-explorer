@@ -10,8 +10,8 @@ import (
 	"reflib/internal/extensions/pack"
 )
 
-// rlLocal runs rl with args and gives its exit, output and errors.
-func rlLocal(args ...string) (int, string, string) {
+// cliLocal runs smidja with args and gives its exit, output and errors.
+func cliLocal(args ...string) (int, string, string) {
 	var out, errs bytes.Buffer
 	code := run(args, strings.NewReader(""), &out, &errs, reach{})
 	return code, out.String(), errs.String()
@@ -23,11 +23,11 @@ func TestPackAndKeygen(t *testing.T) {
 	t.Parallel()
 	tmp := t.TempDir()
 	key := filepath.Join(tmp, "author.key")
-	code, out, errs := rlLocal("extension", "keygen", key)
+	code, out, errs := cliLocal("extension", "keygen", key)
 	if code != exitOK || !strings.HasPrefix(out, "ed25519: ") {
 		t.Fatalf("keygen: exit %d, %q %s", code, out, errs)
 	}
-	if code, _, _ := rlLocal("extension", "keygen", key); code != exitFailed {
+	if code, _, _ := cliLocal("extension", "keygen", key); code != exitFailed {
 		t.Errorf("keygen over a key: exit %d", code)
 	}
 	dir := filepath.Join(tmp, "ext")
@@ -44,7 +44,7 @@ func TestPackAndKeygen(t *testing.T) {
 		`"name":{"en":"Packed"},"about":{"en":"A test."},"hooks":["files.command"],"permissions":["ui.command"],`+
 		`"commands":[{"id":"check","scope":"folder","label":{"en":"Check"}}],"run":{"runtime":"node","entry":"server.mjs"}}`), 0o644))
 	file := filepath.Join(tmp, "packed-1.2.0.smidja-extension")
-	if code, _, errs := rlLocal("extension", "pack", dir, "--key", key, "--out", file); code != exitOK {
+	if code, _, errs := cliLocal("extension", "pack", dir, "--key", key, "--out", file); code != exitOK {
 		t.Fatalf("pack: exit %d: %s", code, errs)
 	}
 	data, err := os.ReadFile(file)
@@ -56,7 +56,7 @@ func TestPackAndKeygen(t *testing.T) {
 	if _, ok := v.Package.Files[".git/HEAD"]; ok {
 		t.Error(".git was packed")
 	}
-	if code, _, _ := rlLocal("extension", "pack", dir, "--out", file); code != exitFailed {
+	if code, _, _ := cliLocal("extension", "pack", dir, "--out", file); code != exitFailed {
 		t.Errorf("pack over a file: exit %d", code)
 	}
 }

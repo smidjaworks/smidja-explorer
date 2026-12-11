@@ -37,7 +37,7 @@ type Bootstrap struct {
 // names no full path: the data folder is not known.
 var ErrBootstrap = errors.New("the bootstrap file cannot be read or names no full path")
 
-// FindFolders finds the data folder as the app, rl, rlsetup and the tools
+// FindFolders finds the data folder as the app, smidja, smidja-setup and the tools
 // find it: DataEnv or the system's default, then the folder its bootstrap
 // file names. system is the system's default (contracts.Platform.DataDir),
 // read reads a file (os.ReadFile: the bootstrap file is the app's own).

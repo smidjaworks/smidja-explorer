@@ -1911,7 +1911,7 @@
         "by": {
           "enum": [
             "owner",
-            "rl",
+            "cli",
             "mcp",
             "scan",
             "job",

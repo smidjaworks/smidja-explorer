@@ -127,7 +127,7 @@ func (m *memLog) all() []Call {
 	return slices.Clone(m.calls)
 }
 
-// dial connects a client named name the way rl does: a hello, the app's
+// dial connects a client named name the way smidja does: a hello, the app's
 // answer, then MCP over the same connection.
 func dial(t *testing.T, srv *Server, name string) (*sdk.ClientSession, instance.Answer) {
 	t.Helper()

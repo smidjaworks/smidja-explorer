@@ -7,7 +7,7 @@ import (
 	"io"
 )
 
-// The first exchange on the local channel (ADR 0028): rl says what it
+// The first exchange on the local channel (ADR 0028): smidja says what it
 // wants in one line of JSON, the app answers in one line, and then the
 // channel carries that mode's own protocol: for "mcp", MCP's JSON lines,
 // relayed as they are.
@@ -20,15 +20,15 @@ const ModeMCP = "mcp"
 // the app's process, for the helper to wait until it has ended.
 const ModeQuit = "quit"
 
-// Hello is rl's first line.
+// Hello is smidja's first line.
 type Hello struct {
 	Mode string `json:"mode"`
 	// Client is the MCP client's name, as its initialize named it, read
-	// by rl before the session starts: a refused attempt names it.
+	// by smidja before the session starts: a refused attempt names it.
 	Client string `json:"client,omitempty"`
 }
 
-// CodeOff is the answer's code while assistants are off in Settings: rl
+// CodeOff is the answer's code while assistants are off in Settings: smidja
 // says so and exits with code 3.
 const CodeOff = "mcp_off"
 

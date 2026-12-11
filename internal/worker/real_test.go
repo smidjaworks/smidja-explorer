@@ -20,7 +20,7 @@ import (
 	"reflib/internal/metadata/metatest"
 )
 
-// realWorker starts the built rlworker.exe, or skips the test when the
+// realWorker starts the built smidja-worker.exe, or skips the test when the
 // worker has not been built: `wails3 task test` builds it first.
 func realWorker(t *testing.T) *Client {
 	t.Helper()

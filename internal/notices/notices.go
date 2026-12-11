@@ -26,7 +26,7 @@ const (
 	PartGo     = "go"     // compiled into smidja-explorer.exe
 	PartNpm    = "npm"    // the UI, compiled into smidja-explorer.exe
 	PartFont   = "font"   // the UI's fonts
-	PartWorker = "worker" // rlworker.exe and libvips-42.dll
+	PartWorker = "worker" // smidja-worker.exe and libvips-42.dll
 )
 
 // Component is one part of the build.

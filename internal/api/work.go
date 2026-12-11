@@ -19,7 +19,7 @@ const LaneThumbnail = "thumbnail" // the thumbnails and embedded metadata, the w
 
 // Where a lane's process runs.
 const (
-	WhereWorker = "worker" // rlworker.exe
+	WhereWorker = "worker" // smidja-worker.exe
 	WhereServer = "server" // the model server
 )
 

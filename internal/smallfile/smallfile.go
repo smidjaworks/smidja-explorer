@@ -1,7 +1,7 @@
 // Package smallfile is the one writer and reader of the data folder's small files
 // (ADR 0050 §6): the app's JSON records, written whole through a temporary
 // file beside them, never outside the data folder. Standard library and
-// contracts only, so rl and dbcopy can use it too.
+// contracts only, so smidja and dbcopy can use it too.
 package smallfile
 
 import (

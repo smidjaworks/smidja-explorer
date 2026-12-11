@@ -12,7 +12,7 @@ import (
 )
 
 // The restore of a copy of library.db (board 122): the owner chooses a copy
-// in Settings, or with rl restore; it is written for the next start, and
+// in Settings, or with smidja restore; it is written for the next start, and
 // the start-up window puts it in the library's place before the library is
 // opened. Nothing is changed while the app runs.
 

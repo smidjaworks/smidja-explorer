@@ -7,7 +7,7 @@ import (
 	"reflib/internal/shape"
 )
 
-// rl extensions list, on and off (ADR 0072): the extensions the owner
+// smidja extensions list, on and off (ADR 0072): the extensions the owner
 // added, and their switches, asked of the app.
 
 func runExtensions(c *call) int {
@@ -32,7 +32,7 @@ func (c *call) switchExtensions(cmd string) int {
 // whether its tool answers, its version and name, and where it is.
 func showExtensions(c *call, l shape.Extensions) {
 	if !l.On {
-		c.say("rl: every extension is switched off (rl extensions on)\n")
+		c.say("smidja: every extension is switched off (smidja extensions on)\n")
 	}
 	for _, e := range l.Extensions {
 		c.line(strings.Join([]string{e.ID, onOff(e), reachOf(e), e.Version, e.Name, e.FullPath + e.Address}, "\t"))

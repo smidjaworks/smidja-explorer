@@ -18,7 +18,7 @@ import (
 	"reflib/internal/update"
 )
 
-// rl extension check (ADR 0072, docs/design/extensions.md §4.5, §17): an
+// smidja extension check (ADR 0072, docs/design/extensions.md §4.5, §17): an
 // extension checked for its author, here, without the app. A folder's
 // manifest gets the checks the app makes when it is added; a tool at an
 // address, the conformance check (internal/extensions/conform), as the
@@ -32,8 +32,8 @@ const checkVersion = update.Version
 // them. The tests give a loaded machine more.
 var checkTimeouts map[string]time.Duration
 
-// checkUsage is rl extension check's line in rl help.
-const checkUsage = "rl extension check <folder>|<address> [--address <address>] [--key <key>] [--json]"
+// checkUsage is smidja extension check's line in smidja help.
+const checkUsage = "smidja extension check <folder>|<address> [--address <address>] [--key <key>] [--json]"
 
 func runExtensionCheck(c *call) int {
 	target, address := c.words[0], c.value("--address")
@@ -47,7 +47,7 @@ func runExtensionCheck(c *call) int {
 		out.Target = target
 		file, checks, err := checkFolder(target)
 		if err != nil {
-			c.say("rl: %v\n", err)
+			c.say("smidja: %v\n", err)
 			return exitFailed
 		}
 		out.Checks = append(out.Checks, checks...)
@@ -56,7 +56,7 @@ func runExtensionCheck(c *call) int {
 		}
 	} else {
 		if c.has("--address") {
-			c.say("rl: %v: --address goes with a folder: %s\n", errUsage, checkUsage)
+			c.say("smidja: %v: --address goes with a folder: %s\n", errUsage, checkUsage)
 			return exitUsage
 		}
 		out.Checks = append(out.Checks, checkServed(context.Background(), addressOf(target), key, nil)...)
@@ -165,7 +165,7 @@ func (c *call) showChecks(out shape.Checks) int {
 	if c.has("--json") {
 		b, err := json.Marshal(shape.Reply{Shape: shape.Version, Data: out})
 		if err != nil {
-			c.say("rl: %v\n", err)
+			c.say("smidja: %v\n", err)
 			return exitFailed
 		}
 		_, _ = fmt.Fprintf(c.out, "%s\n", b)
@@ -175,7 +175,7 @@ func (c *call) showChecks(out shape.Checks) int {
 		}
 	}
 	if failed > 0 {
-		c.say("rl: %d of %d checks failed\n", failed, len(out.Checks))
+		c.say("smidja: %d of %d checks failed\n", failed, len(out.Checks))
 		return exitFailed
 	}
 	return exitOK

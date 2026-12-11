@@ -8,7 +8,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The view of the public JSON shape (ADR 0062): what rl --json and the
+// The view of the public JSON shape (ADR 0062): what smidja --json and the
 // MCP tools say of a file's facts. The JSON sidecar carries its tags in
 // the same shape (internal/exchange).
 

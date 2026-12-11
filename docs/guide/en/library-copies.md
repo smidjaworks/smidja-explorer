@@ -45,17 +45,17 @@ If the library file itself turns out to be damaged, the start-up window says **T
 
 ## Restore from the command line
 
-If the app won't start at all, you can still use `rl` to choose a copy for the next start. It works without the app running.
+If the app won't start at all, you can still use `smidja` to choose a copy for the next start. It works without the app running.
 
 1. Open a Command Prompt or PowerShell.
-2. Type `rl restore --list` to see the copies, each with when it was made and its kind.
-3. Type `rl restore` followed by the copy's time, such as `rl restore 2026-12-03T09:12`.
+2. Type `smidja restore --list` to see the copies, each with when it was made and its kind.
+3. Type `smidja restore` followed by the copy's time, such as `smidja restore 2026-12-03T09:12`.
 4. Start the app. The restore happens as it starts.
 
-`rl restore --cancel` cancels a waiting restore. If the app is running, `rl restore` passes the request to it, and the app shows the restore straight away.
+`smidja restore --cancel` cancels a waiting restore. If the app is running, `smidja restore` passes the request to it, and the app shows the restore straight away.
 
 ## Related
 
 - [Undo and redo](undo.md)
-- [Using rl, the command line](rl.md)
+- [Using smidja, the command line](command-line.md)
 - [Export and import](export.md)

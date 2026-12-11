@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in each package's doc comment (the map: [AGENTS.md](../AGENTS.md#where-things-are)); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (the MCP server, `rl`'s commands, the name smidja explorer and its icon), most of phase 8, the structured log, the local metrics and the extensions through milestone M3 are built, and M1 is reached (its live check passes in the sandbox). The review of 2026-12-04 is done but for C18, which waits on the owner. Next: the extensions' M2 and M3 live checks and milestones M4 and M5, the rest of phase 8, and the reviews of 2026-12-08.
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (the MCP server, `smidja`'s commands, the name smidja explorer and its icon), most of phase 8, the structured log, the local metrics and the extensions through milestone M3 are built, and M1 is reached (its live check passes in the sandbox). The review of 2026-12-04 is done but for C18, which waits on the owner. Next: the extensions' M2 and M3 live checks and milestones M4 and M5, the rest of phase 8, and the reviews of 2026-12-08.
 
 ## Waiting on the owner
 
@@ -54,7 +54,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### A photo's location
 
-[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Decided by the owner: no Open in maps, the app only shows that a place is there; an assistant (MCP) is never told a picture's position, while `rl`, the owner's own command, gives it (0067 §5, §6). Open:
+[0067](adr/0067-showing-a-photos-location.md), board 149 (canvas page Viewer). Built: the part Location in the viewer's panel on a photo whose metadata gives a place. Decided by the owner: no Open in maps, the app only shows that a place is there; an assistant (MCP) is never told a picture's position, while `smidja`, the owner's own command, gives it (0067 §5, §6). Open:
 
 - Later, each with a board first: search and filter by place, a map of the library, grouping by place.
 
@@ -65,7 +65,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### Extensions
 
-[0072](adr/0072-extensions-hooks-and-blocks.md), the design in [design/extensions.md](design/extensions.md), shared with the family in `../smidja-extensions`; boards 189 to 201 (canvas page Extensions); the steps in [design/extensions-implementation.md](design/extensions-implementation.md). Built through milestone M3 (stages 0 to 4): the types, the manifest's and the package's checks, the client, the fake (`cmd/extfake`) and the conformance check, the runtimes (Docker among them), the stores, the feature and starting a tool, `source.find` on demand, `rl extensions`, the Extensions tab and Settings › Extensions, packages and versions, commands and the profile's writes, events, the background source line, the rule engine, the blocks, places and the dialog, the viewer's part, the tool tab and the settings. The first extension, the dead-link checker, is in `../smidja-explorer-extensions`. Open:
+[0072](adr/0072-extensions-hooks-and-blocks.md), the design in [design/extensions.md](design/extensions.md), shared with the family in `../smidja-extensions`; boards 189 to 201 (canvas page Extensions); the steps in [design/extensions-implementation.md](design/extensions-implementation.md). Built through milestone M3 (stages 0 to 4): the types, the manifest's and the package's checks, the client, the fake (`cmd/extfake`) and the conformance check, the runtimes (Docker among them), the stores, the feature and starting a tool, `source.find` on demand, `smidja extensions`, the Extensions tab and Settings › Extensions, packages and versions, commands and the profile's writes, events, the background source line, the rule engine, the blocks, places and the dialog, the viewer's part, the tool tab and the settings. The first extension, the dead-link checker, is in `../smidja-explorer-extensions`. Open:
 
 - The M2 and M3 live checks in the sandbox (steps 3.5 and 4.7); M1's passes (step 2.7).
 - M4, pictures (`image` with hotspots, `chart`), and M5, the canvas and its bridge; then the kits for authors and profile 2.
@@ -79,7 +79,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 [0058](adr/0058-release-installer-updates-and-languages.md); boards 119 to 122. Done when a clean Windows machine installs, updates and uninstalls the app, keeping the library.
 
-- The installer and uninstall (board 121): written, in English and Czech, with `rlsetup` and `internal/uninstall`; compiled and tried once NSIS is installed (above).
+- The installer and uninstall (board 121): written, in English and Czech, with `smidja-setup` and `internal/uninstall`; compiled and tried once NSIS is installed (above).
 - Code signing, later: the installer and uninstaller signed (the `!finalize` lines); until then the release page says how to pass SmartScreen and gives each file's SHA-256.
 - The grid at 100, 125, 150 and 200% scaling and on two monitors of different scaling, checked by hand by the owner: the list on board 136 (the code's part is built: the ratio followed, the thumbnail by the tile's width, the rows on device pixels).
 - NVIDIA's terms for fetching CUDA and cuDNN for another user, read; their files keep coming only from NVIDIA's addresses, no mirror, none in the installer.
@@ -116,7 +116,7 @@ Each line names the decisions that describe what was built.
 - **The structure work of 2026-12-05 and the owner's ideas of 2026-12-06:** the fakes out of the app, the worker protocol checked on both sides, one `Job` and `JobRunner`, Windows under `internal/platform/windows`, one command registry, the jobs on narrow stores, `internal/app` divided by feature ([0069](adr/0069-internal-app-divided-by-feature.md)), `internal/models` divided ([0071](adr/0071-internal-models-divided.md)); the ideas' boards 152 to 159.
 - **The owner's lists of 2026-12-03 and 2026-12-04:** work and descriptions (boards 94 to 97), Settings and layout (98, 99, 102 to 104), selecting several items (107 to 109, 112, 113; [0060](adr/0060-selecting-several-items.md)), the status bar and the Queue by section (110), a tag's context and tags from descriptions (111), search by size (114), the Cards view (115), the wider import (116), sequences and their finders (117; [0061](adr/0061-sequences-and-metadata-files.md) §1 to §4), only the sure ones as a film (124), the Sequences tab of every suggestion, the surest first (125), "Look for sequences here" and Maybe (126), "Why isn't this a sequence?" (127), the table fitted on the answers, Add to a sequence…, Rename, `sequence:` in search, the export's line and one tile per sequence (128), the canvas by flow.
 - **Phase 7, command line and MCP server:** [0028](adr/0028-command-line-and-mcp-server.md), [0062](adr/0062-the-public-json-shape.md), [0016](adr/0016-privacy-local-and-remote-producers.md) (the "never send" rules); boards 105 and 106; the name smidja explorer and its icon (`design/icons/07-loupe-pixel.svg`; [0064](adr/0064-user-guide-and-product-site.md) says what keeps the working name reflib). Left: the 4e samples (above).
-- **Phase 8, so far:** metadata files beside the pictures (board 118, [0061](adr/0061-sequences-and-metadata-files.md) §5), Czech and Settings › Language (119), updates from GitHub Releases (120), scheduled copies of the library and the restore, also by `rl restore` (122); [0058](adr/0058-release-installer-updates-and-languages.md).
+- **Phase 8, so far:** metadata files beside the pictures (board 118, [0061](adr/0061-sequences-and-metadata-files.md) §5), Czech and Settings › Language (119), updates from GitHub Releases (120), scheduled copies of the library and the restore, also by `smidja restore` (122); [0058](adr/0058-release-installer-updates-and-languages.md).
 
 ## Accepted limits
 

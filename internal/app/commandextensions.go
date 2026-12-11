@@ -12,8 +12,8 @@ import (
 	"reflib/internal/shape"
 )
 
-// rl's commands of the extensions (ADR 0072, step 2.4): the list, on and
-// off; and the call an extension's tool runs rl in (SMIDJA_CALL).
+// smidja's commands of the extensions (ADR 0072, step 2.4): the list, on and
+// off; and the call an extension's tool runs smidja in (SMIDJA_CALL).
 
 // inCall is ctx making the writes of the extension whose call req names;
 // ctx as it is when it names none. A call that is not under way is
@@ -36,7 +36,7 @@ func (cl *CommandLine) inCall(ctx context.Context, req instance.Request) (contex
 	return base.AsExtension(ctx, id, req.Call), nil
 }
 
-// extensionsOf answers rl extensions list, on and off: the list as it is
+// extensionsOf answers smidja extensions list, on and off: the list as it is
 // after the switch.
 func (cl *CommandLine) extensionsOf(ctx context.Context, req instance.Request) (shape.Extensions, error) {
 	x := cl.a.k.Extensions
@@ -64,7 +64,7 @@ func switchExtensions(ctx context.Context, x *extensions.Extensions, id string, 
 	return x.Switch(ctx, id, on)
 }
 
-// shapeExtension is an extension as rl prints it: its English name.
+// shapeExtension is an extension as smidja prints it: its English name.
 func shapeExtension(e api.Extension) shape.Extension {
 	name := e.Name["en"]
 	if name == "" {

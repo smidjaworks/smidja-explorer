@@ -478,9 +478,9 @@
         {
           "status": "now",
           "card": "works",
-          "article": "rl",
-          "en": { "name": "rl, the command line", "what": "Search, read and tag from a terminal" },
-          "cs": { "name": "rl, příkazový řádek", "what": "Hledání, čtení a štítkování z terminálu" }
+          "article": "command-line",
+          "en": { "name": "smidja, the command line", "what": "Search, read and tag from a terminal" },
+          "cs": { "name": "smidja, příkazový řádek", "what": "Hledání, čtení a štítkování z terminálu" }
         },
         {
           "status": "trying",
@@ -599,11 +599,11 @@
           "status": "planned",
           "plan": "Built through milestone M3",
           "en": {
-            "name": "rl extension check, for authors",
+            "name": "smidja extension check, for authors",
             "what": "Checks an extension the way the app does, without the app"
           },
           "cs": {
-            "name": "rl extension check pro autory",
+            "name": "smidja extension check pro autory",
             "what": "Zkontroluje rozšíření stejně jako aplikace, bez ní"
           }
         },

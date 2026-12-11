@@ -9,7 +9,7 @@ import (
 
 func TestWindowsNamesItsProgramsWithExe(t *testing.T) {
 	w := For("windows")
-	if got := w.File("rlworker"); got != "rlworker.exe" {
+	if got := w.File("smidja-worker"); got != "smidja-worker.exe" {
 		t.Errorf("the worker's file: %q", got)
 	}
 	for name, want := range map[string]bool{"game.exe": true, " Game.EXE ": true, "[System Process]": false, "Registry": false, "exe": false} {
@@ -41,8 +41,8 @@ func TestWindowsNamesItsInstaller(t *testing.T) {
 // no name is taken for one, so nothing is removed or offered as one.
 func TestASystemWithoutARowHasNoEndingAndNoInstaller(t *testing.T) {
 	n := For("plan9")
-	if n.File("rlworker") != "rlworker" || !n.Is("rlworker") || n.Key(" Worker ") != "worker" {
-		t.Errorf("names without a row: %q, %v, %q", n.File("rlworker"), n.Is("rlworker"), n.Key(" Worker "))
+	if n.File("smidja-worker") != "smidja-worker" || !n.Is("smidja-worker") || n.Key(" Worker ") != "worker" {
+		t.Errorf("names without a row: %q, %v, %q", n.File("smidja-worker"), n.Is("smidja-worker"), n.Key(" Worker "))
 	}
 	if n.InstallerFile("smidja-explorer-1.1.0") != "" {
 		t.Errorf("an installer is named: %q", n.InstallerFile("smidja-explorer-1.1.0"))
@@ -53,8 +53,8 @@ func TestASystemWithoutARowHasNoEndingAndNoInstaller(t *testing.T) {
 }
 
 func TestTheRunningSystemUsesItsRow(t *testing.T) {
-	if File("rl") != For(runtime.GOOS).File("rl") || Key("A") != "a" {
-		t.Errorf("this system's names are not its row's: %q", File("rl"))
+	if File("smidja") != For(runtime.GOOS).File("smidja") || Key("A") != "a" {
+		t.Errorf("this system's names are not its row's: %q", File("smidja"))
 	}
 }
 

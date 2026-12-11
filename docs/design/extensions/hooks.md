@@ -1,6 +1,6 @@
 # Extensions: the hook points
 
-The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `rl extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), accepted; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's hook points in `docs/core/hooks.md`, the profile's in `docs/profiles/explorer.md` §5, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every request and reply written here, and [the components](components.md) design what a view is made of.
+The detailed design of every hook point, the moments the app calls an extension: what starts each one, who is waiting, what the app sends under which permission, what the tool answers, what the app writes, undo, the Queue, Sent, the log, timing, retries, order, failure, and what `smidja extension check` tests. Part of [the extensions design](../extensions.md) (§5, §6) and of [ADR 0072](../../adr/0072-extensions-hooks-and-blocks.md), accepted; the explorer profile's schema (smidja-extensions, `schema/explorer-1.json`; the core's hook points in `docs/core/hooks.md`, the profile's in `docs/profiles/explorer.md` §5, which win where they differ from this file; a copy here in [internal/extensions/schema](../../../internal/extensions/schema/SOURCE)) holds every request and reply written here, and [the components](components.md) design what a view is made of.
 
 ## Contents
 
@@ -15,7 +15,7 @@ The detailed design of every hook point, the moments the app calls an extension:
 9. [`action`](#9-action)
 10. [`canvas.call`](#10-canvascall)
 11. [Later hook points](#11-later-hook-points): `tags.suggest`, `file.preview`, `tag.view`, `faces.view`
-12. [What `rl extension check` tests](#12-what-rl-extension-check-tests)
+12. [What `smidja extension check` tests](#12-what-smidja-extension-check-tests)
 13. [What is not a hook point, and why](#13-what-is-not-a-hook-point-and-why)
 14. [A new hook point](#14-a-new-hook-point)
 
@@ -78,7 +78,7 @@ Every hook point that names files gives each as one object: the public `File` of
 
 A file outside the extension's scope ([design §4.2](../extensions.md#42-permissions)) is never given or named; a file the never-send rules hold back is given as its `ref` and `kind` alone, with `"held": true`, so the tool can say why it has nothing. What each call gave is recorded in Sent, per file, with the permissions used.
 
-Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; a tool that needs one asks with `rl preview`); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
+Which parts a hook point fills: `source.find` all granted; `files.command` all granted but `preview` (a command of 500 files would make 500 previews; a tool that needs one asks with `smidja preview`); `view` and `action` all granted for the place's one file, facts alone for more; events none (refs only, [§7](#7-events)).
 
 ### 3.2 The folder
 
@@ -183,7 +183,7 @@ The owner runs one of the extension's commands on files, a folder or the app.
 | `command` | The command's `id` |
 | `scope` | `files`, `folder`, `app` |
 | `files` | `[GivenFile]` for `files` (all granted but `preview`); none for `folder` and `app` |
-| `folder` | The folder for `folder` ([§3.2](#32-the-folder)); its files are read by the tool through `rl` |
+| `folder` | The folder for `folder` ([§3.2](#32-the-folder)); its files are read by the tool through `smidja` |
 | `search` | The current tab's search line, when it has one, so a command can act on "what I see" |
 | `values` | The answers to the command's `ask` form, when it has one (below) |
 
@@ -209,7 +209,7 @@ What changed in the library, for a tool that keeps something in step (a rule eng
 |---|---|---|
 | `files.added` | A file is seen and its MD5 is known (not waiting for its thumbnail) | `[{"ref", "path"}]` |
 | `files.changed` | A listing found a file's size or modified time changed | `[{"ref", "path"}]` |
-| `files.moved` | A file was moved or renamed, by the app, `rl` or outside it (found by the scan with its MD5) | `[{"ref", "from", "to"}]` |
+| `files.moved` | A file was moved or renamed, by the app, `smidja` or outside it (found by the scan with its MD5) | `[{"ref", "from", "to"}]` |
 | `files.removed` | A file went to the recycle bin, or the scan found it gone | `[{"ref", "path", "trashed": bool}]` |
 | `tags.changed` | A file's confirmed tags changed, by anyone | `[{"ref", "added": [name], "removed": [name]}]` |
 | `vocabulary.changed` | A tag was made, renamed, merged or removed | `[{"kind": "made" \| "renamed" \| "merged" \| "removed", "tag", "to"?}]` |
@@ -228,7 +228,7 @@ The manifest's `events` names those it wants; `events.files` grants the first fo
 | `seq` | Counts up by one per batch per extension, across all its events; a gap means batches were lost and the tool should read again |
 | `changes` | What changed, in the order it happened, at most 2,000 |
 | `reset` | True instead of `changes` when more than 2,000 changes came in one batch, or batches were dropped: "read again what you need" |
-| `by` | `owner` (the window), `rl`, `mcp`, `scan` (found on disk), `job` (the app's own work), or `extension` with `"extension": "<id>"` for another one's write |
+| `by` | `owner` (the window), `cli` (the command line, `smidja`), `mcp`, `scan` (found on disk), `job` (the app's own work), or `extension` with `"extension": "<id>"` for another one's write |
 
 **Scope**: a file outside the extension's scope is never named; a move out of scope is sent as `files.removed`, a move into it as `files.added`.
 
@@ -242,10 +242,10 @@ The manifest's `events` names those it wants; `events.files` grants the first fo
 | Not reachable | Batches pile up to 2,000 changes, then fold into one `reset` |
 | Paused | Held, then sent in order |
 | The app closed | Nothing is kept across a quit; `seq` starts again at 1, which tells the tool the app started again (no marker says whether changes were dropped, so the first batch is not a `reset`) |
-| Loop guard | A change made by this extension's own reply, or by `rl` during one of its calls (`SMIDJA_CALL`), is left out of its own events |
+| Loop guard | A change made by this extension's own reply, or by `smidja` during one of its calls (`SMIDJA_CALL`), is left out of its own events |
 | Reply | 204, or `ok: {}`; 10 s |
 
-**The tool reads** what it needs through `rl --json` (`rl file <ref>`, `rl tags <ref>`), as events carry no file parts.
+**The tool reads** what it needs through `smidja --json` (`smidja file <ref>`, `smidja tags <ref>`), as events carry no file parts.
 
 ## 8. `view`
 
@@ -312,9 +312,9 @@ Designed now so the protocol leaves room; built when a need is agreed.
 
 Places, called as `view` is, with `{"tag": {"name", "kind", "count"}}` or `{"group": {"id", "name"?, "count"}}` in place of a file; for an artist's card from a local wiki, names for a face group.
 
-## 12. What `rl extension check` tests
+## 12. What `smidja extension check` tests
 
-`rl extension check <folder>|<address> [--address <address>]` checks a folder's manifest as the app does on add, and calls a tool at an address as the app would (`internal/extensions/conform`), against generated files only, and reports each check; it does not start a folder's tool:
+`smidja extension check <folder>|<address> [--address <address>]` checks a folder's manifest as the app does on add, and calls a tool at an address as the app would (`internal/extensions/conform`), against generated files only, and reports each check; it does not start a folder's tool:
 
 | Check | Pass when |
 |---|---|

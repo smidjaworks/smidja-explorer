@@ -6,7 +6,7 @@ lead: Stáhněte instalátor nebo přenosný zip, ověřte, že jde o soubor, kt
 version: 0.1.0
 minutes: 4
 screens: [board 121, board 145]
-translatedFrom: 287e06f2ae02e4abc3e801ee765682c15420c4415fec33c6418e7593d577be11
+translatedFrom: c3120c216f7a96dfc44017f69e22071d952779d95234b59cdd1136a76f3d4c41
 ---
 
 # Instalace aplikace
@@ -40,7 +40,7 @@ Windows se takto ptají jen u souborů, které nepoznají. Že jde o zveřejněn
 Instalátor nainstaluje aplikaci jen pro váš uživatelský účet a zeptá se na tři věci.
 
 1. Složka programu. Výchozí je `Programs\smidja explorer` ve vaší vlastní složce AppData. Knihovna se tu neukládá; má vlastní datovou složku. Modely, které později stáhnete, se uloží do složky `models` zde, pokud v aplikaci nezvolíte jinou.
-2. Součásti. „Zástupce v nabídce Start“ se přidá vždy, protože přes něj najdete i odinstalaci. „Zástupce na ploše“ a „Spouštět s Windows, v oznamovací oblasti“ jsou vypnuté, dokud je nezaškrtnete. „rl, příkazový řádek, v proměnné PATH pro vás“ je zaškrtnuté; slouží pro `rl` a pro asistenty.
+2. Součásti. „Zástupce v nabídce Start“ se přidá vždy, protože přes něj najdete i odinstalaci. „Zástupce na ploše“ a „Spouštět s Windows, v oznamovací oblasti“ jsou vypnuté, dokud je nezaškrtnete. „smidja, příkazový řádek, v proměnné PATH pro vás“ je zaškrtnuté; slouží pro `smidja` a pro asistenty.
 3. Poslední stránka. „Spustit smidja explorer hned“ aplikaci rovnou otevře.
 
 Zda se aplikace spouští s Windows, změníte později v **Nastavení** › **Okno a oznamovací oblast**.

@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 490ea8e799bd10bd75bb30352259ba4cf4dfb92b336713ded8bc741e1a8cb1c3
+translatedFrom: 645c7e6f23b2a2c8404b3c3c362f43bf8a86d360959c1d3d5c001cb2b6dd4b65
 ---
 
 # Co je nového
@@ -24,7 +24,7 @@ První vydání.
 - Popisy, které píše model na vaší grafické kartě. Viz [Popisy](descriptions.md).
 - Import složky se štítky, export a soubory metadat uložené vedle obrázků. Viz [Import složky](import-folder.md).
 - Vrácení zpět, protokol souborů, mazání jen do koše a plánované kopie knihovny. Viz [Vrátit zpět a znovu](undo.md).
-- rl, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek rl](rl.md).
+- smidja, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek smidja](command-line.md).
 
 ## Related
 

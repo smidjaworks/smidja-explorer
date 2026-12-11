@@ -12,7 +12,7 @@ import (
 )
 
 // assistants is the MCP server inside the app (ADR 0028): the local
-// channel rl.exe connects to, named after the instance, and the server
+// channel smidja.exe connects to, named after the instance, and the server
 // that answers on it: MCP sessions, and the command line's commands.
 type assistants struct {
 	pipe   contracts.LocalListener // nil when the channel could not be made
@@ -41,7 +41,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 	a.server.Commands = app.NewCommandLine(core).Serve
 	a.server.Quit = sh.quit // the installer's helper, before it replaces the files (ADR 0058)
 	core.Assistants.Calls, core.Assistants.Sessions = calls, a.server
-	core.Assistants.Program, core.Assistants.Found = besideApp(instance.RL)
+	core.Assistants.Program, core.Assistants.Found = besideApp(instance.CLI)
 	a.pipe = listenLocal(plat, sh.dataDir)
 }
 

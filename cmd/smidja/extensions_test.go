@@ -32,7 +32,7 @@ var twoExtensions = shape.Extensions{On: false, Extensions: []shape.Extension{
 
 func TestExtensionsListPrintsOneALine(t *testing.T) {
 	t.Parallel()
-	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "list")
+	code, out, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "list")
 	if code != exitOK || req.Command != instance.CmdExtensions {
 		t.Fatalf("exit %d, request %+v: %s", code, req, errs)
 	}
@@ -45,17 +45,17 @@ func TestExtensionsListPrintsOneALine(t *testing.T) {
 
 func TestExtensionsOffNamesOneOrAll(t *testing.T) {
 	t.Parallel()
-	_, _, _, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "off", "lookup")
+	_, _, _, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "off", "lookup")
 	if req.Command != instance.CmdExtensionsOff || req.Extension != "lookup" {
 		t.Fatalf("request %+v", req)
 	}
-	_, _, _, req = rlRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "on")
+	_, _, _, req = cliRun(t, shape.Reply{Shape: shape.Version, Data: twoExtensions}, "", "extensions", "on")
 	if req.Command != instance.CmdExtensionsOn || req.Extension != "" {
 		t.Fatalf("request %+v", req)
 	}
 }
 
-// rl run by a tool during a call hands the call's ID on with its request.
+// smidja run by a tool during a call hands the call's ID on with its request.
 func TestTheCallOfSMIDJACALLIsHandedOn(t *testing.T) {
 	t.Parallel()
 	r, got := fakeCommands(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}})
@@ -69,7 +69,7 @@ func TestTheCallOfSMIDJACALLIsHandedOn(t *testing.T) {
 	}
 }
 
-// check runs rl extension check and reads its --json.
+// check runs smidja extension check and reads its --json.
 func check(t *testing.T, args ...string) (int, shape.Checks, string) {
 	t.Helper()
 	var out, errs bytes.Buffer

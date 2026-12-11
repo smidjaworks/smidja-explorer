@@ -16,13 +16,13 @@ import (
 
 const initialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"claude-ai","version":"1"}}}` + "\n"
 
-// fakeApp answers rl's hello with answer, then echoes every line back
+// fakeApp answers smidja's hello with answer, then echoes every line back
 // with "echo:" in front; it records the hello.
 func fakeApp(t *testing.T, answer instance.Answer) (reach, chan instance.Hello) {
 	t.Helper()
 	hellos := make(chan instance.Hello, 1)
 	dial := func(string) (io.ReadWriteCloser, error) {
-		rl, app := net.Pipe()
+		smidja, app := net.Pipe()
 		go func() {
 			defer app.Close()
 			r := bufio.NewReader(app)
@@ -44,7 +44,7 @@ func fakeApp(t *testing.T, answer instance.Answer) (reach, chan instance.Hello) 
 				}
 			}
 		}()
-		return rl, nil
+		return smidja, nil
 	}
 	return reach{dataDir: func() (string, error) { return t.TempDir(), nil }, dial: dial, start: func() error { return nil }}, hellos
 }

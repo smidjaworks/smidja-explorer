@@ -12,7 +12,7 @@ import (
 
 // A file's facts (ADR 0066), built once from the library and viewed by each
 // format that carries them outside the app: the export's file line, the
-// JSON and XMP sidecars, and the public shape of rl and MCP. What every
+// JSON and XMP sidecars, and the public shape of smidja and MCP. What every
 // view needs is read with the export's one read (Lib.ExportFiles); the
 // other parts are read only when a view asks for them (factsWant).
 

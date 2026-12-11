@@ -61,17 +61,17 @@ The app talks to extensions only on this computer, and checks that the address i
 
 ## From the command line
 
-`rl` switches extensions too, even when the window is closed or won't start:
+`smidja` switches extensions too, even when the window is closed or won't start:
 
 ```props
-rl extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place
-rl extensions off <id>: Switches that extension off
-rl extensions on <id>: Switches it on again
-rl extensions off: Switches every extension off at once; rl extensions on turns them back on
+smidja extensions list: Each extension with its ID, whether it's on, whether its tool answers, its version, name and place
+smidja extensions off <id>: Switches that extension off
+smidja extensions on <id>: Switches it on again
+smidja extensions off: Switches every extension off at once; smidja extensions on turns them back on
 ```
 
 ## Related
 
 - [Adding an extension](extensions.md)
-- [Using rl, the command line](rl.md)
+- [Using smidja, the command line](command-line.md)
 - [Background work and the Queue](queue.md)

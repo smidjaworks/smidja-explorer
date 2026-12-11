@@ -21,7 +21,7 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 - **Saved views, collections, undo** and an export of your work.
 - **PSD, Clip Studio Paint and camera raw** shown through their embedded previews; **colour palettes** and search by colour.
 - **Descriptions** of every image by a local model in `llama-server`, searchable by words and by meaning; sequences of one drawing's steps.
-- **A command line and an MCP server** (`rl`), so a script or an assistant can search, read and tag the library.
+- **A command line and an MCP server** (`smidja`), so a script or an assistant can search, read and tag the library.
 - **Faces**: a person tag can recognise its person in photos by face, and a Faces view groups the faces no one is named for.
 - **Extensions**: your own tools on this machine, called by the app at fixed moments, their panels and dialogs drawn by the app.
 - **A library that remembers.** Library folders are indexed into local SQLite files and watched. Files that disappear are marked missing, not forgotten.
@@ -34,7 +34,7 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 | Phase   | You get                                                                                        |
 |---------|------------------------------------------------------------------------------------------------|
 | 1a to 5 | Built: see [What works today](#what-works-today)                                               |
-| 7       | Built: a command line (`rl`), an MCP server, the app's name and icon                           |
+| 7       | Built: a command line (`smidja`), an MCP server, the app's name and icon                           |
 | 8       | The release: updates, copies of the library and Czech built; the installer written, not built; the user guide and the site |
 | Ext     | Extensions: built through panels and dialogs; pictures, charts and a canvas next                |
 

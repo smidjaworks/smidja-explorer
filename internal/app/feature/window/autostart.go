@@ -9,7 +9,7 @@ import (
 	"reflib/internal/instance"
 )
 
-// TrayArg is the argument the app starts with when Windows or rl starts
+// TrayArg is the argument the app starts with when Windows or smidja starts
 // it: no window, as if just closed (ADR 0040, 0028).
 const TrayArg = instance.TrayArg
 

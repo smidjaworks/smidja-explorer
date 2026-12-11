@@ -48,7 +48,7 @@ Type `person:` and the name in the search field, or pick the person from the lis
 
 A line under each picture says how it was found: **Tagged**, by face along with how sure the match is, or **Tagged and by face**. A picture found by face shows the face that matched. The line above the results counts both kinds and is followed by two buttons. One lists only the pictures found by face that aren't tagged yet, so you can tag them in one go. The other opens the uncertain ones in **Review**.
 
-`tag:` with the name still finds only the pictures you tagged, and `-person:` leaves out both kinds. Assistants and `rl` find only the tagged pictures.
+`tag:` with the name still finds only the pictures you tagged, and `-person:` leaves out both kinds. Assistants and `smidja` find only the tagged pictures.
 
 ## Say who a face is
 

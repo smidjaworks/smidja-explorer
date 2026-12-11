@@ -23,7 +23,7 @@ import { openSettingsAt } from "./tabs";
 export const state = signal<AssistantState | null>(null);
 /** The latest calls, newest first. */
 export const calls = signal<AssistantCall[]>([]);
-/** Where rl.exe is, for the snippets; null until it is read. */
+/** Where smidja.exe is, for the snippets; null until it is read. */
 export const connect = signal<AssistantConnect | null>(null);
 /** The never-send rules; null until they are read. */
 export const rules = signal<NeverSend | null>(null);

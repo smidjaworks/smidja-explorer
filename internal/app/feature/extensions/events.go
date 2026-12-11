@@ -23,7 +23,7 @@ import (
 // Who made a change, as an event's by names it.
 const (
 	byOwner     = "owner"
-	byRL        = "rl"
+	byCLI       = "cli"
 	byMCP       = "mcp"
 	byScan      = "scan"
 	byJob       = "job"
@@ -231,12 +231,12 @@ type vocabularyChange struct {
 	To   string `json:"to,omitempty"`
 }
 
-// rlKey marks a command of rl.
-type rlKey struct{}
+// cliKey marks a command of smidja.
+type cliKey struct{}
 
-// FromRL is ctx making the writes of a command of rl, which events name
-// by rl.
-func FromRL(ctx context.Context) context.Context { return context.WithValue(ctx, rlKey{}, true) }
+// FromCLI is ctx making the writes of a command of smidja, which events name
+// by cli.
+func FromCLI(ctx context.Context) context.Context { return context.WithValue(ctx, cliKey{}, true) }
 
 // byOf is who ctx writes for, as an event names it, and the extension
 // when it is one.
@@ -247,8 +247,8 @@ func byOf(ctx context.Context) (by, extension string) {
 	if c.MCPClientOf(ctx) != "" {
 		return byMCP, ""
 	}
-	if rl, _ := ctx.Value(rlKey{}).(bool); rl {
-		return byRL, ""
+	if cli, _ := ctx.Value(cliKey{}).(bool); cli {
+		return byCLI, ""
 	}
 	a, _ := c.ActorOf(ctx)
 	switch {

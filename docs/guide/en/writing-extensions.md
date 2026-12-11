@@ -132,12 +132,12 @@ Every text of the manifest is a `%key%` in `locales/en.json`, and in `locales/cs
 
 ## Check it
 
-`rl extension check` makes the checks the app makes when an extension is added, without the app:
+`smidja extension check` makes the checks the app makes when an extension is added, without the app:
 
 ```props
-rl extension check <folder>: The manifest against the schema, its words, its files, the runtime and the programs it needs
-rl extension check <address>: Calls a running tool as the app would, with made-up files only, and checks every answer
-rl extension check <folder> --address <address>: Both, and the manifest the tool serves held to the file
+smidja extension check <folder>: The manifest against the schema, its words, its files, the runtime and the programs it needs
+smidja extension check <address>: Calls a running tool as the app would, with made-up files only, and checks every answer
+smidja extension check <folder> --address <address>: Both, and the manifest the tool serves held to the file
 --key <key>: The key to send; SMIDJA_KEY by default
 --json: The results as JSON, for a script
 ```

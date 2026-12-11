@@ -70,9 +70,9 @@ type AssistantCall struct {
 	Values map[string]string `json:"values"`
 }
 
-// AssistantConnect is what the snippets are written from: the rl program
+// AssistantConnect is what the snippets are written from: the smidja program
 // beside the running app, the server's name, and its argument. Found is
-// false when rl.exe is not there (a build without it).
+// false when smidja.exe is not there (a build without it).
 type AssistantConnect struct {
 	Program string `json:"program"`
 	Name    string `json:"name"`

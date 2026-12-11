@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Settings › Assistants (MCP): Read and tag, one program connected -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (phase 7, branch feat/mcp): views/Assistants.tsx, ui/Snippet.tsx; the section list in board 98's groups. The line on rl agreed by owner 2026-12-04 (branch feat/capabilities)" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (phase 7, branch feat/mcp): views/Assistants.tsx, ui/Snippet.tsx; the section list in board 98's groups. The line on smidja agreed by owner 2026-12-04 (branch feat/capabilities)" style="display: flex">Agreed and built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -54,7 +54,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Desktop: claude_desktop_config.json" style="display: flex">{{snipDesktop}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Claude Code" copied="{{yes}}" style="display: flex">{{snipCode}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{other}}" style="display: block"></x-import>
-<span style="color: var(--mute); max-width: 820px">rl.exe is also your own command-line tool. Its commands, such as rl find and rl tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only rl mcp.</span>
+<span style="color: var(--mute); max-width: 820px">smidja.exe is also your own command-line tool. Its commands, such as smidja find and smidja tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only smidja mcp.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
@@ -151,11 +151,11 @@ const writes = [
   { label: "Accept or reject suggestions", tool: "answer_suggestions" },
   { label: "Ask for a description sooner", tool: "request_description" },
 ];
-const snipDesktop = '{\n  "mcpServers": {\n    "smidja-explorer": {\n      "command": "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\rl.exe",\n      "args": ["mcp"]\n    }\n  }\n}';
-const snipCode = 'claude mcp add smidja-explorer -- "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\rl.exe" mcp';
+const snipDesktop = '{\n  "mcpServers": {\n    "smidja-explorer": {\n      "command": "C:\\\\Users\\\\you\\\\AppData\\\\Local\\\\Programs\\\\smidja explorer\\\\smidja.exe",\n      "args": ["mcp"]\n    }\n  }\n}';
+const snipCode = 'claude mcp add smidja-explorer -- "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\smidja.exe" mcp';
 const other = [
   { label: "Other programs", value: "Start this program with the argument mcp; it speaks MCP over standard input and output.", mono: false },
-  { label: "Program", value: "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\rl.exe", mono: true },
+  { label: "Program", value: "C:\\Users\\you\\AppData\\Local\\Programs\\smidja explorer\\smidja.exe", mono: true },
   { label: "Argument", value: "mcp", mono: true },
 ];
 const sees = [
@@ -183,7 +183,7 @@ const calls = [
   call("c8", "11:47", "Claude Code", "remove_tags", "2", "Refused: read only", "warn"),
 ];
 const refusals = [
-  { label: "mcp_off", value: "Assistants are off in Settings; rl exits with code 3 and says so on its standard error", mono: false },
+  { label: "mcp_off", value: "Assistants are off in Settings; smidja exits with code 3 and says so on its standard error", mono: false },
   { label: "read_only", value: "The access is Read only", mono: false },
   { label: "tool_off", value: "This tool is switched off in Settings", mono: false },
   { label: "not_found", value: "No such file, also for a file that is hidden, excluded or never sent", mono: false },
@@ -193,7 +193,7 @@ const goCalls = [
   { label: "Settings", value: "AssistantAPI.SetAccess (off, read, tag) and SetTool: kept under assistant.access; checked in Go on every call, at once" },
   { label: "State", value: "AssistantAPI.State: the access, the tools and those off, the programs connected with their names and since when, the last refused attempt; AssistantAPI.Calls: the latest 20 lines of logs/mcp.jsonl" },
   { label: "Events", value: "assistant.changed with the state, when a program connects or leaves, after each call and on a refused attempt, so Status and Latest calls follow" },
-  { label: "Snippets", value: "AssistantAPI.Connect: the path of rl.exe beside the running smidja-explorer.exe, the server name and the argument; the screen writes the snippets from it. AssistantAPI.CopyText copies" },
+  { label: "Snippets", value: "AssistantAPI.Connect: the path of smidja.exe beside the running smidja-explorer.exe, the server name and the argument; the screen writes the snippets from it. AssistantAPI.CopyText copies" },
   { label: "Reveal", value: "AssistantAPI.RevealCalls: Show in Explorer on mcp.jsonl, or on the logs folder before the first call" },
 ];
 const rules = [
@@ -201,12 +201,12 @@ const rules = [
   { n: "2", text: "Access is one SegmentedControl, Off, Read only, Read and tag, each explained under it; Off by default. Stored in library.db's settings; Go checks it on every call (ADR 0028)." },
   { n: "3", text: "Each tool has its own Checkbox in Tools, on by default within the level; the tool's own name in mono beside its words, as a program shows it. While Read only the tag tools are disabled." },
   { n: "4", text: "What is never offered is said in one line under the tools, whatever the setting." },
-  { n: "5", text: "Connect a program: one Snippet per program the owner uses, the path that of the rl.exe beside the running app; any other program gets the program and its argument." },
+  { n: "5", text: "Connect a program: one Snippet per program the owner uses, the path that of the smidja.exe beside the running app; any other program gets the program and its argument." },
   { n: "6", text: "The Status beside Access says Connected with the program's name and since when, Not connected, or Off." },
   { n: "7", text: "What assistants see: the four limits in words, with Open Privacy for the never-send rules (board 106)." },
   { n: "8", text: "Latest calls: the last 20 calls, newest first, a refused one with a warn bar and its reason; Show in Explorer selects logs\\mcp.jsonl." },
   { n: "9", text: "Changing this section changes no file and needs no restart; a program connected while access goes to Off is cut off at its next call." },
-  { n: "10", text: "rl's own commands are the owner's command-line tool, not an assistant: one line under Connect a program says this section does not govern them, only rl mcp. What each may do is one file, internal/capabilities/capabilities.json: MCP gets the tools above, rl its commands (ADR 0028)." },
+  { n: "10", text: "smidja's own commands are the owner's command-line tool, not an assistant: one line under Connect a program says this section does not govern them, only smidja mcp. What each may do is one file, internal/capabilities/capabilities.json: MCP gets the tools above, smidja its commands (ADR 0028)." },
 ];
 const questions = [
   { n: "D1", text: "Where: Settings › Assistants (MCP), a section of its own after Privacy, rather than a part of Privacy. Agreed: its own section; the never-send rules stay in Privacy, linked from here." },
@@ -216,7 +216,7 @@ const questions = [
   { n: "D5", text: "Latest calls: the last 20 from logs\\mcp.jsonl in a Table here, with Show in Explorer; no tab of its own. Agreed: yes." },
   { n: "D6", text: "Status: Connected with the program's name and since when, Not connected, or Off. Agreed: yes." },
   { n: "D7", text: "Snippet joins the design system for text to copy as it is (added on this branch, 43 components); board 56's path row stays a PropertyList-like row since it is not copied. Agreed: yes." },
-  { n: "D14", text: "rl and MCP: rl is the owner's command-line tool and does not follow this section; MCP is for assistants; one capabilities file says what each may use, rl more than MCP but not everything. Agreed by owner 2026-12-04." },
+  { n: "D14", text: "smidja and MCP: smidja is the owner's command-line tool and does not follow this section; MCP is for assistants; one capabilities file says what each may use, smidja more than MCP but not everything. Agreed by owner 2026-12-04." },
 ];
 return { yes: true, no: false, sections, levels, reads, writes, snipDesktop, snipCode, other, sees, callCols, calls, refusals, goCalls, rules, questions };
 }

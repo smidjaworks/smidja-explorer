@@ -65,7 +65,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Extensions on" hint="Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays." control="{{allOff}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Switch on" style="display: block">Extensions are off. None runs; their parts, commands and background lines are gone until you switch them on.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{offCols}}" rows="{{offRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Each row keeps its own switch underneath: switching all on again brings back those that were on. The same as rl extensions off (10).</span>
+<span style="color: var(--mute)">Each row keeps its own switch underneath: switching all on again brings back those that were on. The same as smidja extensions off (10).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -121,8 +121,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. The switch for all from the command line</span>
-<x-import component-from-global-scope="AtelierPaper.Snippet" label="rl" style="display: flex">{{rlText}}</x-import>
-<span style="color: var(--mute)">rl extensions off works while the window is closed or will not start: the next start opens with them off and this section shows 2.</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="smidja" style="display: flex">{{rlText}}</x-import>
+<span style="color: var(--mute)">smidja extensions off works while the window is closed or will not start: the next start opens with them off and this section shows 2.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -222,11 +222,11 @@ const trusts = [
   { level: 'reviewed', detail: '0.1.0', mono: false, line: trustLine.reviewed + ' Later.' },
   { level: 'refused', detail: '', mono: false, line: trustLine.refused },
 ];
-const rlText = 'rl extensions off\nrl extensions on\nrl extensions list';
+const rlText = 'smidja extensions off\nrl extensions on\nrl extensions list';
 const cardActs = [mk('Button', { key: 'o', size: 'sm' }, 'Open'), mk('Button', { key: 's', size: 'sm', variant: 'plain' }, 'Switch off')];
 const goCalls = [
   { label: 'List', value: 'ExtensionAPI.List: per extension its id, name, icon, publisher, version, form (archive, folder, address), trust level and fingerprint, enabled, and the state as a code: on, off, needs, failed_off, changed, update_waiting, unreachable. Counts per filter. The words are the UI\'s' },
-  { label: 'Switch for all', value: 'ExtensionAPI.SwitchAll: kept in library.db\'s settings as extensionsOn; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. rl extensions off writes the same setting' },
+  { label: 'Switch for all', value: 'ExtensionAPI.SwitchAll: kept in library.db\'s settings as extensionsOn; off ends every tool\'s job object, cancels calls under way (their Queue lines say Cancelled) and drops places and commands. smidja extensions off writes the same setting' },
   { label: 'One', value: 'ExtensionAPI.Switch(id, on): the row\'s menu and the page' },
   { label: 'Add', value: 'ExtensionService.ChooseAddFile(title, filter) and ChooseAddFolder(title): Go shows the system\'s dialog (Base.ChooseFile, filtered and starting in the last folder; board 205) and the path fills Add\'s field; Review returns a review (board 190); AddFolder (developer mode is not built: From a folder… shows for everyone); AddAddress checks loopback and reads GET /extension' },
   { label: 'Drop', value: 'On entering, FileDrag.extension says one .smidja-extension or one extension\'s folder is dragged (Go checks); the window then carries data-file-drop-target and data-drop-extension. Let go there, the shell\'s one drop handler sends extensions.dropped {path, way}, and the UI runs Add with that path and Review. Any other file goes to the target under the pointer as now' },

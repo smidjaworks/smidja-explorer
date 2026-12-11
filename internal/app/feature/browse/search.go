@@ -23,7 +23,7 @@ func (k *Browser) FilterQuery(ctx context.Context, f api.Filter) (q c.Query, sta
 	return k.filterQuery(ctx, f, k.faceSearch())
 }
 
-// TagFilterQuery is FilterQuery for the assistants and rl: a person is
+// TagFilterQuery is FilterQuery for the assistants and smidja: a person is
 // found by the tag alone, as tag: finds it; no face match leaves the
 // window (ADR 0065 §1, board 159).
 func (k *Browser) TagFilterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {

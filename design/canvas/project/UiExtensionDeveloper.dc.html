@@ -146,7 +146,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">At a terminal: rl, the owner's command-line tool</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">At a terminal: smidja, the owner's command-line tool</span>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Check a folder or an address, as Check does" style="display: flex">{{snipCheck}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Make a key, once" style="display: flex">{{snipKeygen}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="Pack and sign" style="display: flex">{{snipPack}}</x-import>
@@ -233,7 +233,7 @@ const line = (key, time, level, hook, callId, msg, tone) => ({ key, tone, cells:
 const logRows = [
   line('l1', '14:36:12.418', 'info', 'files.added', '7c2e…41', 'Batch seq 412: 12 new files in Refs\\armour\\2026-12'),
   line('l2', '14:36:12.902', 'info', '—', '7c2e…41', 'model ran on 12 files in 2.1 s (CUDA)'),
-  line('l3', '14:36:13.004', 'info', 'files.added', '7c2e…41', 'Answered 204 in 2 310 ms; tagged 3 of 12 through rl: armour (2), horse (1)'),
+  line('l3', '14:36:13.004', 'info', 'files.added', '7c2e…41', 'Answered 204 in 2 310 ms; tagged 3 of 12 through smidja: armour (2), horse (1)'),
   line('l4', '14:36:20.117', 'warn', '—', '—', 'label "helmet_closed" is not a tag of the library; skipped', 'warn'),
   line('l5', '14:36:31.540', 'info', 'view', 'a91f…07', 'settings place "model": 9 blocks, 12 KiB, 61 ms'),
   line('l6', '14:36:40.003', 'error', 'action', 'b3d0…5c', 'Answered internal: KeyError: \'threshold\' (server.py:88)', 'danger'),
@@ -271,12 +271,12 @@ const answered = [
   { label: 'Asks for', value: 'file.facts, file.sources, ui.viewer, ui.command', mono: true },
   { label: 'Says it contacts', value: 'web.archive.org', mono: true },
 ];
-const snipCheck = 'rl extension check J:\\code\\own-tagger\n\nHandshake            passed   41 ms\nfiles.command        passed  210 ms\n…\nViews                FAILED  action set-threshold: blocks[4] type "gallery" is not a block\n9 of 11 passed, 1 failed, 1 skipped';
-const snipKeygen = 'rl extension keygen --out J:\\keys\\smidja.key\n\nWrote J:\\keys\\smidja.key (keep it; anyone with it signs as you)\nPublic key ed25519:K7QX 2MFA 9D3B 41PT';
-const snipPack = 'rl extension pack J:\\code\\source-lookup --key J:\\keys\\smidja.key\n\nWrote source-lookup-0.2.0.smidja-extension\n14 files, 38 KB, signed by K7QX 2MFA 9D3B 41PT';
+const snipCheck = 'smidja extension check J:\\code\\own-tagger\n\nHandshake            passed   41 ms\nfiles.command        passed  210 ms\n…\nViews                FAILED  action set-threshold: blocks[4] type "gallery" is not a block\n9 of 11 passed, 1 failed, 1 skipped';
+const snipKeygen = 'smidja extension keygen --out J:\\keys\\smidja.key\n\nWrote J:\\keys\\smidja.key (keep it; anyone with it signs as you)\nPublic key ed25519:K7QX 2MFA 9D3B 41PT';
+const snipPack = 'smidja extension pack J:\\code\\source-lookup --key J:\\keys\\smidja.key\n\nWrote source-lookup-0.2.0.smidja-extension\n14 files, 38 KB, signed by K7QX 2MFA 9D3B 41PT';
 const keyFacts = [
   { label: 'Fingerprint', value: 'ed25519:K7QX 2MFA 9D3B 41PT', mono: true },
-  { label: 'Key file', value: 'J:\\keys\\smidja.key: yours to keep; the app never reads it, only rl extension pack', mono: false },
+  { label: 'Key file', value: 'J:\\keys\\smidja.key: yours to keep; the app never reads it, only smidja extension pack', mono: false },
   { label: 'Shown', value: 'In the review (board 190), the list and the page as Signed with the fingerprint; in an update as Signed by the same key as before (board 192)' },
 ];
 const goCalls = [
@@ -284,8 +284,8 @@ const goCalls = [
   { label: 'Folder', value: 'ExtensionAPI.PickFolder: the system\'s folder dialog from Go; ExtensionAPI.AddFolder(path) answers the same review as a package. A watcher on the folder reloads after 500 ms of quiet' },
   { label: 'Address', value: 'ExtensionAPI.AddAddress(address): loopback checked (internal/loopback\'s check, shared), GET /extension in 3 s, redirects refused; answers the manifest\'s facts or a code' },
   { label: 'Log', value: 'ExtensionAPI.Log(id, after): lines of extensions.jsonl and the tool\'s log merged by time; extension.log events carry new lines while the page is open' },
-  { label: 'Check', value: 'ExtensionAPI.Test(id): runs internal/extensions/conform, the same code as rl extension check, against generated files; results as codes and data. Writes are checked against the grant, never made' },
-  { label: 'rl', value: 'extension check, keygen and pack are rows of internal/capabilities/capabilities.json for rl, not for MCP' },
+  { label: 'Check', value: 'ExtensionAPI.Test(id): runs internal/extensions/conform, the same code as smidja extension check, against generated files; results as codes and data. Writes are checked against the grant, never made' },
+  { label: 'smidja', value: 'extension check, keygen and pack are rows of internal/capabilities/capabilities.json for smidja, not for MCP' },
 ];
 const rules = [
   { n: '1', text: 'Developer mode is a toggle in the list\'s More menu (board 189), off by default, kept in library.db\'s settings.' },
@@ -298,7 +298,7 @@ const rules = [
   { n: '8', text: 'Check runs the conformance check of hooks §9 against made-up files and never writes to the library; each check is a row with Passed, Failed or Skipped and why.' },
   { n: '9', text: 'By address takes only 127.0.0.1, ::1 or localhost with a port; Test shows what it answered before Review.' },
   { n: '10', text: 'The review after a folder or an address is the one of a new install (board 190): the command, the hosts and the permissions.' },
-  { n: '11', text: 'rl extension check, keygen and pack are the same code at a terminal; the board shows each as a Snippet.' },
+  { n: '11', text: 'smidja extension check, keygen and pack are the same code at a terminal; the board shows each as a Snippet.' },
   { n: '12', text: 'Turning developer mode off removes no extension; folders stop reloading and the log stops following.' },
 ];
 const questions = [

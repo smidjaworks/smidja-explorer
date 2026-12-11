@@ -18,7 +18,7 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or rl restore, done at the next start. Agreed 2026-12-04 (D1 to D15) and built on feat/library-copies, which took what was useful from feat/scheduled-backup -->
+<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed 2026-12-04 (D1 to D15) and built on feat/library-copies, which took what was useful from feat/scheduled-backup -->
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04, D1 to D15 as recommended; built on feat/library-copies" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › Data and thumbnails -->
@@ -98,8 +98,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. rl restore, after it (D14)</span>
-<x-import component-from-global-scope="AtelierPaper.Snippet" label="rl restore" style="display: flex">{{rlText}}</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9. smidja restore, after it (D14)</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="smidja restore" style="display: flex">{{rlText}}</x-import>
 <span style="color: var(--mute)">The same restore at the next start, for a library the window cannot open. The plan's item after this one.</span>
 </div>
 
@@ -171,11 +171,11 @@ const choices = [
   { label: 'Start a new library', value: 'The damaged file stays in the data folder' },
 ];
 const rlText = [
-  'rl restore --list',
+  'smidja restore --list',
   '2026-12-04T09:12:00  scheduled          412 MB',
   '2026-12-03T09:12:00  scheduled          410 MB',
   '2026-12-02T21:40:00  before an update   409 MB',
-  'rl restore 2026-12-03T09:12',
+  'smidja restore 2026-12-03T09:12',
   'the copy of 2026-12-03T09:12:00 is used at the next start',
 ].join('\n');
 const rules = [
@@ -192,11 +192,11 @@ const rules = [
 const goSide = [
   { n: '1', text: 'internal/sqlitedb: BackUpAs(ctx, db, path, kind, keep) writes VACUUM INTO a .tmp file and renames it; sqlitelib.Library.ScheduledCopy(ctx, keep). dbcopy names, parses and lists the three kinds (update, scheduled, before_restore), each pruned on its own.' },
   { n: '2', text: 'internal/app/feature/datafolder/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded (check_failed, disk_full, write_failed); api.LibraryCopies on the event library.copies.' },
-  { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so rl can write it while the app is closed.' },
+  { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so smidja can write it while the app is closed.' },
   { n: '4', text: 'The start-up window: reason restore; CheckCopy, then sqlitedb.Restore (the copy to library.db.restoring, the library as it was to .before-restore-<when>.bak, then the rename); FinishRestore completes one cut short. copy_failed offers the library as it was, another copy, or Quit.' },
   { n: '5', text: 'The Queue: a line kind copy in Upkeep, held by the owner\'s pause and its kind\'s (Backlog.PausedFor), not by the GPU holds; reason off while the setting is off.' },
   { n: '6', text: 'Storage: scheduled copies and the library before a restore, with Open the setting and Remove; Can be won back offers keeping 3 copies and removing the library before a restore.' },
-  { n: '7', text: 'cmd/rl: rl restore [--list] [<time>|<copy>] [--cancel] [--json], through the pipe when the app runs, else in the data folder; the shape copies (ADR 0062).' },
+  { n: '7', text: 'cmd/smidja: smidja restore [--list] [<time>|<copy>] [--cancel] [--json], through the pipe when the app runs, else in the data folder; the shape copies (ADR 0062).' },
 ];
 const decide = [
   { n: 'D1', text: 'Where: a part Copies of the library in Settings › Data and thumbnails, after Clean up thumbnails (the plan: beside the clean-up); or a section Backups of its own.', rec: 'the part: the same pattern as the clean-up, one place for the data folder\'s upkeep.' },
@@ -212,7 +212,7 @@ const decide = [
   { n: 'D11', text: 'thumbs.db and vectors.db not copied.', rec: 'yes: they come back from the files.' },
   { n: 'D12', text: 'A Queue line in Upkeep, held by the pause, not by the graphics card\'s holds.', rec: 'yes, as the clean-up.' },
   { n: 'D13', text: 'Board 44\'s damaged window offers the newest sound copy of either kind.', rec: 'yes.' },
-  { n: 'D14', text: 'rl restore lists the copies and writes the same restore for the next start; with the app running, it asks the app over the pipe, which shows the banner of 4.', rec: 'yes.' },
+  { n: 'D14', text: 'smidja restore lists the copies and writes the same restore for the next start; with the app running, it asks the app over the pipe, which shows the banner of 4.', rec: 'yes.' },
   { n: 'D15', text: 'Storage shows the scheduled copies and the library before a restore, each with what can be won back.', rec: 'yes.' },
 ];
 return { yes: true, dialogWidth: 620, keepMenu, copyCols, copyRows, rowStates, jobs, stCols, stRows, won, after, choices, rlText, rules, goSide, decide };

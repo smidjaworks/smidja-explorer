@@ -98,7 +98,7 @@ func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
 }
 
 // serveOverThePipe serves the assistant on a real local channel and
-// connects a client to it as rl does: the hello, then MCP.
+// connects a client to it as smidja does: the hello, then MCP.
 // pipes numbers the test pipes, so tests side by side never take one name.
 var pipes atomic.Int64
 

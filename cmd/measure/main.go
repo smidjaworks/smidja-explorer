@@ -1,9 +1,9 @@
 // Command measure runs the phase 0 targets (docs/measured-targets.md) against a library
 // folder, headless: the app's own core, stores, scans, backlog, routes and
-// worker (bin/rlworker.exe), with no window, on a data folder of its own.
+// worker (bin/smidja-worker.exe), with no window, on a data folder of its own.
 //
 //	measure -lib <folder> -data <folder> [-kills 2] [-screen 60] [-samples 20]
-//	        [-worker bin/rlworker.exe] [-out result.json] [-timeout 90m]
+//	        [-worker bin/smidja-worker.exe] [-out result.json] [-timeout 90m]
 //
 // -lib is the library to measure, as cmd/synthlib writes it; it is only
 // read. -data is where each run makes a new folder, run-<date>-<n>, for its

@@ -31,9 +31,9 @@ The design of extensions ([ADR 0072](../adr/0072-extensions-hooks-and-blocks.md)
 
 The owner asked, on 2026-12-08, for extensions that automate the library, add producers (the first: find an image's source, online if need be) and add panels and commands, written by the owner first. After weighing plugin runtimes ([§22](#22-alternatives-considered-and-prior-art)), the owner chose hooks: "It would just do http calls, it can call local tools, we dont need to solve sandboxing or anything", the interface drawn by the app with the logic "from external calls", and "a canvas type" for custom visuals.
 
-**An extension is**: a program of the owner's that serves HTTP on this machine; any language; started by the app when its manifest has `run` ([§4.3](#43-starting-a-tool)), else by the owner; trusted as `rl` is.
+**An extension is**: a program of the owner's that serves HTTP on this machine; any language; started by the app when its manifest has `run` ([§4.3](#43-starting-a-tool)), else by the owner; trusted as `smidja` is.
 
-**An extension is not**: code loaded into the app; sandboxed; given the owner's files to change; given a port of the app's to call (it calls back through `rl --json`); able to draw anything but blocks, an image, a chart, or its own canvas inside the app's frame.
+**An extension is not**: code loaded into the app; sandboxed; given the owner's files to change; given a port of the app's to call (it calls back through `smidja --json`); able to draw anything but blocks, an image, a chart, or its own canvas inside the app's frame.
 
 **Out of scope for protocol version 1**: extensions on another machine; extensions that push to the app (no server in the app); writing files; settings, models, roles, library folders; the tag manager's edits; a store or catalogue of extensions (the marketplace, later: stage 10 of [the plan](extensions-implementation.md#stage-10-the-marketplace)).
 
@@ -52,7 +52,7 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
                   │ http://127.0.0.1:<port>/hooks/…  │
                   ▼                                  │
         ┌──────────────────────┐                     │
-        │  the owner's tool     │── rl --json ────────┘ (reads, tag writes; ADR 0028)
+        │  the owner's tool     │── smidja --json ────────┘ (reads, tag writes; ADR 0028)
         │  (Python, Go, Node …) │── the internet, if the tool wants (the tool's own)
         └──────────────────────┘
 
@@ -165,7 +165,7 @@ The manifest asks; the owner grants all, some or none; Go checks the grant at ev
 
 **Hosts**: `declaresHosts` lists the services the tool says it contacts, shown when it is added and on its page, marked "as the extension says": the app cannot see what a tool does.
 
-**What permissions are**: the owner's consent; an exact record of what the app gave (Privacy › Sent names the permission); a limit on a tool's mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` ([§12.1](#121-trusted-as-a-plugin-of-an-ide-is)).
+**What permissions are**: the owner's consent; an exact record of what the app gave (Privacy › Sent names the permission); a limit on a tool's mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `smidja` ([§12.1](#121-trusted-as-a-plugin-of-an-ide-is)).
 
 ### 4.3 Starting a tool
 
@@ -221,7 +221,7 @@ The explorer profile's schema, `explorer-1.json` in smidja-extensions (the core'
 - **In the app**: a copy of the same file, embedded ([internal/extensions/schema](../../internal/extensions/schema/SOURCE)), validates every manifest, `locales` file and reply, with [`santhosh-tekuri/jsonschema`](https://github.com/santhosh-tekuri/jsonschema) (draft 2020-12, Apache-2.0); an error names the field (`commands[0].hook: must be source.find`). `wails3 task ext:sync` copies it and the examples again from `../smidja-extensions`, and a test fails when a copy differs from the commit `SOURCE` names.
 - **In the tests**: the examples and the use cases' manifests and views ([internal/extensions/testdata](../../internal/extensions/testdata)) pass it, and the negative cases of smidja-extensions' `tools/check.py` fail at the same path.
 
-After the schema passes, the app checks what a schema cannot, and `rl extension check <folder>` reports the same to an author:
+After the schema passes, the app checks what a schema cannot, and `smidja extension check <folder>` reports the same to an author:
 
 - a command's `hook` is one of `hooks`; a place's and a command's permissions are asked (`ui.viewer`, `ui.command`);
 - `run.entry`, every component's `entry` and `locales/en.json` exist in the folder;
@@ -301,7 +301,7 @@ The app's own refusals, of a write in a reply or of a component's bridge call, c
 | `needs` | `{"programs": [name]}`: programs it calls, which the app finds on `PATH` |
 | `address` | Where it listens, when the app does not start it |
 | `concurrency` | Calls at once, 1 to 4; default 1 (read, not used yet: the app makes one call at a time) |
-| `checksKey` | The tool refuses a wrong `X-Smidja-Key`; `rl extension check` tests it |
+| `checksKey` | The tool refuses a wrong `X-Smidja-Key`; `smidja extension check` tests it |
 
 ### 5.4 The caller's key
 
@@ -332,7 +332,7 @@ Headers sent: `Content-Type: application/json`, `User-Agent: smidja-explorer/<ve
 
 ## 6. Hook points
 
-**Each hook point is designed in detail in [extensions/hooks.md](extensions/hooks.md)**: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, Sent, timing, retries, order, failures and what `rl extension check` tests. In short:
+**Each hook point is designed in detail in [extensions/hooks.md](extensions/hooks.md)**: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, Sent, timing, retries, order, failures and what `smidja extension check` tests. In short:
 
 | Hook point | When | Sends | Reply | Into |
 |---|---|---|---|---|
@@ -491,7 +491,7 @@ A component never calls the internet itself: its requests would leave no record,
 - **What a call sends** is listed per hook point ([§6](#6-hook-points)) and governed by the permissions granted ([§4.2](#42-permissions)); a canvas's calls through the bridge are checked against the same grant.
 - **The Sent record**: each file a call names goes into `sent_log` with producer `extension`, host the extension's ID, and what was sent (`facts`, `thumbnail`, `fullPath`, …), so the viewer's Sent shows "given to <name>" with the parts given. Events (refs only) are not recorded yet.
 - **Scope**: library folders only, all or those the owner picks, hidden files as the browser shows them; the never-send rules of Settings › Privacy apply (the switch that turns them off for one extension is not built, so they always apply).
-- **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `rl` offers through `rl`.
+- **What is never offered**: moving, renaming, copying, writing over or trashing a file (`files.create`, later, only makes a new one); new folders, imports, exports; settings, models, roles, library folders, exclusions; the tag manager's edits; collections and saved views; duplicates' and look-alikes' answers; undo itself. The tool may reach the rest of what `smidja` offers through `smidja`.
 - **The owner's tool is the owner's**: what it sends to the internet the app cannot see; the settings page says so in one line.
 
 ### 12.1 Trusted, as a plugin of an IDE is
@@ -504,7 +504,7 @@ A tool runs as the owner, with no sandbox, as a plugin of IntelliJ IDEA (a JAR i
 | Consent to the command | Nothing starts before the owner agrees to the exact command | — |
 | Hashes | The manifest's and the program's SHA-256; a change turns it off until the owner agrees again | Signing, without a catalogue |
 | Limits | A job object: memory, processes, all ended with the tool | — |
-| One switch for all | Settings › Extensions › Extensions on, and `rl extensions off` (a new `rl` capability) | Obsidian's Restricted mode |
+| One switch for all | Settings › Extensions › Extensions on, and `smidja extensions off` (a new `smidja` capability) | Obsidian's Restricted mode |
 | Start without extensions | After the app ended during a call, the next start offers to switch extensions off and names the one being called | IntelliJ's start without a failing plugin |
 | Blame | Every error, timeout and crash logged and shown by extension | IntelliJ's error reports by plugin |
 
@@ -545,13 +545,13 @@ The data folder: `logs/extensions.jsonl` and its rotations, each tool's output `
 | Blocks | `internal/extensions/blocks` (pure) | A view parsed and checked: types, limits, refs and tag names (through funcs), the Markdown subset, images sniffed, hotspots in bounds | `tagkey` |
 | Client | `internal/extensions/call` | The HTTP client: loopback checked per call, limits, timeouts, retries, headers; depguard `extensions-requests`: under `internal/extensions` and the feature, `net/http` only here and in `exttest` | — |
 | Test kit | `internal/extensions/exttest` (tests only, depguard `test-support`; `cmd/extfake` serves it as a program) | A fake extension (`httptest`) scripted per hook point | `workertest`'s scripted fake |
-| Conformance | `internal/extensions/conform` | The conformance checks of [§17](#17-testing) as a library, for `rl extension check` and the tests | `call` |
+| Conformance | `internal/extensions/conform` | The conformance checks of [§17](#17-testing) as a library, for `smidja extension check` and the tests | `call` |
 | Feature | `internal/app/feature/extensions` | `Extensions` over `base.Base`: the registry, on and off, the handshake, the switch-off rule, the log, the events' batches and loop guard, `ExtensionService` (Wails) | `job.Parts`, `datafolder.CallLog[T]` (the MCP's call log made generic), the event hub's pattern |
 | Job | same | One job `extensions` in `internal/app/job/jobplan.go`: the handshakes every 10 minutes, and a manager of the background `source.find` lines, one per extension, held by the pause and the light hold | `job.Periodic` |
 | Sources | `internal/sources`, `internal/merge`, `internal/contracts` | `Input.Extra`; `c.ProducerExtension`; its trust row | `Derive`, `trusts` |
 | Stores | `internal/contracts`, `sqlitelib`, `memlib`, `libtest` | `ExtensionStore`, `ExtensionResultStore` | — |
 | Routes (stages 5 and 6, not built) | `internal/app/routes.go` | `/ext/<id>/image/<token>`, `/ext/<id>/component/<component>/`, `/ext/<id>/canvas/<token>/` with their headers | `serveMade` |
-| Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `rl`'s commands | ADR 0069's rules |
+| Assembly | `internal/app/extensionsuse.go`, `extensiongive.go`, `extensionfind.go`, `extensionplace.go`, `commandextensions.go`, `internal/shell` | The feature handed: the given files, the library wrapped for the events (`app.WatchForExtensions`), the results' reader to the sources pass, the files of the background line, `smidja`'s commands | ADR 0069's rules |
 
 Depguard: `internal/app/feature/extensions` imports no other feature; `internal/extensions` and `blocks` are pure; only `call` makes requests.
 
@@ -585,7 +585,7 @@ Drawn and agreed in Claude Design before the code (2026-12-09). The design syste
 | Sources and merge | `derive_test`: extension claims settle a site; `SaveSourceRead` keeps them; the cap; an older version still counts |
 | Stores | `libtest` on SQLite and in memory; `changes.go` |
 | Frontend | Vitest: each block (keyboard, labels), the form's checks, the action round trip, the canvas bridge (source checked, unknown messages ignored) |
-| Conformance for authors | `rl extension check <folder>|<address>` (`extension.check`, `rl` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, views against the schema) |
+| Conformance for authors | `smidja extension check <folder>|<address>` (`extension.check`, `smidja` only): a folder's manifest through the checks, an address through `internal/extensions/conform` (the handshake, each hook point the manifest names with generated data, a bad request, an unknown hook point, the key, a retry, events, views against the schema) |
 | Live check (not built) | `REFLIB_DATA`, `REFLIB_PLACES` on generated folders, `REFLIB_BACKGROUND=1`; the dead-link checker against `cmd/fakesites`; Find source on a file, the claim in the viewer, the line in Sent (UI Automation, no system dialogs) |
 
 ## 18. Examples
@@ -615,7 +615,7 @@ The request and reply are [source-find-request.json](../../internal/extensions/t
 
 ### 18.2 A rule engine
 
-A tool subscribed to `files.added` and `tags.changed`, built as smidja-extensions' sample `samples/explorer/rule-engine` (Node). Its rules are a JSON file ("under `Refs/anatomy`, tag `anatomy`"; "tagged `hands` and `feet`, tag `extremities`"). A batch of `files.added` names each file's path, enough for a folder's rule; for `tags.changed` it reads the files a rule's tags find with `rl find --json`. It writes with `rl tag add <tag> -`, the refs on standard input (`rl` takes a file by its ref), inside the call with `SMIDJA_CALL`: the writes are the extension's steps, and the loop guard keeps them from coming back, so the rules chain inside the tool. A reset or a gap in `seq` goes over the library again.
+A tool subscribed to `files.added` and `tags.changed`, built as smidja-extensions' sample `samples/explorer/rule-engine` (Node). Its rules are a JSON file ("under `Refs/anatomy`, tag `anatomy`"; "tagged `hands` and `feet`, tag `extremities`"). A batch of `files.added` names each file's path, enough for a folder's rule; for `tags.changed` it reads the files a rule's tags find with `smidja find --json`. It writes with `smidja tag add <tag> -`, the refs on standard input (`smidja` takes a file by its ref), inside the call with `SMIDJA_CALL`: the writes are the extension's steps, and the loop guard keeps them from coming back, so the rules chain inside the tool. A reset or a gap in `seq` goes over the library again.
 
 ### 18.3 A value study
 
@@ -623,7 +623,7 @@ A viewer part for images: its view is an `image` block with the picture in three
 
 ### 18.4 A gesture timer
 
-A tool tab whose view is a `form` (a search line, 30 s / 1 min / 5 min, how many) and, on Start, a `canvas` that shows the pictures (handed as data URIs in `data`, from thumbnails the tool fetched through `rl`) with the timer, Pause and Skip; Skip and the end send actions the tool keeps as the session's history.
+A tool tab whose view is a `form` (a search line, 30 s / 1 min / 5 min, how many) and, on Start, a `canvas` that shows the pictures (handed as data URIs in `data`, from thumbnails the tool fetched through `smidja`) with the timer, Pause and Skip; Skip and the end send actions the tool keeps as the session's history.
 
 ## 19. Extension ideas
 
@@ -679,9 +679,9 @@ Decided (2026-12-10): every row took its recommendation; "phase" in the rows mea
 | Is Docker a runtime in phase 1? | Yes (the owner, 2026-12-10) | The first extension, the dead-link checker, runs in a container; the port is published on 127.0.0.1 only, with no privileges and no mounts |
 | `files.create` in phase 2? | No, after the boards of a result file | A new file needs the file log's actor and its own undo |
 | May a tool hold back or change a file operation or the owner's write (a "before" hook)? | Never | A move, a rename or a trip to the recycle bin would wait on a program the app cannot see; a tool reacts after, by an event ([hooks §13](extensions/hooks.md#13-what-is-not-a-hook-point-and-why)) |
-| Are events kept across a quit, to be sent at the next start? | No: as built, `seq` starts again at 1 at each start, which tells the tool the app started again | A queue on disk for each extension buys little over a tool reading again through `rl` |
+| Are events kept across a quit, to be sent at the next start? | No: as built, `seq` starts again at 1 at each start, which tells the tool the app started again | A queue on disk for each extension buys little over a tool reading again through `smidja` |
 | May a canvas reach the network (`canvas.network`)? | Never | Its requests would leave no record; the bridge's `tool` reaches any service through the tool |
-| Does `rl` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
+| Does `smidja` carry the call ID (`SMIDJA_CALL`) so writes during a call are the extension's? | Yes, in phase 2 | The loop guard and the undo step's name need it |
 
 ## 22. Alternatives considered and prior art
 
@@ -704,7 +704,7 @@ Decided (2026-12-10): every row took its recommendation; "phase" in the rows mea
 |---|---|---|
 | ComfyUI | Python custom nodes imported into the process; JavaScript loaded into the page; later a versioned node API | The cost of exposing internals; a versioned public shape from the start |
 | Eagle | JavaScript plugins with Node: windows, background services, inspectors, format extensions | The kinds of extension an image library needs |
-| Hydrus Network | A local Client API with keys and permissions; tools outside | Tools outside, the app's facts by a versioned API (`rl`) |
+| Hydrus Network | A local Client API with keys and permissions; tools outside | Tools outside, the app's facts by a versioned API (`smidja`) |
 | Figma | Sandboxed main code, UI in an iframe, network domains declared | The canvas's sandbox and bridge |
 | VS Code | A curated, versioned API; contributions declared in a manifest; webviews in iframes; extensions with full rights in a Node process | Commands and places declared in the manifest |
 | Obsidian | Plugins in the renderer, trust by review; Restricted mode turns them all off | One switch for all extensions |

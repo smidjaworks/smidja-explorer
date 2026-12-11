@@ -12,7 +12,7 @@ import (
 )
 
 // Plain output: one full path a line, first, so it can be piped to
-// another rl command; with --long and --tags more columns after it,
+// another smidja command; with --long and --tags more columns after it,
 // split by tabs.
 
 // files prints files, one a line.

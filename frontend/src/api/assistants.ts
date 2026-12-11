@@ -70,7 +70,7 @@ export const setAssistantTool = (tool: string, on: boolean): Promise<void> => As
 /** The latest 20 calls, newest first. */
 export const assistantCalls = (): Promise<AssistantCall[]> =>
   AssistantService.Calls().then((calls) => (calls ?? []).map(callOf));
-/** The path of rl.exe beside the running app, for the snippets. */
+/** The path of smidja.exe beside the running app, for the snippets. */
 export const assistantConnect = (): Promise<AssistantConnect> => AssistantService.Connect();
 /** Shows logs\mcp.jsonl in Explorer. */
 export const revealAssistantCalls = (): Promise<void> => AssistantService.RevealCalls();

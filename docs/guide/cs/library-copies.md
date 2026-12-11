@@ -6,7 +6,7 @@ lead: Vaše štítky, odpovědi, kolekce a poznámky jsou uložené v jednom sou
 version: 0.1.0
 minutes: 4
 screens: [board 122]
-translatedFrom: 710a7660c52620e70ad809de01a9de6d4e49cc298885647793554113646f25d7
+translatedFrom: dad252890e99775608213badf50a59775cf83c3bcaa5438a3fb23a05d06411f5
 ---
 
 # Kopie knihovny
@@ -46,17 +46,17 @@ Pokud je poškozený samotný soubor knihovny, úvodní okno řekne **Soubor kni
 
 ## Obnovte knihovnu z příkazového řádku
 
-Když se aplikace vůbec nespustí, můžete kopii pro příští spuštění vybrat pomocí `rl`. Funguje, i když aplikace neběží.
+Když se aplikace vůbec nespustí, můžete kopii pro příští spuštění vybrat pomocí `smidja`. Funguje, i když aplikace neběží.
 
 1. Otevřete příkazový řádek nebo PowerShell.
-2. Napište `rl restore --list` a uvidíte kopie, u každé čas vzniku a druh.
-3. Napište `rl restore` a čas kopie, například `rl restore 2026-12-03T09:12`.
+2. Napište `smidja restore --list` a uvidíte kopie, u každé čas vzniku a druh.
+3. Napište `smidja restore` a čas kopie, například `smidja restore 2026-12-03T09:12`.
 4. Spusťte aplikaci. Obnovení proběhne při spuštění.
 
-`rl restore --cancel` čekající obnovení zruší. Když aplikace běží, `rl restore` předá požadavek jí a aplikace obnovení hned ukáže.
+`smidja restore --cancel` čekající obnovení zruší. Když aplikace běží, `smidja restore` předá požadavek jí a aplikace obnovení hned ukáže.
 
 ## Related
 
 - [Vrátit zpět a znovu](undo.md)
-- [Příkazový řádek rl](rl.md)
+- [Příkazový řádek smidja](command-line.md)
 - [Export a import](export.md)

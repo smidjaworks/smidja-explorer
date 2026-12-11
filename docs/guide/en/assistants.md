@@ -10,7 +10,7 @@ screens: [boards 105, 106]
 
 # Letting an assistant use your library
 
-An assistant is a program you talk to, such as Claude. Once it's connected to the app, you can ask it to "find my armour references with a red cloak", or to tag the pictures you point it to. It talks to the app over a connection on your own computer, through `rl mcp`. Assistants are off until you turn them on, and you decide what each one may do.
+An assistant is a program you talk to, such as Claude. Once it's connected to the app, you can ask it to "find my armour references with a red cloak", or to tag the pictures you point it to. It talks to the app over a connection on your own computer, through `smidja mcp`. Assistants are off until you turn them on, and you decide what each one may do.
 
 ## Turn assistants on
 
@@ -33,7 +33,7 @@ Under **Connect a program** you'll find the lines to add, already filled in for 
 2. Add what you copied to that program's settings, as its own help describes.
 3. Restart the program.
 
-If the app isn't running, the program starts it in the tray. For any other program, **Other programs** gives the program to start, `rl.exe`, and its argument, `mcp`.
+If the app isn't running, the program starts it in the tray. For any other program, **Other programs** gives the program to start, `smidja.exe`, and its argument, `mcp`.
 
 ## Choose each tool
 
@@ -66,5 +66,5 @@ Three places keep track:
 ## Related
 
 - [Privacy](privacy.md)
-- [Using rl, the command line](rl.md)
+- [Using smidja, the command line](command-line.md)
 - [Undo and redo](undo.md)

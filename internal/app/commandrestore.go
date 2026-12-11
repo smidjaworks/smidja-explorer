@@ -9,7 +9,7 @@ import (
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
-// restore is rl restore with the app running (board 122): the copies of
+// restore is smidja restore with the app running (board 122): the copies of
 // library.db, and the restore at the next start it names or cancels,
 // written as Settings writes it, so the window shows it at once.
 func (cl *CommandLine) restore(req instance.Request) (shape.Copies, error) {

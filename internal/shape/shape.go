@@ -8,7 +8,7 @@
 //
 // Times are RFC 3339 in UTC; shares are 0 to 1; a file's path is from
 // its library folder down, under the folder's name ("Refs/cats/a.png").
-// Standard library only: rl holds no other code of the app.
+// Standard library only: smidja holds no other code of the app.
 //
 // The shapes: file, listing, hits, file detail, tags, similar, writes,
 // library, status, extensions, extension checks, errors.
@@ -145,7 +145,7 @@ type Exposure struct {
 	FocalMm float64 `json:"focalMm"`
 }
 
-// FileDetail is one file with the parts asked for: rl info, get_file.
+// FileDetail is one file with the parts asked for: smidja info, get_file.
 type FileDetail struct {
 	File        File           `json:"file"`
 	Tags        []FileTag      `json:"tags,omitempty"`
@@ -211,7 +211,7 @@ type TagLink struct {
 	Title string `json:"title,omitempty"`
 }
 
-// TagFiles is a tag and the files carrying it: rl tags <name>.
+// TagFiles is a tag and the files carrying it: smidja tags <name>.
 type TagFiles struct {
 	Tag   TagDetail `json:"tag"`
 	Files []File    `json:"files"`
@@ -239,7 +239,7 @@ type Write struct {
 // Copy is one copy of library.db beside it (board 122): when it was made,
 // its kind ("scheduled", "update" for one made before a database update,
 // "before_restore" for the library as it was before a restore), its size
-// and its file. rl restore.
+// and its file. smidja restore.
 type Copy struct {
 	Made     string `json:"made"`
 	Kind     string `json:"kind"`
@@ -248,7 +248,7 @@ type Copy struct {
 }
 
 // Copies is the copies of library.db, newest first, and the restore that
-// waits for the next start, left out when none does. rl restore.
+// waits for the next start, left out when none does. smidja restore.
 type Copies struct {
 	Copies  []Copy `json:"copies"`
 	Pending *Copy  `json:"pending,omitempty"`
@@ -279,7 +279,7 @@ type Ready struct {
 	Palettes     float64 `json:"palettes"`
 }
 
-// Status is the background work: rl status.
+// Status is the background work: smidja status.
 type Status struct {
 	Library Library `json:"library"`
 	// Light and Heavy are "run", "reduced" or "paused": the light work
@@ -307,7 +307,7 @@ type Job struct {
 }
 
 // Extensions are the extensions the owner added (ADR 0072): the switch
-// for all and each extension. rl extensions list, on and off.
+// for all and each extension. smidja extensions list, on and off.
 type Extensions struct {
 	On         bool        `json:"on"`
 	Extensions []Extension `json:"extensions"`
@@ -332,7 +332,7 @@ type Extension struct {
 	FailureCode string `json:"failureCode,omitempty"`
 }
 
-// Checks are what rl extension check found: what it checked (a folder, an
+// Checks are what smidja extension check found: what it checked (a folder, an
 // address), whether every check passed, and each check.
 type Checks struct {
 	Target string  `json:"target"`
@@ -376,7 +376,7 @@ type Error struct {
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
 // Reply is one answer of the command line: the shape's version and the
-// data, or the error. rl --json prints it as it is.
+// data, or the error. smidja --json prints it as it is.
 type Reply struct {
 	Shape int    `json:"shape"`
 	Data  any    `json:"data,omitempty"`

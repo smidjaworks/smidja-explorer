@@ -114,7 +114,7 @@ text{fill:#e7ebf3}
 
 <!-- worker, between the two model calls -->
 <rect x="460" y="225" width="270" height="50" rx="6" class="node"/>
-<text x="595" y="246" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="595" y="246" class="t" text-anchor="middle">smidja-worker.exe</text>
 <text x="595" y="264" class="s" text-anchor="middle">ONNX Runtime · a warp input</text>
 
 <!-- left column -->

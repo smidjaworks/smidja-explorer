@@ -47,7 +47,7 @@ const (
 	StepByClient = "client"
 )
 
-// The arguments of a step an extension made through rl during one of its
+// The arguments of a step an extension made through smidja during one of its
 // calls (ADR 0072, step 2.4): by names the extension, extension its ID,
 // call the call's ID, for the loop guard of its events.
 const (

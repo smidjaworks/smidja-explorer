@@ -132,7 +132,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <p>The app never runs <code>npm install</code>, <code>pip install</code> or a pull itself. With the runtime found, what you agree to names it: "Runs server.mjs with Node 20.11 (C:\Program Files\nodejs\node.exe)". It starts without a window, in the extension's folder, with a free port and a key (<code>{port}</code>, <code>SMIDJA_PORT</code>, <code>SMIDJA_KEY</code>), in a job object that caps its memory and processes, stops after <code>idleAfterMinutes</code> and with the app, and writes to <code>logs\extensions\&lt;id&gt;.log</code>. Any change to its files turns it off until you agree again.</p>
 
 <h3 id="schema">The schema</h3>
-<p>One schema describes the manifest, the locale files and every message. A manifest names it in <code>$schema</code>, so an editor completes fields, lists the permissions and the block types, and marks mistakes; it is published on the product's site, one file per protocol version. The app embeds the same file and validates every manifest and reply with it, and the tests hold the sample to it. What a schema cannot check, the app checks after it, and <code>rl extension check &lt;folder&gt;</code> reports the same to an author:</p>
+<p>One schema describes the manifest, the locale files and every message. A manifest names it in <code>$schema</code>, so an editor completes fields, lists the permissions and the block types, and marks mistakes; it is published on the product's site, one file per protocol version. The app embeds the same file and validates every manifest and reply with it, and the tests hold the sample to it. What a schema cannot check, the app checks after it, and <code>smidja extension check &lt;folder&gt;</code> reports the same to an author:</p>
 <ul>
 <li>a command's hook point is one the manifest serves, and its places and commands have their permissions;</li>
 <li>the entry, the components' files and <code>locales/en.json</code> are in the folder;</li>
@@ -149,7 +149,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <p>The scope is every library folder or those you pick; the never-send rules of Settings › Privacy apply unless you turn them off for that extension.</p>
 
 <h2 id="hooks">Hook points</h2>
-<p>A hook point is a fixed moment the app calls your tool. Every one of them is designed in detail in <code>docs/design/extensions/hooks.md</code>: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, timing, retries and what <code>rl extension check</code> tests.</p>
+<p>A hook point is a fixed moment the app calls your tool. Every one of them is designed in detail in <code>docs/design/extensions/hooks.md</code>: what starts it, who waits, what is sent under which permission, the reply, the writes, undo, the Queue, timing, retries and what <code>smidja extension check</code> tests.</p>
 <div class="xp-table"><table>
 <thead><tr><th>Hook point</th><th>When the app calls</th><th>Who waits</th><th>The tool answers</th><th>Time</th></tr></thead>
 <tbody>
@@ -174,7 +174,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 </tbody></table></div>
 <p>Three failures within a minute, of any kind, switch the extension off with a notice.</p>
 <h3>The given file</h3>
-<p>Every hook point that names files gives each the same way: the public file of <code>rl --json</code>, and the parts you were granted. A part not granted is left out; a file the privacy rules hold back comes as its <code>ref</code> with <code>"held": true</code>.</p>
+<p>Every hook point that names files gives each the same way: the public file of <code>smidja --json</code>, and the parts you were granted. A part not granted is left out; a file the privacy rules hold back comes as its <code>ref</code> with <code>"held": true</code>.</p>
 <div class="xp-table"><table>
 <thead><tr><th>Permission</th><th>Fields</th></tr></thead>
 <tbody>
@@ -187,7 +187,7 @@ ui/compare/index.html   a canvas component</pre></div></div>
 <tr><td><code>file.path</code></td><td><code>fullPath</code>, <code>fileURL</code></td></tr>
 </tbody></table></div>
 <h3>Events</h3>
-<p>Batched at most every 2 seconds, after the change has committed, one batch at a time and in order. <code>seq</code> counts each batch, so a gap tells your tool it missed one; <code>reset</code> stands for more than 2,000 changes or batches dropped: read again what you need through <code>rl</code>. Your tool's own writes are not sent back to it.</p>
+<p>Batched at most every 2 seconds, after the change has committed, one batch at a time and in order. <code>seq</code> counts each batch, so a gap tells your tool it missed one; <code>reset</code> stands for more than 2,000 changes or batches dropped: read again what you need through <code>smidja</code>. Your tool's own writes are not sent back to it.</p>
 <div class="ap-snippet"><span class="ap-snippet__label">An event</span><div class="ap-snippet__well"><pre class="ap-snippet__text" tabindex="0">{ "event": "tags.changed", "seq": 118, "reset": false, "by": "owner",
   "changes": [{ "ref": 42, "added": ["sleeping"], "removed": [] }] }</pre></div></div>
 <h3>What is not a hook point</h3>
@@ -318,7 +318,7 @@ curl -X POST http://127.0.0.1:7811/hooks/source.find -d @../../examples/source-f
 <thead><tr><th>Phase</th><th>Holds</th><th>Lines</th></tr></thead>
 <tbody>
 <tr><td>0. Design</td><td>The block frame, image with hotspots, chart, canvas frame and permission list in the design system; boards for Settings › Extensions, adding one, the commands, the viewer part, the tab and the notices; ADR 0072 accepted</td><td>—</td></tr>
-<tr><td>1. Hooks and the source lookup</td><td>The schema embedded, the manifest, locale files and permissions, the three forms, the runtimes <code>exe</code>, <code>node</code>, <code>python</code> and <code>command</code> with their checks, <code>rl extension check</code>, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>4,000–5,000</td></tr>
+<tr><td>1. Hooks and the source lookup</td><td>The schema embedded, the manifest, locale files and permissions, the three forms, the runtimes <code>exe</code>, <code>node</code>, <code>python</code> and <code>command</code> with their checks, <code>smidja extension check</code>, the calls, <code>source.find</code>, the sources and the merge, Sent, the log, Settings › Extensions</td><td>4,000–5,000</td></tr>
 <tr><td>2. Commands and events</td><td><code>files.command</code> with its <code>ask</code> form and progress, the six events, tags as undo steps, the background source line</td><td>1,100–1,600</td></tr>
 <tr><td>3. Blocks and places</td><td>The frame and its states, the eighteen blocks other than the pictures, the viewer part, the tab, the dialog, the settings page, actions, patches and field errors</td><td>2,400–3,200</td></tr>
 <tr><td>4. Image with hotspots</td><td>The block and its route</td><td>300–500</td></tr>
