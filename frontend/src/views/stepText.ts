@@ -43,7 +43,8 @@ function labelOfState(step: Step, values: Record<string, string | number>): stri
 /** What a step did, as one sentence: "Added "rim light" to 500 files", "Claude Desktop added "cat" to 12 files", "dead-links: Added "cat" to 3 files" for an extension's. */
 export function stepText(step: Step): string {
   const values = valuesOf(step);
-  const text = labelOfState(step, values) ?? textFor(labelKey(step), values) ?? t("undo.step.other", { count: step.files });
+  const text =
+    labelOfState(step, values) ?? textFor(labelKey(step), values) ?? t("undo.step.other", { count: step.files });
   const extension = step.args["by"] === "extension" ? step.args["extension"] : undefined;
   return extension ? t("undo.step.extension", { extension, step: text }) : text;
 }

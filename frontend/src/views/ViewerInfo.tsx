@@ -269,7 +269,10 @@ function faceKeys(): KeyHint[] {
     { keys: hintPartsOf("viewer", "faceYes"), text: t("faces.menu.yes", { name }) },
     { keys: hintPartsOf("viewer", "faceNot"), text: t("faces.menu.not", { name }) },
   ];
-  return [...(name === "" ? [] : answers), { keys: hintPartsOf("viewer", "nextFace"), text: t("viewer.look.keys.nextFace") }];
+  return [
+    ...(name === "" ? [] : answers),
+    { keys: hintPartsOf("viewer", "nextFace"), text: t("viewer.look.keys.nextFace") },
+  ];
 }
 
 /** A row of the viewer's main keys: its commands, one or a pair, and the row's own words for a pair. */

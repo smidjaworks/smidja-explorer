@@ -296,6 +296,8 @@ describe("the viewer opened from People (board 213)", () => {
     expect(api.setFace).not.toHaveBeenCalled();
     v.close();
     expect(fw.walking()).toBe(false);
-    expect(v.commandFor({ key: "Tab", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false })).toBeUndefined();
+    expect(
+      v.commandFor({ key: "Tab", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }),
+    ).toBeUndefined();
   });
 });

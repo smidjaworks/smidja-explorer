@@ -5136,7 +5136,8 @@ export const cs = defineLanguage({
   "undo.step.tag.description": "Změněn popis štítku „{tag}“",
   "undo.step.tag.media": "Změněno, na které soubory se „{tag}“ vztahuje",
   "undo.step.tag.by_face": "Změněno, zda se „{tag}“ rozpoznává podle obličeje",
-  "undo.step.tag.by_face.on": "Rozpoznávání podle obličeje je pro {tag} zapnuté. Návrhy přijdou, jak se obličeje porovnají.",
+  "undo.step.tag.by_face.on":
+    "Rozpoznávání podle obličeje je pro {tag} zapnuté. Návrhy přijdou, jak se obličeje porovnají.",
   "undo.step.face.yes": "Obličej označen jako „{tag}“",
   "undo.step.face.no": "Obličej označen, že není „{tag}“",
   "undo.step.face.clear": "Odebrána odpověď u obličeje štítku „{tag}“",
