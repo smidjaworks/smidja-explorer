@@ -71,5 +71,5 @@ func (x *Extensions) updateOf(e c.Extension) (api.MarketUpdate, bool) {
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
-	return api.MarketUpdate{ID: e.ID, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level), Title: orTexts(v.Title)}, true
+	return api.MarketUpdate{ID: e.ID, Name: it.Name, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level), Title: orTexts(v.Title)}, true
 }
