@@ -27,7 +27,7 @@ T = {
     "mreveal": "var(--motion-reveal, 360ms cubic-bezier(0.2, 0, 0, 1))", "mstagger": "var(--motion-stagger, 60ms)",
     "mcross": "var(--motion-crossfade, 400ms ease-in-out)", "mdrift": "var(--motion-drift, 120s)", "mturn": "var(--motion-turn, 6s)",
     "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "storyzoom": "var(--story-zoom, 1.8)", "storyblur": "var(--story-blur, 72px)", "storyglow": "var(--opacity-glow, 0.8)", "mlens": "var(--motion-lens, 700ms cubic-bezier(0.2, 0, 0, 1))", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
-    "mtext": "var(--measure-text, 680px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
+    "mtext": "var(--measure-text, 680px)", "meas": "var(--measure, 820px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
     "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)", "capend": "var(--caption-end, 360px)", "capdrag": "var(--caption-drag, 120px)",
     "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
@@ -603,6 +603,11 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-keys--column{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:$sone}
 .ap-keys__item{display:flex;align-items:center;gap:$stwo;min-width:0}
 .ap-keys__keys{display:inline-flex;flex:none;gap:$sone}
+.ap-keys--table{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 $sfour;color:$text}
+.ap-keys--table>.ap-keys__item{display:contents}
+.ap-keys--table .ap-keys__text,.ap-keys--table .ap-keys__keys{display:flex;align-items:center;min-height:$rowh;border-bottom:$hair solid $raised}
+.ap-keys--table .ap-keys__keys{justify-content:flex-end;flex-wrap:wrap;padding:$shalf 0}
+.ap-keys--table .ap-keys__or{color:$mute;font-size:12px}
 .ap-reorder{display:flex;flex-direction:column;gap:$sone;min-width:0}
 .ap-reorder__list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
 .ap-reorder__row{display:flex;align-items:center;gap:$sone;min-width:0;border-radius:$rsm;cursor:grab}
@@ -978,6 +983,16 @@ button.ap-facebox{cursor:pointer}
 .ap-extcard--row .ap-extcard__line{flex:1 1 0;-webkit-line-clamp:1;min-height:0;color:$mute}
 .ap-extcard--row .ap-extcard__foot{flex:none;flex-wrap:nowrap;margin-top:0}
 .ap-extcard--row .ap-extcard__state{flex:none}
+
+.ap-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo $sfour;min-width:0;box-sizing:border-box;color:$text}
+.ap-setrow--raised{padding:$stwo $sthree;border-radius:$rmd;background:$raised}
+.ap-setrow--plain{padding:$stwo 0}
+.ap-setrow__text{flex:1 1 $colmd;min-width:0;display:flex;flex-direction:column;gap:$shalf}
+.ap-setrow__title{font-weight:500;cursor:default}
+.ap-setrow__hint{max-width:$meas;color:$mute;font-size:12px;line-height:16px}
+.ap-setrow__more{display:flex;flex-direction:column;align-items:flex-start;gap:$sone;max-width:$meas;margin-top:$sone}
+.ap-setrow__control{flex:none;display:flex;align-items:center;gap:$stwo;margin-left:auto}
+.ap-setrow.is-disabled .ap-setrow__title{color:$mute}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -1040,6 +1055,8 @@ add("Switch", "Actions", 90, [
     ("defaultChecked", "boolean", ""),
     ("label", "string", "Sits to the right; part of the click target."),
     ("aria-label", "string", "Names the switch when it has no label."),
+    ("id", "string", "Set by SettingRow's `controlId`, so the row's title is its label."),
+    ("aria-describedby", "string", "Set by SettingRow: the hint under the title."),
     ("disabled", "boolean", ""),
     ("onChange", "(checked: boolean) => void", ""),
 ], """col(h(A.Switch,{defaultChecked:true,label:'Show hidden files'}),h(A.Switch,{label:'Pause background work on battery'}))""",
@@ -1117,7 +1134,8 @@ add("Chip", "Inputs", 150, [
     None, None)
 add("RelationList", "Content", 320, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
-    ("items", "{name, count?, detail?, picture?, action?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, place?, tone?}`) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `place` is where the picture goes in the frame so the face fills it; `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`."),
+    ("items", "{name, count?, detail?, picture?, action?, decline?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. `picture` (`{src?, place?, tone?}`) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with `detail` under it as a note. `place` is where the picture goes in the frame so the face fills it; `tone` is the placeholder's colour for mockups. `action` is the label of one small Button at the row's end, such as `Confirm`; `decline`, a second one after it, its no, such as `Not Kei Arima` (board 213): yes and no side by side, never no alone."),
+    ("onDecline", "(index: number) => void", "A press on a row's `decline` button."),
     ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags; a face's row opens its menu. Leave out where nothing opens (Review's `Shows`): the rows are words, not presses, with no hover ground and no hand cursor (`is-static`)."),
     ("onAction", "(index: number) => void", "A press on a row's `action` button."),
     ("active", "number", "The row drawn as under the pointer, `raised`: the face whose box on the picture the pointer or the focus is on."),
@@ -1859,14 +1877,16 @@ add("InlineError", "Feedback", 130, [
 
 add("KeyHints", "Content", 150, [
     ("items", "{keys: string[], text: string}[]", "The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys."),
-    ("layout", "'row' | 'column'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's)."),
+    ("layout", "'row' | 'column' | 'table'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's). `table`: one row per hint, what it does at the left in `text`, its keys at the right, a `raised` hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it."),
+    ("or", "string", "In `table`, the word between two keys that each do it (`or`, from the catalogue): `Left or Right`. A chord's keys stand side by side without it."),
     ("aria-label", "string", "Names the list, such as `Keys`."),
-], """col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]}))""",
+], """col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]}),h('div',{style:{width:360}},h(A.KeyHints,{layout:'table',or:'or','aria-label':'Viewer',items:[{keys:['Left','Right'],text:'Previous or next picture'},{keys:['F','0'],text:'Fit'},{keys:['Ctrl','A'],text:'Tick all',chord:true},{keys:['P'],text:'Faces on the picture on, off'}]})))""",
     "The keys a screen answers to, each a key Badge and what it does.",
     ["Each hint: the key Badges (one per key of a chord or of a choice, `space-1` apart), then the words in `mute`, `space-2` after them.",
      "A row wraps, `space-4` between hints; a column stacks them `space-1` apart. No other spacing: a screen places the whole strip, never a hint.",
      "Key names come from one family of the catalogue (`key.name.*`), so `Enter`, `Space`, `Up` are written once.",
-     "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100)."])
+     "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100).",
+     "`table` is the one row of a key and what it does wherever keys are listed rather than hinted: the ? overlay's groups and Settings › Keyboard share it, the words first, so the eye runs down what it does and the keys stand in one column at the right; never a label far from its key (board 216)."])
 
 add("ReorderList", "Content", 240, [
     ("items", "{key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place `face`, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in `mute`, or in the slate or clay the owner gave a pin (`tint`: `cool`, `warm`), a count after it (`alert`: as something that needs attention, an alert Badge, as SidebarRow's), a short `note` at the right (Not found), a tooltip. `current`: the place the owner is in, drawn as a sidebar's current row with `aria-current`; `pressed`: a filter turned on, such as a tag or a site of the sidebar, drawn the same with `aria-pressed`; `muted`: cannot be opened now. `drop`: the row also takes a drop, as a DropTarget (`{over, files, onDragOver, onDragLeave, onDrop}`): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. `end`: one small control of the row's own after the press and before the cross, such as a MenuButton (`xs`, `plain`) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103)."),
@@ -2452,6 +2472,29 @@ h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:'100%'}},h(A.E
      "No install counts, ratings, prices or ranks: a card says who made it, what was checked, and where it is listed. Its picture is the index's checked icon; a card never shows a screenshot.",
      "The words are the screen's: the app's i18n gives `stateLabel`, `action` and the reasons; Go sends the item's title, publisher, source, level and state as codes and data."])
 
+add("SettingRow", "Inputs", 300, [
+    ("title", "string", "What the setting is, in 500: `Extensions on`. With `controlId` it is the control's `<label>`, so a click on it presses the switch."),
+    ("hint", "string", "What it does, one or two short sentences under the title in `mute`, never inline after it: `Off stops them all: their parts, commands and background lines go until you switch them on.`"),
+    ("control", "ReactNode", "The control, at the row's right end: a Switch (with `aria-label` the title), a MenuButton, a Slider, a small Button. One control; a setting with two is two rows."),
+    ("controlId", "string", "The control's id: the title becomes its label and the hint its description (`aria-describedby` `<id>-hint`)."),
+    ("children", "ReactNode", "What belongs to the setting under its hint: a Status, an InlineError, a path in mono, a short list. Not another setting."),
+    ("variant", "'raised' | 'plain'", "`raised` (default): its own `raised` ground, `radius-md`, `space-2` `space-3` inside, a setting on a section's panel. `plain`: no ground, `space-2` above and below, a setting inside a Card or a panel that already has one (an extension's page, board 191)."),
+    ("disabled", "boolean", "The title in `mute`; give the control its own `disabled` and reason."),
+], """(function(){var sw=function(on,l){return h(A.Switch,{defaultChecked:on,'aria-label':l});};
+return col(h('div',{style:{width:'100%',display:'flex',flexDirection:'column',gap:8}},
+h(A.SettingRow,{title:'Extensions on',hint:'Off stops them all: their parts, commands and background lines go until you switch them on.',control:sw(true,'Extensions on')}),
+h(A.SettingRow,{title:'Run in the background',hint:'Lets Dead links check your sources while the app is open, within the limits below.',control:sw(false,'Run in the background')},h(A.Status,{tone:'warn'},'Waits for your review of 0.4.1')),
+h(A.SettingRow,{title:'Thumbnail size on disk',hint:'Bigger thumbnails look sharper in the grid and take more space.',control:h(A.MenuButton,{value:'256 px',items:[{label:'192 px',value:'192'},{label:'256 px',value:'256',checked:true}]})})),
+h('div',{style:{width:420,padding:12,borderRadius:8,boxShadow:'inset 0 0 0 1px var(--line)'}},h(A.SettingRow,{variant:'plain',title:'Use the graphics card for background work',hint:'Off keeps the card free for games and video; tagging waits until you switch it on.',control:sw(true,'Use the graphics card for background work')}),h(A.SettingRow,{variant:'plain',disabled:true,title:'Keep a file log',hint:'Needs the library on a drive the app can write to.',control:h(A.Switch,{disabled:true,'aria-label':'Keep a file log'})})));})()""",
+    "One setting: its title with what it does under it, and its one control at the row's right end; the words take the width the row has.",
+    ["A row: the text column (`flex: 1 1 column-md`) and the control (`flex: none`, pushed to the right end). The title in 500; the hint under it in `mute`, 12/16, never inline after the title, held to `measure-text` so a long hint stays readable on a wide window.",
+     "The text column grows with the row: on a section's panel the words are never squeezed into the `setting-label` column while the row spans the width (board 215, replacing board 98's label column). Below `column-md` plus the control, the control wraps under the words, still at the right.",
+     "`raised` is a setting on a section's panel, one raised ground per setting, `space-2` between rows (the section places them). `plain` is a setting inside a Card or a panel that already has a ground: rows `space-2` apart, no rule between them.",
+     "The control is one of the system's: Switch for what applies at once (its `aria-label` the title), MenuButton for a choice of a few, Slider for an amount, a small quiet Button for an action. A Checkbox is not a setting that applies at once: it belongs in a Dialog's form.",
+     "Under the hint, `children` holds what belongs to this setting only: a Status (Waits for your review), an InlineError, a path in mono. A second control is a second SettingRow.",
+     "The one way a setting is drawn, in Settings and on an extension's page: replaces the hand-made `settings__row` with `settings__label` and an inline `hint` (Extensions on, an extension's background and scope, the file log, thumbnails, background GPU work) and a Switch's own `label` with a sibling hint (the viewer, privacy).",
+     "Disabled: the title in `mute`, the control disabled with its reason; the hint stays readable and says what it needs."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -2517,12 +2560,12 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
-| Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList |
+| Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList, SettingRow |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
 | Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
@@ -2543,7 +2586,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

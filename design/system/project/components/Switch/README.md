@@ -5,13 +5,15 @@ An on/off setting that takes effect at once.
 
 ## Props
 
-| Prop             | Type                         | Notes                                        |
-|------------------|------------------------------|----------------------------------------------|
-| `checked`        | `boolean`                    | Leave out to let it keep its own state.      |
-| `defaultChecked` | `boolean`                    |                                              |
-| `label`          | `string`                     | Sits to the right; part of the click target. |
-| `aria-label`     | `string`                     | Names the switch when it has no label.       |
-| `disabled`       | `boolean`                    |                                              |
-| `onChange`       | `(checked: boolean) => void` |                                              |
+| Prop               | Type                         | Notes                                                             |
+|--------------------|------------------------------|-------------------------------------------------------------------|
+| `checked`          | `boolean`                    | Leave out to let it keep its own state.                           |
+| `defaultChecked`   | `boolean`                    |                                                                   |
+| `label`            | `string`                     | Sits to the right; part of the click target.                      |
+| `aria-label`       | `string`                     | Names the switch when it has no label.                            |
+| `id`               | `string`                     | Set by SettingRow's `controlId`, so the row's title is its label. |
+| `aria-describedby` | `string`                     | Set by SettingRow: the hint under the title.                      |
+| `disabled`         | `boolean`                    |                                                                   |
+| `onChange`         | `(checked: boolean) => void` |                                                                   |
 
 Mount it as `AtelierPaper.Switch`.

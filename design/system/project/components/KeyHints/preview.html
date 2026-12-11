@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]})));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]}),h('div',{style:{width:360}},h(A.KeyHints,{layout:'table',or:'or','aria-label':'Viewer',items:[{keys:['Left','Right'],text:'Previous or next picture'},{keys:['F','0'],text:'Fit'},{keys:['Ctrl','A'],text:'Tick all',chord:true},{keys:['P'],text:'Faces on the picture on, off'}]}))));
 })();
 </script>
 </body>

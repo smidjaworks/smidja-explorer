@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Faces like Review: a person's whole collection, Confirmed and Suggested apart, and Review's ticks and keys</title>
+<title>People like Review: a person's whole collection, Confirmed and Suggested apart, and Review's ticks and keys</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -18,16 +18,16 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 4000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-07, on board 151 as built: "I see all recommendations for a person, but none of the ones I confirmed, and it is difficult to navigate", and "the faces page looks a bit inconsistent compared to review". Why, in the code: a person's faces are one list, those that wait first (facesview.go inSet), read 200 at a time, so with 200 or more suggestions the confirmed never come; the set's pane scrolls as a whole (style.css .faces__set), so the keys, the bar and Name… go down with the faces, and the cursor is never kept in view. This board redraws the tab with Review's parts (board 4, 109, 152): the kinds in the bar, the list a Table, the ticks, the answers in the group's head, the face under the cursor at the right, Review's keys. FaceCutout gains suggested, badge and children (the tick); nothing else is new. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-07: the owner's feedback on board 151 as built; Q1 to Q10 agreed by the owner as recommended, and built 2026-12-07 on feat/faces-like-review: FacesService.Answer, TakeBack, Found and a person's confirmed and suggested faces two sets (facesmany.go, facesview.go); faceparts.ts, faceanswers.ts, facemove.ts, views/Faces*.tsx; FaceCutout suggested, badge and children. Board 151 moved to Earlier versions; its sections 3, 5, 6 to 9, 11 and 13 are kept. As built: a person's page reads Suggested and Confirmed 200 at a time each; the tooltip and the face's pane say a confirmed face's kind (Q5)" style="display: flex">Agreed and built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-07: the owner's feedback on board 151 as built; Q1 to Q10 agreed by the owner as recommended, and built 2026-12-07 on feat/faces-like-review: FacesService.Answer, TakeBack, Found and a person's confirmed and suggested faces two sets (facesmany.go, facesview.go); faceparts.ts, faceanswers.ts, facemove.ts, views/Faces*.tsx; FaceCutout suggested, badge and children. Board 151 moved to Earlier versions; its sections 3, 5, 6 to 9, 11 and 13 are kept. As built: a person's page reads Suggested and Confirmed 200 at a time each; the tooltip and the face's pane say a confirmed face's kind (Q5). 2026-12-11: the tab and the heading are People (Lidé), as the sidebar and the Tools menu; Faces stays for the faces on a picture. Not a face on this page: board 212; Yes and Not in In this photo: board 213; a person with Recognise by face off and the Banner's new suggestions: board 214" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The screen: a person chosen -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,Faces" default-value="Faces"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,People" default-value="People"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" style="margin-left: auto; align-self: center; display: flex">Still looking: 1,870 of 2,400 photos, 212 faces to read</x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Faces" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="People" style="display: block"></x-import>
 <span style="color: var(--mute)">3,214 faces in 1,870 photos</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="People 9,To name 41,The others 498" value="People 9" aria-label="Which faces" style="margin-left: auto"></x-import>
 </div>
@@ -35,7 +35,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
 <!-- The list: a Table, as Review's tags -->
 <div style="flex: 0 1 340px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">New suggestions since this list was read.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a person" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="People" columns="{{peopleCols}}" rows="{{peopleRows}}" sort="{{peopleSort}}" chosen="mira" style="display: flex"></x-import>
 </div>
@@ -159,7 +159,9 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. The list holds still</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
-<span style="color: var(--mute)">Today the list is read again on every faces.changed while the tab is shown (faceview.ts changed), so rows move while the faces are read and grouped. As Review (board 4, round C): the list holds still while you work; an answer, another person or kind, or the find reads it again; when new faces have come and the count has held still for 5 seconds, this Banner offers them.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">New suggestions since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">12 new faces and new suggestions since this list was read.</x-import>
+<span style="color: var(--mute)">Today the list is read again on every faces.changed while the tab is shown (faceview.ts changed), so rows move while the faces are read and grouped. As Review (board 4, round C): the list holds still while you work; an answer, another person or kind, or the find reads it again; when new faces have come and the count has held still for 5 seconds, this Banner offers them. As built 2026-12-11 (fix/face-suggestions-refresh): faces.changed also says whether faces now wait under a person that did not, as a person's match lands a minute after an answer; then the Banner says New suggestions since this list was read, even when no face came, or both in one line.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -233,7 +235,7 @@ const thisFace = [
   { label: 'Photo', value: 'IMG_2231.jpg, 2024-05-11' },
 ];
 const inPhoto = [
-  { name: 'Mira Hoshi?', detail: 'Suggested, 91%', picture: { tone: tones[6] }, action: 'Confirm' },
+  { name: 'Mira Hoshi?', detail: 'Suggested, 91%', picture: { tone: tones[6] }, action: 'Yes', decline: 'Not Mira Hoshi' },
   { name: 'Kei Arima', detail: 'Confirmed by you', picture: { tone: tones[1] } },
 ];
 const confirmedMenu = [
@@ -241,11 +243,15 @@ const confirmedMenu = [
   { label: 'Take back your answer' },
   '-',
   { label: 'Find pictures with this face' },
+  '-',
+  { label: 'Not a face: N ticked', hint: 'X' },
 ];
 const groupMenu = [
   { label: 'Open the photos' },
   '-',
   { label: 'Hide these faces' },
+  '-',
+  { label: 'Not a face: N ticked', hint: 'X' },
 ];
 const groupCols = [
   { key: 'name', label: 'Group', width: 'minmax(0, 1fr)', sortable: true },
@@ -282,6 +288,7 @@ const keyRows = [
   { key: 'arrows', cells: ['Arrows', 'Move among the files', 'Move among the faces (was: Left, Right only)'] },
   { key: 'ud', cells: ['Up Down', 'In the grid', 'In the grid (was: the list)'] },
   { key: 'enter', cells: ['Enter', 'Open the file', 'Open the photo'] },
+  { key: 'x', cells: ['X', '', 'Not a face, the ticked or the face under the cursor (board 212)'] },
 ];
 const diffCols = [
   { key: 'n', label: '', width: '32px' },
@@ -322,7 +329,10 @@ const words = [
   { label: 'Nothing is ticked first. Tick a face that is not {name}.', value: 'Nejdřív není zaškrtnuto nic. Zaškrtněte obličej, který není {name}.' },
   { label: 'This is someone else…', value: 'Je to někdo jiný…' },
   { label: 'Show {count} more suggested · confirmed', value: 'Zobrazit další navržené ({count}) · potvrzené ({count})' },
+  { label: 'People (the tab and the heading)', value: 'Lidé' },
   { label: '{count} new faces since this list was read.', value: 'Od načtení seznamu přibyly obličeje: {count}.' },
+  { label: 'New suggestions since this list was read.', value: 'Od načtení seznamu přibyly nové návrhy.' },
+  { label: '{count} new faces and new suggestions since this list was read.', value: 'Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.' },
   { label: 'This face · In this photo · Who · Why', value: 'Tento obličej · Na této fotografii · Kdo · Proč' },
   { label: 'Confirmed by you · Taken from your confirmed photo', value: 'Potvrdili jste · Převzato z vaší potvrzené fotografie' },
   { label: 'Like {count} of their confirmed faces', value: 'Podobá se potvrzeným obličejům: {count}' },

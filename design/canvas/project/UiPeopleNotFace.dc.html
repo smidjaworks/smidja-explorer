@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People: Not a face, on one face or the ticked, with its key and where they are found again</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's TODO, 2026-12-11: "Not a face" on the People page, on one face and on the ticked, with a key; where those faces are found again. Today Not a face is only in the viewer (board 156, TagService.NotFace per face). The page is board 163's, its tab and heading People (the owner, 2026-12-11). -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 212, from the owner's TODO of 2026-12-11: Not a face on the People page (board 163), on the face under the cursor and on the ticked, key X, one step of undo; the faces marked are found again on their photo in the viewer (board 156) and, recommended, in a row of The others. Built from board 163's parts and board 156's words; nothing new in the design system" style="display: flex">To agree</x-import></div>
+
+<!-- The screen -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,People" default-value="People"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="People" style="display: block"></x-import>
+<span style="color: var(--mute)">3,214 faces in 1,870 photos</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="People 9,To name 41,The others 498" value="To name 41" aria-label="Which faces" style="margin-left: auto"></x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 0 1 340px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a group" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups to name" columns="{{groupCols}}" rows="{{groupRows}}" chosen="g2" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 A group to name: three ticked are a sleeve, a poster and a statue</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="These 12 faces look like one person" style="flex: 1 1 260px; display: block">From 11 photos. No one is named for them yet.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="tag" disabled="{{yes}}">Name 3 ticked…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Not the same person: 3 ticked</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Later</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="menu" icon-only="{{yes}}" aria-label="More for this group" items="{{groupMenu}}" align="end"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 12" checked="{{mixed}}"></x-import>
+<span style="color: var(--mute)">9 unticked stay in the group</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="grid" aria-label="The group's faces">
+<sc-for list="{{group}}" as="f" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" focused="{{f.focused}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{f.ticked}}" aria-label="{{f.label}}"></x-import></x-import></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">More for this group, 3 ticked</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{groupMenu}}" aria-label="More for this group"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A face's own menu: right click or the menu key</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{faceMenu}}" aria-label="This face"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px; min-width: 0"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After X</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">3 marked not a face. They are no longer shown or matched.</x-import></div><span style="color: var(--mute)">One call, one step of undo, one toast, as every answer here (board 163, section 6). The three leave the group in place; the cursor goes to the next face. Ctrl+Z or Undo brings them back, ticked.</span></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block; margin-top: auto"></x-import>
+</div>
+
+<div style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8d8376" name="IMG_4410.jpg" title="D:\Photos\2025\IMG_4410.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.FaceBox" x="0.56" y="0.22" width="0.12" height="0.2" look="none" active="{{yes}}" aria-label="The face under the cursor" style="display: contents"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="This face"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{thisFace}}"></x-import>
+<span style="color: var(--mute)">The photo shows why a face is not one: a printed face on a sleeve. X here marks the face under the cursor when nothing is ticked.</span>
+</div>
+</div>
+</div>
+
+<!-- Cards -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 A person's parts: Suggested and Confirmed</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Suggested's More</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{suggestedMenu}}" aria-label="More for the suggested faces"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Confirmed's More</span><x-import component-from-global-scope="AtelierPaper.Menu" items="{{confirmedMenu}}" aria-label="More for the confirmed faces"></x-import></div>
+</div>
+<span style="color: var(--mute)">Every part's More ends with Not a face, after a divider, as a face's menu in the viewer does (board 156). Suggested gains a More (today it has only its two buttons); Confirmed's keeps This is someone else… and Take back your answer.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 What X acts on</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{acts}}"></x-import>
+<span style="color: var(--mute)">As A and R: the ticked when any are ticked, else the face under the cursor. The menu item says how many, as the buttons do.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Where the faces marked are found again</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="color: var(--mute)">On their photo, in the viewer (board 156, built): the part Faces, Show › Not a face lists the boxes marked, each with It is a face.</span>
+<x-import component-from-global-scope="AtelierPaper.RelationList" items="{{viewerRows}}" aria-label="The faces in this photo" style="display: block"></x-import>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="color: var(--mute)">Across the library (recommended, N1): a row of The others, its faces as the others' are, each face's menu It is a face.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The other faces" columns="{{otherCols}}" rows="{{otherRows}}" chosen="notface" style="display: flex"></x-import>
+</div>
+</div>
+<span style="color: var(--mute)">A face marked is never shown on the page, never grouped and never matched; nothing is deleted. Its box and its read stay in faces.db with the mark, so It is a face brings it back as it was.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The words, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}"></x-import>
+<span style="color: var(--mute)">Czech keeps board 156's "Není obličej" for the one face; the count stands after a colon, as cs.ts writes a number alone.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Go side / built from</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goSide}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b'];
+const person = (name, tone) => (R && A && A.FaceCutout)
+  ? { text: R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } }, R.createElement(A.FaceCutout, { size: 16, shape: 'round', tone: tone }), name) }
+  : name;
+const n = (text) => ({ text: text, mono: true });
+const groupCols = [
+  { key: 'name', label: 'Group', width: 'minmax(0, 1fr)', sortable: true },
+  { key: 'photos', label: 'Photos', width: '60px', align: 'end', mono: true },
+  { key: 'faces', label: 'Faces', width: '52px', align: 'end', mono: true },
+];
+const groupRows = [
+  { key: 'g1', cells: [person('31 faces', tones[5]), n('29'), n('31')] },
+  { key: 'g2', cells: [person('12 faces', tones[4]), n('11'), n('12')] },
+  { key: 'g3', cells: [person('9 faces', tones[7]), n('9'), n('9')] },
+  { key: 'g4', cells: [person('4 faces', tones[8]), n('3'), n('4')] },
+];
+const notFaces = [2, 6, 9];
+const group = tones.map((tone, i) => ({ tone, ticked: notFaces.includes(i), focused: i === 9, label: 'A face, ' + (i + 1) + ' of 12' + (notFaces.includes(i) ? ', ticked' : '') }));
+const groupMenu = [{ label: 'Open the photos' }, '-', { label: 'Hide these faces' }, '-', { label: 'Not a face: 3 ticked', hint: 'X', active: true }];
+const faceMenu = [{ label: 'Open the photo', hint: 'Enter' }, { label: 'Find pictures with this face' }, '-', { label: 'Not a face', hint: 'X', active: true }];
+const suggestedMenu = [{ label: 'This is someone else…', hint: 'T' }, '-', { label: 'Find pictures with this face' }, '-', { label: 'Not a face: 2 ticked', hint: 'X' }];
+const confirmedMenu = [{ label: 'This is someone else…', hint: 'T' }, { label: 'Take back your answer' }, '-', { label: 'Find pictures with this face' }, '-', { label: 'Not a face: 1 ticked', hint: 'X' }];
+const keys = [
+  { keys: ['Space'], text: 'Tick or untick' },
+  { keys: ['T'], text: 'Name ticked' },
+  { keys: ['R'], text: 'Not the same person' },
+  { keys: ['X'], text: 'Not a face' },
+  { keys: ['J', 'K'], text: 'Next or previous group' },
+  { keys: ['Enter'], text: 'Open the photo' },
+];
+const thisFace = [
+  { label: 'Who', value: 'No one named; in a group of 12' },
+  { label: 'Photo', value: 'IMG_4410.jpg, 2025-03-02' },
+  { label: 'Read', value: 'Score 0.71, 64 px' },
+];
+const acts = [
+  { label: 'Ticked', value: 'Every ticked face of the part, Suggested, Confirmed, a group or In no group: Not a face: N ticked' },
+  { label: 'None ticked', value: 'The face under the cursor: Not a face' },
+  { label: 'A face\'s menu', value: 'That face alone, ticked or not' },
+  { label: 'Confirmed', value: 'Also takes back the answer: a face that is not a face is no one\'s; the person\'s count goes down' },
+  { label: 'Never', value: 'On a face drawn by hand: its menu has Remove this box (board 156)' },
+];
+const viewerRows = [
+  { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: tones[0] } },
+  { name: 'Not a face', detail: 'Marked by you, 11 Dec', picture: { tone: tones[2] }, action: 'It is a face' },
+];
+const otherCols = [{ key: 'name', label: 'Faces', width: 'minmax(0, 1fr)' }, { key: 'count', label: 'Count', width: '56px', align: 'end', mono: true }];
+const otherRows = [
+  { key: 'loose', cells: ['In no group', n('187')] },
+  { key: 'small', cells: ['Too small or unclear', n('96')] },
+  { key: 'notface', cells: ['Marked not a face', n('17')] },
+  { key: 'unread', cells: ['Not read yet', n('212')] },
+  { key: 'failed', cells: ['Could not be read', n('3')] },
+];
+const words = [
+  { label: 'Not a face', value: 'Není obličej' },
+  { label: 'Not a face: {count} ticked', value: 'Není obličej: zaškrtnuté ({count})' },
+  { label: '{count} marked not a face. They are no longer shown or matched.', value: 'Označeno jako není obličej: {count}. Už se nezobrazují ani neporovnávají.' },
+  { label: 'Marked not a face', value: 'Označené jako není obličej' },
+  { label: 'It is a face', value: 'Je to obličej' },
+  { label: 'Marked by you, {date}', value: 'Označili jste {date}' },
+];
+const goSide = [
+  { label: 'Built', value: 'TagService.NotFace(file, box) and its take back, per face (internal/app/facemarks.go, board 156); the viewer lists a photo\'s marks (FileFaces.notFaces)' },
+  { label: 'To add', value: 'FacesService.NotFace(faces): many faces in one call, one step of undo (undo.step faces.notFace), the sets made again at once as an answer does; a confirmed face\'s answer taken back in the same step' },
+  { label: 'To add (N1)', value: 'FacesService.Faces with the part notface, and its count in Overview: the row Marked not a face of The others' },
+  { label: 'Built from', value: 'Board 163\'s page (Table, FaceCutout with the tick, Menu, MenuButton, Toast, KeyHints) and board 156\'s RelationList row; no new component' },
+];
+const decide = [
+  { n: 'N1', text: 'Besides each photo in the viewer, a row Marked not a face in The others, to find them all again?', rec: 'yes: a mistake made with X on twelve faces should be undone without opening twelve photos; the row uses the others\' grid and It is a face in each face\'s menu.' },
+  { n: 'N2', text: 'The key: X, rather than Delete?', rec: 'X: Delete sends a file to the recycle bin everywhere else; nothing is deleted here. X is free on the page and in the viewer.' },
+  { n: 'N3', text: 'Not a face on a confirmed face takes the answer back too?', rec: 'yes, in the same step: a printed face confirmed by mistake should leave the person and never come back as a suggestion.' },
+];
+return { yes: true, mixed: 'mixed', noop: () => {}, groupCols, groupRows, group, groupMenu, faceMenu, suggestedMenu, confirmedMenu, keys, thisFace, acts, viewerRows, otherCols, otherRows, words, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1900px; box-sizing: border-box; padding: 16px 40px 40px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 24px 80px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="fix/ux-behaviour, merged 2026-12-08 (UX review N3, N4, C3): F1 opens it too; each tool's keys from the registry; the viewer's and the browser's missing rows" style="display: flex">As built 2026-12-08</x-import><span class="mute">One Dialog that scrolls: drawn here at full height, its top on the left and what follows on the right.</span></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="fix/ux-behaviour, merged 2026-12-08 (UX review N3, N4, C3): F1 opens it too; each tool's keys from the registry; the viewer's and the browser's missing rows" style="display: flex">As built 2026-12-08</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-11: each row is KeyHints' table layout, the row Settings › Keyboard shares (board 216); the group Faces is People (Lidé); the viewer gains Y and R on the face opened (board 213), People gains X, Not a face (board 212). To agree" style="display: flex">Rows shared, People</x-import><span class="mute">One Dialog that scrolls: drawn here at full height, its top on the left and what follows on the right.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
 <span class="cap">1. On opening: the groups of every screen, then Mouse</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Keyboard" width="1040" cancel="Close" style="display: block">
@@ -33,9 +33,7 @@ a{color:inherit}
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="9">
 <div style="display: flex; flex-direction: column; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block; margin-left: -8px"></x-import>
-<sc-for list="{{g.keys}}" as="k" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>{{k.what}}</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">{{k.key}}</x-import></div>
-</sc-for>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" items="{{g.items}}" aria-label="{{g.title}}" style="display: block"></x-import>
 </div>
 </sc-for>
 </div>
@@ -55,9 +53,7 @@ a{color:inherit}
 <sc-for list="{{tools}}" as="g" hint-placeholder-count="9">
 <div style="display: flex; flex-direction: column; gap: 4px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block; margin-left: -8px"></x-import>
-<sc-for list="{{g.keys}}" as="k" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>{{k.what}}</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">{{k.key}}</x-import></div>
-</sc-for>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" items="{{g.items}}" aria-label="{{g.title}}" style="display: block"></x-import>
 </div>
 </sc-for>
 </div>
@@ -71,7 +67,7 @@ a{color:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
-const G = (title, rows) => ({ title, keys: rows.map(r => ({ what: r[0], key: r[1] })) });
+const G = (title, rows) => ({ title, items: rows.map(r => ({ text: r[0], keys: [r[1]] })) });
 const groups = [
 G('Move around', [['Open the folder or the image', 'Enter'], ['Up one folder', 'Alt Up'], ['Back, forward', 'Alt Left, Alt Right'], ['Type a path', 'Ctrl L'], ['Search this folder', 'Ctrl K'], ['Refresh', 'F5'], ['Pin the open folder, or the selected files and folders; again to unpin', 'Ctrl D'], ['Open the first nine pins', 'Alt 1…9']]),
 G('Tabs', [['New tab in this folder', 'Ctrl T'], ['Close the tab', 'Ctrl W'], ['Next tab, previous tab', 'Ctrl Tab, Ctrl Shift Tab'], ['Open a folder in a new tab', 'Middle click']]),
@@ -80,7 +76,7 @@ G('Select in a grid of files', [['Move the cursor', 'Arrow keys'], ['Select a ru
 G('Select in a table', [['Choose the row alone', 'Arrow keys'], ['Select a run', 'Shift Arrow'], ['Move the focus only', 'Ctrl Arrow'], ['Choose', 'Space'], ['Select or unselect', 'Ctrl Space'], ['Select all', 'Ctrl A'], ['Select none', 'Esc']]),
 G('Tick', [['Move the cursor', 'Arrow keys'], ['Tick or untick', 'Space'], ['Give the run the anchor\'s tick', 'Shift Arrow'], ['Tick all', 'Ctrl A'], ['Open the file', 'Enter']]),
 G('Files', [['Rename', 'F2'], ['Copy, cut, paste', 'Ctrl C, Ctrl X, Ctrl V'], ['Move to the recycle bin', 'Del'], ['New folder', 'Ctrl Shift N'], ['Import a folder here, with tags', 'Ctrl I'], ['Copy the path', 'Ctrl Shift C'], ['Show in Explorer', 'Ctrl E'], ['Undo the last step', 'Ctrl Z'], ['Do it again; also Ctrl+Shift+Z', 'Ctrl Y'], ['Add to favourites, again to take it out', 'S'], ['Find similar; on several files, images like these', 'Shift S'], ['Images with a palette like the file\'s', 'Shift C'], ['Tags', 'T']]),
-G('Viewer', [['Previous, next image', 'Left, Right'], ['First file', 'Home'], ['Last file', 'End'], ['Previous, next step of the sequence', 'Up, Down'], ['Fit, actual size', 'F or 0, 1'], ['Fill the stage', 'Shift F'], ['Zoom in, out', '+, −'], ['Zoom around the pointer', 'Ctrl wheel'], ['Turn right, left', '., ,'], ['Flip left to right, top to bottom, greyscale', 'H, V, G'], ['Full screen', 'F11, Enter'], ['Navigator on, off', 'N'], ['Faces on the picture on, off', 'P'], ['Add a tag', 'T'], ['Confirm all suggested on the file', 'A'], ['Draw a face', 'Shift P'], ['Add to favourites', 'S'], ['Find similar', 'Shift S'], ['Like this palette', 'Shift C'], ['Move to the recycle bin, or out of the collection shown', 'Del'], ['Leave full screen, then back to the grid', 'Esc']]),
+G('Viewer', [['Previous, next image', 'Left, Right'], ['First file', 'Home'], ['Last file', 'End'], ['Previous, next step of the sequence', 'Up, Down'], ['Fit, actual size', 'F or 0, 1'], ['Fill the stage', 'Shift F'], ['Zoom in, out', '+, −'], ['Zoom around the pointer', 'Ctrl wheel'], ['Turn right, left', '., ,'], ['Flip left to right, top to bottom, greyscale', 'H, V, G'], ['Full screen', 'F11, Enter'], ['Navigator on, off', 'N'], ['Faces on the picture on, off', 'P'], ['Yes, on the face opened', 'Y'], ['Not the person, on the face opened', 'R'], ['Add a tag', 'T'], ['Confirm all suggested on the file', 'A'], ['Draw a face', 'Shift P'], ['Add to favourites', 'S'], ['Find similar', 'Shift S'], ['Like this palette', 'Shift C'], ['Move to the recycle bin, or out of the collection shown', 'Del'], ['Leave full screen, then back to the grid', 'Esc']]),
 G('View', [['Grid, list, details, cards', 'Ctrl 1, Ctrl 2, Ctrl 3, Ctrl 4'], ['Bigger, smaller tiles', 'Ctrl +, Ctrl -'], ['Save the search as a view', 'Ctrl S'], ['Settings', 'Ctrl ,'], ['Review', 'Ctrl Shift R'], ['Descriptions', 'Ctrl Shift D'], ['The tag manager', 'Ctrl Shift T'], ['Duplicates', 'Ctrl Shift U'], ['The Queue', 'Ctrl J'], ['Previous, next section of the Queue', 'Ctrl Up, Ctrl Down'], ['Between the Queue\'s sections and the page', 'F6'], ['History', 'Ctrl H'], ['Quit the app', 'Ctrl Q']]),
 // Board 104: the drags, so they are found
 G('Mouse', [['Move to a folder', 'Drag'], ['Copy to a folder', 'Ctrl Drag'], ['Copy in', 'Drag from Explorer'], ['Move in', 'Shift Drag from Explorer'], ['Tag the files, or set their medium', 'Drag onto a tag']])
@@ -90,7 +86,7 @@ const tools = [
 G('Review', [['Tick or untick', 'Space'], ['Confirm ticked', 'A'], ['Reject ticked', 'R'], ['Next group', 'J'], ['Previous group', 'K'], ['Open the file', 'Enter'], ['Find similar', 'Shift S'], ['Find in the list', 'Ctrl K'], ['It is the first, for the ticked', '1'], ['It is the second, for the ticked', '2']]),
 G('Images for a tag', [['Tick or untick', 'Space'], ['Tick all', 'Ctrl A'], ['Confirm ticked', 'A'], ['Reject ticked', 'R'], ['Open the file', 'Enter'], ['Find similar', 'Shift S']]),
 G('Tag manager', [['New tag', 'Ctrl N'], ['Find in the list', 'Ctrl K']]),
-G('Faces', [['Next or previous person or group', 'K, J'], ['Move among the faces', 'Left, Right, Up, Down, Home, End'], ['Tick or untick', 'Space'], ['Tick all', 'Ctrl A'], ['Name the faces ticked', 'T'], ['Confirm ticked', 'A'], ['Reject ticked', 'R'], ['Open the photo', 'Enter'], ['Find in the list', 'Ctrl K'], ['This is someone else…', 'T']]),
+G('People', [['Next or previous person or group', 'K, J'], ['Move among the faces', 'Left, Right, Up, Down, Home, End'], ['Tick or untick', 'Space'], ['Tick all', 'Ctrl A'], ['Name the faces ticked', 'T'], ['Confirm ticked', 'A'], ['Reject ticked', 'R'], ['Open the photo', 'Enter'], ['Find in the list', 'Ctrl K'], ['This is someone else…', 'T'], ['Not a face', 'X']]),
 G('Duplicates', [['Choose a copy', 'Left, Right, Up, Down'], ['Select a run', 'Shift Left, Shift Right, Shift Up, Shift Down'], ['Move the keys only', 'Ctrl Left, Ctrl Right, Ctrl Up, Ctrl Down'], ['Select all', 'Ctrl A'], ['Select or unselect', 'Space'], ['Don\'t remove the selected', 'D'], ['Move the selected to the recycle bin', 'Del'], ['Not duplicates', 'N'], ['Next group', 'J'], ['Previous group', 'K'], ['Move the others to the recycle bin', 'M'], ['Keep all', 'Shift D'], ['Open the file', 'Enter'], ['Find similar', 'Shift S'], ['Find in the list', 'Ctrl K']]),
 G('Look-alike groups', [['Select all', 'Ctrl A'], ['Select or unselect', 'Space'], ['Open the file', 'Enter'], ['Find similar', 'Shift S'], ['Why it is here', 'I'], ['Tags', 'T'], ['Add to favourites', 'S']]),
 G('Find similar', [['Open the file', 'Enter'], ['Select all', 'Ctrl A'], ['Select or unselect', 'Space'], ['Find similar', 'Shift S'], ['Like this palette', 'Shift C'], ['Tags', 'T'], ['Add to favourites', 'S']]),
