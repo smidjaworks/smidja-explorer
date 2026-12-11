@@ -139,6 +139,7 @@ linters:
             - "$all"
             - "!**/internal/livecheck/**"
             - "!**/cmd/livecheck/**"
+            - "!**/cmd/marketsync/**" # writes the market check's fixture: its vars.json and serve address
           deny:
             - pkg: reflib/internal/livecheck
               desc: "The live checks are a tool for the build, never part of the app (ADR 0073)."

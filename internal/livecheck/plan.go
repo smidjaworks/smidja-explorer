@@ -17,7 +17,9 @@ type Plan struct {
 	Record bool `json:"record"`
 	// Keep leaves the sandbox open after the check, to look around in;
 	// otherwise the driver shuts it down when it is done.
-	Keep  bool       `json:"keep"`
+	Keep bool `json:"keep"`
+	// Serve is where a serve step's folder is answered (ServeAddress).
+	Serve string     `json:"serve"`
 	Steps []PlanStep `json:"steps"`
 }
 
@@ -30,13 +32,14 @@ type PlanStep struct {
 	Text      string   `json:"text,omitempty"`
 	Keys      []string `json:"keys,omitempty"`
 	File      string   `json:"file,omitempty"`
+	Dir       string   `json:"dir,omitempty"`
 	ForMs     int64    `json:"forMs,omitempty"`
 	TimeoutMs int64    `json:"timeoutMs"`
 }
 
 // PlanOf turns a validated check into the driver's plan.
 func PlanOf(c Check, record, keep bool) Plan {
-	p := Plan{Check: c.Name, Record: record, Keep: keep, Steps: make([]PlanStep, len(c.Steps))}
+	p := Plan{Check: c.Name, Record: record, Keep: keep, Serve: ServeAddress, Steps: make([]PlanStep, len(c.Steps))}
 	for i, s := range c.Steps {
 		p.Steps[i] = planStep(s)
 	}
@@ -58,7 +61,7 @@ func planStep(s Step) PlanStep {
 	}
 	return PlanStep{
 		Do: s.Do, Label: label, Name: s.Name, Role: s.Role, Text: s.Text, Keys: s.Keys,
-		File: s.File, ForMs: pause.Milliseconds(), TimeoutMs: timeout.Milliseconds(),
+		File: s.File, Dir: s.Dir, ForMs: pause.Milliseconds(), TimeoutMs: timeout.Milliseconds(),
 	}
 }
 
@@ -68,6 +71,8 @@ func defaultLabel(s Step) string {
 		return s.Do + " " + s.Name
 	case s.File != "":
 		return s.Do + " " + s.File
+	case s.Dir != "":
+		return s.Do + " " + s.Dir
 	}
 	return s.Do
 }

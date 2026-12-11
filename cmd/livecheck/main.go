@@ -4,9 +4,11 @@
 //
 //	livecheck -check smoke [-record] [-keep] [-net] [-sandbox windows-sandbox]
 //	          [-app bin/portable/smidja-explorer] [-library bin/livecheck/library]
-//	          [-out bin/livecheck/<check>-<time>] [-timeout 10m]
+//	          [-out bin/livecheck/<check>-<time>] [-timeout 10m] [-fixture <folder>]
 //
-// The check is build/livecheck/checks/<name>.json. The results folder gets
+// The check is build/livecheck/checks/<name>.json. -fixture gives the
+// folder a check's serve steps serve and whose vars.json fills its ${name}s
+// (the market check's is written by cmd/marketsync -livecheck). The results folder gets
 // the plan, every step's result, the screenshots, the app's logs and, with
 // -record, check.mkv. The exit code is 0 when every step passed, 1 when one
 // failed and 2 when the run could not be made.
@@ -40,6 +42,7 @@ var sandboxes = map[string]struct {
 
 type options struct {
 	check, sandbox, app, library, out string
+	fixture                           string
 	record, keep, net                 bool
 	timeout                           time.Duration
 }
@@ -64,6 +67,7 @@ func parse(args []string) (options, error) {
 	fs.StringVar(&o.sandbox, "sandbox", winsandbox.Name, "the sandbox: "+strings.Join(names(), ", "))
 	fs.StringVar(&o.app, "app", filepath.Join("bin", "portable", "smidja-explorer"), "the built app's folder")
 	fs.StringVar(&o.library, "library", filepath.Join("bin", "livecheck", "library"), "the pictures the app is opened on")
+	fs.StringVar(&o.fixture, "fixture", "", "the folder the check is run against: its serve steps' folders and vars.json")
 	fs.StringVar(&o.out, "out", "", "the results folder; bin/livecheck/<check>-<time> if empty")
 	fs.BoolVar(&o.record, "record", false, "record a video of the screen (needs ffmpeg on PATH)")
 	fs.BoolVar(&o.keep, "keep", false, "leave the sandbox open after the check")
@@ -106,6 +110,9 @@ func run(ctx context.Context, args []string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if check, err = withFixture(check, o, &setup); err != nil {
+		return false, err
+	}
 	sb := sandboxes[o.sandbox]
 	fmt.Printf("livecheck: %s in %s, results in %s\n", check.Name, sb.make().Name(), setup.Results.Host)
 	res, err := livecheck.Run(ctx, sb.make(), livecheck.Options{
@@ -124,6 +131,26 @@ func readCheck(name string) (livecheck.Check, error) {
 		return livecheck.Check{}, err
 	}
 	return livecheck.ParseCheck(data)
+}
+
+// withFixture mounts the fixture and fills the check's values from it.
+func withFixture(c livecheck.Check, o options, s *livecheck.Setup) (livecheck.Check, error) {
+	if o.fixture == "" {
+		if c.NeedsFixture() {
+			return c, fmt.Errorf("check %s needs a fixture: -fixture <folder>", c.Name)
+		}
+		return c, nil
+	}
+	abs, err := existingFolder(o.fixture)
+	if err != nil {
+		return c, err
+	}
+	vars, err := livecheck.ReadVars(abs)
+	if err != nil {
+		return c, err
+	}
+	s.Fixture = livecheck.Mount{Host: abs}
+	return c.With(vars)
 }
 
 func makeSetup(o options) (livecheck.Setup, error) {

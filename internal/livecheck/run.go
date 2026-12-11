@@ -31,6 +31,9 @@ type Setup struct {
 	// Results is where the plan is and where the driver writes; the only
 	// mount that may be written.
 	Results Mount
+	// Fixture is what the check is run against beside the library (a
+	// marketplace's lists for its serve steps); empty when it needs none.
+	Fixture Mount
 	Network bool
 }
 

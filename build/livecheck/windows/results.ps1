@@ -15,3 +15,9 @@ function Write-Done([hashtable] $done) {
     [System.IO.File]::WriteAllText($tmp, ($done | ConvertTo-Json -Compress), $Utf8)
     Move-Item -Path $tmp -Destination (Join-Path $Results 'done.json') -Force
 }
+
+# A line in driver.log: what went wrong in the driver itself, beside a step.
+function Write-DriverNote([string] $text) {
+    $line = (Get-Date).ToString('HH:mm:ss.fff') + ' ' + $text + "`n"
+    [System.IO.File]::AppendAllText((Join-Path $Results 'driver.log'), $line, $Utf8)
+}

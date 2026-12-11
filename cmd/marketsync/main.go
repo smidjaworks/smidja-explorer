@@ -10,8 +10,13 @@
 // naming the marketplace's commit. The mirror is replaced whole; the tests
 // read its key from v1/key.
 //
-//	go run ./cmd/marketsync                 from ../smidja-marketplace
-//	go run ./cmd/marketsync -from <folder>  from another checkout
+// With -livecheck it writes the market live check's fixture instead
+// (livecheck.go, docs/build.md): three states of one static source, signed
+// by a throwaway key made for the run, which the check serves in turn.
+//
+//	go run ./cmd/marketsync                       from ../smidja-marketplace
+//	go run ./cmd/marketsync -from <folder>        from another checkout
+//	go run ./cmd/marketsync -livecheck <folder>   the live check's fixture
 package main
 
 import (
@@ -41,15 +46,17 @@ const marketName = "smidja-marketplace"
 func main() {
 	root := flag.String("root", ".", "this module's root")
 	from := flag.String("from", "", "the smidja-marketplace checkout (default: ../smidja-marketplace beside the module or beside its main checkout)")
+	live := flag.String("livecheck", "", "write the market live check's fixture into this folder in place of the mirror")
 	flag.Parse()
-	if err := sync(*root, *from); err != nil {
+	if err := sync(*root, *from, *live); err != nil {
 		fmt.Fprintln(os.Stderr, "marketsync:", err)
 		os.Exit(1)
 	}
 }
 
-// sync builds the mirror in a scratch folder, then puts it in place.
-func sync(root, from string) error {
+// sync builds the mirror, or the live check's fixture, in a scratch folder,
+// then puts it in place.
+func sync(root, from, live string) error {
 	if from == "" {
 		found, err := findMarket(root)
 		if err != nil {
@@ -66,6 +73,9 @@ func sync(root, from string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(scratch) }()
+	if live != "" {
+		return writeFixture(from, scratch, live)
+	}
 	out, err := build(root, from, scratch)
 	if err != nil {
 		return err

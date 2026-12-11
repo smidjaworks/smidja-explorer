@@ -96,7 +96,7 @@ func TestTheMarketplaceIsOffUntilSwitchedOn(t *testing.T) {
 	}
 }
 
-// The golden source, written by the marketplace's mkt static, served as
+// The golden source, written by the marketplace's marketplace static, served as
 // files: read, browsed with its source named, the package downloaded,
 // checked and reviewed as a file, installed off with its source; every
 // request in Sent naming the source.

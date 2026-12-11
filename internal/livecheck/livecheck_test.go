@@ -231,3 +231,79 @@ func TestRunRefusesAUsedOrReadOnlyResultsFolder(t *testing.T) {
 		t.Fatal("a read-only results folder was accepted")
 	}
 }
+
+const market = `{
+  "name": "market",
+  "steps": [
+    {"do": "serve", "dir": "first"},
+    {"do": "type", "name": "Address", "role": "edit", "text": "${address}"},
+    {"do": "type", "name": "Key", "text": "key ${key}, again ${key}"},
+    {"do": "invoke", "name": "Updates", "role": "radio"}
+  ]
+}`
+
+func TestServeStepsAndValues(t *testing.T) {
+	c, err := ParseCheck([]byte(market))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.NeedsFixture() {
+		t.Fatal("a check that serves was said to need no fixture")
+	}
+	if _, err := c.With(map[string]string{"address": "http://127.0.0.1:8791/"}); err == nil {
+		t.Fatal("a value missing from vars.json was accepted")
+	}
+	filled, err := c.With(map[string]string{"address": "http://127.0.0.1:8791/", "key": "K+/="})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filled.Steps[1].Text != "http://127.0.0.1:8791/" || filled.Steps[2].Text != "key K+/=, again K+/=" {
+		t.Fatalf("got %+v", filled.Steps)
+	}
+	if c.Steps[1].Text != "${address}" {
+		t.Fatal("With changed the check it was given")
+	}
+	p := PlanOf(filled, false, false)
+	if p.Serve != ServeAddress || p.Steps[0].Dir != "first" || p.Steps[0].Label != "serve first" {
+		t.Fatalf("got %+v", p)
+	}
+}
+
+func TestServeRefusesAFolderOutsideTheFixture(t *testing.T) {
+	for _, dir := range []string{"", "../x", `a\b`, "Big"} {
+		data := `{"name":"x","steps":[{"do":"serve","dir":"` + strings.ReplaceAll(dir, `\`, `\\`) + `"}]}`
+		if _, err := ParseCheck([]byte(data)); err == nil {
+			t.Errorf("serve %q was accepted", dir)
+		}
+	}
+}
+
+func TestSmokeNeedsNoFixture(t *testing.T) {
+	c, err := ParseCheck([]byte(smoke))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.NeedsFixture() {
+		t.Fatal("smoke was said to need a fixture")
+	}
+}
+
+func TestReadVars(t *testing.T) {
+	dir := t.TempDir()
+	vars, err := ReadVars(dir)
+	if err != nil || len(vars) != 0 {
+		t.Fatalf("a fixture without vars.json: %v, %v", vars, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, VarsFile), []byte(`{"key":"abc"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if vars, err = ReadVars(dir); err != nil || vars["key"] != "abc" {
+		t.Fatalf("got %v, %v", vars, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, VarsFile), []byte(`{"key":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadVars(dir); err == nil {
+		t.Fatal("a value that is no string was accepted")
+	}
+}

@@ -1,0 +1,66 @@
+package livecheck
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+)
+
+// VarsFile holds a fixture's values: a JSON object of names to strings,
+// which a step's text names as ${name}. A fixture is the folder a run is
+// given beside the library (Setup.Fixture), written before the run by the
+// tool that makes it, so a check can name what is made fresh for each run,
+// such as a throwaway key.
+const VarsFile = "vars.json"
+
+var varRef = regexp.MustCompile(`\$\{([a-zA-Z0-9_]+)\}`)
+
+// ReadVars reads a fixture's vars.json; a fixture without one has none.
+func ReadVars(folder string) (map[string]string, error) {
+	data, err := os.ReadFile(filepath.Join(folder, VarsFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return map[string]string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var vars map[string]string
+	if err := json.Unmarshal(data, &vars); err != nil {
+		return nil, fmt.Errorf("reading %s: %w", VarsFile, err)
+	}
+	return vars, nil
+}
+
+// NeedsFixture says whether the check serves a folder or names a value,
+// which only a fixture gives.
+func (c Check) NeedsFixture() bool {
+	for _, s := range c.Steps {
+		if s.Do == DoServe || varRef.MatchString(s.Text) {
+			return true
+		}
+	}
+	return false
+}
+
+// With gives the check with every ${name} in its steps' text replaced by
+// its value; a name with no value is refused, so no step types it as it is.
+func (c Check) With(vars map[string]string) (Check, error) {
+	out := c
+	out.Steps = make([]Step, len(c.Steps))
+	var missing error
+	for i, s := range c.Steps {
+		s.Text = varRef.ReplaceAllStringFunc(s.Text, func(ref string) string {
+			name := varRef.FindStringSubmatch(ref)[1]
+			v, ok := vars[name]
+			if !ok && missing == nil {
+				missing = fmt.Errorf("check %s, step %d: no value for ${%s} in the fixture's %s", c.Name, i+1, name, VarsFile)
+			}
+			return v
+		})
+		out.Steps[i] = s
+	}
+	return out, missing
+}

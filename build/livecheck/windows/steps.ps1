@@ -10,6 +10,7 @@ function Invoke-OneStep($step) {
         'keys' { Send-Chords $step.keys }
         'shot' { Save-Screen (Join-Path $Results ($step.file + '.png')) }
         'pause' { Start-Sleep -Milliseconds $step.forMs }
+        'serve' { Invoke-Serve $step.dir $script:Plan.serve }
         default { throw "this driver does not know the step '$($step.do)'" }
     }
 }
@@ -24,9 +25,16 @@ function Invoke-Steps($steps) {
             Write-StepResult $n $step $true '' $watch.ElapsedMilliseconds
         } catch {
             Write-StepResult $n $step $false "$_" $watch.ElapsedMilliseconds
-            Save-Screen (Join-Path $Results "fail-$n.png")
+            Save-Failure $n
             return $false
         }
     }
     return $true
+}
+
+# The screen and the controls at a failed step; neither may hide the step's
+# own error, so a failure here is written down and passed over.
+function Save-Failure([int] $n) {
+    try { Save-Screen (Join-Path $Results "fail-$n.png") } catch { Write-DriverNote "fail-$n.png: $_" }
+    try { Save-Tree (Join-Path $Results "fail-$n.txt") } catch { Write-DriverNote "fail-$n.txt: $_" }
 }

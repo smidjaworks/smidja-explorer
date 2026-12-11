@@ -276,7 +276,15 @@ Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM
 wails3 task livecheck CLI_ARGS="-check smoke -record"
 ```
 
-The task builds the portable folder and writes a library of 300 files to `bin/livecheck/library` (`cmd/synthlib`). Then `cmd/livecheck` starts the sandbox and waits for it. The sandbox's window opens once and closes by itself at the end.
+The task builds the portable folder and writes a library of 300 files to `bin/livecheck/library` (`cmd/synthlib`). Then `cmd/livecheck` starts the sandbox and waits for it. The sandbox's window opens once and closes by itself at the end. Leave it open and the host's screen unlocked while it runs: minimised, or with the screen locked, the sandbox's desktop is not drawn, so no screenshot can be taken (GDI says "the handle is invalid") and keys reach nothing.
+
+**The marketplace's check** (stage 10.5 of [the extensions' plan](design/extensions-implementation.md)) runs against a local static source:
+
+```
+wails3 task livecheck:market CLI_ARGS="-record"
+```
+
+It writes the fixture first: `go run ./cmd/marketsync -livecheck bin/livecheck/market` runs `../smidja-marketplace`'s `mkt` and `marketplace` (`go run` in its checkout), makes a throwaway key in a scratch folder (never the owner's key in `%APPDATA%\smidja\keys`; it is gone after the run), packs a small extension at 1.0.0 and 1.1.0 signed by it, and writes three states of one static source with `marketplace static`: `first` (1.0.0), `update` (1.1.0 too) and `revoked` (1.1.0 revoked), each built a second after the one before, so its serial is newer. `vars.json` holds the source's address and public key. The check's `serve` steps answer one state at a time on `http://127.0.0.1:8791/` inside the sandbox; the app is given the source the way the owner adds one, Settings › Extensions › Browse › Sources › Add a source with its key, and confirms its fingerprint. No switch or hook of the app's is used: an owner's source on loopback over plain HTTP is allowed in every build, as for a source on this computer. The check then browses, installs 1.0.0, updates it to 1.1.0 from Updates and sees 1.1.0 revoked (the toast and Revoked on Installed). The network stays off.
 
 | Flag                  | Does                                                                                  |
 |-----------------------|---------------------------------------------------------------------------------------|
@@ -287,6 +295,7 @@ The task builds the portable folder and writes a library of 300 files to `bin/li
 | `-timeout 10m`        | How long the whole check may take                                                     |
 | `-app`, `-library`, `-out` | Other folders for the app, the pictures and the results                         |
 | `-sandbox`            | The sandbox by name; `windows-sandbox` is the only one so far                         |
+| `-fixture <folder>`   | The folder the check is run against, mapped read only at `C:\fixture`: its `serve` steps' folders, and `vars.json`, whose values fill the `${name}`s of the steps' text |
 
 The exit code is 0 when every step passed, 1 when one failed and 2 when the run could not be made.
 
@@ -299,27 +308,30 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 | `done.json` | The driver's last word |
 | `<file>.png` | One picture per `shot` |
 | `fail-<n>.png` | The screen at a failed step |
+| `fail-<n>.txt` | What UI Automation saw at a failed step: every top-level window with its process, then the app's controls by kind and name |
+| `driver.log` | The driver's own notes: the app's process, a picture it could not take |
 | `logs/` | The app's logs |
 | `check.mkv` | The video, with `-record` |
 | `sandbox.wsb` | How the sandbox was started |
 
-**Write a check** as JSON: a `name` (the file's name), an `about`, and `steps`. Each step names a control by its accessible name, as the English interface text gives it (`frontend/src/i18n/en.ts`). `role` narrows the name to `button`, `tab`, `treeitem`, `listitem`, `link`, `edit`, `menuitem`, `checkbox` or `text`.
+**Write a check** as JSON: a `name` (the file's name), an `about`, and `steps`. Each step names a control by its accessible name, as the English interface text gives it (`frontend/src/i18n/en.ts`). `role` narrows the name to `button`, `tab`, `treeitem`, `listitem`, `link`, `edit`, `menuitem`, `checkbox`, `radio` or `text`. A name is often both a label's text and its control's, and a section of Settings and a segment can share one (Updates): give the role. A switch is a `button`, a segment a `radio`.
 
 | Step | Fields | Does |
 |------|--------|------|
 | `wait` | `name`, `role`, `timeout` (30 s by default) | Waits until the control is there |
-| `invoke` | `name`, `role`, `timeout` | Presses, selects or toggles it, else clicks its middle |
-| `type` | `name`, `text` | Types the text into the field, key by key |
+| `invoke` | `name`, `role`, `timeout` | Presses, selects or toggles it, else clicks its middle; a control drawn off is waited for 5 s |
+| `type` | `name`, `text` | Types the text into the field, key by key, and reads it back; `${name}` is a value of the fixture's `vars.json` |
 | `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"` | Presses the keys on the app |
 | `shot` | `file`: `a`–`z`, `0`–`9`, `-`, `_` | Saves a picture of the screen |
 | `pause` | `for`, such as `"2s"` | Waits, so the video shows what happened |
+| `serve` | `dir`: a folder of the fixture | Answers that folder over HTTP at `127.0.0.1:8791` inside the sandbox, in place of the one before |
 
 Any step may also take a `label` for the report. The first failed step ends the check.
 
 **The parts**, so another system can be added beside Windows:
 - `internal/livecheck` is shared and holds no system's code: the checks, the plan, the results, the run and the `Sandbox` interface.
 - `internal/livecheck/winsandbox` writes the `.wsb` file and starts and stops Windows Sandbox.
-- `build/livecheck/windows` is the driver inside: PowerShell over UI Automation, `SendKeys`, the mouse, screenshots and ffmpeg's `gdigrab`.
+- `build/livecheck/windows` is the driver inside: PowerShell over UI Automation, `SendKeys`, the mouse, screenshots and ffmpeg's `gdigrab`, and `server.ps1` for the `serve` steps. In the sandbox the web view's window is a top-level window of its own, which UI Automation gives process 0; the driver finds the app's windows by the process Windows gives their handles.
 - Another system adds its own sandbox package, its driver folder and a row in `cmd/livecheck`'s `sandboxes`. A test there holds every driver to every kind of step.
 
 ### The models on scratch folders

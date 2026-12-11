@@ -1,6 +1,7 @@
 // Package winsandbox is the live checks' sandbox on Windows: Windows Sandbox,
-// started from a .wsb file that maps the Setup's folders and runs the driver
-// of build/livecheck/windows at logon (ADR 0073).
+// started from a .wsb file that maps the Setup's folders (the fixture too,
+// read only at C:\fixture, when the check has one) and runs the driver of
+// build/livecheck/windows at logon (ADR 0073).
 package winsandbox
 
 import (
@@ -16,6 +17,7 @@ import (
 const (
 	AppFolder      = `C:\app`
 	DriverFolder   = `C:\driver`
+	FixtureFolder  = `C:\fixture`
 	LibraryFolder  = `C:\library`
 	RecorderFolder = `C:\recorder`
 	ResultsFolder  = `C:\results`
@@ -96,6 +98,7 @@ func mapped(s livecheck.Setup) ([]mappedFolder, error) {
 		{s.Driver, DriverFolder, true},
 		{s.Library, LibraryFolder, true},
 		{s.Recorder, RecorderFolder, false},
+		{s.Fixture, FixtureFolder, false},
 		{s.Results, ResultsFolder, true},
 	}
 	var out []mappedFolder
