@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- 210 Settings › Extensions › Updates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -69,6 +69,16 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On Installed (board 189): the row's trust and state</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">The Trust column is the installed version's level as its source gave it, kept with the installed record (Reviewed with the version, Verified publisher with the publisher, Signed with its key); one from a file is Signed or Not signed; Revoked wins. The state is Update waiting, in warn, when its source's list has a newer version, or one was put aside (board 192). The segment Updates carries the count.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The update review: one heading over what it asks for</span><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Drawn 2026-12-11: built today with two stacked headings, What it asks for and under it the group What it is given">Not built yet</x-import></span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Update Source lookup to 0.2.0?" confirm="Update" cancel="Cancel" width="{{w640}}"><span style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it asks for" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{updPerms}}" words="{{permWords}}" aria-label="What Source lookup asks for" style="display: block"></x-import>
+<span style="color: var(--mute)">Permissions already given stay; the new one is unticked until you tick it.</span>
+</span></x-import>
+<span style="color: var(--mute)">One heading, What it asks for. Its permissions here are all of one group (what it is given), so no group name is shown under the heading. With two groups or more (board 209's install review) the group names stay as the PermissionList's small labels. Czech: Co požaduje, one heading as well.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -136,7 +146,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -199,6 +209,12 @@ const listRows = [
   { key: "l2", cells: [{ text: named('external', 'Dead link checker') }, m("0.2.0"), trust("signed", "k7qx 2mfa 9d3b 41pt"), status("ok", "On")] },
   { key: "l3", cells: [{ text: named('bookmark', 'Wayback') }, m("1.1.0"), trust("revoked", "1.1.0"), status("danger", "Revoked, switched off")], tone: "danger" },
 ];
+const updPerms = [{ items: [
+  { id: "file.facts", label: "The file's facts", line: "Path from the library folder, name, kind, size, dates, width, height, tags", kind: "give", granted: true, always: true },
+  { id: "file.sources", label: "Where it came from", line: "The origin Windows recorded, the settled sources, the sidecars' facts", kind: "give", granted: true },
+  { id: "file.preview", label: "A preview of the file", line: "1024 px at most, made on this computer", kind: "give", granted: false, added: true },
+] }];
+const permWords = { newLabel: "New" };
 const toastActions = [{ label: "Open Updates" }];
 const keys = [
   "Updates is a Table: Up and Down move the row, Enter opens that update's review; Review… in the row is a Tab stop of its own.",
@@ -223,7 +239,7 @@ const questions = [
   { n: "U1", text: "An extension installed from a file, later listed by a source with the same key: look for its updates there? Recommended: yes, once the owner has opened its page or Browse shows it, with the source named on Installed." },
   { n: "U2", text: "Update all without a review for updates that ask nothing new? Recommended: no; Review all is one dialog with everything folded, so it is one press more, and nothing changes unseen." },
 ];
-return { yes: true, no: false, w640: 640, sections, segments, headEnd, dailySwitch, updCols, updRows, updColsAll, updRowsAll, all, listCols, listRows, toastActions, keys, goCalls, rules, questions };
+return { yes: true, no: false, w640: 640, updPerms, permWords, sections, segments, headEnd, dailySwitch, updCols, updRows, updColsAll, updRowsAll, all, listCols, listRows, toastActions, keys, goCalls, rules, questions };
 }
 }
 </script>

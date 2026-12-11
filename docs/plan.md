@@ -23,11 +23,12 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6). Open:
 
-- Import from a folder with a chosen tag, when every file is already in the library folder: the preview says "Nothing to import" and never starts, so the tags cannot reach those files (#7, the rest; both causes of the bug are fixed). Offering it there changes board 116, so a board first.
+- Import from a folder with a chosen tag, when every file is already in the library folder: the preview says "Nothing to import" and never starts, so the tags cannot reach those files (#7, the rest; both causes of the bug are fixed). Drawn on board 219 (Library and sources), to build: the preview offers to tag the files already there, and a mixed import tags them in the same run.
 
 ### Browse, Queue and selection
 
-- Compare the picked files side by side (board 115, option C), if the Cards view leaves the need.
+- Compare the picked files side by side (board 115, option C): drawn on board 220 (Browse), approved to build.
+- The viewer's keys at their controls, the list out of its panel, one All keys left (board 222, board 3 changed); Compact clearly denser through the design system's density tokens (board 154 redrawn). Both to build.
 
 ### From the reviews of 2026-12-08
 
@@ -66,7 +67,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### Sequences and metadata files
 
-- A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Needs a board first.
+- A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Drawn on board 221 (Duplicates and look-alikes): Alike by Layout in Find similar and a clue in Why it is here; to build.
 - Other tools' `.xmp` read as evidence (`dc:subject`, `lr:hierarchicalSubject`, `dc:description` as a producer's claims, the merge weighing them; [0066](adr/0066-one-model-of-a-files-facts.md)); `picture.xmp` beside raw files as a choice; "metadata files out of date" with Write again, once both sidecars are in use. Each needs a board first.
 
 ### Extensions
@@ -79,7 +80,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### The log and local metrics
 
-[0075](adr/0075-a-structured-log-and-local-metrics.md): the structured log is built. Open: the local metrics (`internal/metrics`, `logs/metrics.jsonl`, About and diagnostics; no telemetry), a board first.
+[0075](adr/0075-a-structured-log-and-local-metrics.md): the structured log is built. Open: the local metrics (`internal/metrics`, `logs/metrics.jsonl`, About and diagnostics; no telemetry), drawn on board 218 (App), to build.
 
 ### Phase 8: the release
 

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: each key where its control is, the list out of the panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- Board 222: the owner, 2026-12-11: the column of keys pinned to the foot of the viewer's panel (ViewerInfo.tsx ViewerKeys) makes no sense there, a long cheat sheet under File, Metadata, Faces, Colours, far from the controls it describes. Changes board 3 -->
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 222, from the owner 2026-12-11: the list of keys leaves the viewer's panel; each key is in its control's tooltip, where it is missing today it is added; one quiet All keys stays at the panel's foot and opens the keyboard help (board 13). Board 3 is drawn so" style="display: flex">Not built yet</x-import></div>
+
+<!-- 1. Before and after -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Today: the foot of the panel</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Colours" summary="6 colours" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Note" summary="None" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{before}}" aria-label="Keys of the viewer" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">Nine keys under the panel's parts, far from Fit, the turns or the tag field; the panel grows by about 200 px for it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Drawn: one quiet line</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Colours" summary="6 colours" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Note" summary="None" style="display: block"></x-import>
+<div style="display: flex; padding-top: 4px; border-top: 1px solid var(--line)"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="help" title="All keys (?)">All keys</x-import></div>
+</div>
+<span style="color: var(--mute)">All keys, a plain small Button with the help icon, its tooltip All keys (?), opens the keyboard help on the viewer's group (board 13), as ? does. Czech: Všechny klávesy.</span>
+</div>
+
+<!-- 3. Each key at its control -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Each key at its control: the viewer's bar as drawn, its tooltips</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Armor (Esc)">Armor</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{zoomOptions}}" value="fit" aria-label="Size of the picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left" title="Turn left (,)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="flip-horizontal" icon-only="{{yes}}" aria-label="Flip left to right" title="Flip left to right (H)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Grey" title="Grey (G)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="full-screen" icon-only="{{yes}}" aria-label="Full screen" title="Full screen (F11)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Move to the recycle bin (Delete)">Delete</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The viewer's keys and their controls" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Built means the tooltip already says the key (titleWith in ViewerBar.tsx and ViewerStage.tsx). Keys with no control of their own (Home, End, Up and Down in a sequence, N, P, Y, R, Tab, A, Shift P) were never in the list; they stay in the keyboard help and in their own part (the faces' keys beside the face being drawn).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side: nothing changes</span>
+<span style="color: var(--mute)">Keys and their words are the UI's (commands/viewer.ts, the catalogue). The UI: ViewerKeys and MAIN_KEYS go from ViewerInfo.tsx, an All keys button opens the key help; the zoom's options get title with titleWith; Back, Grey and Delete take titleWith as the Tools do.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide (each with the recommendation)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const before = [
+  { keys: ['Left', 'Right'], text: 'Previous and next' }, { keys: ['F'], text: 'Fit' }, { keys: ['1'], text: '100%' },
+  { keys: ['.', ','], text: 'Turn right, turn left' }, { keys: ['H', 'V'], text: 'Flip' }, { keys: ['T'], text: 'Add a tag' },
+  { keys: ['F11'], text: 'Full screen' }, { keys: ['Esc'], text: 'Back to the grid' }, { keys: ['?'], text: 'All keys' },
+];
+const zoomOptions = [{ value: 'fit', label: 'Fit', title: 'Fit (F)' }, { value: 'fill', label: 'Fill', title: 'Fill (Shift F)' }, { value: 'full', label: '100%', title: '100% (1)' }];
+const cols = [
+  { key: 'ctl', label: 'Control', width: 'minmax(0, 1.2fr)' },
+  { key: 'key', label: 'Key', width: 'minmax(0, 0.8fr)', mono: true },
+  { key: 'today', label: 'Today', width: 'minmax(0, 0.8fr)' },
+  { key: 'drawn', label: 'Drawn', width: 'minmax(0, 1.4fr)' },
+];
+const ok = { text: 'Built', tone: undefined };
+const add = (t) => ({ text: t, tone: 'warn' });
+const rows = [
+  { key: 'r1', cells: ['Previous and next, over the picture', 'Left, Right', ok, 'As built: Previous image (Left)'] },
+  { key: 'r2', cells: ['Fit, Fill, 100%', 'F or 0, Shift F, 1', add('Not shown'), 'Each option\'s tooltip: Fit (F), Fill (Shift F), 100% (1)'] },
+  { key: 'r3', cells: ['Zoom out, zoom in', '−, +', ok, 'As built'] },
+  { key: 'r4', cells: ['Turn left, turn right', ', and .', ok, 'As built'] },
+  { key: 'r5', cells: ['Flip left to right, top to bottom', 'H, V', ok, 'As built'] },
+  { key: 'r6', cells: ['Grey', 'G', add('Not shown'), 'Grey (G)'] },
+  { key: 'r7', cells: ['Full screen', 'F11', ok, 'As built'] },
+  { key: 'r8', cells: ['Back to the folder', 'Esc', add('Not shown'), 'Back to Armor (Esc)'] },
+  { key: 'r9', cells: ['Add a tag, the field in Tags', 'T', add('To check'), 'The Field\'s key hint T inside it, as board 3 draws; add it where the built field has none'] },
+  { key: 'r10', cells: ['Favourite, Find similar, Like this palette', 'S, Shift S, Shift C', ok, 'As built'] },
+  { key: 'r11', cells: ['Delete', 'Delete', add('Not shown'), 'Move to the recycle bin (Delete); with deleting off its reason stays the tooltip'] },
+];
+const rules = [
+  { n: '1', text: 'A key is shown where its control is: in the control\'s tooltip (words, then the key in brackets) or a menu\'s key column; never as a list of a screen\'s keys at a panel\'s foot.' },
+  { n: '2', text: 'Every key is in the keyboard help (board 13), opened by ? or by All keys at the panel\'s foot.' },
+  { n: '3', text: 'KeyHints\' column stays for keys beside what they act on (a face being drawn, the viewer opened from Review); its rule in the design system says so.' },
+  { n: '4', text: 'The tooltip\'s words and key come from the command table (titleWith), so a key changed in Settings › Keyboard shows everywhere.' },
+];
+const questions = [
+  { n: 'D1', text: 'Keep anything at the panel\'s foot?', rec: 'one quiet All keys: the way to every key stays one press away for whoever does not know ?.' },
+  { n: 'D2', text: 'The look-only viewer\'s list of keys (board 57, ViewerInfo\'s look keys) too?', rec: 'yes, the same: its few keys go to their controls\' tooltips and All keys stays.' },
+  { n: 'D3', text: 'The viewer opened from Review keeps its column of answering keys (Y, N, the ticks)?', rec: 'yes: those keys act on the answer beside them, which is what the column is for.' },
+];
+return { yes: true, before, zoomOptions, cols, rows, rules, questions };
+}
+}
+</script>
+</body>
+</html>

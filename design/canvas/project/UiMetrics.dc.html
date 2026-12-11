@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About and diagnostics: what the app measured, on this computer only</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- 218 Settings › About and diagnostics, the new card Measured on this computer -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 218, ADR 0075 (the metrics, the next step): counters and timings kept in memory by internal/metrics, the runtime's own figures, a snapshot every five minutes in logs\metrics.jsonl, shown here in About and diagnostics and included in Copy details. Drawn 2026-12-11; the owner approved building it. Uses Sparkline, new in the design system" style="display: flex">To agree, not built yet</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for></div></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="About and diagnostics" end="{{copyEnd}}" style="display: block">Everything a bug report needs. Nothing here is sent anywhere; Copy details puts this page on the clipboard as text.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{shortCards}}" as="c" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Card" title="{{c.title}}" note="{{c.note}}" style="display: flex"></x-import></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Measured on this computer" end="{{measuredEnd}}" style="display: flex">
+<span style="display: flex; flex-direction: column; gap: 16px">
+<span style="color: var(--mute)">How often and how long, since the app started at 09:10. A snapshot every five minutes goes into logs\metrics.jsonl in the data folder. These figures stay on this computer: nothing is sent, and they leave it only when you copy them.</span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The worker" flush="{{yes}}" style="display: block">Decoding and the models, each kind of call apart.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The worker's calls" columns="{{callCols}}" rows="{{workerRows}}" style="display: flex"></x-import>
+</span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The databases" flush="{{yes}}" style="display: block">Every query, by the file it reads; slow is over 250 ms, the same line as the log's slow queries.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Queries by database" columns="{{storeCols}}" rows="{{storeRows}}" style="display: flex"></x-import>
+</span>
+<span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The app's memory and threads" flush="{{yes}}" style="display: block">From Go's runtime, every five minutes since 09:10.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Memory and threads" columns="{{rtCols}}" rows="{{rtRows}}" style="display: flex"></x-import>
+</span>
+<span style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Background work and thumbnails" flush="{{yes}}" style="display: block">Each pass of a job when it ends; thumbnails as the grid asks for them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Background work" columns="{{jobCols}}" rows="{{jobRows}}" style="display: flex"></x-import>
+</span>
+</span>
+</span>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Recent problems" note="None since the app started." style="display: flex"></x-import>
+</div>
+</div>
+</div>
+
+<!-- Details, Copy, privacy, states, Go, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 A row, and what its line says</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="One call" columns="{{callCols}}" rows="{{oneRow}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Calls, the median and the 95th of a hundred (Most take, Slow ones take) are since the app started; the Sparkline is the median of each five minutes over the last 24 hours, its tooltip the range in words (Thumbnail: 9 to 31 ms since 09:10). A row past its limit takes the warn tone on its line and says so in words in Slow ones take (over 250 ms). A kind of call not made yet is not listed.</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<span style="display: inline-flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Sparkline" values="{{sparkHeap}}" aria-label="Heap in use, 182 to 240 MB"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">240 MB</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Sparkline" kind="bars" min="0" values="{{sparkQueries}}" aria-label="Queries each five minutes"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">48,210</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Sparkline" tone="warn" limit="250" values="{{sparkSlow}}" aria-label="Slowest query, past 250 ms"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">412 ms</span></span>
+<span style="display: inline-flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Sparkline" values="{{empty}}" aria-label="Not measured yet"></x-import><span style="color: var(--mute)">Not measured yet</span></span>
+</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Copy details: the figures as a short table, after Library</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="On the clipboard" style="display: block">{{copyText}}</x-import>
+<span style="color: var(--mute)">One Copy details for the whole page, as today: the metrics are one more part of its text, the figures since the start without the lines. The five-minute snapshots stay in logs\metrics.jsonl; Open the log folder is beside Copy details (the log's button, ADR 0075).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The privacy wording, in English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.Callout" tone="note" title="Measured on this computer only">These figures stay on this computer: nothing is sent, and they leave it only when you copy them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{privacy}}"></x-import>
+<span style="color: var(--mute)">Said once, in the card's first line, never as a Banner: it is a fact, not a warning. Settings › Privacy gains the same sentence under its list of what is sent (board 131), so the answer to "does it phone home?" is in both places. Never the word telemetry on screen: the plain sentence says it.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 One line of logs\metrics.jsonl, every five minutes and at quit</span>
+<x-import component-from-global-scope="AtelierPaper.Snippet" label="metrics.jsonl" style="display: block">{{jsonLine}}</x-import>
+<span style="color: var(--mute)">Not on screen: the file is for the owner and for a bug report. Prometheus' names, a label only from a small fixed set (method, store, job), never a path, a tag or a file's name. Rotated like mcp.jsonl.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Just started</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="info" title="Nothing measured yet">The first figures come with the first thumbnail or query; the lines fill in every five minutes.</x-import>
+<span style="color: var(--mute)">The card stays, with this in place of the tables; never a spinner.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Refresh</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="refresh">Refresh</x-import>
+<span style="color: var(--mute)">Read when the page opens and on Refresh, the card's one control; the page never polls (D4). Read 14:20 beside it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 The worker not running</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="The figures are this run's; it restarted twice">Worker restarted at 11:02</x-import>
+<span style="color: var(--mute)">The worker's table keeps its figures across a restart; the restart is a line under it, as the Worker card says it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 Narrow</span>
+<span style="color: var(--mute)">Below the narrow breakpoint the two half tables stack, and each table's Sparkline column goes first to drop: the figures stay, the line goes (Table wrap).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide (each with the recommendation)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const m = (text) => ({ text, mono: true });
+const wave = (base, amp, n, seed) => Array.from({ length: n }, (_, i) => Math.round(base + amp * Math.sin((i + seed) / 3) + amp * 0.4 * Math.sin((i * 7 + seed) / 5)));
+const spark = (values, label, extra) => ({ text: mk('Sparkline', Object.assign({ values, 'aria-label': label, title: label }, extra || {})) });
+const sections = [
+  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Browsing" }, { label: "Sidebar" }, { label: "Viewer" }] },
+  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
+  { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
+  { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics", current: true }] },
+];
+const copyEnd = R ? R.createElement('span', { style: { display: 'inline-flex', gap: '8px' } }, mk('Button', { variant: 'primary' }, 'Copy details'), mk('Button', null, 'Open the log folder')) : null;
+const measuredEnd = R ? R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--mute)' } }, 'Read 14:20', mk('Button', { size: 'sm', variant: 'plain', icon: 'refresh' }, 'Refresh')) : null;
+const shortCards = [
+  { title: "App", note: "1.4.0, running 5 h 10 min" },
+  { title: "Worker", note: "Running, 0.9.2, restarted twice" },
+  { title: "Data", note: "D:\\smidja-data, 3.1 GB" },
+  { title: "Library", note: "148,212 files, 2 folders" },
+];
+const callCols = [
+  { key: "what", label: "Call", width: "minmax(0, 1.4fr)" },
+  { key: "n", label: "Calls", width: "10ch", align: "end", mono: true },
+  { key: "p50", label: "Most take", width: "10ch", align: "end", mono: true },
+  { key: "p95", label: "Slow ones take", width: "minmax(0, 1fr)", align: "end", mono: true },
+  { key: "line", label: "Over the day", width: "112px" },
+];
+const workerRows = [
+  { key: "w1", cells: ["Thumbnail", m("41,882"), m("14 ms"), m("38 ms"), spark(wave(14, 4, 60, 1), "Thumbnail: 9 to 31 ms since 09:10")] },
+  { key: "w2", cells: ["Decode for the viewer", m("1,204"), m("62 ms"), m("310 ms"), spark(wave(60, 15, 60, 3), "Decode: 40 to 96 ms since 09:10")] },
+  { key: "w3", cells: ["Tagger", m("31,960"), m("21 ms"), m("44 ms"), spark(wave(21, 3, 60, 5), "Tagger: 17 to 26 ms")] },
+  { key: "w4", cells: ["Image similarity", m("31,960"), m("9 ms"), m("17 ms"), spark(wave(9, 2, 60, 7), "Image similarity: 7 to 12 ms")] },
+  { key: "w5", cells: ["Faces", m("6,410"), m("33 ms"), m("71 ms"), spark(wave(33, 6, 60, 2), "Faces: 26 to 41 ms")] },
+  { key: "w6", cells: ["Description", m("212"), m("1.8 s"), { text: "4.2 s" }, spark(wave(1800, 300, 60, 4), "Description: 1.4 to 2.3 s")] },
+];
+const storeCols = [
+  { key: "what", label: "Database", width: "minmax(0, 1.4fr)" },
+  { key: "n", label: "Queries", width: "10ch", align: "end", mono: true },
+  { key: "p50", label: "Most take", width: "10ch", align: "end", mono: true },
+  { key: "p95", label: "Slow ones take", width: "minmax(0, 1fr)", align: "end", mono: true },
+  { key: "slow", label: "Slow", width: "8ch", align: "end", mono: true },
+  { key: "line", label: "Queries each 5 min", width: "112px" },
+];
+const storeRows = [
+  { key: "s1", cells: ["Database (library.db)", m("48,210"), m("0.4 ms"), { text: "412 ms, over 250 ms", tone: "warn" }, m("3"), spark(wave(800, 500, 60, 2).map((n) => Math.max(0, n)), "Database: queries each five minutes", { kind: 'bars', min: 0, tone: 'warn' })], tone: "warn" },
+  { key: "s2", cells: ["Thumbnails (thumbs.db)", m("44,906"), m("0.2 ms"), m("3 ms"), m("0"), spark(wave(700, 400, 60, 4).map((n) => Math.max(0, n)), "Thumbnails: queries each five minutes", { kind: 'bars', min: 0 })] },
+  { key: "s3", cells: ["Image search (vectors.db)", m("2,118"), m("1.1 ms"), m("9 ms"), m("0"), spark(wave(30, 25, 60, 6).map((n) => Math.max(0, n)), "Image search: queries each five minutes", { kind: 'bars', min: 0 })] },
+];
+const rtCols = [
+  { key: "what", label: "Figure", width: "minmax(0, 1.2fr)" },
+  { key: "now", label: "Now", width: "10ch", align: "end", mono: true },
+  { key: "most", label: "Most today", width: "10ch", align: "end", mono: true },
+  { key: "line", label: "Over the day", width: "112px" },
+];
+const rtRows = [
+  { key: "r1", cells: ["Memory in use", m("240 MB"), m("252 MB"), spark(wave(210, 25, 60, 1), "Memory in use: 182 to 252 MB")] },
+  { key: "r2", cells: ["Memory from Windows", m("410 MB"), m("430 MB"), spark(wave(400, 18, 60, 3), "Memory from Windows: 380 to 430 MB")] },
+  { key: "r3", cells: ["Clean-ups (GC) a minute", m("4"), m("19"), spark(wave(6, 5, 60, 2).map((n) => Math.max(0, n)), "Clean-ups a minute: 1 to 19")] },
+  { key: "r4", cells: ["Longest clean-up pause", m("0.3 ms"), m("1.2 ms"), spark(wave(3, 2, 60, 5), "Longest pause: 0.1 to 1.2 ms")] },
+  { key: "r5", cells: ["Goroutines", m("64"), m("212"), spark(wave(90, 50, 60, 4), "Goroutines: 41 to 212")] },
+];
+const jobCols = [
+  { key: "what", label: "Work", width: "minmax(0, 1.3fr)" },
+  { key: "n", label: "Passes", width: "8ch", align: "end", mono: true },
+  { key: "files", label: "Files", width: "9ch", align: "end", mono: true },
+  { key: "last", label: "Last took", width: "minmax(0, 1fr)", align: "end", mono: true },
+];
+const jobRows = [
+  { key: "j1", cells: ["Tagging", m("412"), m("31,960"), m("1 min 40 s")] },
+  { key: "j2", cells: ["Thumbnails made", m("88"), m("2,140"), m("12 s")] },
+  { key: "j3", cells: ["Palettes", m("40"), m("9,600"), m("31 s")] },
+  { key: "j4", cells: ["Look-alike groups", m("2"), m("148,212"), m("2 min 05 s")] },
+  { key: "j5", cells: ["Thumbnails served", m("—"), m("41,882"), m("most 3 ms")] },
+];
+const oneRow = [{ key: "o1", cells: ["Decode for the viewer", m("1,204"), m("62 ms"), { text: "310 ms, over 250 ms", tone: "warn" }, spark(wave(60, 15, 60, 3), "Decode: 40 to 96 ms since 09:10", { tone: 'warn', limit: 250 })], tone: "warn" }];
+const sparkHeap = wave(210, 25, 40, 1);
+const sparkQueries = wave(12, 9, 24, 3).map((n) => Math.max(0, n));
+const sparkSlow = [120, 140, 160, 210, 260, 300, 280, 330, 412];
+const empty = [];
+const copyText = "Measured on this computer (since 09:10, read 14:20)\nWorker      calls   most   slow ones\n  thumbnail 41,882  14 ms  38 ms\n  decode     1,204  62 ms  310 ms\n  tagger    31,960  21 ms  44 ms\nDatabases   queries most   slow ones  slow\n  library   48,210  0.4 ms 412 ms     3\n  thumbs    44,906  0.2 ms 3 ms       0\n  vectors    2,118  1.1 ms 9 ms       0\nMemory in use 240 MB (most 252 MB), goroutines 64 (most 212)";
+const jsonLine = '{"at":"2026-12-11T14:20:00+01:00","since":"2026-12-11T09:10:04+01:00","worker_call_seconds":{"thumb":{"count":41882,"p50":0.014,"p95":0.038,"max":0.21}},"store_query_seconds":{"library":{"count":48210,"p50":0.0004,"p95":0.412,"slow_total":3}},"job_pass_seconds":{"tagger":{"count":412,"files_total":31960,"last":100}},"thumb_serve_seconds":{"count":41882,"p50":0.003},"go_memory_heap_bytes":251658240,"go_gc_cycles_total":1204,"go_gc_pause_seconds_max":0.0003,"go_goroutines":64}';
+const privacy = [
+  { label: "English", value: "These figures stay on this computer: nothing is sent, and they leave it only when you copy them." },
+  { label: "Czech", value: "Tato čísla zůstávají v tomto počítači: nic se neodesílá a ven se dostanou, jen když je zkopírujete." },
+  { label: "Title", value: "Measured on this computer · Měřeno v tomto počítači" },
+  { label: "Columns", value: "Most take, Slow ones take · Většinou trvá, Pomalé trvají (the median and the 95th of a hundred, in plain words; the tooltip on the header says which)" },
+];
+const goCalls = [
+  { label: "internal/metrics", value: "New package, standard library only: Counter (Add), Timing (Observe, fixed buckets from 0.1 ms to 60 s, so the median and the 95th come from the buckets), Gauge; a Registry of them by name and label. No Prometheus client, no port. Each owner holds its own Timing; nothing global but the registry" },
+  { label: "Measured at", value: "the worker client's call (label method: thumb, decode, tag, embed, faces, describe); a query hook on every database opened through sqlitedb (label store: library, thumbs, vectors; slow over REFLIB_SLOW_QUERY_MS, 250 ms by default); the end of each Job pass (label job); the thumbnail route" },
+  { label: "Runtime", value: "runtime/metrics read at each snapshot: /memory/classes/heap/objects:bytes, /memory/classes/total:bytes, /gc/cycles/total:gc-cycles, /gc/pauses:seconds, /sched/goroutines:goroutines" },
+  { label: "Snapshots", value: "every five minutes and at quit: one JSON line in logs\\metrics.jsonl (datafiles names it), rotated like mcp.jsonl; the last 288 kept in memory (24 hours) for the lines on screen" },
+  { label: "API", value: "AppService.Metrics() MetricsView: SinceMs, ReadMs; Worker, Stores, Jobs as []MetricRow{Name (a code), Count, P50Ms, P95Ms, MaxMs, Slow, Series []float64 (one per snapshot, oldest first)}; Runtime []MetricRow; plain types, times in Unix ms. Diagnostics gains Metrics, so Copy details includes it" },
+  { label: "Words", value: "Go sends codes (thumb, library, tagger) and numbers; the UI names them (Thumbnail, Database (library.db)) from the catalogue and formats ms and MB" },
+];
+const rules = [
+  { n: "1", text: "Nothing leaves the computer: no telemetry, no address to send to, no port; the figures go only where the owner copies them (ADR 0075)." },
+  { n: "2", text: "A label only from a small fixed set (method, store, job); never a path, a tag, a file's name or a search." },
+  { n: "3", text: "The figures are since the app started; the lines are the last 24 hours of five-minute snapshots; older ones are only in the file." },
+  { n: "4", text: "Read when the page opens and on Refresh; the page never polls, and measuring never waits on the screen." },
+  { n: "5", text: "A figure past its limit says so in words and takes the warn tone; colour never carries it alone." },
+  { n: "6", text: "One Card in About and diagnostics, after Library and before Recent problems; Copy details includes it." },
+];
+const questions = [
+  { n: "D1", text: "Where: a Card in About and diagnostics, or a page of its own in Settings?", rec: "a Card in About and diagnostics: it is what a bug report needs, Copy details already gathers it, and ADR 0075 names the place." },
+  { n: "D2", text: "Which range on screen: since the app started, the last 24 hours, or a choice?", rec: "since the app started for the figures, the last 24 hours for the lines; no choice, so the card has one control (Refresh)." },
+  { n: "D3", text: "Which figures in a row: count, mean, median, 95th, maximum?", rec: "count, the median and the 95th as Most take and Slow ones take; the maximum only in the file, since one outlier misleads." },
+  { n: "D4", text: "Live figures that move while the page is open?", rec: "no: read on open and on Refresh. A screen that polls itself shows in its own figures." },
+  { n: "D5", text: "A button Copy the figures of its own?", rec: "no: one Copy details for the page; the figures are a short table in its text." },
+  { n: "D6", text: "Keep the snapshots in logs\\metrics.jsonl for how long?", rec: "as mcp.jsonl: rotated at 10 MB, three files kept; about a month of five-minute lines." },
+];
+return { yes: true, sections, copyEnd, measuredEnd, shortCards, callCols, workerRows, storeCols, storeRows, rtCols, rtRows, jobCols, jobRows, oneRow, sparkHeap, sparkQueries, sparkSlow, empty, copyText, jsonLine, privacy, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

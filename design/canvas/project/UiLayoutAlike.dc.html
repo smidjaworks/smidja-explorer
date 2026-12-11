@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alike by layout: a sketch found by its render, colour left out</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- Board 221: the layout-likeness clue (docs/plan.md, Sequences and metadata files): the pictures' structure at a low resolution, colour ignored, beside the perceptual hash -->
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 221: a third way two pictures are alike, beside the same picture (the perceptual hash, Duplicates) and alike in content (the image similarity model, Look-alikes): the same layout, where the edges are at a low resolution, colour left out, so a sketch is found by its painted render. Shown in Find similar as Alike by Layout and as a clue in Why it is here. Uses LayoutMap, new in the design system. Drawn 2026-12-11" style="display: flex">To agree, not built yet</x-import></div>
+
+<!-- 1. Find similar, alike by layout -->
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Find similar: Alike by Content or Layout</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Similar to sketch_04.png,Queue" value="Similar to sketch_04.png"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Similar to sketch_04.png" count="48 files" style="flex: 1 1 400px; display: block">Most alike in layout first: where the lines and edges are, whatever the colours. The file itself is left out.</x-import>
+<span style="display: inline-flex; align-items: center; gap: 8px"><span style="color: var(--mute)">Alike by</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{byOptions}}" value="layout" aria-label="Alike by"></x-import></span>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="In: the whole library" variant="plain"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{found}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" name="{{t.name}}" label="{{t.label}}" state="{{t.state}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The tab, its scope and its grid are Find similar's as built (board 112); Alike by is new beside the scope. Content is today's, by the image similarity model; Layout works without the model and without a graphics card, so on a computer with no NVIDIA card Find similar opens on Layout with Content greyed and its reason (Needs a supported graphics card). Each tile says how alike in its caption: Layout 91 %.</span>
+</div>
+
+<!-- 2. Why it is here -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Why it is here (I): the two layouts side by side</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Why it is here" width="380" closable="{{yes}}" style="display: flex"><span style="display: flex; flex-direction: column; gap: 10px">
+<span><strong>render_04_final.png</strong> is 91 % alike in layout to sketch_04.png: its lines and edges are in the same places, whatever the colours.</span>
+<span style="display: flex; gap: 12px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.LayoutMap" cells="{{sketch}}" caption="sketch_04.png" aria-label="The layout of sketch_04.png" size="140"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LayoutMap" cells="{{render}}" marked="{{marked}}" caption="render_04_final.png" aria-label="The layout of render_04_final.png" size="140"></x-import>
+</span>
+<span style="color: var(--mute)">Outlined: where they differ most, the lower right.</span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Find similar by content</x-import></span>
+</span></x-import>
+<span style="color: var(--mute)">The maps are the pictures as the clue sees them: darker where there is more edge. They teach what Layout means at one look. Compare opens the two side by side (board 220).</span>
+</div>
+
+<!-- 3. Three kinds of alike -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Three kinds of alike, each said once and the same everywhere</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Three kinds of alike" columns="{{kindCols}}" rows="{{kindRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">The words follow board 161 (one word, one meaning): the same picture is Duplicates', look alike is the model's, and the layout is the new third. Look-alike groups stay the model's: the layout is a clue beside them, not a way of grouping (D2).</span>
+</div>
+
+<!-- 4. In Look-alikes -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 In a look-alike group's Why it is here: the layout as a second clue</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{groupWhy}}"></x-import>
+<span style="color: var(--mute)">Board 64's popover gains one line, Layout, when the file's layout likeness to the named file is known; 80 % or more says Same layout. A file far in content but the same in layout (a sketch in a group of renders) is then explained, not a mistake.</span>
+</div>
+
+<!-- 5. How it is worked out -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 A sketch and its render: the same map</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="width: 120px; height: 120px; border-radius: 6px; background: #f4f1ea; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 12px">sketch</span><span style="font-size: 12px; color: var(--mute)">Black lines on white</span></span>
+<x-import component-from-global-scope="AtelierPaper.LayoutMap" cells="{{sketch}}" caption="Its layout" aria-label="The sketch's layout" size="120"></x-import>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="width: 120px; height: 120px; border-radius: 6px; background: #85665c; display: flex; align-items: center; justify-content: center; color: #f4f1ea; font-size: 12px">render</span><span style="font-size: 12px; color: var(--mute)">Painted, in colour</span></span>
+<x-import component-from-global-scope="AtelierPaper.LayoutMap" cells="{{render}}" caption="Its layout" aria-label="The render's layout" size="120"></x-import>
+</div>
+<span style="color: var(--mute)">The perceptual hash reads brightness, so a white sketch and a dark render share almost none of its bits; the model reads content and style, and may put a line drawing far from a painting. The layout reads only where the edges are, and how strong they are against the rest of the picture.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Not read yet, and no switch</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">The layout of 12,400 files is not read yet. They are left out until the background work reaches them.</x-import>
+<span style="color: var(--mute)">No setting: the layout is worked out from the 32 by 32 greys the perceptual hash already reads, so it costs a few hundred bytes a file and no model. The background work reads it for files added before it (a line of its own in the Queue, board 110: Layouts); new files get it as they are read.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Words, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide (each with the recommendation)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const byOptions = [{ value: 'content', label: 'Content', title: 'By the image similarity model: what is in the picture' }, { value: 'layout', label: 'Layout', title: 'Where the lines and edges are, colour left out' }];
+const tones = ['#f4f1ea', '#85665c', '#6b7f93', '#7d6a85', '#e9e4da', '#5f7c80', '#8c7767', '#4f5d72', '#ece7dd', '#7a7a6a', '#6a7f74', '#85665c'];
+const names = ['render_04_final.png', 'render_04_wip.png', 'sketch_04b.png', 'paint_04_flat.png', 'lines_04.png', 'study_knight_2.jpg', 'pose_ref_11.jpg', 'dusk_knight.jpg', 'sketch_09.png', 'armour_turn.png', 'thumb_04.png', 'cover_v2.png'];
+const pc = [91, 89, 88, 86, 84, 77, 74, 71, 69, 66, 64, 61];
+const found = names.map((name, i) => ({ name, tone: tones[i], label: 'Layout ' + pc[i] + ' %', state: i === 0 ? 'focus' : 'default' }));
+const sketch = [];
+const render = [];
+for (let i = 0; i < 256; i++) {
+  const x = i % 16, y = Math.floor(i / 16);
+  const fig = (Math.abs(x - 7.5) < 3.2 && y > 3 && y < 15);
+  const head = (Math.hypot(x - 7.5, y - 3) < 2.2);
+  const edge = (Math.abs(Math.abs(x - 7.5) - 3) < 0.8 && y > 4 && y < 15) || (Math.abs(Math.hypot(x - 7.5, y - 3) - 2) < 0.7) || (y === 14 && fig);
+  const s = edge ? 0.9 : fig || head ? 0.18 : 0.04;
+  sketch.push(s);
+  const noise = ((i * 37) % 11) / 60;
+  render.push(Math.min(1, edge ? 0.78 + noise : (fig || head ? 0.25 : 0.08) + noise / 2 + (x > 11 && y > 11 ? 0.35 : 0)));
+}
+const marked = [189, 190, 205, 206, 221];
+const kindCols = [
+  { key: 'kind', label: 'Alike as', width: 'minmax(0, 0.8fr)' },
+  { key: 'how', label: 'Worked out by', width: 'minmax(0, 1.2fr)' },
+  { key: 'finds', label: 'Finds', width: 'minmax(0, 1.2fr)' },
+  { key: 'where', label: 'Where', width: 'minmax(0, 1fr)' },
+];
+const kindRows = [
+  { key: 'k1', cells: ['The same picture', 'The perceptual hash of the 32 by 32 greys (internal/phash)', 'A picture resized or saved again', 'Duplicates'] },
+  { key: 'k2', cells: ['Same layout', 'The edges of the same 32 by 32 greys, 16 by 16 cells (new)', 'A sketch and its render, a crop of the same pose, a flat and a shaded version', 'Find similar, Alike by Layout; a clue in Why it is here'] },
+  { key: 'k3', cells: ['Look alike', 'The image similarity model\'s vectors', 'The same subject, style or content', 'Look-alikes, Find similar, Alike by Content'] },
+];
+const groupWhy = [
+  { label: 'Likeness', value: '72 % to the named file' },
+  { label: 'Reason', value: 'Through others' },
+  { label: 'Layout', value: 'Same layout, 91 % (a clue, not why it is in the group)' },
+  { label: 'Model', value: 'SigLIP 2, grouped from 85 %' },
+];
+const goCalls = [
+  { label: 'Package', value: 'internal/layout, pure, beside internal/phash: from the same [32*32]byte greys, the edge strength (Sobel) at each pixel, pooled to 16 by 16 cells, each cell set against the picture\'s own median edge, so a pale sketch and a dark render give the same map; 256 bytes a file. The definition never changes once stored, as phash' },
+  { label: 'Stored', value: 'In vectors.db, a table layouts(file_id, version, cells BLOB) by a new migration pair, with its memory twin and vectest; never in library.db' },
+  { label: 'Read', value: 'For a new file when the worker returns its greys (no worker change). For the files before: a job pass Layouts that asks the worker for the 32 by 32 greys of the stored thumbnail, a line in the Queue; it takes FileLookup and the layouts store only' },
+  { label: 'Find', value: 'SimilarService.ByLayout(ids, scope) []Found with Score (0 to 1): every stored layout in scope compared in Go (L1 distance on the 256 cells, about 40 ms for 150,000), most alike first; the same result shape as the model\'s' },
+  { label: 'Explain', value: 'SimilarService.LayoutWhy(a, b) {Score, A, B []float32 (256, 0 to 1, for LayoutMap), Marked []int (the 5 cells that differ most)}; LookalikeMember gains Layout, the score to the named file when both are read' },
+  { label: 'Words', value: 'Codes only (layout, content; same_layout); the UI words them' },
+];
+const words = [
+  { label: 'Alike by', value: 'Alike by: Content, Layout · Podobné podle: obsahu, rozvržení' },
+  { label: 'Lead', value: 'Most alike in layout first: where the lines and edges are, whatever the colours. · Nejdřív nejpodobnější rozvržením: kde jsou čáry a hrany, bez ohledu na barvy.' },
+  { label: 'Caption', value: 'Layout 91 % · Rozvržení 91 %' },
+  { label: 'Clue', value: 'Same layout · Stejné rozvržení' },
+  { label: 'Why', value: '{name} is {pc} % alike in layout to {other}: its lines and edges are in the same places, whatever the colours.' },
+];
+const rules = [
+  { n: '1', text: 'Same layout is a third kind of alike with its own word: never called a duplicate, never called look alike (board 161).' },
+  { n: '2', text: 'It leaves colour out on purpose; the words always say so (whatever the colours).' },
+  { n: '3', text: 'It is a clue and a way to find, never an answer: nothing is grouped, tagged or hidden by it on its own.' },
+  { n: '4', text: 'It needs no model and no graphics card; it runs everywhere Find similar can open.' },
+  { n: '5', text: 'The maps are drawn by LayoutMap from Go\'s numbers; the screen never draws a picture\'s cells itself.' },
+  { n: '6', text: 'Files whose layout is not read yet are left out and counted, as Find similar does for the model.' },
+];
+const questions = [
+  { n: 'D1', text: 'Where it shows: Find similar as Alike by Layout, Why it is here, and the look-alike popover?', rec: 'those three: finding is where the owner asked for it, and the two popovers explain a result without a new screen.' },
+  { n: 'D2', text: 'Look-alike groups by layout too (a second kind of group)?', rec: 'no: groups stay the model\'s; the layout as a clue in them explains the odd member. A layout group page can come later with its own board.' },
+  { n: 'D3', text: 'A switch in Settings to turn it off?', rec: 'none: it costs no model, no card and a few hundred bytes a file; Find similar opens on Content as today wherever the model is ready.' },
+  { n: 'D4', text: 'The cells: 16 by 16 from the 32 by 32 greys, or 8 by 8?', rec: '16 by 16: 8 by 8 cannot tell a hand from a sleeve; the greys are 32, so 16 is the finest that pools 2 by 2.' },
+  { n: 'D5', text: 'Find similar opens on Layout when the model is not ready?', rec: 'yes, with Content greyed and its reason, so the button works on every computer.' },
+];
+return { yes: true, byOptions, found, sketch, render, marked, kindCols, kindRows, groupWhy, goCalls, words, rules, questions };
+}
+}
+</script>
+</body>
+</html>

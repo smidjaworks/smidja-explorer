@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare the picked files side by side</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Board 220: board 115's option C, drawn whole (docs/plan.md, Browse, Queue and selection) -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 220: board 115's option C as a screen of its own. Two to four picked files side by side, zoom and pan together, the facts that differ marked. Opened from the selection bar, the file menu or C; Esc goes back to the grid with the picked kept. Drawn 2026-12-11, approved to build" style="display: flex">To agree, not built yet</x-import></div>
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Armor,Queue,Settings" value="Armor"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel); margin-top: -8px">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Armor (Esc)">Armor</x-import>
+<span style="font-weight: 600">Compare 3 files</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{zoomOptions}}" value="fit" aria-label="Size of the pictures"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-out" icon-only="{{yes}}" aria-label="Zoom out" title="Zoom out (−)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" value="38%" aria-label="Zoom" style="width: 72px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in" title="Zoom in (+)"></x-import>
+<span style="width: 1px; height: 20px; background: var(--line)"></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Zoom and move together" default-checked="{{yes}}" title="Zoom and move together (L)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Grey" title="Grey (G)"></x-import>
+<span style="width: 1px; height: 20px; background: var(--line)"></span>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Open in the viewer (Enter)">Open in the viewer</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" variant="plain" icon="more" items="{{moreItems}}"></x-import>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{panes}}" as="p" hint-placeholder-count="3">
+<div style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; box-shadow: {{p.ring}}">
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{p.n}}</span>
+<span style="flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" title="{{p.name}}">{{p.name}}</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="close" icon-only="{{yes}}" aria-label="{{p.takeOut}}" title="Take out of the comparison"></x-import>
+</div>
+<div style="position: relative; height: 520px; border-radius: 6px; overflow: hidden; background: var(--raised); display: flex; align-items: center; justify-content: center">
+<div style="position: relative; height: {{p.h}}; aspect-ratio: {{p.ratio}}; border-radius: 4px; overflow: hidden; background: {{p.tone}}">
+<div style="position: absolute; left: 32%; right: 32%; bottom: 0; height: 60%; border-radius: 999px 999px 0 0; background: #c9d4de; opacity: 0.8"></div>
+<div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de; opacity: 0.8"></div>
+</div>
+<span style="position: absolute; left: 8px; bottom: 8px; padding: 1px 6px; border-radius: 4px; background: var(--panel); font-family: 'Geist Mono', monospace; font-size: 11px">{{p.zoom}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Facts" end="{{factsEnd}}" style="display: block">The facts that differ first, their values in bold; the ones the same in all are below, in mute.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Facts of the files compared" columns="{{factCols}}" rows="{{factRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- Opening, four, states, keys, Go, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Opening it: the selection bar, the file menu, C</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 412 selected" detail="21.4 MB" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" title="Compare side by side (C)">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 of 412 selected" detail="48.0 MB" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" reason="Compare takes 2 to 4 files: 6 are picked">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Compare is in the selection bar while 2 to 4 files are picked, and in a picked file's menu as Compare the picked (C). With 1 or more than 4 it stays, disabled, with its reason. It works in every grid with picking: the browser, Find similar, a search, Duplicates' copies, Look-alikes.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Four files: four across on a wide window, two by two below</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 520px">
+<sc-for list="{{four}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" name="{{t.name}}" state="{{t.state}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">Four across from the wide breakpoint (1100 px), two by two below it; two and three are always side by side. Each pane keeps its picture's shape; Fit fits each in its pane.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Zoom and move together</span>
+<span style="color: var(--mute)">On by default: a zoom or a drag in one pane does the same in each, at the same place of each picture in proportion (a detail at 40 % across and 60 % down is under the pointer in every pane), so two sizes of one picture line up. Off: each pane zooms and moves alone; the toolbar's zoom acts on the active one.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 The active pane</span>
+<span style="color: var(--mute)">One pane is active, ringed (ring), its number and name first: Enter opens it in the viewer, its facts column is the first, the More menu acts on it. Left and Right or a click choose it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Down to one</span>
+<span style="color: var(--mute)">Taking a file out leaves the rest side by side; with one left, Compare closes to the grid with that one picked, and a Toast says so with Undo, which brings the comparison back.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 A file that cannot be shown</span>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" style="display: block"></x-import>
+<span style="color: var(--mute)">Its pane says why, as the viewer does (board 181); its facts stay in the table.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys, in each control's tooltip and in the keyboard help (board 13, a group Compare)</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{keys}}" aria-label="Keys of Compare" style="display: block"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide (each with the recommendation)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const zoomOptions = [{ value: 'fit', label: 'Fit', title: 'Fit (F)' }, { value: 'fill', label: 'Fill', title: 'Fill (Shift F)' }, { value: 'full', label: '100%', title: '100% (1)' }];
+const moreItems = [{ label: 'Show in Explorer' }, { label: 'Find similar', hint: 'Shift S' }, { label: 'Take out of the comparison' }];
+const ringOn = '0 0 0 2px var(--panel), 0 0 0 4px var(--accent)';
+const panes0 = [
+  { n: '1', name: 'dusk_knight.jpg', tone: '#6b7f93', ratio: '4 / 3', h: '62%', zoom: '38 %', ring: ringOn },
+  { n: '2', name: 'dusk_knight (2).jpg', tone: '#6b7f93', ratio: '4 / 3', h: '62%', zoom: '76 %', ring: 'none' },
+  { n: '3', name: 'golden_armour_03.png', tone: '#8c7767', ratio: '3 / 4', h: '92%', zoom: '29 %', ring: 'none' },
+];
+const panes = panes0.map((p) => Object.assign({ takeOut: 'Take ' + p.name + ' out of the comparison' }, p));
+const factsEnd = mk('Switch', { label: 'Only what differs', title: 'Only what differs (D)' });
+const b = (text) => ({ text: R ? R.createElement('strong', null, text) : text });
+const factCols = [
+  { key: 'fact', label: 'Fact', width: 'minmax(0, 0.7fr)' },
+  { key: 'a', label: '1 dusk_knight.jpg', width: 'minmax(0, 1fr)' },
+  { key: 'b', label: '2 dusk_knight (2).jpg', width: 'minmax(0, 1fr)' },
+  { key: 'c', label: '3 golden_armour_03.png', width: 'minmax(0, 1fr)' },
+];
+const factRows = [
+  { key: 'px', cells: ['Pixels', b('2,400 × 1,800'), b('1,200 × 900'), b('3,840 × 2,880')] },
+  { key: 'size', cells: ['Size', b('1.9 MB'), b('0.4 MB'), b('11.2 MB')] },
+  { key: 'type', cells: ['Type', 'JPEG', 'JPEG', b('PNG')] },
+  { key: 'folder', cells: ['Folder', b('Armor\\Knights'), b('Downloads\\x'), b('Armor\\Gold')] },
+  { key: 'tags', cells: ['Tags', b('armour, knight, dusk'), b('armour, knight'), b('armour, gold, full body')] },
+  { key: 'dup', cells: ['Same picture', '1 and 2', '1 and 2', b('No')] },
+  { key: 'added', cells: ['Added', b('2 Dec 2026'), b('9 Dec 2026'), b('28 Nov 2026')] },
+  { key: 'artist', cells: ['Artist', 'mori_k', 'mori_k', 'mori_k'], muted: true },
+  { key: 'medium', cells: ['Medium', 'Art', 'Art', 'Art'], muted: true },
+];
+const four = [
+  { name: 'dusk_knight.jpg', tone: '#6b7f93', state: 'focus' }, { name: 'dusk_knight (2).jpg', tone: '#6b7f93', state: 'default' },
+  { name: 'golden_armour_03.png', tone: '#8c7767', state: 'default' }, { name: 'IMG_2231.jpg', tone: '#5d7568', state: 'default' },
+];
+const keys = [
+  { keys: ['C'], text: 'Compare the picked (in a grid)' },
+  { keys: ['Left', 'Right'], text: 'The pane before or after' },
+  { keys: ['F'], text: 'Fit' }, { keys: ['1'], text: '100%' },
+  { keys: ['+', '−'], text: 'Zoom in, zoom out' },
+  { keys: ['L'], text: 'Zoom and move together, on or off' },
+  { keys: ['D'], text: 'Only the facts that differ' },
+  { keys: ['G'], text: 'Grey' },
+  { keys: ['Enter'], text: 'Open the active one in the viewer' },
+  { keys: ['Esc'], text: 'Back to the grid, the picked kept' },
+];
+const goCalls = [
+  { label: 'Files', value: 'Nothing new to read them: the UI has the rows (FileRow) of the picked; the facts are the ones the viewer\'s panel reads (BrowseService file facts, tags, the duplicate group from DuplicateService)' },
+  { label: 'Same picture', value: 'DuplicateService gives whether two of them are in one exact or near group; the UI says which numbers' },
+  { label: 'Pictures', value: 'The viewer\'s route for the full picture, one request each; zoom and pan are the UI\'s, never Go\'s' },
+  { label: 'Differences', value: 'Worked out in the UI from the values Go sent (codes and numbers), compared before they are worded, so a date or a size is compared as a number' },
+];
+const rules = [
+  { n: '1', text: 'Compare shows 2 to 4 picked files side by side; it opens where the viewer opens, in the same tab, and Esc goes back to the grid with the picked as they were.' },
+  { n: '2', text: 'Zoom and move together is on at first: the same zoom and the same place in proportion in each pane.' },
+  { n: '3', text: 'The facts that differ come first, the values in bold, with a switch for only those; the same in all are mute below.' },
+  { n: '4', text: 'It changes nothing on its own: no delete, no tag in Compare. The More menu leads to the file\'s own actions (Show in Explorer, Find similar); to keep one copy, Duplicates does it (board 107).' },
+  { n: '5', text: 'Built from the system: SegmentedControl, Switch, Button, MenuButton, Table, SelectionBar, KeyHints, LoadFailed; the panes are the viewer\'s picture surface, four at once. No new component.' },
+  { n: '6', text: 'Every key is in its control\'s tooltip and in the keyboard help, not listed on the screen (board 222).' },
+];
+const questions = [
+  { n: 'D1', text: 'In the same tab like the viewer, or a new tab Compare?', rec: 'the same tab, like the viewer: Esc goes back to the grid with the picked kept; a comparison is a look, not a place to keep.' },
+  { n: 'D2', text: 'How many at most: 4 or 6 (board 115 said six)?', rec: '4: six panes on a 1080p window are too small to compare a detail; more than four is the Cards view\'s job.' },
+  { n: 'D3', text: 'Zoom and move together on at first?', rec: 'yes: the usual question is the same detail in each; off is one key away (L).' },
+  { n: 'D4', text: 'Actions that change files (delete, keep one, tag) in Compare?', rec: 'none: Duplicates keeps one, the tag field tags; Compare only shows, so nothing changes by a slip.' },
+  { n: 'D5', text: 'A slider over one another (onion skin) for two files?', rec: 'later, its own board if wanted: side by side answers which is bigger, sharper or cropped.' },
+];
+return { yes: true, zoomOptions, moreItems, panes, factsEnd, factCols, factRows, four, keys, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

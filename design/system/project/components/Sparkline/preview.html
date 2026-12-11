@@ -1,0 +1,27 @@
+<!-- @dsCard group="Content" height=110 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Sparkline,{values:[182,190,188,201,214,209,222,236,231,240],'aria-label':'Heap over the day, 182 to 240 MB'}),h('span',{className:'ap-mono'},'240 MB')),
+row(h(A.Sparkline,{kind:'bars',min:0,values:[3,8,2,14,30,12,6,4,9,22,5,3],'aria-label':'Queries a step'}),h('span',{className:'ap-mono'},'1,204')),
+row(h(A.Sparkline,{tone:'warn',limit:250,values:[120,140,160,210,260,300,280],'aria-label':'Slowest query, past 250 ms'}),h('span',{className:'ap-mono'},'280 ms')),
+row(h(A.Sparkline,{values:[],'aria-label':'Not measured yet'}),h('span',{style:{color:'var(--mute)'}},'Not measured yet'))));
+})();
+</script>
+</body>
+</html>

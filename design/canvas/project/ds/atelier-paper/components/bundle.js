@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"},{"name":"Sparkline"},{"name":"LayoutMap"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -2342,6 +2342,47 @@
       control != null ? h('div', { className: 'ap-setrow__control' }, control) : null);
   }
 
+  // A small line of figures over time, with no axes, beside the figure it follows: a metric's last day in About and
+  // diagnostics (board 218). One ink, the last value a dot; `limit` a dashed line where a figure would matter.
+  function Sparkline(p) {
+    var v = (Array.isArray(p.values) ? p.values : []).map(Number).filter(function (n) { return isFinite(n); });
+    var W = parseFloat(p.width) || 96, H = parseFloat(p.height) || 20, pad = 2;
+    var label = p['aria-label'];
+    if (!v.length) return h('span', { className: cx('ap-spark', 'ap-spark--empty', p.className), style: { width: W, height: H }, role: 'img', 'aria-label': label, title: p.title });
+    var lo = has(p.min) ? Number(p.min) : Math.min.apply(null, v), hi = has(p.max) ? Number(p.max) : Math.max.apply(null, v);
+    if (has(p.limit)) { lo = Math.min(lo, Number(p.limit)); hi = Math.max(hi, Number(p.limit)); }
+    if (hi === lo) hi = lo + 1;
+    var y = function (n) { return H - pad - (n - lo) / (hi - lo) * (H - 2 * pad); };
+    var marks = [];
+    if (has(p.limit)) marks.push(h('line', { key: 'l', className: 'ap-spark__limit', x1: 0, x2: W, y1: y(Number(p.limit)), y2: y(Number(p.limit)) }));
+    if (p.kind === 'bars') {
+      var bw = (W - 2 * pad) / v.length;
+      v.forEach(function (n, i) { marks.push(h('rect', { key: i, className: 'ap-spark__bar', x: pad + i * bw, y: y(n), width: Math.max(1, bw - 1), height: Math.max(1, H - pad - y(n)) })); });
+    } else {
+      var x = function (i) { return v.length === 1 ? W - pad : pad + i * (W - 2 * pad) / (v.length - 1); };
+      marks.push(h('polyline', { key: 'p', className: 'ap-spark__line', points: v.map(function (n, i) { return x(i).toFixed(1) + ',' + y(n).toFixed(1); }).join(' ') }));
+      marks.push(h('circle', { key: 'd', className: 'ap-spark__dot', cx: x(v.length - 1), cy: y(v[v.length - 1]), r: 2 }));
+    }
+    return h('svg', { className: cx('ap-spark', has(p.tone) && 'ap-spark--' + p.tone, p.className), width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label },
+      has(p.title) ? h('title', null, p.title) : null, marks);
+  }
+
+  // A picture's layout at a low resolution, colour ignored: each cell how much edge it holds, darker for more. A sketch
+  // and its painted render share it where their colours do not (board 221). `marked` outlines the cells two pictures differ in.
+  function LayoutMap(p) {
+    var cells = Array.isArray(p.cells) ? p.cells : [];
+    var side = parseInt(p.side, 10) || Math.max(1, Math.round(Math.sqrt(cells.length)));
+    var size = parseFloat(p.size) || 96;
+    var marked = Array.isArray(p.marked) ? p.marked : [];
+    var grid = h('span', { className: 'ap-layoutmap__grid', style: { width: size, height: size, gridTemplateColumns: 'repeat(' + side + ', minmax(0, 1fr))' }, role: 'img', 'aria-label': p['aria-label'] },
+      cells.map(function (c, i) {
+        var pc = Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 100);
+        return h('span', { key: i, className: cx('ap-layoutmap__cell', marked.indexOf(i) >= 0 && 'is-marked'), style: { background: 'color-mix(in srgb, var(--text, #151515) ' + pc + '%, var(--panel, #ffffff))' } });
+      }));
+    if (!has(p.caption)) return h('span', { className: cx('ap-layoutmap', p.className) }, grid);
+    return h('figure', { className: cx('ap-layoutmap', p.className) }, grid, h('figcaption', { className: 'ap-layoutmap__caption' }, p.caption));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2354,6 +2395,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow, Sparkline: Sparkline, LayoutMap: LayoutMap
   };
 })();
