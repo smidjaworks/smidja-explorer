@@ -13,13 +13,19 @@ import (
 // log leaves out what the app did itself.
 
 // tellSeen tells Seen what one folder's listing found changed, seen as
-// seenIn gives it. Only a
-// library folder is told of. A folder never listed before has nothing to
+// seenIn gives it, for a library folder; for a folder outside every
+// library only the files it forgot (forget). A folder never listed before has nothing to
 // compare with: a walk's first listing of it tells nothing, but a
 // watch's tells every file as appeared, since the watch saw the folder
 // come.
-func (s *Scanner) tellSeen(ctx context.Context, dir c.Dir, seen []c.Seen) {
-	if s.Seen == nil || !dir.Library {
+func (s *Scanner) tellSeen(ctx context.Context, dir c.Dir, seen, forgotten []c.Seen) {
+	if s.Seen == nil {
+		return
+	}
+	if !dir.Library {
+		if len(forgotten) > 0 {
+			s.Seen(ctx, forgotten)
+		}
 		return
 	}
 	if dir.ListedAt.IsZero() && c.SeenHow(ctx) != c.SeenByWatch {

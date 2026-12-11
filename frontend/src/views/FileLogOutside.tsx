@@ -1,7 +1,8 @@
 // The chosen entry of the File log when it is a change made outside the
 // app (board 155): what the app saw, how and when, for a move what it knew
 // the file by and what its row kept, and where it leads: the file in the
-// browser and in Explorer, or for a file gone Missing files and the folder.
+// browser and in Explorer, or for a file gone Missing files and the folder
+// (for a file forgotten outside the library, its folder in Explorer).
 
 import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
@@ -18,6 +19,7 @@ export interface FileLogOutsideProps {
 /** What the log says of a change seen outside the app, and where it leads. */
 export function FileLogOutside({ entry: e }: FileLogOutsideProps): JSX.Element {
   const gone = e.op === "outside.gone";
+  const left = gone || e.op === "outside.forgotten";
   return (
     <>
       <Heading title={whatText(e)} meta={formatClock(e.startMs)}>
@@ -33,7 +35,7 @@ export function FileLogOutside({ entry: e }: FileLogOutsideProps): JSX.Element {
           {t(gone ? "filelog.entry.showMissing" : "filelog.entry.showBrowser")}
         </Button>
         <Button size="sm" icon="folder" onClick={() => fv.reveal(e)}>
-          {t(gone ? "filelog.entry.revealFolder" : "filelog.entry.reveal")}
+          {t(left ? "filelog.entry.revealFolder" : "filelog.entry.reveal")}
         </Button>
       </div>
     </>

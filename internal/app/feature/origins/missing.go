@@ -16,9 +16,18 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The list of missing files (ADR 0024, design board 18): files a listing no
-// longer found, kept with their tags and notes until the owner removes them.
-// LibraryService calls it (internal/app's originsuse.go).
+// The list of missing files (ADR 0024, design board 18): files of the
+// library folders a listing no longer found, kept with their tags and notes
+// until the owner removes them. A folder outside the library that was
+// browsed has rows too, but the listing forgets its gone files
+// (index.Scanner.forget); a row still missing from before that is not
+// listed or counted here. LibraryService calls it (internal/app's
+// originsuse.go).
+
+// missingQuery is the query of the missing files of the library folders.
+func missingQuery(showHidden bool) c.Query {
+	return c.Query{Missing: true, WholeLibrary: true, ShowHidden: showHidden}
+}
 
 // Missing lists the missing files, last seen first, then by name.
 func (k *Origins) Missing(ctx context.Context) ([]api.MissingFile, error) {
@@ -57,9 +66,9 @@ func (k *Origins) missingFile(ctx context.Context, f c.File, folders map[c.DirID
 	return api.MissingFile{ID: int64(f.ID), Name: f.Name, DirPath: dir, Size: f.Size, SeenMs: seen, MissingMs: cmp.Or(base.Ms(f.MissingAt), seen)}
 }
 
-// MissingCount is how many files are missing.
+// MissingCount is how many files of the library folders are missing.
 func (k *Origins) MissingCount(ctx context.Context) (int, error) {
-	found, err := k.Lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: k.ShowsHidden()})
+	found, err := k.Lib.QueryIDs(ctx, missingQuery(k.ShowsHidden()))
 	return len(found), err
 }
 
@@ -83,9 +92,9 @@ func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.Remov
 	return api.RemoveResult{Removed: conv.Plain(removed), Back: kept.back, Away: kept.away}, nil
 }
 
-// missingFiles are the rows of every missing file.
+// missingFiles are the rows of the library folders' missing files.
 func (k *Origins) missingFiles(ctx context.Context) ([]c.File, error) {
-	found, err := k.Lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: k.ShowsHidden()})
+	found, err := k.Lib.QueryIDs(ctx, missingQuery(k.ShowsHidden()))
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,8 @@ import (
 // without listing it.
 
 var countQueryTests = map[string]func(*testing.T, Store){
-	"CountsWithinAQueryAreTheListsCounted": testCountsWithinAQueryAreTheListsCounted,
+	"CountsWithinAQueryAreTheListsCounted":     testCountsWithinAQueryAreTheListsCounted,
+	"MissingInTheLibraryLeavesBrowsedFilesOut": testMissingInTheLibraryLeavesBrowsedFilesOut,
 }
 
 // CountQuery is len of QueryIDs, CountPalettesIn len of Palettes over them
@@ -82,4 +83,21 @@ func countsAreTheLists(t *testing.T, l Store, q c.Query) {
 // caption is a description of the file by the model.
 func caption(file c.FileID, model string) c.Evidence {
 	return c.Evidence{File: file, Producer: c.ProducerCaptioner, Model: model, Kind: c.EvidenceCaption, Payload: []byte(`{"text":"a picture"}`)}
+}
+
+// Missing with WholeLibrary lists the missing files of the library folders
+// only: a folder outside them that was browsed has rows too, and a file
+// gone from it is marked missing, but it is not the library's to list.
+func testMissingInTheLibraryLeavesBrowsedFilesOut(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	must(t, l.UpsertScan(ctx, p("/lib/sub"), []c.ScanEntry{entry("in.png", 1, t0)}))
+	must(t, l.UpsertScan(ctx, p("/elsewhere"), []c.ScanEntry{entry("out.png", 2, t0)}))
+	inside := query(t, l, c.Query{WholeLibrary: true})
+	all := query(t, l, c.Query{})
+	must(t, l.MarkMissing(ctx, all))
+	same(t, "missing in the library", query(t, l, c.Query{Missing: true, WholeLibrary: true}), inside)
+	if got := query(t, l, c.Query{Missing: true}); len(got) != 2 {
+		t.Errorf("missing anywhere: %v, want both", got)
+	}
+	countsAreTheLists(t, l, c.Query{Missing: true, WholeLibrary: true})
 }

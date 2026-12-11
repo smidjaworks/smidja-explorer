@@ -15,7 +15,8 @@ import { WAIT_SLOW_MS } from "./ui/wait";
 import { screen } from "./tabs";
 
 /** A kind of change made outside the app that the app saw (board 155, ADR 0050 §12). */
-export type OutsideOp = "outside.appeared" | "outside.changed" | "outside.gone" | "outside.back" | "outside.moved";
+export type OutsideOp =
+  "outside.appeared" | "outside.changed" | "outside.gone" | "outside.back" | "outside.moved" | "outside.forgotten";
 /** What was done: every change, one kind of change, every change outside the app or one kind of them, the reads, or everything. */
 export type What =
   | "changes"
@@ -40,6 +41,7 @@ export const OUTSIDE: readonly OutsideOp[] = [
   "outside.gone",
   "outside.back",
   "outside.moved",
+  "outside.forgotten",
 ];
 /** Whether What picks the changes outside the app, all or one kind. */
 export const isOutside = (what: What): boolean => what === "outside" || (OUTSIDE as readonly What[]).includes(what);
