@@ -2849,6 +2849,32 @@ textarea {
   gap: var(--space-2);
 }
 
+/* Alike by (board 221): its words, then Content or Layout, beside the scope. */
+.similar__by {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mute);
+}
+
+/* Why it is here by layout (board 221): the sentence, the two maps side by side, then why the outline. */
+.similar__why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.similar__maps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.similar__marked {
+  color: var(--mute);
+}
+
 /* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
 
 .lookalikes__list {

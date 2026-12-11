@@ -419,6 +419,10 @@ similar	ctrl+a	selectAll
 similar	win+ctrl+a	selectAll
 similar	shift+C	palette
 similar	win+shift+C	palette
+similar	i	why
+similar	shift+I	why
+similar	win+i	why
+similar	win+shift+I	why
 similar	s	favourite
 similar	shift+S	findAgain
 similar	win+s	favourite

@@ -73,28 +73,24 @@ describe("Find similar on a tile and in the menu (board 71)", () => {
     expect(s.selection.value.ranges).toEqual([]);
   });
 
-  it("stays in its place, disabled with the reason, without the model; Shift+S says it in a toast", async () => {
-    const { view, fake } = await started();
+  it("stays usable without the model and opens on Layout (board 221, D5)", async () => {
+    const { view, fake, s } = await started();
     fake.lookalikes.inUse = false;
     const fs = await import("../findsimilar");
     fs.forget();
-    await vi.waitFor(() =>
-      expect(within(cornerAt(view.container, 0)).getByRole("button", { name: "Find similar" })).toHaveProperty(
-        "disabled",
-        true,
-      ),
-    );
+    fs.blockOf([s.ids.value[0] ?? 0]);
+    await vi.waitFor(() => expect(fs.known.value.inUse).toBe(false));
     const button = within(cornerAt(view.container, 0)).getByRole("button", { name: "Find similar" });
-    expect(button.getAttribute("title")).toBe("Find similar needs the image similarity model");
+    expect(button).toHaveProperty("disabled", false);
     const tile = firstFile(view.container);
     fireEvent.click(tile);
     fireEvent.contextMenu(tile);
     const line = within(await screen.findByRole("menu")).getByRole("menuitem", { name: /Find similar/ });
-    expect(line.textContent).toBe("Find similarNeeds the image model");
-    expect(line).toHaveProperty("disabled", true);
-    const act = await import("../actions");
-    act.run("similar");
-    await screen.findByText("Find similar needs the image similarity model");
+    expect(line).toHaveProperty("disabled", false);
+    fireEvent.click(button);
+    const similar = await import("../similar");
+    const tabs = await import("../tabs");
+    await vi.waitFor(() => expect(similar.searchOf(tabs.similarShown() ?? 0)?.by).toBe("layout"));
   });
 });
 

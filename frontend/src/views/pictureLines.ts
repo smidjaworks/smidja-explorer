@@ -14,7 +14,6 @@ import type { PictureScreen, PictureTarget } from "../picturemenu";
 import type { MenuEntry } from "../ui";
 import { hintOf } from "../commandtext";
 import { tableItem, type LineLook } from "./commandLines";
-import { offHint } from "./similarText";
 
 /** What the first lines run: the commands of a picture's menu (commands.ts). */
 export type PictureCommand = CommandId<"picture">;
@@ -49,25 +48,19 @@ function paletteLine(
   return row && paletteOffered(row) ? [firstLine("palette", keys)] : [];
 }
 
-/** Find similar as the menu and the selection bar offer it: its label by the images among the files, and why it cannot run (the reason) while it cannot. */
+/** Find similar as the menu and the selection bar offer it: its label by the images among the files. It runs on every computer, on Layout while the image model cannot (board 221). */
 export interface SimilarOffer {
   label: string;
-  /** Why it cannot run now; undefined while it can. */
-  off: string | undefined;
 }
 
-/** "Find similar" on one image, "Find images like these" on several; with the reason while it cannot run; null for files that are not images. */
+/** "Find similar" on one image, "Find images like these" on several; null for files that are not images. */
 export function similarOffer(asked: readonly number[], rows: readonly api.FileRow[]): SimilarOffer | null {
   const files = fs.findable(asked, rows);
   if (files.length === 0) return null;
-  const block = fs.blockOf(files);
-  return {
-    label: t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar"),
-    off: block ? offHint(block) : undefined,
-  };
+  return { label: t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar") };
 }
 
-/** Find similar as a line of the menu: disabled with the reason as its hint while it cannot run; none for files that are not images. */
+/** Find similar as a line of the menu; none for files that are not images. */
 function similarLine(
   asked: readonly number[],
   rows: readonly api.FileRow[],
@@ -75,8 +68,6 @@ function similarLine(
 ): MenuEntry<PictureCommand>[] {
   const offer = similarOffer(asked, rows);
   if (!offer) return [];
-  if (offer.off !== undefined)
-    return [firstLine("similar", keys, { label: offer.label, hint: offer.off, disabled: true })];
   return [firstLine("similar", keys, { label: offer.label })];
 }
 

@@ -2,6 +2,7 @@
 // (ADR 0027). The file holds only embeddings, at half precision, and can be
 // deleted: the app embeds again. It is opened and migrated through sqlitedb,
 // like library.db, but is not copied before its schema changes (ADR 0031).
+// layouts.go keeps the pictures' layouts (ADR 0077), of no model.
 package sqlitevec
 
 import (
@@ -179,7 +180,7 @@ func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 	}
 	ids := bun.List(conv.Plain(files))
 	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		tables := []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil), (*faceRow)(nil), (*faceSeenRow)(nil)}
+		tables := []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil), (*faceRow)(nil), (*faceSeenRow)(nil), (*layoutRow)(nil)}
 		for _, model := range tables {
 			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {
 				return err

@@ -84,6 +84,7 @@ export { Slider, type SliderProps } from "./Slider";
 export { Prose, type ProseProps } from "./Prose";
 export { Snippet, type SnippetProps } from "./Snippet";
 export { Sparkline, type SparklineProps } from "./Sparkline";
+export { LayoutMap, type LayoutMapProps } from "./LayoutMap";
 export { SourceChip, type Source, type SourceChipProps } from "./SourceChip";
 export { Status, type StatusProps, type Tone } from "./Status";
 export { StatusBar, type StatusBarItem, type StatusBarProps } from "./StatusBar";

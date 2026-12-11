@@ -35,6 +35,8 @@ export interface SimilarSearch {
   /** The rows of the files asked about that the caller had, for their pictures; at most SHOWN_ASKED are drawn. */
   rows: readonly api.FileRow[];
   scope: api.SimilarScope;
+  /** What a plain search orders by (board 221): the model's likeness or the layout; content when missing. */
+  by?: api.SimilarBy;
   /** What was found; null while it is looked for. */
   found: api.Similar | null;
   /** Why nothing could be looked for, a reason code; empty when nothing failed. */
@@ -99,6 +101,8 @@ export interface Asked {
   dirName: string;
   /** The rows of those files the caller has. */
   rows: readonly api.FileRow[];
+  /** What to order by first (board 221): layout while the image model cannot run; content when missing. */
+  by?: api.SimilarBy;
 }
 
 /** How many of the files asked about the heading shows (board 25). */
@@ -119,6 +123,7 @@ const SHOWN_REASONS: readonly string[] = [
   REASON_OUTSIDE_GONE,
   api.REASON_NO_FACE_MODELS,
   api.REASON_FACE_NOT_READ,
+  api.REASON_LAYOUT_NOT_READ,
 ];
 
 const reads = new Map<number, Latest>();
@@ -166,11 +171,15 @@ export function look(tab: number): Promise<void> {
   if (search.palette) return lookByPalette(tab, read, query);
   if (search.face) return lookByFace(tab, read, query, search.face.face);
   return read.read(
-    () => (outside ? readThenFind(tab, outside, query) : api.findSimilar(query)),
+    () => (outside ? readThenFind(tab, outside, query) : findBy(search.by)(query)),
     (found) => change(tab, (now) => ({ ...now, found: leftOut(found, now.saved) })),
     (err) => failed(tab, err),
   );
 }
+
+/** The call that finds files like others: by the image model, or by layout (board 221). */
+const findBy = (by: api.SimilarBy | undefined): ((q: api.SimilarQuery) => Promise<api.Similar>) =>
+  by === "layout" ? api.findSimilarByLayout : api.findSimilar;
 
 /** Looks for the files whose palette is like the picture's (board 80); what is found keeps each one's closeness and palette. */
 function lookByPalette(tab: number, read: Latest, query: api.SimilarQuery): Promise<void> {
@@ -324,7 +333,15 @@ async function readAsked(tab: number, asked: Asked): Promise<void> {
 /** Starts the search of a new tab, in the whole library. */
 export function begin(tab: number, asked: Asked): Promise<void> {
   const next = new Map(searches.value);
-  next.set(tab, { ...asked, scope: "library", found: null, failed: "", selection: sel.none, group: false });
+  next.set(tab, {
+    ...asked,
+    by: asked.by ?? "content",
+    scope: "library",
+    found: null,
+    failed: "",
+    selection: sel.none,
+    group: false,
+  });
   searches.value = next;
   return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
@@ -358,9 +375,54 @@ export function setScope(tab: number, scope: api.SimilarScope): Promise<void> {
   return look(tab);
 }
 
+/** Orders by the model's likeness or by layout (board 221), looking again; the same choice changes nothing. */
+export function setBy(tab: number, by: api.SimilarBy): Promise<void> {
+  const search = searchOf(tab);
+  if (!search || (search.by ?? "content") === by || !offersBy(search)) return Promise.resolve();
+  change(tab, (now) => ({ ...now, by }));
+  return look(tab);
+}
+
+/** "Why it is here" by layout for one file found (board 221), while it is open: the tab, the file, where it opens, and what Go said; got is null while it is read, and failed when it could not be. */
+export interface LayoutWhyOpen {
+  tab: number;
+  file: number;
+  at: Point;
+  got: api.LayoutWhy | null;
+  failed: boolean;
+}
+
+/** The layout's "Why it is here" that is open; null while none is. */
+export const layoutWhy = signal<LayoutWhyOpen | null>(null);
+
+/** Opens "Why it is here" by layout for a file found on a tab that looks by layout, and reads the two layouts. */
+export async function openLayoutWhy(tab: number, file: number, at: Point): Promise<void> {
+  const search = searchOf(tab);
+  if (search?.by !== "layout") return;
+  const open = { tab, file, at, got: null, failed: false };
+  layoutWhy.value = open;
+  const still = (): boolean => layoutWhy.value?.tab === tab && layoutWhy.value.file === file;
+  try {
+    const got = await api.layoutWhy(search.files, file);
+    if (still()) layoutWhy.value = { ...open, got };
+  } catch {
+    if (still()) layoutWhy.value = { ...open, failed: true };
+  }
+}
+
+/** Closes the layout's "Why it is here". */
+export function closeLayoutWhy(): void {
+  layoutWhy.value = null;
+}
+
+/** Whether a search offers Alike by (board 221): a plain search of files of the library, not a palette, a face, an image from outside or a view. */
+export const offersBy = (search: SimilarSearch): boolean =>
+  !search.group && !search.palette && !search.face && !search.outside;
+
 /** The tab closed: its search goes, and an answer still to come is dropped. */
 export function forget(tab: number): void {
   reads.get(tab)?.drop();
+  if (layoutWhy.value?.tab === tab) layoutWhy.value = null;
   reads.delete(tab);
   const held = searches.value.get(tab)?.outside;
   if (held) void api.forgetOutside(held.id).catch(() => undefined); // Go lets the image go with its tab
@@ -461,6 +523,7 @@ export function reset(): void {
     reads.forEach((r) => r.drop());
     reads.clear();
     searches.value = new Map();
+    layoutWhy.value = null;
   });
 }
 

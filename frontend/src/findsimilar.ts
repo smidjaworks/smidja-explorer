@@ -1,21 +1,20 @@
 // Find similar from any picture (ADR 0055 §1, design board 71): the one
 // command every screen calls with its files and, when it has one, the
-// folder for the scope; and whether it can run. Without an image
-// similarity model in use, or on files the model has not read yet, the
-// menu's line and the tile's button stay disabled with the reason, and
-// Shift+S says it in a toast. What Go said of each file is kept until the
-// backlog reads more or the models change.
+// folder for the scope; and whether it can run by content. It runs on every
+// computer (board 221, D5): without an image similarity model in use, or on
+// files the model has not read yet, it opens on Layout, Content greyed with
+// the reason. What Go said of each file is kept until the backlog reads more
+// or the models change.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { featureLook } from "./gpupack";
 import * as models from "./models";
-import { say } from "./notice";
 import { openSimilar } from "./tabs";
 import { live } from "./live";
 
 /**
- * Why Find similar cannot run: no supported graphics card (the model
+ * Why Find similar cannot run by content: no supported graphics card (the model
  * features are off, ADR 0047 §16), no image similarity model in use, or none
  * of the files read by it yet. The search with an outside image (board 72)
  * says the card's reason in the same words.
@@ -80,7 +79,7 @@ export function findable(files: readonly number[], rows: readonly api.FileRow[])
   });
 }
 
-/** Why Find similar on these files cannot run; undefined while it can, or while Go has not said yet. Asks about the files not known. */
+/** Why Find similar on these files cannot run by content; undefined while it can, or while Go has not said yet. Asks about the files not known. */
 export function blockOf(files: readonly number[]): Block | undefined {
   if (cardOff()) return "noCard";
   const k = known.value;
@@ -121,7 +120,7 @@ async function folderOf(file: number): Promise<api.SimilarFolder> {
  * Find similar on one file, "Find images like these" on several, from any
  * screen: board 25's tab opens after the active one, the screen it came from
  * left as it was. The scope's folder is the one given, else the one the first
- * file is in. While it cannot run, a toast says why and nothing opens.
+ * file is in. While it cannot run by content, it opens on Layout (board 221).
  */
 export const findSimilarOf = (rows: readonly api.FileRow[], folder?: api.SimilarFolder): Promise<void> =>
   findSimilarOfFiles(
@@ -144,15 +143,11 @@ export async function findSimilarOfFiles(
   const files = findable(asked, rows);
   const first = files[0];
   if (first === undefined) return;
-  const block = blockOf(files);
-  if (block) {
-    say({ kind: "similarOff", block });
-    return;
-  }
+  const by = blockOf(files) === undefined ? "content" : "layout";
   const dir = folder ?? (await folderOf(first));
   const name = files.length === 1 ? (byId.get(first)?.name ?? "") : "";
   const picked = files.map((f) => byId.get(f)).filter((r): r is api.FileRow => r !== undefined);
-  openSimilar({ files, name, dir: dir.dir, dirName: dir.name, rows: picked });
+  openSimilar({ files, name, dir: dir.dir, dirName: dir.name, rows: picked, by });
 }
 
 /** Shift+S, without Ctrl or Alt: S alone is favourites (board 41). */

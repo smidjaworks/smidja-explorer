@@ -261,3 +261,61 @@ describe("the look-only viewer over the files found (board 57)", () => {
     expect(v.file()).toBe(901);
   });
 });
+
+describe("alike by layout (board 221)", () => {
+  const byLayout: Similar = {
+    files: [dupRow(911, "render.png"), dupRow(912, "paint.png")],
+    similarity: [0.91, 0.64],
+    inScope: 10,
+    read: 4,
+  };
+
+  it("orders by layout when Layout is chosen, each tile saying its layout likeness", async () => {
+    const app = await started();
+    app.fake.lookalikes.byLayout = () => byLayout;
+    ask(app.tabs);
+    await screen.findByText("97%");
+    fireEvent.click(screen.getByRole("radio", { name: "Layout" }));
+    await vi.waitFor(() =>
+      expect(app.api.findSimilarByLayout).toHaveBeenLastCalledWith({ files: [101], scope: "library", dir: 4 }),
+    );
+    const grid = await screen.findByLabelText("The files found");
+    await within(grid).findByText("Layout 91%");
+    expect(screen.getByText(/Most alike in layout first/)).toBeTruthy();
+    expect(screen.getByText(/4 of 10 images here have their layout read/)).toBeTruthy();
+  });
+
+  it("greys Content with its reason while the image model is not in use", async () => {
+    const app = await started();
+    app.fake.lookalikes.inUse = false;
+    app.fake.lookalikes.byLayout = () => byLayout;
+    const fs = await import("../findsimilar");
+    fs.blockOf([101]);
+    await vi.waitFor(() => expect(fs.blockOf([101])).toBe("noModel"));
+    await fs.findSimilarOf([dupRow(101, "file_101.png")], { dir: 4, name: "Pictures" });
+    const content = await screen.findByRole("radio", { name: "Content" });
+    expect(content.hasAttribute("disabled") || content.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(content.getAttribute("title")).toBe("Needs the image model");
+    expect(screen.getByRole("radio", { name: "Layout" }).getAttribute("aria-checked")).toBe("true");
+    const grid = await screen.findByLabelText("The files found");
+    await within(grid).findByText("Layout 91%");
+    fireEvent.keyDown(grid, { key: "ArrowRight" });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: "i" });
+    await screen.findByText(/is 91% alike in layout to file_101.png/);
+  });
+
+  it("says why a file is here with the two layouts, I under the cursor", async () => {
+    const app = await started();
+    app.fake.lookalikes.byLayout = () => byLayout;
+    ask(app.tabs);
+    await screen.findByText("97%");
+    fireEvent.click(screen.getByRole("radio", { name: "Layout" }));
+    const grid = await screen.findByLabelText("The files found");
+    await within(grid).findByText("Layout 91%");
+    fireEvent.keyDown(grid, { key: "ArrowRight" });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: "i" });
+    await screen.findByText(/is 91% alike in layout to file_101.png/);
+    expect(screen.getByRole("img", { name: "The layout of file_101.png" })).toBeTruthy();
+    expect(screen.getByText("Outlined: where they differ most.")).toBeTruthy();
+  });
+});

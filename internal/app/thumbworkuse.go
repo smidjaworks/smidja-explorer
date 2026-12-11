@@ -25,6 +25,9 @@ func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.File
 	if k.Palettes != nil { // made first: UsePalettes hands them on when made after
 		k.Thumbs.Coloured = k.Palettes.Made
 	}
+	if k.Layouts != nil { // the same for UseLayouts
+		k.Thumbs.Greyed = k.Layouts.Made
+	}
 	if emit != nil {
 		k.UseEvents(emit)
 	}
