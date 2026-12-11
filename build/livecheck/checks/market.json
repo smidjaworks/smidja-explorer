@@ -34,7 +34,7 @@
     { "do": "wait", "name": "Market check", "label": "the source's extension is listed" },
     { "do": "pause", "for": "1s" },
     { "do": "shot", "file": "browse-on" },
-    { "do": "invoke", "name": "Market check", "label": "its page" },
+    { "do": "invoke", "name": "Market check", "role": "button", "label": "its page" },
     { "do": "wait", "name": "Install 1.0.0…", "role": "button", "label": "its page is open" },
     { "do": "shot", "file": "item" },
     { "do": "invoke", "name": "Install 1.0.0…", "role": "button" },
