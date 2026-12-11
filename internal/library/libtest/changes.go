@@ -106,7 +106,7 @@ var reads = []string{
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "ProbedByExtension", "QueryDated", "QueryIDs", "CountQuery", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "SentSummary", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",
-	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsByID", "TagNamed", "TagsOf",
+	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "CheckStep", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "TagLinks", "Tags", "TagsByID", "TagNamed", "TagsOf",
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",

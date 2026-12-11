@@ -375,3 +375,35 @@ func TestAMixedImportTagsTheFilesThereInItsStep(t *testing.T) {
 		t.Errorf("a.png has %d tags after the redo", got)
 	}
 }
+
+// A mixed import whose tags on the files there were changed since is
+// blocked whole: the undo leaves its copies, and the step is not undone
+// (review 2026-12-11).
+func TestAMixedImportWithItsTagsChangedLeavesItsCopies(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	r.plat.BinDir = t.TempDir()
+	allowDelete(t, r.core, true)
+	into := filepath.Join(r.root, "sub")
+	must(t, r.svc.Plan(api.FolderImportOptions{From: r.from, Into: into, Tags: []string{"reference"}}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	id, err := r.svc.Start(plan.ID, false, true, nil, "")
+	must(t, err)
+	r.wait(id, "done")
+	r.phase(t, api.FolderImportDone)
+	eventually(t, "the files there tagged", func() bool { now, _ := r.svc.State(); return now.Result != nil && now.Result.TaggedSkipped })
+	a := c.FileID(r.o.rows[0].ID) // a.png
+	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{a})
+	must(t, err)
+	if len(tags[a]) != 1 {
+		t.Fatalf("a.png's tags %v", tags[a])
+	}
+	must(t, r.core.Lib.TakeOff(tctx, 0, []c.FileID{a}, tags[a][0]))
+	res, err := newUndo(r.core).Undo()
+	if err != nil || res.State != api.StepBlocked {
+		t.Fatalf("the undo: %+v, %v; want blocked", res, err)
+	}
+	if free(filepath.Join(into, "gallery")) {
+		t.Error("a blocked undo recycled the copies")
+	}
+}

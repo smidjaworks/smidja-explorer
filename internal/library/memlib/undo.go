@@ -238,20 +238,48 @@ func (l *Library) RedoStep(_ context.Context, step c.StepID) (_ c.UndoResult, er
 	return l.turnStep(step, c.StepUndone, c.StepDone, false)
 }
 
-// turnStep undoes (back) or redoes the library rows of one step, whole or
-// not at all.
-func (l *Library) turnStep(id c.StepID, from, to c.StepState, back bool) (c.UndoResult, error) {
+func (l *Library) CheckStep(_ context.Context, id c.StepID, back bool) (c.UndoResult, error) {
+	from, to := c.StepUndone, c.StepDone
+	if back {
+		from, to = c.StepDone, c.StepUndone
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	_, plan, err := l.planStep(id, from, back)
+	if err != nil {
+		return c.UndoResult{}, err
+	}
+	res := plan.result()
+	res.State = to
+	if plan.conflict {
+		res.State, res.Reason = c.StepBlocked, c.UndoChanged
+	}
+	return res, nil
+}
+
+// planStep is the step of the ID in the state from, and the plan of its
+// turn; ErrNoRow when there is no such step. The caller holds mu.
+func (l *Library) planStep(id c.StepID, from c.StepState, back bool) (*memStep, turnPlan, error) {
 	s := l.step(id)
 	if s == nil || s.open || s.State != from || s.NotUndoable != "" {
-		return c.UndoResult{}, c.ErrNoRow
+		return nil, turnPlan{}, c.ErrNoRow
 	}
 	rows := slices.Clone(s.rows)
 	if back {
 		slices.Reverse(rows)
 	}
-	plan := l.planTurn(rows, back)
+	return s, l.planTurn(rows, back), nil
+}
+
+// turnStep undoes (back) or redoes the library rows of one step, whole or
+// not at all.
+func (l *Library) turnStep(id c.StepID, from, to c.StepState, back bool) (c.UndoResult, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	s, plan, err := l.planStep(id, from, back)
+	if err != nil {
+		return c.UndoResult{}, err
+	}
 	res := plan.result()
 	if plan.conflict {
 		s.State, s.Reason = c.StepBlocked, c.UndoChanged
