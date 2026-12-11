@@ -17,26 +17,46 @@ const extensionSource = "20261231000080"
 // A row from before keeps its columns and has no source; the down script
 // takes the column away and keeps the row; up again works.
 func TestExtensionSourceMigratesUpAndDown(t *testing.T) {
+	migratesUpAndDown(t, columnMigration{
+		version: extensionSource,
+		row:     `INSERT INTO extensions (id, form, manifest, signer, added_at) VALUES ('dead-links', 'archive', '{}', 'ed25519:k', 1);`,
+		after:   "SELECT id || '|' || signer || '|' || market_source FROM extensions",
+		want:    "dead-links|ed25519:k|",
+		before:  "SELECT id || '|' || signer FROM extensions",
+		was:     "dead-links|ed25519:k",
+	})
+}
+
+// columnMigration is a migration adding one column: the row written before
+// it, and what a query reads after it ran and after it was rolled back.
+type columnMigration struct {
+	version, row, after, want, before, was string
+}
+
+// migratesUpAndDown runs one migration over a row from before, rolls it back
+// and runs it again.
+func migratesUpAndDown(t *testing.T, m columnMigration) {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	db, err := sqlitedb.Connect(path)
 	must(t, err)
 	t.Cleanup(func() { _ = db.Close() })
-	_, err = dbtest.Before(t, Schema, extensionSource).Migrate(ctx, db, path)
+	_, err = dbtest.Before(t, Schema, m.version).Migrate(ctx, db, path)
 	must(t, err)
-	exec(t, db, `INSERT INTO extensions (id, form, manifest, signer, added_at) VALUES ('dead-links', 'archive', '{}', 'ed25519:k', 1);`)
+	exec(t, db, m.row)
 
-	through := dbtest.Before(t, Schema, extensionSource+"_~")
+	through := dbtest.Before(t, Schema, m.version+"_~")
 	ran, err := through.Migrate(ctx, db, path)
 	if err != nil || len(ran) != 1 {
 		t.Fatalf("ran %v, %v; want the one migration", ran, err)
 	}
-	wantRows(t, db, "SELECT id || '|' || signer || '|' || market_source FROM extensions", "dead-links|ed25519:k|")
+	wantRows(t, db, m.after, m.want)
 
 	undone, err := through.Rollback(ctx, db, path)
 	if err != nil || len(undone) != 1 {
 		t.Fatalf("rolled back %v, %v; want the one migration", undone, err)
 	}
-	wantRows(t, db, "SELECT id || '|' || signer FROM extensions", "dead-links|ed25519:k")
+	wantRows(t, db, m.before, m.was)
 	if _, err := through.Migrate(ctx, db, path); err != nil {
 		t.Errorf("up again: %v", err)
 	}
@@ -63,4 +83,21 @@ func wantRows(t *testing.T, db *bun.DB, query string, want ...string) {
 			t.Errorf("%s: %q, want %q", query, got, want)
 		}
 	}
+}
+
+// extensionLevel is the migration of the level a market source gave the
+// version installed (ADR 0076).
+const extensionLevel = "20261231000090"
+
+// A row from before has no level; down takes the column away; up again
+// works.
+func TestExtensionLevelMigratesUpAndDown(t *testing.T) {
+	migratesUpAndDown(t, columnMigration{
+		version: extensionLevel,
+		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,
+		after:   "SELECT id || '|' || market_source || '|' || market_level FROM extensions",
+		want:    "dead-links|static|",
+		before:  "SELECT id || '|' || market_source FROM extensions",
+		was:     "dead-links|static",
+	})
 }

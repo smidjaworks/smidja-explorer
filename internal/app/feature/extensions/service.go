@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"time"
@@ -43,9 +44,10 @@ func (s *ExtensionService) List(ctx context.Context) (api.ExtensionList, error) 
 	}
 	on := s.x.backgroundOn(ctx)
 	return api.ExtensionList{
-		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.revokedView(ctx, e, s.x.view(e, on)) }),
-		Notice:  s.x.Notice(),
-		Profile: conv.Map(extensions.Permissions(), profileRow),
+		Rev: rev, On: all, Extensions: conv.Map(rows, func(e c.Extension) api.Extension { return s.x.marketView(ctx, e, s.x.view(e, on)) }),
+		Notice:   s.x.Notice(),
+		Profile:  conv.Map(extensions.Permissions(), profileRow),
+		MinLevel: s.x.MinLevel(ctx),
 	}, nil
 }
 
@@ -57,6 +59,11 @@ var offered = map[extensions.Default]string{
 // profileRow is a row of the profile's table as the UI reads it.
 func profileRow(p extensions.Permission) api.ExtensionPermission {
 	return api.ExtensionPermission{Name: p.Name, Group: string(p.Group), Offered: offered[p.Default]}
+}
+
+// SetMinLevel sets the least level to install.
+func (s *ExtensionService) SetMinLevel(ctx context.Context, level string) error {
+	return s.x.SetMinLevel(ctx, level)
 }
 
 // AddFolder adds the extension in the folder at path.
@@ -195,13 +202,19 @@ func (s *ExtensionService) viewOf(ctx context.Context) func(e c.Extension, err e
 // knows of it; the manifest its tool served last when there is one, so a
 // hook point, command or place gone is gone.
 func (x *Extensions) View(ctx context.Context, e c.Extension) api.Extension {
-	return x.revokedView(ctx, e, x.view(e, x.backgroundOn(ctx)))
+	return x.marketView(ctx, e, x.view(e, x.backgroundOn(ctx)))
 }
 
-// revokedView is out with what its source revoked of e, if anything.
-func (x *Extensions) revokedView(ctx context.Context, e c.Extension, out api.Extension) api.Extension {
+// marketView is out with what the marketplace says of e: the name of the
+// source it came from, its level and whether it is below the least, and
+// what a source revoked of it, if anything.
+func (x *Extensions) marketView(ctx context.Context, e c.Extension, out api.Extension) api.Extension {
+	out.Level = levelOf(e)
+	out.BelowLevel = below(out.Level, x.MinLevel(ctx))
+	out.SourceName = x.sourceName(ctx, e.Source)
 	if m, ok := x.revokedOf(ctx, e); ok {
-		out.Revoked = m.Reason
+		out.Revoked, out.RevokedKey = m.Reason, m.Key != ""
+		out.RevokedBy = cmp.Or(x.sourceName(ctx, m.Source), m.Source)
 		if !e.On {
 			out.Off = api.ExtensionOffRevoked
 		}

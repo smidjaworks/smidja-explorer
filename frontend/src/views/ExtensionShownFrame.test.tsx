@@ -49,7 +49,7 @@ const answer = (over: Partial<ExtensionShown>): { done: Promise<ExtensionShown>;
 
 function given(over: Partial<Extension>): Extension {
   const e = extensionFixture({ granted: ["ui.viewer", "ui.tab"], places: [VIEWER, TAB], ...over });
-  list.value = { on: true, extensions: [e], notice: null, profile: [] };
+  list.value = { on: true, extensions: [e], notice: null, profile: [], minLevel: "any" };
   return e;
 }
 

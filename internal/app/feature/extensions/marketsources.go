@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
@@ -30,7 +31,7 @@ func (x *Extensions) MarketState(ctx context.Context) (api.MarketState, error) {
 	for _, s := range x.sources(set) {
 		views = append(views, x.sourceView(s, set))
 	}
-	return api.MarketState{Rev: x.revs.Last(), On: on, Sources: views}, nil
+	return api.MarketState{Rev: x.revs.Last(), On: on, Daily: x.dailyOn(ctx), Sources: views}, nil
 }
 
 // sourceView is s as Settings shows it.
@@ -50,6 +51,43 @@ func (x *Extensions) sourceView(s market.Source, set marketSettings) api.MarketS
 		out.Items = len(r.Index.Items)
 	}
 	return out
+}
+
+// sourceName is the name of the source id, "" for none or one removed.
+func (x *Extensions) sourceName(ctx context.Context, id string) string {
+	if id == "" {
+		return ""
+	}
+	set, err := x.marketSettings(ctx)
+	if err != nil {
+		return ""
+	}
+	s, _ := sourceOf(x.sources(set), id)
+	return s.Name
+}
+
+// RenameSource names a source the owner added.
+func (x *Extensions) RenameSource(ctx context.Context, id, name string) error {
+	set, err := x.marketSettings(ctx)
+	if err != nil {
+		return storeError(err)
+	}
+	i := slices.IndexFunc(set.Added, func(o market.Source) bool { return o.ID == id })
+	switch {
+	case i < 0 && slices.ContainsFunc(x.sources(set), func(o market.Source) bool { return o.ID == id }):
+		return errBuiltIn(id)
+	case i < 0:
+		return errSourceUnknown(id)
+	case strings.TrimSpace(name) == "":
+		return apierr.New(api.APIInvalid, api.ReasonMarketSourceName, "A source needs a name", map[string]string{valSource: id})
+	}
+	set.Added[i].Name = strings.TrimSpace(name)
+	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
+		return storeError(err)
+	}
+	logger.Info("a market source was renamed", "source", id)
+	x.changed(nil)
+	return nil
 }
 
 // SwitchMarket switches reaching the marketplace on or off.
@@ -134,7 +172,7 @@ func (x *Extensions) RemoveSource(ctx context.Context, id string) error {
 	case !ok:
 		return errSourceUnknown(id)
 	case !s.Owner:
-		return apierr.New(api.APIInvalid, api.ReasonMarketBuiltIn, "A built-in source stays", map[string]string{valSource: id})
+		return errBuiltIn(id)
 	}
 	set.Added = slices.DeleteFunc(set.Added, func(o market.Source) bool { return o.ID == id })
 	set.Off = slices.DeleteFunc(set.Off, func(o string) bool { return o == id })
@@ -176,6 +214,10 @@ func (x *Extensions) reachable(ctx context.Context, id string) (market.Source, e
 			map[string]string{valSource: id, "status": s.Status()})
 	}
 	return s, nil
+}
+
+func errBuiltIn(id string) error {
+	return apierr.New(api.APIInvalid, api.ReasonMarketBuiltIn, "A built-in source stays as it is", map[string]string{valSource: id})
 }
 
 func errMarketOff() error {

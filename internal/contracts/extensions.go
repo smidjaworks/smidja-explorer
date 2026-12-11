@@ -61,8 +61,12 @@ type Extension struct {
 	// updates and revocations alone apply to it; "" for one added from a
 	// file, a folder or an address.
 	Source string
-	Added  time.Time // when it was first registered
-	Seen   time.Time // its last handshake; zero for never
+	// Level is how far its source vouched for the version installed (the
+	// index's signed, verified-publisher or reviewed); "" for one added
+	// from a file, a folder or an address, whose level is its signature's.
+	Level string
+	Added time.Time // when it was first registered
+	Seen  time.Time // its last handshake; zero for never
 }
 
 // ExtensionRead is what a manifest read sets on an extension's row.
@@ -181,6 +185,9 @@ type ExtensionStore interface {
 	// SetExtensionSource writes the market source it was installed from,
 	// "" for none; ErrNoRow when there is no such extension.
 	SetExtensionSource(ctx context.Context, id, source string) error
+	// SetExtensionLevel writes the level its source gave the version
+	// installed, "" for none; ErrNoRow when there is no such extension.
+	SetExtensionLevel(ctx context.Context, id, level string) error
 	// RemoveExtension removes an extension's row, and with dropResults its
 	// results, returning the files whose results went (so their sources
 	// are read again). An unknown ID removes nothing.

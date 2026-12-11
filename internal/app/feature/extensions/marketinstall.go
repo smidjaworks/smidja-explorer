@@ -43,7 +43,10 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	data, err := x.download(ctx, source, r.IndexURL, name, v)
+	if err := x.atLeast(ctx, id, v.Version, string(v.Level)); err != nil {
+		return api.ExtensionReview{}, err
+	}
+	data, err := x.downloading(ctx, source, r.IndexURL, name, v)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
@@ -51,7 +54,8 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 	if installed && e.Signer != "" && e.Signer != v.Key {
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
-	rev, err := x.reviewDownload(ctx, marketPending{source: source, name: name, version: v.Version, id: id, isNew: !installed}, data, vouched)
+	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !installed}
+	rev, err := x.reviewDownload(ctx, p, data, vouched)
 	if err != nil {
 		return rev, err
 	}
@@ -116,9 +120,12 @@ func (x *Extensions) installedFrom(ctx context.Context, id, source string) (c.Ex
 func (x *Extensions) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
 	m := &x.market
 	m.reading.Lock()
-	data, err := m.client.Package(ctx, source, indexURL, v)
+	data, err := m.client.Package(ctx, source, indexURL, v, x.toldDownload(source, name, v.Size))
 	m.reading.Unlock()
 	if err != nil {
+		if errors.Is(context.Cause(ctx), errDownloadCanceled) {
+			return nil, errCanceled(source, name)
+		}
 		code := reach.FailureCode(err)
 		if code == reach.FailedUnreachable || code == reach.FailedStatus {
 			return nil, errRead(source, code)
@@ -152,7 +159,7 @@ func (x *Extensions) reviewDownload(ctx context.Context, p marketPending, data [
 	if err != nil {
 		return api.ExtensionReview{}, apierr.Disk(x.b.ScratchDir(), err)
 	}
-	rev, err := x.reviewPath(ctx, path, vouched)
+	rev, err := x.reviewPath(ctx, path, vouched, p.level)
 	if err != nil {
 		base.DropScratchFile(path)
 		return rev, err
@@ -194,7 +201,7 @@ func (x *Extensions) Install(ctx context.Context, source, name string, ticked []
 	}
 	defer x.dropPending(source, name)
 	if p.isNew {
-		e, err := x.AddPackage(ctx, p.path)
+		e, err := x.addPackage(ctx, p.path, p.level)
 		if err != nil {
 			return e, err
 		}
@@ -213,6 +220,7 @@ func (x *Extensions) Install(ctx context.Context, source, name string, ticked []
 // Cancel drops what Review read of name from source, and the update it
 // held.
 func (x *Extensions) Cancel(ctx context.Context, source, name string) error {
+	x.stopDownload(source, name)
 	p := x.dropPending(source, name)
 	if p == nil || p.isNew {
 		return nil

@@ -40,7 +40,7 @@ import * as tm from "../tagmanager";
 import * as undo from "../undo";
 import * as updates from "../updates";
 import { permissionLabel } from "./extensionText";
-import { openExtensionPage } from "./openExtension";
+import { openExtensionPage, openExtensionUpdates } from "./openExtension";
 import { offText } from "./similarText";
 import { partlyText, refusedText, stepText } from "./stepText";
 
@@ -87,6 +87,7 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   openPeople: () => tm.openKind("person"),
   switchOffExtensions: () => void extensions.fromToast.switchAll(false),
   keepExtensionsOn: () => void extensions.fromToast.keepOn(),
+  openExtensionUpdates,
 };
 
 /** Does what a button of a toast does. */

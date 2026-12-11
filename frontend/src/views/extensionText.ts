@@ -14,6 +14,7 @@ import {
   profileOf,
   stateOf,
   toneOf,
+  trustOf,
   type PermGroup,
   type StateCode,
   type StateTone,
@@ -41,7 +42,19 @@ export interface StateText {
 }
 
 /** The few words after a state: since when, where, what it needs. */
-function detailOf(code: StateCode, e: Extension): string {
+function detailOf(code: StateCode, e: Extension, listed: string): string {
+  switch (code) {
+    case "updateWaiting":
+      return t("ext.state.updateWaiting.detail", { version: e.waiting !== "" ? e.waiting : listed });
+    case "belowLevel":
+      return t(`ext.trust.${trustOf(e)}`);
+    default:
+      return stateDetail(code, e);
+  }
+}
+
+/** The few words after a state that needs only the extension. */
+function stateDetail(code: StateCode, e: Extension): string {
   switch (code) {
     case "allOff":
       return t("ext.state.allOff.detail");
@@ -61,8 +74,6 @@ function detailOf(code: StateCode, e: Extension): string {
       return t("ext.state.review.detail");
     case "asksMore":
       return permissionsText(e.asksMore);
-    case "updateWaiting":
-      return t("ext.state.updateWaiting.detail", { version: e.waiting });
     case "on":
       return e.seenMs > 0 ? t("ext.state.on.seen", { time: formatTime(e.seenMs) }) : "";
     default:
@@ -70,10 +81,10 @@ function detailOf(code: StateCode, e: Extension): string {
   }
 }
 
-/** An extension's state in words, for its row and its page. */
-export function stateText(e: Extension, allOn: boolean): StateText {
-  const code = stateOf(e, allOn);
-  return { code, tone: toneOf(code), label: t(`ext.state.${code}`), detail: detailOf(code, e) };
+/** An extension's state in words, for its row and its page; listed is the update its source's list offers, "" for none. */
+export function stateText(e: Extension, allOn: boolean, listed = ""): StateText {
+  const code = stateOf(e, allOn, listed);
+  return { code, tone: toneOf(code), label: t(`ext.state.${code}`), detail: detailOf(code, e, listed) };
 }
 
 /** A permission by its name in the catalogue (`ext.perm.<name>`); one it lacks as Go sent it. */

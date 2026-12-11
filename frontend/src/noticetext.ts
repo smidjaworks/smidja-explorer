@@ -96,7 +96,8 @@ export type PlainAct =
   | "openSequences"
   | "openPeople"
   | "switchOffExtensions"
-  | "keepExtensionsOn";
+  | "keepExtensionsOn"
+  | "openExtensionUpdates";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -204,6 +205,7 @@ const isUpdate = kindIn(UPDATES);
 const EXTENSIONS = [
   "extensionOff",
   "extensionRevoked",
+  "extensionUpdates",
   "extensionMisfit",
   "extensionAdded",
   "extensionVersion",
@@ -216,6 +218,7 @@ const isExtension = kindIn(EXTENSIONS);
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
   if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  if (told.kind === "extensionUpdates") return say("market.toast.updates", { count: told.count });
   if (told.kind === "extensionRevoked")
     return told.version === ""
       ? say("ext.toast.revokedKey", { name: told.name, source: told.source })
@@ -228,6 +231,8 @@ function extensionSentence(told: ExtensionTold): Sentence {
 
 /** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
 function extensionOffers(told: ExtensionTold): Offered[] {
+  if (told.kind === "extensionUpdates")
+    return [{ label: say("market.toast.openUpdates"), act: { id: "openExtensionUpdates" } }];
   const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
   if (
     told.kind === "extensionAdded" ||

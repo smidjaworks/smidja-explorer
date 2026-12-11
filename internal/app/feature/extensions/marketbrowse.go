@@ -10,6 +10,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/extensions/market"
+	"reflib/internal/extensions/pack"
 
 	c "reflib/internal/contracts"
 )
@@ -30,6 +31,7 @@ func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
 	}
 	out := []api.MarketItem{}
 	sources := x.sources(set)
+	least := x.MinLevel(ctx)
 	for _, s := range sources {
 		r, ok := x.readOf(s.ID)
 		if !ok || slices.Contains(set.Off, s.ID) {
@@ -37,7 +39,7 @@ func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
 		}
 		for _, it := range r.Index.Items {
 			if v, ok := market.Offered(it, x.b.Version); ok {
-				out = append(out, x.itemView(s, it, v, installed))
+				out = append(out, x.itemView(s, it, v, installed, listedAs{least, r.Index.Revoked}))
 			}
 		}
 	}
@@ -65,10 +67,29 @@ func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketI
 	if !ok && len(it.Versions) > 0 {
 		v = it.Versions[0] // none fits this app: the page says so
 	}
-	return api.MarketItemDetails{
-		MarketItem: x.itemView(s, it, v, installed),
-		Versions:   conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return x.versionView(v) }),
-	}, nil
+	r, _ := x.readOf(source)
+	as := listedAs{x.MinLevel(ctx), r.Index.Revoked}
+	versions := conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return x.versionView(it.Name, v, as) })
+	return api.MarketItemDetails{MarketItem: x.itemView(s, it, v, installed, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
+}
+
+// withRevoked is versions with the versions of the item name the revoked
+// list names, which the index no longer lists: highest first.
+func withRevoked(versions []api.MarketVersion, name string, revoked market.Revoked) []api.MarketVersion {
+	for _, r := range revoked.Versions {
+		if r.Name == name && !slices.ContainsFunc(versions, func(v api.MarketVersion) bool { return v.Version == r.Version }) {
+			versions = append(versions, api.MarketVersion{Version: r.Version, Revoked: r.Reason, RevokedMs: msOf(r.At)})
+		}
+	}
+	slices.SortStableFunc(versions, func(a, b api.MarketVersion) int {
+		if older, ok := pack.Older(a.Version, b.Version); ok && older {
+			return 1
+		} else if newer, ok := pack.Older(b.Version, a.Version); ok && newer {
+			return -1
+		}
+		return 0
+	})
+	return versions
 }
 
 // listed is the item name of source as its last read lists it.
@@ -103,14 +124,21 @@ func (x *Extensions) installedByID(ctx context.Context) (map[string]c.Extension,
 	return out, nil
 }
 
+// listedAs is what a version's view is read against: the least level to
+// install and its source's revoked lists.
+type listedAs struct {
+	least   string
+	revoked market.Revoked
+}
+
 // itemView is it at v, from s, as Browse shows it.
-func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension) api.MarketItem {
+func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version, installed map[string]c.Extension, as listedAs) api.MarketItem {
 	a := attributesOf(v.Attributes)
 	out := api.MarketItem{
 		Name: it.Name, Source: s.ID, SourceName: s.Name, SourceKind: string(s.Kind),
 		Publisher:     api.ExtensionPublisher{ID: it.Publisher.ID, Name: it.Publisher.Name},
 		Identities:    conv.Map(it.Publisher.Identities, func(i market.Identity) string { return i.Kind + ":" + i.Subject }),
-		MarketVersion: x.versionView(v), Title: orTexts(v.Title), About: orTexts(v.About), Icon: v.Icon,
+		MarketVersion: x.versionView(it.Name, v, as), Title: orTexts(v.Title), About: orTexts(v.About), Icon: v.Icon,
 		License: v.License, Repository: v.Repository, Homepage: v.Homepage,
 		Permissions: strs(a.Permissions), Hosts: strs(a.Hosts), Hooks: strs(a.Hooks), Runtime: a.Run.Runtime,
 	}
@@ -120,12 +148,14 @@ func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version,
 	return out
 }
 
-// versionView is v as the pages show it.
-func (x *Extensions) versionView(v market.Version) api.MarketVersion {
-	return api.MarketVersion{
+// versionView is the version v of the item name as the pages show it.
+func (x *Extensions) versionView(name string, v market.Version, as listedAs) api.MarketVersion {
+	out := api.MarketVersion{
 		Version: v.Version, Level: string(v.Level), PublishedMs: msOf(v.Published), Size: v.Size, Key: v.Key,
-		Requires: v.Requires, Fits: market.Fits(v.Requires, x.b.Version),
+		Requires: v.Requires, Fits: market.Fits(v.Requires, x.b.Version), BelowLevel: below(string(v.Level), as.least),
 	}
+	out.Revoked, out.RevokedKey, _ = as.revoked.Of(name, v)
+	return out
 }
 
 // attributes are what an index says a version asks, for explorer.

@@ -2,7 +2,7 @@
 // what a listed extension is called and how it stands, from the codes Go
 // sends.
 
-import type { MarketItem, MarketSource } from "../api";
+import type { MarketItem, MarketSource, MarketUpdate } from "../api";
 import { groupedKey } from "../extensionstate";
 import { ownText } from "../extensions";
 import { formatList, formatTime, t } from "../i18n";
@@ -47,6 +47,10 @@ export function levelText(level: string, i: Pick<MarketItem, "version" | "key" |
   return { level: l, label: t(`ext.trust.${l}`), title: t(`ext.trust.${l}.line`), detail };
 }
 
+/** A level in a word: Not signed, Signed, Verified publisher, Reviewed; Any for the least level unset. */
+export const levelWord = (level: string): string =>
+  level === "any" || level === "" ? t("market.level.any") : t(`ext.trust.${trustLevel(level)}`);
+
 /** Where a card is listed: its source, and the others listing it too. */
 export function listedBy(l: Listing): string {
   if (l.also.length === 0) return l.item.sourceName;
@@ -64,4 +68,13 @@ export function listingLabel(i: MarketItem): string {
 export function listingAction(i: MarketItem): string {
   const s = listingState(i);
   return t(s === "update" ? "market.card.update" : s === "installed" ? "market.card.open" : "market.card.install");
+}
+
+/** What an update changes, as the index says (board 210): the permissions it asks anew, a new key, or nothing new asked. */
+export function changesText(u: Pick<MarketUpdate, "asksMore" | "newKey">): string {
+  const asks =
+    u.asksMore.length > 0
+      ? t("market.updates.asksMore", { count: u.asksMore.length, permissions: formatList(u.asksMore) })
+      : t("market.updates.nothingNew");
+  return u.newKey ? t("market.updates.andNewKey", { changes: asks }) : asks;
 }

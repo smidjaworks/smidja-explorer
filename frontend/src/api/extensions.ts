@@ -74,6 +74,8 @@ export interface ExtensionList {
   extensions: Extension[];
   notice: ExtensionNotice | null;
   profile: ExtensionPermission[];
+  /** The least level to install (board 211, 2): any, signed, verified-publisher or reviewed. */
+  minLevel: string;
 }
 
 /** A text by language from Go, its missing languages left out. */
@@ -109,7 +111,10 @@ export const extensionList = (): Promise<ExtensionList> =>
     extensions: (l.extensions ?? []).map(extensionOf),
     notice: l.notice,
     profile: l.profile ?? [],
+    minLevel: l.minLevel,
   }));
+/** Sets the least level to install: an install or update below it is refused, from a source or a file. */
+export const setExtensionMinLevel = (level: string): Promise<void> => ExtensionService.SetMinLevel(level);
 /** Adds the extension in a folder, off, granted only what is always given. */
 export const addExtensionFolder = (path: string): Promise<Extension> =>
   ExtensionService.AddFolder(path).then(extensionOf);

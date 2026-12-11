@@ -156,14 +156,18 @@ func (j extensionsJob) Kind() string { return j.x.look.Kind() }
 func (j extensionsJob) Start() {
 	j.x.look.Start()
 	j.x.startFinders()
+	j.x.startDaily()
 }
 func (j extensionsJob) Kick() { j.x.look.Kick() }
 
-// Stop ends the handshakes, waits for one under way, ends the background
+// Start also sets the daily check of the marketplace's updates when it is
+// on. Stop ends the handshakes, waits for one under way, stops the daily
+// check, ends the background
 // lines, cancels the commands' runs, stops the tools the app started, writes the crash
 // marker empty, and closes the log.
 func (j extensionsJob) Stop() {
 	j.x.look.Stop()
+	j.x.stopDaily()
 	j.x.stopFinders()
 	j.x.runs.stopAll()
 	j.x.dialogs.dropAll()

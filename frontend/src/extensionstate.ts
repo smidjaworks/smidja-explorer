@@ -18,6 +18,7 @@ export type StateCode =
   | "review"
   | "asksMore"
   | "updateWaiting"
+  | "belowLevel"
   | "notReachable"
   | "otherExtension"
   | "needsNewerApp"
@@ -40,6 +41,7 @@ const TONES: Readonly<Record<StateCode, StateTone>> = {
   review: "warn",
   asksMore: "warn",
   updateWaiting: "warn",
+  belowLevel: "warn",
   notReachable: "warn",
   otherExtension: "warn",
   needsNewerApp: "warn",
@@ -75,19 +77,29 @@ function reachState(e: Extension): StateCode | null {
 /** A tool the app starts whose command is not the one the owner agreed to: Review before it runs. */
 export const needsReview = (e: Extension): boolean => e.run.command !== "" && e.run.agreed !== e.run.command;
 
-/** An extension's state: the switch for all first, then why it is off, then what it needs, then on or off. */
-export function stateOf(e: Extension, allOn: boolean): StateCode {
+/** An extension's state: the switch for all first, then why it is off, then what it needs, then on or off; listed is the update its source's list offers, "" for none. */
+export function stateOf(e: Extension, allOn: boolean, listed = ""): StateCode {
   if (!allOn) return "allOff";
+  return blockedState(e) ?? noticedState(e, listed) ?? (e.on ? (reachState(e) ?? "on") : "off");
+}
+
+/** Why it is off or cannot run, if it is: what the owner must act on first. */
+function blockedState(e: Extension): StateCode | null {
   if (e.off === "revoked") return "revoked";
   if (e.off === "failures") return "failures";
   if (e.off === "changed") return "changed";
   if (e.reach === "unavailable") return "needs";
   if (e.reach === "needs_runtime") return "needsRuntime";
+  return null;
+}
+
+/** What it asks of the owner while it may run: a review, more permissions, an update, its level. */
+function noticedState(e: Extension, listed: string): StateCode | null {
   if (needsReview(e)) return "review";
   if (e.asksMore.length > 0) return "asksMore";
-  if (e.waiting !== "") return "updateWaiting";
-  if (!e.on) return "off";
-  return reachState(e) ?? "on";
+  if (e.waiting !== "" || (listed !== "" && listed !== e.version)) return "updateWaiting";
+  if (e.belowLevel) return "belowLevel";
+  return null;
 }
 
 /** The list's filters (board 189, 5). */
@@ -108,9 +120,13 @@ export function shownBy(filter: Filter, e: Extension, allOn: boolean): boolean {
 export const attentionCount = (list: readonly Extension[], allOn: boolean): number =>
   list.filter((e) => needsAttention(stateOf(e, allOn))).length;
 
-/** Its trust: signed by a key, or not. Verified and Reviewed come with the catalogue. */
-export const trustOf = (e: Extension): "signed" | "unsigned" | "revoked" =>
-  e.off === "revoked" ? "revoked" : e.signer === "" ? "unsigned" : "signed";
+/** Its trust: revoked, else the level of the version installed: its source's (Reviewed, Verified publisher, Signed), or a file's signature. */
+export function trustOf(e: Extension): "signed" | "unsigned" | "revoked" | "verified" | "reviewed" {
+  if (e.off === "revoked") return "revoked";
+  if (e.level === "reviewed") return "reviewed";
+  if (e.level === "verified-publisher") return "verified";
+  return e.signer === "" ? "unsigned" : "signed";
+}
 
 /** Its name in a language: that language's, else English, else any, else its ID. */
 export function textIn(text: Readonly<Record<string, string>>, lang: string, fallback: string): string {

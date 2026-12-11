@@ -35,8 +35,9 @@ func (x *Extensions) MarketUpdates(ctx context.Context) (api.MarketUpdates, erro
 		return api.MarketUpdates{}, err
 	}
 	out := api.MarketUpdates{Updates: []api.MarketUpdate{}, Read: read}
+	least := x.MinLevel(ctx)
 	for _, e := range rows {
-		if u, ok := x.updateOf(e); ok {
+		if u, ok := x.updateOf(e, least); ok {
 			out.Updates = append(out.Updates, u)
 		}
 	}
@@ -54,8 +55,10 @@ func sourcesOf(rows []c.Extension) []string {
 	return out
 }
 
-// updateOf is the update e's source offers, from its last read.
-func (x *Extensions) updateOf(e c.Extension) (api.MarketUpdate, bool) {
+// updateOf is the update e's source offers, from its last read: the
+// newest version this app runs, waiting when it is below the least level;
+// else the newest that waits for a newer app.
+func (x *Extensions) updateOf(e c.Extension, least string) (api.MarketUpdate, bool) {
 	if e.Source == "" {
 		return api.MarketUpdate{}, false
 	}
@@ -67,9 +70,27 @@ func (x *Extensions) updateOf(e c.Extension) (api.MarketUpdate, bool) {
 	if !ok {
 		return api.MarketUpdate{}, false
 	}
-	v, ok := market.UpdateOf(it, e.Version, x.b.Version)
-	if !ok {
-		return api.MarketUpdate{}, false
+	if v, ok := market.UpdateOf(it, e.Version, x.b.Version); ok {
+		u := updateView(e, it, v)
+		if below(string(v.Level), least) {
+			u.Waits = api.MarketWaitsLevel
+		}
+		return u, true
 	}
-	return api.MarketUpdate{ID: e.ID, Name: it.Name, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level), Title: orTexts(v.Title)}, true
+	if v, ok := market.Waiting(it, e.Version, x.b.Version); ok {
+		u := updateView(e, it, v)
+		u.Waits, u.Requires = api.MarketWaitsApp, v.Requires
+		return u, true
+	}
+	return api.MarketUpdate{}, false
+}
+
+// updateView is the update of e to v, with what changes as the index
+// says: the permissions it asks anew, and whether a new key signed it.
+func updateView(e c.Extension, it market.Item, v market.Version) api.MarketUpdate {
+	return api.MarketUpdate{
+		ID: e.ID, Name: it.Name, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level),
+		Title: orTexts(v.Title), AsksMore: strs(added(askedOf(e), attributesOf(v.Attributes).Permissions)),
+		NewKey: e.Signer != "" && v.Key != e.Signer,
+	}
 }

@@ -9,6 +9,8 @@ const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
   id: "source-lookup",
   source: "",
   newKeyOf: "",
+  level: "signed",
+  minLevel: "",
   name: { en: "Source lookup" },
   version: "0.2.0",
   installed: "0.1.0",
@@ -28,7 +30,7 @@ const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
 
 describe("an update", () => {
   beforeEach(() => {
-    list.value = { on: true, extensions: [], notice: null, profile: PROFILE };
+    list.value = { on: true, extensions: [], notice: null, profile: PROFILE, minLevel: "any" };
   });
 
   it("ticks the new permissions the profile offers ticked, not those it warns of", () => {

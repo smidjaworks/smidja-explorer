@@ -72,6 +72,14 @@ const (
 	// ReasonMarketRevoked: Switch on refused, its source revoked the
 	// version or its key; values: id, reason (the source's words).
 	ReasonMarketRevoked = "market_revoked"
+	// ReasonMarketBelowLevel: a version below the least level to install;
+	// values: name, version, level, min.
+	ReasonMarketBelowLevel = "market_below_level"
+	// ReasonMarketCanceled: the download was cancelled; values: source,
+	// name.
+	ReasonMarketCanceled = "market_canceled"
+	// ReasonMarketSourceName: a source's name left empty; values: source.
+	ReasonMarketSourceName = "market_source_name"
 )
 
 // ExtensionOffRevoked is Extension.Off when its source revoked it:
@@ -87,13 +95,45 @@ const (
 	SentMarketPackage   = "market_package"   // a package to install
 )
 
+// EvMarketDownload is sent while Review downloads a package: the bytes
+// so far (MarketDownload).
+const EvMarketDownload = "extensions.market.download"
+
+// EvMarketChecked is sent after the daily check of updates read the
+// sources (MarketChecked).
+const EvMarketChecked = "extensions.market.checked"
+
+// MarketDownload is a package on its way: the item, the bytes come and
+// the size the index lists.
+type MarketDownload struct {
+	Source string `json:"source"`
+	Name   string `json:"name"`
+	Got    int64  `json:"got"`
+	Size   int64  `json:"size"`
+}
+
+// MarketChecked is what the daily check found, as Updates would; New
+// counts the updates it found that the last check had not.
+type MarketChecked struct {
+	MarketUpdates
+	New int `json:"new"`
+}
+
+// The reasons an update the source lists waits (MarketUpdate.Waits).
+const (
+	MarketWaitsApp   = "app"   // it needs a newer smidja explorer: Requires
+	MarketWaitsLevel = "level" // it is below the least level to install
+)
+
 // MarketState is the marketplace as Settings shows it: the switch and the
 // sources.
 type MarketState struct {
 	Rev
 	// On is the switch for reaching the marketplace at all; off by
-	// default, and nothing is asked while it is.
+	// default, and nothing is asked while it is. Daily is the daily check
+	// of updates, off by default; it asks only while On.
 	On      bool           `json:"on"`
+	Daily   bool           `json:"daily"`
 	Sources []MarketSource `json:"sources"`
 }
 
@@ -160,8 +200,17 @@ type MarketVersion struct {
 	Size        int64  `json:"size"`
 	Key         string `json:"key"` // the fingerprint of the key that signed it
 	Requires    string `json:"requires"`
-	// Fits says this app's version meets Requires.
-	Fits bool `json:"fits"`
+	// Fits says this app's version meets Requires; BelowLevel that it is
+	// below the least level to install.
+	Fits       bool `json:"fits"`
+	BelowLevel bool `json:"belowLevel"`
+	// Revoked is the reason the source gave when it revoked this version
+	// or its key, "" for none; RevokedKey says it was the key, RevokedMs
+	// when. A version revoked is no longer listed: its page shows it from
+	// the revoked list, with its version, reason and time alone.
+	Revoked    string `json:"revoked"`
+	RevokedKey bool   `json:"revokedKey"`
+	RevokedMs  int64  `json:"revokedMs"`
 }
 
 // MarketItemDetails is an item's page: the item at the version offered,
@@ -182,6 +231,14 @@ type MarketUpdate struct {
 	Version   string            `json:"version"`
 	Level     string            `json:"level"`
 	Title     map[string]string `json:"title"`
+	// Waits is why it is not offered (MarketWaits...), "" when it is;
+	// Requires the app it needs when it waits for one.
+	Waits    string `json:"waits"`
+	Requires string `json:"requires"`
+	// What changes, from the index: the permissions it asks that the
+	// installed one does not, and whether a new key signed it.
+	AsksMore []string `json:"asksMore"`
+	NewKey   bool     `json:"newKey"`
 }
 
 // MarketRevoked is an extension its source revoked, switched off.
@@ -219,6 +276,10 @@ type ExtensionMarketAPI interface {
 	// RemoveSource removes a source the owner added; the extensions from
 	// it stay, and get no updates.
 	RemoveSource(ctx context.Context, id string) error
+	// RenameSource names a source the owner added.
+	RenameSource(ctx context.Context, id, name string) error
+	// SetDailyCheck switches the daily check of updates on or off.
+	SetDailyCheck(ctx context.Context, on bool) error
 	// Refresh reads a source again ("" every source on and ready): its
 	// catalogue and index, verified; its revoked lists applied.
 	Refresh(ctx context.Context, source string) (MarketRead, error)
@@ -234,7 +295,8 @@ type ExtensionMarketAPI interface {
 	// Install installs the package Review read: a new one added off, as
 	// AddFile does; an update as Update does, with the permissions ticked.
 	Install(ctx context.Context, source, name string, ticked []string) (Extension, error)
-	// Cancel drops what Review read of the item, and the update it held.
+	// Cancel drops what Review read of the item, and the update it held;
+	// a download under way is stopped.
 	Cancel(ctx context.Context, source, name string) error
 	// Updates reads every source an installed extension came from again
 	// and gives the updates each offers for its own extensions.

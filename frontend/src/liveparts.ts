@@ -31,6 +31,8 @@ import "./jobs";
 import "./library";
 import "./limits";
 import "./lookalikes";
+import "./marketinstall";
+import "./marketupdates";
 import "./medium";
 import "./metadata";
 import "./missing";

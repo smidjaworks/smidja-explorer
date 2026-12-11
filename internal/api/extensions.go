@@ -121,7 +121,21 @@ type ExtensionList struct {
 	Extensions []Extension           `json:"extensions"`
 	Notice     *ExtensionNotice      `json:"notice"`
 	Profile    []ExtensionPermission `json:"profile"`
+	// MinLevel is the least level to install (ExtensionLevel...; any by
+	// default), for sources, files and updates.
+	MinLevel string `json:"minLevel"`
 }
+
+// The levels of a version, lowest first (board 211): Unsigned only for a
+// file or a folder; a source lists Signed at the least. ExtensionLevelAny
+// is the least level to install when the owner set none.
+const (
+	ExtensionLevelAny               = "any"
+	ExtensionLevelUnsigned          = "unsigned"
+	ExtensionLevelSigned            = "signed"
+	ExtensionLevelVerifiedPublisher = "verified-publisher"
+	ExtensionLevelReviewed          = "reviewed"
+)
 
 // ExtensionPermission is a row of the profile's table
 // (internal/extensions/permissions.go): its name, its group (give, read,
@@ -187,6 +201,19 @@ type Extension struct {
 	// revoked it (Off ExtensionOffRevoked), "" for none.
 	Source  string `json:"source"`
 	Revoked string `json:"revoked"`
+	// SourceName is the name of the source it came from, "" for none or a
+	// source removed since. RevokedBy is the name of the source that
+	// revoked it, and RevokedKey says the key that signed it was revoked,
+	// not its version alone.
+	SourceName string `json:"sourceName"`
+	RevokedBy  string `json:"revokedBy"`
+	RevokedKey bool   `json:"revokedKey"`
+	// Level is the version installed's level (ExtensionLevel...): its
+	// source's word, or for one from a file its signature's. BelowLevel
+	// says it is below the least level to install: it keeps running,
+	// marked.
+	Level      string `json:"level"`
+	BelowLevel bool   `json:"belowLevel"`
 	// Previous is the version kept for Go back, "" for none; Waiting the
 	// version of an update read and not installed yet (PendingUpdate).
 	Previous string `json:"previous"`
@@ -306,6 +333,10 @@ type ExtensionAPI interface {
 	// AddAddress adds a tool the owner runs at an address on this
 	// computer: its handshake must answer.
 	AddAddress(ctx context.Context, address string) (Extension, error)
+	// SetMinLevel sets the least level to install (ExtensionLevel...):
+	// an install or an update below it, from a source or a file, is
+	// refused (ReasonMarketBelowLevel); those installed keep running.
+	SetMinLevel(ctx context.Context, level string) error
 	// ChooseAddFile asks for a .smidja-extension with the system's dialog,
 	// title its title and filter its filter's name, starting in the folder
 	// the last one was chosen in (board 205). Empty means cancelled; the
@@ -416,6 +447,12 @@ type ExtensionReview struct {
 	// a new key of <publisher>"); "" otherwise.
 	Source   string `json:"source"`
 	NewKeyOf string `json:"newKeyOf"`
+	// Level is the version's level (ExtensionLevel...): its source's word,
+	// or for a file its signature's. MinLevel is the least level to
+	// install when the version is below it (Install refused), "" when it
+	// is not.
+	Level    string `json:"level"`
+	MinLevel string `json:"minLevel"`
 }
 
 // ExtensionVersionAPI is the packages' versions (board 192), on the same

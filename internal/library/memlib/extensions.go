@@ -141,6 +141,10 @@ func (l *Library) SetExtensionSource(_ context.Context, id, source string) error
 	return l.editExtension(id, func(e *c.Extension) { e.Source = source })
 }
 
+func (l *Library) SetExtensionLevel(_ context.Context, id, level string) error {
+	return l.editExtension(id, func(e *c.Extension) { e.Level = level })
+}
+
 // editExtension changes the extension of the ID; ErrNoRow when there is
 // none.
 func (l *Library) editExtension(id string, fn func(*c.Extension)) error {

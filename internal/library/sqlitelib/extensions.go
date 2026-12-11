@@ -39,6 +39,7 @@ type extensionRow struct {
 	CallKey        string `bun:"call_key"`
 	Signer         string `bun:"signer"`
 	Source         string `bun:"market_source"`
+	Level          string `bun:"market_level"`
 	AddedAt        int64  `bun:"added_at"`
 	SeenAt         int64  `bun:"seen_at"`
 }
@@ -50,7 +51,7 @@ func extensionRowOf(e c.Extension) extensionRow {
 		ID: e.ID, Name: e.Name, Version: e.Version, Form: string(e.Form), Path: e.Path, Address: e.Address,
 		Manifest: string(e.Manifest), ManifestSHA256: e.ManifestSHA256, ProgramSHA256: e.ProgramSHA256,
 		Command: e.Command, Granted: string(e.Granted), Scope: string(e.Scope), Enabled: e.On,
-		CallKey: e.CallKey, Signer: e.Signer, Source: e.Source, AddedAt: nanos(e.Added), SeenAt: nanos(e.Seen),
+		CallKey: e.CallKey, Signer: e.Signer, Source: e.Source, Level: e.Level, AddedAt: nanos(e.Added), SeenAt: nanos(e.Seen),
 	}
 }
 
@@ -60,7 +61,7 @@ func (r extensionRow) extension() c.Extension {
 		ID: r.ID, Name: r.Name, Version: r.Version, Form: c.ExtensionForm(r.Form), Path: r.Path, Address: r.Address,
 		Manifest: json.RawMessage(r.Manifest), ManifestSHA256: r.ManifestSHA256, ProgramSHA256: r.ProgramSHA256,
 		Command: r.Command, Granted: json.RawMessage(r.Granted), Scope: json.RawMessage(r.Scope), On: r.Enabled,
-		CallKey: r.CallKey, Signer: r.Signer, Source: r.Source, Added: fromNanos(r.AddedAt), Seen: fromNanos(r.SeenAt),
+		CallKey: r.CallKey, Signer: r.Signer, Source: r.Source, Level: r.Level, Added: fromNanos(r.AddedAt), Seen: fromNanos(r.SeenAt),
 	}
 }
 
@@ -175,6 +176,10 @@ func (l *Library) SetExtensionServed(ctx context.Context, id, version string, ma
 
 func (l *Library) SetExtensionSource(ctx context.Context, id, source string) error {
 	return l.setExtension(ctx, id, "market_source = ?", source)
+}
+
+func (l *Library) SetExtensionLevel(ctx context.Context, id, level string) error {
+	return l.setExtension(ctx, id, "market_level = ?", level)
 }
 
 // setExtension writes one column of an extension's row; ErrNoRow when

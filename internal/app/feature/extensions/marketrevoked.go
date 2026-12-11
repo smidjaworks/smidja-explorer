@@ -14,11 +14,13 @@ import (
 // cExtension is a row of the store, named for the market's files.
 type cExtension = c.Extension
 
-// Revocation (formats.md §4 step 4): a version, or the key that signed
-// it, a source revoked switches the extension installed from that source
-// off, with the source's reason; it stays off until another version is in
-// use (an update, Go back) or it is removed. The marks are kept in the
-// settings, by extension.
+// Revocation (formats.md §4 step 4; board 211, rule 6 and L3): a version
+// a source revoked switches the extension off however it was installed (a
+// source, a file); a key it revoked, when the extension came from it or it
+// lists its item, or anywhere for the smidja marketplace. Off with the
+// source's reason, it stays off until another version is in use (an
+// update, Go back) or it is removed. The marks are kept in the settings,
+// by extension.
 
 // revokedMark is what a source revoked of an extension.
 type revokedMark struct {
@@ -29,12 +31,9 @@ type revokedMark struct {
 	AtMs    int64  `json:"atMs"`
 }
 
-// holds says whether the mark still holds for e: from its source, and its
-// version or its key the one revoked.
+// holds says whether the mark still holds for e: its version or its key
+// the one revoked.
 func (m revokedMark) holds(e c.Extension) bool {
-	if e.Source == "" || e.Source != m.Source {
-		return false
-	}
 	return (m.Version != "" && m.Version == e.Version) || (m.Key != "" && m.Key == e.Signer)
 }
 
@@ -49,23 +48,21 @@ func (x *Extensions) revokedMarks(ctx context.Context) map[string]revokedMark {
 
 // revokedOf is the mark that holds for e; not ok for none.
 func (x *Extensions) revokedOf(ctx context.Context, e c.Extension) (revokedMark, bool) {
-	if e.Source == "" {
-		return revokedMark{}, false
-	}
 	m, ok := x.revokedMarks(ctx)[e.ID]
 	return m, ok && m.holds(e)
 }
 
-// applyRevoked switches off each extension from source its index revokes,
-// keeps the marks, and gives those newly revoked.
-func (x *Extensions) applyRevoked(ctx context.Context, source string, idx market.Index) ([]api.MarketRevoked, error) {
-	installed, err := x.fromSource(ctx, source)
+// applyRevoked switches off each extension the index of s revokes, keeps
+// the marks, and gives those newly revoked.
+func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx market.Index) ([]api.MarketRevoked, error) {
+	source := s.ID
+	installed, err := x.installedFor(ctx, source)
 	if err != nil {
 		return nil, storeError(err)
 	}
 	marks := x.revokedMarks(ctx)
 	out := []api.MarketRevoked{}
-	for _, r := range market.Revocations(installed, idx) {
+	for _, r := range market.Revocations(installed, idx, s.Kind == market.KindMarketplace && !s.Owner) {
 		mark := revokedMark{Source: source, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: msOf(r.At)}
 		if marks[r.ID] == mark {
 			continue

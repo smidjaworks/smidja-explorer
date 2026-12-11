@@ -1,7 +1,10 @@
 // Settings › Extensions › Updates (board 210): the updates the sources
-// list for what is installed from them, worked out on this computer; each
-// row's Review… opens the update review of board 192, nothing updates
-// without it. The only markup written here is layout.
+// list for what is installed from them, worked out on this computer, with
+// what changes in each; each row's Review… opens the update review of
+// board 192, Review all one review of them all, and nothing updates
+// without it. An update that waits (a newer app, the least level) says
+// why. The daily check's switch under them. The only markup written here
+// is layout.
 
 import type { JSX } from "preact";
 import type { MarketUpdate } from "../api";
@@ -10,20 +13,26 @@ import { formatNumber, formatTime, t } from "../i18n";
 import * as m from "../market";
 import { install, isInstalling } from "../marketinstall";
 import * as mu from "../marketupdates";
+import * as ra from "../marketreviewall";
 import {
   Button,
   EmptyState,
   ExtensionIcon,
   Heading,
+  SettingRow,
+  Status,
+  Switch,
   Table,
   TabState,
   TrustMark,
+  type ListCell,
   type TableColumn,
   type TableRow,
 } from "../ui";
 import { iconOf } from "./ExtensionParts";
 import { SourceBanners } from "./MarketParts";
-import { levelText } from "./marketText";
+import { changesText, levelText, levelWord } from "./marketText";
+import { ReviewAllDialog } from "./MarketReviewAll";
 import { RefusedBanner } from "./RefusedBanner";
 
 /** Updates: the switch's state when off, else the table or that all is up to date. */
@@ -46,17 +55,46 @@ export function MarketUpdates(): JSX.Element | null {
   return <UpdatesList />;
 }
 
-/** The head with Check now, the failing sources, and the table or its empty state. */
+export interface UpdatesHeadEndProps {
+  /** How many updates are offered: Review all shows for one or more. */
+  offered: number;
+}
+
+/** The head's end: Review all, then Check now. */
+function UpdatesHeadEnd({ offered }: UpdatesHeadEndProps): JSX.Element {
+  return (
+    <span class="extensions__marks">
+      {offered > 0 ? (
+        <Button size="sm" busy={ra.reviewAll.value !== null} onClick={() => void ra.startReviewAll()}>
+          {t("market.updates.reviewAll")}
+        </Button>
+      ) : null}
+      <Button variant="plain" size="sm" icon="refresh" busy={mu.checking.value} onClick={() => void mu.checkUpdates()}>
+        {t("market.updates.check")}
+      </Button>
+    </span>
+  );
+}
+
+/** The daily check (off by default): once a day while the app runs and the marketplace is on. */
+function DailySwitch(): JSX.Element {
+  return (
+    <SettingRow
+      title={t("market.daily")}
+      hint={t("market.daily.hint")}
+      controlId="market-daily"
+      control={<Switch checked={m.state.value?.daily ?? false} onChange={(next) => void mu.setDaily(next)} />}
+    />
+  );
+}
+
+/** The head with Review all and Check now, the failing sources, the table or its empty state, and the daily check. */
 function UpdatesList(): JSX.Element {
   const u = mu.updates.value;
   const list = (u?.updates ?? []).filter((up) => x.byId(up.id)?.version !== up.version); // one updated since drops out
   const sources = u?.read.sources ?? [];
   const read = t("market.updates.read", { time: formatTime(mu.checkedMs.value), count: sources.length });
-  const check = (
-    <Button variant="plain" size="sm" icon="refresh" busy={mu.checking.value} onClick={() => void mu.checkUpdates()}>
-      {t("market.updates.check")}
-    </Button>
-  );
+  const check = <UpdatesHeadEnd offered={list.filter(mu.offered).length} />;
   return (
     <div class="settings__part">
       <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
@@ -74,19 +112,53 @@ function UpdatesList(): JSX.Element {
         <UpdatesTable list={list} />
       )}
       <p class="hint">{t("market.updates.note")}</p>
+      <DailySwitch />
+      <ReviewAllDialog />
     </div>
   );
 }
 
-type Column = "name" | "from" | "to" | "level" | "act";
+type Column = "name" | "from" | "to" | "level" | "what" | "act";
 
 const columns = (): readonly TableColumn<Column>[] => [
   { key: "name", label: t("ext.col.name"), width: "minmax(0, 1fr)" },
-  { key: "from", label: t("market.updates.col.installed"), width: "10ch", mono: true },
-  { key: "to", label: t("market.updates.col.new"), width: "10ch", mono: true },
+  { key: "from", label: t("market.updates.col.installed"), width: "8ch", mono: true },
+  { key: "to", label: t("market.updates.col.new"), width: "8ch", mono: true },
   { key: "level", label: t("market.updates.col.level"), width: "minmax(0, 1.1fr)" },
-  { key: "act", label: "", width: "12ch", align: "end" },
+  { key: "what", label: t("market.updates.col.what"), width: "minmax(0, 1.6fr)" },
+  { key: "act", label: "", width: "14ch", align: "end" },
 ];
+
+export interface UpdateActProps {
+  u: MarketUpdate;
+}
+
+/** Review…, or why the update waits: a newer smidja explorer, or the least level (board 211). */
+function UpdateAct({ u }: UpdateActProps): JSX.Element {
+  if (u.waits === "app") {
+    return (
+      <Status tone="warn" detail={t("market.updates.waitsApp.detail", { version: u.version, requires: u.requires })}>
+        {t("market.updates.waitsApp")}
+      </Status>
+    );
+  }
+  if (u.waits === "level") {
+    const least = levelWord(x.list.value?.minLevel ?? "any");
+    return (
+      <Status
+        tone="warn"
+        detail={t("market.updates.waitsLevel.detail", { version: u.version, level: levelWord(u.level), least })}
+      >
+        {t("market.updates.waitsLevel")}
+      </Status>
+    );
+  }
+  return (
+    <Button size="sm" busy={isInstalling(u.source, u.name)} onClick={() => void install(u.source, u.name, u.version)}>
+      {t("market.updates.review")}
+    </Button>
+  );
+}
 
 export interface UpdateNameProps {
   u: MarketUpdate;
@@ -106,6 +178,12 @@ function UpdateName({ u }: UpdateNameProps): JSX.Element {
 export interface UpdatesTableProps {
   list: readonly MarketUpdate[];
 }
+
+/** What changes: the permissions asked anew in warn, else nothing new asked; and a new key. */
+const changesCell = (u: MarketUpdate): ListCell => ({
+  text: changesText(u),
+  ...(u.asksMore.length > 0 ? { tone: "warn" as const } : {}),
+});
 
 /** One row per update; Review… opens its review. */
 function UpdatesTable({ list }: UpdatesTableProps): JSX.Element {
@@ -133,17 +211,8 @@ function UpdatesTable({ list }: UpdatesTableProps): JSX.Element {
             />
           ),
         },
-        {
-          text: (
-            <Button
-              size="sm"
-              busy={isInstalling(u.source, u.name)}
-              onClick={() => void install(u.source, u.name, u.version)}
-            >
-              {t("market.updates.review")}
-            </Button>
-          ),
-        },
+        changesCell(u),
+        { text: <UpdateAct u={u} /> },
       ],
     };
   };
@@ -153,7 +222,9 @@ function UpdatesTable({ list }: UpdatesTableProps): JSX.Element {
       columns={columns()}
       rows={list}
       draw={draw}
-      onOpen={(u) => void install(u.source, u.name, u.version)}
+      onOpen={(u) => {
+        if (mu.offered(u)) void install(u.source, u.name, u.version);
+      }}
     />
   );
 }

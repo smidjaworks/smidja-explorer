@@ -57,12 +57,20 @@ type marketRun struct {
 	checked map[string]time.Time      // when
 	failed  map[string]string         // the code of a read that failed since
 	pending map[string]*marketPending // what Review downloaded, by source and name
+	// downloads stop the downloads under way, by source and name.
+	downloads map[string]context.CancelCauseFunc
+	// daily is the daily check of updates' timer, nil while none is set;
+	// closed after the job's stop; told the updates the last check found.
+	daily  *time.Timer
+	closed bool
+	told   []string
 }
 
 // marketPending is a package Review downloaded and reviewed, kept in the
 // data folder until Install or Cancel.
 type marketPending struct {
 	source, name, version string
+	level                 string // the level the source lists for it
 	id                    string // the manifest's ID, the item's name
 	path                  string // the scratch file
 	isNew                 bool   // no extension had its ID: Install adds it
@@ -84,6 +92,7 @@ func (x *Extensions) UseMarket(client *reach.Client, builtin []market.Source) {
 	defer m.mu.Unlock()
 	m.client, m.builtin = client, builtin
 	m.reads, m.checked, m.failed, m.pending = map[string]reach.Read{}, map[string]time.Time{}, map[string]string{}, map[string]*marketPending{}
+	m.downloads = map[string]context.CancelCauseFunc{}
 }
 
 // marketOn says whether the owner switched reaching the marketplace on.

@@ -114,6 +114,8 @@ export const copy = (text: string): Promise<boolean> => aside(() => api.copyText
 export const openPage = (url: string): Promise<boolean> => aside(() => api.openURL(url));
 
 export const switchAll = (on: boolean): Promise<boolean> => change(() => api.switchAllExtensions(on));
+/** Sets the least level to install (board 211, 2). */
+export const setMinLevel = (level: string): Promise<boolean> => change(() => api.setExtensionMinLevel(level));
 export const switchOne = (id: string, on: boolean): Promise<boolean> => change(() => api.switchExtension(id, on));
 
 /** Switches its background line of source.find on or off (step 3.4). */

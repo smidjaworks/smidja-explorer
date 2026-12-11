@@ -188,6 +188,10 @@ export interface Controls {
   market: ReturnType<typeof fakeMarket>["set"];
   /** What a check for updates finds (board 210). */
   marketUpdates: ReturnType<typeof fakeMarket>["updates"];
+  /** Sends extensions.market.download: a package's bytes so far (board 209). */
+  marketDownloaded: ReturnType<typeof fakeMarket>["downloaded"];
+  /** Sends extensions.market.checked: what the daily check found (board 210). */
+  marketChecked: ReturnType<typeof fakeMarket>["checked"];
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -2218,6 +2222,8 @@ export async function fakeApi() {
     extensionDropped: extensionParts.dropped,
     market: marketParts.set,
     marketUpdates: marketParts.updates,
+    marketDownloaded: marketParts.downloaded,
+    marketChecked: marketParts.checked,
     work: workParts.data,
     sendWork: workParts.sendWork,
     descriptions: describing.data,

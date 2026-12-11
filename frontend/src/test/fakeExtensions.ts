@@ -65,6 +65,11 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     id: "dead-links",
     source: "",
     revoked: "",
+    sourceName: "",
+    revokedBy: "",
+    revokedKey: false,
+    level: "",
+    belowLevel: false,
     name: { en: "Dead links", cs: "Mrtvé odkazy" },
     about: { en: "Finds the dead links in the files' sources." },
     version: "0.1.0",
@@ -128,6 +133,8 @@ const newReview = (path: string): ExtensionReview => ({
   id: "dead-links",
   source: "",
   newKeyOf: "",
+  level: "signed",
+  minLevel: "",
   name: { en: "Dead links" },
   version: "0.1.0",
   installed: "",
@@ -145,7 +152,7 @@ const newReview = (path: string): ExtensionReview => ({
 });
 
 export function fakeExtensions() {
-  let list: ExtensionList = { on: true, extensions: [], notice: null, profile: PROFILE };
+  let list: ExtensionList = { on: true, extensions: [], notice: null, profile: PROFILE, minLevel: "any" };
   const listeners = new Set<(n: ExtensionNotice | null) => void>();
   const drops = new Set<(d: ExtensionDrop) => void>();
   const change = (patch: (l: ExtensionList) => ExtensionList, notice: ExtensionNotice | null = null): void => {
@@ -168,6 +175,7 @@ export function fakeExtensions() {
     testExtension: vi.fn(async (_id: string): Promise<ExtensionCheck[]> => CHECKS),
     switchExtension: vi.fn(async (id: string, on: boolean): Promise<void> => edit(id, { on, off: on ? "" : "owner" })),
     switchAllExtensions: vi.fn(async (on: boolean): Promise<void> => change((l) => ({ ...l, on }))),
+    setExtensionMinLevel: vi.fn(async (minLevel: string): Promise<void> => change((l) => ({ ...l, minLevel }))),
     setExtensionBackground: vi.fn(async (id: string, on: boolean): Promise<void> =>
       edit(id, { background: { offered: true, on, perMinute: 6 } }),
     ),
@@ -214,7 +222,7 @@ export function fakeExtensions() {
     /** Sends extensions.dropped: one extension let go on the window. */
     dropped: (d: ExtensionDrop): void => drops.forEach((fn) => fn(d)),
     reset: (): void => {
-      list = { on: true, extensions: [], notice: null, profile: PROFILE };
+      list = { on: true, extensions: [], notice: null, profile: PROFILE, minLevel: "any" };
     },
   };
 }

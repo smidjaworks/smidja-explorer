@@ -13,13 +13,14 @@ import (
 // source, and what a source's revoked lists switch off. Worked out on this
 // computer; nothing of what is installed is sent.
 
-// Installed is an extension installed from a source, as the plans read
-// it.
+// Installed is an extension installed, as the plans read it.
 type Installed struct {
 	ID      string // the extension's ID, its manifest's
 	Name    string // the name the index lists it by (FullName)
 	Version string
 	Signer  string // its package's key fingerprint
+	// Own says it was installed from the source whose index is read.
+	Own bool
 }
 
 // FullName is the name an index lists an extension by: its publisher's
@@ -114,6 +115,36 @@ func UpdateOf(it Item, installed, appVersion string) (Version, bool) {
 	return v, true
 }
 
+// Waiting is the newest version of it later than installed that this
+// app cannot run (its requires): what an update waits for when none is
+// offered.
+func Waiting(it Item, installed, appVersion string) (Version, bool) {
+	if len(it.Versions) == 0 {
+		return Version{}, false
+	}
+	v := it.Versions[0] // highest first
+	if older, cmp := pack.Older(installed, v.Version); !cmp || !older || Fits(v.Requires, appVersion) {
+		return Version{}, false
+	}
+	return v, true
+}
+
+// Of says whether the index revokes the version v of the item name,
+// or the key that signed it; the reason, and whether it was the key.
+func (r Revoked) Of(name string, v Version) (reason string, key, ok bool) {
+	for _, rv := range r.Versions {
+		if rv.Name == name && rv.Version == v.Version {
+			return rv.Reason, false, true
+		}
+	}
+	for _, k := range r.Keys {
+		if v.Key != "" && k.Fingerprint == v.Key {
+			return k.Reason, true, true
+		}
+	}
+	return "", false, false
+}
+
 // Revocation is an extension installed that a source's revoked lists
 // switch off: its version revoked, or the key that signed it.
 type Revocation struct {
@@ -124,12 +155,17 @@ type Revocation struct {
 	At      time.Time
 }
 
-// Revocations are the extensions of installed, all from the source of
-// idx, that its revoked lists name.
-func Revocations(installed []Installed, idx Index) []Revocation {
+// Revocations are the extensions of installed that the revoked lists of
+// idx name, however each was installed (board 211, rule 6): a version
+// revoked of the item it is; a key revoked that signed it, when it came
+// from this source, when this source lists its item, or from anywhere when
+// keysEverywhere (the smidja marketplace's keys; board 211, L3: a static
+// source cannot switch off another publisher's tool).
+func Revocations(installed []Installed, idx Index, keysEverywhere bool) []Revocation {
 	var out []Revocation
 	for _, e := range installed {
-		if r, ok := revocationOf(e, idx.Revoked); ok {
+		_, listed := Find(idx, e.Name)
+		if r, ok := revocationOf(e, idx.Revoked, e.Own || listed || keysEverywhere); ok {
 			out = append(out, r)
 		}
 	}
@@ -137,15 +173,15 @@ func Revocations(installed []Installed, idx Index) []Revocation {
 }
 
 // revocationOf is what of revoked names e: its version first, then its
-// key.
-func revocationOf(e Installed, revoked Revoked) (Revocation, bool) {
+// key when keys reach it.
+func revocationOf(e Installed, revoked Revoked, keys bool) (Revocation, bool) {
 	for _, v := range revoked.Versions {
 		if v.Name == e.Name && v.Version == e.Version {
 			return Revocation{ID: e.ID, Version: v.Version, Reason: v.Reason, At: v.At}, true
 		}
 	}
 	for _, k := range revoked.Keys {
-		if e.Signer != "" && k.Fingerprint == e.Signer {
+		if keys && e.Signer != "" && k.Fingerprint == e.Signer {
 			return Revocation{ID: e.ID, Key: k.Fingerprint, Reason: k.Reason, At: k.At}, true
 		}
 	}

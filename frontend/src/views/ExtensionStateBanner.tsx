@@ -33,13 +33,16 @@ const tryAgain = (e: Extension): Pick<Said, "action" | "run"> => ({
 const lastFailure = (e: Extension): string =>
   e.failure === "" ? "" : t("ext.banner.last", { failure: failureText(e.failure, e.failureCode) });
 
-/** Its source revoked it (board 211): the source's reason, and Go back to the version kept, or Remove when none is. */
+/** A source revoked it (board 211), its version or the key that signed it: the source's reason, and Go back to the version kept, or Remove when none is. */
 function revokedNotice(e: Extension, name: string): Said {
-  const source = m.state.value?.sources.find((s) => s.id === e.source)?.name ?? e.source;
+  const source =
+    e.revokedBy !== "" ? e.revokedBy : (m.state.value?.sources.find((s) => s.id === e.source)?.name ?? e.source);
   const back = e.previous !== "";
   return {
     tone: "danger",
-    title: t("ext.banner.revoked.title", { name, version: e.version, source }),
+    title: e.revokedKey
+      ? t("ext.banner.revokedKey.title", { name, source })
+      : t("ext.banner.revoked.title", { name, version: e.version, source }),
     body: t("ext.banner.revoked", { reason: e.revoked }),
     action: back ? t("ext.goBack.button", { version: e.previous }) : t("ext.menu.remove"),
     run: () => (back ? startBack(e.id, name, e.version, e.previous) : x.startRemove(e.id)),

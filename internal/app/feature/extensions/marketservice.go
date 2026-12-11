@@ -51,6 +51,16 @@ func (s *ExtensionMarketService) RemoveSource(ctx context.Context, id string) er
 	return s.x.RemoveSource(ctx, id)
 }
 
+// RenameSource names a source the owner added.
+func (s *ExtensionMarketService) RenameSource(ctx context.Context, id, name string) error {
+	return s.x.RenameSource(ctx, id, name)
+}
+
+// SetDailyCheck switches the daily check of updates on or off.
+func (s *ExtensionMarketService) SetDailyCheck(ctx context.Context, on bool) error {
+	return s.x.SetDailyCheck(ctx, on)
+}
+
 // Refresh reads a source again, or every one on for "".
 func (s *ExtensionMarketService) Refresh(ctx context.Context, source string) (api.MarketRead, error) {
 	return s.x.Refresh(ctx, source)
@@ -88,5 +98,9 @@ func (s *ExtensionMarketService) Cancel(ctx context.Context, source, name string
 // Updates reads the sources the extensions came from and gives the
 // updates offered.
 func (s *ExtensionMarketService) Updates(ctx context.Context) (api.MarketUpdates, error) {
-	return s.x.MarketUpdates(ctx)
+	u, err := s.x.MarketUpdates(ctx)
+	if err == nil {
+		s.x.newUpdates(u.Updates) // seen: the daily check tells only what comes after
+	}
+	return u, err
 }
