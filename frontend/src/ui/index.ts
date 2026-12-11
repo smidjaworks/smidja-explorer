@@ -25,6 +25,7 @@ export {
 } from "./drop";
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { ExtensionCard, type ExtensionCardProps, type ListingState } from "./ExtensionCard";
 export { ExtensionIcon, type ExtensionIconProps, type ExtensionIconSize } from "./ExtensionIcon";
 export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
 export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
