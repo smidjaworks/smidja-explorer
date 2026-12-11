@@ -12,6 +12,7 @@ import (
 	"reflib/internal/app/event"
 	"reflib/internal/app/setting"
 	"reflib/internal/conv"
+	"reflib/internal/metrics"
 
 	c "reflib/internal/contracts"
 )
@@ -34,12 +35,13 @@ var boardKinds = []string{
 	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences,
 	api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
 	api.JobExport, api.JobImport, api.JobMetadata, api.JobDownload, api.JobUpdate, api.JobTransfer, api.JobCompare,
+	api.JobExtension, api.JobExtensionFind, api.JobPull,
 }
 
 // startedElsewhere are the kinds sent only while they run.
 var startedElsewhere = map[string]bool{
 	api.JobExport: true, api.JobImport: true, api.JobMetadata: true, api.JobDownload: true, api.JobUpdate: true, api.JobTransfer: true,
-	api.JobCompare: true,
+	api.JobCompare: true, api.JobExtension: true, api.JobExtensionFind: true, api.JobPull: true,
 }
 
 // heavyKinds are the lines the governor's hold of heavy work holds.
@@ -437,6 +439,7 @@ func (b *JobBoard) Activity(limit int) []api.Activity {
 // jobs.activity, and as the line's last finish when it was done.
 func (b *JobBoard) ended(a api.Activity) {
 	finished := a.Result == api.ActivityDone
+	countPass(a)
 	b.mu.Lock()
 	a = b.keep(a)
 	if finished {
@@ -579,3 +582,10 @@ func (b *JobBoard) Running(kinds ...string) []string {
 // errDownloadFailed ends a model's download line as failed; the model's
 // own screen says why.
 var errDownloadFailed = errors.New("the download failed")
+
+// countPass counts a pass that ended in the metrics (ADR 0075): how long
+// it took and how many files it went through, under the job's kind.
+func countPass(a api.Activity) {
+	metrics.Default.Timing(metrics.JobPass, a.Kind).Observe(time.Duration(a.EndMs-a.StartMs) * time.Millisecond)
+	metrics.Default.Counter(metrics.JobFiles, a.Kind).Add(int64(a.Files))
+}

@@ -40,6 +40,7 @@ const (
 	FileLog       Kind = "file_log"       // logs\files.jsonl and its rotations
 	AppLog        Kind = "app_log"        // logs\reflib.log, the one before, crash.log
 	CallLog       Kind = "call_log"       // logs\mcp.jsonl and its rotations
+	MetricsLog    Kind = "metrics_log"    // logs\metrics.jsonl and its rotations
 	Installer     Kind = "installer"      // updates\: an update's installer, whole or in part
 	StandIn       Kind = "stand_in"       // standins\: a stand-in for the worker
 	WebView       Kind = "web_view"       // webview\EBWebView\: a background run's web view

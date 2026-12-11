@@ -6,7 +6,7 @@ smidja explorer: a Windows file explorer and reference-image library (about 150,
 
 Each Go package's doc comment says what it holds, file by file: `go doc ./internal/<pkg>`, or the whole map with `go list -f "{{.ImportPath}}: {{.Doc}}" ./...`. Two folders have a guide of their own, read when you work there: [internal/app/AGENTS.md](internal/app/AGENTS.md) and [frontend/AGENTS.md](frontend/AGENTS.md).
 
-- `internal/contracts`: the shared structs and interfaces; standard library only, imports nothing of this module. `internal/conv`: generic helpers. `internal/applog`: the log, `log/slog` with an area per package (ADR 0075); the standard `log` only in tests and `cmd/`.
+- `internal/contracts`: the shared structs and interfaces; standard library only, imports nothing of this module. `internal/conv`: generic helpers. `internal/applog`: the log, `log/slog` with an area per package (ADR 0075); the standard `log` only in tests and `cmd/`. `internal/metrics`: what the app measured, on this computer only (counters, timings, the runtime's figures, `logs/metrics.jsonl`; ADR 0075).
 - `internal/api`: the UI's call surface (DTOs, events, service interfaces). `internal/app`: the services, the jobs and the features (ADR 0069). `internal/shell`: the Wails shell, which assembles it all; `cmd/smidja-explorer` calls `shell.Main`.
 - Stores: `internal/library` (`library.db`), `internal/thumbs`, `internal/vectors`, all opened through `internal/sqlitedb`; each has a memory twin and a shared test suite (`internal/suite`).
 - `internal/platform`: the one door to the OS (`windows/` holds all of Windows). `internal/audit`: the file log over the owner's files.

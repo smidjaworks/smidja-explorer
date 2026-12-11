@@ -115,6 +115,7 @@ func (sh *shell) shutdownOnce() {
 	sh.startAgainIfAsked() // once the databases are closed, while the log is open
 	sh.installIfAsked()    // the update's installer, which waits for this process to end
 	sh.gw.close()
+	sh.stopMetrics() // the last snapshot, the shutdown in it
 	sh.closeLog()
 }
 

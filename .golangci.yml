@@ -273,6 +273,13 @@ linters:
               desc: "internal/contracts and internal/api import no package of this module."
         # The loopback check is a leaf the model servers and the extensions'
         # client share: it imports nothing of this module.
+        metrics-leaf:
+          files:
+            - "**/internal/metrics/**"
+            - "!$test"
+          deny:
+            - pkg: reflib/
+              desc: "internal/metrics imports no package of this module: the worker's client, the databases and the jobs import it (ADR 0075)."
         loopback-leaf:
           files:
             - "**/internal/loopback/**"

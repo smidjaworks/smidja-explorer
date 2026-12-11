@@ -32,6 +32,8 @@ import type {
   DescribeProgress,
   DataFolderInfo,
   Diagnostics,
+  MetricRow,
+  Metrics,
   LibraryHealth,
   Licences,
   MoveTarget,
@@ -1649,6 +1651,7 @@ function fakeEvents() {
     onJobsActivity: vi.fn(passes.on),
     showLog: vi.fn(async () => undefined),
     diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
+    metrics: vi.fn(async (): Promise<Metrics> => metricsOf()),
     /** library.db as a start with nothing to say leaves it: checked a minute ago, whole. */
     libraryHealth: vi.fn(async (): Promise<LibraryHealth> => ({
       damaged: false,
@@ -1932,7 +1935,34 @@ export function diagnosticsOf(d: Partial<Diagnostics> = {}): Diagnostics {
       { atMs: Date.now() - 60_000, kind: "thumbnail", code: "unsupported", subject: "C:\\Art\\scan_0412.psd" },
       { atMs: Date.now() - 120_000, kind: "scan", code: "missing", subject: "E:\\backup" },
     ],
+    metrics: metricsOf(),
     ...d,
+  };
+}
+
+/** A row of the metrics, with what a test does not name filled in. */
+export function metricRowOf(r: Partial<MetricRow> & Pick<MetricRow, "name">): MetricRow {
+  return { count: 0, p50Ms: 0, p95Ms: 0, maxMs: 0, lastMs: 0, slow: 0, files: 0, series: [], ...r };
+}
+
+/** What Go measured: nothing yet but the runtime's figures, or what a test names (board 218). */
+export function metricsOf(m: Partial<Metrics> = {}): Metrics {
+  const since = Date.UTC(2026, 11, 11, 8, 10);
+  return {
+    sinceMs: since,
+    readMs: since + 5 * 3_600_000,
+    everyMs: 300_000,
+    steps: 0,
+    slowMs: 250,
+    worker: [],
+    stores: [],
+    jobs: [],
+    thumbs: metricRowOf({ name: "" }),
+    runtime: [
+      { name: "heap_bytes", now: 240 * 1024 * 1024, most: 252 * 1024 * 1024, series: [] },
+      { name: "goroutines", now: 64, most: 212, series: [] },
+    ],
+    ...m,
   };
 }
 

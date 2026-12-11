@@ -172,6 +172,10 @@ type AppAPI interface {
 	// UiAbout): versions, the worker, the data folder, the library's counts
 	// and the recent problems. The UI writes it out for "Copy details".
 	Diagnostics() (Diagnostics, error)
+	// Metrics is what the app measured on this computer since it started
+	// (board 218, ADR 0075): the card "Measured on this computer" of About
+	// and diagnostics reads it when the page opens and on Refresh.
+	Metrics() (Metrics, error)
 	// ShowLog shows the log in the file manager, in its folder; the
 	// diagnostics page calls it "Open the log folder".
 	ShowLog() error
@@ -215,6 +219,7 @@ type Diagnostics struct {
 	Data     AboutData    `json:"data"`
 	Library  AboutLibrary `json:"library"`
 	Problems []Problem    `json:"problems"` // newest first
+	Metrics  Metrics      `json:"metrics"`
 }
 
 // AboutApp is the app and what it runs on.
@@ -283,4 +288,61 @@ const (
 	ProblemScan      = "scan"
 	ProblemWorker    = "worker"
 	ProblemLibrary   = "library" // library.db failed a check; Code is ProblemLibraryDamaged
+)
+
+// Metrics is what the app measured on this computer (board 218, ADR 0075):
+// the figures since the app started, and for each the steps of the
+// snapshots of the last 24 hours, oldest first. Nothing in it is sent
+// anywhere. Names are codes; the UI names them.
+type Metrics struct {
+	SinceMs int64 `json:"sinceMs"` // when the app started counting
+	ReadMs  int64 `json:"readMs"`  // when this was read
+	EveryMs int64 `json:"everyMs"` // how often a snapshot is taken
+	Steps   int   `json:"steps"`   // how many snapshots the series hold
+	SlowMs  int64 `json:"slowMs"`  // a query past it is slow
+	// Worker is a row per method of the worker's protocol (thumbnail,
+	// header, tag, embed, detect, ...): its Series the median of each step.
+	Worker []MetricRow `json:"worker"`
+	// Stores is a row per database (library, thumbs, vectors,
+	// textvectors): its Series the queries of each step, Slow those past SlowMs.
+	Stores []MetricRow `json:"stores"`
+	// Jobs is a row per kind of background job: its passes, Files the files
+	// they went through, LastMs the last pass.
+	Jobs []MetricRow `json:"jobs"`
+	// Thumbs is the thumbnail route's answers; Count 0 before the first.
+	Thumbs  MetricRow       `json:"thumbs"`
+	Runtime []RuntimeFigure `json:"runtime"`
+}
+
+// MetricRow is one thing measured since the app started. A row is listed
+// once it counted something, most counted first.
+type MetricRow struct {
+	Name   string    `json:"name"` // a code
+	Count  int64     `json:"count"`
+	P50Ms  float64   `json:"p50Ms"` // most take at most this
+	P95Ms  float64   `json:"p95Ms"` // 95 of a hundred take at most this
+	MaxMs  float64   `json:"maxMs"`
+	LastMs float64   `json:"lastMs"`
+	Slow   int64     `json:"slow"`
+	Files  int64     `json:"files"`
+	Series []float64 `json:"series"`
+}
+
+// RuntimeFigure is one of the runtime's figures: now, the most of the
+// last 24 hours, and each step's. Name is a code: heap_bytes,
+// total_bytes, gc_per_minute, gc_pause_ms, goroutines.
+type RuntimeFigure struct {
+	Name   string    `json:"name"`
+	Now    float64   `json:"now"`
+	Most   float64   `json:"most"`
+	Series []float64 `json:"series"`
+}
+
+// The codes of RuntimeFigure.Name.
+const (
+	FigureHeap       = "heap_bytes"
+	FigureTotal      = "total_bytes"
+	FigureGCRate     = "gc_per_minute"
+	FigureGCPause    = "gc_pause_ms"
+	FigureGoroutines = "goroutines"
 )

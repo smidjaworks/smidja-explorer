@@ -10,6 +10,7 @@ import { failure } from "./apiError";
 import { formatDate, formatDateTime, formatDuration, formatList, formatNumber, formatSize, t, textFor } from "./i18n";
 import type { Tone } from "./ui";
 import { lastPart } from "./folderpath";
+import * as measured from "./measured";
 
 /** What Go reported; null until it is read. */
 export const info = signal<Diagnostics | null>(null);
@@ -46,7 +47,7 @@ const row = (label: string, value: string, mono = true, tone?: Tone): AboutRow =
 
 /** Reads the diagnostics again. */
 export async function load(): Promise<void> {
-  await reading.read(info, api.diagnostics);
+  if (await reading.read(info, api.diagnostics)) measured.take(info.value?.metrics ?? null);
 }
 
 /** Puts the page on the clipboard as text. */
@@ -166,6 +167,8 @@ export function detailsText(d: Diagnostics, now: number): string {
   for (const s of sections(d, now)) {
     lines.push("", s.title, ...s.rows.map((r) => t("about.copy.line", { label: r.label, value: r.value })));
   }
+  const m = measured.measured.value ?? d.metrics;
+  if (m) lines.push("", ...measured.measuredText(m));
   const problems = d.problems ?? [];
   lines.push("", t("about.problems"));
   if (problems.length === 0) lines.push(t("about.problems.none"));

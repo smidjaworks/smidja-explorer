@@ -246,7 +246,7 @@ Two environment variables keep a run away from the owner's own folders and data:
 
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only`, with the places as a field. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders.
 
-`REFLIB_LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) sets the lowest level `reflib.log` keeps; `REFLIB_SLOW_QUERY_MS` logs every query slower than that many milliseconds ([ADR 0075](adr/0075-a-structured-log-and-local-metrics.md)).
+`REFLIB_LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) sets the lowest level `reflib.log` keeps; `REFLIB_SLOW_QUERY_MS` logs every query slower than that many milliseconds, and sets where the metrics count a query as slow (250 ms when unset) ([ADR 0075](adr/0075-a-structured-log-and-local-metrics.md)).
 
 In Git Bash:
 
@@ -286,6 +286,14 @@ wails3 task livecheck:market CLI_ARGS="-record"
 
 It writes the fixture first: `go run ./cmd/marketsync -livecheck bin/livecheck/market` runs `../smidja-marketplace`'s `mkt` and `marketplace` (`go run` in its checkout), makes a throwaway key in a scratch folder (never the owner's key in `%APPDATA%\smidja\keys`; it is gone after the run), packs a small extension at 1.0.0 and 1.1.0 signed by it, and writes three states of one static source with `marketplace static`: `first` (1.0.0), `update` (1.1.0 too) and `revoked` (1.1.0 revoked), each built a second after the one before, so its serial is newer. `vars.json` holds the source's address and public key. The check's `serve` steps answer one state at a time on `http://127.0.0.1:8791/` inside the sandbox; the app is given the source the way the owner adds one, Settings › Extensions › Browse › Sources › Add a source with its key, and confirms its fingerprint. No switch or hook of the app's is used: an owner's source on loopback over plain HTTP is allowed in every build, as for a source on this computer. The check then browses, installs 1.0.0, updates it to 1.1.0 from Updates and sees 1.1.0 revoked (the toast and Revoked on Installed). The network stays off.
 
+**The dead-link checker's check** (milestone M1, step 2.7 of [the extensions' plan](design/extensions-implementation.md)) runs the extension on `cmd/fakesites`' folder:
+
+```
+wails3 task livecheck:m1 CLI_ARGS="-record"
+```
+
+Windows Sandbox has no Docker: its Windows gets no virtualisation of its own (no nested Hyper-V, so no WSL 2 and no engine), and it has no network to install one. So the check runs the checker's own Go code built for Windows, as an `exe` extension: the task builds `extensions/dead-links` of `../smidja-explorer-extensions` (`EXT=<folder>` for another checkout) into `bin/livecheck/m1/extension/bin/dead-links.exe`, and `cmd/fakesites`, for the sandbox. `go run ./cmd/fakesites livecheck` then copies the extension's manifest, locales and icon beside it with `run` made `{"runtime": "exe", "entry": {"windows-amd64": "bin/dead-links.exe"}}`, packs and signs that folder with a key made for the run and never written, and writes the pictures and `expected.json` into `bin/livecheck/m1/library/fake-sites` with their addresses under `http://127.0.0.1:8790`, and `vars.json` (the package's path, the tag, a picture that must get it, and the toast the checker ends with, from `expected.json`'s totals). Inside the sandbox the check's `start` step runs `fakesites serve` on `127.0.0.1:8790`; the check makes the library a library folder, adds the package through Settings › Extensions › From a file… with its path typed, switches it on in the review, opens the library folder's menu in Library folders (Shift+F10), runs Extensions › Check links, opens the Queue (Ctrl+J) and waits for the toast with the counts. The check's `env` gives the tool `DEAD_LINKS_HOST=127.0.0.1`, so it listens on the loopback only. The image itself is checked on the host, without the app's window: `task check -- -address http://127.0.0.1:<port> -key <key> dead-links` in `smidja-explorer-extensions` against `docker run --rm -p 127.0.0.1:<port>:8080 -e SMIDJA_KEY=<key> ghcr.io/smidjaworks/dead-links:0.1.0`.
+
 | Flag                  | Does                                                                                  |
 |-----------------------|---------------------------------------------------------------------------------------|
 | `-check <name>`       | Runs `build/livecheck/checks/<name>.json` (required)                                  |
@@ -295,7 +303,7 @@ It writes the fixture first: `go run ./cmd/marketsync -livecheck bin/livecheck/m
 | `-timeout 10m`        | How long the whole check may take                                                     |
 | `-app`, `-library`, `-out` | Other folders for the app, the pictures and the results                         |
 | `-sandbox`            | The sandbox by name; `windows-sandbox` is the only one so far                         |
-| `-fixture <folder>`   | The folder the check is run against, mapped read only at `C:\fixture`: its `serve` steps' folders, and `vars.json`, whose values fill the `${name}`s of the steps' text |
+| `-fixture <folder>`   | The folder the check is run against, mapped read only at `C:\fixture`: its `serve` steps' folders, its `start` steps' programs, and `vars.json`, whose values fill the `${name}`s of the steps' names and text |
 
 The exit code is 0 when every step passed, 1 when one failed and 2 when the run could not be made.
 
@@ -305,6 +313,7 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 |------|-------|
 | `plan.json` | The check as the driver got it |
 | `steps.jsonl` | One line per step taken |
+| `start-<file>.log` | What a `start` step's program wrote to its error output |
 | `done.json` | The driver's last word |
 | `<file>.png` | One picture per `shot`: the app's windows, cut to the rectangle that holds them (its window, the web view's and a dialog it opens); the whole desktop when none is found |
 | `fail-<n>.png` | The whole desktop at a failed step |
@@ -314,17 +323,19 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 | `check.mkv` | The video, with `-record` |
 | `sandbox.wsb` | How the sandbox was started |
 
-**Write a check** as JSON: a `name` (the file's name), an `about`, and `steps`. Each step names a control by its accessible name, as the English interface text gives it (`frontend/src/i18n/en.ts`). `role` narrows the name to `button`, `tab`, `treeitem`, `listitem`, `link`, `edit`, `menuitem`, `checkbox`, `radio` or `text`. A name is often both a label's text and its control's, and a section of Settings and a segment can share one (Updates): give the role. A switch is a `button`, a segment a `radio`.
+**Write a check** as JSON: a `name` (the file's name), an `about`, `env` if the app (and the programs it starts) needs variables of its own, and `steps`. Each step names a control by its accessible name, as the English interface text gives it (`frontend/src/i18n/en.ts`). `role` narrows the name to `button`, `tab`, `treeitem`, `listitem`, `link`, `edit`, `menuitem`, `checkbox`, `radio` or `text`. A name is often both a label's text and its control's, and a section of Settings and a segment can share one (Updates): give the role. A switch is a `button`, a segment a `radio`.
 
 | Step | Fields | Does |
 |------|--------|------|
 | `wait` | `name`, `role`, `timeout` (30 s by default) | Waits until the control is there |
 | `invoke` | `name`, `role`, `timeout` | Presses, selects or toggles it, else clicks its middle; a control drawn off is waited for 5 s |
 | `type` | `name`, `text` | Types the text into the field, key by key, and reads it back; `${name}` is a value of the fixture's `vars.json` |
-| `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"` | Presses the keys on the app |
+| `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"`; `name`, `role` | Presses the keys on the app; with a name, on that control, focused first (after a menu closes the web view may hold the keyboard nowhere) |
 | `shot` | `file`: `a`–`z`, `0`–`9`, `-`, `_` | Saves a picture of the app's windows |
 | `pause` | `for`, such as `"2s"` | Waits, so the video shows what happened |
+| `menu` | `name`, `role`, `timeout` | Opens the control's context menu: focuses it and presses Shift+F10 (the web view takes a right click by `mouse_event` in the sandbox as a hover only) |
 | `serve` | `dir`: a folder of the fixture | Answers that folder over HTTP at `127.0.0.1:8791` inside the sandbox, in place of the one before |
+| `start` | `file`: a program of the fixture, without `.exe`; `args` | Starts it hidden until the check ends; its error output goes to `start-<file>.log` |
 
 Any step may also take a `label` for the report. The first failed step ends the check.
 
@@ -380,7 +391,8 @@ Any step may also take a `label` for the report. The first failed step ends the 
                              the descriptions in library.db; not backed up
   logs/                      reflib.log (one JSON line per record, ADR 0075), reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
                              mcp.jsonl, every call of an assistant, 10 MB a file, ten kept (ADR 0028);
-                             extensions.jsonl, every call to an extension, rotated as mcp.jsonl is, and extensions\<id>.log, a tool's own output (ADR 0072)
+                             extensions.jsonl, every call to an extension, rotated as mcp.jsonl is, and extensions\<id>.log, a tool's own output (ADR 0072);
+                             metrics.jsonl, a snapshot of what the app measured every five minutes and at quit, rotated as mcp.jsonl is (ADR 0075)
   window.json                where the window was
   language.json              in the default folder only: the interface language, read by the start-up window (ADR 0058, board 119)
   update.json                an update under way: the versions, the installer run; read at the next start to say how it went (ADR 0058)

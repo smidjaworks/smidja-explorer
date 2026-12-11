@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 public static class LiveCheckNative {
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
@@ -120,8 +121,12 @@ function ConvertTo-SendKeys([string] $chord) {
     return $prefix + $key
 }
 
+# Keys go to the window in front when it is the app's, so a field a step
+# has just typed into keeps the focus (Enter after a path); else the app is
+# brought forward first.
 function Send-Chords($chords) {
-    Set-AppForeground
+    $front = Get-WindowProcessId ([LiveCheckNative]::GetForegroundWindow())
+    if ((Get-AppProcessIds) -notcontains $front) { Set-AppForeground }
     foreach ($c in $chords) {
         [System.Windows.Forms.SendKeys]::SendWait((ConvertTo-SendKeys $c))
         Start-Sleep -Milliseconds 120

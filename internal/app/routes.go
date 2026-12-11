@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/metrics"
 
 	c "reflib/internal/contracts"
 )
@@ -75,11 +77,15 @@ func (k *Core) routeFile(w http.ResponseWriter, r *http.Request, prefix string) 
 	return files[0], path, true
 }
 
+// thumbServed is how long the thumbnail route takes to answer (ADR 0075).
+var thumbServed = metrics.Default.Timing(metrics.ThumbServe, "")
+
 // serveThumb answers /thumb/<file id>?v=<version>&s=<n or l>. The picture is
 // made on the first request and comes from the store after that. The version
 // names the file's state and the thumbnail settings, so an answer to the
 // current one never changes and the webview may keep it.
 func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
+	defer thumbServed.Since(time.Now())
 	f, path, ok := k.routeFile(w, r, api.RouteThumb)
 	if !ok {
 		return

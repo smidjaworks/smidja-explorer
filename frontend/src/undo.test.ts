@@ -52,7 +52,15 @@ describe("which step a toast announces", () => {
 
   it("is none for a step whose caller says it: an add counts what was in already, a note says nothing", () => {
     const before = historyOf();
-    for (const action of ["collection.add", "import", "file.note", "file.delete", "file.rename", "review.confirm"]) {
+    for (const action of [
+      "collection.add",
+      "import",
+      "file.note",
+      "file.delete",
+      "file.rename",
+      "review.confirm",
+      "extension.command",
+    ]) {
       expect(undo.madeSince(before, historyOf(step({ id: 2, action })), 1)).toBeUndefined();
     }
   });

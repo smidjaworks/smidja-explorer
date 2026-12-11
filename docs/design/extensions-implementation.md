@@ -21,8 +21,7 @@ Each step was one branch in its own worktree and one merge into `main`, with `wa
 
 ## Open
 
-- **The live checks**, which mark the milestones reached; each runs the app on generated folders and is left to the owner's run:
-  - **M1**: [2.7](#27-the-live-check), the dead-link checker in Docker on this computer, with `cmd/fakesites`' folder.
+- **The live checks**, which mark the milestones reached; each runs the app on generated folders in Windows Sandbox (M1's passes, [2.7](#27-the-live-check)):
   - **M2**: the rule engine on generated files, and the Queue line and the menus held to board 195 ([3.5](#35-the-rule-engine-example-and-the-boards-queue-line)).
   - **M3**: the viewer's part opened and Use this source pressed ([4.7](#47-the-samples-panel)).
 - **The chooser**: the app has no chooser of its own of library folders or files. Add's ways type a path or an address in the app's own dialog ([2.5](#25-settings--extensions-and-the-viewers-sources)), and a form's `folder` and `file` fields show their value and do not open ([4.5](#45-the-profiles-blocks-and-fields), [4.6](#46-places-and-the-round-trip)). Board 205 and the design system's `Chooser` draw it, waiting for the owner's agreement before it is built.
@@ -38,7 +37,7 @@ The owner's choice (2026-12-09): the first extension built is the **dead-link ch
 
 | Milestone | The owner gets | Steps | State |
 |---|---|---|---|
-| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime, 2.4, 2.5, 3.1, 3.2, then 2.7's live check | Built; the live check waits |
+| **M1** | Check links tags the dead links' pictures and says how many, in a toast; the progress is on the Queue line | 2.1, 2.2 with the `docker` runtime, 2.4, 2.5, 3.1, 3.2, then 2.7's live check | **Reached** (2026-12-11): the live check passes in the sandbox, the checker as an `exe`; its image passes the conformance check on the host |
 | **M1b** | The dialog of the dead links, with Tag them | 4.1, 4.2, 4.3, 4.5, 4.6 | Built |
 | **M1c** | Find source online, through the source lookup sample | 2.3, 2.6, the viewer's part (4.7) | Built |
 | **M2** | A rule engine tags new files; commands of extensions in the menus | 3.1 to 3.5 | Built; the live check waits |
@@ -248,9 +247,14 @@ As built (the file chooser's way; the drop, the double-click and Export wait):
 
 ### 2.7 The live check
 
-Not built. The plan: `wails3 task livecheck` gains a check `extensions`, on generated folders: the dead-link checker added from its folder, the consent given by UI Automation, Check links on `cmd/fakesites`' folder, the dead links' pictures tagged and the toast's counts those of its `expected.json`; then the source lookup sample: Find source on a file, the claim in the viewer, the line in Sent. No system dialog (the folder is given by `REFLIB_PLACES` and the Add dialog's own path field). The run with Docker is on this computer, not in Windows Sandbox. **Done when** the check passes: M1 reached. About 150 lines.
+Built: `wails3 task livecheck:m1`, the check `m1` (`build/livecheck/checks/m1.json`), passes in Windows Sandbox (2026-12-11). **Done: M1 reached.**
 
-**Fixtures, prepared** (for M1's run with the dead-link checker, on this computer with Docker Desktop): `cmd/fakesites`.
+- **What runs where.** Windows Sandbox has no Docker (its Windows gets no virtualisation of its own, so no Hyper-V, WSL 2 or engine, and it has no network), so inside it the checker is its own Go code built for Windows and started by the app as an `exe` extension: the same server, protocol and hooks as the image. The task builds `extensions/dead-links` of `../smidja-explorer-extensions` and `cmd/fakesites` for the sandbox; `fakesites livecheck` copies the manifest, locales and icon with `run` made `exe`, packs and signs them with a throwaway key (never written), and writes the pictures and `expected.json` and `vars.json`. The image is checked on the host without the app: the extensions' conformance check (`task check -- -address … -key … dead-links`) against `docker run` of `ghcr.io/smidjaworks/dead-links:0.1.0` passes.
+- **The check**: the fake websites started inside the sandbox (`start`, `fakesites serve` on `127.0.0.1:8790`); the library made a library folder; Settings › Extensions › From a file… with the package's path typed (no system dialog); the review with the four permissions ticked and Switch on after installing; Install; the library folder's menu in Library folders (Shift+F10, the `menu` step) › Extensions (End, Right) › Check links; the Queue (Ctrl+J) › Started elsewhere with the line "Dead link checker: Check links"; the toast "Links checked: 36. Dead: 12, on pictures: 11. Could not check: 14. (from Dead link checker)" with Undo, the counts of `expected.json`; and `tag:"dead link"` finding the 11 pictures. The tool is given `DEAD_LINKS_HOST=127.0.0.1` through the check's `env`.
+- **Fixed on the way**: an extension's run, a background lookup and an image pull never reached the Queue, their kinds missing from the job board's (`internal/app/job/jobboard.go`), so a run showed only on the status bar; now its line is under Started elsewhere with the tool's progress ("Links checked: 0 of 36"). And the toast of an extension's run was replaced by the undo step's own toast ("Dead link checker: Check links, 77 files"), so the tool's counts were never seen; the run's toast now says the step (`extension.command` is said by its caller, `undo.ts`). The driver gained `start`, `menu`, `keys` on a named control, a check's `env`, and `${name}` in a step's name.
+- **Left**: the source lookup sample's part of the plan (Find source, the claim in the viewer, the line in Sent) is M1c's and M3's check, not built. A folder's run sends every file of it, sidecars and `expected.json` too (77 files, of which the tool tags 11); the tool ignores those without sources.
+
+**Fixtures**: `cmd/fakesites` (its `livecheck` command writes the sandbox's; `serve` and `write` serve a run by hand on this computer with Docker Desktop).
 
 - `go run ./cmd/fakesites serve [-addr 127.0.0.1:8790] [-slow 30s]`: the fake websites. `/ok/` 200, `/404/`, `/410/`, `/500/`, `/slow/` (no answer before `-slow`, past the checker's 10 s), `/redirect-404/` and `/redirect-ok/` (a 302 to `/404/` or `/ok/`), `/head-refused/` (HEAD 405, GET 200); any rest after the kind.
 - `go run ./cmd/fakesites write -out <scratch folder> [-n 40] [-seed 1] [-base http://host.docker.internal:8790]`: `-n` one-colour PNGs, each with 0, 1 or 2 post addresses on the fake sites, the first in a gallery-dl sidecar `<picture>.json`, the second in `<stem>.yaml`, both `{post_url}`; the app reads them as the sidecars' post addresses (`internal/sources`) and gives them as `file.sources`' `sidecars[].postURL`. The same seed and count give the same folder; the first addresses take every kind once.

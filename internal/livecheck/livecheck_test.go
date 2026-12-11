@@ -18,9 +18,11 @@ const smoke = `{
     {"do": "wait", "name": "Settings", "role": "button", "timeout": "90s"},
     {"do": "shot", "file": "browse"},
     {"do": "keys", "keys": ["ctrl+shift+f", "esc"]},
+    {"do": "keys", "name": "Search", "role": "edit", "keys": ["enter"]},
     {"do": "type", "name": "Search", "text": "cat"},
     {"do": "pause", "for": "500ms", "label": "let the video catch up"},
-    {"do": "invoke", "name": "Settings"}
+    {"do": "invoke", "name": "Settings"},
+    {"do": "menu", "name": "fake-sites", "role": "listitem"}
   ]
 }`
 
@@ -29,7 +31,7 @@ func TestParseCheckAcceptsEveryKindOfStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Name != "smoke" || len(c.Steps) != 6 {
+	if c.Name != "smoke" || len(c.Steps) != 8 {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -42,6 +44,7 @@ func TestParseCheckRefuses(t *testing.T) {
 		"unknown step":    `{"name":"x","steps":[{"do":"click","name":"a"}]}`,
 		"unknown role":    `{"name":"x","steps":[{"do":"invoke","name":"a","role":"slider"}]}`,
 		"wait no name":    `{"name":"x","steps":[{"do":"wait"}]}`,
+		"menu no name":    `{"name":"x","steps":[{"do":"menu"}]}`,
 		"type no text":    `{"name":"x","steps":[{"do":"type","name":"a"}]}`,
 		"bad chord":       `{"name":"x","steps":[{"do":"keys","keys":["meta+a"]}]}`,
 		"bad key":         `{"name":"x","steps":[{"do":"keys","keys":["ctrl+banana"]}]}`,
@@ -52,6 +55,11 @@ func TestParseCheckRefuses(t *testing.T) {
 		"pause zero":      `{"name":"x","steps":[{"do":"pause","for":"0s"}]}`,
 		"bad timeout":     `{"name":"x","steps":[{"do":"wait","name":"a","timeout":"soon"}]}`,
 		"negative period": `{"name":"x","steps":[{"do":"wait","name":"a","timeout":"-1s"}]}`,
+		"start no file":   `{"name":"x","steps":[{"do":"start","args":["serve"]}]}`,
+		"start a path":    `{"name":"x","steps":[{"do":"start","file":"../fakesites"}]}`,
+		"start an ending": `{"name":"x","steps":[{"do":"start","file":"Fakesites.EXE"}]}`,
+		"env lower case":  `{"name":"x","env":{"path":"a"},"steps":[{"do":"shot","file":"a"}]}`,
+		"env the app's":   `{"name":"x","env":{"REFLIB_DATA":"a"},"steps":[{"do":"shot","file":"a"}]}`,
 	}
 	for name, data := range cases {
 		if _, err := ParseCheck([]byte(data)); err == nil {
@@ -78,7 +86,7 @@ func TestPlanFillsDefaultsInMilliseconds(t *testing.T) {
 			t.Errorf("step %d: got %+v, want %+v", i, got, w)
 		}
 	}
-	if s := p.Steps[4]; s.ForMs != 500 || s.Label != "let the video catch up" {
+	if s := p.Steps[5]; s.ForMs != 500 || s.Label != "let the video catch up" {
 		t.Errorf("pause: got %+v", s)
 	}
 	data, err := p.Encode()
@@ -179,8 +187,8 @@ func TestRunPassesAndStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.OK(6) || sb.stopped != 1 {
-		t.Fatalf("ok %v, stopped %d", res.OK(6), sb.stopped)
+	if !res.OK(8) || sb.stopped != 1 {
+		t.Fatalf("ok %v, stopped %d", res.OK(8), sb.stopped)
 	}
 }
 
@@ -189,7 +197,7 @@ func TestRunReportsAFailedStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.OK(6) || res.Steps[1].OK {
+	if res.OK(8) || res.Steps[1].OK {
 		t.Fatalf("got %+v", res.Steps)
 	}
 }
@@ -267,6 +275,54 @@ func TestServeStepsAndValues(t *testing.T) {
 	if p.Serve != ServeAddress || p.Steps[0].Dir != "first" || p.Steps[0].Label != "serve first" {
 		t.Fatalf("got %+v", p)
 	}
+}
+
+const sites = `{
+  "name": "sites",
+  "env": {"TOOL_HOST": "127.0.0.1"},
+  "steps": [
+    {"do": "start", "file": "fakesites", "args": ["serve", "-addr", "127.0.0.1:8790"]},
+    {"do": "wait", "name": "${toast}", "role": "text"}
+  ]
+}`
+
+// A start step and a value in a name need a fixture; the plan carries the
+// program, its arguments and the check's environment.
+func TestStartStepsEnvAndNamedValues(t *testing.T) {
+	c, err := ParseCheck([]byte(sites))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.NeedsFixture() {
+		t.Fatal("a check that starts a program was said to need no fixture")
+	}
+	if _, err := c.With(map[string]string{}); err == nil {
+		t.Fatal("a name's value missing from vars.json was accepted")
+	}
+	filled, err := c.With(map[string]string{"toast": "Dead: 3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := PlanOf(filled, false, false)
+	if p.Env["TOOL_HOST"] != "127.0.0.1" || p.Steps[1].Name != "Dead: 3" {
+		t.Fatalf("got %+v", p)
+	}
+	s := p.Steps[0]
+	if s.Do != DoStart || s.File != "fakesites" || len(s.Args) != 3 || s.Label != "start fakesites" {
+		t.Fatalf("got %+v", s)
+	}
+	if PlanOf(mustParse(t, smoke), false, false).Env == nil {
+		t.Fatal("a check without env gave the driver no object")
+	}
+}
+
+func mustParse(t *testing.T, data string) Check {
+	t.Helper()
+	c, err := ParseCheck([]byte(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 func TestServeRefusesAFolderOutsideTheFixture(t *testing.T) {

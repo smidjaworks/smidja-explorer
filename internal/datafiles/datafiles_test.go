@@ -56,6 +56,8 @@ func TestInNamesOnlyWhatTheAppWrote(t *testing.T) {
 		{"logs", "mcp.12.jsonl", CallLog},
 		{"logs", "files.old.jsonl", Foreign},
 		{"logs", "extensions.jsonl", ExtensionLog},
+		{"logs", "metrics.jsonl", MetricsLog},
+		{"logs", "metrics.2.jsonl", MetricsLog},
 		{"logs", "extensions.4.jsonl", ExtensionLog},
 		{"logs", "extensions/dead-links.log", ExtensionLog},
 		{"logs", "extensions/Dead Links.log", Foreign},

@@ -10,6 +10,7 @@ import (
 	"reflib/internal/app/feature/datafolder"
 
 	"reflib/internal/api"
+	"reflib/internal/metrics"
 	"reflib/internal/notices"
 	"reflib/internal/sqlitedb/dbcopy"
 )
@@ -38,6 +39,7 @@ func (s *AppService) Diagnostics() (api.Diagnostics, error) {
 		Data:     s.core.aboutData(),
 		Library:  lib,
 		Problems: s.core.Problems.List(),
+		Metrics:  metricsOf(metrics.Default.View(time.Now())),
 	}, nil
 }
 
