@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { t } from "../i18n";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
-import { Button, Heading, Switch } from "../ui";
+import { Button, Heading, SettingRow, Switch } from "../ui";
 import { PartsOrder, type Part, type ShownPart } from "./PartsOrder";
 
 /** When a part shows only on some files, in mute. */
@@ -66,12 +66,12 @@ function Picture(): JSX.Element {
   return (
     <div class="settings__block">
       <Heading level={2} title={t("settings.viewer.picture")} />
-      <Switch
-        label={t("settings.viewer.navigator")}
-        checked={meta.panel.value.navigator}
-        onChange={(on) => meta.setNavigator(on)}
+      <SettingRow
+        title={t("settings.viewer.navigator")}
+        hint={t("settings.viewer.navigator.hint")}
+        controlId="viewer-navigator"
+        control={<Switch checked={meta.panel.value.navigator} onChange={(on) => meta.setNavigator(on)} />}
       />
-      <span class="hint">{t("settings.viewer.navigator.hint")}</span>
     </div>
   );
 }

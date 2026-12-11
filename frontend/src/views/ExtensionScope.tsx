@@ -10,7 +10,7 @@ import { useState } from "preact/hooks";
 import * as x from "../extensions";
 import { formatNumber, t } from "../i18n";
 import * as lib from "../library";
-import { Checkbox, SegmentedControl } from "../ui";
+import { Checkbox, SegmentedControl, SettingRow } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
 
 type Which = "all" | "chosen";
@@ -26,21 +26,22 @@ export function ExtensionScope({ e }: ExtensionPartProps): JSX.Element {
   const noneYet = which === "chosen" && scope.length === 0;
   return (
     <div class="settings__part">
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("ext.scope")}
-          <span class="hint">{t(noneYet ? "ext.scope.noneYet" : "ext.scope.hint")}</span>
-        </span>
-        <SegmentedControl
-          aria-label={t("ext.scope")}
-          options={[
-            { value: "all", label: t("ext.scope.all") },
-            { value: "chosen", label: t("ext.scope.chosen") },
-          ]}
-          value={which}
-          onChange={choose}
-        />
-      </div>
+      <SettingRow
+        variant="plain"
+        title={t("ext.scope")}
+        hint={t(noneYet ? "ext.scope.noneYet" : "ext.scope.hint")}
+        control={
+          <SegmentedControl
+            aria-label={t("ext.scope")}
+            options={[
+              { value: "all", label: t("ext.scope.all") },
+              { value: "chosen", label: t("ext.scope.chosen") },
+            ]}
+            value={which}
+            onChange={choose}
+          />
+        }
+      />
       {which === "chosen"
         ? lib.folders.value.map((f) => (
             <div key={f.id} class="extensions__folder">

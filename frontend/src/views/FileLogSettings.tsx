@@ -9,7 +9,7 @@ import type { FileLogInfo, FileLogLevel } from "../api";
 import { FILE_LOG_LEVELS } from "../api";
 import * as fl from "../filelog";
 import { formatSize, t } from "../i18n";
-import { Banner, Button, PropertyList, SegmentedControl, Heading } from "../ui";
+import { Banner, Button, PropertyList, SegmentedControl, SettingRow, Heading } from "../ui";
 import { openFileLog } from "../tabs";
 
 /** The row of the file log: the reads, what each level writes, the warning while every read is on, and where the log is. */
@@ -20,17 +20,18 @@ export function FileLogSettings(): JSX.Element {
     <>
       <Heading level={3} flush title={t("settings.fileLog")} />
       <p class="hint">{t("settings.fileLog.text")}</p>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("settings.fileLog.reads")} <span class="hint">{t("settings.fileLog.readsHint")}</span>
-        </span>
-        <SegmentedControl<FileLogLevel>
-          aria-label={t("settings.fileLog.readsLabel")}
-          options={FILE_LOG_LEVELS.map((value) => ({ value, label: t(`settings.fileLog.level.${value}`) }))}
-          value={level}
-          onChange={(next) => void fl.setLevel(next)}
-        />
-      </div>
+      <SettingRow
+        title={t("settings.fileLog.reads")}
+        hint={t("settings.fileLog.readsHint")}
+        control={
+          <SegmentedControl<FileLogLevel>
+            aria-label={t("settings.fileLog.readsLabel")}
+            options={FILE_LOG_LEVELS.map((value) => ({ value, label: t(`settings.fileLog.level.${value}`) }))}
+            value={level}
+            onChange={(next) => void fl.setLevel(next)}
+          />
+        }
+      />
       <PropertyList
         items={FILE_LOG_LEVELS.map((value) => ({
           label: t(`settings.fileLog.level.${value}`),

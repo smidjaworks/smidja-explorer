@@ -11,7 +11,7 @@ import * as x from "../extensions";
 import { FILTERS, attentionCount, shownBy, type Filter } from "../extensionstate";
 import { compareText, formatNumber, t } from "../i18n";
 import * as s from "../state";
-import { Banner, EmptyState, Heading, MenuButton, SegmentedControl, Switch, Table } from "../ui";
+import { Banner, EmptyState, Heading, MenuButton, SegmentedControl, SettingRow, Switch, Table } from "../ui";
 import type { ChooseHow, MenuEntry, Point, TableColumn, TableRow } from "../ui";
 import * as m from "../market";
 import * as mu from "../marketupdates";
@@ -99,13 +99,12 @@ export interface AllSwitchProps {
 /** Extensions on: the one switch for all, with what off does under it. */
 function AllSwitch({ on }: AllSwitchProps): JSX.Element {
   return (
-    <div class="settings__row">
-      <span class="settings__label">
-        {t("ext.all")}
-        <span class="hint">{t("ext.all.hint")}</span>
-      </span>
-      <Switch aria-label={t("ext.all")} checked={on} onChange={(next) => void x.switchAll(next)} />
-    </div>
+    <SettingRow
+      title={t("ext.all")}
+      hint={t("ext.all.hint")}
+      controlId="ext-all"
+      control={<Switch checked={on} onChange={(next) => void x.switchAll(next)} />}
+    />
   );
 }
 

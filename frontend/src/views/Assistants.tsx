@@ -16,6 +16,7 @@ import {
   Heading,
   PropertyList,
   SegmentedControl,
+  SettingRow,
   Snippet,
   Status,
   Table,
@@ -79,15 +80,17 @@ function Access({ s }: AssistantPartsProps): JSX.Element {
   const levels: readonly AssistantAccess[] = ["off", "read", "tag"];
   return (
     <div class="settings__part">
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">{t("assistants.access")}</span>
-        <SegmentedControl
-          aria-label={t("assistants.access.label")}
-          options={levels.map((value) => ({ value, label: t(`assistants.access.${value}`) }))}
-          value={s.access}
-          onChange={(next) => void as.setAccess(next)}
-        />
-      </div>
+      <SettingRow
+        title={t("assistants.access")}
+        control={
+          <SegmentedControl
+            aria-label={t("assistants.access.label")}
+            options={levels.map((value) => ({ value, label: t(`assistants.access.${value}`) }))}
+            value={s.access}
+            onChange={(next) => void as.setAccess(next)}
+          />
+        }
+      />
       <PropertyList
         items={levels.map((l) => ({ label: t(`assistants.access.${l}`), value: t(`assistants.level.${l}`) }))}
       />

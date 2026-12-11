@@ -29,7 +29,18 @@ import * as sf from "../settingsfind";
 import { commandFor } from "../keymap";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table, useTableSort } from "../ui";
+import {
+  Button,
+  Checkbox,
+  SegmentedControl,
+  SettingRow,
+  SidebarRow,
+  Status,
+  Switch,
+  Heading,
+  Table,
+  useTableSort,
+} from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
 import { AssistantsSection } from "./Assistants";
@@ -44,7 +55,8 @@ import { Exclusions } from "./Exclusions";
 import { HiddenNotes } from "./HiddenNotes";
 import { RefusedBanner } from "./RefusedBanner";
 import { FolderOverlaps } from "./FolderOverlaps";
-import { BackgroundSection, KeyboardSection, WindowSection } from "./SettingsMore";
+import { BackgroundSection, WindowSection } from "./SettingsMore";
+import { KeyboardSection } from "./SettingsKeyboard";
 import { BrowsingSection, ThumbnailsSection, UpdatesSection } from "./SettingsMoved";
 import { SettingsFound, SettingsSearchField, useMarkHit } from "./SettingsSearch";
 import { SidebarSettings } from "./SettingsSidebar";
@@ -188,24 +200,28 @@ function Appearance(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.section.appearance")} />
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">{t("settings.theme")}</span>
-        <SegmentedControl
-          aria-label={t("settings.theme")}
-          options={themes.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
-          value={set.theme()}
-          onChange={(next) => void set.setTheme(next)}
-        />
-      </div>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">{t("settings.spacing")}</span>
-        <SegmentedControl
-          aria-label={t("settings.spacing")}
-          options={spacings.map((value) => ({ value, label: t(`settings.spacing.${value}`) }))}
-          value={spacing.value}
-          onChange={setSpacing}
-        />
-      </div>
+      <SettingRow
+        title={t("settings.theme")}
+        control={
+          <SegmentedControl
+            aria-label={t("settings.theme")}
+            options={themes.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+            value={set.theme()}
+            onChange={(next) => void set.setTheme(next)}
+          />
+        }
+      />
+      <SettingRow
+        title={t("settings.spacing")}
+        control={
+          <SegmentedControl
+            aria-label={t("settings.spacing")}
+            options={spacings.map((value) => ({ value, label: t(`settings.spacing.${value}`) }))}
+            value={spacing.value}
+            onChange={setSpacing}
+          />
+        }
+      />
     </section>
   );
 }
@@ -329,13 +345,14 @@ function Files(): JSX.Element {
   return (
     <section class="settings__section">
       <Heading level={1} title={t("settings.files")} />
-      <Switch
-        label={t("settings.allowDelete")}
-        checked={set.allowDelete()}
-        onChange={(on) => void set.setAllowDelete(on)}
-      />
-      {set.allowDelete() ? null : <p class="hint">{t("settings.allowDelete.off")}</p>}
-      <p class="hint">{t("settings.allowDelete.how")}</p>
+      <SettingRow
+        title={t("settings.allowDelete")}
+        hint={t("settings.allowDelete.how")}
+        controlId="settings-allow-delete"
+        control={<Switch checked={set.allowDelete()} onChange={(on) => void set.setAllowDelete(on)} />}
+      >
+        {set.allowDelete() ? null : <span class="hint">{t("settings.allowDelete.off")}</span>}
+      </SettingRow>
       <FileLogSettings />
     </section>
   );

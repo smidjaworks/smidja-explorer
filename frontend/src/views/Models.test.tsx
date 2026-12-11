@@ -257,12 +257,16 @@ describe("Settings › Models by purpose (board 87)", () => {
     await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("joy"));
   });
 
-  it("tells how to get the files by hand, and copies their addresses", async () => {
+  it("tells where the files come from and how to get them by hand, and copies their addresses (board 217)", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), wd]);
-    fireEvent.click(panel.getByRole("button", { name: "Get the files by hand" }));
+    expect(panel.getAllByRole("button", { name: "example.org/card" }).length).toBeGreaterThan(0);
+    fireEvent.click(panel.getByRole("button", { name: "Where the files come from" }));
     expect(panel.getByText("Both files are from the model's own repository.")).toBeTruthy();
     expect(panel.getByText("D:\\Apps\\reflib\\models\\models\\wd")).toBeTruthy();
-    expect(panel.getByText(/^model\.onnx \(1\.3 GB\)/)).toBeTruthy();
+    const files = within(panel.getByRole("table", { name: "The model's files" }));
+    expect(files.getByText("model.onnx")).toBeTruthy();
+    expect(files.getByText(`${"a".repeat(8)}…${"a".repeat(4)}`)).toBeTruthy();
+    expect(panel.getByText(/^Every file is pinned to a commit/)).toBeTruthy();
     const tagging = within(panel.getByRole("region", { name: "Tagging" }));
     fireEvent.click(tagging.getByRole("button", { name: "Show in Explorer" }));
     await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("wd"));

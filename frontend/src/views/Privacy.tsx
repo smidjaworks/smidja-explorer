@@ -10,7 +10,7 @@ import type { NeverSend, NeverSendFolder, SentRequest, SentSummary } from "../ap
 import * as as from "../assistants";
 import * as set from "../settings";
 import { formatDateTime, formatList, formatNumber, t, textFor } from "../i18n";
-import { Button, Chip, Heading, PropertyList, Switch, Table } from "../ui";
+import { Button, Chip, Heading, PropertyList, SettingRow, Switch, Table } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TagField } from "./TagField";
@@ -143,12 +143,12 @@ function Sent({ sent }: SentProps): JSX.Element {
         ]}
       />
       <Requests requests={sent.requests} days={sent.days} />
-      <Switch
-        label={t("privacy.fetch.switch")}
-        checked={set.fetchDropped()}
-        onChange={(on) => void set.setFetchDropped(on)}
+      <SettingRow
+        title={t("privacy.fetch.switch")}
+        hint={t("privacy.fetch.hint")}
+        controlId="privacy-fetch"
+        control={<Switch checked={set.fetchDropped()} onChange={(on) => void set.setFetchDropped(on)} />}
       />
-      <span class="hint">{t("privacy.fetch.hint")}</span>
     </div>
   );
 }

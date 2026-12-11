@@ -105,6 +105,11 @@ export async function copyAddresses(text: string, count: number): Promise<void> 
   if (await refusal.run(() => api.copyText(text))) say({ kind: "addressesCopied", count });
 }
 
+/** Copy on a file's row: its whole SHA-256 on the clipboard, and a toast that names the file (board 217). */
+export async function copySha(name: string, sha256: string): Promise<void> {
+  if (await refusal.run(() => api.copyText(sha256))) say({ kind: "shaCopied", name });
+}
+
 /** Asks before a model is made the active one of a role. */
 export function askSwitch(role: string, id: string): void {
   switching.value = { role, id };

@@ -78,6 +78,7 @@ export { RelationList, type RelationItem, type RelationListProps, type RelationP
 export { ReorderList, type ReorderEditing, type ReorderItem, type ReorderListProps } from "./ReorderList";
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from "./SegmentedControl";
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";
+export { SettingRow, type SettingRowProps } from "./SettingRow";
 export { SidebarRow, type SidebarRowProps } from "./SidebarRow";
 export { Slider, type SliderProps } from "./Slider";
 export { Prose, type ProseProps } from "./Prose";

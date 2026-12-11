@@ -290,6 +290,12 @@ export interface AddressesCopied {
   count: number;
 }
 
+/** The SHA-256 of one of a model's files put on the clipboard (board 217). */
+export interface ShaCopied {
+  kind: "shaCopied";
+  name: string;
+}
+
 /** Files and folders cut or copied (board 23): how many, whether cut, and whether only the app holds them, the system's clipboard having taken nothing. */
 export interface FilesClipped {
   kind: "filesClipped";
@@ -427,6 +433,7 @@ export type Notice =
   | Suggested
   | Checked
   | AddressesCopied
+  | ShaCopied
   | FilesClipped
   | ImageRefused
   | ImageSaved
