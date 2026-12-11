@@ -246,7 +246,7 @@ Two environment variables keep a run away from the owner's own folders and data:
 
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only`, with the places as a field. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders.
 
-`REFLIB_LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) sets the lowest level `reflib.log` keeps; `REFLIB_SLOW_QUERY_MS` logs every query slower than that many milliseconds ([ADR 0075](adr/0075-a-structured-log-and-local-metrics.md)).
+`REFLIB_LOG_LEVEL` (`debug`, `info`, `warn` or `error`; `info` when unset) sets the lowest level `reflib.log` keeps; `REFLIB_SLOW_QUERY_MS` logs every query slower than that many milliseconds, and sets where the metrics count a query as slow (250 ms when unset) ([ADR 0075](adr/0075-a-structured-log-and-local-metrics.md)).
 
 In Git Bash:
 
@@ -380,7 +380,8 @@ Any step may also take a `label` for the report. The first failed step ends the 
                              the descriptions in library.db; not backed up
   logs/                      reflib.log (one JSON line per record, ADR 0075), reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
                              mcp.jsonl, every call of an assistant, 10 MB a file, ten kept (ADR 0028);
-                             extensions.jsonl, every call to an extension, rotated as mcp.jsonl is, and extensions\<id>.log, a tool's own output (ADR 0072)
+                             extensions.jsonl, every call to an extension, rotated as mcp.jsonl is, and extensions\<id>.log, a tool's own output (ADR 0072);
+                             metrics.jsonl, a snapshot of what the app measured every five minutes and at quit, rotated as mcp.jsonl is (ADR 0075)
   window.json                where the window was
   language.json              in the default folder only: the interface language, read by the start-up window (ADR 0058, board 119)
   update.json                an update under way: the versions, the installer run; read at the next start to say how it went (ADR 0058)

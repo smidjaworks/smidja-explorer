@@ -9,7 +9,9 @@
 // Supervisor restarts a worker that went away, and replays the runtime and
 // the models into the new one.
 //
-// The supervisor also counts exits per model. process.go starts llama-server
+// Each call that got a reply is counted in internal/metrics under its
+// method, from the request sent to the reply (ADR 0075). The supervisor
+// also counts exits per model. process.go starts llama-server
 // beside the worker (ADR 0059).
 package worker
 
@@ -29,6 +31,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/metrics"
 	"reflib/internal/platform/program"
 )
 
@@ -273,6 +276,7 @@ func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, m
 	if err := cl.acquire(ctx, slots); err != nil {
 		return err
 	}
+	sent := time.Now()
 	id, reply, err := cl.send(flight{slots: slots, method: method, model: model, limit: limit}, raw)
 	if err != nil {
 		return err
@@ -282,6 +286,7 @@ func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, m
 		if !ok {
 			return cl.lostErr(id)
 		}
+		metrics.Default.Timing(metrics.WorkerCall, method).Since(sent)
 		if resp.Error != nil {
 			return resp.Error
 		}

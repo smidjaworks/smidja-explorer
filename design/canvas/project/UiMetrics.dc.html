@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 218 Settings › About and diagnostics, the new card Measured on this computer -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 218, ADR 0075 (the metrics, the next step): counters and timings kept in memory by internal/metrics, the runtime's own figures, a snapshot every five minutes in logs\metrics.jsonl, shown here in About and diagnostics and included in Copy details. Drawn 2026-12-11; the owner approved building it. Uses Sparkline, new in the design system" style="display: flex">To agree, not built yet</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Board 218, ADR 0075, agreed 2026-12-11 with D1 to D6 as recommended and built on feat/local-metrics: counters and timings kept in memory by internal/metrics, the runtime's own figures, a snapshot every five minutes in logs\metrics.jsonl, shown here in About and diagnostics and included in Copy details. Uses Sparkline, new in the design system. As built, slow for the worker is the same limit as the queries' (REFLIB_SLOW_QUERY_MS, 250 ms), and the worker's rows are named by the protocol's methods (Thumbnail, File header, Tagger, Image similarity, Faces)" style="display: flex">Agreed and built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>

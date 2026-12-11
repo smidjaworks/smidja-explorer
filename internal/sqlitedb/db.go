@@ -10,7 +10,9 @@
 // owner's carries (.clip's) from its bytes in memory, read only and
 // defensive (ADR 0056). The copies of library.db and the restore of one are
 // backup.go and restore.go; dbcopy names them and keeps restore.json, the
-// restore waiting for the next start (board 122).
+// restore waiting for the next start (board 122). Every query of a file
+// Open opened is counted in internal/metrics under the file's name, and as
+// slow past REFLIB_SLOW_QUERY_MS or 250 ms (slowlog.go, ADR 0075).
 package sqlitedb
 
 import (
@@ -35,6 +37,7 @@ var logger = applog.For("db")
 
 // Open opens the file, creating it and its folder if needed, gives it the
 // schema's page size and vacuum mode, and brings its schema up to date.
+// Its queries are counted in the metrics under its name (slowlog.go).
 //
 // The write-ahead log is copied into the file in the background
 // (CheckpointEvery); the store closes the file with Close.
@@ -55,8 +58,9 @@ func Open(ctx context.Context, path string, schema Schema) (*bun.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate %s: %w", path, err)
 	}
-	startCheckpoints(db, CheckpointEvery)
-	return db, nil
+	store := withMetrics(db, path) // the store's queries from here on, not the migrations or the checkpoints
+	startCheckpoints(store, db, CheckpointEvery)
+	return store, nil
 }
 
 // Connect opens the file without touching its schema. The migration tool

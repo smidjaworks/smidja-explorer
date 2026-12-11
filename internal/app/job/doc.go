@@ -10,7 +10,8 @@
 // the plan and passes the suite of internal/app's jobsuite_test.go.
 //
 // Also here: the Queue's board and lines (JobBoard, JobLine, jobboard.go,
-// jobline.go; how a line settles, jobsettle.go); RunState and OneRun for
+// jobline.go; how a line settles, jobsettle.go; every pass that ends is
+// counted in internal/metrics there, countPass); RunState and OneRun for
 // single runs (published.go); Problems; the work log, the files in hand and
 // the files processed (WorkLog, worklog.go; what the Queue reads of it,
 // worklogread.go; WorkService stays in internal/app); and what the jobs

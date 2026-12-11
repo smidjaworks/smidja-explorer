@@ -2,7 +2,7 @@
 
 What is built is described by its [ADRs](adr/README.md) and, file by file, in each package's doc comment (the map: [AGENTS.md](../AGENTS.md#where-things-are)); git keeps the work lists. This plan keeps only what is open. [phases.md](phases.md) is the one-table summary; [build.md](build.md) has the build and what is on disk, the databases among it. Each item is design-first: its board is agreed with the owner before code.
 
-Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (the MCP server, `rl`'s commands, the name smidja explorer and its icon), most of phase 8, the structured log and the extensions through milestone M3 are built. The review of 2026-12-04 is done but for C18, which waits on the owner. Next: the extensions' M1 live check and milestones M4 and M5, the rest of phase 8, the reviews of 2026-12-08 and the local metrics (below).
+Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (the MCP server, `rl`'s commands, the name smidja explorer and its icon), most of phase 8, the structured log, the local metrics and the extensions through milestone M3 are built. The review of 2026-12-04 is done but for C18, which waits on the owner. Next: the extensions' M1 live check and milestones M4 and M5, the rest of phase 8, and the reviews of 2026-12-08.
 
 ## Waiting on the owner
 
@@ -80,7 +80,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### The log and local metrics
 
-[0075](adr/0075-a-structured-log-and-local-metrics.md): the structured log is built. Open: the local metrics (`internal/metrics`, `logs/metrics.jsonl`, About and diagnostics; no telemetry), drawn on board 218 (App), to build.
+[0075](adr/0075-a-structured-log-and-local-metrics.md): both built. The log: `log/slog` by `internal/applog`. The metrics: `internal/metrics` (standard library only) counts the worker's calls, every query of the databases opened through `internal/sqlitedb`, the end of each background pass and the thumbnail route; a snapshot every five minutes and at quit in `logs/metrics.jsonl`; the card Measured on this computer in About and diagnostics (board 218, App), which Copy details includes. No telemetry.
 
 ### Phase 8: the release
 

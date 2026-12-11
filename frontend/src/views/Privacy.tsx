@@ -204,6 +204,7 @@ function Requests({ requests, days }: RequestsProps): JSX.Element {
         draw={({ r, i }) => requestRow(r, i)}
         empty={{ title: t("privacy.requests.none", { days }) }}
       />
+      <p class="hint">{t("privacy.measured")}</p>
     </>
   );
 }
