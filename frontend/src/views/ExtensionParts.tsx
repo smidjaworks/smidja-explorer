@@ -27,7 +27,7 @@ export function ExtensionName({ e }: ExtensionPartProps): JSX.Element {
   );
 }
 
-/** Its trust: Not signed, or Signed with the key's fingerprint; the tooltip says what the level means. */
+/** Its trust: Not signed, Signed with the key's fingerprint, or Revoked with its version (board 211); the tooltip says what the level means. */
 export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
   const level = trustOf(e);
   return (
@@ -35,7 +35,11 @@ export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
       level={level}
       label={t(`ext.trust.${level}`)}
       title={t(`ext.trust.${level}.line`)}
-      {...(e.signer !== "" ? { detail: groupedKey(e.signer), mono: true } : {})}
+      {...(level === "revoked"
+        ? { detail: e.version }
+        : e.signer !== ""
+          ? { detail: groupedKey(e.signer), mono: true }
+          : {})}
     />
   );
 }

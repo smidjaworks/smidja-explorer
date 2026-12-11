@@ -1,0 +1,32 @@
+{
+  "name": "market",
+  "about": "Settings › Extensions with the marketplace's segments, on a fresh data folder: Browse before the switch is on, Sources as shipped (the smidja marketplace not open yet, smidja-explorer-extensions with no key yet), Browse and Updates with the switch on (boards 206, 207, 210).",
+  "steps": [
+    { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
+    { "do": "invoke", "name": "Settings", "role": "button" },
+    { "do": "wait", "name": "Background work", "label": "Settings is open" },
+    { "do": "invoke", "name": "Extensions", "role": "button" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "installed" },
+    { "do": "invoke", "name": "Browse" },
+    { "do": "wait", "name": "Reach the marketplace", "label": "Browse's first page" },
+    { "do": "shot", "file": "browse-off" },
+    { "do": "invoke", "name": "Sources", "role": "button" },
+    { "do": "wait", "name": "Add a source…", "label": "Sources is open" },
+    { "do": "shot", "file": "sources-off" },
+    { "do": "invoke", "name": "Reach the marketplace" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "sources-on" },
+    { "do": "invoke", "name": "Add a source…", "role": "button" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "add-source" },
+    { "do": "keys", "keys": ["esc"], "label": "the dialog closed" },
+    { "do": "pause", "for": "1s" },
+    { "do": "invoke", "name": "Browse", "role": "button", "label": "back to Browse" },
+    { "do": "pause", "for": "2s" },
+    { "do": "shot", "file": "browse-on" },
+    { "do": "invoke", "name": "Updates" },
+    { "do": "pause", "for": "2s" },
+    { "do": "shot", "file": "updates" }
+  ]
+}

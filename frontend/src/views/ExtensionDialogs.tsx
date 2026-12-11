@@ -9,9 +9,21 @@ import { useEffect } from "preact/hooks";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
-import { trustOf } from "../extensionstate";
+import { groupedKey, trustOf } from "../extensionstate";
+import * as m from "../market";
 import { t } from "../i18n";
-import { Banner, Button, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
+import {
+  Banner,
+  Button,
+  Checkbox,
+  Dialog,
+  ExtensionIcon,
+  Field,
+  Heading,
+  PermissionList,
+  PropertyList,
+  Switch,
+} from "../ui";
 import {
   addErrorText,
   FOLD_AT,
@@ -139,6 +151,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
         onChange={x.tickReview}
       />
       <p class="hint">{t("ext.review.untick")}</p>
+      <CameFrom e={e} />
       {d.run !== null ? <WhatItStarts run={d.run} /> : null}
       <Heading level={3} flush title={t("ext.review.contacts")} />
       <p>
@@ -151,6 +164,27 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
         onChange={x.setSwitchOn}
       />
     </Dialog>
+  );
+}
+
+/** Where one installed from a source came from (board 209): who lists it, and the key that signed it; nothing for a file. */
+function CameFrom({ e }: ReviewHeadProps): JSX.Element | null {
+  if (e.source === "") return null;
+  const src = m.state.value?.sources.find((s) => s.id === e.source);
+  const facts = [
+    {
+      label: t("market.item.listedBy"),
+      value: t(src?.kind === "marketplace" ? "market.item.listedBy.marketplace" : "market.item.listedBy.static", {
+        source: src?.name ?? e.source,
+      }),
+    },
+    { label: t("market.review.signedBy"), value: groupedKey(e.signer), mono: true },
+  ];
+  return (
+    <>
+      <Heading level={3} flush title={t("market.review.cameFrom")} />
+      <PropertyList items={facts} />
+    </>
   );
 }
 

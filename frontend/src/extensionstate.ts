@@ -10,6 +10,7 @@ import { t, type MessageKey } from "./i18n";
 /** An extension's state, in the order they win (board 189, 9). */
 export type StateCode =
   | "allOff"
+  | "revoked"
   | "failures"
   | "changed"
   | "needs"
@@ -31,6 +32,7 @@ export type StateTone = "ok" | "warn" | "danger" | "idle";
 
 const TONES: Readonly<Record<StateCode, StateTone>> = {
   allOff: "idle",
+  revoked: "danger",
   failures: "danger",
   changed: "warn",
   needs: "warn",
@@ -76,6 +78,7 @@ export const needsReview = (e: Extension): boolean => e.run.command !== "" && e.
 /** An extension's state: the switch for all first, then why it is off, then what it needs, then on or off. */
 export function stateOf(e: Extension, allOn: boolean): StateCode {
   if (!allOn) return "allOff";
+  if (e.off === "revoked") return "revoked";
   if (e.off === "failures") return "failures";
   if (e.off === "changed") return "changed";
   if (e.reach === "unavailable") return "needs";
@@ -106,7 +109,8 @@ export const attentionCount = (list: readonly Extension[], allOn: boolean): numb
   list.filter((e) => needsAttention(stateOf(e, allOn))).length;
 
 /** Its trust: signed by a key, or not. Verified and Reviewed come with the catalogue. */
-export const trustOf = (e: Extension): "signed" | "unsigned" => (e.signer === "" ? "unsigned" : "signed");
+export const trustOf = (e: Extension): "signed" | "unsigned" | "revoked" =>
+  e.off === "revoked" ? "revoked" : e.signer === "" ? "unsigned" : "signed";
 
 /** Its name in a language: that language's, else English, else any, else its ID. */
 export function textIn(text: Readonly<Record<string, string>>, lang: string, fallback: string): string {

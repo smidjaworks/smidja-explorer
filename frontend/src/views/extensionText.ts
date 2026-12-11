@@ -45,6 +45,8 @@ function detailOf(code: StateCode, e: Extension): string {
   switch (code) {
     case "allOff":
       return t("ext.state.allOff.detail");
+    case "revoked":
+      return e.revoked;
     case "changed":
       return t("ext.state.changed.detail");
     case "needs":
@@ -118,6 +120,10 @@ const askedOf = (e: Extension): string[] => [...e.asked, ...e.asksMore.filter((p
 export function permissionGroups(e: Extension, ticked: readonly string[]): PermissionGroup[] {
   return grouped(askedOf(e), (p) => permissionOf(p, ticked, e.asksMore.includes(p), e.tags));
 }
+
+/** What a listed extension asks for (board 208), read only: grouped as the owner reads it, each shown as asked. */
+export const askedGroups = (names: readonly string[]): PermissionGroup[] =>
+  grouped(names, (p) => permissionOf(p, names, false, []));
 
 /** The words of a long list of permissions. */
 export const permissionWords = (): PermissionWords => ({

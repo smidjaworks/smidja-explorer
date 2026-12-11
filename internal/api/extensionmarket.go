@@ -174,7 +174,9 @@ type MarketItemDetails struct {
 // MarketUpdate is an update offered for an extension installed, from the
 // source it came from.
 type MarketUpdate struct {
-	ID        string            `json:"id"`
+	ID string `json:"id"`
+	// Name is the item's name in its source (Review and Install take it).
+	Name      string            `json:"name"`
 	Source    string            `json:"source"`
 	Installed string            `json:"installed"`
 	Version   string            `json:"version"`

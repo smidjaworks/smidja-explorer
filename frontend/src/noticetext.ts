@@ -202,6 +202,7 @@ const isUpdate = kindIn(UPDATES);
 /** The toasts of extensions (boards 190 and 193). */
 const EXTENSIONS = [
   "extensionOff",
+  "extensionRevoked",
   "extensionMisfit",
   "extensionAdded",
   "extensionVersion",
@@ -214,6 +215,10 @@ const isExtension = kindIn(EXTENSIONS);
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
   if (told.kind === "extensionsCrashed") return say("ext.toast.crashed", { name: told.name });
+  if (told.kind === "extensionRevoked")
+    return told.version === ""
+      ? say("ext.toast.revokedKey", { name: told.name, source: told.source })
+      : say("ext.toast.revoked", { name: told.name, source: told.source, version: told.version });
   if (told.kind === "extensionMisfit") return say("ext.toast.misfit", { name: told.name });
   if (told.kind === "extensionVersion")
     return say(told.back ? "ext.toast.wentBack" : "ext.toast.updated", { name: told.name, version: told.version });
@@ -223,7 +228,12 @@ function extensionSentence(told: ExtensionTold): Sentence {
 /** An extension's buttons: Switch on again and Open after a switch-off, Open after an install. */
 function extensionOffers(told: ExtensionTold): Offered[] {
   const open: Offered = { label: say("ext.toast.open"), act: { id: "openExtension", extension: told.id } };
-  if (told.kind === "extensionAdded" || told.kind === "extensionVersion" || told.kind === "extensionMisfit")
+  if (
+    told.kind === "extensionAdded" ||
+    told.kind === "extensionVersion" ||
+    told.kind === "extensionMisfit" ||
+    told.kind === "extensionRevoked"
+  )
     return [open];
   if (told.kind === "extensionsCrashed") {
     return [
@@ -641,6 +651,7 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "updateCheckFailed",
   "webRefused",
   "extensionOff",
+  "extensionRevoked",
   "extensionMisfit",
   "extensionsCrashed",
 ]);

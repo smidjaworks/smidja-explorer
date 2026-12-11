@@ -1,0 +1,134 @@
+// The marketplace in Settings › Extensions (ADR 0076, boards 206 to 211):
+// the segment shown (Installed, Browse, Updates), Browse's page (the list,
+// Sources or an item's page), the switch and the sources, and the lists
+// read. Nothing is asked of a source until the owner opens Browse with the
+// switch on, presses Read again, or checks for updates; Go checks every
+// rule, and a refusal is shown in the section.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import type { MarketItem, MarketItemDetails, MarketRead, MarketState } from "./api";
+import { failure } from "./apiError";
+import { say } from "./notice";
+import { nameById } from "./extensionlist";
+import { open } from "./extensionpage";
+import type { BrowseQuery } from "./marketstate";
+
+/** The segments of Settings › Extensions (board 207). */
+export type Segment = "installed" | "browse" | "updates";
+export const segment = signal<Segment>("installed");
+
+/** Browse's page: the list, its Sources, or one extension's page. */
+export type BrowsePage = { kind: "list" } | { kind: "sources" } | { kind: "item"; source: string; name: string };
+export const page = signal<BrowsePage>({ kind: "list" });
+
+/** The switch and the sources; null until read. */
+export const state = signal<MarketState | null>(null);
+/** What the sources read in this run list; null before the first read. */
+export const items = signal<MarketItem[] | null>(null);
+/** A read of the sources on its way. */
+export const reading = signal(false);
+/** Browse's bar. */
+export const query = signal<BrowseQuery>({ text: "", sort: "name", from: "", installable: false });
+/** The page open, once read. */
+export const item = signal<MarketItemDetails | null>(null);
+
+const refusal = failure();
+/** Why the last change or read was refused; null when none was. */
+export const refused = refusal.error;
+export const dismiss = refusal.dismiss;
+
+/** Whether the sources were read in this run: Browse reads them the first time it opens. */
+let read = false;
+
+/** Reads the switch and the sources; asks nothing of them. */
+export const loadState = (): Promise<boolean> => refusal.read(state, api.marketState);
+
+/** Runs a change, then reads the state again. */
+const change = (run: () => Promise<unknown>): Promise<boolean> => refusal.run(run, loadState);
+
+export const switchMarket = (on: boolean): Promise<boolean> =>
+  change(async () => {
+    await api.switchMarket(on);
+    if (on && segment.value === "browse") void readSources();
+  });
+export const switchSource = (id: string, on: boolean): Promise<boolean> => change(() => api.switchMarketSource(id, on));
+
+/** Says each extension a source switched off by its revocations (board 211), wherever the owner is. */
+export function sayRevoked(r: MarketRead): void {
+  for (const v of r.revoked) {
+    const source = r.sources.find((s) => s.id === v.source)?.name ?? v.source;
+    say({ kind: "extensionRevoked", id: v.id, name: nameById(v.id), version: v.version, source });
+  }
+}
+
+/** Reads the sources (one, or "" every one on and ready), then what they list; the cards stay until the new ones come. */
+export async function readSources(source = ""): Promise<void> {
+  if (reading.value) return;
+  reading.value = true;
+  try {
+    await refusal.run(async () => sayRevoked(await api.refreshMarket(source)));
+    read = true;
+    await refusal.read(items, api.browseMarket);
+    await loadState();
+  } finally {
+    reading.value = false;
+  }
+}
+
+/** Opens a segment; Browse reads the sources the first time in this run, when the switch is on. */
+export async function openSegment(next: Segment): Promise<void> {
+  segment.value = next;
+  if (next !== "browse") return;
+  page.value = { kind: "list" };
+  await loadState();
+  if (state.value?.on !== true) return;
+  if (read) await refusal.read(items, api.browseMarket);
+  else await readSources();
+}
+
+/** Opens an extension's page (board 208). */
+export async function openItem(source: string, name: string): Promise<void> {
+  item.value = null;
+  page.value = { kind: "item", source, name };
+  await refusal.read(item, () => api.marketItem(source, name));
+}
+
+/** Reads the page open again, in place: after an install or an update. */
+export const reloadItem = (source: string, name: string): Promise<boolean> =>
+  refusal.read(item, () => api.marketItem(source, name));
+
+/** Back to Browse's list, the list read again from what Go holds. */
+export async function backToList(): Promise<void> {
+  page.value = { kind: "list" };
+  item.value = null;
+  if (state.value?.on === true) await refusal.read(items, api.browseMarket);
+}
+
+/** Opens an installed extension's own page, on Installed (Open on a card, Open on Installed). */
+export function openInstalled(id: string): void {
+  segment.value = "installed";
+  open(id);
+}
+
+export const openSources = (): void => {
+  page.value = { kind: "sources" };
+  void loadState();
+};
+
+/** For the tests: nothing read, the first segment. */
+export function resetMarket(): void {
+  read = false;
+  segment.value = "installed";
+  page.value = { kind: "list" };
+  state.value = null;
+  items.value = null;
+  item.value = null;
+  query.value = { text: "", sort: "name", from: "", installable: false };
+  refusal.dismiss();
+}
+
+/** Runs a market change from elsewhere (the sources' dialogs, Install): its refusal shows in the section. */
+export const marketChange = change;
+/** Keeps why a call failed, to show in the section. */
+export const marketFail = refusal.fail;

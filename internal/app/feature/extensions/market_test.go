@@ -183,7 +183,7 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 	src.SetSerial(101)
 	ups, err := r.x.MarketUpdates(tctx)
 	must(t, err)
-	if len(ups.Updates) != 1 || ups.Updates[0].Version != "0.2.0" || ups.Updates[0].Source != "own" {
+	if len(ups.Updates) != 1 || ups.Updates[0].Version != "0.2.0" || ups.Updates[0].Source != "own" || ups.Updates[0].Name != item {
 		t.Fatalf("updates %+v", ups.Updates)
 	}
 	if slices.ContainsFunc(other.Requests(), func(p string) bool { return strings.HasSuffix(p, "catalog.json") }) {

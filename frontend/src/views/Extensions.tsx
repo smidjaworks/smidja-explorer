@@ -13,7 +13,11 @@ import { compareText, formatNumber, t } from "../i18n";
 import * as s from "../state";
 import { Banner, EmptyState, Heading, MenuButton, SegmentedControl, Switch, Table } from "../ui";
 import type { ChooseHow, MenuEntry, Point, TableColumn, TableRow } from "../ui";
+import * as m from "../market";
+import * as mu from "../marketupdates";
 import { ExtensionDialogs } from "./ExtensionDialogs";
+import { MarketBrowse } from "./MarketBrowse";
+import { MarketUpdates } from "./MarketUpdates";
 import { ExtensionPage } from "./ExtensionPage";
 import { VersionDialogs } from "./ExtensionVersions";
 import { ExtensionName, ExtensionStatus, ExtensionTrust } from "./ExtensionParts";
@@ -33,14 +37,48 @@ export function ExtensionsSection(): JSX.Element {
   );
 }
 
-/** The list's head, the switch for all, and the list once it is read. */
+/** The section's head and its segments (board 207): Installed, Browse, Updates with its count. */
 function ExtensionList(): JSX.Element {
+  const seg = m.segment.value;
+  const updates = mu.updates.value?.updates.length ?? 0;
+  return (
+    <>
+      <div class="extensions__top">
+        <Heading level={1} title={t("settings.section.extensions")}>
+          {t("ext.lead")}
+        </Heading>
+        <SegmentedControl
+          aria-label={t("settings.section.extensions")}
+          options={SEGMENTS.map((value) => ({
+            value,
+            label:
+              value === "updates" && updates > 0
+                ? t("market.segment.updatesCount", { count: updates })
+                : t(`market.segment.${value}`),
+          }))}
+          value={seg}
+          onChange={(next) => void openSegment(next)}
+        />
+      </div>
+      {seg === "installed" ? <InstalledPart /> : seg === "browse" ? <MarketBrowse /> : <MarketUpdates />}
+    </>
+  );
+}
+
+/** The segments, in their order. */
+const SEGMENTS: readonly m.Segment[] = ["installed", "browse", "updates"];
+
+/** Opens a segment; Updates reads the sources the installed extensions came from. */
+async function openSegment(next: m.Segment): Promise<void> {
+  await m.openSegment(next);
+  if (next === "updates") await mu.checkUpdates();
+}
+
+/** Installed: the refusals, the switch for all, and the list once it is read. */
+function InstalledPart(): JSX.Element {
   const l = x.list.value;
   return (
     <>
-      <Heading level={1} title={t("settings.section.extensions")}>
-        {t("ext.lead")}
-      </Heading>
       <RefusedBanner title={t("ext.refused")} error={x.refused.value} onDismiss={x.dismiss} />
       <RefusedBanner title={t("ext.failed")} error={x.failed.value} onDismiss={() => void x.load()} />
       {l !== null ? <AllSwitch on={l.on} /> : null}

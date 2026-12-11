@@ -13,12 +13,19 @@ import { change, ownText, profile } from "./extensionlist";
 import { offeredTicks, tick } from "./extensionstate";
 import { say } from "./notice";
 
-/** The update review open: the package's review, the new permissions ticked, whether Update runs. */
+/** The source and item an update was downloaded from (board 210): Install and Cancel go to the market. */
+export interface MarketOrigin {
+  source: string;
+  name: string;
+}
+
+/** The update review open: the package's review, the new permissions ticked, whether Update runs; `market` when it came from a source. */
 export interface UpdateDialog {
   kind: "update";
   review: ExtensionReview;
   ticked: string[];
   busy: boolean;
+  market: MarketOrigin | null;
 }
 
 /** Go back's question: the extension, its version now and the one kept. */
@@ -35,10 +42,16 @@ export const versionDialog = signal<UpdateDialog | BackDialog | null>(null);
 /** The new permissions the review ticks at first: those the profile offers ticked, as Install's review ticks what is new. */
 export const updateTicks = (r: ExtensionReview): string[] => offeredTicks(profile.value, r.newPermissions);
 
-/** Opens the update review of a package read. */
-export function openUpdate(review: ExtensionReview): void {
-  versionDialog.value = { kind: "update", review, ticked: updateTicks(review), busy: false };
+/** Opens the update review of a package read, from a file or a source. */
+export function openUpdate(review: ExtensionReview, market: MarketOrigin | null = null): void {
+  versionDialog.value = { kind: "update", review, ticked: updateTicks(review), busy: false, market };
 }
+
+/** Installs the update held: Go's Update for a file's, the market's Install for a source's. */
+const installUpdate = (d: UpdateDialog): Promise<unknown> =>
+  d.market === null
+    ? api.updateExtension(d.review.id, d.ticked)
+    : api.installMarketItem(d.market.source, d.market.name, d.ticked);
 
 /** Review on the page or in the row: the update waiting, read again from Go. */
 export const reviewWaiting = (id: string): Promise<boolean> =>
@@ -53,7 +66,7 @@ export async function confirmUpdate(): Promise<void> {
   const d = versionDialog.value;
   if (d?.kind !== "update" || d.busy) return;
   versionDialog.value = { ...d, busy: true };
-  const done = await change(() => api.updateExtension(d.review.id, d.ticked));
+  const done = await change(() => installUpdate(d));
   versionDialog.value = null;
   if (done)
     say({
@@ -65,9 +78,14 @@ export async function confirmUpdate(): Promise<void> {
     });
 }
 
-/** Cancel in the review: the update waits, its package kept until Forget. */
+/** Cancel in the review: a file's update waits, its package kept until Forget; a source's download is dropped (board 209). */
 export function cancelUpdate(): void {
+  const d = versionDialog.value;
   versionDialog.value = null;
+  if (d?.kind === "update" && d.market !== null) {
+    const { source, name } = d.market;
+    void change(() => api.cancelMarketItem(source, name));
+  }
 }
 
 /** Forget: the update waiting is dropped. */

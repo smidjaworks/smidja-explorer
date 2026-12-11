@@ -104,6 +104,13 @@ async function reviewAdded(e: Extension, add: number): Promise<void> {
   dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(profile.value, e), switchOn: false, fresh: true };
 }
 
+/** The review of one installed from a source (board 209), as a file's: it came in off, and Cancel takes it back. */
+export async function reviewInstalled(e: Extension): Promise<void> {
+  await load();
+  const run = await runOf(e);
+  dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(profile.value, e), switchOn: false, fresh: true };
+}
+
 /** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
 export async function confirmAdd(): Promise<void> {
   const d = dialog.value;

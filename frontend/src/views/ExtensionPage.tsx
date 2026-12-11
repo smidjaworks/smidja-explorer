@@ -61,7 +61,12 @@ function PageHead({ e }: ExtensionPartProps): JSX.Element {
     <div class="extensions__head">
       <ExtensionIcon name={iconOf(e)} size={32} />
       <Heading level={1} title={x.nameOf(e)} meta={t(`ext.source.${formOf(e)}`, { version: e.version })} />
-      <Switch label={t("ext.on")} checked={e.on} disabled={!allOn} onChange={(on) => void x.switchOne(e.id, on)} />
+      <Switch
+        label={t("ext.on")}
+        checked={e.on}
+        disabled={!allOn || e.off === "revoked"}
+        onChange={(on) => void x.switchOne(e.id, on)}
+      />
       <Button size="sm" onClick={() => x.startRemove(e.id)}>
         {t("ext.remove")}
       </Button>

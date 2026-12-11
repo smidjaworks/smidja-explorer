@@ -3,7 +3,7 @@ import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
 /** How much is known of who made an extension. */
-export type TrustLevel = "unsigned" | "signed" | "verified" | "reviewed" | "refused";
+export type TrustLevel = "unsigned" | "signed" | "verified" | "reviewed" | "refused" | "revoked";
 
 const ICONS: Readonly<Record<TrustLevel, IconName>> = {
   unsigned: "alert",
@@ -11,6 +11,7 @@ const ICONS: Readonly<Record<TrustLevel, IconName>> = {
   verified: "shield",
   reviewed: "check",
   refused: "close",
+  revoked: "alert",
 };
 
 export interface TrustMarkProps {
