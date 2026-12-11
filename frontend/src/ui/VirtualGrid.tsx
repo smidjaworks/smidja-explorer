@@ -92,12 +92,15 @@ export interface VirtualGridProps<T> {
 /** An item of a listbox as a screen reader has it: chosen or not, and what describes its state. */
 export interface GridOption {
   selected: boolean;
+  /** The item's name, such as a file's or a folder's, so a screen reader and UI Automation name it by that alone. */
+  label?: string | undefined;
   describedBy?: string | undefined;
 }
 
 /** What a cell says of its item: its role, and in a listbox whether it is chosen, its place among all and its description. */
 interface CellAria {
   role: "listitem" | "option" | "none";
+  "aria-label"?: string | undefined;
   "aria-selected"?: boolean;
   "aria-posinset"?: number;
   "aria-setsize"?: number;
@@ -116,6 +119,7 @@ function cellAria(
     const o = option?.(at) ?? { selected: false };
     return {
       role: "option",
+      "aria-label": o.label,
       "aria-selected": o.selected,
       "aria-posinset": at + 1,
       "aria-setsize": total,

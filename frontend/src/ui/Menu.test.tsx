@@ -20,6 +20,13 @@ describe("Menu", () => {
     expect(onSelect.mock.calls).toEqual([["delete"]]);
   });
 
+  it("names an item by its label alone, its key said as its description", () => {
+    render(<Menu items={[{ value: "open", label: "Queue", hint: "Ctrl+J" }]} />);
+    const queue = item("Queue");
+    expect(queue.getAttribute("aria-description")).toBe("Ctrl+J");
+    expect(queue.querySelector("kbd")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("gives an item its tooltip", () => {
     render(<Menu items={[{ value: "rim", label: "rim light", title: "A thin bright outline." }]} />);
     expect(item("rim light").getAttribute("title")).toBe("A thin bright outline.");

@@ -82,6 +82,16 @@ describe("Settings › Models, its rows", () => {
     expect(panel.queryAllByText("Active")).toHaveLength(0);
   });
 
+  it("says the Queue's words on each model at work while the models are held or paused (H11)", async () => {
+    const { fake, panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
+    (await import("../jobs")).start(); // the background work's state, as the app follows it
+    fake.heavy({ light: "run", heavy: "paused", heavyReason: "game", override: "", untilMs: 0 });
+    expect(await panel.findAllByText("Held: a full-screen program is in front")).toHaveLength(2);
+    expect(panel.queryAllByText("Active")).toHaveLength(0);
+    fake.heavy({ light: "run", heavy: "run", heavyReason: "", override: "", untilMs: 0 });
+    expect(await panel.findAllByText("Active")).toHaveLength(2);
+  });
+
   it("asks for the licences before a download, and downloads only on Accept and download", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, wd]);
     openOthers(panel);

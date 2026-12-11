@@ -22,7 +22,8 @@ const smoke = `{
     {"do": "type", "name": "Search", "text": "cat"},
     {"do": "pause", "for": "500ms", "label": "let the video catch up"},
     {"do": "invoke", "name": "Settings"},
-    {"do": "menu", "name": "fake-sites", "role": "listitem"}
+    {"do": "menu", "name": "fake-sites", "role": "listitem"},
+    {"do": "tree", "file": "browse"}
   ]
 }`
 
@@ -31,7 +32,7 @@ func TestParseCheckAcceptsEveryKindOfStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Name != "smoke" || len(c.Steps) != 8 {
+	if c.Name != "smoke" || len(c.Steps) != 9 {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -45,6 +46,7 @@ func TestParseCheckRefuses(t *testing.T) {
 		"unknown role":    `{"name":"x","steps":[{"do":"invoke","name":"a","role":"slider"}]}`,
 		"wait no name":    `{"name":"x","steps":[{"do":"wait"}]}`,
 		"menu no name":    `{"name":"x","steps":[{"do":"menu"}]}`,
+		"tree no file":    `{"name":"x","steps":[{"do":"tree"}]}`,
 		"type no text":    `{"name":"x","steps":[{"do":"type","name":"a"}]}`,
 		"bad chord":       `{"name":"x","steps":[{"do":"keys","keys":["meta+a"]}]}`,
 		"bad key":         `{"name":"x","steps":[{"do":"keys","keys":["ctrl+banana"]}]}`,
@@ -187,8 +189,8 @@ func TestRunPassesAndStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.OK(8) || sb.stopped != 1 {
-		t.Fatalf("ok %v, stopped %d", res.OK(8), sb.stopped)
+	if !res.OK(9) || sb.stopped != 1 {
+		t.Fatalf("ok %v, stopped %d", res.OK(9), sb.stopped)
 	}
 }
 
@@ -197,7 +199,7 @@ func TestRunReportsAFailedStep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.OK(8) || res.Steps[1].OK {
+	if res.OK(9) || res.Steps[1].OK {
 		t.Fatalf("got %+v", res.Steps)
 	}
 }

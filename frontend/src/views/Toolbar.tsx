@@ -43,7 +43,7 @@ const viewModes: readonly viewmode.ViewMode[] = ["grid", "cards", "list", "detai
 /** The bar at the top, on one line: back, forward and up, the address, the search, the sort, the filter, the view, More and the settings. */
 export function Toolbar(): JSX.Element {
   return (
-    <header class="panel toolbar">
+    <header class="panel toolbar" aria-label={t("toolbar.label")}>
       <History />
       {listsCollection(filtering.filter.value) ? (
         <CollectionTitle />

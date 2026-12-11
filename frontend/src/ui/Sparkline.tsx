@@ -92,7 +92,7 @@ export function Sparkline({
     return (
       <span
         class="ap-spark ap-spark--empty"
-        style={{ width, height }}
+        style={{ width: `${width}px`, height: `${height}px` }}
         role="img"
         aria-label={ariaLabel}
         title={title}

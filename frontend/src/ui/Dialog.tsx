@@ -3,7 +3,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useId, useLayoutEffect, useRef } from "preact/hooks";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
-import { closeQuietly, showModalQuietly } from "./focus";
+import { closeQuietly, giveBack, returnPoint, showModalQuietly } from "./focus";
 
 export interface DialogProps {
   /** The question. */
@@ -39,7 +39,7 @@ const modals = signal(0);
 /** How many modals are on the page now: the keys of the screens under them wait while one is. */
 export const openModals: ReadonlySignal<number> = modals;
 
-/** Opens the element as a modal while it is on the page, counted in `openModals`: the browser keeps focus inside and gives it back after (not in a window out of sight: `showModalQuietly`). */
+/** Opens the element as a modal while it is on the page, counted in `openModals`: the browser keeps focus inside and gives it back after, to what had it as the modal opened or, from a menu's item, before the menu (not in a window out of sight: `showModalQuietly`). */
 export function useModal(): RefObject<HTMLDialogElement | null> {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -48,10 +48,12 @@ export function useModal(): RefObject<HTMLDialogElement | null> {
   });
   useLayoutEffect(() => {
     const el = dialog.current;
+    const back = returnPoint();
     modals.value += 1;
     return () => {
       modals.value -= 1;
       if (el) closeQuietly(el);
+      giveBack(back);
     };
   }, []);
   return dialog;

@@ -80,3 +80,26 @@ export function useTakeFocus<T extends HTMLElement>(
   }, []);
   return ref;
 }
+
+/** The last element the focus was on outside a menu and a dialog: where a dialog opened from a menu's item gives the focus back, the item being gone by then. */
+let steady: HTMLElement | null = null;
+
+if (typeof document !== "undefined")
+  document.addEventListener("focusin", (event) => {
+    const el = event.target;
+    if (el instanceof HTMLElement && !el.closest('[role="menu"], dialog')) steady = el;
+  });
+
+/** Where the focus goes back to when a modal opened now closes: what has it, or, from a menu's item, what had it before the menu. */
+export function returnPoint(): HTMLElement | null {
+  const now = document.activeElement;
+  if (now instanceof HTMLElement && now !== document.body && !now.closest('[role="menu"]')) return now;
+  return steady;
+}
+
+/** After a modal closed: the focus back to `to` when the browser left it nowhere, as it does when the modal's opener, a menu's item, is gone. */
+export function giveBack(to: HTMLElement | null): void {
+  const now = document.activeElement;
+  const lost = now === null || now === document.body || !now.isConnected;
+  if (lost && to?.isConnected) takeFocus(to);
+}

@@ -47,7 +47,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-btn--icon{width:$ctl;padding:0}
 .ap-btn--icon.ap-btn--sm{width:$ctlsm}
 .ap-btn--xs{height:24px;padding:0 8px}
-.ap-btn--icon.ap-btn--xs{width:24px}
+.ap-btn--icon.ap-btn--xs{width:24px;padding:0}
 .ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:$panel;box-shadow:0 0 0 1px $line}
 .ap-btn.is-muted{color:$mute}
 .ap-btn[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
@@ -206,6 +206,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-row{display:flex;align-items:center;gap:8px;width:100%;height:$rowh;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-row:hover,.ap-row.is-hover{background:$raised}
 .ap-row.is-current{background:$chip;box-shadow:inset 3px 0 0 $accent;font-weight:600}
+.ap-row.is-current:focus-visible{box-shadow:inset 3px 0 0 $accent,$ring}
 .ap-row.is-muted{color:$mute}
 .ap-row__note{min-width:0;flex-shrink:1;color:$mute;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ap-row__label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -42,6 +42,10 @@ const (
 	DoKeys = "keys"
 	// DoShot saves a picture of the screen as File plus ".png".
 	DoShot = "shot"
+	// DoTree saves the controls the app shows, as UI Automation or the
+	// system's own reader sees them, as File plus ".txt": their kinds and
+	// names, for a check of what a screen reader is told.
+	DoTree = "tree"
 	// DoPause waits for a while, so a recording shows what happened.
 	DoPause = "pause"
 	// DoServe serves the folder Dir of the run's fixture over HTTP at
@@ -142,7 +146,7 @@ func (s Step) validateKind() error {
 		return need(s.Name != "" && s.Text != "", "a name and a text")
 	case DoKeys:
 		return validKeys(s.Keys)
-	case DoShot:
+	case DoShot, DoTree:
 		return validFile(s.File)
 	case DoServe:
 		return validName("a folder", s.Dir)

@@ -70,6 +70,10 @@ browser	F2	rename
 browser	win+F2	rename
 browser	F5	refresh
 browser	win+F5	refresh
+browser	F6	pane.next
+browser	shift+F6	pane.previous
+browser	win+F6	pane.next
+browser	win+shift+F6	pane.previous
 tabs	ctrl+shift+D	tab.descriptions
 tabs	win+ctrl+shift+D	tab.descriptions
 tabs	ctrl+h	tab.history

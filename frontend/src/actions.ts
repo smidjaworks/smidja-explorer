@@ -31,6 +31,7 @@ import { allowDelete } from "./settings";
 import type { Asked } from "./similar";
 import * as views from "./savedviews";
 import * as s from "./state";
+import * as panes from "./panes";
 import * as problem from "./problem";
 import * as rows from "./rows";
 import * as viewmode from "./viewmode";
@@ -411,6 +412,12 @@ export function likePalette(): void {
 
 // ---- commands: what the key map, the menus and the toolbar name (commands.ts) ----
 
+/** F6 or Shift+F6: the focus to the next part; landing on the files with no cursor, the cursor goes to the first, so its ring shows where the keys are. */
+function toPane(step: 1 | -1): void {
+  if (panes.cycle(step) !== "files" || s.selection.value.cursor >= 0 || count() === 0) return;
+  s.selection.value = sel.moveTo(s.selection.value, 0);
+}
+
 /** Whether the files listed are a collection's: there Delete takes a file out of it (board 41). */
 const inCollection = (): boolean => filtering.filter.value.collection !== 0;
 
@@ -441,6 +448,8 @@ handle("browser", {
   tags: editTags,
   filter: filtering.focusFilter,
   address: s.focusAddress,
+  "pane.next": () => toPane(1),
+  "pane.previous": () => toPane(-1),
   bigger: () => tiles.step(1),
   smaller: () => tiles.step(-1),
   "view.grid": () => viewmode.setView("grid"),

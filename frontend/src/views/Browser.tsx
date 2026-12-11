@@ -34,9 +34,18 @@ function pasteOverATool(event: KeyboardEvent): void {
   void outside.paste();
 }
 
+/** F6 and Shift+F6 go round the tree, the files and the toolbar, from a field as well: the address field is the toolbar's stop. */
+function paneKey(event: KeyboardEvent): boolean {
+  const command = commandFor("browser", event);
+  if (command !== "pane.next" && command !== "pane.previous") return false;
+  event.preventDefault();
+  run(command);
+  return true;
+}
+
 /** A key of the key map runs its command, and Alt and a digit opens a pin, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || isTyping(event.target)) return;
+  if (event.defaultPrevented || (!covered() && paneKey(event)) || isTyping(event.target)) return;
   if (covered()) {
     pasteOverATool(event);
     return;

@@ -232,11 +232,19 @@ function itemAt(sections: readonly GridSection<Item>[], at: number): Item | unde
   return undefined;
 }
 
-/** How each entry is announced in the grid: chosen or not, and "Cut" while it waits to be pasted. */
+/** An entry's name: a folder's, or a file's once its row is read. */
+const nameOf = (item: Item | undefined): string | undefined =>
+  item === undefined ? undefined : typeof item === "number" ? rows.row(item)?.name : item.name;
+
+/** How each entry is announced in the grid: by its name, chosen or not, and "Cut" while it waits to be pasted. */
 function optionOf(sections: readonly GridSection<Item>[], selection: Selection): (at: number) => GridOption {
   return (at) => {
     const item = itemAt(sections, at);
-    return { selected: has(selection, at), describedBy: item !== undefined && isCut(item) ? CUT_NOTE : undefined };
+    return {
+      selected: has(selection, at),
+      label: nameOf(item),
+      describedBy: item !== undefined && isCut(item) ? CUT_NOTE : undefined,
+    };
   };
 }
 
