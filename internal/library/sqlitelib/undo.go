@@ -3,6 +3,7 @@ package sqlitelib
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -441,12 +442,38 @@ func goneFiles(ctx context.Context, tx bun.Tx, files []c.FileID, gone map[c.File
 	return lost, nil
 }
 
-func sameRow(a, b *string) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
+// sameRow says whether the row now is the row wanted. A row logged before
+// a column was added lacks it; the row now matches while its value there
+// is still a zero, the default every added column has (review 2026-12-11).
+func sameRow(now, want *string) bool {
+	if now == nil || want == nil {
+		return now == nil && want == nil
 	}
-	return *a == *b
+	return *now == *want || sameButAdded(*now, *want)
 }
+
+// sameButAdded says whether the row now has every column of want with the
+// same value, and a zero in each column want lacks.
+func sameButAdded(now, want string) bool {
+	var n, w map[string]json.RawMessage
+	if json.Unmarshal([]byte(now), &n) != nil || json.Unmarshal([]byte(want), &w) != nil {
+		return false
+	}
+	for col, v := range w {
+		if nv, ok := n[col]; !ok || string(nv) != string(v) {
+			return false
+		}
+	}
+	for col, v := range n {
+		if _, ok := w[col]; !ok && !zeroJSON[string(v)] {
+			return false
+		}
+	}
+	return true
+}
+
+// zeroJSON are the values of a column added with a zero default.
+var zeroJSON = map[string]bool{"0": true, "0.0": true, `""`: true, "null": true}
 
 // currentRow is a tracked row as the triggers write it; nil when there is
 // none.
@@ -492,28 +519,51 @@ func writeRow(ctx context.Context, tx bun.Tx, t undoTable, key string, value *st
 	return insertRow(ctx, tx, t, *value)
 }
 
+// updateRow sets the row's columns the JSON holds; a column it lacks, one
+// added after the row was logged, keeps what the row has.
 func updateRow(ctx context.Context, tx bun.Tx, t undoTable, value, cond string, args []any) error {
+	cols := logged(value, t.settable())
+	if len(cols) == 0 {
+		return nil
+	}
 	q := tx.NewUpdate().TableExpr("?", bun.Ident(t.name))
-	for _, col := range t.settable() {
+	for _, col := range cols {
 		q = q.Set("? = json_extract(?, ?)", bun.Ident(col), value, "$."+col)
 	}
 	_, err := q.Where(cond, args...).Exec(ctx)
 	return err
 }
 
+// insertRow inserts the row the JSON holds; a column it lacks, one added
+// after the row was logged, takes the column's default.
 func insertRow(ctx context.Context, tx bun.Tx, t undoTable, value string) error {
-	cols := make([]string, len(t.cols))
-	vals := make([]string, len(t.cols))
+	have := logged(value, t.cols)
+	cols := make([]string, len(have))
+	vals := make([]string, len(have))
 	args := []any{bun.Ident(t.name)}
-	for i, col := range t.cols {
+	for i, col := range have {
 		cols[i] = "?"
 		args = append(args, bun.Ident(col))
 	}
-	for i, col := range t.cols {
+	for i, col := range have {
 		vals[i] = "json_extract(?, ?)"
 		args = append(args, value, "$."+col)
 	}
 	query := "INSERT INTO ? (" + strings.Join(cols, ", ") + ") VALUES (" + strings.Join(vals, ", ") + ")"
 	_, err := tx.NewRaw(query, args...).Exec(ctx)
 	return err
+}
+
+// logged are those of the columns the logged row holds, in their order: a
+// row logged before a column was added lacks it (review 2026-12-11). A row
+// that is not a JSON object keeps them all, for the write to refuse.
+func logged(value string, cols []string) []string {
+	var row map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(value), &row); err != nil {
+		return cols
+	}
+	return slices.DeleteFunc(slices.Clone(cols), func(col string) bool {
+		_, ok := row[col]
+		return !ok
+	})
 }
