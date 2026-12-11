@@ -1,8 +1,10 @@
 browser	ctrl+a	selectAll
 browser	win+ctrl+a	selectAll
+browser	c	compare
 browser	ctrl+c	copy
 browser	shift+C	palette
 browser	ctrl+shift+C	copyPath
+browser	win+c	compare
 browser	win+ctrl+c	copy
 browser	win+shift+C	palette
 browser	win+ctrl+shift+C	copyPath

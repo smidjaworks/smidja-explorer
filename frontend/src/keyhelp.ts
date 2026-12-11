@@ -126,6 +126,7 @@ export const groups = [
       row("similar", b("similar")),
       row("palette", b("palette")),
       command("browser", "tags"),
+      command("browser", "compare"),
     ],
   },
   {
@@ -199,6 +200,7 @@ const tools = {
   dupes: "help.group.dupes",
   lookalikes: "help.group.lookalikes",
   similar: "help.group.similar",
+  compare: "help.group.compare",
   sequences: "help.group.sequences",
   batches: "help.group.batches",
   descriptions: "help.group.descriptions",

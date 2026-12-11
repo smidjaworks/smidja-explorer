@@ -82,6 +82,7 @@ export const importPlanOf = (p: Partial<FolderImportPlan>): FolderImportPlan => 
   bytes: 10_000,
   same: [],
   sameBytes: 0,
+  sameTagged: 0,
   twins: 0,
   twinsBytes: 0,
   free: 1_000_000,
@@ -247,8 +248,13 @@ export function fakeFileWork() {
     folderImportState: vi.fn(async (): Promise<FolderImport> => folderImportOf({ id: 0, rev: 0, phase: "" })),
     stopFolderImport: vi.fn(async (): Promise<void> => undefined),
     startFolderImport: vi.fn(
-      async (_plan: number, _same: boolean, _answers: readonly FolderNameAnswer[], _label: string): Promise<number> =>
-        42,
+      async (
+        _plan: number,
+        _same: boolean,
+        _tagSame: boolean,
+        _answers: readonly FolderNameAnswer[],
+        _label: string,
+      ): Promise<number> => 42,
     ),
     tagSkipped: vi.fn(async (): Promise<void> => undefined),
     folderImportResult: vi.fn(async (step: number): Promise<FolderImportResult> => {

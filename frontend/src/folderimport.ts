@@ -7,12 +7,14 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { t } from "./i18n";
 import { isKind } from "./kinds";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
 import * as problem from "./problem";
 import { live } from "./live";
+import { openGroupView } from "./tabs";
 import { wasWatched } from "./transfers";
 
 /** The choices of the first dialog, while it is open. */
@@ -45,6 +47,8 @@ export const lookShown = signal(false);
 export const planOpen = signal(false);
 /** The answer to "Ask me": true imports the files already there too; null while not asked. */
 export const sameAnswer = signal<boolean | null>(null);
+/** "Also tag the files already there" in an import that copies some (board 219, 6): ticked at first. */
+export const tagSame = signal(true);
 /** The owner's answers to subfolder names, by level and name. */
 export const answers = signal<ReadonlyMap<string, api.FolderNameAnswer>>(new Map());
 /** The name whose "Another tag…" is open. */
@@ -306,6 +310,7 @@ export async function look(): Promise<void> {
   looked = c;
   choices.value = null;
   sameAnswer.value = null;
+  tagSame.value = true;
   answers.value = new Map();
   lookShown.value = true;
 }
@@ -346,18 +351,30 @@ export function copies(plan: api.FolderImportPlan, importSame: boolean): number 
   return plan.files - plan.twins - (importSame ? 0 : plan.same.length);
 }
 
+/** Whether the import gives a tag: one typed for every file, or a subfolder's name that is not Not a tag. */
+export const givesTags = (plan: api.FolderImportPlan): boolean =>
+  plan.tags.length > 0 || plan.names.some((n) => n.becomes !== "none");
+
+/** How many of the files already there would be tagged: those without every tag the import gives (board 219, rule 4). */
+export const toTag = (plan: api.FolderImportPlan): number => (givesTags(plan) ? plan.same.length - plan.sameTagged : 0);
+
+/** Whether the files already there are tagged by the copy: offered, ticked, and not imported as copies too. */
+const tagsSame = (plan: api.FolderImportPlan, importSame: boolean): boolean =>
+  !importSame && tagSame.value && toTag(plan) > 0;
+
 /** Answers "Ask me": the files already there are skipped, or imported too. */
 export function answerSame(importThem: boolean): void {
   sameAnswer.value = importThem;
 }
 
-/** Starts the copy with the answers given; the batches it makes get the label. */
+/** Starts the copy with the answers given; the batches it makes get the label. Every file being there already, it tags them alone (board 219). */
 export async function start(label: string): Promise<void> {
   const plan = now.value?.plan;
   if (!plan) return;
   planOpen.value = false;
+  const importSame = sameAnswer.value === true;
   try {
-    await api.startFolderImport(plan.id, sameAnswer.value === true, [...answers.value.values()], label);
+    await api.startFolderImport(plan.id, importSame, tagsSame(plan, importSame), [...answers.value.values()], label);
   } catch (err) {
     planOpen.value = true;
     problem.complain(err);
@@ -380,14 +397,36 @@ export function take(next: api.FolderImport): void {
   if (next.phase === "failed" && next.failure) problem.complain(next.failure);
 }
 
-/** The import ended: the toast, and the result's dialog when it was watched or nothing was copied. */
+/** The import ended: the toast, and the result's dialog when it was watched or nothing was copied; the files already there tagged alone say so in the toast (board 219, 2). */
 function ended(f: api.FolderImport): void {
   const r = f.result;
   if (!r) return;
+  if (r.copied === 0 && r.taggedSkipped) return taggedThere(f);
   if (r.copied > 0) say({ kind: "imported", count: r.copied, dest: f.intoName });
   resultOpen.value = r.copied === 0 || watching(f.transfer);
   donePill.value = !resultOpen.value;
   if (r.dest !== 0) s.changedOnDisk([r.dest]);
+}
+
+/** The files already there were tagged and nothing copied: the toast with Show them and Undo, no dialog. */
+function taggedThere(f: api.FolderImport): void {
+  resultOpen.value = false;
+  donePill.value = false;
+  say({ kind: "importTagged", count: f.plan ? toTag(f.plan) : (f.result?.skipped ?? 0), from: f.fromName });
+}
+
+/** Show them (board 219, D3): the files already there the last import tagged, in a tab of their own. */
+export async function showTagged(): Promise<void> {
+  const f = now.value;
+  if (!f?.plan) return;
+  const plan = f.plan;
+  await problem.attempt(async () => {
+    const rows = await api.rows(plan.same.map((s) => s.thereId));
+    openGroupView(rows, {
+      title: t("folderImport.there.viewTitle", { from: f.fromName }),
+      body: t("folderImport.there.viewBody", { from: f.fromName, path: plan.library }),
+    });
+  });
 }
 
 /** Puts the import's tags on the files it skipped (Q5). */

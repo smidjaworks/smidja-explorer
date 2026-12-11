@@ -3,6 +3,7 @@
 // menu. Views and the key map call these; the state is in state.ts
 // and the modules beside it (rows.ts, shellcalls.ts, selection.ts).
 
+import * as compare from "./compare";
 import * as api from "./api";
 import * as clip from "./clipboard";
 import { handle, run as runCommand, type CommandId } from "./commands";
@@ -456,6 +457,7 @@ handle("browser", {
   saveView: views.askSave,
   similar: findSimilar,
   palette: likePalette,
+  compare: { run: () => compare.open(selectedFiles()), enabled: () => compare.takes(selectedFiles().length) },
   open: openTarget,
   showInFolder: () => void showInFolder(),
   toStart: () => moveInCollection("start"),

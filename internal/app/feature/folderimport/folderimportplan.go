@@ -84,6 +84,9 @@ func (k *Importing) planImport(ctx context.Context, opts api.FolderImportOptions
 	if err := k.readNames(ctx, p); err != nil {
 		return nil, err
 	}
+	if err := k.countSame(ctx, p); err != nil {
+		return nil, err
+	}
 	k.planFolders(ctx, p)
 	if free, err := k.Plat.FreeSpace(opts.Into); err == nil {
 		p.Free = free

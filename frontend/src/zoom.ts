@@ -132,3 +132,37 @@ export function visibleFrame(pan: Point, shown: Size, stage: Size): Frame {
 export function panTo(centre: Point, shown: Size, stage: Size): Point {
   return clampPan({ x: shown.width * (0.5 - centre.x), y: shown.height * (0.5 - centre.y) }, shown, stage);
 }
+
+/** A picture and the stage it is on. */
+export interface Placed {
+  picture: Size;
+  stage: Size;
+}
+
+/** A zoom as it is drawn: its mode, its scale and its pan. */
+export interface ZoomState {
+  mode: ZoomMode;
+  scale: number;
+  pan: Point;
+}
+
+/** A pan along one side, the same fraction of another size. */
+const share = (offset: number, from: number, to: number): number => (from > 0 ? (offset / from) * to : 0);
+
+/**
+ * The zoom another picture takes to follow one (board 220, Zoom and move
+ * together): Fit and Fill as they are; any other scale in proportion to
+ * each one's Fit, so two sizes of one picture line up; the pan at the same
+ * place of each picture in proportion, as far as it may go.
+ */
+export function follow(lead: Placed & ZoomState, other: Placed, dpr: number): ZoomState {
+  const fitOther = fitScale(other.picture, other.stage, dpr);
+  const kept = lead.mode === "fit" || lead.mode === "fill";
+  let scale = clampScale((lead.scale * fitOther) / fitScale(lead.picture, lead.stage, dpr));
+  if (lead.mode === "fit") scale = fitOther;
+  if (lead.mode === "fill") scale = fillScale(other.picture, other.stage, dpr);
+  const from = shownSize(lead.picture, lead.scale, dpr);
+  const to = shownSize(other.picture, scale, dpr);
+  const pan = { x: share(lead.pan.x, from.width, to.width), y: share(lead.pan.y, from.height, to.height) };
+  return { mode: kept ? lead.mode : "custom", scale, pan: clampPan(pan, to, other.stage) };
+}

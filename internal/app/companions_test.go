@@ -136,7 +136,7 @@ func TestImportCarriesSidecarsAndTagsOnlyThePictures(t *testing.T) {
 	if plan.Files != 5 {
 		t.Fatalf("plan: %+v", plan)
 	}
-	id, err := r.svc.Start(plan.ID, false, nil, "")
+	id, err := r.svc.Start(plan.ID, false, false, nil, "")
 	must(t, err)
 	r.wait(id, "done")
 	r.phase(t, api.FolderImportDone)

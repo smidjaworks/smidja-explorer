@@ -10,6 +10,7 @@ import { openNumbered } from "../pins";
 import { toolShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
+import { isOpen as compareOpen } from "../compare";
 import { BatchMenu } from "./BatchMenu";
 import { CollectionMenu } from "./Collections";
 import { ContextMenu } from "./ContextMenu";
@@ -23,8 +24,8 @@ import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
-/** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
-const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
+/** Something lies over the browser and has the keys: the viewer, Compare, a tool, the keyboard help, or a question. */
+const covered = (): boolean => viewerOpen() || compareOpen() || toolShown() || questionOpen();
 
 /** Ctrl+V over a tool, outside a text field and a question: a picture on the clipboard is searched with (board 72); the viewer keeps its keys. */
 function pasteOverATool(event: KeyboardEvent): void {
@@ -56,7 +57,7 @@ function onKey(event: KeyboardEvent): void {
 export function Browser(): JSX.Element {
   useWindowKey(onKey); // the keys that work anywhere in the window
   return (
-    <div class="window" inert={viewerOpen() || toolShown()}>
+    <div class="window" inert={viewerOpen() || compareOpen() || toolShown()}>
       <Toolbar />
       <ScopeStrip />
       <Problem />

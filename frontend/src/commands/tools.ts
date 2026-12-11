@@ -199,3 +199,19 @@ export const settings = table({
 export const keysHelp = table({
   toggle: { label: "help.title", keys: ["?", "shift+?", "F1"] },
 });
+
+/** Compare (board 220): the pane before or after, the zoom of the active pane (with the others while together), together on or off, only the facts that differ, grey, the active file in the viewer, and back to the grid with the picked kept. */
+export const compare = table({
+  previous: { label: "comparePicked.keys.previous", keys: ["ArrowLeft"] },
+  next: { label: "comparePicked.keys.next", keys: ["ArrowRight"] },
+  fit: { label: "viewer.zoom.fit", keys: ["f", "0"] },
+  fill: { label: "viewer.zoom.fill", keys: ["shift+f"] },
+  full: { label: "viewer.zoom.full", keys: ["1"] },
+  zoomIn: { label: "command.viewer.zoomIn", keys: ["+", "="] },
+  zoomOut: { label: "command.viewer.zoomOut", keys: ["-"], hint: "−" }, // written with the minus sign
+  together: { label: "comparePicked.together", keys: ["l"] },
+  differ: { label: "comparePicked.onlyDiffer", keys: ["d"] },
+  grey: { label: "viewer.grey", keys: ["g"] },
+  open: { label: "comparePicked.openViewer", keys: ["Enter"] },
+  back: { label: "comparePicked.back", keys: ["Escape"] },
+});

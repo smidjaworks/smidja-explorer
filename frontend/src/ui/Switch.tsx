@@ -12,6 +12,8 @@ export interface SwitchProps {
   /** Set by SettingRow: the hint under the title. */
   "aria-describedby"?: string;
   disabled?: boolean;
+  /** The tooltip: its key where it has one (Zoom and move together (L), board 220). */
+  title?: string;
   /** Called with the state the click asks for. */
   onChange?: (checked: boolean) => void;
 }
@@ -24,6 +26,7 @@ export function Switch({
   id,
   "aria-describedby": describedBy,
   disabled,
+  title,
   onChange,
 }: SwitchProps): JSX.Element {
   return (
@@ -32,6 +35,7 @@ export function Switch({
       role="switch"
       class="ap-switch"
       id={id}
+      title={title}
       aria-checked={checked}
       aria-label={ariaLabel}
       aria-describedby={describedBy}

@@ -1,7 +1,8 @@
 // The preview of an import from a folder (design board 54, panels 4 and 5;
 // board 116, panel 4): the four counts as Facts, then where to and the tags;
 // every subfolder name with what it becomes and its menu, beside the folders
-// it copies into. Nothing is written before Import. The only markup written
+// it copies into, and "Also tag the files already there" (board 219).
+// Nothing is written before Import. The only markup written
 // here is layout.
 
 import type { JSX } from "preact";
@@ -12,9 +13,9 @@ import { formatList, formatNumber, formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
 import type { FactItem, Point } from "../ui";
 import {
+  Checkbox,
   Chip,
   Dialog,
-  EmptyState,
   Facts,
   Field,
   FORM_WIDTH,
@@ -40,7 +41,6 @@ export function ImportPreview({ now, plan }: ImportPreviewProps): JSX.Element {
   const importSame = fi.sameAnswer.value === true;
   const count = fi.copies(plan, importSame);
   const waiting = fi.unanswered(plan, fi.answers.value);
-  if (count === 0) return <NothingToImport now={now} plan={plan} />;
   return (
     <Dialog
       title={t("folderImport.preview.title", { count, into: now.intoName })}
@@ -53,6 +53,7 @@ export function ImportPreview({ now, plan }: ImportPreviewProps): JSX.Element {
     >
       <div class="folder-import">
         <Facts columns={4} items={planFacts(plan, importSame, count)} />
+        <AlsoTag plan={plan} importSame={importSame} />
         <PropertyList items={planItems(plan, importSame)} />
         <div class="folder-import__side">
           <Names plan={plan} waiting={waiting} />
@@ -63,20 +64,21 @@ export function ImportPreview({ now, plan }: ImportPreviewProps): JSX.Element {
   );
 }
 
-/** Nothing to import: every file is there already. */
-function NothingToImport({ now, plan }: ImportPreviewProps): JSX.Element {
+export interface AlsoTagProps {
+  plan: FolderImportPlan;
+  importSame: boolean;
+}
+
+/** "Also tag the N files already in {path}", ticked at first, while some are skipped and would get a tag (board 219, 6). */
+function AlsoTag({ plan, importSame }: AlsoTagProps): JSX.Element | null {
+  const count = fi.toTag(plan);
+  if (importSame || count === 0) return null;
   return (
-    <Dialog
-      title={t("folderImport.title")}
-      confirm={t("folderImport.close")}
-      cancel={t("folderImport.back")}
-      onConfirm={() => (fi.planOpen.value = false)}
-      onCancel={fi.back}
-    >
-      <EmptyState plain icon="folder" title={t("folderImport.nothing.title")}>
-        {t("folderImport.nothing.text", { name: now.fromName, path: plan.library })}
-      </EmptyState>
-    </Dialog>
+    <Checkbox
+      checked={fi.tagSame.value}
+      label={t("folderImport.there.also", { count, path: plan.library })}
+      onChange={(on) => (fi.tagSame.value = on)}
+    />
   );
 }
 
@@ -172,7 +174,7 @@ const nameColumns = (): TableColumn<"name" | "level" | "becomes" | "files">[] =>
 ];
 
 /** Every subfolder name, with its level's kind, what it becomes and the files it tags. */
-function Names({ plan, waiting }: NamesProps): JSX.Element | null {
+export function Names({ plan, waiting }: NamesProps): JSX.Element | null {
   if (plan.names.length === 0) return null;
   return (
     <div class="folder-import__table">

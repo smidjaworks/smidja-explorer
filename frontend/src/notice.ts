@@ -57,6 +57,18 @@ export interface Imported {
   dest: string;
 }
 
+/** The files an import found already in the library folder, tagged with its tags in place of a copy (board 219): how many, and the folder imported from; Show them and Undo. */
+export interface ImportTagged {
+  kind: "importTagged";
+  count: number;
+  from: string;
+}
+
+/** Compare closed on the one file left (board 220, 5); Undo brings the comparison back. */
+export interface CompareClosed {
+  kind: "compareClosed";
+}
+
 /** The library exported (board 43): how many files, and the file's name; Show in Explorer. */
 export interface Exported {
   kind: "exported";
@@ -422,6 +434,8 @@ export interface ExtensionsCrashed {
 }
 
 export type Notice =
+  | CompareClosed
+  | ImportTagged
   | ExtensionRanTold
   | PlaceReplied
   | ExtensionsCrashed

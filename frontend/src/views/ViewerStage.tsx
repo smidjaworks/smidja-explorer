@@ -122,7 +122,7 @@ function failureText(row: FileRow, why: api.PictureFailure | undefined): { title
 }
 
 /** An image whose full picture failed (board 181): why, asked of Go once, with Try again for a file gone or unreadable, else Open with the default program. */
-function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
+export function FailedPicture({ row, url }: FailedPictureProps): JSX.Element {
   useEffect(() => void pf.ask(row.id), [row.id, url]);
   const why = pf.reasonOf(row.id);
   const text = failureText(row, why);

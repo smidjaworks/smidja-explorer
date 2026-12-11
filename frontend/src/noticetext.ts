@@ -85,6 +85,8 @@ export type PlainAct =
   | "undo"
   | "redo"
   | "showImport"
+  | "showImportTagged"
+  | "compareAgain"
   | "revealExport"
   | "stopRunNow"
   | "openQueue"
@@ -143,6 +145,7 @@ const FILE_WORK = [
   "webSaved",
   "copiedUp",
   "imported",
+  "importTagged",
   "exported",
   "exportImported",
   "metadataWritten",
@@ -432,6 +435,7 @@ function fileSentence(told: FileWork): Sentence {
   }
   if (told.kind === "copiedUp") return copiedUpSentence(told);
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
+  if (told.kind === "importTagged") return say("undo.step.import.tagSkipped", { count: told.count, from: told.from });
   if (told.kind === "exported") return say("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return say("exchange.imported", { count: told.files });
   return metadataSentence(told.result);
@@ -518,6 +522,7 @@ function otherSentence(told: OtherTold): Said {
   if (told.kind === "asked") return askedSentence(told);
   if (told.kind === "similarOff") return { text: "similarOff", block: told.block };
   if (told.kind === "deletingOff") return say("toast.deletingOff");
+  if (told.kind === "compareClosed") return say("comparePicked.closed");
   if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return say("toast.renamed", { name: told.name });
@@ -640,6 +645,9 @@ export function offersOf(told: Told): readonly Offered[] {
   }
   if (told.kind === "imported")
     return [undoOffer(), { label: say("folderImport.result.show"), act: { id: "showImport" } }];
+  if (told.kind === "compareClosed") return [{ label: say("toast.undo"), act: { id: "compareAgain" } }];
+  if (told.kind === "importTagged")
+    return [{ label: say("toast.showThem"), act: { id: "showImportTagged" } }, undoOffer()];
   const exchanged = exchangeOffers(told);
   if (exchanged) return exchanged;
   if (told.kind === "imageSaved") {

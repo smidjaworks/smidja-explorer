@@ -86,7 +86,7 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	if len(plan.Tags) != 2 || plan.Tags[0].Kind != "series" || plan.Tags[0].Tag != 0 {
 		t.Errorf("tags: %+v", plan.Tags)
 	}
-	id, err := r.svc.Start(plan.ID, false, nil, "Imported from gallery")
+	id, err := r.svc.Start(plan.ID, false, false, nil, "Imported from gallery")
 	must(t, err)
 	tr := r.wait(id, "done")
 	if tr.Done != 3 || tr.Kind != "import" {
@@ -138,7 +138,7 @@ func TestAnImportOfFilesAllThereCanTagThem(t *testing.T) {
 	if plan.Files != 1 || len(plan.Same) != 1 {
 		t.Fatalf("plan: %+v", plan)
 	}
-	id, err := r.svc.Start(plan.ID, false, nil, "")
+	id, err := r.svc.Start(plan.ID, false, false, nil, "")
 	must(t, err)
 	if id != 0 {
 		t.Errorf("a copy started: %d", id)
@@ -234,11 +234,11 @@ func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
 	if plan.Names[1].Becomes != api.BecomesOther || plan.Names[1].TagKind != "series" {
 		t.Fatalf("names: %+v", plan.Names)
 	}
-	if _, err := r.svc.Start(plan.ID, false, nil, ""); reason(err) != api.ReasonImportUnanswered {
+	if _, err := r.svc.Start(plan.ID, false, false, nil, ""); reason(err) != api.ReasonImportUnanswered {
 		t.Fatalf("unanswered: %v", err)
 	}
 	answers := []api.FolderNameAnswer{{Level: 1, Name: "mori", Answer: api.AnswerNone}}
-	id, err := r.svc.Start(plan.ID, true, answers, "")
+	id, err := r.svc.Start(plan.ID, true, false, answers, "")
 	must(t, err)
 	if tr := r.wait(id, "done"); tr.Done != 4 {
 		t.Errorf("with the same file too: %+v", tr)
@@ -258,7 +258,7 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 	into := filepath.Join(r.root, "sub")
 	must(t, r.svc.Plan(api.FolderImportOptions{From: r.from, Into: into, Tags: []string{"reference"}, ByNames: true, Kinds: []string{"artist"}}))
 	plan := r.phase(t, api.FolderImportReady).Plan
-	id, err := r.svc.Start(plan.ID, false, nil, "")
+	id, err := r.svc.Start(plan.ID, false, false, nil, "")
 	must(t, err)
 	r.wait(id, "done")
 	r.phase(t, api.FolderImportDone)
@@ -289,5 +289,89 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 		if got := tagsAt(rel); got != n {
 			t.Errorf("%s has %d tags after the redo, want %d", rel, got, n)
 		}
+	}
+}
+
+// tagsOfA is how many confirmed tags a.png of the library has.
+func tagsOfA(t *testing.T, r *importRig) int {
+	t.Helper()
+	a := c.FileID(r.o.rows[0].ID) // a.png
+	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{a})
+	must(t, err)
+	return len(tags[a])
+}
+
+// The plan counts what the files already there would get (board 219); an
+// import whose every file is there, started to tag them, tags them as a
+// step of its own, which one undo takes back; the next plan counts them
+// as tagged.
+func TestAnImportOfFilesAllThereTagsThemWhenAsked(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	from := filepath.Join(t.TempDir(), "again")
+	putFiles(t, from, map[string]string{"sub/1.png": "png-bytes"}) // a.png of the library has it
+	opts := api.FolderImportOptions{From: from, Into: r.root, Tags: []string{"reference"}, ByNames: true, Kinds: []string{"artist"}}
+	must(t, r.svc.Plan(opts))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	if len(plan.Same) != 1 || plan.Same[0].Gets != 2 || plan.SameTagged != 0 || plan.Tags[0].SameGets != 1 || plan.Names[0].SameGets != 1 {
+		t.Fatalf("plan: %+v", plan)
+	}
+	if id, err := r.svc.Start(plan.ID, false, true, nil, ""); err != nil || id != 0 {
+		t.Fatalf("start: %d, %v", id, err)
+	}
+	res := r.phase(t, api.FolderImportDone).Result
+	if !res.TaggedSkipped || res.Copied != 0 {
+		t.Errorf("result: %+v", res)
+	}
+	if got := tagsOfA(t, r); got != 2 {
+		t.Fatalf("a.png has %d tags, want 2", got)
+	}
+	steps, err := r.core.Lib.Steps(tctx, 5)
+	if err != nil || len(steps) == 0 || steps[0].Action != "import.tagSkipped" {
+		t.Fatalf("the step: %+v, %v", steps, err)
+	}
+	mustTurn(t, newUndo(r.core).Undo, api.StepUndone)
+	if got := tagsOfA(t, r); got != 0 {
+		t.Errorf("a.png has %d tags after the undo", got)
+	}
+	mustTurn(t, newUndo(r.core).Redo, api.StepDone)
+	must(t, r.svc.Plan(opts))
+	again := r.phase(t, api.FolderImportReady).Plan
+	if again.SameTagged != 1 || again.Same[0].Gets != 0 || again.Tags[0].SameGets != 0 {
+		t.Errorf("the plan again: %+v", again)
+	}
+}
+
+// A mixed import asked to tag the files already there tags them in the
+// copy's own step: one undo takes back the copies and those tags, and a
+// redo puts both back (board 219, D2).
+func TestAMixedImportTagsTheFilesThereInItsStep(t *testing.T) {
+	t.Parallel()
+	r := newImportRig(t)
+	r.plat.BinDir = t.TempDir()
+	allowDelete(t, r.core, true)
+	into := filepath.Join(r.root, "sub")
+	must(t, r.svc.Plan(api.FolderImportOptions{From: r.from, Into: into, Tags: []string{"reference"}}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	id, err := r.svc.Start(plan.ID, false, true, nil, "")
+	must(t, err)
+	r.wait(id, "done")
+	r.phase(t, api.FolderImportDone)
+	eventually(t, "the files there tagged", func() bool { now, _ := r.svc.State(); return now.Result != nil && now.Result.TaggedSkipped })
+	if got := tagsOfA(t, r); got != 1 {
+		t.Fatalf("a.png has %d tags, want 1", got)
+	}
+	undo := newUndo(r.core)
+	mustTurn(t, undo.Undo, api.StepUndone)
+	if got := tagsOfA(t, r); got != 0 {
+		t.Errorf("a.png has %d tags after the undo", got)
+	}
+	if !free(filepath.Join(into, "gallery")) {
+		t.Error("the undo left the copies")
+	}
+	res := mustTurn(t, undo.Redo, api.StepDone)
+	r.wait(res.Transfer, "done")
+	if got := tagsOfA(t, r); got != 1 {
+		t.Errorf("a.png has %d tags after the redo", got)
 	}
 }

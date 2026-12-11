@@ -130,10 +130,11 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "Compare the picked files side by side",
-          "en": { "name": "Compare picked pictures side by side", "what": "Two or more next to each other" },
-          "cs": { "name": "Porovnání vybraných obrázků vedle sebe", "what": "Dva nebo více obrázků vedle sebe" }
+          "status": "now",
+          "card": "works",
+          "article": "browsing",
+          "en": { "name": "Compare picked pictures side by side", "what": "Two to four, zoomed and moved together, with their facts" },
+          "cs": { "name": "Porovnání vybraných obrázků vedle sebe", "what": "Dva až čtyři, přibližované a posouvané společně, s jejich údaji" }
         },
         {
           "status": "planned",

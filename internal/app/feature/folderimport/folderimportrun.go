@@ -28,6 +28,7 @@ type folderRun struct {
 	made    []string            // the names of the tags it made
 	label   string              // its batches' label (Q9)
 	planned int                 // the files it copies
+	tagSame bool                // the files skipped as already there get its tags too (board 219)
 
 	mu      sync.Mutex
 	dir     string            // the folder whose files wait to be tagged
@@ -36,8 +37,9 @@ type folderRun struct {
 	put     map[c.TagID]bool // the tags put on the copies
 }
 
-// Start settles the tags and starts the copy (rules 7 to 11).
-func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.FolderNameAnswer, batchLabel string) (int64, error) {
+// Start settles the tags and starts the copy (rules 7 to 11); with
+// tagSame the files skipped as already there are tagged too (board 219).
+func (s *FolderImportService) Start(plan int64, importSame, tagSame bool, answers []api.FolderNameAnswer, batchLabel string) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.f
@@ -54,15 +56,14 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	if err != nil {
 		return 0, err
 	}
-	run.label = batchLabel
+	run.label, run.tagSame = batchLabel, tagSame && !importSame
 	req := k.importRequest(ctx, p, importSame)
 	run.planned = len(req.Sources)
 	x.mu.Lock()
 	x.run, x.step = run, 0
 	x.mu.Unlock()
 	if len(req.Sources) == 0 {
-		x.nothingToCopy(ctx, k, run)
-		return 0, nil
+		return 0, x.nothingToCopy(ctx, k, run)
 	}
 	// Copying before the copy starts: a tiny copy may end before Start
 	// returns, and finished records a result only while copying.
@@ -351,14 +352,21 @@ func (k *Importing) Finished(ctx context.Context, done []transfer.Done) *api.Fol
 }
 
 // nothingToCopy shows the result of an import whose every file is already
-// in the library folder. The run stays, so "Add the tags to these too"
-// can tag the files it skipped.
-func (x *folderImports) nothingToCopy(ctx context.Context, k *Importing, run *folderRun) {
+// in the library folder, tagging them first as a step of their own when
+// Start was asked to (board 219). The run stays, so "Add the tags to these
+// too" can tag the files it skipped.
+func (x *folderImports) nothingToCopy(ctx context.Context, k *Importing, run *folderRun) error {
+	var err error
+	if run.tagSame && len(run.plan.Same) > 0 {
+		err = k.tagSameStep(k.Owner(c.ByImport), run, run.plan.Same)
+	}
 	run.mu.Lock()
 	r := run.result(nil)
 	run.mu.Unlock()
+	r.TaggedSkipped = run.tagSame && err == nil
 	k.destOf(ctx, run, &r)
 	x.set(true, func(f *api.FolderImport) { f.Phase, f.Result = api.FolderImportDone, &r })
+	return err
 }
 
 // destOf names in r the folder the import copies into, when it is listed.

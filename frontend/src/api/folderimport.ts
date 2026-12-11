@@ -83,13 +83,14 @@ export const planFolderImport = (opts: FolderImportOptions): Promise<void> => Fo
 export const folderImportState = (): Promise<FolderImport> => FolderImportService.State().then(folderImportOf);
 /** Stops the look, or the copy: what was copied stays as one step. */
 export const stopFolderImport = (): Promise<void> => FolderImportService.Stop();
-/** Copies the plan; the transfer's ID, 0 when nothing is copied. */
+/** Copies the plan, tagging the files already there too with tagSame (board 219); the transfer's ID, 0 when nothing is copied. */
 export const startFolderImport = (
   plan: number,
   importSame: boolean,
+  tagSame: boolean,
   answers: readonly FolderNameAnswer[],
   batchLabel: string,
-): Promise<number> => FolderImportService.Start(plan, importSame, [...answers], batchLabel);
+): Promise<number> => FolderImportService.Start(plan, importSame, tagSame, [...answers], batchLabel);
 /** Puts the import's tags on the files it skipped as already there. */
 export const tagSkipped = (): Promise<void> => FolderImportService.TagSkipped();
 /** Writes the list of the skipped files where the owner picks; the path, empty when cancelled. */

@@ -5,8 +5,8 @@ chapter: Import a export
 lead: Zkopírujte složku s obrázky do složky knihovny a označte každý soubor štítky, které zvolíte, i štítky vytvořenými z názvů podsložek. Složka, ze které importujete, zůstane, jak je.
 version: 0.1.0
 minutes: 4
-screens: [boards 63, 90, 116]
-translatedFrom: 84d50b688e2d34f526b1a96093576f5681a515945c4f091b8a9ad9315c3616b4
+screens: [boards 63, 90, 116, 219]
+translatedFrom: 437f99e56daec0975e6b2006e8cf71bd436f6e94595b3aa3ab9347d9325eb01c
 ---
 
 # Import složky se štítky
@@ -39,6 +39,14 @@ Poslední dialog vše shrne: kolik souborů se našlo, kolik se přeskočí a zk
 
 > **Note**
 > Soubory se kopírují, nikdy nepřesouvají. Podsložky se zkopírují s nimi, takže `Characters\Mira` vznikne uvnitř složky, do které importujete.
+
+## Označte soubory, které už ve složce knihovny jsou
+
+Někdy už knihovna má všechny soubory ze složky, třeba když jste je seřadili ručně a teď chcete jen názvy složek jako štítky. Pak není co kopírovat a poslední dialog se místo toho zeptá: **Označit štítky 212 souborů, které už jsou v D:\Refs\Art?** U každého štítku ukáže, kolik souborů ho dostane, a u prvních několika souborů štítky, které dostanou. Stiskněte **Označit 212 souborů**. Pokud názvy podsložek ještě čekají na odpověď, tlačítko zůstane šedé a řekne proč.
+
+Pokud soubory už mají všechny štítky, dialog to řekne a není co dělat. Když jsou některé soubory nové a jiné už v knihovně, import nové zkopíruje a při zaškrtnutém **Označit štítky i 40 souborů, které už jsou v D:\Refs\Art** označí ostatní ve stejném kroku.
+
+Potom zpráva ukáže, kolik souborů dostalo štítky, s tlačítky **Zobrazit je**, které je otevře na kartě, a **Vrátit zpět**, které všechny štítky jedním krokem zase odebere.
 
 ## Prohlédněte si výsledek znovu
 

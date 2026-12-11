@@ -97,6 +97,9 @@ type SameFile struct {
 	There   string `json:"there"`   // from the library folder
 	ThereID int64  `json:"thereId"` // its row
 	Size    int64  `json:"size"`
+	// Gets is how many of the import's tags the file there would get: those
+	// it has confirmed already are not counted (board 219).
+	Gets int `json:"gets"`
 }
 
 // PlannedTag is a tag typed for every file, as it was read.
@@ -105,6 +108,9 @@ type PlannedTag struct {
 	Tag  int64  `json:"tag"` // 0: made new
 	Name string `json:"name"`
 	Kind string `json:"kind"`
+	// SameGets is how many of the files already there would get it (board
+	// 219).
+	SameGets int `json:"sameGets"`
 }
 
 // FolderName is a subfolder's name at a level, and what it becomes.
@@ -122,6 +128,10 @@ type FolderName struct {
 	// ByAlias says the tag of another kind has it as an other name: a new
 	// tag cannot have it (ADR 0049).
 	ByAlias bool `json:"byAlias"`
+	// SameGets is how many of the files already there below it would get
+	// the tag it becomes; a name still to answer counts as a tag none has
+	// (board 219).
+	SameGets int `json:"sameGets"`
 }
 
 // FolderTreeRow is a folder the import copies into, for the preview.
@@ -147,6 +157,9 @@ type FolderImportPlan struct {
 	// Same are the files the library folder has already; SameBytes theirs.
 	Same      []SameFile `json:"same"`
 	SameBytes int64      `json:"sameBytes"`
+	// SameTagged is how many of Same have every tag the import gives
+	// already, confirmed: they are not tagged again (board 219, rule 4).
+	SameTagged int `json:"sameTagged"`
 	// Twins are files identical to one before them in From: skipped.
 	Twins      int   `json:"twins"`
 	TwinsBytes int64 `json:"twinsBytes"`
@@ -185,7 +198,9 @@ type FolderImportResult struct {
 	// shown again from the history (board 63).
 	From    string `json:"from"`
 	Library string `json:"library"`
-	// TaggedSkipped says "Add the tags to these too" was done.
+	// TaggedSkipped says the files skipped as already there were given the
+	// import's tags: by "Add the tags to these too", or in the import's own
+	// step when Start was asked to (board 219).
 	TaggedSkipped bool `json:"taggedSkipped"`
 }
 
@@ -222,10 +237,13 @@ type FolderImportAPI interface {
 	// copied as one step of undo.
 	Stop() error
 	// Start copies a plan: importSame copies the files the library folder
-	// has too (Ask me, Q4); answers settle the subfolder names; batchLabel
-	// is the label, in the owner's language, of the batches the copies
-	// make (Q9). It returns the transfer's ID, 0 when nothing is copied.
-	Start(plan int64, importSame bool, answers []FolderNameAnswer, batchLabel string) (int64, error)
+	// has too (Ask me, Q4); tagSame puts the import's tags on the files it
+	// skips as already there, in the same step of undo as the copy, or in
+	// a step of its own when nothing is copied (board 219); answers settle
+	// the subfolder names; batchLabel is the label, in the owner's
+	// language, of the batches the copies make (Q9). It returns the
+	// transfer's ID, 0 when nothing is copied.
+	Start(plan int64, importSame, tagSame bool, answers []FolderNameAnswer, batchLabel string) (int64, error)
 	// TagSkipped puts the import's tags on the files it skipped as already
 	// there, as one step of undo (Q5).
 	TagSkipped() error

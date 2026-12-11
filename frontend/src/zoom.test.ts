@@ -81,3 +81,21 @@ describe("the pan", () => {
     expect(z.panTo({ x: 1, y: 0.5 }, shown, stage)).toEqual({ x: -500, y: 0 });
   });
 });
+
+describe("one zoom followed by another (board 220)", () => {
+  const big = { picture: { width: 4000, height: 2000 }, stage };
+  const small = { picture: { width: 2000, height: 1000 }, stage };
+
+  it("keeps Fit and Fill as they are", () => {
+    const fit = z.follow({ ...big, mode: "fit", scale: 0.25, pan: z.origin }, small, 1);
+    expect(fit).toEqual({ mode: "fit", scale: 0.5, pan: { x: 0, y: 0 } });
+    expect(z.follow({ ...big, mode: "fill", scale: 0.4, pan: z.origin }, small, 1).scale).toBe(0.8);
+  });
+
+  it("zooms in proportion to each one's Fit and pans to the same place of each picture", () => {
+    const next = z.follow({ ...big, mode: "custom", scale: 0.5, pan: { x: 200, y: -100 } }, small, 1);
+    expect(next.mode).toBe("custom");
+    expect(next.scale).toBe(1); // twice its Fit, as the lead is
+    expect(next.pan).toEqual({ x: 200, y: -100 }); // the same fraction of a picture drawn as large
+  });
+});

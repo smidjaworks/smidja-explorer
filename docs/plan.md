@@ -21,13 +21,10 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 ### The owner's ideas of 2026-12-06
 
-The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6). Open:
-
-- Import from a folder with a chosen tag, when every file is already in the library folder: the preview says "Nothing to import" and never starts, so the tags cannot reach those files (#7, the rest; both causes of the bug are fixed). Drawn on board 219 (Library and sources), to build: the preview offers to tag the files already there, and a mixed import tags them in the same run.
+The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
 
 ### Browse, Queue and selection
 
-- Compare the picked files side by side (board 115, option C): drawn on board 220 (Browse), approved to build.
 - The viewer's keys at their controls, the list out of its panel, one All keys left (board 222, board 3 changed); Compact clearly denser through the design system's density tokens (board 154 redrawn). Both to build.
 
 ### From the reviews of 2026-12-08

@@ -5,8 +5,8 @@ chapter: Procházení
 lead: Otevírejte složky na kartách, mějte ty, které používáte, po ruce a pohybujte se zpět, vpřed a o složku výš. Připínejte složky a soubory na postranní panel a seřaďte jeho oddíly tak, jak vám vyhovuje.
 version: 0.1.0
 minutes: 4
-screens: [boards 34, 65, 67, 103, 123, 148]
-translatedFrom: b7bfe8f32a3de4120500495969a606f587fa4d5aa3e9bf500a94ab0c331fed10
+screens: [boards 34, 65, 67, 103, 123, 148, 220]
+translatedFrom: 2970463aaeefeb7b8ab5be4204799a293b19c04a7d714d0ea11777167231a8eb
 ---
 
 # Složky, karty a postranní panel
@@ -75,6 +75,12 @@ Prvních devět připnutých položek otevřete klávesami <kbd>Alt</kbd>+<kbd>1
 2. Zvolte **Posunout nahoru** nebo **Posunout dolů**. Oddíl skryjete řádkem, který ho jmenuje, například **Skrýt: Připnuté**.
 
 Skrytý oddíl vrátíte volbou **Zobrazit skrytý oddíl** ve stejné nabídce. **Nastavení postranního panelu…** otevře **Nastavení** v části **Postranní panel**. Tam **Oddíly postranního panelu** určují pořadí oddílů a to, které začínají sbalené, a **Uvnitř oddílů** určuje pořadí řádků v každém z nich. Řádek přetáhněte, kam chcete, buď tam, nebo přímo v postranním panelu. **Výchozí pořadí** vrátí řádky tak, jak byly.
+
+## Porovnejte obrázky vedle sebe
+
+Vyberte dva až čtyři soubory a stiskněte <kbd>C</kbd>, nebo **Porovnat** na liště vybraných souborů, nebo **Porovnat vybrané** v nabídce souboru. Každý obrázek dostane vlastní panel a pod nimi tabulka ukáže jejich údaje, nejdřív a tučně ty, které se liší.
+
+**Přibližovat a posouvat společně** (<kbd>L</kbd>) je zapnuté od začátku: když přiblížíte nebo posunete jeden obrázek, ostatní udělají totéž, takže vidíte stejné místo na každém. Panel, který jste použili naposledy, má rámeček; <kbd>←</kbd> a <kbd>→</kbd> přecházejí mezi panely a <kbd>Enter</kbd> otevře jeho soubor v prohlížeči. **Jen to, co se liší** (<kbd>D</kbd>) skryje údaje, které mají všechny stejné. <kbd>Esc</kbd> vás vrátí do mřížky se stejnými vybranými soubory. Porovnání nikdy nemění žádný soubor.
 
 ## Related
 

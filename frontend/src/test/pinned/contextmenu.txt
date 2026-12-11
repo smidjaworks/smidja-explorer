@@ -11,6 +11,7 @@ on a file
   Rename	F2
   -
   Tags	T
+  Compare the picked	Compare takes 2 to 4 files: 1 is picked	(off)
   Add to favourites	S
   Add to a collection	
   Add to a sequence…
@@ -31,6 +32,7 @@ on two files
   Rename	F2
   -
   Tags	T
+  Compare the picked	C
   Add to favourites	S
   Add to a collection	
   Make a sequence of 2

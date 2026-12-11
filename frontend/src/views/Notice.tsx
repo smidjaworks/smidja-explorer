@@ -11,6 +11,7 @@
 
 import type { JSX } from "preact";
 import * as about from "../about";
+import * as compare from "../compare";
 import { hintPartsOf, titleWith } from "../commandtext";
 import * as ex from "../exchange";
 import * as extensions from "../extensions";
@@ -75,6 +76,8 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   undo: () => void undo.undo(),
   redo: () => void undo.redo(),
   showImport: fi.showLast,
+  showImportTagged: () => void fi.showTagged(),
+  compareAgain: compare.openAgain,
   revealExport: ex.reveal,
   stopRunNow: () => void jobs.stopRunNow(),
   openQueue,
