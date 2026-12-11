@@ -40,6 +40,28 @@ describe("Add's Choose…", () => {
     expect(api.addExtensionFile).toHaveBeenCalledWith("D:\\Downloads\\dead-links.smidja-extension");
   });
 
+  it("reviews a file below the least level with Install off and why, and adds nothing (board 211)", async () => {
+    const { api } = await opened();
+    const { startAdd, typeAdd } = await import("../extensions");
+    const below = await api.reviewExtensionFile("D:\\own-tagger.smidja-extension");
+    vi.mocked(api.reviewExtensionFile).mockResolvedValueOnce({
+      ...below,
+      level: "unsigned",
+      minLevel: "signed",
+      about: { en: "Tags my own way." },
+      newPermissions: ["tags.add"],
+    });
+    startAdd("file");
+    typeAdd("D:\\own-tagger.smidja-extension");
+    const add = await screen.findByRole("dialog", { name: "Add an extension from a file" });
+    fireEvent.click(within(add).getByRole("button", { name: "Review" }));
+    const review = await screen.findByRole("dialog", { name: "Install Dead links?" });
+    expect(within(review).getByText("Tags my own way.")).toBeTruthy();
+    expect(within(review).getByText(/is Not signed/)).toBeTruthy();
+    expect(within(review).getByRole("button", { name: "Install" })).toHaveProperty("disabled", true);
+    expect(api.addExtensionFile).not.toHaveBeenCalled();
+  });
+
   it("asks for a folder with the folder dialog, and a cancel leaves the field", async () => {
     const { api } = await opened();
     const { startAdd } = await import("../extensions");

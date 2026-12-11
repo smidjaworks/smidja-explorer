@@ -350,10 +350,12 @@ describe("the People tab", () => {
       height: 480,
       faces: [],
       notFaces: [face(50).box],
+      notFacesMs: [Date.UTC(2026, 11, 11, 12)],
     });
     fireEvent.click(await screen.findByRole("radio", { name: "The others 3" }));
     fireEvent.click(await screen.findByText("Marked not a face"));
     const pane = await screen.findByRole("region", { name: "This face" });
+    expect(await within(pane).findByText(/^Marked by you, /)).toBeTruthy();
     fireEvent.click(await within(pane).findByRole("button", { name: /It is a face/ }));
     await vi.waitFor(() => expect(api.isFace).toHaveBeenCalledWith(50, face(50).box));
   });

@@ -19,7 +19,7 @@ import * as models from "../models";
 import { openCompare } from "../tabs";
 import { Button, DownloadRow, Heading, LicenceBlock, type DownloadState } from "../ui";
 import { ModelFiles } from "./ModelFiles";
-import { ModelFrom } from "./ModelSource";
+import { ModelFrom, PartFrom } from "./ModelSource";
 import {
   aboutText,
   actionText,
@@ -109,7 +109,10 @@ function About({ model }: AboutProps): JSX.Element {
     <>
       <span>{aboutText(model)}</span>
       {model.licences.map((l) => (
-        <Licence key={l.part} model={model} licence={l} />
+        <span key={l.part} class="models__part">
+          {model.kind === "runtime" ? <PartFrom from={l.from} /> : null}
+          <Licence model={model} licence={l} />
+        </span>
       ))}
       <ModelFiles model={model} />
     </>

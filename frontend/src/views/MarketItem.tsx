@@ -10,7 +10,7 @@ import type { MarketItemDetails } from "../api";
 import * as x from "../extensions";
 import { formatList, formatSize, t } from "../i18n";
 import * as m from "../market";
-import { install, installing, isInstalling } from "../marketinstall";
+import { dropFailed, failed, install, installing, isInstalling } from "../marketinstall";
 import { idOf, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
@@ -26,7 +26,7 @@ import {
   TrustMark,
 } from "../ui";
 import { askedGroups, permissionWords, runtimeName } from "./extensionText";
-import { MarketDownload } from "./MarketParts";
+import { MarketDownload, MarketDownloadFailed } from "./MarketParts";
 import { MarketVersions } from "./MarketVersions";
 import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
@@ -43,6 +43,7 @@ export function MarketItemPage({ source, name }: MarketItemPageProps): JSX.Eleme
   useEffect(() => {
     if (m.item.value !== null) void m.reloadItem(source, name);
   }, [installed, source, name]);
+  useEffect(() => dropFailed, [source, name]);
   return (
     <div class="settings__part market__page">
       <div>
@@ -159,13 +160,22 @@ function BelowLevelBanner({ i }: ItemProps): JSX.Element {
   );
 }
 
-/** Install, Update, Installed, or what it needs; the download in its place while it runs (board 209). */
+/** Install, Update, Installed, or what it needs; the download in its place while it runs, and where it stopped short (board 209). */
 function ItemAction({ i }: ItemProps): JSX.Element {
   const d = installing.value;
+  const f = failed.value;
+  const name = `${i.name} ${i.version}`;
   if (d !== null && isInstalling(i.source, i.name)) {
     return (
       <div class="market__action">
-        <MarketDownload name={`${i.name} ${i.version}`} size={i.size} got={d.got} />
+        <MarketDownload name={name} size={i.size} got={d.got} />
+      </div>
+    );
+  }
+  if (f !== null && f.source === i.source && f.name === i.name) {
+    return (
+      <div class="market__action">
+        <MarketDownloadFailed name={name} f={{ ...f, size: i.size }} />
       </div>
     );
   }

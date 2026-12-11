@@ -7,6 +7,7 @@ import { extensionFixture as ext, PROFILE } from "./test/fakeExtensions";
 
 const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
   id: "source-lookup",
+  about: {},
   source: "",
   newKeyOf: "",
   level: "signed",

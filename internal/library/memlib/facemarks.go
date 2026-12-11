@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"time"
 
 	c "reflib/internal/contracts"
 )
@@ -17,15 +18,16 @@ type markKey struct {
 	box  c.FaceBox
 }
 
-// markVal is a mark's points, has false for none.
+// markVal is a mark's points, has false for none, and when it was made.
 type markVal struct {
 	points [c.FacePoints]c.FacePoint
 	has    bool
+	at     time.Time
 }
 
 // mark is the mark of a key and its points.
 func (k markKey) mark(v markVal) c.FaceMark {
-	m := c.FaceMark{File: k.file, Kind: k.kind, Box: k.box}
+	m := c.FaceMark{File: k.file, Kind: k.kind, Box: k.box, At: v.at}
 	if v.has {
 		p := v.points
 		m.Points = &p
@@ -45,9 +47,9 @@ func (l *Library) SetFaceMark(_ context.Context, step c.StepID, m c.FaceMark) er
 		}
 		m = m.Rounded()
 		l.dropMarks(m.File, m.Kind, m.Box)
-		v := markVal{}
+		v := markVal{at: m.At}
 		if m.Points != nil {
-			v = markVal{points: *m.Points, has: true}
+			v.points, v.has = *m.Points, true
 		}
 		l.faceMarks[markKey{m.File, m.Kind, m.Box}] = v
 		return nil

@@ -154,6 +154,52 @@ describe("Install, sources and versions", () => {
     expect(screen.queryByText("The marketplace refused that")).toBeNull();
   });
 
+  it("keeps a download its source stopped answering on its row, paused with Try again (board 209)", async () => {
+    const { api, fake } = await opened();
+    fake.market({ on: true, sources: [ready] }, [itemFixture()]);
+    let stop = (): void => {};
+    api.reviewMarketItem.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          stop = () =>
+            reject({
+              cause: {
+                code: "unavailable",
+                reason: "market_unreachable",
+                message: "no answer",
+                values: { source: "smidja-explorer-extensions", code: "unreachable" },
+              },
+            });
+        }),
+    );
+    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Install 0.2.0…" }));
+    fake.marketDownloaded({
+      source: "smidja-explorer-extensions",
+      name: "smidja.dead-links",
+      got: 1_000_000,
+      size: 4_200_000,
+    });
+    expect(await screen.findByText("976.6 kB of 4 MB")).toBeTruthy();
+    stop();
+    expect(await screen.findByText("Waiting for the source")).toBeTruthy();
+    expect(screen.getByText("976.6 kB of 4 MB")).toBeTruthy();
+    expect(screen.queryByText("The marketplace refused that")).toBeNull();
+    api.reviewMarketItem.mockRejectedValueOnce({
+      cause: {
+        code: "invalid",
+        reason: "market_package",
+        message: "not the package",
+        values: { source: "smidja-explorer-extensions", name: "smidja.dead-links", code: "check_failed" },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Failed check")).toBeTruthy();
+    expect(screen.getByText(/Its SHA-256 is not the one the list gives/)).toBeTruthy();
+    expect(api.reviewMarketItem).toHaveBeenCalledTimes(2);
+  });
+
   it("renames a source the owner added", async () => {
     const { api, fake } = await opened();
     const kana = sourceFixture({ id: "kana", name: "kana", owner: true, status: "ready", checkedMs: 1, items: 1 });

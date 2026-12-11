@@ -249,6 +249,7 @@ func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
 		t.Fatalf("another source's revocation applied: %+v", read.Revoked)
 	}
 	src.RevokeVersion(item, "0.1.0", "Sends files it should not")
+	src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.2.0", keyA))
 	src.SetSerial(101)
 	read, err = r.x.Refresh(tctx, "own")
 	must(t, err)
@@ -261,6 +262,12 @@ func TestARevocationSwitchesTheExtensionOff(t *testing.T) {
 	}
 	if err := r.x.Switch(tctx, "versions", true); reason(err) != api.ReasonMarketRevoked {
 		t.Errorf("switched on again: %v", err)
+	}
+	// Browse's card says Revoked (board 207).
+	items, err := r.x.Browse(tctx)
+	must(t, err)
+	if len(items) != 1 || !items[0].InstalledRevoked || items[0].Version != "0.2.0" {
+		t.Errorf("Browse after the revocation %+v", items)
 	}
 }
 

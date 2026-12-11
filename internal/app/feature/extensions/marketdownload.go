@@ -16,7 +16,9 @@ import (
 // as they come (api.EvMarketDownload, a few times a second at most), and
 // stopped by Cancel. The bytes are held in memory until the download and
 // its checks end, so a download stopped leaves no file; a review's scratch
-// file is removed by Cancel as before.
+// file is removed by Cancel as before. One whose source stopped answering
+// keeps what it got, in memory and for one download only, and its Try
+// again goes on from there (board 209); Cancel drops it.
 
 // downloadTellEvery is how often a download's bytes are told at most.
 const downloadTellEvery = 150 * time.Millisecond
@@ -42,16 +44,54 @@ func (x *Extensions) downloading(ctx context.Context, source, indexURL, name str
 }
 
 // stopDownload stops the download of name from source, if one is under
-// way.
+// way, and drops what one cut short got.
 func (x *Extensions) stopDownload(source, name string) {
 	m := &x.market
+	key := pendingKey(source, name)
 	m.mu.Lock()
-	stop := m.downloads[pendingKey(source, name)]
+	stop := m.downloads[key]
+	if m.cut != nil && m.cut.key == key {
+		m.cut = nil
+	}
 	m.mu.Unlock()
 	if stop != nil {
 		stop(errDownloadCanceled)
 		logger.Info("a market download was cancelled", "source", source, "name", name)
 	}
+}
+
+// cutDownload is what a download of the package with the SHA-256 got
+// before its source stopped answering, by source and name.
+type cutDownload struct {
+	key, sha256 string
+	got         []byte
+}
+
+// takeCut is what an earlier try of the same package got, taken; nil for
+// none.
+func (x *Extensions) takeCut(source, name string, v market.Version) []byte {
+	m := &x.market
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	cut := m.cut
+	m.cut = nil
+	if cut == nil || cut.key != pendingKey(source, name) || cut.sha256 != v.SHA256 {
+		return nil
+	}
+	return cut.got
+}
+
+// keepCut keeps what a download its source stopped answering got, in
+// place of any kept before.
+func (x *Extensions) keepCut(source, name string, v market.Version, err error) {
+	var e *reach.Error
+	if !errors.As(err, &e) || e.Code != reach.FailedUnreachable || len(e.Got) == 0 {
+		return
+	}
+	m := &x.market
+	m.mu.Lock()
+	m.cut = &cutDownload{key: pendingKey(source, name), sha256: v.SHA256, got: e.Got}
+	m.mu.Unlock()
 }
 
 // toldDownload is the progress of a download of size bytes, told to the

@@ -32,18 +32,20 @@ import {
   permissionWords,
   reviewTitle,
 } from "./extensionText";
+import { BelowReview } from "./ExtensionBelow";
 import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
 
 /** The dialog open in the section, if any; one of an extension gone from the list closes. */
 export function ExtensionDialogs(): JSX.Element | null {
   const d = x.dialog.value;
-  const e = d === null || d.kind === "add" ? undefined : x.byId(d.id);
-  const lost = d !== null && d.kind !== "add" && e === undefined;
+  const e = d === null || d.kind === "add" || d.kind === "below" ? undefined : x.byId(d.id);
+  const lost = d !== null && d.kind !== "add" && d.kind !== "below" && e === undefined;
   useEffect(() => {
     if (lost) void x.dropLost();
   }, [lost, d]);
   if (d === null) return null;
   if (d.kind === "add") return <AddDialogView d={d} />;
+  if (d.kind === "below") return <BelowReview r={d.review} />;
   if (!e) return null;
   return d.kind === "review" ? <ReviewDialogView d={d} e={e} /> : <RemoveDialogView d={d} e={e} />;
 }

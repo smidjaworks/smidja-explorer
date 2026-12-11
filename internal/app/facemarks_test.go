@@ -55,6 +55,9 @@ func TestAFaceMarkedNotAFaceLeavesEverythingUntilTakenBack(t *testing.T) {
 	if len(got.Faces) != 0 || len(got.NotFaces) != 1 || !c.FaceBox(got.NotFaces[0]).SameFace(c.FaceBox(f.Box)) {
 		t.Fatalf("after Not a face: %+v; want no face and one marked", got)
 	}
+	if len(got.NotFacesMs) != 1 || time.Since(time.UnixMilli(got.NotFacesMs[0])) > time.Minute {
+		t.Errorf("when it was marked: %v; want now (board 212, Marked by you)", got.NotFacesMs)
+	}
 	must(t, cl.pass(tctx))
 	if have, err := r.lib.EvidenceOf(tctx, c.ProducerFaceMatch, []c.FileID{one[5]}); err != nil || len(have[one[5]]) != 0 {
 		t.Errorf("the match's evidence of the picture after Not a face: %+v, %v; want none", have[one[5]], err)

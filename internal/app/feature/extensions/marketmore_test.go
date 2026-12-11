@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -9,7 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -68,6 +71,10 @@ func TestAFilesReviewSaysItsLevel(t *testing.T) {
 	must(t, err)
 	if rev.Level != api.ExtensionLevelSigned || rev.MinLevel != api.ExtensionLevelVerifiedPublisher {
 		t.Errorf("review %+v", rev)
+	}
+	// Below the least, a new one is reviewed before Add: all it asks and says (board 211).
+	if rev.About["en"] != "A test." || !slices.Equal(rev.NewPermissions, []string{extensions.PermCommand}) || len(rev.NewCommands) != 1 {
+		t.Errorf("a new one's review %+v", rev)
 	}
 	must(t, r.x.SetMinLevel(tctx, api.ExtensionLevelAny))
 	rev, err = r.x.ReviewFile(tctx, packageFile(t, "0.1.0", keyA))
@@ -228,6 +235,55 @@ func TestCancelStopsADownload(t *testing.T) {
 	}
 	if _, err := r.x.Install(tctx, "own", item, nil); reason(err) != api.ReasonMarketNotReviewed {
 		t.Errorf("installed what was cancelled: %v", err)
+	}
+}
+
+// A download its source stopped answering keeps what it got: Review again
+// asks for the rest alone (board 209, Waiting for the source); Cancel
+// drops it, and the next starts again.
+func TestADownloadCutShortGoesOn(t *testing.T) {
+	src, inner := servedSource(t, "own", market.KindStatic)
+	whole := packageBytes(t, "0.1.0", keyA)
+	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), whole)
+	var mu sync.Mutex
+	ranges := []string{}
+	cut := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if !strings.HasSuffix(q.URL.Path, ".smidja-extension") {
+			passOn(t, w, inner.Base+strings.TrimPrefix(q.URL.Path, "/"))
+			return
+		}
+		mu.Lock()
+		ranges = append(ranges, q.Header.Get("Range"))
+		cutNow := len(ranges) != 2
+		mu.Unlock()
+		if cutNow {
+			w.Header().Set("Content-Length", strconv.Itoa(len(whole)))
+			_, _ = w.Write(whole[:100])
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler)
+		}
+		http.ServeContent(w, q, "", time.Time{}, bytes.NewReader(whole))
+	}))
+	t.Cleanup(cut.Close)
+	at := inner
+	at.Base = cut.URL + "/"
+	r := marketRig(t, marketNow.Add(time.Minute), at)
+	if _, err := r.x.Review(tctx, "own", item, ""); reason(err) != api.ReasonMarketUnreachable {
+		t.Fatalf("cut short: %v", err)
+	}
+	if _, err := r.x.Review(tctx, "own", item, ""); err != nil {
+		t.Fatalf("went on: %v", err)
+	}
+	must(t, r.x.Cancel(tctx, "own", item))
+	if _, err := r.x.Review(tctx, "own", item, ""); reason(err) != api.ReasonMarketUnreachable {
+		t.Fatalf("cut short again: %v", err)
+	}
+	must(t, r.x.Cancel(tctx, "own", item))
+	_, _ = r.x.Review(tctx, "own", item, "")
+	mu.Lock()
+	defer mu.Unlock()
+	if want := []string{"", "bytes=100-", "", ""}; !slices.Equal(ranges, want) {
+		t.Errorf("asked %q, want %q", ranges, want)
 	}
 }
 

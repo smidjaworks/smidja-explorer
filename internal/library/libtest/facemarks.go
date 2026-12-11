@@ -4,14 +4,15 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 )
 
 // The owner's marks on a picture's faces (ADR 0065 §8): not a face and a
 // face drawn, kept by picture, kind and box, one a face and kind, the
-// points of a face drawn kept as given, taken away by the same face, with
-// their picture and with undo.
+// points of a face drawn kept as given, when each was made, taken away by
+// the same face, with their picture and with undo.
 var faceMarkTests = map[string]func(*testing.T, Store){
 	"FaceMarksAreOneAFaceAndKind":      testFaceMarksAreOneAFaceAndKind,
 	"FaceMarksKeepTheDrawnFacesPoints": testFaceMarksKeepTheDrawnFacesPoints,
@@ -20,6 +21,7 @@ var faceMarkTests = map[string]func(*testing.T, Store){
 	"FaceMarksFollowTheirFiles":        testFaceMarksFollowTheirFiles,
 	"FaceMarksAreStepsOfUndo":          testFaceMarksAreStepsOfUndo,
 	"FaceMarkFilesAreByKind":           testFaceMarkFilesAreByKind,
+	"FaceMarksKeepWhenTheyWereMade":    testFaceMarksKeepWhenTheyWereMade,
 }
 
 func notFace(f c.FileID, box c.FaceBox) c.FaceMark {
@@ -130,6 +132,11 @@ func testFaceMarksAreStepsOfUndo(t *testing.T, l Store) {
 		return l.ClearFaceMark(ctx, s, a, c.FaceNotFace, faceLeft)
 	})
 	roundTrip(t, l, f.files, "faces.draw", func(s c.StepID) error { return l.SetFaceMark(ctx, s, drawnFace(b, faceRight)) })
+	roundTrip(t, l, f.files, "faces.notFace", func(s c.StepID) error {
+		m := notFace(b, faceLeft)
+		m.At = time.Unix(0, 1765400000123456789)
+		return l.SetFaceMark(ctx, s, m)
+	})
 	roundTrip(t, l, f.files, "dupes.remove", func(s c.StepID) error { return l.MergeDuplicate(ctx, s, a, b) })
 }
 
@@ -155,5 +162,25 @@ func testFaceMarkFilesAreByKind(t *testing.T, l Store) {
 	must(t, err)
 	if !reflect.DeepEqual(got, []c.FileID{b}) {
 		t.Errorf("after a's mark is cleared: %v; want %v", got, []c.FileID{b})
+	}
+}
+
+func testFaceMarksKeepWhenTheyWereMade(t *testing.T, l Store) {
+	files := libFiles(t, l, 1)
+	a := files[0]
+	at := time.Unix(0, 1765400000123456789)
+	m := notFace(a, faceLeft)
+	m.At = at
+	must(t, l.SetFaceMark(ctx, 0, m))
+	must(t, l.SetFaceMark(ctx, 0, notFace(a, faceRight)))
+	got := marksOf(t, l, a)[a]
+	if len(got) != 2 || !got[0].At.Equal(at) || !got[1].At.IsZero() {
+		t.Fatalf("the marks %+v; want the first made at %v, the second's time not known", got, at)
+	}
+	later := at.Add(time.Hour)
+	m.At = later
+	must(t, l.SetFaceMark(ctx, 0, m))
+	if got := marksOf(t, l, a)[a]; len(got) != 2 || !got[0].At.Equal(later) {
+		t.Errorf("the same face marked again: %+v; want it made at %v", got, later)
 	}
 }

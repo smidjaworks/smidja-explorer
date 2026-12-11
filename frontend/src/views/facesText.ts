@@ -5,7 +5,7 @@
 import type { FaceBox, FileRow, TagOnFile } from "../api";
 import { faceCrop } from "../facecrop";
 import * as faces from "../faces";
-import { formatList, formatPercent, t } from "../i18n";
+import { formatDate, formatList, formatPercent, t } from "../i18n";
 import { thumbUrl } from "../picture";
 import { shownTagName } from "../shipped";
 import { tagById } from "../tagging";
@@ -177,8 +177,14 @@ export function commandOf(command: FaceCommand): {
 }
 
 /** A row of a box marked not a face, listed by Show (board 156): its cut-out, the note Not a face, and It is a face. */
-export function notFaceRow(box: FaceBox, file: Pick<FileRow, "id" | "thumbV"> | undefined, read: Read): RelationItem {
+export function notFaceRow(
+  box: FaceBox,
+  file: Pick<FileRow, "id" | "thumbV"> | undefined,
+  read: Read,
+  markedMs: number,
+): RelationItem {
   const src = file && file.thumbV !== "" ? thumbUrl(file.id, file.thumbV, true) : undefined;
   const picture = src === undefined ? {} : { src, place: faceCrop(box, read.width, read.height, ROW_FACE) };
-  return { name: t("faces.row.notFace"), action: t("faces.action.isFace"), picture };
+  const detail = markedMs > 0 ? { detail: t("faces.row.markedBy", { date: formatDate(markedMs) }) } : {};
+  return { name: t("faces.row.notFace"), action: t("faces.action.isFace"), picture, ...detail };
 }

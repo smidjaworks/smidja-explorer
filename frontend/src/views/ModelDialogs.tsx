@@ -13,7 +13,7 @@ import { folderOf, openPage } from "../modelactions";
 import { activeIn, TAGGER } from "../modelrows";
 import * as models from "../models";
 import { Dialog, InlineError, LicenceBlock } from "../ui";
-import { ModelFrom } from "./ModelSource";
+import { ModelFrom, PartFrom } from "./ModelSource";
 import { noteText, partText, spdxText, summaryText } from "./modelText";
 
 /** Every question of the model screens that is asked now. */
@@ -45,7 +45,10 @@ function LicenceDialog(): JSX.Element | null {
         <span>{leadOf(m)}</span>
         <ModelFrom model={m} />
         {m.licences.map((l) => (
-          <Licence key={l.part} model={m} licence={l} />
+          <span key={l.part} class="models__part">
+            {m.kind === "runtime" ? <PartFrom from={l.from} /> : null}
+            <Licence model={m} licence={l} />
+          </span>
         ))}
         {m.files.length > 0 ? <span class="hint">{t("models.ask.checked", { count: m.files.length })}</span> : null}
         <span class="hint">{t("models.ask.stored")}</span>

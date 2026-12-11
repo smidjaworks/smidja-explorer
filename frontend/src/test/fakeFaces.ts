@@ -99,6 +99,7 @@ const noFaces = (): FileFaces => ({
   height: 0,
   faces: [],
   notFaces: [],
+  notFacesMs: [],
 });
 const noneUsed = (): FacesUsed => ({
   pictures: 0,

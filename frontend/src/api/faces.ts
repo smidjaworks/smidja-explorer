@@ -39,11 +39,12 @@ export interface FileFace extends Omit<FileFaceDTO, "answers"> {
   answers: readonly FaceAnswer[];
 }
 
-/** The faces of a file (board 147): only "ready" has a size and faces. reason is the code a face model failed on the file for good with, "" for none: the detector's with "failed", the recogniser's with "ready". notFaces are the boxes the owner marked not a face (board 156), which faces leaves out. */
-export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces" | "notFaces"> {
+/** The faces of a file (board 147): only "ready" has a size and faces. reason is the code a face model failed on the file for good with, "" for none: the detector's with "failed", the recogniser's with "ready". notFaces are the boxes the owner marked not a face (board 156), which faces leaves out; notFacesMs when each was marked, 0 when not known (board 212). */
+export interface FileFaces extends Omit<FileFacesDTO, "state" | "faces" | "notFaces" | "notFacesMs"> {
   state: FacesState;
   faces: readonly FileFace[];
   notFaces: readonly FaceBox[];
+  notFacesMs: readonly number[];
 }
 
 const said = (answer: string): FaceSaid => (answer === "yes" ? "yes" : "no");
@@ -62,6 +63,7 @@ export const fileFaces = (file: number): Promise<FileFaces> =>
       answers: (x.answers ?? []).map((a) => ({ ...a, answer: said(a.answer) })),
     })),
     notFaces: f.notFaces ?? [],
+    notFacesMs: f.notFacesMs ?? [],
   }));
 
 /** Not a face (board 156): a face found in a file is marked no face, as one step of undo. */

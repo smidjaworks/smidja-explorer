@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { itemFixture, sourceFixture } from "./test/fakeMarket";
-import { failedOf, idOf, listingState, listingsOf, shownListings, sourceState, trustLevel } from "./marketstate";
+import {
+  cardState,
+  failedOf,
+  idOf,
+  listingState,
+  listingsOf,
+  shownListings,
+  sourceState,
+  trustLevel,
+} from "./marketstate";
 
 const words = (l: { item: { title: Readonly<Record<string, string>>; about: Readonly<Record<string, string>> } }) => ({
   title: l.item.title["en"] ?? "",
@@ -44,6 +53,15 @@ describe("marketstate", () => {
     expect(listingState(itemFixture({ installed: "0.1.0", from: "smidja-explorer-extensions" }))).toBe("update");
     expect(listingState(itemFixture({ installed: "0.2.0", from: "smidja-explorer-extensions" }))).toBe("installed");
     expect(listingState(itemFixture({ installed: "0.1.0", from: "" }))).toBe("installed");
+    // A card's Status (board 207): revoked first, then below the least level, a newer app needed, as listingState.
+    const from = "smidja-explorer-extensions";
+    expect(cardState(itemFixture({ installed: "0.1.0", from, installedRevoked: true, belowLevel: true }))).toBe(
+      "revoked",
+    );
+    expect(cardState(itemFixture({ installed: "0.1.0", from, belowLevel: true, fits: false }))).toBe("below");
+    expect(cardState(itemFixture({ fits: false }))).toBe("needs");
+    expect(cardState(itemFixture({ installed: "0.2.0", from, belowLevel: true }))).toBe("installed");
+    expect(cardState(itemFixture({ installed: "0.1.0", from }))).toBe("update");
     const q = { text: "", sort: "name" as const, from: "", installable: false };
     expect(shownListings(all, q, words, compare).map((l) => l.item.name)).toEqual(["smidja.dead-links", "kana.tags"]);
     expect(shownListings(all, { ...q, sort: "publisher" }, words, compare)[0]?.item.name).toBe("kana.tags");

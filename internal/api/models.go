@@ -183,6 +183,10 @@ type Licence struct {
 	// Note is "" for a licence the catalogue offers in one click, or
 	// "non_commercial" or "unclear", shown in the warning colour.
 	Note string `json:"note"`
+	// From is the address of the download the part comes in, its From
+	// line (board 217): the file that is its text, or the archive its text
+	// is taken from; "" for a text the app holds.
+	From string `json:"from"`
 }
 
 // LicenceText is a licence's full text, or where to read it before the

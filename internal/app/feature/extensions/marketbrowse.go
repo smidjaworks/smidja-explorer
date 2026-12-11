@@ -31,7 +31,7 @@ func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
 	}
 	out := []api.MarketItem{}
 	sources := x.sources(set)
-	least := x.MinLevel(ctx)
+	least, marks := x.MinLevel(ctx), x.revokedMarks(ctx)
 	for _, s := range sources {
 		r, ok := x.readOf(s.ID)
 		if !ok || slices.Contains(set.Off, s.ID) {
@@ -39,7 +39,7 @@ func (x *Extensions) Browse(ctx context.Context) ([]api.MarketItem, error) {
 		}
 		for _, it := range r.Index.Items {
 			if v, ok := market.Offered(it, x.b.Version); ok {
-				out = append(out, x.itemView(s, it, v, installed, listedAs{least, r.Index.Revoked}))
+				out = append(out, x.itemView(s, it, v, installed, listedAs{least: least, revoked: r.Index.Revoked, marks: marks}))
 			}
 		}
 	}
@@ -68,7 +68,7 @@ func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketI
 		v = it.Versions[0] // none fits this app: the page says so
 	}
 	r, _ := x.readOf(source)
-	as := listedAs{x.MinLevel(ctx), r.Index.Revoked}
+	as := listedAs{least: x.MinLevel(ctx), revoked: r.Index.Revoked, marks: x.revokedMarks(ctx)}
 	versions := conv.Map(it.Versions, func(v market.Version) api.MarketVersion { return x.versionView(it.Name, v, as) })
 	return api.MarketItemDetails{MarketItem: x.itemView(s, it, v, installed, as), Versions: withRevoked(versions, it.Name, as.revoked)}, nil
 }
@@ -125,10 +125,12 @@ func (x *Extensions) installedByID(ctx context.Context) (map[string]c.Extension,
 }
 
 // listedAs is what a version's view is read against: the least level to
-// install and its source's revoked lists.
+// install, its source's revoked lists, and the revocations kept of those
+// installed, by extension.
 type listedAs struct {
 	least   string
 	revoked market.Revoked
+	marks   map[string]revokedMark
 }
 
 // itemView is it at v, from s, as Browse shows it.
@@ -144,6 +146,8 @@ func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version,
 	}
 	if e, ok := installed[it.Name]; ok {
 		out.Installed, out.From = e.Version, e.Source
+		m, revoked := as.marks[e.ID]
+		out.InstalledRevoked = revoked && m.holds(e)
 	}
 	return out
 }

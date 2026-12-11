@@ -131,6 +131,7 @@ const CHECKS: ExtensionCheck[] = [
 /** A package of no extension installed, as ReviewFile answers it: Add goes on (board 190). */
 const newReview = (path: string): ExtensionReview => ({
   id: "dead-links",
+  about: {},
   source: "",
   newKeyOf: "",
   level: "signed",

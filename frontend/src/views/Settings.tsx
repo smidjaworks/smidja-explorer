@@ -29,18 +29,7 @@ import * as sf from "../settingsfind";
 import { commandFor } from "../keymap";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import {
-  Button,
-  Checkbox,
-  SegmentedControl,
-  SettingRow,
-  SidebarRow,
-  Status,
-  Switch,
-  Heading,
-  Table,
-  useTableSort,
-} from "../ui";
+import { Button, SegmentedControl, SettingRow, SidebarRow, Status, Switch, Heading, Table, useTableSort } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
 import { AssistantsSection } from "./Assistants";
@@ -243,15 +232,15 @@ function Folders(): JSX.Element {
       <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
       <FolderOverlaps />
       <FolderTable />
-      <Checkbox
-        label={t("settings.showHidden")}
-        checked={set.showHidden()}
-        onChange={(on) => void set.setShowHidden(on)}
+      <SettingRow
+        title={t("settings.showHidden")}
+        controlId="folders-show-hidden"
+        control={<Switch checked={set.showHidden()} onChange={(on) => void set.setShowHidden(on)} />}
       />
-      <Checkbox
-        label={t("settings.showAppFiles")}
-        checked={set.showAppFiles()}
-        onChange={(on) => void set.setShowAppFiles(on)}
+      <SettingRow
+        title={t("settings.showAppFiles")}
+        controlId="folders-show-app-files"
+        control={<Switch checked={set.showAppFiles()} onChange={(on) => void set.setShowAppFiles(on)} />}
       />
     </section>
   );

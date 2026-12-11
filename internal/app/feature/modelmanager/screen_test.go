@@ -2,6 +2,7 @@ package modelmanager
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -63,5 +64,27 @@ func TestTheFolderIsShownOnlyWhenItCanBeUsed(t *testing.T) {
 	}
 	if err := m.RevealFolder(context.Background()); reasonOf(err) == "" || len(plat.Revealed) != 1 {
 		t.Fatalf("a missing folder: %v %v", err, plat.Revealed)
+	}
+}
+
+// Each part of the GPU pack names the download it comes in (board 217, 5):
+// ONNX Runtime its package, cuBLAS and cuDNN NVIDIA's archives.
+func TestEachPartOfThePackNamesItsDownload(t *testing.T) {
+	cat, err := models.BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack, ok := cat.Pack()
+	if !ok {
+		t.Fatal("no pack in the catalogue")
+	}
+	for _, l := range pack.Licences {
+		from := partFrom(pack.Files, l.Text)
+		if !slices.ContainsFunc(pack.Files, func(f models.File) bool { return f.URL == from }) {
+			t.Errorf("part %s comes from %q", l.Part, from)
+		}
+	}
+	if partFrom(pack.Files, "licences/none.txt") != "" {
+		t.Error("a text in no download names one")
 	}
 }

@@ -1,6 +1,9 @@
 package contracts
 
-import "cmp"
+import (
+	"cmp"
+	"time"
+)
 
 // The owner's marks on a picture's faces (ADR 0065 §8, board 156): a face
 // the detector found that is not a face, and a face the owner drew where
@@ -25,12 +28,15 @@ func (k FaceMarkKind) Valid() bool { return k == FaceNotFace || k == FaceDrawn }
 // outlives a change of the detector: a found face that is the same face
 // (FaceBox.SameFace) is the face marked. A face drawn has the five points
 // the detector found inside its box, or nil when it found none: then the
-// face is read by its box alone (faces.Centred).
+// face is read by its box alone (faces.Centred). At is when the owner made
+// it (board 212, Marked by you), the zero time for a mark made before the
+// store kept it.
 type FaceMark struct {
 	File   FileID
 	Kind   FaceMarkKind
 	Box    FaceBox
 	Points *[FacePoints]FacePoint
+	At     time.Time
 }
 
 // Valid says whether the mark can be stored: a kind, a box in the picture,

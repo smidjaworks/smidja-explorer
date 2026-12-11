@@ -79,12 +79,14 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     runtime: "docker",
     installed: "",
     from: "",
+    installedRevoked: false,
     ...over,
   };
 }
 
 const review = (source: string): ExtensionReview => ({
   id: "dead-links",
+  about: {},
   source,
   newKeyOf: "",
   level: "signed",

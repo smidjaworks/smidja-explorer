@@ -9,12 +9,15 @@
 // read as bytes within a cap, never by its Content-Type.
 //
 // A package's download tells its bytes as they come (Progress) and stops
-// when its context is cancelled.
+// when its context is cancelled. One whose source stopped answering keeps
+// what it got (Error.Got), and the next try goes on from there by a Range
+// request; a source that answers with the whole file again is read whole.
 //
 // Files: reach.go, Client and its requests; read.go, a source read whole.
 package reach
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -23,6 +26,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"strings"
 	"time"
 
 	"reflib/internal/applog"
@@ -55,10 +59,13 @@ const (
 	FailedCheck       = "check_failed" // a package whose size or SHA-256 is not the index's
 )
 
-// Error is a request that failed: its code, and what went wrong.
+// Error is a request that failed: its code, and what went wrong. Got is
+// what the request read before it broke (FailedUnreachable), for a
+// package's next try to go on from; nil otherwise.
 type Error struct {
 	Code string
 	Err  error
+	Got  []byte
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Err.Error() }
@@ -103,11 +110,20 @@ func (c *Client) now() time.Time {
 // Progress is told the bytes of a download come so far.
 type Progress func(got int64)
 
-// get reads the file at address, at most limit bytes, recorded as what of
-// source; progress, when not nil, is told the bytes as they come.
-func (c *Client) get(ctx context.Context, source, what, address string, limit int64, progress Progress) ([]byte, error) {
-	r := Request{What: what, Source: source, Asked: address, Got: path.Base(address)}
-	body, answered, err := c.fetch(ctx, address, limit, progress)
+// download is one request: the file at address, at most limit bytes;
+// have what an earlier try of the same file got, asked to go on from; and
+// progress, when not nil, told the bytes as they come.
+type download struct {
+	address  string
+	limit    int64
+	have     []byte
+	progress Progress
+}
+
+// get reads the file of d, recorded as what of source.
+func (c *Client) get(ctx context.Context, source, what string, d download) ([]byte, error) {
+	r := Request{What: what, Source: source, Asked: d.address, Got: path.Base(d.address)}
+	body, answered, err := c.fetch(ctx, d)
 	r.Answered = answered
 	if err != nil {
 		r.Got = FailureCode(err)
@@ -119,36 +135,65 @@ func (c *Client) get(ctx context.Context, source, what, address string, limit in
 	return body, err
 }
 
-// fetch is the body at address and the address that answered.
-func (c *Client) fetch(ctx context.Context, address string, limit int64, progress Progress) ([]byte, string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+// fetch is the body of d and the address that answered.
+func (c *Client) fetch(ctx context.Context, d download) ([]byte, string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.address, nil)
 	if err != nil {
 		return nil, "", &Error{Code: FailedUnreachable, Err: err}
 	}
 	req.Header.Set("User-Agent", userAgent)
+	if len(d.have) > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", len(d.have)))
+	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, "", &Error{Code: FailedUnreachable, Err: err}
+		return nil, "", &Error{Code: FailedUnreachable, Err: err, Got: d.have}
 	}
 	defer func() { _ = resp.Body.Close() }()
 	answered := resp.Request.URL.String()
-	if resp.StatusCode != http.StatusOK {
-		return nil, answered, &Error{Code: FailedStatus, Err: fmt.Errorf("%s answered %s", address, resp.Status)}
+	have, err := resumed(resp, d)
+	if err != nil {
+		return nil, answered, err
 	}
-	from := io.LimitReader(resp.Body, limit+1)
-	if progress != nil {
-		from = &counting{r: from, told: progress}
-	}
-	body, err := io.ReadAll(from)
-	switch {
-	case ctx.Err() != nil:
-		return nil, answered, &Error{Code: FailedUnreachable, Err: context.Cause(ctx)}
-	case err != nil:
-		return nil, answered, &Error{Code: FailedUnreachable, Err: err}
-	case int64(len(body)) > limit:
-		return nil, answered, &Error{Code: FailedTooLarge, Err: fmt.Errorf("%s is larger than %d bytes", address, limit)}
+	body, err := readBody(ctx, resp.Body, d.limit, have, d.progress)
+	if err != nil {
+		return nil, answered, err
 	}
 	return body, answered, nil
+}
+
+// resumed is what of d.have the answer goes on from: d.have for a partial
+// answer that starts where it ends, nil for the whole file.
+func resumed(resp *http.Response, d download) ([]byte, error) {
+	switch {
+	case resp.StatusCode == http.StatusOK:
+		return nil, nil
+	case resp.StatusCode == http.StatusPartialContent && len(d.have) > 0 &&
+		strings.HasPrefix(resp.Header.Get("Content-Range"), fmt.Sprintf("bytes %d-", len(d.have))):
+		return d.have, nil
+	}
+	return nil, &Error{Code: FailedStatus, Err: fmt.Errorf("%s answered %s", d.address, resp.Status)}
+}
+
+// readBody reads r after have, at most limit bytes in all; one cut short
+// keeps what it read in its Error.
+func readBody(ctx context.Context, r io.Reader, limit int64, have []byte, progress Progress) ([]byte, error) {
+	from := io.LimitReader(r, limit-int64(len(have))+1)
+	if progress != nil {
+		from = &counting{r: from, got: int64(len(have)), told: progress}
+	}
+	buf := bytes.NewBuffer(have)
+	_, err := buf.ReadFrom(from)
+	body := buf.Bytes()
+	switch {
+	case ctx.Err() != nil:
+		return nil, &Error{Code: FailedUnreachable, Err: context.Cause(ctx), Got: body}
+	case err != nil:
+		return nil, &Error{Code: FailedUnreachable, Err: err, Got: body}
+	case int64(len(body)) > limit:
+		return nil, &Error{Code: FailedTooLarge, Err: fmt.Errorf("more than %d bytes", limit)}
+	}
+	return body, nil
 }
 
 // counting tells told the bytes read so far through r.
@@ -172,9 +217,10 @@ const userAgent = "smidja-explorer"
 
 // Package downloads the package of v, listed by the index at indexURL in
 // source, and checks its size and SHA-256 against the index. The package
-// check and the review are the caller's, as for a file. progress, when not
-// nil, is told the bytes as they come.
-func (c *Client) Package(ctx context.Context, source, indexURL string, v market.Version, progress Progress) ([]byte, error) {
+// check and the review are the caller's, as for a file. have is what an
+// earlier try got (Error.Got), nil for none; progress, when not nil, is
+// told the bytes as they come, have's among them.
+func (c *Client) Package(ctx context.Context, source, indexURL string, v market.Version, have []byte, progress Progress) ([]byte, error) {
 	address, err := market.Resolve(indexURL, v.URL)
 	if err != nil {
 		return nil, &Error{Code: FailedStatus, Err: err}
@@ -182,7 +228,10 @@ func (c *Client) Package(ctx context.Context, source, indexURL string, v market.
 	if v.Size <= 0 || v.Size > pack.DefaultLimits.MaxSize {
 		return nil, &Error{Code: FailedTooLarge, Err: fmt.Errorf("a package of %d bytes", v.Size)}
 	}
-	body, err := c.get(ctx, source, WhatPackage, address, v.Size, progress)
+	if int64(len(have)) >= v.Size {
+		have = nil
+	}
+	body, err := c.get(ctx, source, WhatPackage, download{address: address, limit: v.Size, have: have, progress: progress})
 	if err != nil {
 		return nil, err
 	}

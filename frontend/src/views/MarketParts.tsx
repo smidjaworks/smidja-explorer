@@ -1,6 +1,7 @@
 // The parts the marketplace's screens share (boards 206, 207, 209, 210):
 // the switch that lets the app reach the sources, one Banner per source
-// whose last read failed, and a download's row with its bytes and Cancel.
+// whose last read failed, and a download's row with its bytes and Cancel,
+// then paused where its source stopped answering, or failed with why.
 
 import type { JSX } from "preact";
 import type { MarketSource } from "../api";
@@ -8,8 +9,10 @@ import * as m from "../market";
 import { failedOf, type FailedState } from "../marketstate";
 import { formatSize, t } from "../i18n";
 import * as set from "../settings";
-import { cancelInstall } from "../marketinstall";
+import { cancelInstall, install, type DownloadFailed } from "../marketinstall";
+import type { ApiError } from "../api";
 import { Banner, DownloadRow, SettingRow, Switch } from "../ui";
+import { addErrorText } from "./extensionText";
 import { failureTitle } from "./marketText";
 
 export interface ReachSwitchProps {
@@ -90,5 +93,63 @@ export function MarketDownload({ name, size, got }: MarketDownloadProps): JSX.El
       }
       {...(checking ? {} : { action: t("market.install.cancel"), onAction: () => void cancelInstall() })}
     />
+  );
+}
+
+/** How a download's failure shows on its row: paused where its source stopped answering, a failed check to try again, or refused. */
+type FailedLook = "paused" | "check" | "refused";
+
+const codeOf = (e: ApiError): string => String(e.values?.["code"] ?? "");
+
+function failedLook(e: ApiError): FailedLook {
+  if (e.reason === "market_unreachable") return "paused";
+  const code = codeOf(e);
+  return e.reason === "market_package" && (code === "check_failed" || code === "too_large") ? "check" : "refused";
+}
+
+/** Why the package was not taken, in the row's line. */
+function failedText(e: ApiError): string {
+  if (e.reason === "extension_refused") return t("market.install.damaged", { why: addErrorText(e) });
+  const code = codeOf(e);
+  if (code === "check_failed") return t("market.install.failed.sha");
+  if (code === "too_large") return t("market.install.failed.larger");
+  if (code === "signer") return t("market.install.failed.signer");
+  return t("market.install.failed.name");
+}
+
+export interface MarketDownloadFailedProps {
+  /** The item and its version. */
+  name: string;
+  f: DownloadFailed;
+}
+
+/** A download that stopped short (board 209): paused with how far it came and Try again, which goes on from there; or failed, with why. */
+export function MarketDownloadFailed({ name, f }: MarketDownloadFailedProps): JSX.Element {
+  const look = failedLook(f.error);
+  const again = (): void => void install(f.source, f.name);
+  if (look === "paused") {
+    return (
+      <DownloadRow
+        name={name}
+        detail={formatSize(f.size)}
+        state="paused"
+        status={t("market.install.waiting")}
+        {...(f.size > 0 ? { value: (100 * f.got) / f.size } : {})}
+        progress={t("market.install.progress", { got: formatSize(f.got), size: formatSize(f.size) })}
+        resumeLabel={t("market.tryAgain")}
+        onResume={again}
+      />
+    );
+  }
+  return (
+    <DownloadRow
+      name={name}
+      detail={formatSize(f.size)}
+      state="failed"
+      status={t(look === "check" ? "market.install.failedCheck" : "market.install.refused")}
+      {...(look === "check" ? { action: t("market.tryAgain"), onAction: again } : {})}
+    >
+      {failedText(f.error)}
+    </DownloadRow>
   );
 }

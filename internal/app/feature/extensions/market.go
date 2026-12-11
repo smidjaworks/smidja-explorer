@@ -59,6 +59,9 @@ type marketRun struct {
 	pending map[string]*marketPending // what Review downloaded, by source and name
 	// downloads stop the downloads under way, by source and name.
 	downloads map[string]context.CancelCauseFunc
+	// cut is what the last download its source stopped answering got, for
+	// Try again to go on from; nil for none.
+	cut *cutDownload
 	// daily is the daily check of updates' timer, nil while none is set;
 	// closed after the job's stop; told the updates the last check found.
 	daily  *time.Timer

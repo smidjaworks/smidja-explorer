@@ -175,8 +175,8 @@ func (s *Source) serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "application/octet-stream") // as GitHub Pages types what it does not know
-	_, _ = w.Write(body)
+	w.Header().Set("Content-Type", "application/octet-stream")      // as GitHub Pages types what it does not know
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body)) // a Range request answered as GitHub Pages does
 }
 
 // file is the bytes at path; not ok for none.

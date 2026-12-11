@@ -1,7 +1,8 @@
 // Where a model's files come from (board 217): the repository each file is
 // pinned to, read from its address. A Hugging Face address names its
 // repository and the commit after resolve/; a raw GitHub address names its
-// repository and commit too; any other address is shown by its host. The
+// repository and commit too, a GitHub release's its repository and tag;
+// any other address is shown by its host. The
 // DTO carries the addresses (files[].url) and the model's page (homepage);
 // nothing here calls Go.
 
@@ -15,6 +16,7 @@ export interface FileSource {
 
 const HUGGING_FACE = /^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/([^/]+)\/(.+)$/i;
 const RAW_GITHUB = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/i;
+const GITHUB_RELEASE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/(.+)$/i;
 
 /** An address as words: without its scheme and its last slash. */
 export const addressLabel = (url: string): string => url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
@@ -25,6 +27,8 @@ export function fileSource(url: string): FileSource {
   if (hf) return repo(`https://huggingface.co/${hf[1] ?? ""}`, hf[2] ?? "", hf[3] ?? "");
   const gh = RAW_GITHUB.exec(url);
   if (gh) return repo(`https://github.com/${gh[1] ?? ""}`, gh[2] ?? "", gh[3] ?? "");
+  const rel = GITHUB_RELEASE.exec(url);
+  if (rel) return repo(`https://github.com/${rel[1] ?? ""}`, rel[2] ?? "", rel[3] ?? "");
   try {
     const u = new URL(url);
     return { page: "", label: u.host, commit: "", path: u.pathname.replace(/^\//, "") };

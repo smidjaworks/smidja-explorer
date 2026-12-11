@@ -50,11 +50,11 @@ func (c *Client) Read(ctx context.Context, src market.Source, last Serials) (Rea
 
 // catalog fetches and verifies the catalogue at catURL.
 func (c *Client) catalog(ctx context.Context, src market.Source, catURL string, last int64) (market.Catalog, error) {
-	body, err := c.get(ctx, src.ID, WhatCatalogue, catURL, maxCatalog, nil)
+	body, err := c.get(ctx, src.ID, WhatCatalogue, download{address: catURL, limit: maxCatalog})
 	if err != nil {
 		return market.Catalog{}, err
 	}
-	sig, err := c.get(ctx, src.ID, WhatSignature, catURL+".sig", maxSignature, nil)
+	sig, err := c.get(ctx, src.ID, WhatSignature, download{address: catURL + ".sig", limit: maxSignature})
 	if err != nil {
 		return market.Catalog{}, err
 	}
@@ -76,11 +76,11 @@ func (c *Client) index(ctx context.Context, src market.Source, catURL string, en
 	if err != nil {
 		return "", market.Index{}, &Error{Code: FailedStatus, Err: err}
 	}
-	body, err := c.get(ctx, src.ID, WhatIndex, idxURL, maxIndex, nil)
+	body, err := c.get(ctx, src.ID, WhatIndex, download{address: idxURL, limit: maxIndex})
 	if err != nil {
 		return "", market.Index{}, err
 	}
-	sig, err := c.get(ctx, src.ID, WhatSignature, sigURL, maxSignature, nil)
+	sig, err := c.get(ctx, src.ID, WhatSignature, download{address: sigURL, limit: maxSignature})
 	if err != nil {
 		return "", market.Index{}, err
 	}

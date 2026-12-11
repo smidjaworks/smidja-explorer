@@ -68,7 +68,7 @@ body{margin:0}
 <div style="max-width: 360px; display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{narrow}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="{{c.name}}" publisher="{{c.publisher}}" icon="{{c.icon}}" src="{{c.src}}" summary="{{c.summary}}" level="{{c.level}}" level-detail="{{c.levelDetail}}" state="{{c.state}}" state-label="{{c.stateLabel}}" action="{{c.action}}" style="display: flex"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the UI only: ExtensionCard's layout row in Browse under 720 px; the component has it">Not built yet: rows when narrow</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: ExtensionCard's layout row in Browse under 720 px, measured on the list (useNarrow)">Built: rows when narrow</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
