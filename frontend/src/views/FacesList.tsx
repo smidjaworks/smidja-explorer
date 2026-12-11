@@ -1,10 +1,12 @@
-// The left of the Faces tab (board 163), as Review's list: the Banner of the
-// faces that came while the list held still, the find of a person (Ctrl K)
-// with Groups, Shown or Hidden, as its filter, and the kind's Table, sorted
-// by its headers: People (a person's face at 16 px in the name, Wait and
-// Faces), the groups To name (Group, Photos, Faces; Ctrl and a click pick
-// two to keep apart, the SelectionBar under it says so) or The others. A
-// row shows its set in the middle. Only layout is written here.
+// The left of the People tab (boards 163 and 214), as Review's list: the
+// Banner of the faces that came while the list held still, the find of a
+// person (Ctrl K) with Groups, Shown or Hidden, as its filter, and the
+// kind's Table, sorted by its headers: Named (a person's face at 16 px in
+// the name, Wait, Off for a person with Recognise by face off, and Faces),
+// the groups To name (Group, Photos, Faces; Ctrl and a click pick two to
+// keep apart, the SelectionBar under it says so) or The others, with Marked
+// not a face among them (board 212). A row shows its set in the middle.
+// Only layout is written here.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
@@ -113,6 +115,9 @@ const countCell = (n: number, blank = false): ListCell => ({
   mono: true,
 });
 
+/** Waiting of a person with Recognise by face off: Off, in mute, why nothing waits (board 214, B2). */
+const offCell = (): ListCell => ({ text: <span class="hint">{t("faceview.wait.off")}</span> });
+
 /** The key of the set shown, when it is of the kind listed. */
 function chosenKey(prefix: string): string {
   const set = fp.chosen.value;
@@ -135,7 +140,7 @@ function People({ overview }: FacesListProps): JSX.Element {
   const people = fv.peopleShown(overview);
   const draw = (p: api.FacePerson): TableRow => ({
     key: rowKey("p", fp.setOf("person", p.tag)),
-    cells: [named(p.face, p.name), countCell(p.waiting, true), countCell(p.faces)],
+    cells: [named(p.face, p.name), p.byFace ? countCell(p.waiting, true) : offCell(), countCell(p.faces)],
   });
   return (
     <Table
@@ -229,6 +234,7 @@ function Picked({ total }: PickedProps): JSX.Element | null {
 const OTHER_NAME: Readonly<Record<fv.OtherKind, () => string>> = {
   loose: () => t("faceview.others.loose"),
   small: () => t("faceview.others.small"),
+  notface: () => t("faceview.others.notFace"),
   unread: () => t("faceview.others.unread"),
   failed: () => t("faceview.others.failed"),
 };

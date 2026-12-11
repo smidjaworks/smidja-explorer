@@ -140,12 +140,13 @@ export const lookalikes = table({
 });
 
 /**
- * The Faces tab (board 163), as Review's keys: J and K choose a person or a
+ * The People tab (boards 163 and 212), as Review's keys: J and K choose a person or a
  * group; the arrows, Home and End move among the faces through Suggested
  * and Confirmed as one grid, with Shift ticking as they go; Space ticks the
  * face under the cursor and Ctrl+A every face of its part; A is the yes of
  * the part (Confirm), R its no (Reject, Not <name>, Not the same person); T
- * names the faces ticked; Enter opens the photo; Ctrl+K finds a person. A
+ * names the faces ticked; X marks the ticked, or the face under the cursor,
+ * not a face; Enter opens the photo; Ctrl+K finds a person. A
  * group's More has Open the photos and Hide these faces; a hidden group,
  * Show again.
  */
@@ -163,6 +164,7 @@ export const faces = table({
   name: { label: "faceview.keys.name", keys: ["t"] },
   yes: { label: "review.keys.confirm", keys: ["a"] },
   no: { label: "review.keys.reject", keys: ["r"] },
+  notFace: { label: "faceview.keys.notFace", keys: ["x"] }, // not Delete: nothing is deleted (board 212, N2)
   open: { label: "faceview.keys.open", keys: ["Enter"] },
   find: { label: "command.list.find", keys: ["ctrl+k"] },
   // the lines of a group's More (board 151, section 13)
@@ -173,6 +175,8 @@ export const faces = table({
   someoneElse: { label: "faceview.someoneElse", hint: "t" },
   takeBack: { label: "faceview.takeBack" },
   findWith: { label: "faceview.findWith" },
+  // a face's own menu in the row Marked not a face (board 212)
+  isFace: { label: "faces.action.isFace" },
 });
 
 /** A find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112). */

@@ -19,6 +19,7 @@ var tagFaceTests = map[string]func(*testing.T, Store){
 	"TheSwitchAndFaceAnswersMarkTagsDue":    testTheSwitchAndFaceAnswersMarkTagsDue,
 	"TheSwitchAndFaceAnswersAreStepsOfUndo": testTheSwitchAndFaceAnswersAreStepsOfUndo,
 	"UndoOfTheSwitchOrAFaceAnswerMarksDue":  testUndoOfTheSwitchOrAFaceAnswerMarksDue,
+	"TagsSaidByFaceAreThoseWithAYes":        testTagsSaidByFaceAreThoseWithAYes,
 }
 
 // Two faces of one picture, and the first one as another detector would
@@ -287,4 +288,20 @@ func testUndoOfTheSwitchOrAFaceAnswerMarksDue(t *testing.T, l Store) {
 			sameTags(t, ch.what+" "+turn.what, got, []c.TagID{mira})
 		}
 	}
+}
+
+func testTagsSaidByFaceAreThoseWithAYes(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	mira, kai, sora := person(t, l, "Mira Hoshi"), person(t, l, "Kai"), person(t, l, "Sora")
+	must(t, l.SetTagFace(ctx, 0, c.TagFace{File: a, Tag: sora, Box: faceLeft, Answer: c.FaceYes}))
+	must(t, l.SetTagFace(ctx, 0, c.TagFace{File: b, Tag: sora, Box: faceRight, Answer: c.FaceYes}))
+	must(t, l.SetTagFace(ctx, 0, c.TagFace{File: a, Tag: kai, Box: faceRight, Answer: c.FaceNo}))
+	must(t, l.SetTagFace(ctx, 0, c.TagFace{File: b, Tag: mira, Box: faceLeft, Answer: c.FaceYes}))
+	got, err := l.TagsSaidByFace(ctx)
+	must(t, err)
+	sameTags(t, "the tags with a yes, whatever the switch", got, []c.TagID{mira, sora})
+	must(t, l.ClearTagFace(ctx, 0, b, mira, faceLeft))
+	got, err = l.TagsSaidByFace(ctx)
+	must(t, err)
+	sameTags(t, "after the yes is taken back", got, []c.TagID{sora})
 }

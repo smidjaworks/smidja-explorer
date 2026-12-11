@@ -1,6 +1,7 @@
 // The viewer's Faces (ADR 0065 §8, board 147): a part of the panel like
 // every other (board 88), drawn for a photo the face models look at. A row
-// per face found: its cut-out, who it is, and one button; the switch that
+// per face found: its cut-out, who it is, and its button (a suggestion's
+// two, Yes and Not {name}, board 213); the switch that
 // draws the boxes on the picture; a face's menu; and the field of This is….
 // The only markup written here is layout.
 
@@ -106,6 +107,10 @@ function Rows({ id, row, read }: FoundProps): JSX.Element {
       items={list.map((f) => rowOf(f, row, read))}
       onOpen={open}
       onAction={press}
+      onDecline={(index) => {
+        const face = list[index];
+        if (face) void v.answerFace(face, "no");
+      }}
       {...(pointed >= 0 ? { active: pointed } : {})}
       onActive={(index) => (faces.pointed.value = index === null ? null : (list[index]?.number ?? null))}
     />
@@ -165,10 +170,10 @@ const drawKeys = (): KeyHint[] => [
   { keys: hintPartsOf("viewer", "back"), text: t("faces.drawing.keys.stop") },
 ];
 
-/** A row's button: Confirm says yes to the suggestion; Change (also on a face the picture's tag names, already the person) and This is… open the field. */
+/** A row's button: Yes says yes to the suggestion; Change (also on a face the picture's tag names, already the person) and This is… open the field. */
 function pressed(id: number, face: faces.FileFace): void {
   const who = faces.whoIs(face);
-  if (who.look === "suggested") void faces.say(id, face, who.tag, "yes");
+  if (who.look === "suggested") void v.answerFace(face, "yes");
   else faces.startNaming(face.number);
 }
 

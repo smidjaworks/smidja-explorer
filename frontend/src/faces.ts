@@ -216,6 +216,18 @@ async function answered(call: () => Promise<unknown>): Promise<boolean> {
 export const say = (file: number, face: FileFace, tag: number, answer: api.FaceSaid): Promise<boolean> =>
   answered(() => api.setFace(file, tag, face.box, answer));
 
+/** The face opened (board 213): the one the pointer or the focus is on, else the one a screen opened the viewer on; undefined for none. */
+export function openedFace(file: number): FileFace | undefined {
+  const number = pointed.value ?? openedIn(file);
+  return number === null ? undefined : facesOf(file).find((f) => f.number === number);
+}
+
+/** Yes or Not {name} on a suggested face (board 213), for the person suggested; false for a face that is no suggestion. */
+export function answerSuggested(file: number, face: FileFace, said: api.FaceSaid): Promise<boolean> {
+  const who = whoIs(face);
+  return who.look === "suggested" ? say(file, face, who.tag, said) : Promise.resolve(false);
+}
+
 /** Takes an answer back, by the box it was stored with; one step of undo. */
 export const takeBack = (file: number, answer: api.FaceAnswer): Promise<boolean> =>
   answered(() => api.clearFace(file, answer.tag, answer.box));

@@ -585,6 +585,10 @@ type TagStore interface {
 	SetTagByFace(ctx context.Context, step StepID, tag TagID, on bool) error
 	// TagsByFace lists the tags with Recognise by face on, by ID.
 	TagsByFace(ctx context.Context) ([]TagID, error)
+	// TagsSaidByFace lists the tags the owner said Yes for on a face, each
+	// once, by ID, whatever their switch: the people of the People page
+	// with Recognise by face off (board 214).
+	TagsSaidByFace(ctx context.Context) ([]TagID, error)
 	// SetTagFace stores the owner's answer for a face of a file and a tag
 	// (board 147), the box rounded as FaceBox.Rounded; an answer of that
 	// file and tag for the same face (FaceBox.SameFace) is replaced. A box
@@ -637,6 +641,9 @@ type TagStore interface {
 	// FaceMarks lists the marks of the files given, by file, each file's in
 	// the order of FaceMark.Compare; a file without one is left out.
 	FaceMarks(ctx context.Context, files []FileID) (map[FileID][]FaceMark, error)
+	// FaceMarkFiles lists the files with a mark of the kind, each once, by
+	// ID: where the faces marked not a face are found again (board 212).
+	FaceMarkFiles(ctx context.Context, kind FaceMarkKind) ([]FileID, error)
 	// TagLinks lists the links of the tags, each tag's in the owner's
 	// order; nil lists every tag's. A tag without one is left out.
 	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)

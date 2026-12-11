@@ -90,6 +90,19 @@ func (l *Library) FaceMarks(_ context.Context, files []c.FileID) (map[c.FileID][
 	return out, nil
 }
 
+func (l *Library) FaceMarkFiles(_ context.Context, kind c.FaceMarkKind) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for k := range l.faceMarks {
+		if k.kind == kind {
+			out = append(out, k.file)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 // foldFaceMarks gives into the marks of from. The lock is held.
 func (l *Library) foldFaceMarks(from, into c.FileID) {
 	for k, v := range maps.Clone(l.faceMarks) {

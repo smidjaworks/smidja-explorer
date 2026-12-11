@@ -88,7 +88,7 @@ Esc: Leave full screen, then go back to the grid
 
 ## Keys in Review and the other tools
 
-Review, Duplicates, Faces and Sequences share the same keys, so once you know one, you know them all.
+Review, Duplicates, People and Sequences share the same keys, so once you know one, you know them all.
 
 ```keys
 Space: Tick or untick

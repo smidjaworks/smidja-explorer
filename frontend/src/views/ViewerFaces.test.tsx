@@ -78,7 +78,7 @@ describe("the faces part", () => {
     expect(await screen.findByText("The face models could not look at this picture.")).toBeTruthy();
   });
 
-  it("lists a row per face: named, suggested with Confirm, no one with This is…, and one too small", async () => {
+  it("lists a row per face: named, suggested with Yes and Not, no one with This is…, and one too small", async () => {
     const { api, fake, f, mira, jun } = await opened(ready([]));
     fake.faces.files.set(
       260,
@@ -96,12 +96,13 @@ describe("the faces part", () => {
     expect(screen.getByText(/^Suggested by face, 84/)).toBeTruthy();
     expect(screen.getAllByText("Not named yet")).toHaveLength(2);
     expect(screen.getByText("Too small to be read")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(screen.getByRole("button", { name: "Not Jun Park" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "yes"));
     await vi.waitFor(() => expect(screen.getAllByText("You said so")).toHaveLength(2));
   });
 
-  it("shows a face the picture's tag takes as the person, with Change and no Confirm, as the owner's own named faces", async () => {
+  it("shows a face the picture's tag takes as the person, with Change and no Yes, as the owner's own named faces", async () => {
     const { api, fake, f, v, mira } = await opened(ready([]));
     fake.faces.files.set(260, ready([face(1, { taken: mira, suggested: mira, suggestedScore: 0.9 }), face(2)]));
     f.read(260);
@@ -119,7 +120,7 @@ describe("the faces part", () => {
     const menu = await screen.findByRole("menu", { name: "This face" });
     expect(within(menu).getByRole("menuitem", { name: "Not Mira Hoshi" })).toBeTruthy();
     expect(within(menu).queryByRole("menuitem", { name: "Yes, Mira Hoshi" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yes" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(await screen.findByRole("textbox", { name: /Who is this/ })).toBeTruthy();
     expect(api.setFace).not.toHaveBeenCalled();
@@ -221,5 +222,29 @@ describe("not a face, and a face drawn (board 156)", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Not a face" })).toBeNull();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Remove this box" }));
     await vi.waitFor(() => expect(api.removeFace).toHaveBeenCalledWith(260, face(1).box));
+  });
+
+  it("answers the face opened with Y and R, and Not beside Yes on its row (board 213)", async () => {
+    const { api, fake, f, v, jun } = await opened(ready([]));
+    fake.faces.files.set(260, ready([face(1), face(2, { suggested: jun, suggestedScore: 0.84 })]));
+    f.read(260);
+    await screen.findByText("Jun Park?");
+    const key = (k: string) => v.commandFor({ key: k, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false });
+    expect([key("y"), key("r")]).toEqual(["faceYes", "faceNot"]);
+    v.run("faceYes"); // no face opened: nothing
+    f.opened.value = { file: 260, face: 1 };
+    v.run("faceNot"); // the face opened is no suggestion: nothing
+    expect(api.setFace).not.toHaveBeenCalled();
+    f.opened.value = { file: 260, face: 2 };
+    v.run("faceNot");
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "no"));
+  });
+
+  it("says Not on a suggested row with its own button", async () => {
+    const { api, fake, f, jun } = await opened(ready([]));
+    fake.faces.files.set(260, ready([face(2, { suggested: jun, suggestedScore: 0.84 })]));
+    f.read(260);
+    fireEvent.click(await screen.findByRole("button", { name: "Not Jun Park" }));
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "no"));
   });
 });

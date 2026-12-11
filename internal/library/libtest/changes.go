@@ -110,7 +110,7 @@ var reads = []string{
 	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
-	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "CountDescribeLeft", "EvidenceFiles",
+	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
 	"Extension", "Extensions", "ExtensionResultsFor",
 }
 

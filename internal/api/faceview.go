@@ -44,6 +44,7 @@ const (
 	FaceSetSmall   = "small"   // found, too small or unclear to be read
 	FaceSetUnread  = "unread"  // not read yet
 	FaceSetFailed  = "failed"  // of a picture the recogniser failed on for good
+	FaceSetNotFace = "notface" // found, and marked not a face by the owner (board 212): never grouped or matched
 )
 
 // The reasons of the Faces view's calls.
@@ -73,6 +74,8 @@ type FaceSet struct {
 // (it starts ticked, as Review's suggestions; between Not sure and
 // Suggest it does not), and Like how many of the person's confirmed faces
 // it is as alike as two faces of one group (board 163, the face's pane).
+// Drawn says the owner drew the face: it has Remove this box in the
+// viewer, never Not a face (board 212).
 type ShownFace struct {
 	File   FileRow `json:"file"`
 	Number int     `json:"number"`
@@ -85,14 +88,17 @@ type ShownFace struct {
 	Sure   bool    `json:"sure"`
 	Like   int     `json:"like"`
 	Reason string  `json:"reason"`
+	Drawn  bool    `json:"drawn"`
 }
 
-// FacePerson is a person tag with Recognise by face on, in the view's
-// list: its confirmed faces and the photos they are in, how many more
-// wait, and one of its faces to show.
+// FacePerson is a person tag in the view's list: one with Recognise by
+// face on, or one with it off that the owner said is a face (ByFace false:
+// no suggestions come for it, board 214); its confirmed faces and the
+// photos they are in, how many more wait, and one of its faces to show.
 type FacePerson struct {
 	Tag     int64      `json:"tag"`
 	Name    string     `json:"name"`
+	ByFace  bool       `json:"byFace"`
 	Faces   int        `json:"faces"`
 	Photos  int        `json:"photos"`
 	Waiting int        `json:"waiting"`
@@ -115,26 +121,27 @@ type FaceGroupRow struct {
 // the detector looked at; Due and ToRead the photos the detector and the
 // recogniser have still to look at and read while a tag asks. People are
 // the persons by name, Groups the groups largest first, Hidden the groups
-// the owner hid, largest first; Waiting, Loose, Small, Unread and Failed
-// count the faces of those sets. Asked says a person tag has Recognise by
+// the owner hid, largest first; Waiting, Loose, Small, Unread, Failed and
+// NotFaces count the faces of those sets. Asked says a person tag has Recognise by
 // face on, whatever the state: with a face found, the faces are in use and
 // the sidebar shows People (board 153).
 type FacesOverview struct {
-	State   string         `json:"state"`
-	Asked   bool           `json:"asked"`
-	Faces   int            `json:"faces"`
-	Photos  int            `json:"photos"`
-	Looked  int            `json:"looked"`
-	Due     int            `json:"due"`
-	ToRead  int            `json:"toRead"`
-	People  []FacePerson   `json:"people"`
-	Groups  []FaceGroupRow `json:"groups"`
-	Hidden  []FaceGroupRow `json:"hidden"`
-	Waiting int            `json:"waiting"`
-	Loose   int            `json:"loose"`
-	Small   int            `json:"small"`
-	Unread  int            `json:"unread"`
-	Failed  int            `json:"failed"`
+	State    string         `json:"state"`
+	Asked    bool           `json:"asked"`
+	Faces    int            `json:"faces"`
+	Photos   int            `json:"photos"`
+	Looked   int            `json:"looked"`
+	Due      int            `json:"due"`
+	ToRead   int            `json:"toRead"`
+	People   []FacePerson   `json:"people"`
+	Groups   []FaceGroupRow `json:"groups"`
+	Hidden   []FaceGroupRow `json:"hidden"`
+	Waiting  int            `json:"waiting"`
+	Loose    int            `json:"loose"`
+	Small    int            `json:"small"`
+	Unread   int            `json:"unread"`
+	Failed   int            `json:"failed"`
+	NotFaces int            `json:"notFaces"`
 }
 
 // FacesPage is a page of a set's faces, of Total: a person's confirmed
@@ -187,6 +194,12 @@ type FacesAPI interface {
 	// in one step of undo; a face with no answer for it is left as it is.
 	// It returns how many answers were taken back.
 	TakeBack(faces []FaceRef, tag int64) (int, error)
+	// NotFace marks the faces not a face (board 212): each is no longer
+	// shown, grouped or matched, and the owner's Yes for it, a confirmed
+	// face's, is taken back with it; a face the owner drew is left as it
+	// is (Remove this box takes it away). One step of undo; it returns how
+	// many faces were marked. face_gone for a face no longer found.
+	NotFace(faces []FaceRef) (int, error)
 	// Found is how many faces the view's sets hold now, for the Banner of
 	// the faces that came since the list was read (board 163, section 8).
 	Found() (int, error)

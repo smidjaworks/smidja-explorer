@@ -32,7 +32,7 @@ Each view is just a *warp matrix*: a recipe for cutting, scaling and turning par
 3. **Size**: the face is at least 40 px tall and wide in the picture, so the recogniser has enough to read. *Always.*
 4. **Largest**: at most the twenty largest faces of a picture. *Always.*
 
-The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. The faces that pass are stored in `vectors.db`.
+The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. Not a face is said in the viewer on one face, or on the People page on the faces ticked (key X); the owner's Yes for such a face is taken back with it, and the row **Marked not a face** of The others lists them all, each with **It is a face**. The faces that pass are stored in `vectors.db`.
 
 ## Part 2: describing each face (embedding)
 
@@ -42,7 +42,7 @@ The owner's own marks still win: a face marked **Not a face** is dropped, and a 
 
 **Step 7, embed.** The recogniser runs in the worker, once per view, and gives a vector for each.
 
-**Step 8, combine.** The vectors of one face are averaged and scaled to length 1, so every face ends with **one vector**. This is what is stored, grouped in the Faces view and searched by **Find pictures with this face**.
+**Step 8, combine.** The vectors of one face are averaged and scaled to length 1, so every face ends with **one vector**. This is what is stored, grouped on the People page and searched by **Find pictures with this face**.
 
 ## Part 3: who is it? (matching)
 
@@ -75,12 +75,13 @@ The app remembers, for each face model, the steps its stored work was made with 
 | The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
-Naming a person in the **Faces** tab regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
+Naming a person on the **People** page regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
 
 ## What it never does
 
 - Nothing is looked at until a tag asks. Then only photos are looked at, plus every picture the owner confirmed for that tag, so an example is never lost to a wrong guess that it is a drawing.
 - It never names someone the owner did not name.
+- It suggests no one whose tag has **Recognise by face** off. Such a person stays on the People page with the faces the owner named, **Off** in Waiting, and a banner with **Turn it on**.
 - Nothing leaves the computer: no face, box or vector is exported or sent ([ADR 0065](adr/0065-recognising-a-person-by-face.md) §1).
 
 ## How a step is judged

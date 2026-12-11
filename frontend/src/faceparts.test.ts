@@ -27,6 +27,7 @@ const face = (id: number, score = 0): ShownFace => ({
   sure: score >= 0.8,
   like: 0,
   reason: "",
+  drawn: false,
 });
 
 /** The person with 500 faces suggested and 300 confirmed, every page of them read, and the module. */

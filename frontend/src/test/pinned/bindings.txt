@@ -130,6 +130,10 @@ viewer	p	faces
 viewer	shift+P	drawFace
 viewer	win+p	faces
 viewer	win+shift+P	drawFace
+viewer	r	faceNot
+viewer	shift+R	faceNot
+viewer	win+r	faceNot
+viewer	win+shift+R	faceNot
 viewer	s	favourite
 viewer	shift+S	similar
 viewer	win+s	favourite
@@ -142,6 +146,10 @@ viewer	v	flipY
 viewer	shift+V	flipY
 viewer	win+v	flipY
 viewer	win+shift+V	flipY
+viewer	y	faceYes
+viewer	shift+Y	faceYes
+viewer	win+y	faceYes
+viewer	win+shift+Y	faceYes
 viewer	0	fit
 viewer	shift+0	fit
 viewer	win+0	fit

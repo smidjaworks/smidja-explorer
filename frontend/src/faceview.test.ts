@@ -26,6 +26,7 @@ const repFace: ShownFace = {
   sure: false,
   like: 0,
   reason: "",
+  drawn: false,
 };
 
 function view(): FacesOverview {
@@ -34,9 +35,9 @@ function view(): FacesOverview {
     state: "ready",
     faces: 9,
     people: [
-      { tag: 8, name: "Kei Arima", faces: 2, photos: 2, waiting: 0, face: null },
-      { tag: 7, name: "Mira Hoshi", faces: 3, photos: 3, waiting: 1, face: null },
-      { tag: 9, name: "Aoi Tanaka", faces: 5, photos: 4, waiting: 0, face: null },
+      { tag: 8, name: "Kei Arima", byFace: true, faces: 2, photos: 2, waiting: 0, face: null },
+      { tag: 7, name: "Mira Hoshi", byFace: true, faces: 3, photos: 3, waiting: 1, face: null },
+      { tag: 9, name: "Aoi Tanaka", byFace: true, faces: 5, photos: 4, waiting: 0, face: null },
     ],
     groups: [
       { group: rep, faces: 3, photos: 3, face: repFace, since: 0 },

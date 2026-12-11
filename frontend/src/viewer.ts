@@ -514,6 +514,20 @@ function onPicture(action: (picture: Size) => void): () => void {
 }
 
 /** A command that changes the file or leaves for another screen: the look-only viewer does nothing on it (board 57). */
+/** Yes or Not {name} on a suggested face (board 213); opened from People, the viewer then goes on to the next photo (P1). */
+export async function answerFace(face: faces.FileFace, said: "yes" | "no"): Promise<void> {
+  const id = file();
+  if (id === undefined || !(await faces.answerSuggested(id, face, said))) return;
+  if (list.value.from === "faces") step(1);
+}
+
+/** Y and R: Yes or Not on the face opened, when it is a suggestion. */
+function answerOpened(said: "yes" | "no"): void {
+  const id = file();
+  const face = id === undefined ? undefined : faces.openedFace(id);
+  if (face) void answerFace(face, said);
+}
+
 const changing = (act: () => void) => (): void => {
   if (list.value.mode !== "look") act();
 };
@@ -537,6 +551,8 @@ handle("viewer", {
   grey: () => void (grey.value = !grey.value),
   navigator: () => meta.setNavigator(!meta.panel.value.navigator),
   faces: faces.toggleBoxes,
+  faceYes: () => answerOpened("yes"),
+  faceNot: () => answerOpened("no"),
   drawFace: { run: faces.toggleDrawing, enabled: () => faces.drawing.value !== null || faces.canDraw() },
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,

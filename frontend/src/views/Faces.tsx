@@ -1,5 +1,5 @@
-// The Faces tab (design board 163, ADR 0070): a tab of its own, laid out as
-// Review. The bar with how many faces were found, the kinds with their
+// The People tab (design boards 163, 212 and 214, ADR 0070): a tab of its
+// own, laid out as Review. The bar with how many faces were found, the kinds with their
 // counts, and while the face models work how far they are; at the left the
 // list of the kind (FacesList.tsx), in the middle the person or group chosen
 // with its answers (FacesSet.tsx), at the right the face under the cursor
@@ -49,6 +49,12 @@ function findCursor(): void {
   if (face) void findWithShown(face);
 }
 
+/** It is a face, on the face under the cursor of the row Marked not a face. */
+function isFaceCursor(): void {
+  const face = fp.faceAt(fp.cursor.value);
+  if (face) void answers.isFace(face);
+}
+
 /** Whether the part under the cursor has ticks. */
 const ticksHere = (): boolean => {
   const part = fp.cursorPart();
@@ -81,6 +87,8 @@ handle("faces", {
   },
   takeBack: { run: () => void answers.takeBack(), enabled: () => answers.canTakeBack() },
   findWith: { run: findCursor, enabled: () => fp.cursor.value >= 0 },
+  notFace: { run: () => void answers.notFaceKey(), enabled: () => answers.notFaceTargets().length > 0 },
+  isFace: { run: isFaceCursor, enabled: () => fp.chosen.value?.kind === "notface" && fp.cursor.value >= 0 },
 });
 
 /** The arrows, Home and End move the cursor through the parts; with Shift they tick as they go. */
