@@ -19,8 +19,10 @@ type cExtension = c.Extension
 // source, a file); a key it revoked, when the extension came from it or it
 // lists its item, or anywhere for the smidja marketplace. Off with the
 // source's reason, it stays off until another version is in use (an
-// update, Go back) or it is removed. The marks are kept in the settings,
-// by extension.
+// update, Go back) or it is removed, or the source the owner added is
+// removed: its marks go with it, and an extension it switched off that
+// was on is switched on again (review 2026-12-11). The marks are kept in
+// the settings, by extension.
 
 // revokedMark is what a source revoked of an extension.
 type revokedMark struct {
@@ -29,6 +31,10 @@ type revokedMark struct {
 	Key     string `json:"key,omitempty"`     // the key revoked
 	Reason  string `json:"reason"`
 	AtMs    int64  `json:"atMs"`
+	// WasOn says the extension was on before the first revocation of
+	// those kept; one the owner had switched off stays off when the mark
+	// goes with its source.
+	WasOn bool `json:"wasOn,omitempty"`
 }
 
 // holds says whether the mark still holds for e: its version or its key
@@ -64,6 +70,7 @@ func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx mark
 	out := []api.MarketRevoked{}
 	for _, r := range market.Revocations(installed, idx, s.Kind == market.KindMarketplace && !s.Owner) {
 		mark := revokedMark{Source: source, Version: r.Version, Key: r.Key, Reason: r.Reason, AtMs: msOf(r.At)}
+		mark.WasOn = x.wasOn(ctx, marks, r.ID)
 		if marks[r.ID] == mark {
 			continue
 		}
@@ -78,6 +85,48 @@ func (x *Extensions) applyRevoked(ctx context.Context, s market.Source, idx mark
 		return out, nil
 	}
 	return out, storeErrorOr(setting.Write(ctx, x.store, keyMarketRevoked, marks))
+}
+
+// wasOn says whether the extension id was on before the marks: as the
+// mark kept for it says while that holds, else as it is now.
+func (x *Extensions) wasOn(ctx context.Context, marks map[string]revokedMark, id string) bool {
+	e, err := x.store.Extension(ctx, id)
+	if err != nil {
+		return false
+	}
+	if m, ok := marks[id]; ok && m.holds(e) {
+		return m.WasOn
+	}
+	return e.On
+}
+
+// dropRevoked drops the marks of the source, and switches on again each
+// extension one of them switched off that was on before.
+func (x *Extensions) dropRevoked(ctx context.Context, source string) error {
+	marks := x.revokedMarks(ctx)
+	dropped, on := false, []string{}
+	for id, m := range marks {
+		if m.Source != source {
+			continue
+		}
+		delete(marks, id)
+		dropped = true
+		if m.WasOn {
+			on = append(on, id)
+		}
+	}
+	if !dropped {
+		return nil
+	}
+	if err := setting.Write(ctx, x.store, keyMarketRevoked, marks); err != nil {
+		return storeError(err)
+	}
+	for _, id := range on {
+		if err := x.Switch(ctx, id, true); err != nil {
+			logger.Warn("an extension its removed source revoked stays off", "extension", id, "source", source, "err", err)
+		}
+	}
+	return nil
 }
 
 // storeErrorOr is a store's error as the UI gets it; nil for none.

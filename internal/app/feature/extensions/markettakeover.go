@@ -50,7 +50,7 @@ func (x *Extensions) TakeOver(ctx context.Context, source, name string) (c.Exten
 	case fullName(e) != it.Name || !takesOver(e, source, it):
 		return e, errTakeOver(source, name)
 	}
-	if err := x.store.SetExtensionSource(ctx, id, source); err != nil {
+	if err := x.store.SetExtensionSource(ctx, id, source, true); err != nil {
 		return e, storeError(err)
 	}
 	if v, ok := market.VersionOf(it, e.Version); ok && v.Key == e.Signer {

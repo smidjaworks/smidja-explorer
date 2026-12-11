@@ -204,11 +204,12 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 	}
 }
 
-// A package signed by a new key of the same publisher, which the source
-// lists for that version, updates the one installed and is remembered
-// (the marketplace's Q3); bytes other than the index's are refused.
-func TestASourceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
-	src, at := servedSource(t, "own", market.KindStatic)
+// A package signed by a new key of the same publisher, which the smidja
+// marketplace lists for that version, updates the one installed and is
+// remembered (the marketplace's Q3); bytes other than the index's are
+// refused.
+func TestTheMarketplaceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
+	src, at := servedSource(t, "own", market.KindMarketplace)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
 	r.installFrom(t, "own", "")
@@ -328,5 +329,47 @@ func TestAnOwnersSourceIsAddedAndRemoved(t *testing.T) {
 	must(t, r.x.RemoveSource(tctx, s.ID))
 	if st, _ := r.x.MarketState(tctx); len(st.Sources) != 2 {
 		t.Errorf("sources %+v", st.Sources)
+	}
+}
+
+// A source the owner added that revoked an extension takes its marks
+// along when removed: the mark kept whether the extension was on, one the
+// owner had switched off stays off, and nothing refuses it as revoked any
+// more (review 2026-12-11). One that was on is switched on again through
+// Switch, whose own checks hold: here the runtime is missing, so it stays
+// off with that reason.
+func TestARemovedSourceTakesItsRevocationsAlong(t *testing.T) {
+	for _, wasOn := range []bool{true, false} {
+		src, at := servedSource(t, "own", market.KindStatic)
+		src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+		mine := markettest.New(t, marketNow)
+		srv := mine.Serve(t)
+		mine.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+		r := marketRig(t, marketNow.Add(time.Minute), at)
+		r.installFrom(t, "own", "")
+		must(t, r.lib.SetExtensionOn(tctx, "versions", wasOn))
+		check, err := CheckSource(srv.URL, mine.Public())
+		must(t, err)
+		added, err := r.x.AddSource(tctx, "Mine", srv.URL, mine.Public(), check.Fingerprint)
+		must(t, err)
+		mine.RevokeKey(fingerprint(keyA), "Stolen")
+		read, err := r.x.Refresh(tctx, added.ID)
+		must(t, err)
+		if len(read.Revoked) != 1 || r.view(t).On {
+			t.Fatalf("was on %v: revoked %+v, on %v", wasOn, read.Revoked, r.view(t).On)
+		}
+		if m := r.x.revokedMarks(tctx)["versions"]; m.WasOn != wasOn {
+			t.Errorf("was on %v: the mark %+v", wasOn, m)
+		}
+		must(t, r.x.RemoveSource(tctx, added.ID))
+		if v := r.view(t); v.On || v.Revoked != "" {
+			t.Errorf("was on %v: after the source went %+v", wasOn, v)
+		}
+		if _, ok := r.x.revokedMarks(tctx)["versions"]; ok {
+			t.Errorf("was on %v: the mark outlived its source", wasOn)
+		}
+		if err := r.x.Switch(tctx, "versions", true); reason(err) == api.ReasonMarketRevoked {
+			t.Errorf("was on %v: still refused as revoked", wasOn)
+		}
 	}
 }

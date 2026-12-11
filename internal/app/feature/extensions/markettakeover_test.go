@@ -100,3 +100,51 @@ func TestOnlyTheSameKeyTakesOverAFilesUpdates(t *testing.T) {
 		t.Errorf("after the update %+v", v)
 	}
 }
+
+// A source vouches for a new key of the publisher only when it is the
+// smidja marketplace and did not take over the extension's updates: a
+// static source, built in or the owner's, and the marketplace after a
+// take-over, offer a version signed by another key as signed by someone
+// else, and the key stays (review 2026-12-11).
+func TestOnlyTheMarketplaceChangesAKeyAndNeverAfterATakeOver(t *testing.T) {
+	for name, tc := range map[string]struct {
+		kind     market.SourceKind
+		owner    bool
+		takeOver bool
+	}{
+		"a built-in static source":               {kind: market.KindStatic},
+		"a source the owner added":               {kind: market.KindStatic, owner: true},
+		"the owner's source after a take-over":   {kind: market.KindStatic, owner: true, takeOver: true},
+		"the marketplace after a take-over":      {kind: market.KindMarketplace, takeOver: true},
+		"a marketplace the owner added, its own": {kind: market.KindMarketplace, owner: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src, at := servedSource(t, "own", tc.kind)
+			at.Owner = tc.owner
+			src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+			r := marketRig(t, marketNow.Add(time.Minute), at)
+			if tc.takeOver {
+				path := filepath.Join(t.TempDir(), "versions-0.1.0.smidja-extension")
+				must(t, os.WriteFile(path, packageBytes(t, "0.1.0", keyA), 0o644))
+				_, err := r.x.AddPackage(tctx, path)
+				must(t, err)
+				_, err = r.x.Refresh(tctx, "own")
+				must(t, err)
+				_, err = r.x.TakeOver(tctx, "own", item)
+				must(t, err)
+			} else {
+				r.installFrom(t, "own", "")
+			}
+			src.Add(item, "0.2.0", market.LevelSigned, fingerprint(keyB), packageBytes(t, "0.2.0", keyB))
+			src.SetSerial(101)
+			_, err := r.x.Refresh(tctx, "own")
+			must(t, err)
+			if _, err := r.x.Review(tctx, "own", item, "0.2.0"); reason(err) != api.ReasonExtensionSigner {
+				t.Errorf("a new key reviewed: %v", err)
+			}
+			if v := r.view(t); v.Signer != fingerprint(keyA) || v.Version != "0.1.0" {
+				t.Errorf("after the refusal %+v", v)
+			}
+		})
+	}
+}
