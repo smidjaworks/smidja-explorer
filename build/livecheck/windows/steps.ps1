@@ -6,13 +6,29 @@ function Invoke-OneStep($step) {
     switch ($step.do) {
         'wait' { [void](Find-Control $step.name $step.role $step.timeoutMs) }
         'invoke' { Invoke-Control (Find-Control $step.name $step.role $step.timeoutMs) }
+        'menu' { Open-ControlMenu (Find-Control $step.name $step.role $step.timeoutMs) }
         'type' { Set-ControlText (Find-Control $step.name $step.role $step.timeoutMs) $step.text }
-        'keys' { Send-Chords $step.keys }
+        'keys' { Send-StepKeys $step }
         'shot' { Save-Screen (Join-Path $Results ($step.file + '.png')) }
         'pause' { Start-Sleep -Milliseconds $step.forMs }
         'serve' { Invoke-Serve $step.dir $script:Plan.serve }
+        'start' { Invoke-Start $step.file $step.args }
         default { throw "this driver does not know the step '$($step.do)'" }
     }
+}
+
+# Keys on the app, or on the control the step names, focused first: after a
+# menu or a dialog closes, the web view may hold the keyboard nowhere.
+function Send-StepKeys($step) {
+    if ($step.name) {
+        Set-ControlFocus (Find-Control $step.name $step.role $step.timeoutMs)
+        foreach ($c in $step.keys) {
+            [System.Windows.Forms.SendKeys]::SendWait((ConvertTo-SendKeys $c))
+            Start-Sleep -Milliseconds 120
+        }
+        return
+    }
+    Send-Chords $step.keys
 }
 
 function Invoke-Steps($steps) {

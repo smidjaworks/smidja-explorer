@@ -210,6 +210,23 @@ tasks:
       - go run ./cmd/marketsync -livecheck bin/livecheck/market
       - go run ./cmd/livecheck -check market -fixture bin/livecheck/market {{.CLI_ARGS}}
 
+  livecheck:m1:
+    summary: "Runs the dead-link checker's live check (milestone M1, step 2.7) inside Windows Sandbox, which cannot run Docker: the checker's Go code is built for Windows and packed as an exe extension with a throwaway key, cmd/fakesites livecheck writes the pictures and the fixture (needs ../smidja-explorer-extensions), then livecheck -check m1; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    vars:
+      EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
+      OUT: bin/livecheck/m1
+    cmds:
+      - go -C {{.EXT}} build -trimpath -o {{.ROOT_DIR}}/{{.OUT}}/extension/bin/dead-links.exe ./cmd/dead-links
+      - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
+      - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
+      - go run ./cmd/livecheck -check m1 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
+
   measure:
     summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
     deps:

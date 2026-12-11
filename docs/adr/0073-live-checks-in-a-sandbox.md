@@ -1,6 +1,6 @@
 # 0073: Live checks run in a sandbox
 
-Status: Accepted (the owner, 2026-12-08). Built; the smoke check and the marketplace's check pass in Windows Sandbox.
+Status: Accepted (the owner, 2026-12-08). Built; the smoke check, the marketplace's check and the dead-link checker's check (M1) pass in Windows Sandbox.
 
 ## Context
 
@@ -14,11 +14,11 @@ Windows Sandbox (Windows 11 Pro) is a throwaway Windows with its own desktop, ke
 - **The sandbox sees only:**
   - the built app, the driver, the library and the recorder, all read only;
   - one results folder, `bin/livecheck/<check>-<time>`, which it may write;
-  - for a check that needs one, its fixture, read only: what the check is run against beside the library (the marketplace's check: a static source in three states, made for the run with a throwaway key).
+  - for a check that needs one, its fixture, read only: what the check is run against beside the library (the marketplace's check: a static source in three states, made for the run with a throwaway key; the dead-link checker's: the fake websites' program and the checker's package, signed by a throwaway key).
 
   The network is off unless the run asks for it (`-net`). The clipboard, printers, microphone and camera are kept from the host. The app runs with its own data folder inside.
 - **Inside, a check may do what a person does**: press, type, send keys, click, and open the system's dialogs. All of it reaches only the sandbox.
-- **A check is data**: `build/livecheck/checks/<name>.json` lists its steps on the app's controls by their accessible names, as the English interface text gives them. The steps are `wait`, `invoke`, `type`, `keys`, `shot`, `pause` and `serve`, which answers a folder of the fixture over HTTP on loopback inside the sandbox, so the app reaches a server there with the network off. A step's text may name a value of the fixture's `vars.json` as `${name}`, filled in before the plan is written. `internal/livecheck` validates a check and turns it into the driver's `plan.json`, with every default filled in.
+- **A check is data**: `build/livecheck/checks/<name>.json` lists its steps on the app's controls by their accessible names, as the English interface text gives them. The steps are `wait`, `invoke`, `menu` (a control's context menu), `type`, `keys` (on the app, or on a named control focused first), `shot`, `pause`, `serve`, which answers a folder of the fixture over HTTP on loopback inside the sandbox, so the app reaches a server there with the network off, and `start`, which starts a program of the fixture in the background until the check ends, for a server a folder of files cannot be. A step's name or text may name a value of the fixture's `vars.json` as `${name}`, filled in before the plan is written. A check's `env` is set in the app's environment, so the programs the app starts get it too. `internal/livecheck` validates a check and turns it into the driver's `plan.json`, with every default filled in.
 - **The results:**
   - `steps.jsonl`, one line per step;
   - at a failed step, what UI Automation saw (`fail-<n>.txt`), so a name the check expects can be compared with those there are;
@@ -43,6 +43,7 @@ Windows Sandbox (Windows 11 Pro) is a throwaway Windows with its own desktop, ke
 - A live check no longer waits for the owner to be away, and may use keys, text, clicks and dialogs.
 - The sandbox's own window opens on the owner's screen once at the start. It is the only thing a run shows there.
 - **There is no CUDA in the sandbox.** A check of the models runs on the CPU or is left to `cmd/modelrig`.
+- **There is no Docker in the sandbox.** Windows Sandbox gives its Windows no virtualisation of its own (no nested Hyper-V, so no WSL 2 and no Docker engine), and it has no network to install one. An extension that runs in Docker is checked there as its own code built for Windows and started by the app as an `exe` extension, the same protocol and hooks; its image is checked on the host by the extensions' conformance check, without the app's window.
 - Each run starts from a clean Windows: about half a minute to start, and nothing carried from the last run.
 - Names in a check follow the English interface text. When a label changes, the check changes with it.
 - Linux adds its own sandbox, for example a container or a virtual machine with a display. It also adds a driver over AT-SPI and ffmpeg's `x11grab`, and a row in the table. The checks and the runner stay as they are.

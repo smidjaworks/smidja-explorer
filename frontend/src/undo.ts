@@ -47,6 +47,7 @@ const saidByCaller: ReadonlySet<string> = new Set([
   "review.confirm",
   "review.reject",
   "review.stopIgnoring",
+  "extension.command", // the run's toast says it with the tool's own words and Undo (board 195, 5)
 ]);
 
 /** No step to undo or to do again: Ctrl+Z says nothing (board 42). */

@@ -6,6 +6,7 @@
 //
 //	fakesites serve [-addr 127.0.0.1:8790] [-slow 30s]
 //	fakesites write -out <folder> [-n 40] [-seed 1] [-base http://host.docker.internal:8790]
+//	fakesites livecheck -out <folder> -ext <dead-links folder> -entry <system>=<path> -at <path> [-n 40] [-seed 1]
 //
 // serve answers the paths of the answer kinds (sites.go): /ok/ 200, /404/,
 // /410/, /500/, /slow/ (no answer before -slow, past the checker's timeout),
@@ -21,6 +22,16 @@
 // folder lists per picture its addresses, each one's verdict as the checker
 // classifies it (alive, dead, could-not-check) and whether the picture must
 // get the tag "dead link", with the totals the checker's toast states.
+//
+// livecheck (livecheck.go) writes the M1 live check's library and fixture
+// for Windows Sandbox (ADR 0073), which cannot run Docker: -out's library/
+// holds the pictures in fake-sites/, under http://127.0.0.1:8790, where the
+// check's start step serves the sites inside the sandbox; fixture/ holds the
+// extension's folder copied from -ext with its run made the exe runtime's
+// program -entry (the same Go code, built for the sandbox's system by the
+// task beside it), and vars.json with that folder as the sandbox sees it
+// (-at), the folder, a picture that must be tagged, the tag and the toast
+// the checker ends with.
 //
 // A Docker container reaches the computer it runs on as host.docker.internal,
 // not as 127.0.0.1 (which is the container itself), so -base names that host
@@ -49,7 +60,7 @@ func main() {
 	}
 }
 
-var errUsage = errors.New("usage: fakesites serve [-addr host:port] [-slow 30s] | fakesites write -out <folder> [-n 40] [-seed 1] [-base url]")
+var errUsage = errors.New("usage: fakesites serve [-addr host:port] [-slow 30s] | fakesites write -out <folder> [-n 40] [-seed 1] [-base url] | fakesites livecheck -out <folder> -ext <folder> -entry <system>=<path> -at <path>")
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -60,6 +71,8 @@ func run(ctx context.Context, args []string) error {
 		return serve(ctx, args[1:])
 	case "write":
 		return write(args[1:])
+	case "livecheck":
+		return livecheck(args[1:])
 	}
 	return errUsage
 }
