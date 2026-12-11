@@ -1,6 +1,6 @@
 # 0076: The marketplace's sources
 
-Status: Proposed (2026-12-10). The Go side is built (stage 10.1, 10.2 and the Go parts of 10.3 and 10.4 of [extensions-implementation.md](../design/extensions-implementation.md#stage-10-the-marketplace)); the screens wait for their boards (206 on). The open questions are at the end.
+Status: Proposed (2026-12-10). The Go side is built (stage 10.1, 10.2 and the Go parts of 10.3 and 10.4 of [extensions-implementation.md](../design/extensions-implementation.md#stage-10-the-marketplace)); so are the screens (boards 206 to 211), but for the minimum level setting. The open questions are at the end.
 
 ## Context
 
