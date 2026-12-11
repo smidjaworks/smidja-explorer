@@ -27,6 +27,16 @@ describe("Menu", () => {
     expect(queue.querySelector("kbd")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("draws a greyed item's reason as muted words, never as a key", () => {
+    render(
+      <Menu items={[{ value: "open", label: "Compare", reason: "Pick 2 to 4 files", hint: "C", disabled: true }]} />,
+    );
+    const compare = item("Compare");
+    expect(compare.getAttribute("aria-description")).toBe("Pick 2 to 4 files");
+    expect(compare.querySelector("kbd")).toBeNull();
+    expect(compare.querySelector(".ap-menu__reason")?.textContent).toBe("Pick 2 to 4 files");
+  });
+
   it("gives an item its tooltip", () => {
     render(<Menu items={[{ value: "rim", label: "rim light", title: "A thin bright outline." }]} />);
     expect(item("rim light").getAttribute("title")).toBe("A thin bright outline.");

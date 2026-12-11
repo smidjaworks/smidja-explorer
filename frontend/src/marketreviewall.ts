@@ -35,43 +35,68 @@ async function reviewOne(item: ReviewAllItem): Promise<ReviewAllItem> {
   }
 }
 
+/** Which Review all is open: a loop of an earlier one, cancelled meanwhile, writes nothing into a newer one. */
+let session = 0;
+
+/** Drops a download Go holds; one already gone is no matter. */
+async function drop(u: MarketUpdate): Promise<void> {
+  try {
+    await api.cancelMarketItem(u.source, u.name);
+  } catch {
+    // nothing held, or Go gone: nothing to drop
+  }
+}
+
+/** Whether the Review all open now holds this update: then its download is that one's, not to drop. */
+const heldNow = (u: MarketUpdate): boolean =>
+  reviewAll.value?.items.some((x) => x.update.source === u.source && x.update.name === u.name) ?? false;
+
 /** Review all: each update offered downloaded in turn; the dialog shows how far. */
 export async function startReviewAll(): Promise<void> {
   if (reviewAll.value !== null) return;
   const list = (updates.value?.updates ?? []).filter(offered);
   if (list.length === 0) return;
+  const mine = ++session;
   reviewAll.value = { items: list.map((update) => ({ update, review: null, error: null })), done: 0, busy: true };
   for (const [i, update] of list.entries()) {
     const item: ReviewAllItem = await reviewOne({ update, review: null, error: null });
     const now: ReviewAll | null = reviewAll.value;
-    if (now === null) {
-      await api.cancelMarketItem(update.source, update.name); // cancelled meanwhile: its download dropped too
+    if (now === null || session !== mine) {
+      if (!heldNow(update)) await drop(update); // cancelled meanwhile: its download dropped too
       return;
     }
     reviewAll.value = { ...now, items: now.items.map((x, n) => (n === i ? item : x)), done: i + 1 };
   }
   const end = reviewAll.value;
-  if (end !== null) reviewAll.value = { ...end, busy: false };
+  if (end !== null && session === mine) reviewAll.value = { ...end, busy: false };
 }
 
 /** The items downloaded and ready to install. */
 export const ready = (r: ReviewAll): ReviewAllItem[] => r.items.filter((x) => x.review !== null);
 
-/** Update: each one reviewed installed, a new permission left unticked. */
+/** Update: each one reviewed installed, a new permission left unticked. One refused stops the rest, whose downloads are dropped. */
 export async function confirmReviewAll(): Promise<void> {
   const r = reviewAll.value;
   if (r === null || r.busy) return;
+  const mine = session;
   reviewAll.value = { ...r, busy: true };
-  await marketChange(async () => {
-    for (const x of ready(r)) await api.installMarketItem(x.update.source, x.update.name, []);
+  const items = ready(r);
+  let installed = 0;
+  const ok = await marketChange(async () => {
+    for (const x of items) {
+      await api.installMarketItem(x.update.source, x.update.name, []);
+      installed++;
+    }
   });
-  reviewAll.value = null;
+  if (!ok) for (const x of items.slice(installed)) await drop(x.update);
+  if (session === mine) reviewAll.value = null;
 }
 
 /** Cancel: every download dropped, the updates they held forgotten. */
 export async function cancelReviewAll(): Promise<void> {
   const r = reviewAll.value;
   reviewAll.value = null;
+  session++;
   if (r === null) return;
   await marketChange(async () => {
     for (const x of r.items) await api.cancelMarketItem(x.update.source, x.update.name);

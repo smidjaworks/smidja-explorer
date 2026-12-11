@@ -9,6 +9,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { MarketItem, MarketItemDetails, MarketRead, MarketState } from "./api";
 import { failure } from "./apiError";
+import { latest } from "./latest";
 import { say } from "./notice";
 import { nameById } from "./extensionlist";
 import { back, open } from "./extensionpage";
@@ -38,6 +39,8 @@ export type Readme = { kind: "none" } | { kind: "reading" } | { kind: "text"; te
 export const readme = signal<Readme>({ kind: "none" });
 /** Which page's README is wanted: a read for another one is dropped. */
 let readmeFor = "";
+/** The reads of the page open: only the newest answer is taken, and only while its page is still open. */
+const itemReads = latest();
 
 const refusal = failure();
 /** Why the last change or read was refused; null when none was. */
@@ -99,9 +102,32 @@ export async function openItem(source: string, name: string): Promise<void> {
   readme.value = { kind: "none" };
   readmeFor = "";
   page.value = { kind: "item", source, name };
-  await refusal.read(item, () => api.marketItem(source, name));
-  const i = item.peek(); // read after the await: the assignment above does not hold
-  if (i !== null && i.readme) await loadReadme(i.source, i.name, i.version);
+  const i = await readItem(source, name);
+  if (i?.readme) await loadReadme(i.source, i.name, i.version);
+}
+
+/** Whether the page open is this extension's. */
+const isOpen = (source: string, name: string): boolean => {
+  const p = page.peek();
+  return p.kind === "item" && p.source === source && p.name === name;
+};
+
+/** Reads a page into `item`; null, and nothing written, when it failed or another page or read came meanwhile. */
+async function readItem(source: string, name: string): Promise<MarketItemDetails | null> {
+  let taken: MarketItemDetails | null = null;
+  await itemReads.read(
+    () => api.marketItem(source, name),
+    (details) => {
+      if (!isOpen(source, name)) return;
+      item.value = details;
+      refusal.dismiss();
+      taken = details;
+    },
+    (err) => {
+      if (isOpen(source, name)) refusal.fail(err);
+    },
+  );
+  return taken;
 }
 
 /** Reads the README of a version (a request in Privacy › Sent); a failure keeps the about line, with Try again. */
@@ -118,12 +144,13 @@ export async function loadReadme(source: string, name: string, version: string):
 }
 
 /** Reads the page open again, in place: after an install or an update. */
-export const reloadItem = (source: string, name: string): Promise<boolean> =>
-  refusal.read(item, () => api.marketItem(source, name));
+export const reloadItem = async (source: string, name: string): Promise<boolean> =>
+  (await readItem(source, name)) !== null;
 
 /** Back to Browse's list, the list read again from what Go holds. */
 export async function backToList(): Promise<void> {
   page.value = { kind: "list" };
+  itemReads.drop();
   item.value = null;
   readme.value = { kind: "none" };
   readmeFor = "";
@@ -151,6 +178,7 @@ export const openSources = (): void => {
 /** For the tests: nothing read, the first segment. */
 export function resetMarket(): void {
   read = false;
+  itemReads.drop();
   segment.value = "installed";
   page.value = { kind: "list" };
   state.value = null;

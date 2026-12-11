@@ -12,6 +12,8 @@ export interface MenuItem<V extends string | number> {
   label: string;
   /** The key that does the same, such as F2. */
   hint?: string;
+  /** Why a greyed item is greyed ("Switched off in Settings"): muted words at the right in place of the key, never a key. */
+  reason?: string;
   /** For an item that destroys something. Put it last. */
   danger?: boolean;
   disabled?: boolean;
@@ -139,7 +141,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       role={roleOf(item)}
       aria-checked={item.checked}
       aria-label={item.label}
-      aria-description={item.hint}
+      aria-description={item.reason ?? item.hint}
       class={cx(highlighted(item) && "is-active", item.danger && "is-danger") || undefined}
       disabled={item.disabled}
       title={item.title ?? item.label}
@@ -148,7 +150,13 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       onMouseEnter={onHover}
     >
       {item.swatch ? <Swatch color={item.swatch} size="sm" label={item.label} /> : <span>{item.label}</span>}
-      {item.hint ? <kbd aria-hidden="true">{item.hint}</kbd> : null}
+      {item.reason ? (
+        <span class="ap-menu__reason" aria-hidden="true">
+          {item.reason}
+        </span>
+      ) : item.hint ? (
+        <kbd aria-hidden="true">{item.hint}</kbd>
+      ) : null}
     </button>
   );
 }

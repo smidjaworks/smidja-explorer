@@ -57,7 +57,7 @@ function moveItems(): MenuEntry<MenuCommand>[] {
 
 /** "Move to the recycle bin": with its key, or greyed with "Switched off in Settings" (board 129), as Duplicates' bin. */
 const recycleItem = (id: "delete" | "recycle"): MenuEntry<MenuCommand> =>
-  line(id, enabled("browser", id) ? { danger: true } : { hint: t("dupes.copy.binOff") });
+  line(id, enabled("browser", id) ? { danger: true } : { reason: t("dupes.copy.binOff") });
 
 /** Last in the menu while a file is selected; greyed, with the reason, while deleting is switched off (board 129). */
 const deleteItems = (): MenuEntry<MenuCommand>[] =>
@@ -113,7 +113,7 @@ function tagItems(): MenuEntry<MenuCommand>[] {
 /** "Compare the picked" (board 220): greyed with its reason outside 2 to 4 files picked. */
 function compareItem(): MenuEntry<MenuCommand> {
   const off = cmp.offReason(act.selectedFiles().length);
-  return line("compare", off === undefined ? {} : { hint: off, disabled: true });
+  return line("compare", off === undefined ? {} : { reason: off, disabled: true });
 }
 
 /** "Photo tagger ›" while library folders are selected (board 48). */

@@ -27,12 +27,20 @@ export interface OpenViewerProps {
 const pressesButton = (event: KeyboardEvent): boolean =>
   (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
 
+/**
+ * Tab walks the faces (board 213) only while the focus is on no control:
+ * the viewer itself or the picture. On a button or a field it moves the
+ * focus, so the bar and the panel can still be reached by keyboard.
+ */
+const tabMovesFocus = (event: KeyboardEvent): boolean =>
+  event.target instanceof HTMLElement && event.target !== document.body && event.target.tabIndex >= 0;
+
 /** A key of the viewer runs its command, and Ctrl+D pins the file; Space ticks the file in Review's group (board 57), A, R, 1 and 2 answer it (board 181). In the note, only Escape is the viewer's: it leaves the note. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || pressesButton(event)) return; // a question on screen has the keys
   if (pinShown(event) || ticks(event) || answers(event)) return;
   const command = v.commandFor(event);
-  if (command === undefined) return;
+  if (command === undefined || (command === "nextFace" && tabMovesFocus(event))) return;
   if (isTyping(event.target)) {
     if (command === "back" && event.target instanceof HTMLElement) event.target.blur();
     return;

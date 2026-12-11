@@ -81,7 +81,7 @@ function lineOf(c: api.ExtensionMenuCommand, count: number): MenuEntry<Extension
   return {
     value,
     label,
-    hint: why,
+    reason: why,
     disabled: true,
     title: t("ext.command.titleOff", { command: label, extension: name, why }),
   };

@@ -64,6 +64,7 @@ const sizes = cached((locale) =>
 
 const lists = cached((locale) => new Intl.ListFormat(locale, { style: "short", type: "unit" }));
 const choices = cached((locale) => new Intl.ListFormat(locale, { style: "long", type: "disjunction" }));
+const ands = cached((locale) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }));
 
 const languageNames = cached(
   (locale) => new Intl.DisplayNames(locale, { type: "language", languageDisplay: "standard" }),
@@ -88,6 +89,18 @@ export const compareIn = (locale: string, a: string, b: string): number => colla
 
 /** Names in a row, set apart as the language does it, with no "and". */
 export const listIn = (locale: string, items: readonly string[]): string => lists(locale).format(items);
+
+/** One piece of a list with "and": an item as given, or the words between items. */
+export interface ListPart {
+  item: boolean;
+  text: string;
+}
+
+/** Items joined with "and" as the language does it ("A, B and C"), in pieces, so that each item can be drawn as an element. */
+export const andPartsIn = (locale: string, items: readonly string[]): ListPart[] =>
+  ands(locale)
+    .formatToParts(items)
+    .map((p) => ({ item: p.type === "element", text: p.value }));
 
 export const numberIn = (locale: string, value: number): string => numbers(locale).format(value);
 

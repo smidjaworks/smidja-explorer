@@ -85,4 +85,17 @@ describe("Compare", () => {
     cmp.openAgain();
     expect(cmp.files.value).toEqual([b, c]);
   });
+
+  it("keeps the active file active when another is taken out, and the one after it when it is", async () => {
+    const { cmp, commands } = await picked(4);
+    commands.run("browser", "compare");
+    await screen.findByText("Compare 4 files");
+    const [a, b, c, d] = cmp.files.value;
+    if (a === undefined || b === undefined || c === undefined || d === undefined) throw new Error("not four");
+    cmp.choose(2);
+    cmp.takeOut(a);
+    expect(cmp.activeFile()).toBe(c);
+    cmp.takeOut(c);
+    expect(cmp.activeFile()).toBe(d);
+  });
 });

@@ -536,7 +536,9 @@
           className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'), title: o.title,
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
-        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
+        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label),
+          // A greyed item's reason is words in mute, never a key.
+          o.reason ? h('span', { className: 'ap-menu__reason' }, o.reason) : o.hint ? h('kbd', null, o.hint) : null);
       }));
   }
 

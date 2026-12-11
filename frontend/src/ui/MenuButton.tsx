@@ -45,6 +45,10 @@ export interface MenuButtonProps<V extends string | number> {
   menuLabel?: string;
   /** Tooltip. With a value, default the value, so one cut with an ellipsis can be read whole. */
   title?: string;
+  /** The button's id, for a label outside it (SettingRow's title). */
+  id?: string;
+  /** What describes the button (SettingRow's hint). */
+  "aria-describedby"?: string;
 }
 
 export interface TriggerProps {
@@ -60,6 +64,8 @@ export interface TriggerProps {
   disabled: boolean | undefined;
   ariaLabel: string | undefined;
   title: string | undefined;
+  id: string | undefined;
+  describedBy: string | undefined;
   onPress: () => void;
   onKeyDown: (event: KeyboardEvent) => void;
 }
@@ -78,6 +84,8 @@ function Trigger({
   disabled,
   ariaLabel,
   title,
+  id,
+  describedBy,
   onPress,
   onKeyDown,
 }: TriggerProps): JSX.Element {
@@ -86,7 +94,9 @@ function Trigger({
   return (
     <button
       type="button"
+      id={id}
       class={classes}
+      aria-describedby={describedBy}
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={ariaLabel}
@@ -148,6 +158,8 @@ export function MenuButton<V extends string | number>(props: MenuButtonProps<V>)
         disabled={props.disabled}
         ariaLabel={ariaLabel}
         title={props.title}
+        id={props.id}
+        describedBy={props["aria-describedby"]}
         onPress={() => setShown(!shown)}
         onKeyDown={onKeyDown}
       />

@@ -12,7 +12,7 @@ import type { MarketItemDetails } from "../api";
 import * as x from "../extensions";
 import { formatList, formatSize, t } from "../i18n";
 import * as m from "../market";
-import { dropFailed, failed, install, installing, isInstalling } from "../marketinstall";
+import { downloadOf, dropFailed, failed, install, installing, isInstalling } from "../marketinstall";
 import { idOf, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
@@ -189,18 +189,19 @@ function BelowLevelBanner({ i }: ItemProps): JSX.Element {
 function ItemAction({ i }: ItemProps): JSX.Element {
   const d = installing.value;
   const f = failed.value;
-  const name = `${i.name} ${i.version}`;
   if (d !== null && isInstalling(i.source, i.name)) {
+    const shown = downloadOf(i, d);
     return (
       <div class="market__action">
-        <MarketDownload name={name} size={i.size} got={d.got} />
+        <MarketDownload name={`${i.name} ${shown.version}`} size={shown.size} got={d.got} />
       </div>
     );
   }
   if (f !== null && f.source === i.source && f.name === i.name) {
+    const shown = downloadOf(i, f);
     return (
       <div class="market__action">
-        <MarketDownloadFailed name={name} f={{ ...f, size: i.size }} />
+        <MarketDownloadFailed name={`${i.name} ${shown.version}`} f={{ ...f, size: shown.size }} />
       </div>
     );
   }

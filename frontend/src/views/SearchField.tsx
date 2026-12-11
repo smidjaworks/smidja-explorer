@@ -85,7 +85,7 @@ function sentenceLine(text: string): MenuEntry<Line> {
     return {
       value: "sentence",
       label: t("search.suggest.sentenceOff"),
-      hint: t("search.suggest.needsModel"),
+      reason: t("search.suggest.needsModel"),
       disabled: true,
     };
   }

@@ -301,4 +301,18 @@ describe("the viewer opened from People (board 213)", () => {
       v.commandFor({ key: "Tab", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }),
     ).toBeUndefined();
   });
+
+  it("walks on with Tab only while the focus is on no control, so Tab still reaches the bar", async () => {
+    const { f } = await walking();
+    const viewer = document.querySelector<HTMLElement>(".viewer");
+    viewer?.focus();
+    fireEvent.keyDown(viewer ?? document.body, { key: "Tab" });
+    expect(f.opened.value).toEqual({ file: 260, face: 2 });
+    const button = screen.getAllByRole("button")[0];
+    button?.focus();
+    const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    button?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(f.opened.value).toEqual({ file: 260, face: 2 });
+  });
 });

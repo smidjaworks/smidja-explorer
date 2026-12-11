@@ -9,16 +9,17 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import type { ExtensionReview } from "./api";
+import type { ExtensionReview, MarketItemDetails } from "./api";
 import { reviewInstalled } from "./extensiondialogs";
 import { openUpdate } from "./extensionupdates";
 import { live } from "./live";
 import { item, marketChange } from "./market";
 
-/** The item whose package is being downloaded and checked, with the bytes come of its size; null while none is. */
+/** The item whose package is being downloaded and checked, its version ("" the one offered), with the bytes come of its size (0 until Go tells it); null while none is. */
 export interface Installing {
   source: string;
   name: string;
+  version: string;
   got: number;
   size: number;
 }
@@ -37,10 +38,10 @@ const ROW_REASONS: readonly string[] = ["market_unreachable", "market_package", 
 const onPage = (source: string, name: string): boolean => item.value?.source === source && item.value.name === name;
 
 /** Keeps a download's failure on its row when it has one; false when it is said in the section instead. */
-function keptOnRow(source: string, name: string, error: api.ApiError): boolean {
+function keptOnRow(source: string, name: string, version: string, error: api.ApiError): boolean {
   if (!ROW_REASONS.includes(error.reason ?? "") || !onPage(source, name)) return false;
   const i = installing.value;
-  failed.value = { source, name, got: i?.got ?? 0, size: i?.size ?? 0, error };
+  failed.value = { source, name, version, got: i?.got ?? 0, size: i?.size ?? 0, error };
   return true;
 }
 
@@ -50,7 +51,7 @@ async function download(source: string, name: string, version: string): Promise<
     return await api.reviewMarketItem(source, name, version);
   } catch (err) {
     const error = api.toApiError(err);
-    if (error.reason === "market_canceled" || keptOnRow(source, name, error)) return null;
+    if (error.reason === "market_canceled" || keptOnRow(source, name, version, error)) return null;
     throw err;
   }
 }
@@ -65,7 +66,8 @@ export async function install(source: string, name: string, version = ""): Promi
   if (installing.value !== null) return false;
   const before = failed.value;
   failed.value = null;
-  installing.value = { source, name, got: before?.source === source && before.name === name ? before.got : 0, size: 0 };
+  const same = before?.source === source && before.name === name && before.version === version;
+  installing.value = { source, name, version, got: same ? before.got : 0, size: same ? before.size : 0 };
   try {
     return await marketChange(async () => {
       const review = await download(source, name, version);
@@ -79,6 +81,14 @@ export async function install(source: string, name: string, version = ""): Promi
   } finally {
     installing.value = null;
   }
+}
+
+/** The version a download on the item's page is of, and its size: what Go told, else the size the item lists for that version. */
+export function downloadOf(i: MarketItemDetails, d: Installing): { version: string; size: number } {
+  const version = d.version === "" ? i.version : d.version;
+  if (d.size > 0) return { version, size: d.size };
+  const listed = i.versions.find((v) => v.version === version)?.size;
+  return { version, size: listed ?? (version === i.version ? i.size : 0) };
 }
 
 /** Cancel on the download's row: Go stops the request; nothing is kept. */

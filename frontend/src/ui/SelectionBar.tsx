@@ -126,7 +126,7 @@ export function SelectionBar({
                 value: i,
                 label: o.label,
                 disabled: o.disabled,
-                ...(o.title ? { hint: o.title } : {}),
+                ...(o.title ? (o.disabled ? { reason: o.title } : { hint: o.title }) : {}),
               }))}
               onSelect={choose}
             />

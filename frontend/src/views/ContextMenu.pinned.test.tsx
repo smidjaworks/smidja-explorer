@@ -49,4 +49,12 @@ describe("the context menu", () => {
       .join("\n");
     await expect(text).toMatchFileSnapshot("../test/pinned/contextmenu.txt");
   });
+
+  it("says why Compare is greyed in muted words, not as a key", async () => {
+    await menuOn([2]);
+    const compare = screen.getByRole("menuitem", { name: "Compare the picked" });
+    expect(compare.hasAttribute("disabled")).toBe(true);
+    expect(compare.querySelector("kbd")).toBeNull();
+    expect(compare.querySelector(".ap-menu__reason")?.textContent).toBe("Compare takes 2 to 4 files: 1 is picked");
+  });
 });

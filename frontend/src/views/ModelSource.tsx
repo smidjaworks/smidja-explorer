@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import type { Model } from "../api";
-import { t } from "../i18n";
+import { formatAndParts, t } from "../i18n";
 import { openPage } from "../modelactions";
 import { addressLabel, fileSource, sourcePages } from "../modelsource";
 import { Button, Status } from "../ui";
@@ -37,7 +37,7 @@ function SourceLink({ page }: SourceLinkProps): JSX.Element {
   );
 }
 
-/** "From" and each page the model's files come from, "and" between them; nothing for a model without one. */
+/** "From" and each page the model's files come from, listed as the language lists them ("A, B and C"); nothing for a model without one. */
 export function ModelFrom({ model, checked = false }: ModelFromProps): JSX.Element | null {
   const pages = sourcePages(
     model.homepage,
@@ -47,12 +47,17 @@ export function ModelFrom({ model, checked = false }: ModelFromProps): JSX.Eleme
   return (
     <span class="models__from">
       <span class="hint">{t("models.from")}</span>
-      {pages.map((page, i) => (
-        <span key={page} class="models__from-link">
-          {i > 0 ? <span class="hint">{t("models.from.and")}</span> : null}
-          <SourceLink page={page} />
-        </span>
-      ))}
+      <span class="models__from-pages">
+        {formatAndParts(pages).map((part, i) =>
+          part.item ? (
+            <SourceLink key={i} page={part.text} />
+          ) : (
+            <span key={i} class="hint">
+              {part.text}
+            </span>
+          ),
+        )}
+      </span>
       {checked ? (
         <Status tone="ok" icon="check">
           {t("models.from.checked")}

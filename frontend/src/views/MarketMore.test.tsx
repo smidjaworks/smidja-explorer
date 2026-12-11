@@ -50,7 +50,7 @@ describe("The least level to install", () => {
     const { api, fake } = await opened();
     fake.extensions([extensionFixture({ belowLevel: true, signer: "ed25519:k7qx" })]);
     expect(await screen.findByText("The least level to install")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Any" }));
+    fireEvent.click(screen.getByRole("button", { name: "Install only extensions that are at least" }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /Reviewed/ }));
     await vi.waitFor(() => expect(api.setExtensionMinLevel).toHaveBeenCalledWith("reviewed"));
     const table = await screen.findByRole("grid", { name: "Installed extensions" });

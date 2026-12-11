@@ -51,16 +51,16 @@ describe("the extensions' commands in a menu", () => {
   it("greys a line with its reason: past max, asking first, running", () => {
     expect(linesOf(extensionsSubmenu<string>("files", 120))[0]).toMatchObject({
       disabled: true,
-      hint: "Takes at most 100 files",
+      reason: "Takes at most 100 files",
     });
     expect(linesOf(extensionsSubmenu<string>("files", 1))[1]).toMatchObject({
       disabled: true,
-      hint: "Needs a newer smidja explorer",
+      reason: "Needs a newer smidja explorer",
     });
     entries.value = [command({ running: true })];
     expect(linesOf(extensionsSubmenu<string>("files", 1))[0]).toMatchObject({
       disabled: true,
-      hint: "Already running",
+      reason: "Already running",
     });
   });
 

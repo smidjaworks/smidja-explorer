@@ -74,7 +74,7 @@ const menu = [
   { label: 'Rename', hint: 'F2' },
   { label: 'Copy path', hint: 'Ctrl Shift C' },
   '-',
-  { label: 'Move to the recycle bin', hint: 'Switched off in Settings', disabled: true },
+  { label: 'Move to the recycle bin', reason: 'Switched off in Settings', disabled: true },
 ];
 const rules = [
   { n: '1', text: 'While deleting is off (Settings › Files, ADR 0033), every way to the bin says why it does nothing: the key with a toast, a menu entry or a button greyed with the reason. None hides.' },

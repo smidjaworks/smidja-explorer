@@ -6662,7 +6662,6 @@ export const cs = defineLanguage({
   "models.byHand.copy": "Kopírovat adresy",
   "models.byHand.address": "{name}\n{url}\nSHA-256 {sha256}, {size}",
   "models.from": "Odkud",
-  "models.from.and": "a",
   "models.from.open": "Otevřít {address} v prohlížeči",
   "models.from.checked": "Soubory ověřené",
   "models.files.table": "Soubory modelu",

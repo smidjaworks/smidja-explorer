@@ -283,8 +283,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). */
-  items?: (string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). reason says why a disabled item is greyed ("Switched off in Settings", "Pick 2 to 4 files"), in mute body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220). */
+  items?: (string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape, and on Tab, which leaves the menu as Escape does (not in a submenu). */
