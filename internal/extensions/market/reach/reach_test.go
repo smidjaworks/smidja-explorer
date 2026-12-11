@@ -174,3 +174,31 @@ func TestAPackageCutShortGoesOnFromWhatItGot(t *testing.T) {
 		t.Errorf("bytes held of another file went on: %v", err)
 	}
 }
+
+// A version's README comes by its index's URL, recorded in Sent, checked
+// against the index's size and SHA-256.
+func TestAReadmeIsReadAndChecked(t *testing.T) {
+	r := newRig(t, market.KindStatic)
+	r.src.Add("a.b", "1.0.0", market.LevelSigned, "ed25519:k", []byte("package bytes"))
+	r.src.SetReadme("a.b", "1.0.0", "# A\n\nWhat it does.\n")
+	got, err := r.read(t, Serials{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := got.Index.Items[0].Versions[0]
+	text, err := r.c.Readme(context.Background(), "test", got.IndexURL, v)
+	if err != nil || text != "# A\n\nWhat it does.\n" {
+		t.Fatalf("readme %q, %v", text, err)
+	}
+	if last := r.sent[len(r.sent)-1]; last.What != WhatReadme || last.Source != "test" {
+		t.Errorf("sent %+v", last)
+	}
+	r.src.ReplaceAt(v.ReadmeURL, []byte("# B\n\nOther bytes.\n"))
+	if _, err := r.c.Readme(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedCheck {
+		t.Errorf("another README: %v", err)
+	}
+	v.ReadmeURL = ""
+	if _, err := r.c.Readme(context.Background(), "test", got.IndexURL, v); err == nil {
+		t.Error("a version without a README was read")
+	}
+}

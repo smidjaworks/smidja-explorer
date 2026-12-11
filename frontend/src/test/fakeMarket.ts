@@ -67,6 +67,9 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     revoked: "",
     revokedKey: false,
     revokedMs: 0,
+    readme: false,
+    notes: "",
+    checks: [],
     title: { en: "Dead link checker" },
     about: { en: "Tags the pictures whose page is gone with dead link." },
     icon: "external",
@@ -156,6 +159,7 @@ export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
       const i = listed.find((x) => x.source === source && x.name === name) ?? itemFixture();
       return { ...i, versions: [i] };
     }),
+    marketReadme: vi.fn(async (_source: string, _name: string, _version: string): Promise<string> => ""),
     reviewMarketItem: vi.fn(async (source: string, _name: string, _version: string): Promise<ExtensionReview> =>
       review(source),
     ),

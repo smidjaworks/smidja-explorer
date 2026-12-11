@@ -12,6 +12,8 @@
 // when its context is cancelled. One whose source stopped answering keeps
 // what it got (Error.Got), and the next try goes on from there by a Range
 // request; a source that answers with the whole file again is read whole.
+// A version's README is fetched alone, for the item's page, and checked
+// against its index (market.CheckReadme).
 //
 // Files: reach.go, Client and its requests; read.go, a source read whole.
 package reach
@@ -42,6 +44,7 @@ const (
 	WhatIndex     = "market_index"
 	WhatSignature = "market_signature"
 	WhatPackage   = "market_package"
+	WhatReadme    = "market_readme"
 )
 
 // The caps of what a request reads: a document larger is refused.
@@ -240,4 +243,24 @@ func (c *Client) Package(ctx context.Context, source, indexURL string, v market.
 		return nil, &Error{Code: FailedCheck, Err: fmt.Errorf("%s: %d bytes, SHA-256 %x; the index says %d, %s", address, len(body), sum, v.Size, v.SHA256)}
 	}
 	return body, nil
+}
+
+// Readme downloads the README of v, listed by the index at indexURL in
+// source, and checks it against the index: its size, its SHA-256, UTF-8.
+func (c *Client) Readme(ctx context.Context, source, indexURL string, v market.Version) (string, error) {
+	address, err := market.Resolve(indexURL, v.ReadmeURL)
+	if err != nil || v.ReadmeURL == "" {
+		return "", &Error{Code: FailedStatus, Err: fmt.Errorf("the README's address %q: %w", v.ReadmeURL, err)}
+	}
+	if v.ReadmeSize <= 0 || v.ReadmeSize > market.MaxReadme {
+		return "", &Error{Code: FailedTooLarge, Err: fmt.Errorf("a README of %d bytes", v.ReadmeSize)}
+	}
+	body, err := c.get(ctx, source, WhatReadme, download{address: address, limit: v.ReadmeSize})
+	if err != nil {
+		return "", err
+	}
+	if err := market.CheckReadme(v, body); err != nil {
+		return "", &Error{Code: FailedCheck, Err: fmt.Errorf("%s: %w", address, err)}
+	}
+	return string(body), nil
 }

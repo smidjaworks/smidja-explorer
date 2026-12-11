@@ -19,6 +19,8 @@ export const updates = signal<MarketUpdates | null>(null);
 export const checkedMs = signal(0);
 /** A check on its way. */
 export const checking = signal(false);
+/** The update whose release notes are open (What changed), null for none. */
+export const notesOpen = signal<MarketUpdate | null>(null);
 
 /** Keeps what a check found. */
 function found(u: MarketUpdates): void {
@@ -64,6 +66,7 @@ function heard(u: MarketUpdates, fresh: number): void {
 export function resetUpdates(): void {
   updates.value = null;
   checkedMs.value = 0;
+  notesOpen.value = null;
 }
 
 live("marketupdates", { listen: () => void api.onMarketChecked(heard) });

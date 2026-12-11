@@ -8,13 +8,15 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"reflib/internal/extensions/pack"
 )
 
 // Reading a source's documents (formats.md §4 step 2), ported from
 // smidja-marketplace's internal/index/signed.go (VerifyCatalog,
-// VerifyIndex, Expect, the level cap): the same checks in the same order,
+// VerifyIndex, Expect, the level cap, the form of a version's README, notes
+// and checks, CheckReadme): the same checks in the same order,
 // each refusal given a code the UI words. Change them there first.
 
 // The codes of a document refused (Refusal.Code).
@@ -29,6 +31,7 @@ const (
 	RefusedKind      = "kind"       // an index of another kind
 	RefusedLevel     = "level"      // a level above the source's most, or unknown
 	RefusedNoKind    = "no_kind"    // a catalogue that lists no index of extensions
+	RefusedForm      = "form"       // a version's README, release notes or checks malformed
 )
 
 // Refusal is a document refused: its code, and what was wrong.
@@ -94,7 +97,71 @@ func VerifyIndex(body, signature []byte, e Expect, kind, want string) (Index, er
 	if err := check(idx.Header, e); err != nil {
 		return Index{}, err
 	}
+	if err := wellFormed(idx); err != nil {
+		return Index{}, err
+	}
 	return idx, capped(idx, e.MaxLevel)
+}
+
+// wellFormed refuses an index whose versions' README, release notes or
+// checks break the format: a README with some of its three fields, or over
+// MaxReadme; notes over MaxNotes or not UTF-8; a check by someone the
+// format does not know; a review by anyone but the source, or on a version
+// that is not Reviewed. A check id this app does not know is kept.
+func wellFormed(idx Index) error {
+	for _, it := range idx.Items {
+		for _, v := range it.Versions {
+			if err := versionWellFormed(v); err != nil {
+				return refuse(RefusedForm, "%s %s: %w", it.Name, v.Version, err)
+			}
+		}
+	}
+	return nil
+}
+
+func versionWellFormed(v Version) error {
+	some := v.ReadmeURL != "" || v.ReadmeSHA256 != "" || v.ReadmeSize != 0
+	all := v.ReadmeURL != "" && len(v.ReadmeSHA256) == 64 && v.ReadmeSize > 0 && v.ReadmeSize <= MaxReadme
+	switch {
+	case some && !all:
+		return errors.New("a README needs its url, its SHA-256 and a size within the limit")
+	case len(v.Notes) > MaxNotes || !utf8.ValidString(v.Notes):
+		return errors.New("release notes over the limit or not UTF-8")
+	}
+	for _, c := range v.Checks {
+		if err := checkWellFormed(c, v.Level); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkWellFormed refuses a check by someone unknown, and a review that is
+// not the source's on a Reviewed version.
+func checkWellFormed(c Check, level Level) error {
+	switch {
+	case c.By != BySource && c.By != ByPublisher:
+		return fmt.Errorf("check %q by %q, neither the source nor the publisher", c.ID, c.By)
+	case c.ID == CheckReview && (c.By != BySource || level != LevelReviewed):
+		return errors.New("a review that is not the source's on a Reviewed version")
+	}
+	return nil
+}
+
+// CheckReadme checks a README's bytes against the version that lists it:
+// its size, its SHA-256, the limit and UTF-8 (the marketplace's
+// index.CheckReadme). A README is shown only after it.
+func CheckReadme(v Version, body []byte) error {
+	sum := sha256.Sum256(body)
+	switch {
+	case v.ReadmeURL == "":
+		return errors.New("the version lists no README")
+	case int64(len(body)) != v.ReadmeSize || hex.EncodeToString(sum[:]) != v.ReadmeSHA256:
+		return errors.New("the README is not the one the index lists")
+	case len(body) > MaxReadme || !utf8.Valid(body):
+		return errors.New("the README is over the limit or not UTF-8")
+	}
+	return nil
 }
 
 // ranks orders the levels; a level not here is unknown.

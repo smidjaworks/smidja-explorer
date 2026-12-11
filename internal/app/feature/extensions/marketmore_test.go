@@ -313,3 +313,51 @@ func waitFor(t *testing.T, ok func() bool) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+// An item's page lists each version's release notes and checks; its README
+// is read apart, once, a request in Sent, and checked; Updates gives the
+// notes of each version since the installed one (the marketplace's
+// decision 0015).
+func TestTheReadmeNotesAndChecksAreShown(t *testing.T) {
+	src, at := servedSource(t, "own", market.KindStatic)
+	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
+	r := marketRig(t, marketNow.Add(time.Minute), at)
+	r.installFrom(t, "own", "")
+	for _, v := range []string{"0.2.0", "0.3.0"} {
+		src.Add(item, v, market.LevelSigned, fingerprint(keyA), packageBytes(t, v, keyA))
+		src.Change(item, v, func(x *market.Version) {
+			x.Notes = "- Changes of " + v + "."
+			x.Checks = []market.Check{{ID: "package", By: market.BySource}, {ID: "conformance", By: market.ByPublisher}}
+		})
+	}
+	src.SetReadme(item, "0.3.0", "# Versions\n\nWhat it does.\n")
+	src.SetSerial(101)
+	ups, err := r.x.MarketUpdates(tctx)
+	must(t, err)
+	if n := ups.Updates[0].Notes; len(n) != 2 || n[0].Version != "0.3.0" || n[1].Notes != "- Changes of 0.2.0." {
+		t.Fatalf("update notes %+v", n)
+	}
+	page, err := r.x.Item(tctx, "own", item)
+	must(t, err)
+	if !page.Readme || page.Notes != "- Changes of 0.3.0." || len(page.Checks) != 2 || page.Checks[1].By != api.MarketByPublisher {
+		t.Fatalf("page %+v", page.MarketVersion)
+	}
+	for range 2 {
+		text, err := r.x.Readme(tctx, "own", item, "")
+		if err != nil || text != "# Versions\n\nWhat it does.\n" {
+			t.Fatalf("readme %q, %v", text, err)
+		}
+	}
+	readmes := 0
+	for _, s := range r.x.b.Sent.Since(time.Time{}) {
+		if s.What == api.SentMarketReadme {
+			readmes++
+		}
+	}
+	if readmes != 1 {
+		t.Errorf("the README was asked %d times", readmes)
+	}
+	if text, err := r.x.Readme(tctx, "own", item, "0.2.0"); err != nil || text != "" {
+		t.Errorf("a version without a README: %q, %v", text, err)
+	}
+}

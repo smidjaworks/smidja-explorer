@@ -34,12 +34,14 @@ const (
 	// ReasonMarketSourceOff: the source is switched off; values: source.
 	ReasonMarketSourceOff = "market_source_off"
 	// ReasonMarketUnreachable: a request failed; values: source, code
-	// (unreachable, bad_reply, too_large).
+	// (unreachable, bad_reply, too_large, check_failed: a README not the
+	// one the index lists).
 	ReasonMarketUnreachable = "market_unreachable"
 	// ReasonMarketRefused: a document did not pass its check, so the
 	// source is not read; values: source, code (signature, json, format,
-	// product, expired, serial, index_hash, kind, level, no_kind). format
-	// is a format this app does not know: the app needs updating.
+	// product, expired, serial, index_hash, kind, level, no_kind, form).
+	// format is a format this app does not know: the app needs updating;
+	// form a version's README, release notes or checks malformed.
 	ReasonMarketRefused = "market_refused"
 	// ReasonMarketItemUnknown: the source lists no such item or version;
 	// values: source, name, version.
@@ -93,6 +95,7 @@ const (
 	SentMarketIndex     = "market_index"     // its index of extensions
 	SentMarketSignature = "market_signature" // a document's signature
 	SentMarketPackage   = "market_package"   // a package to install
+	SentMarketReadme    = "market_readme"    // a version's README, for its page
 )
 
 // EvMarketDownload is sent while Review downloads a package: the bytes
@@ -214,6 +217,44 @@ type MarketVersion struct {
 	Revoked    string `json:"revoked"`
 	RevokedKey bool   `json:"revokedKey"`
 	RevokedMs  int64  `json:"revokedMs"`
+	// Readme says the index lists a README for it (Readme reads it);
+	// Notes are its release notes, Markdown as its publisher wrote them,
+	// "" for none; Checks what was checked before it was listed (the
+	// marketplace's decision 0015).
+	Readme bool          `json:"readme"`
+	Notes  string        `json:"notes"`
+	Checks []MarketCheck `json:"checks"`
+}
+
+// The checks a source lists (MarketCheck.ID): those it runs on every
+// package, the review, and those a publisher may say its build ran. A
+// source may list others, which the UI passes over.
+const (
+	MarketCheckPackage     = "package"       // the container whole: paths, limits, hashes
+	MarketCheckSignature   = "signature"     // signed by a key of the publisher it names
+	MarketCheckManifest    = "manifest"      // its manifest and icon
+	MarketCheckReview      = "review"        // a person and the checks passed it
+	MarketCheckProduct     = "product-check" // smidja explorer's own check of the folder
+	MarketCheckConformance = "conformance"   // the running tool against the protocol
+	MarketCheckTests       = "tests"         // its own tests
+)
+
+// Who ran a check (MarketCheck.By).
+const (
+	MarketBySource    = "source"    // the source that lists it
+	MarketByPublisher = "publisher" // its publisher, by its own word
+)
+
+// MarketCheck is one check a version passed before it was listed.
+type MarketCheck struct {
+	ID string `json:"id"` // MarketCheck...
+	By string `json:"by"` // MarketBy...
+}
+
+// MarketNotes are one version's release notes.
+type MarketNotes struct {
+	Version string `json:"version"`
+	Notes   string `json:"notes"`
 }
 
 // MarketItemDetails is an item's page: the item at the version offered,
@@ -242,6 +283,9 @@ type MarketUpdate struct {
 	// installed one does not, and whether a new key signed it.
 	AsksMore []string `json:"asksMore"`
 	NewKey   bool     `json:"newKey"`
+	// Notes are the release notes of each version after the installed one
+	// up to Version, highest first; only those that have some.
+	Notes []MarketNotes `json:"notes"`
 }
 
 // MarketRevoked is an extension its source revoked, switched off.
@@ -291,6 +335,10 @@ type ExtensionMarketAPI interface {
 	Browse(ctx context.Context) ([]MarketItem, error)
 	// Item is an item's page.
 	Item(ctx context.Context, source, name string) (MarketItemDetails, error)
+	// Readme reads the README the source lists for a version of an item
+	// ("" the one offered), checked against its index; "" when it lists
+	// none. A request in Privacy › Sent (SentMarketReadme).
+	Readme(ctx context.Context, source, name, version string) (string, error)
 	// Review downloads a version ("" the one offered), checks its size and
 	// SHA-256 against the index and its key against the one listed, then
 	// reviews it as a file (ReviewFile): case new, or the update held.

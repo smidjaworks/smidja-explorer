@@ -41,6 +41,7 @@ const update = (over: Partial<MarketUpdate> = {}): MarketUpdate => ({
   requires: "",
   asksMore: [],
   newKey: false,
+  notes: [],
   ...over,
 });
 

@@ -7,12 +7,15 @@
 //
 // Files:
 //   - documents.go: the catalogue and the index, ported from the
-//     marketplace's internal/index (the types only).
+//     marketplace's index package (the types only), with a version's
+//     README, release notes and checks (its decision 0015).
 //   - verify.go: VerifyCatalog and VerifyIndex, ported from its
 //     index/signed.go: the source's pinned key, the product, the format,
 //     the expiry, the serial never lower than the last kept, the index's
-//     SHA-256 against the catalogue and the level cap (Expect.MaxLevel);
-//     each refusal with a code (Refusal).
+//     SHA-256 against the catalogue, the form of each version's README,
+//     notes and checks, and the level cap (Expect.MaxLevel); each refusal
+//     with a code (Refusal). CheckReadme, a README's bytes against its
+//     version.
 //   - sign.go: Sign, the marketplace's signing of a document, for the
 //     tests' sources.
 //   - sources.go: Source, the built-in list (sources.json, embedded; a key

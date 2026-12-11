@@ -2,7 +2,7 @@
 // what a listed extension is called and how it stands, from the codes Go
 // sends.
 
-import type { MarketItem, MarketSource, MarketUpdate } from "../api";
+import type { MarketCheck, MarketItem, MarketSource, MarketUpdate } from "../api";
 import { groupedKey } from "../extensionstate";
 import { ownText } from "../extensions";
 import { formatList, formatTime, t } from "../i18n";
@@ -88,4 +88,39 @@ export function changesText(u: Pick<MarketUpdate, "asksMore" | "newKey">): strin
       ? t("market.updates.asksMore", { count: u.asksMore.length, permissions: formatList(u.asksMore) })
       : t("market.updates.nothingNew");
   return u.newKey ? t("market.updates.andNewKey", { changes: asks }) : asks;
+}
+
+/** What a check checked, in words; null for one this app does not know (a source may list others). */
+function checkLabel(id: string): string | null {
+  switch (id) {
+    case "package":
+      return t("market.check.package");
+    case "signature":
+      return t("market.check.signature");
+    case "manifest":
+      return t("market.check.manifest");
+    case "review":
+      return t("market.check.review");
+    case "product-check":
+      return t("market.check.product-check");
+    case "conformance":
+      return t("market.check.conformance");
+    case "tests":
+      return t("market.check.tests");
+  }
+  return null;
+}
+
+/** A version's checks as rows: what was checked, and who ran it (the source by name, or its publisher by its own word); the ones this app does not know are passed over. */
+export function checkFacts(checks: readonly MarketCheck[], source: string): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  for (const c of checks) {
+    const label = checkLabel(c.id);
+    if (label === null || (c.by !== "source" && c.by !== "publisher")) continue;
+    out.push({
+      label,
+      value: c.by === "source" ? t("market.check.bySource", { source }) : t("market.check.byPublisher"),
+    });
+  }
+  return out;
 }

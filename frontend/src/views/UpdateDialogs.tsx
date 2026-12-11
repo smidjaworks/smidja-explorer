@@ -8,7 +8,8 @@
 import type { JSX } from "preact";
 import type { UpdateRelease, UpdateStatus } from "../api";
 import { formatDate, formatSize, t, textFor } from "../i18n";
-import { parseNotes, type NoteRun } from "../releasenotes";
+import { parseNotes } from "../releasenotes";
+import { MarkdownText } from "./MarkdownText";
 import { Banner, Button, Dialog, Facts, Heading } from "../ui";
 import * as up from "../updates";
 
@@ -131,31 +132,12 @@ export interface NotesProps {
   notes: string;
 }
 
-/** The release's notes in their small subset: headings, list items and paragraphs; links as text. */
+/** The release's notes in their small subset, in a raised box that scrolls; links as text. */
 export function Notes({ notes }: NotesProps): JSX.Element {
-  const blocks = parseNotes(notes);
   return (
     <div class="updates__notes">
-      {blocks.length === 0 ? <span class="hint">{t("updates.notes.none")}</span> : null}
-      {blocks.map((b, i) => (
-        <span key={i} class={`updates__note updates__note--${b.kind}`}>
-          {b.kind === "item" ? "· " : null}
-          {b.runs.map((r, j) => (
-            <Run key={j} run={r} />
-          ))}
-        </span>
-      ))}
+      {parseNotes(notes).length === 0 ? <span class="hint">{t("updates.notes.none")}</span> : null}
+      <MarkdownText markdown={notes} />
     </div>
   );
-}
-
-export interface RunProps {
-  run: NoteRun;
-}
-
-/** A run of text, bold, italic or plain. */
-function Run({ run }: RunProps): JSX.Element {
-  if (run.strong) return <strong>{run.text}</strong>;
-  if (run.em) return <em>{run.text}</em>;
-  return <>{run.text}</>;
 }

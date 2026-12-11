@@ -1,9 +1,9 @@
 {
  "format": 1,
  "product": "explorer",
- "serial": 1796909491,
- "generated": "2026-12-10T13:31:31Z",
- "expires": "2026-12-17T13:31:31Z",
+ "serial": 1796980469,
+ "generated": "2026-12-11T09:14:29Z",
+ "expires": "2026-12-18T09:14:29Z",
  "kind": "extension",
  "items": [
   {
@@ -15,12 +15,12 @@
    "versions": [
     {
      "version": "1.0.0",
-     "url": "/v1/packages/9e/9ed9fd71d8411cb2296a154db2ee48ede40a4f838fba48ff29a8cd08dc77a361.smidja-extension",
-     "sha256": "9ed9fd71d8411cb2296a154db2ee48ede40a4f838fba48ff29a8cd08dc77a361",
-     "size": 1987,
-     "key": "ed25519:4qazwlcvzrkb2fbrtkgnswixw4",
+     "url": "/v1/packages/9d/9d8cc18c7510989f280fec58d26cb5f509a52288d396bcf9545517fbd40104b5.smidja-extension",
+     "sha256": "9d8cc18c7510989f280fec58d26cb5f509a52288d396bcf9545517fbd40104b5",
+     "size": 2405,
+     "key": "ed25519:ck4juiqbx5inv6kdo4ysd3dvjq",
      "level": "signed",
-     "published": "2026-12-10T13:31:31Z",
+     "published": "2026-12-11T09:14:29Z",
      "title": {
       "cs": "Kontrola vektorů",
       "en": "Vector check"
@@ -51,7 +51,33 @@
        "runtime": "node",
        "requires": "\u003e=18"
       }
-     }
+     },
+     "readmeUrl": "/v1/readmes/4d/4d8fe2882b1f1e5d8f28ac58e81ff4ef5c8152de17d3a4d8074bf9b2aa3ff802.md",
+     "readmeSha256": "4d8fe2882b1f1e5d8f28ac58e81ff4ef5c8152de17d3a4d8074bf9b2aa3ff802",
+     "readmeSize": 181,
+     "notes": "- The first version, for the golden source.",
+     "checks": [
+      {
+       "id": "manifest",
+       "by": "source"
+      },
+      {
+       "id": "package",
+       "by": "source"
+      },
+      {
+       "id": "signature",
+       "by": "source"
+      },
+      {
+       "id": "conformance",
+       "by": "publisher"
+      },
+      {
+       "id": "product-check",
+       "by": "publisher"
+      }
+     ]
     }
    ]
   }

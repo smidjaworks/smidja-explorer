@@ -3646,10 +3646,6 @@ textarea {
   background: var(--raised);
 }
 
-.updates__note--heading {
-  font: var(--type-body-strong);
-}
-
 /* The restore dialog of board 122: its parts one under the other. */
 .copies__dialog {
   display: flex;

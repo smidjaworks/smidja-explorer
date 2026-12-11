@@ -76,6 +76,11 @@ func (s *ExtensionMarketService) Item(ctx context.Context, source, name string) 
 	return s.x.Item(ctx, source, name)
 }
 
+// Readme reads the README of a version of an item, checked.
+func (s *ExtensionMarketService) Readme(ctx context.Context, source, name, version string) (string, error) {
+	return s.x.Readme(ctx, source, name, version)
+}
+
 // Review downloads a version and reviews it as a file.
 func (s *ExtensionMarketService) Review(ctx context.Context, source, name, version string) (api.ExtensionReview, error) {
 	return s.x.Review(ctx, source, name, version)

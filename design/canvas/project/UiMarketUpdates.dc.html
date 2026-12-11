@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 210 Settings › Extensions › Updates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 210, Updates: newer versions the sources list for what is installed, worked out here, into board 192's update review (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: What changes (the permissions asked anew, a new key), Review all, the daily check under the table and its Toast, Waiting for a newer smidja explorer and Update not offered on the row; on Installed, Update waiting from the list and the installed version's level as its source gave it" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 210, Updates: newer versions the sources list for what is installed, worked out here, into board 192's update review (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: What changes (the permissions asked anew, a new key, and What changed, the release notes since the installed version, built on feat/ext-market-readme), Review all, the daily check under the table and its Toast, Waiting for a newer smidja explorer and Update not offered on the row; on Installed, Update waiting from the list and the installed version's level as its source gave it" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -52,7 +52,17 @@ body{margin:0}
 <span style="color: var(--mute)">Permissions already given stay; a new one is unticked until you tick it on the extension's page.</span>
 </span></x-import>
 <span style="color: var(--mute)">Review all shows beside Check now while one update or more is offered (not those that wait). Each package is downloaded and checked in turn: Downloaded 1 of 3 above the list, Downloading and checking… as the summary until it is in; one that fails says Refused, its reason in a warn Banner inside. Update 3 counts those that passed, and stays off until all are in; Cancel drops them all.</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs the marketplace's format (each version's release notes in the index; the index lacks them)" style="display: flex">Not built yet: what changed in each, its release notes</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What changed: the release notes since the installed version</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="What changed in Rule engine, 0.3.2 to 0.4.0" cancel="Close" width="{{w640}}"><span style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="0.4.0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Prose" style="display: block"><ul><li>A rule may match the folder's name</li><li><strong>Faster</strong> on folders of many files</li></ul></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="0.3.3" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Prose" style="display: block"><ul><li>A rule with no tag is refused when saved</li></ul></x-import>
+</span></x-import>
+<span style="color: var(--mute)">What changed, a plain small button in the What changes cell, shows only when the list gives notes for a version after the installed one. The dialog holds each version's notes up to the offered one, highest first, from the list (each version's section of its CHANGELOG.md, at most 4 KiB); Markdown drawn as text in the app's subset, a link as its words. Close or Escape closes it.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -166,9 +176,10 @@ const updColsAll = [
   { key: "what", label: "What changes", width: "minmax(0, 1.6fr)" },
   { key: "act", label: "", width: "14ch", align: "end" },
 ];
+const notes = (text) => R ? R.createElement('span', { style: { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' } }, R.createElement('span', null, text), mk('Button', { size: 'sm', variant: 'plain' }, 'What changed')) : text;
 const updRowsAll = [
-  { key: "u1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), m("0.2.0"), trust("reviewed", "0.2.0"), { text: "Asks for 1 more: file.preview", tone: "warn" }, btn("Review…")] },
-  { key: "u2", cells: [{ text: named('layers', 'Rule engine') }, m("0.3.2"), m("0.4.0"), trust("reviewed", "0.4.0"), "Nothing new asked", btn("Review…")] },
+  { key: "u1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), m("0.2.0"), trust("reviewed", "0.2.0"), { text: notes("Asks for 1 more: file.preview"), tone: "warn" }, btn("Review…")] },
+  { key: "u2", cells: [{ text: named('layers', 'Rule engine') }, m("0.3.2"), m("0.4.0"), trust("reviewed", "0.4.0"), { text: notes("Nothing new asked") }, btn("Review…")] },
   { key: "u3", cells: [{ text: named('book', 'Tag translator') }, m("1.1.2"), m("1.2.0"), trust("signed", "5n7w aqte"), "Nothing new asked; a new key", btn("Review…")] },
   { key: "u4", cells: [{ text: named('palette', 'Palette lab') }, m("1.0.0"), m("2.0.0"), trust("verified-publisher", "mapmaker"), "Nothing new asked", status("warn", "Waiting for a newer smidja explorer", "2.0.0 needs smidja explorer 1.6")] },
 ];
@@ -195,7 +206,7 @@ const keys = [
   "An extension updated since drops out of the table at once; the empty state follows the last.",
 ];
 const goCalls = [
-  { label: "Updates", value: "MarketService.Updates() MarketUpdates: every source an installed extension came from read once, and for each extension with a source the newest later version of its list: id, name, source, installed, version, level, title; waits (app, level) and requires when it is not offered; asksMore and newKey, what changes, from the index; with the read's sources and their states" },
+  { label: "Updates", value: "MarketService.Updates() MarketUpdates: every source an installed extension came from read once, and for each extension with a source the newest later version of its list: id, name, source, installed, version, level, title; waits (app, level) and requires when it is not offered; asksMore and newKey, what changes, from the index; notes, the release notes of each version after the installed one up to the offered, highest first; with the read's sources and their states" },
   { label: "Review", value: "MarketService.Review(source, name, version) as on board 209; an update gets the update review of board 192, and goes into the versions' flow (Go back keeps the one before)" },
   { label: "Review all", value: "The UI calls MarketService.Review for each offered update in turn, then installs those that passed; Cancel drops the downloads kept" },
   { label: "Daily", value: "MarketService.SetDailyCheck(on), off by default; once a day while the app runs and the marketplace is on, never at the start, the sources are read as Updates does, then one event (EvMarketChecked) with how many are new since the last check: one Toast" },

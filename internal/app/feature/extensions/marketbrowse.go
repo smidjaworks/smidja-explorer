@@ -78,7 +78,7 @@ func (x *Extensions) Item(ctx context.Context, source, name string) (api.MarketI
 func withRevoked(versions []api.MarketVersion, name string, revoked market.Revoked) []api.MarketVersion {
 	for _, r := range revoked.Versions {
 		if r.Name == name && !slices.ContainsFunc(versions, func(v api.MarketVersion) bool { return v.Version == r.Version }) {
-			versions = append(versions, api.MarketVersion{Version: r.Version, Revoked: r.Reason, RevokedMs: msOf(r.At)})
+			versions = append(versions, api.MarketVersion{Version: r.Version, Revoked: r.Reason, RevokedMs: msOf(r.At), Checks: []api.MarketCheck{}})
 		}
 	}
 	slices.SortStableFunc(versions, func(a, b api.MarketVersion) int {
@@ -157,9 +157,15 @@ func (x *Extensions) versionView(name string, v market.Version, as listedAs) api
 	out := api.MarketVersion{
 		Version: v.Version, Level: string(v.Level), PublishedMs: msOf(v.Published), Size: v.Size, Key: v.Key,
 		Requires: v.Requires, Fits: market.Fits(v.Requires, x.b.Version), BelowLevel: below(string(v.Level), as.least),
+		Readme: v.ReadmeURL != "", Notes: v.Notes, Checks: checksView(v.Checks),
 	}
 	out.Revoked, out.RevokedKey, _ = as.revoked.Of(name, v)
 	return out
+}
+
+// checksView are a version's checks as the UI reads them, never nil.
+func checksView(cs []market.Check) []api.MarketCheck {
+	return conv.Map(cs, func(c market.Check) api.MarketCheck { return api.MarketCheck{ID: c.ID, By: string(c.By)} })
 }
 
 // attributes are what an index says a version asks, for explorer.
