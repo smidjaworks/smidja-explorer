@@ -61,7 +61,7 @@ func sameFields(a, b c.Extension) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Version == b.Version && a.Form == b.Form && a.Path == b.Path &&
 		a.Address == b.Address && a.ManifestSHA256 == b.ManifestSHA256 && a.ProgramSHA256 == b.ProgramSHA256 &&
 		a.Command == b.Command && a.On == b.On && a.CallKey == b.CallKey && a.Signer == b.Signer && a.Source == b.Source &&
-		a.Level == b.Level
+		a.TakenOver == b.TakenOver && a.Level == b.Level
 }
 
 func extensionOf(t *testing.T, l Store, id string) c.Extension {
@@ -103,11 +103,11 @@ func testExtensionsAreChangedByID(t *testing.T, l Store) {
 	must(t, l.SetExtensionScope(ctx, e.ID, json.RawMessage(`{"dirs":[1]}`)))
 	must(t, l.SetExtensionSeen(ctx, e.ID, seen))
 	must(t, l.SetExtensionServed(ctx, e.ID, "2.0.0", nil, "ignored"))
-	must(t, l.SetExtensionSource(ctx, e.ID, "smidja-marketplace"))
+	must(t, l.SetExtensionSource(ctx, e.ID, "smidja-marketplace", true))
 	must(t, l.SetExtensionLevel(ctx, e.ID, "reviewed"))
 	want := e
 	want.On, want.Granted, want.Scope, want.Seen = false, json.RawMessage(`["file.facts"]`), json.RawMessage(`{"dirs":[1]}`), seen
-	want.Version, want.Source, want.Level = "2.0.0", "smidja-marketplace", "reviewed"
+	want.Version, want.Source, want.TakenOver, want.Level = "2.0.0", "smidja-marketplace", true, "reviewed"
 	sameExtension(t, "after the changes", extensionOf(t, l, e.ID), want)
 	must(t, l.SetExtensionServed(ctx, e.ID, "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"))
 	want.Version, want.Manifest, want.Name = "2.1.0", json.RawMessage(`{"id":"served"}`), "Served"
@@ -119,7 +119,7 @@ func testExtensionsAreChangedByID(t *testing.T, l Store) {
 		"scope":  l.SetExtensionScope(ctx, "nobody", json.RawMessage(`{}`)),
 		"seen":   l.SetExtensionSeen(ctx, "nobody", seen),
 		"served": l.SetExtensionServed(ctx, "nobody", "1.0.0", json.RawMessage(`{}`), ""),
-		"source": l.SetExtensionSource(ctx, "nobody", "x"),
+		"source": l.SetExtensionSource(ctx, "nobody", "x", false),
 		"level":  l.SetExtensionLevel(ctx, "nobody", "signed"),
 	} {
 		if !errors.Is(err, c.ErrNoRow) {

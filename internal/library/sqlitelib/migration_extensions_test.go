@@ -101,3 +101,20 @@ func TestExtensionLevelMigratesUpAndDown(t *testing.T) {
 		was:     "dead-links|static",
 	})
 }
+
+// extensionTakenOver is the migration of whether an extension's source
+// took over its updates (ADR 0076).
+const extensionTakenOver = "20261231000120"
+
+// A row from before was not taken over; down takes the column away; up
+// again works.
+func TestExtensionTakenOverMigratesUpAndDown(t *testing.T) {
+	migratesUpAndDown(t, columnMigration{
+		version: extensionTakenOver,
+		row:     `INSERT INTO extensions (id, form, manifest, market_source, added_at) VALUES ('dead-links', 'archive', '{}', 'static', 1);`,
+		after:   "SELECT id || '|' || market_source || '|' || market_taken_over FROM extensions",
+		want:    "dead-links|static|0",
+		before:  "SELECT id || '|' || market_source FROM extensions",
+		was:     "dead-links|static",
+	})
+}

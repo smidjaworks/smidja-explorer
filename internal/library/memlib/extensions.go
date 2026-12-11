@@ -137,8 +137,8 @@ func (l *Library) SetExtensionServed(_ context.Context, id, version string, mani
 	})
 }
 
-func (l *Library) SetExtensionSource(_ context.Context, id, source string) error {
-	return l.editExtension(id, func(e *c.Extension) { e.Source = source })
+func (l *Library) SetExtensionSource(_ context.Context, id, source string, takenOver bool) error {
+	return l.editExtension(id, func(e *c.Extension) { e.Source, e.TakenOver = source, takenOver })
 }
 
 func (l *Library) SetExtensionLevel(_ context.Context, id, level string) error {
