@@ -707,7 +707,7 @@ type VectorStore interface {
 	DeleteModelData(ctx context.Context, model string) error
 	// DeleteFileVectors removes what is stored for files that are gone,
 	// every model: vectors, faces and looks, neighbour lists and group
-	// places. The lists of other files that name them are the look-alike
+	// places, and their layouts. The lists of other files that name them are the look-alike
 	// work's to mend.
 	DeleteFileVectors(ctx context.Context, files []FileID) error
 
@@ -787,8 +787,11 @@ type VectorStore interface {
 	// Alike at half precision.
 	FaceGroups(ctx context.Context, model string) ([]FaceGroup, error)
 
+	// The pictures' layouts (ADR 0077), of no model.
+	LayoutStore
+
 	// The sweep (ADR 0031): FileIDs lists the files that have anything
-	// stored, any model.
+	// stored, any model, a layout too.
 	Swept
 	// ModelBytes sums the bytes of each model's vectors as stored, and of
 	// a detector's faces (vectors.FaceBytes each), by model ID, for

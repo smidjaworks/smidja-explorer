@@ -71,6 +71,7 @@ const (
 	JobSources   = "sources"   // download sources and sidecar files
 	JobHash      = "hash"      // fingerprints of videos and other files
 	JobPalette   = "palette"   // the colour palettes of the images (ADR 0057)
+	JobLayout    = "layout"    // the layouts of the images (ADR 0077)
 	JobDescribe  = "describe"  // a model's line, with Model and Role
 	// JobMatch and JobResolve are the description model's other two
 	// lines, with its Model and Role (board 93): "Tag checks", the

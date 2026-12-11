@@ -77,16 +77,11 @@ function runExtension(pick: ExtensionPick): void {
   void runPick(pick, files.length > 0 ? { files } : { folder: act.oneDir()?.id ?? 0 });
 }
 
-/** Find similar ("Find images like these" on several), greyed with the reason while it cannot run; none for files that are not images. */
+/** Find similar ("Find images like these" on several), on Layout while the image model cannot run (board 221); none for files that are not images. */
 function similarItems(asked: ReturnType<typeof act.similarAsked>): MenuEntry<MenuCommand>[] {
   const offer = similarOffer(asked.files, asked.rows);
   if (!offer) return [];
-  return [
-    line(
-      "similar",
-      offer.off === undefined ? { label: offer.label } : { label: offer.label, hint: offer.off, disabled: true },
-    ),
-  ];
+  return [line("similar", { label: offer.label })];
 }
 
 /** "Like this palette" on one image that is there (board 80). */

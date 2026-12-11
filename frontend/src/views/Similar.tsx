@@ -2,7 +2,9 @@
 // file asked about, or the files, with the heading; where to look; the
 // files found most alike first, the likeness on each tile's badge. While
 // the image index loads, a line says so; without the model, or before it
-// read the files asked about, a banner says why. The files picked get the
+// read the files asked about, a banner says why. Alike by orders by the
+// model or by layout (board 221), and I says why a file found by layout is
+// here. The files picked get the
 // browse grid's bar and the lines of its menu (board 112). Escape clears
 // the selection, then closes the tab. The only markup written here is
 // layout.
@@ -10,7 +12,7 @@
 import type { JSX } from "preact";
 import * as api from "../api";
 import type { FileRow } from "../api";
-import { handle, run } from "../commands";
+import { enabled, handle, run } from "../commands";
 import { t } from "../i18n";
 import { commandFor } from "../keymap";
 import { pictureProps } from "../picture";
@@ -34,6 +36,7 @@ import { AskedFace, FaceBody } from "./SimilarFace";
 import * as picked from "../pickedfiles";
 import { FoundBar } from "./FoundBar";
 import { fileLines, isFileLine, runFileLine, type FileLine } from "./fileLines";
+import { AlikeBy, canWhy, layoutBadge, LayoutWhy, whyCursor } from "./SimilarLayout";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -72,6 +75,12 @@ const onShown = (act: (tab: number) => void) => (): void => {
   if (tab !== undefined) act(tab);
 };
 
+/** Whether the tab on screen looks by layout with a file under the cursor: I says why it is here. */
+function whyShown(): boolean {
+  const tab = similarShown();
+  return tab !== undefined && canWhy(tab);
+}
+
 /** What each key does on the tab on screen. */
 handle("similar", {
   open: onShown(openFirst),
@@ -79,6 +88,7 @@ handle("similar", {
   toggle: onShown(similar.toggleCursor),
   findAgain: onShown(findAgain),
   palette: onShown((tab) => void likePaletteOf(similar.targets(tab), folderOf(tab))),
+  why: { run: onShown(whyCursor), enabled: () => whyShown() },
   tags: onShown((tab) => picked.editTags(targetIds(tab))),
   favourite: onShown((tab) => picked.toggleFavourite(targetIds(tab))),
 });
@@ -86,7 +96,8 @@ handle("similar", {
 /** A key of the tab on screen. Space on a button is the button's. */
 function onSimilarKey(event: KeyboardEvent): void {
   const command = commandFor("similar", event);
-  if (command === undefined || (command === "toggle" && event.target instanceof HTMLButtonElement)) return;
+  if (command === undefined || !enabled("similar", command)) return;
+  if (command === "toggle" && event.target instanceof HTMLButtonElement) return;
   event.preventDefault();
   run("similar", command);
 }
@@ -108,6 +119,7 @@ function OpenSimilar({ tab }: SimilarTabProps): JSX.Element {
         {search ? <Body tab={tab} search={search} /> : null}
       </section>
       <FileMenu tab={tab} />
+      <LayoutWhy tab={tab} />
     </ToolTab>
   );
 }
@@ -206,6 +218,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
         items={items}
         onSelect={(scope) => void similar.setScope(tab, scope)}
       />
+      <AlikeBy tab={tab} search={search} />
       {search.outside && !search.saved ? <OutsideKept /> : null}
     </div>
   );
@@ -231,6 +244,8 @@ function Body({ tab, search }: BodyProps): JSX.Element {
   }
   if (search.failed === api.REASON_NOT_EMBEDDED)
     return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;
+  if (search.failed === api.REASON_LAYOUT_NOT_READ)
+    return <Banner tone="warn">{t("similar.layout.notRead", { count: search.files.length })}</Banner>;
   if (search.failure) {
     return <TabFailed title={t("similar.failed")} error={search.failure} onRetry={() => void similar.look(tab)} />;
   }
@@ -238,13 +253,15 @@ function Body({ tab, search }: BodyProps): JSX.Element {
   if (!found) return <TabState title={t("similar.loading")} />;
   return (
     <>
-      {similar.partlyRead(found) ? <Banner tone="warn">{partlyText(found.read, found.inScope)}</Banner> : null}
+      {similar.partlyRead(found) ? (
+        <Banner tone="warn">{partlyText(found.read, found.inScope, search.by)}</Banner>
+      ) : null}
       {found.files.length === 0 ? (
         <Nothing tab={tab} search={search} />
       ) : (
         <FoundTiles
           rows={found.files}
-          badges={found.similarity.map(alikeText)}
+          badges={found.similarity.map(search.by === "layout" ? layoutBadge : alikeText)}
           selection={search.selection}
           folder={folderOf(tab)}
           listKey={`${search.scope}`}

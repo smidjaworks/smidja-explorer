@@ -45,6 +45,7 @@ var jobStarts = []jobStart{
 	{kind: api.JobPrune},
 	{kind: api.JobHash},
 	{kind: api.JobPalette},
+	{kind: api.JobLayout},
 	{kind: api.JobSequences},
 	{kind: KindPurge},
 	{kind: api.JobThumbnail},
@@ -119,6 +120,7 @@ var jobStops = [stopStages][]string{
 		api.JobSequences,    // between two folders, before vectors.db
 		api.JobHash,         // within a chunk of the file it reads; it needs only the library
 		api.JobPalette,      // between two files, before thumbs.db closes
+		api.JobLayout,       // between two files, before thumbs.db and vectors.db close
 		api.JobSearch,       // between two chunks; it needs only the library
 	},
 	StopSweeps: {api.JobPrune, KindPurge},

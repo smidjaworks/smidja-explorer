@@ -2,7 +2,6 @@
 
 import { signal } from "@preact/signals";
 import type { ExtensionActReply, ExtensionRan, MetadataResult, Step, UndoLeft } from "./api";
-import type { Block } from "./findsimilar";
 import { isUndoToast, offersOf } from "./noticetext";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
@@ -259,12 +258,6 @@ export interface ImageSaved {
   dir: number;
 }
 
-/** Find similar could not run (board 71): Shift+S says why, as the disabled line and button do. */
-export interface SimilarOff {
-  kind: "similarOff";
-  block: Block;
-}
-
 /** Del, or Move to the recycle bin, while deleting is switched off (board 129): Open Settings leads to the switch. */
 export interface DeletingOff {
   kind: "deletingOff";
@@ -459,7 +452,6 @@ export type Notice =
   | ImageRefused
   | ImageSaved
   | WebRefused
-  | SimilarOff
   | DeletingOff
   | DefaultsBack
   | BulkKept

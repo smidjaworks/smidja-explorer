@@ -15,7 +15,8 @@
 // in memory and how a face's points are stored (ADR 0065 §5). sqlitevec is
 // also opened as textvectors.db for the descriptions' vectors (ADR 0027),
 // and keeps the faces' neighbour lists and groups of ADR 0070
-// (facegroups.go).
+// (facegroups.go). memlayouts.go is the pictures' layouts in memory (ADR
+// 0077); sqlitevec keeps them in the table layouts.
 package vectors
 
 import (

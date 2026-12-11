@@ -179,13 +179,14 @@ export const faces = table({
   isFace: { label: "faces.action.isFace" },
 });
 
-/** A find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112). */
+/** A find similar tab (board 25): open the first file, select all, Space and Ctrl+Space pick the file under the cursor (board 113, D2), find again from those selected, like the palette of the first (board 80), Tags and favourites on the files picked (board 112); by layout, why the file under the cursor is here (board 221). */
 export const similar = table({
   open: { label: "review.keys.open", keys: ["Enter", "shift+Enter"] },
   selectAll: { label: "help.all", keys: ["ctrl+a"] },
   toggle: { label: "help.toggle", keys: [" ", "ctrl+ "] },
   findAgain: { label: "action.findSimilar", keys: ["shift+s"] },
   palette: { label: "action.likePalette", keys: ["shift+c"] },
+  why: { label: "similar.layout.whyHere", keys: ["i", "shift+i"] },
   tags: { label: "tags.title", keys: ["t"] },
   favourite: { label: "action.favourite", keys: ["s"] },
 });

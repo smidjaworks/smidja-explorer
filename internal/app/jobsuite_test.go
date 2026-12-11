@@ -12,6 +12,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/datafolder"
+	"reflib/internal/app/feature/layouts"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/origins"
 	"reflib/internal/app/feature/palettes"
@@ -56,6 +57,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseSources(origins.NewSources(r.lib, k.Files, aRun()))
 	k.UseSearchIndex(browse.NewSearchIndexer(r.lib))
 	k.UsePalettes(palettes.NewPalettes(r.lib, store, thumbwork.ProbedExts()))
+	k.UseLayouts(layouts.NewLayouts(r.lib, store, r.vecs))
 	k.UseAnimationSweep(stillHeaders{})
 	k.UseHasher(thumbwork.NewHasher(r.lib, k.Files, aRun()))
 	k.UseCleanup(thumbwork.NewCleanup(r.lib, store, k.Backlog.HeldFor(api.JobCleanup)))

@@ -60,7 +60,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 ### Sequences and metadata files
 
-- A layout-likeness clue: the pictures' structure at a low resolution, colour ignored (a sketch against its render), beside the perceptual hash. Drawn on board 221 (Duplicates and look-alikes): Alike by Layout in Find similar and a clue in Why it is here; to build.
+- The layout as a clue among the sequences' clues ([0061](adr/0061-sequences-and-metadata-files.md)): the stored layouts of [0077](adr/0077-alike-by-layout.md) (board 221, built: Alike by Layout in Find similar, Why it is here with the two layouts, a line in a look-alike group's Why) are not yet weighed by the sequence finder. Later, with its own board: a page of layout groups.
 - Other tools' `.xmp` read as evidence (`dc:subject`, `lr:hierarchicalSubject`, `dc:description` as a producer's claims, the merge weighing them; [0066](adr/0066-one-model-of-a-files-facts.md)); `picture.xmp` beside raw files as a choice; "metadata files out of date" with Write again, once both sidecars are in use. Each needs a board first.
 
 ### Extensions

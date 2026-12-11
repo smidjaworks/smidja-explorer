@@ -21,6 +21,7 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/app/feature/datafolder"
 	"reflib/internal/app/feature/folderimport"
+	"reflib/internal/app/feature/layouts"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/modelmanager"
 	"reflib/internal/app/feature/origins"
@@ -523,13 +524,14 @@ func moveAutostart(plat contracts.Platform) {
 }
 
 // useBackground makes the reading of sources, the search indexer, the
-// palettes and the governor that holds them and the thumbnail backlog,
+// palettes, the layouts and the governor that holds them and the thumbnail backlog,
 // with their stored settings. It returns the governor.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core, backlog *thumbwork.Backlog) *app.Governor {
 	core.UseSources(origins.NewSources(core.Lib, sh.gw.files, sh.gw.run))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(browse.NewSearchIndexer(core.Lib))
 	core.UsePalettes(palettes.NewPalettes(core.Lib, sh.thumbs, thumbwork.ProbedExts()))
+	core.UseLayouts(layouts.NewLayouts(core.Lib, sh.thumbs, sh.vectors))
 	core.UseAnimationSweep(sh.host)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		logger.Error("read the thumbnail settings", "err", err)

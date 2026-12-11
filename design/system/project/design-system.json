@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-11T18:00:00Z", "via": "Claude Code", "note": "Sparkline (a figure's shape over time in a row, board 218) and LayoutMap (a picture's layout with colour left out, board 221) added; KeyHints' column is for keys beside what they act on, never a whole screen's keys at a panel's foot (board 222); the density tokens (grid-gap, tile-gap, under-name, name-leading, tile-lines, row, panel-gap, setting-gap) with a Comfortable and a Compact value, GridTile reading tile-gap and name-leading (board 154)."}
+  "lastChange": {"by": "Claude", "at": "2026-12-11T20:00:00Z", "via": "Claude Code", "note": "Proposed with the Extensions redesign (boards 223 to 229, awaiting the owner): ExtensionCard gains size lg (Discover's gallery, the mark at 64, with asks: what it asks for at a glance) and layout list (Installed: a row with its switch), and the states off and failed; ExtensionIcon gains 64."}
 }

@@ -21,6 +21,12 @@ export const REASON_NO_EMBEDDER = "no_embedder";
 export const REASON_NOT_EMBEDDED = "not_embedded";
 /** The group is no longer there: the groups were made again. */
 export const REASON_LOOKALIKE_GROUP = "lookalike_group";
+/** None of the files asked about has its layout read yet (ADR 0077). */
+export const REASON_LAYOUT_NOT_READ = "layout_not_read";
+
+/** What find similar orders by (board 221): the image similarity model's likeness, or where the lines and edges are, colour left out. */
+export type SimilarBy = "content" | "layout";
+export const SIMILAR_BY: readonly SimilarBy[] = ["content", "layout"];
 
 /** What find similar is asked: one file, or several ("images like these"); dir is the folder of the scope. */
 export interface SimilarQuery {
@@ -40,6 +46,24 @@ export interface Similar {
 /** The best 200 files like the ones asked about, most alike first; the files asked about are left out. */
 export const findSimilar = (q: SimilarQuery): Stoppable<Similar> =>
   LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 }).then(similarOf);
+
+/** The best 200 files like the ones asked about in layout (board 221), most alike first, each with its layout likeness from 0 to 1; no model is needed. */
+export const findSimilarByLayout = (q: SimilarQuery): Stoppable<Similar> =>
+  LookalikeService.FindSimilarByLayout({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 }).then(similarOf);
+
+/** Why a file was found by layout (board 221): its likeness, the 256 cells of the files asked about and of it, each 0 to 1, and the cells that differ most. */
+export interface LayoutWhy {
+  score: number;
+  asked: readonly number[];
+  file: readonly number[];
+  marked: readonly number[];
+}
+
+/** Why the file was found by layout from the files asked about. */
+export async function layoutWhy(asked: readonly number[], file: number): Promise<LayoutWhy> {
+  const res = await LookalikeService.LayoutWhy([...asked], file);
+  return { score: res.score, asked: res.asked ?? [], file: res.file ?? [], marked: res.marked ?? [] };
+}
 
 /** Whether find similar can start (board 71): an image similarity model is in use, and the files it has read. */
 export interface SimilarReady {

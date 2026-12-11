@@ -15,6 +15,7 @@ import (
 	"reflib/internal/app/feature/exchanges"
 	"reflib/internal/app/feature/extensions"
 	"reflib/internal/app/feature/folderimport"
+	"reflib/internal/app/feature/layouts"
 	"reflib/internal/app/feature/lookalikes"
 	"reflib/internal/app/feature/metafiles"
 	"reflib/internal/app/feature/origins"
@@ -111,6 +112,9 @@ type Core struct {
 	// Palettes makes the images' colour palettes (ADR 0057). nil means
 	// none are made: set it with UsePalettes.
 	Palettes *palettes.Palettes
+	// Layouts keeps the images' layouts (ADR 0077). nil means none are
+	// kept: set it with UseLayouts.
+	Layouts *layouts.Layouts
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.

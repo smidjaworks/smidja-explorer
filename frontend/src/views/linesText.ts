@@ -188,6 +188,7 @@ const aboutRules = [
   [(l) => l.reason === api.JOB_WAIT_QUIET, "lines.about.quiet"],
   [(_, kind) => kind === "prune", "lines.about.prune"],
   [(l, kind) => kind === "palette" && l.state === "working", "lines.about.palette"],
+  [(l, kind) => kind === "layout" && l.state === "working", "lines.about.layout"],
   [(l, kind) => kind === "search" && l.state === "working", "lines.about.search"],
   [(l, kind) => kind === "sequences" && l.state === "working", "lines.about.sequences"],
 ] as const satisfies readonly (readonly [(l: api.JobStatus, kind: string) => boolean, string])[];
