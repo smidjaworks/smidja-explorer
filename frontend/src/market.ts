@@ -11,7 +11,7 @@ import type { MarketItem, MarketItemDetails, MarketRead, MarketState } from "./a
 import { failure } from "./apiError";
 import { say } from "./notice";
 import { nameById } from "./extensionlist";
-import { open } from "./extensionpage";
+import { back, open } from "./extensionpage";
 import type { BrowseQuery } from "./marketstate";
 
 /** The segments of Settings › Extensions (board 207). */
@@ -109,6 +109,13 @@ export async function backToList(): Promise<void> {
 export function openInstalled(id: string): void {
   segment.value = "installed";
   open(id);
+}
+
+/** Open the setting (board 211): Installed, where the least level to install is set, under the list. */
+export function openLevelSetting(): void {
+  back();
+  segment.value = "installed";
+  page.value = { kind: "list" };
 }
 
 export const openSources = (): void => {

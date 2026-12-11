@@ -384,6 +384,12 @@ export interface ExtensionRevoked {
   source: string;
 }
 
+/** The daily check of the marketplace found updates not told before (board 210): Open Updates. */
+export interface ExtensionUpdates {
+  kind: "extensionUpdates";
+  count: number;
+}
+
 /** An extension installed after its review (board 190), switched on or left off as the review said. */
 export interface ExtensionAdded {
   kind: "extensionAdded";
@@ -421,6 +427,7 @@ export type Notice =
   | ExtensionsCrashed
   | ExtensionOff
   | ExtensionRevoked
+  | ExtensionUpdates
   | ExtensionMisfit
   | ExtensionAdded
   | ExtensionVersion

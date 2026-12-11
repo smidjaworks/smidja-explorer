@@ -20,7 +20,10 @@
 //     its key confirmed by its fingerprint), the base checked and every
 //     URL resolved against its document's (RFC 3986).
 //   - plan.go: the version offered (requires against the app's version),
-//     an update of one installed, and the revocations of a source's index.
+//     an update of one installed and the newer one that waits for a newer
+//     app, and the revocations of a source's index: a version revoked of
+//     however it was installed, a key revoked of what the source gave or
+//     lists (of everything, the smidja marketplace's).
 //
 // testdata/mirror is a static source written by the marketplace's own
 // `mkt static` (testdata/SOURCE names its commit; wails3 task

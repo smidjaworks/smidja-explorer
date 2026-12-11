@@ -12,7 +12,9 @@ import type { BackDialog, UpdateDialog } from "../extensionupdates";
 import { formatList, t } from "../i18n";
 import { Banner, Button, Dialog, Facts, Heading, PermissionList, Status } from "../ui";
 import type { FactItem } from "../ui";
+import { openLevelSetting } from "../market";
 import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords } from "./extensionText";
+import { levelWord } from "./marketText";
 
 /** The dialog of a version open, if any. */
 export function VersionDialogs(): JSX.Element | null {
@@ -46,8 +48,31 @@ export interface ReviewPartProps {
 /** Who signed it, against the key remembered. */
 function KeyLine({ r }: ReviewPartProps): JSX.Element {
   if (r.signer === "") return <Status tone="warn">{t("ext.update.key.none")}</Status>;
+  if (r.newKeyOf !== "") return <Status tone="ok">{t("market.all.newKey", { publisher: r.newKeyOf })}</Status>;
   if (r.before === "") return <Status tone="ok">{t("ext.update.key.first", { signer: groupedKey(r.signer) })}</Status>;
   return <Status tone="ok">{t("ext.update.key.same")}</Status>;
+}
+
+/** Below the least level to install (board 211): said, Update not offered, and the setting a press away. */
+function BelowLevel({ r }: ReviewPartProps): JSX.Element | null {
+  if (r.minLevel === "") return null;
+  return (
+    <Banner
+      tone="warn"
+      action={t("market.level.openSetting")}
+      onAction={() => {
+        v.cancelUpdate();
+        openLevelSetting();
+      }}
+    >
+      {t("market.level.belowFile", {
+        name: x.ownText(r.name, r.id),
+        version: r.version,
+        level: levelWord(r.level),
+        least: levelWord(r.minLevel),
+      })}
+    </Banner>
+  );
 }
 
 /** The services it names anew, and its commands new; one line each when nothing is new. */
@@ -78,7 +103,7 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
     <Dialog
       title={t("ext.update.title", { name, version: r.version })}
       confirm={t("ext.update.confirm")}
-      confirmDisabled={d.busy}
+      confirmDisabled={d.busy || r.minLevel !== ""}
       cancel={t("ext.cancel")}
       width={820}
       onConfirm={() => void v.confirmUpdate()}
@@ -86,6 +111,7 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
     >
       <p>{t("ext.update.lead", { file: r.file, installed: r.installed })}</p>
       <CaseBanner r={r} />
+      <BelowLevel r={r} />
       <KeyLine r={r} />
       <Heading level={3} flush title={t("ext.review.asks")} />
       {r.newPermissions.length > 0 ? (

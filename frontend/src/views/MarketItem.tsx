@@ -10,12 +10,11 @@ import type { MarketItemDetails } from "../api";
 import * as x from "../extensions";
 import { formatList, formatSize, t } from "../i18n";
 import * as m from "../market";
-import { install, isInstalling } from "../marketinstall";
+import { install, installing, isInstalling } from "../marketinstall";
 import { idOf, listingState, trustLevel } from "../marketstate";
 import {
   Banner,
   Button,
-  DownloadRow,
   ExtensionIcon,
   Heading,
   isIconName,
@@ -27,8 +26,9 @@ import {
   TrustMark,
 } from "../ui";
 import { askedGroups, permissionWords, runtimeName } from "./extensionText";
+import { MarketDownload } from "./MarketParts";
 import { MarketVersions } from "./MarketVersions";
-import { aboutOf, levelText, titleOf } from "./marketText";
+import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
 
 export interface MarketItemPageProps {
@@ -68,6 +68,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
       {i.installed !== "" && i.from !== i.source ? (
         <Banner tone="warn">{t("market.item.elsewhere", { name: titleOf(i) })}</Banner>
       ) : null}
+      {i.belowLevel && listingState(i) !== "installed" ? <BelowLevelBanner i={i} /> : null}
       <div class="market__columns">
         <div class="settings__part">
           <Heading level={2} title={t("market.item.about")} />
@@ -144,18 +145,27 @@ function ItemHead({ i }: ItemProps): JSX.Element {
   );
 }
 
+/** Below the least level (board 209): Install is off, and the setting a press away. */
+function BelowLevelBanner({ i }: ItemProps): JSX.Element {
+  return (
+    <Banner tone="warn" action={t("market.level.openSetting")} onAction={() => m.openLevelSetting()}>
+      {t("market.level.below", {
+        name: titleOf(i),
+        version: i.version,
+        level: levelWord(i.level),
+        least: levelWord(x.list.value?.minLevel ?? "any"),
+      })}
+    </Banner>
+  );
+}
+
 /** Install, Update, Installed, or what it needs; the download in its place while it runs (board 209). */
 function ItemAction({ i }: ItemProps): JSX.Element {
-  if (isInstalling(i.source, i.name)) {
+  const d = installing.value;
+  if (d !== null && isInstalling(i.source, i.name)) {
     return (
       <div class="market__action">
-        <DownloadRow
-          name={`${i.name} ${i.version}`}
-          detail={formatSize(i.size)}
-          state="checking"
-          status={t("market.install.checking")}
-          progress={t("market.install.checking.detail")}
-        />
+        <MarketDownload name={`${i.name} ${i.version}`} size={i.size} got={d.got} />
       </div>
     );
   }
@@ -185,7 +195,7 @@ function actionOf(i: MarketItemDetails): JSX.Element {
   const update = state === "update";
   return (
     <>
-      <Button variant="primary" icon="download" onClick={() => void install(i.source, i.name)}>
+      <Button variant="primary" icon="download" disabled={i.belowLevel} onClick={() => void install(i.source, i.name)}>
         {t(update ? "market.item.update" : "market.item.install", { version: i.version })}
       </Button>
       <span class="hint">{t("market.item.size", { size: formatSize(i.size) })}</span>

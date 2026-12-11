@@ -201,7 +201,13 @@ describe("an extension's dialog", () => {
   });
 
   it("switched off as the list says: the Banner on top, the confirm disabled, Close, and nothing pressed", async () => {
-    list.value = { on: true, extensions: [extensionFixture({ id: "rules", on: false })], notice: null, profile: [] };
+    list.value = {
+      on: true,
+      extensions: [extensionFixture({ id: "rules", on: false })],
+      notice: null,
+      profile: [],
+      minLevel: "any",
+    };
     dialogPlace.show({
       ...VIEW,
       blocks: [{ type: "actions", items: [{ id: "check", label: "Check" }] }, ...VIEW.blocks],

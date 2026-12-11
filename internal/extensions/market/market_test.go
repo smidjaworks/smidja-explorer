@@ -218,9 +218,35 @@ func TestWhatAnIndexMeans(t *testing.T) {
 		Versions: []RevokedVersion{{Name: "a.b", Version: "1.0.0", Reason: "bad"}},
 		Keys:     []RevokedKey{{Fingerprint: "ed25519:k", Reason: "stolen"}},
 	}}
-	got := Revocations([]Installed{{ID: "b", Name: "a.b", Version: "1.0.0"}, {ID: "d", Name: "c.d", Version: "1.0.0", Signer: "ed25519:k"}, {ID: "f", Name: "e.f", Version: "1.0.0"}}, idx)
-	if len(got) != 2 || got[0].Reason != "bad" || got[0].ID != "b" || got[1].Key != "ed25519:k" {
+	installed := []Installed{
+		{ID: "b", Name: "a.b", Version: "1.0.0"},
+		{ID: "d", Name: "c.d", Version: "1.0.0", Signer: "ed25519:k", Own: true},
+		{ID: "f", Name: "e.f", Version: "1.0.0"},
+		{ID: "h", Name: "g.h", Version: "1.0.0", Signer: "ed25519:k"}, // from a file, not listed here
+	}
+	got := Revocations(installed, idx, false)
+	if len(got) != 2 || got[0].Reason != "bad" || got[0].ID != "b" || got[1].Key != "ed25519:k" || got[1].ID != "d" {
 		t.Errorf("revocations %+v", got)
+	}
+	if got := Revocations(installed, idx, true); len(got) != 3 || got[2].ID != "h" {
+		t.Errorf("the marketplace's revoked keys reach every extension: %+v", got)
+	}
+	idx.Items = []Item{{Name: "g.h"}}
+	if got := Revocations(installed, idx, false); len(got) != 3 || got[2].ID != "h" {
+		t.Errorf("a key revoked reaches one from a file of an item the source lists: %+v", got)
+	}
+	if reason, key, ok := idx.Revoked.Of("x.y", Version{Version: "2.0.0", Key: "ed25519:k"}); !ok || !key || reason != "stolen" {
+		t.Errorf("a version signed by a revoked key: %q %v %v", reason, key, ok)
+	}
+	if reason, key, ok := idx.Revoked.Of("a.b", Version{Version: "1.0.0"}); !ok || key || reason != "bad" {
+		t.Errorf("a revoked version: %q %v %v", reason, key, ok)
+	}
+	newer := Item{Versions: []Version{{Version: "2.0.0", Requires: ">=9.0.0"}, {Version: "1.1.0"}}}
+	if v, ok := Waiting(newer, "1.0.0", "1.5.0"); !ok || v.Version != "2.0.0" {
+		t.Errorf("waiting %s %v", v.Version, ok)
+	}
+	if _, ok := Waiting(newer, "2.0.0", "1.5.0"); ok {
+		t.Error("the version installed waits")
 	}
 	if id := IDOf(Item{Name: "pw.source-lookup", Publisher: Publisher{ID: "pw"}}); id != "source-lookup" || FullName("pw", id) != "pw.source-lookup" {
 		t.Errorf("the ID of an item %q", id)

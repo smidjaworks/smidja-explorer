@@ -108,6 +108,8 @@ func init() {
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
 	application.RegisterEvent[api.ExtensionsChanged](api.EvExtensionsChanged)
 	application.RegisterEvent[api.ExtensionDrop](api.EvExtensionDropped) // board 189, 3
+	application.RegisterEvent[api.MarketDownload](api.EvMarketDownload)  // board 209
+	application.RegisterEvent[api.MarketChecked](api.EvMarketChecked)    // board 210
 }
 
 // Main runs the app until it quits; cmd/smidja-explorer's main calls it.

@@ -1,14 +1,15 @@
-// The parts the marketplace's screens share (boards 206, 207, 210): the
-// switch that lets the app reach the sources, and one Banner per source
-// whose last read failed.
+// The parts the marketplace's screens share (boards 206, 207, 209, 210):
+// the switch that lets the app reach the sources, one Banner per source
+// whose last read failed, and a download's row with its bytes and Cancel.
 
 import type { JSX } from "preact";
 import type { MarketSource } from "../api";
 import * as m from "../market";
 import { failedOf, type FailedState } from "../marketstate";
-import { t } from "../i18n";
+import { formatSize, t } from "../i18n";
 import * as set from "../settings";
-import { Banner, SettingRow, Switch } from "../ui";
+import { cancelInstall } from "../marketinstall";
+import { Banner, DownloadRow, SettingRow, Switch } from "../ui";
 import { failureTitle } from "./marketText";
 
 export interface ReachSwitchProps {
@@ -62,5 +63,32 @@ export function SourceBanners({ sources }: SourceBannersProps): JSX.Element {
         );
       })}
     </>
+  );
+}
+
+export interface MarketDownloadProps {
+  /** The item and its version. */
+  name: string;
+  size: number;
+  got: number;
+}
+
+/** A package on its way (board 209): the bytes come of its size with Cancel, then Checking once all came. */
+export function MarketDownload({ name, size, got }: MarketDownloadProps): JSX.Element {
+  const checking = size > 0 && got >= size;
+  return (
+    <DownloadRow
+      name={name}
+      detail={formatSize(size)}
+      state={checking ? "checking" : "downloading"}
+      status={t(checking ? "market.install.checking" : "market.install.downloading")}
+      {...(size > 0 ? { value: (100 * got) / size } : {})}
+      progress={
+        checking
+          ? t("market.install.checking.detail")
+          : t("market.install.progress", { got: formatSize(got), size: formatSize(size) })
+      }
+      {...(checking ? {} : { action: t("market.install.cancel"), onAction: () => void cancelInstall() })}
+    />
   );
 }

@@ -60,7 +60,7 @@ function PageHead({ e }: ExtensionPartProps): JSX.Element {
   return (
     <div class="extensions__head">
       <ExtensionIcon name={iconOf(e)} size={32} />
-      <Heading level={1} title={x.nameOf(e)} meta={t(`ext.source.${formOf(e)}`, { version: e.version })} />
+      <Heading level={1} title={x.nameOf(e)} meta={sourceMeta(e)} />
       <Switch
         label={t("ext.on")}
         checked={e.on}
@@ -75,6 +75,12 @@ function PageHead({ e }: ExtensionPartProps): JSX.Element {
 }
 
 /** Its form as one of the three words: a folder, a file unpacked, an address. */
+/** Where it came from, with its version: the market source by name, else a folder, a file or an address. */
+const sourceMeta = (e: Extension): string =>
+  e.source !== "" && e.sourceName !== ""
+    ? t("ext.source.market", { source: e.sourceName, version: e.version })
+    : t(`ext.source.${formOf(e)}`, { version: e.version });
+
 const formOf = (e: Extension): "folder" | "archive" | "address" =>
   e.form === "address" ? "address" : e.form === "archive" ? "archive" : "folder";
 

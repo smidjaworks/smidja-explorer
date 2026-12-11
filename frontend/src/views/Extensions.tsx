@@ -19,6 +19,7 @@ import { ExtensionDialogs } from "./ExtensionDialogs";
 import { MarketBrowse } from "./MarketBrowse";
 import { MarketUpdates } from "./MarketUpdates";
 import { ExtensionPage } from "./ExtensionPage";
+import { LeastLevel } from "./LeastLevel";
 import { VersionDialogs } from "./ExtensionVersions";
 import { ExtensionName, ExtensionStatus, ExtensionTrust } from "./ExtensionParts";
 import { MenuAt } from "./MenuAt";
@@ -88,6 +89,7 @@ function InstalledPart(): JSX.Element {
         </Banner>
       ) : null}
       {l !== null ? <Installed list={l.extensions} /> : null}
+      {l !== null && l.extensions.length > 0 ? <LeastLevel least={l.minLevel} list={l.extensions} /> : null}
     </>
   );
 }
@@ -174,7 +176,7 @@ const columns = (): readonly TableColumn<Column>[] => [
 
 /** A row: the icon and name, the version, the trust, the state; the danger bar after failures, warn when it changed. */
 function draw(e: Extension): TableRow {
-  const off = e.off === "failures" ? "danger" : e.off === "changed" ? "warn" : undefined;
+  const off = e.off === "failures" || e.off === "revoked" ? "danger" : e.off === "changed" ? "warn" : undefined;
   return {
     key: e.id,
     ...(off !== undefined ? { tone: off } : {}),

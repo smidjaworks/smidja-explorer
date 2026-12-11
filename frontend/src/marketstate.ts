@@ -84,10 +84,10 @@ export const lastRead = (sources: readonly MarketSource[]): number => Math.max(0
 /** Whether a source may be read: on, with a key, open. */
 export const readable = (s: MarketSource): boolean => s.on && s.status === "ready";
 
-/** The index's level word as TrustMark draws it: verified-publisher is verified; one the app does not know reads as signed, the least a listed version has. */
+/** The index's level word as TrustMark draws it: verified-publisher is verified, unsigned a file's without a signature; one the app does not know reads as signed, the least a listed version has. */
 export function trustLevel(level: string): TrustLevel {
   if (level === "verified-publisher" || level === "verified") return "verified";
-  if (level === "reviewed" || level === "signed" || level === "revoked") return level;
+  if (level === "reviewed" || level === "signed" || level === "revoked" || level === "unsigned") return level;
   return "signed";
 }
 

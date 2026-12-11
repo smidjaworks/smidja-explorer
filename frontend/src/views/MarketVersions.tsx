@@ -1,5 +1,6 @@
 // An extension's versions on its page (board 208): each with its date, its
-// own level and its size; Install on a row opens that version's review.
+// own level and its size, and those its source revoked with the reason and
+// when (board 211); Install on a row opens that version's review.
 
 import type { JSX } from "preact";
 import type { MarketItemDetails, MarketVersion } from "../api";
@@ -21,28 +22,45 @@ export interface MarketVersionsProps {
   i: MarketItemDetails;
 }
 
-/** The versions' Table; Enter or a double click on one that fits opens its review. */
+export interface VersionLevelProps {
+  v: MarketVersion;
+  i: MarketItemDetails;
+}
+
+/** A version's level: its own, or Revoked with the source's reason (board 211); below the least level, said in its title. */
+function VersionLevel({ v, i }: VersionLevelProps): JSX.Element {
+  if (v.revoked !== "") {
+    return <TrustMark level="revoked" label={t("ext.trust.revoked")} title={v.revoked} detail={v.revoked} />;
+  }
+  const level = levelText(v.level, { version: v.version, key: v.key, publisher: i.publisher });
+  return (
+    <TrustMark
+      level={level.level}
+      label={level.label}
+      title={v.belowLevel ? t("market.version.belowLevel") : level.title}
+      detail={level.detail}
+      mono={level.level === "signed"}
+    />
+  );
+}
+
+/** Whether a version can be reviewed from its row: it fits, is listed, is not the one installed and not below the least level. */
+const reviewable = (v: MarketVersion, i: MarketItemDetails): boolean =>
+  v.fits && v.revoked === "" && !v.belowLevel && v.version !== i.installed;
+
+/** The versions' Table; Enter or a double click on one that can be reviewed opens its review; a revoked one shows its reason. */
 export function MarketVersions({ i }: MarketVersionsProps): JSX.Element {
   const draw = (v: MarketVersion): TableRow => {
-    const level = levelText(v.level, { version: v.version, key: v.key, publisher: i.publisher });
+    const when = v.revoked !== "" ? v.revokedMs : v.publishedMs;
     return {
       key: v.version,
-      ...(v.fits ? {} : { muted: true }),
+      ...(v.fits && v.revoked === "" ? {} : { muted: true }),
+      ...(v.revoked !== "" ? { tone: "danger" as const } : {}),
       cells: [
         { text: v.version, mono: true },
-        v.publishedMs > 0 ? formatDate(v.publishedMs) : "",
-        {
-          text: (
-            <TrustMark
-              level={level.level}
-              label={level.label}
-              title={level.title}
-              detail={level.detail}
-              mono={level.level === "signed"}
-            />
-          ),
-        },
-        { text: formatSize(v.size), mono: true },
+        when > 0 ? formatDate(when) : "",
+        { text: <VersionLevel v={v} i={i} /> },
+        { text: v.size > 0 ? formatSize(v.size) : "", mono: true },
       ],
     };
   };
@@ -57,7 +75,7 @@ export function MarketVersions({ i }: MarketVersionsProps): JSX.Element {
         rows={i.versions}
         draw={draw}
         onOpen={(v) => {
-          if (v.fits && v.version !== i.installed) void install(i.source, i.name, v.version);
+          if (reviewable(v, i)) void install(i.source, i.name, v.version);
         }}
       />
     </>

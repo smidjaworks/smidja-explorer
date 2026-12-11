@@ -134,17 +134,31 @@
 //     source's name).
 //   - marketsources.go: MarketState, SwitchMarket, SwitchSource,
 //     CheckSource, AddSource (the owner's, static, the key's fingerprint
-//     confirmed), RemoveSource, and reachable.
+//     confirmed), RenameSource, RemoveSource, and reachable.
 //   - marketread.go: Refresh, a source's catalogue and index read and
 //     verified, its revoked lists applied.
-//   - marketrevoked.go: a source's revocation of an extension installed
-//     from it: switched off with the reason, kept, Switch on refused.
-//   - marketbrowse.go: Browse and Item, from the reads of this run.
+//   - marketrevoked.go: a source's revocation of an extension however it
+//     was installed (a version revoked; a key revoked of what the source
+//     gave or lists, of everything for the smidja marketplace): switched
+//     off with the reason, kept, Switch on refused.
+//   - marketlevels.go: the least level to install (board 211, 2;
+//     SetMinLevel), each version's and installed extension's level, and
+//     the refusal of an install or update below it, from a source or a
+//     file.
+//   - marketbrowse.go: Browse and Item, from the reads of this run: each
+//     version's level against the least, and the versions revoked.
 //   - marketinstall.go: Review (the package downloaded, checked against
 //     the index, written to a scratch file, then ReviewFile's review),
-//     Install (AddPackage or Update, the source recorded) and Cancel.
+//     Install (AddPackage or Update, the source and level recorded) and
+//     Cancel.
+//   - marketdownload.go: a download's bytes told to the UI as they come
+//     (api.EvMarketDownload) and its stop by Cancel.
 //   - marketupdates.go: MarketUpdates, each extension's update from its
-//     own source.
+//     own source: offered, or waiting for a newer app or below the least
+//     level; what changes (permissions asked anew, a new key).
+//   - marketdaily.go: the daily check of updates (off by default; only
+//     while the marketplace is on), told with what is new
+//     (api.EvMarketChecked).
 //   - marketservice.go: ExtensionMarketService.
 package extensions
 

@@ -1,6 +1,6 @@
 // Browse › Sources' dialogs (board 206): Add a source in two steps (its
 // address and key read, then the key's fingerprint to confirm before it is
-// trusted) and Remove a source the owner added. Go checks the address and
+// trusted), and Rename and Remove a source the owner added. Go checks the address and
 // the key; a refusal stays in the dialog.
 
 import { signal } from "@preact/signals";
@@ -36,7 +36,17 @@ export interface RemoveSourceDialog {
   name: string;
 }
 
-export type SourceDialog = AddSourceDialog | TrustSourceDialog | RemoveSourceDialog;
+/** Rename's question, of a source the owner added: the name it had and the one typed. */
+export interface RenameSourceDialog {
+  kind: "rename";
+  id: string;
+  was: string;
+  name: string;
+  error: ApiError | null;
+  busy: boolean;
+}
+
+export type SourceDialog = AddSourceDialog | TrustSourceDialog | RemoveSourceDialog | RenameSourceDialog;
 export const sourceDialog = signal<SourceDialog | null>(null);
 
 export function startAddSource(): void {
@@ -101,6 +111,27 @@ export async function confirmRemoveSource(): Promise<void> {
   if (d?.kind !== "remove") return;
   sourceDialog.value = null;
   await marketChange(() => api.removeMarketSource(d.id));
+}
+
+export function startRenameSource(id: string, name: string): void {
+  sourceDialog.value = { kind: "rename", id, was: name, name, error: null, busy: false };
+}
+
+export const typeSourceName = (name: string): void =>
+  patchDialog(sourceDialog, "rename", () => ({ name, error: null }));
+
+/** Names the source as typed; a refusal stays in the dialog. */
+export async function confirmRenameSource(): Promise<void> {
+  const d = sourceDialog.value;
+  if (d?.kind !== "rename" || d.busy || d.name.trim() === "") return;
+  patchDialog(sourceDialog, "rename", () => ({ busy: true }));
+  try {
+    await api.renameMarketSource(d.id, d.name.trim());
+    sourceDialog.value = null;
+    await loadState();
+  } catch (err) {
+    patchDialog(sourceDialog, "rename", () => ({ busy: false, error: api.toApiError(err) }));
+  }
 }
 
 export const closeSourceDialog = (): void => {

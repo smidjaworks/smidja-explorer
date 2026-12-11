@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/extensions/market"
@@ -95,20 +94,19 @@ func (x *Extensions) readSource(ctx context.Context, s market.Source) ([]api.Mar
 	delete(m.failed, s.ID)
 	m.mu.Unlock()
 	logger.Info("a market source was read", "source", s.ID, "items", len(r.Index.Items), "serial", r.Serials.Index)
-	return x.applyRevoked(ctx, s.ID, r.Index)
+	return x.applyRevoked(ctx, s, r.Index)
 }
 
-// fromSource are the extensions installed from source, as the plans read
-// them.
-func (x *Extensions) fromSource(ctx context.Context, source string) ([]market.Installed, error) {
+// installedFor are the extensions installed, as the plans of source's
+// index read them: Own those installed from it.
+func (x *Extensions) installedFor(ctx context.Context, source string) ([]market.Installed, error) {
 	rows, err := x.store.Extensions(ctx)
 	if err != nil {
 		return nil, err
 	}
-	rows = slices.DeleteFunc(rows, func(e cExtension) bool { return e.Source != source })
 	out := make([]market.Installed, 0, len(rows))
 	for _, e := range rows {
-		out = append(out, market.Installed{ID: e.ID, Name: fullName(e), Version: e.Version, Signer: e.Signer})
+		out = append(out, market.Installed{ID: e.ID, Name: fullName(e), Version: e.Version, Signer: e.Signer, Own: e.Source == source})
 	}
 	return out, nil
 }

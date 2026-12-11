@@ -8,6 +8,7 @@ import type {
   Extension,
   ExtensionReview,
   MarketItem,
+  MarketDownload,
   MarketItemDetails,
   MarketRead,
   MarketSource,
@@ -62,6 +63,10 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     key: "ed25519:k7qx2mfa9d3b41pt",
     requires: "",
     fits: true,
+    belowLevel: false,
+    revoked: "",
+    revokedKey: false,
+    revokedMs: 0,
     title: { en: "Dead link checker" },
     about: { en: "Tags the pictures whose page is gone with dead link." },
     icon: "external",
@@ -82,6 +87,8 @@ const review = (source: string): ExtensionReview => ({
   id: "dead-links",
   source,
   newKeyOf: "",
+  level: "signed",
+  minLevel: "",
   name: { en: "Dead links" },
   version: "0.2.0",
   installed: "",
@@ -99,10 +106,12 @@ const review = (source: string): ExtensionReview => ({
 });
 
 export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
-  let state: MarketState = { on: false, sources: [...SHIPPED] };
+  let state: MarketState = { on: false, daily: false, sources: [...SHIPPED] };
   let listed: MarketItem[] = [];
   let found: MarketUpdates = { updates: [], read: { sources: [], revoked: [] } };
   const read = (): MarketRead => ({ sources: state.sources, revoked: [] });
+  const downloads = new Set<(d: MarketDownload) => void>();
+  const checks = new Set<(u: MarketUpdates, fresh: number) => void>();
   const spies = {
     marketState: vi.fn(async (): Promise<MarketState> => state),
     switchMarket: vi.fn(async (on: boolean): Promise<void> => {
@@ -122,6 +131,20 @@ export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
         return s;
       },
     ),
+    renameMarketSource: vi.fn(async (id: string, name: string): Promise<void> => {
+      state = { ...state, sources: state.sources.map((s) => (s.id === id ? { ...s, name } : s)) };
+    }),
+    setMarketDaily: vi.fn(async (daily: boolean): Promise<void> => {
+      state = { ...state, daily };
+    }),
+    onMarketDownload: vi.fn((fn: (d: MarketDownload) => void) => {
+      downloads.add(fn);
+      return () => downloads.delete(fn);
+    }),
+    onMarketChecked: vi.fn((fn: (u: MarketUpdates, fresh: number) => void) => {
+      checks.add(fn);
+      return () => checks.delete(fn);
+    }),
     removeMarketSource: vi.fn(async (id: string): Promise<void> => {
       state = { ...state, sources: state.sources.filter((s) => s.id !== id) };
     }),
@@ -147,12 +170,16 @@ export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
       state = { ...state, ...over };
       listed = items;
     },
+    /** Sends extensions.market.download: the bytes of a download so far. */
+    downloaded: (d: MarketDownload): void => downloads.forEach((fn) => fn(d)),
+    /** Sends extensions.market.checked: what the daily check found, fresh of it new. */
+    checked: (u: MarketUpdates, fresh: number): void => checks.forEach((fn) => fn(u, fresh)),
     /** What Updates finds. */
     updates: (u: MarketUpdates): void => {
       found = u;
     },
     reset: (): void => {
-      state = { on: false, sources: [...SHIPPED] };
+      state = { on: false, daily: false, sources: [...SHIPPED] };
       listed = [];
       found = { updates: [], read: { sources: [], revoked: [] } };
     },

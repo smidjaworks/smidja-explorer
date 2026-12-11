@@ -46,11 +46,21 @@ func (x *Extensions) AddFolder(ctx context.Context, path string) (c.Extension, e
 // One add at a time: a second of the same ID never touches the files of
 // the first.
 func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, error) {
+	return x.addPackage(ctx, path, "")
+}
+
+// addPackage is AddPackage of a version at the level listed by its market
+// source ("" for a file: its signature's), held to the least level to
+// install.
+func (x *Extensions) addPackage(ctx context.Context, path, listed string) (c.Extension, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return c.Extension{}, err
 	}
 	id := v.Manifest.Manifest.ID
+	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, listed)); err != nil {
+		return c.Extension{}, err
+	}
 	x.installing.Lock()
 	defer x.installing.Unlock()
 	if err := x.free(ctx, id); err != nil {
@@ -64,7 +74,7 @@ func (x *Extensions) AddPackage(ctx context.Context, path string) (c.Extension, 
 		return c.Extension{}, err
 	}
 	row := x.rowOf(r, c.ExtensionArchive, dir)
-	row.Signer = v.Key
+	row.Signer, row.Level = v.Key, listed
 	e, err := x.register(ctx, row, r.checked.Findings)
 	if err != nil {
 		removeQuietly(x.b.DataDir, dir)

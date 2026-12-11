@@ -92,6 +92,19 @@ func (s *Source) Add(name, version string, level market.Level, keyFP string, dat
 	return v
 }
 
+// Change changes the version listed of the item name: its requires or
+// attributes, say.
+func (s *Source) Change(name, version string, change func(v *market.Version)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	it := s.items[name]
+	for i := range it.Versions {
+		if it.Versions[i].Version == version {
+			change(&it.Versions[i])
+		}
+	}
+}
+
 // Replace puts data in place of the package of v: a source that serves
 // other bytes than its index lists.
 func (s *Source) Replace(v market.Version, data []byte) {

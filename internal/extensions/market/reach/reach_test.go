@@ -69,16 +69,20 @@ func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
 	if !slices.Equal(whats, []string{WhatCatalogue, WhatSignature, WhatIndex, WhatSignature}) {
 		t.Errorf("requests %v", whats)
 	}
-	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0])
+	var told int64
+	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0], func(n int64) { told = n })
 	if err != nil || string(data) != "package bytes" {
 		t.Fatalf("package %q, %v", data, err)
 	}
+	if told != int64(len(data)) {
+		t.Errorf("progress told %d bytes, want %d", told, len(data))
+	}
 	r.src.Replace(v, []byte("other bytes!!"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedCheck {
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil); FailureCode(err) != FailedCheck {
 		t.Errorf("other bytes of the same size: %v", err)
 	}
 	r.src.Replace(v, []byte("far more bytes than the index lists"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v); FailureCode(err) != FailedTooLarge {
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil); FailureCode(err) != FailedTooLarge {
 		t.Errorf("more bytes: %v", err)
 	}
 }

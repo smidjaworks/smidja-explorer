@@ -38,6 +38,9 @@ type waiting struct {
 	// updates one signed by another key of that publisher, and it is then
 	// remembered; "" for a file.
 	vouched string
+	// level is the level its market source lists for it, "" for a file
+	// (its signature's).
+	level string
 }
 
 // waitingFor is the verdict v of the package at path as held, opened at.
@@ -108,22 +111,24 @@ func (x *Extensions) unpackRead(ctx context.Context, path string, v pack.Verdict
 // must be the one remembered, and the package is held as the update
 // waiting.
 func (x *Extensions) ReviewFile(ctx context.Context, path string) (api.ExtensionReview, error) {
-	return x.reviewPath(ctx, path, "")
+	return x.reviewPath(ctx, path, "", "")
 }
 
 // reviewPath is ReviewFile with the key a market source vouches for
 // (waiting.vouched); "" for a file.
-func (x *Extensions) reviewPath(ctx context.Context, path, vouched string) (api.ExtensionReview, error) {
+func (x *Extensions) reviewPath(ctx context.Context, path, vouched, listed string) (api.ExtensionReview, error) {
 	v, err := x.readVerdict(ctx, path)
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
 	w := waitingFor(v, path, x.now())
-	w.vouched = vouched
+	w.vouched, w.level = vouched, listed
 	e, err := x.store.Extension(ctx, v.Manifest.Manifest.ID)
 	if err != nil {
 		if errors.Is(err, c.ErrNoRow) {
-			return reviewOf(nil, w), nil
+			rev := reviewOf(nil, w)
+			x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
+			return rev, nil
 		}
 		return api.ExtensionReview{}, storeError(err)
 	}
@@ -132,7 +137,9 @@ func (x *Extensions) reviewPath(ctx context.Context, path, vouched string) (api.
 	}
 	x.with(e.ID, func(h *held) { h.waiting = w })
 	x.changed(nil)
-	return reviewOf(&e, w), nil
+	rev := reviewOf(&e, w)
+	x.reviewLevel(ctx, &rev, verdictLevel(v, listed))
+	return rev, nil
 }
 
 // updatable refuses a package that may not update e: e not a package, or
@@ -154,7 +161,9 @@ func (x *Extensions) PendingUpdate(ctx context.Context, id string) (api.Extensio
 	if err != nil {
 		return api.ExtensionReview{}, err
 	}
-	return reviewOf(&e, w), nil
+	rev := reviewOf(&e, w)
+	x.reviewLevel(ctx, &rev, verdictLevel(w.verdict, w.level))
+	return rev, nil
 }
 
 // waitingOf is the extension id and its update waiting.
@@ -202,6 +211,9 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	if err := updatable(e, v, w.vouched); err != nil {
 		return err
 	}
+	if err := x.atLeast(ctx, id, v.Manifest.Manifest.Version, verdictLevel(v, w.level)); err != nil {
+		return err
+	}
 	x.stopToolOf(e)
 	r, dir, err := x.unpackRead(ctx, w.file, v, e.Path)
 	if err != nil {
@@ -210,6 +222,9 @@ func (x *Extensions) Update(ctx context.Context, id string, ticked []string) err
 	next, err := x.updatedVersion(ctx, id, r, dir, v.Key, w.vouched, ticked)
 	if err == nil {
 		err = x.store.SetExtensionVersion(ctx, id, next)
+	}
+	if err == nil {
+		err = x.store.SetExtensionLevel(ctx, id, w.level)
 	}
 	if err != nil {
 		removeQuietly(x.b.DataDir, dir)
@@ -277,6 +292,9 @@ func (x *Extensions) GoBack(ctx context.Context, id string) error {
 		return err
 	}
 	if err := x.store.SetExtensionVersion(ctx, id, x.versionOf(r, prev)); err != nil {
+		return storeError(err)
+	}
+	if err := x.store.SetExtensionLevel(ctx, id, ""); err != nil { // the level listed was the later version's
 		return storeError(err)
 	}
 	x.settled(id, e.Path, prev, r.checked.Findings)

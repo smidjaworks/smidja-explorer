@@ -221,7 +221,7 @@ describe("the places an extension draws", () => {
 describe("a viewer part's fold", () => {
   it("is kept with the panel's folds and survives a reload of the setting, a removed extension's dropped", () => {
     const e = extensionFixture({ id: "source-lookup" });
-    list.value = { on: true, extensions: [e], notice: null, profile: [] };
+    list.value = { on: true, extensions: [e], notice: null, profile: [], minLevel: "any" };
     meta.takePanel({ ...meta.defaultPanel(), extensions: ["gone/part"] });
     setPartOpen("source-lookup", "source", true);
     const saved = vi.mocked(api.savePanel).mock.lastCall?.[0];

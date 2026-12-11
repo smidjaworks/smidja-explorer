@@ -10,16 +10,19 @@ import type {
   MarketSource,
   MarketSourceCheck,
   MarketUpdate as MarketUpdateDTO,
+  MarketUpdates as MarketUpdatesDTO,
   MarketVersion,
 } from "../../bindings/reflib/internal/api/models";
 import * as MarketService from "../../bindings/reflib/internal/app/feature/extensions/extensionmarketservice";
 import { extensionOf, reviewOf, textOf, type Extension, type ExtensionReview, type ExtensionText } from "./extensions";
+import { on } from "./internal";
 
 export type { MarketRevoked, MarketSource, MarketSourceCheck, MarketVersion };
 
-/** The switch for reaching the marketplace and its sources. */
+/** The switch for reaching the marketplace, the daily check of updates, and the sources. */
 export interface MarketState {
   on: boolean;
+  daily: boolean;
   sources: MarketSource[];
 }
 
@@ -47,9 +50,18 @@ export interface MarketRead {
   revoked: MarketRevoked[];
 }
 
-/** An update a source offers for an extension installed from it. */
-export interface MarketUpdate extends Omit<MarketUpdateDTO, "title"> {
+/** An update a source offers for an extension installed from it; waits says why it is not offered ("app", "level"). */
+export interface MarketUpdate extends Omit<MarketUpdateDTO, "title" | "asksMore"> {
   title: ExtensionText;
+  asksMore: string[];
+}
+
+/** A package on its way: the bytes come and the size the source lists. */
+export interface MarketDownload {
+  source: string;
+  name: string;
+  got: number;
+  size: number;
 }
 
 /** The updates found, and what the sources read said. */
@@ -73,7 +85,11 @@ const readOf = (r: MarketReadDTO): MarketRead => ({ sources: r.sources ?? [], re
 const detailsOf = (d: MarketItemDetailsDTO): MarketItemDetails => ({ ...itemOf(d), versions: d.versions ?? [] });
 
 export const marketState = (): Promise<MarketState> =>
-  MarketService.State().then((s) => ({ on: s.on, sources: s.sources ?? [] }));
+  MarketService.State().then((s) => ({ on: s.on, daily: s.daily, sources: s.sources ?? [] }));
+/** Switches the daily check of updates on or off; it asks only while the marketplace is on. */
+export const setMarketDaily = (on: boolean): Promise<void> => MarketService.SetDailyCheck(on);
+/** Names a source the owner added. */
+export const renameMarketSource = (id: string, name: string): Promise<void> => MarketService.RenameSource(id, name);
 export const switchMarket = (on: boolean): Promise<void> => MarketService.SwitchMarket(on);
 export const switchMarketSource = (id: string, on: boolean): Promise<void> => MarketService.SwitchSource(id, on);
 /** Reads an address and a key before they are added: the address as kept and the key's fingerprint. */
@@ -97,8 +113,17 @@ export const installMarketItem = (source: string, name: string, ticked: readonly
   MarketService.Install(source, name, [...ticked]).then(extensionOf);
 export const cancelMarketItem = (source: string, name: string): Promise<void> => MarketService.Cancel(source, name);
 /** Reads the sources the installed extensions came from, and the updates each offers. */
-export const marketUpdates = (): Promise<MarketUpdates> =>
-  MarketService.Updates().then((u) => ({
-    updates: (u.updates ?? []).map((x) => ({ ...x, title: textOf(x.title) })),
-    read: readOf(u.read),
-  }));
+export const marketUpdates = (): Promise<MarketUpdates> => MarketService.Updates().then(updatesOf);
+
+const updatesOf = (u: MarketUpdatesDTO): MarketUpdates => ({
+  updates: (u.updates ?? []).map((x) => ({ ...x, title: textOf(x.title), asksMore: x.asksMore ?? [] })),
+  read: readOf(u.read),
+});
+
+/** Calls back while Review downloads a package, with the bytes so far (extensions.market.download). */
+export const onMarketDownload = (fn: (d: MarketDownload) => void): (() => void) =>
+  on("extensions.market.download", (d) => fn({ source: d.source, name: d.name, got: d.got, size: d.size }));
+
+/** Calls back after the daily check read the sources: what it found, and how many updates are new (extensions.market.checked). */
+export const onMarketChecked = (fn: (u: MarketUpdates, fresh: number) => void): (() => void) =>
+  on("extensions.market.checked", (c) => fn(updatesOf(c), c.new));

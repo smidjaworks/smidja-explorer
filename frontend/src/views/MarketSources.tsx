@@ -1,7 +1,7 @@
 // Browse › Sources (board 206, 2 to 4): where Browse and Updates look. The
 // switch for all, each source a Card with its state, its own switch and
 // its facts, a source the owner added with its menu (Read now, Copy the
-// address, Remove…); Add a source in two steps. The only markup written
+// address, Rename…, Remove…); Add a source in two steps. The only markup written
 // here is layout.
 
 import type { JSX } from "preact";
@@ -102,18 +102,25 @@ function SourceCard({ s }: SourceCardProps): JSX.Element {
   );
 }
 
-type SourceAction = "read" | "copy" | "remove";
+type SourceAction = "read" | "copy" | "rename" | "remove";
 
-/** A source's menu: Read now, Copy the address, and Remove… on one the owner added. */
+/** A source's menu: Read now, Copy the address, and Rename… and Remove… on one the owner added. */
 function SourceMenu({ s }: SourceCardProps): JSX.Element {
   const items: MenuEntry<SourceAction>[] = [
     { value: "read", label: t("market.source.readNow"), ...(s.status === "ready" && s.on ? {} : { disabled: true }) },
     { value: "copy", label: t("market.source.copy") },
-    ...(s.owner ? (["-", { value: "remove", label: t("market.source.remove"), danger: true }] as const) : []),
+    ...(s.owner
+      ? ([
+          { value: "rename", label: t("market.source.rename") },
+          "-",
+          { value: "remove", label: t("market.source.remove"), danger: true },
+        ] as const)
+      : []),
   ];
   const act = (a: SourceAction): void => {
     if (a === "read") void m.readSources(s.id);
     else if (a === "copy") void copy(s.base);
+    else if (a === "rename") ms.startRenameSource(s.id, s.name);
     else ms.startRemoveSource(s.id, s.name);
   };
   return (
@@ -135,6 +142,7 @@ function SourceDialogs(): JSX.Element | null {
   if (d === null) return null;
   if (d.kind === "add") return <AddSourceView d={d} />;
   if (d.kind === "trust") return <TrustSourceView d={d} />;
+  if (d.kind === "rename") return <RenameSourceView d={d} />;
   return (
     <Dialog
       title={t("market.remove.title", { source: d.name })}
@@ -208,6 +216,34 @@ function TrustSourceView({ d }: TrustSourceViewProps): JSX.Element {
       <PropertyList items={facts} />
       <Banner tone="warn">{t("market.trust.warn")}</Banner>
       {d.error !== null ? <InlineError>{errorText(d.error)}</InlineError> : null}
+    </Dialog>
+  );
+}
+
+export interface RenameSourceViewProps {
+  d: ms.RenameSourceDialog;
+}
+
+/** Rename a source the owner added: its name, shown as typed; a refusal under the field. */
+function RenameSourceView({ d }: RenameSourceViewProps): JSX.Element {
+  return (
+    <Dialog
+      title={t("market.rename.title", { source: d.was })}
+      confirm={t("market.rename.confirm")}
+      confirmDisabled={d.busy || d.name.trim() === ""}
+      confirmBusy={d.busy}
+      cancel={t("ext.cancel")}
+      width={480}
+      onConfirm={() => void ms.confirmRenameSource()}
+      onCancel={ms.closeSourceDialog}
+    >
+      <Field
+        label={t("market.rename.name")}
+        value={d.name}
+        spellcheck={false}
+        {...(d.error !== null ? { error: errorText(d.error) } : {})}
+        onChange={(name) => ms.typeSourceName(name)}
+      />
     </Dialog>
   );
 }

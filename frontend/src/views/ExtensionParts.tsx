@@ -7,6 +7,7 @@ import * as x from "../extensions";
 import { groupedKey, trustOf } from "../extensionstate";
 import { formatList, t } from "../i18n";
 import { ExtensionIcon, Heading, isIconName, PropertyList, Snippet, Status, TrustMark, type IconName } from "../ui";
+import { listedUpdate } from "../marketupdates";
 import { contactsOf, runFacts, runtimeText, stateText } from "./extensionText";
 import { copyWords } from "../ui/blocks/copywords";
 
@@ -27,7 +28,14 @@ export function ExtensionName({ e }: ExtensionPartProps): JSX.Element {
   );
 }
 
-/** Its trust: Not signed, Signed with the key's fingerprint, or Revoked with its version (board 211); the tooltip says what the level means. */
+/** The few words after a trust: the version revoked or reviewed, the publisher verified, the key that signed it. */
+function trustDetail(e: Extension, level: ReturnType<typeof trustOf>): { detail?: string; mono?: boolean } {
+  if (level === "revoked" || level === "reviewed") return { detail: e.version };
+  if (level === "verified") return { detail: e.publisher.name };
+  return e.signer !== "" ? { detail: groupedKey(e.signer), mono: true } : {};
+}
+
+/** Its trust (board 211): the installed version's level as its source gave it (Reviewed, Verified publisher, Signed), a file's Signed or Not signed, or Revoked with its version; the tooltip says what the level means. */
 export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
   const level = trustOf(e);
   return (
@@ -35,11 +43,7 @@ export function ExtensionTrust({ e }: ExtensionPartProps): JSX.Element {
       level={level}
       label={t(`ext.trust.${level}`)}
       title={t(`ext.trust.${level}.line`)}
-      {...(level === "revoked"
-        ? { detail: e.version }
-        : e.signer !== ""
-          ? { detail: groupedKey(e.signer), mono: true }
-          : {})}
+      {...trustDetail(e, level)}
     />
   );
 }
@@ -52,7 +56,7 @@ export function Contacts({ e }: ExtensionPartProps): JSX.Element {
 
 /** Its state as one Status, the switch for all counted. */
 export function ExtensionStatus({ e }: ExtensionPartProps): JSX.Element {
-  const s = stateText(e, x.allOn.value);
+  const s = stateText(e, x.allOn.value, listedUpdate(e.id));
   return (
     <Status tone={s.tone} {...(s.detail !== "" ? { detail: s.detail } : {})}>
       {s.label}
