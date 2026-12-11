@@ -17,7 +17,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 
 - **The app carries a list of sources** in `internal/extensions/market/sources.json`, embedded. Each source has an ID, a name, a kind (`marketplace` or `static`), a base URL and its public key.
 - **A source is verified by its own key, and by no other.** A document names no signer's role; which key verifies it is what says whose it is. A new key for a source ships in a release of the app.
-- **A source without a key cannot be reached.** It shows "no key yet". Until the marketplace is hosted it is listed as not open yet, with an empty key and the reason `not_open`. The static source's key is empty until its publisher makes it (`mkt keygen`) and puts the public key into `sources.json`.
+- **A source without a key cannot be reached.** It shows "no key yet". Until the marketplace is hosted it is listed as not open yet, with an empty key and the reason `not_open`. The static source's key is its publisher's public key (made with `rl extension keygen`, the same key that signs the packages), pinned in `sources.json` and in the source's `market/publisher.pub`.
 
 ### Static and marketplace
 
@@ -61,7 +61,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 
 ## Open questions
 
-1. **The static source's key**: its publisher makes it (`mkt keygen`) and its public key goes into `sources.json`. Until then the source shows "no key yet".
+1. **The static source's key**: made 2026-12-11 and pinned in `sources.json`. The source can be read once it is published to GitHub Pages (`task publish`, `task pages`, then the push).
 2. **The marketplace's key**: made when it is hosted (its phase 5); then `closed` is dropped from `sources.json`.
 3. **A check for updates on a schedule** (once a day while the switch is on, as the app's own updates) or only when the owner asks. Built: only when asked.
 4. **The minimum level setting** of stage 10.4 (install only from Reviewed, say): not built; it waits for the boards.
