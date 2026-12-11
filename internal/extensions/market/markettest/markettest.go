@@ -105,12 +105,33 @@ func (s *Source) Change(name, version string, change func(v *market.Version)) {
 	}
 }
 
+// SetReadme lists text as the README of the version of the item name,
+// served at a host-relative URL as the marketplace serves one.
+func (s *Source) SetReadme(name, version, text string) {
+	sum := sha256.Sum256([]byte(text))
+	hexSum := hex.EncodeToString(sum[:])
+	path := "/v1/readmes/" + hexSum[:2] + "/" + hexSum + ".md"
+	s.Change(name, version, func(v *market.Version) {
+		v.ReadmeURL, v.ReadmeSHA256, v.ReadmeSize = path, hexSum, int64(len(text))
+	})
+	s.mu.Lock()
+	s.packages[path] = []byte(text)
+	s.mu.Unlock()
+}
+
 // Replace puts data in place of the package of v: a source that serves
 // other bytes than its index lists.
 func (s *Source) Replace(v market.Version, data []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.packages[v.URL] = data
+}
+
+// ReplaceAt puts data in place of the file at path (a README, say).
+func (s *Source) ReplaceAt(path string, data []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.packages[path] = data
 }
 
 // RevokeVersion and RevokeKey add to the revoked lists, and leave the

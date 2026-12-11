@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 208 Browse › an extension's page -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: From shows only when two sources list it; Versions lists the revoked ones with the reason; below the least level, a Banner with Open the setting and Install off; an update signed by a new key of the publisher is accepted when the list gives it. Not built yet, needs the marketplace's format (the index lacks the fields): the README (About is the index's about), What was checked, the release notes; and taking over the updates of one installed from a file" style="display: flex">Built in part</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: From shows only when two sources list it; Versions lists the revoked ones with the reason; below the least level, a Banner with Open the setting and Install off; an update signed by a new key of the publisher is accepted when the list gives it. The README (About), What was checked and What changed under Versions built 2026-12-11 on feat/ext-market-readme, from the marketplace's index (its decision 0015). Not built yet: taking over the updates of one installed from a file" style="display: flex">Built in part</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -46,7 +46,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="About" style="display: block"></x-import>
-<span>Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</span>
+<x-import component-from-global-scope="AtelierPaper.Prose" style="display: block"><p><strong>Tag translator</strong></p><p>Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</p><ul><li>Reads the raw tags of the files you choose</li><li>Adds the names your dictionary gives, as <em>suggested</em> tags</li></ul></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it asks for" style="display: block">You choose at the review; this is what it asks.</x-import>
@@ -60,6 +60,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{publisher}}"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What was checked" style="display: block">Before this version was listed.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{checks}}"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What it needs" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{needs}}"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="external">Open its source code</x-import></div>
@@ -67,6 +71,9 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Versions" count="4" style="display: block">Each version has its own level.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Its versions" columns="{{verCols}}" rows="{{verRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What changed" count="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="1.2.0" summary="28 Nov" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Prose" style="display: block"><ul><li>Korean tags read from <strong>XMP</strong> sidecars too</li><li>A dictionary line with two names keeps both</li></ul></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="1.1.2" summary="3 Oct" style="display: block"></x-import>
 </div>
 </div>
 </div>
@@ -117,10 +124,9 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The README, and when it could not be read</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs the marketplace's format (readmeUrl and readmeSha256 in its index; the index lacks them), then MarketService reading the README apart" style="display: flex">Not built yet: the README</x-import>
 <x-import component-from-global-scope="AtelierPaper.Prose" as="p">Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</x-import>
 <x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again" style="display: block">Its README did not answer; this is the line from the list.</x-import>
-<span style="color: var(--mute)">As designed: About shows the README as Prose, What was checked lists the marketplace's checks of the version (I1, I3). Built today: About is the index's about line, and no What was checked.</span>
+<span style="color: var(--mute)">About shows the README once read, as Prose in the app's subset (headings in bold, lists, bold and italic; a link is its words, HTML dropped, nothing loads). Until it comes, or when the list gives none, the about line; when it fails, the about line and this InlineError. What was checked with no checks listed says: The list says nothing of what was checked.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -201,11 +207,11 @@ const publisher = [
   { label: "Listed by", value: "smidja marketplace, its list signed by its key" },
 ];
 const checks = [
-  { label: "Schema", value: "Its manifest and texts pass explorer-1" },
-  { label: "Conformance", value: "Every hook it declares answered as the protocol says, in a sandbox" },
-  { label: "Network", value: "It reached no host; it declares none" },
-  { label: "Read by a person", value: "Yes: it asks to add tags (a write)" },
-  { label: "Malware scan", value: "Nothing found" },
+  { label: "Its files and their hashes", value: "Checked by smidja marketplace" },
+  { label: "Its signature", value: "Checked by smidja marketplace" },
+  { label: "Its manifest and icon", value: "Checked by smidja marketplace" },
+  { label: "Read by a person", value: "Checked by smidja marketplace" },
+  { label: "Its answers, against the protocol", value: "Its publisher says it ran this" },
 ];
 const needs = [
   { label: "Runtime", value: "Python" },
@@ -244,22 +250,23 @@ const keys = [
 ];
 const goCalls = [
   { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Browse has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
-  { label: "README", value: "Not built yet, needs the marketplace's format: MarketService.Readme(name, version, source), the README read apart and checked against its SHA-256 in the list (readmeUrl and readmeSha256 in the index); the release notes the same way" },
-  { label: "Checks", value: "Not built yet, needs the marketplace's format: What was checked, from the review the marketplace records for the version (a field to add to the index)" },
+  { label: "README", value: "MarketService.Readme(source, name, version) string: the README read apart (readmeUrl, at most readmeSize, checked against readmeSha256 and as UTF-8), once a run; a request in Privacy › Sent (market_readme); \"\" when the list gives none" },
+  { label: "Notes and checks", value: "In the list: each MarketVersion's notes (its CHANGELOG section, Markdown, at most 4 KiB) and checks ({id, by}: source or publisher); readme says whether there is a README" },
 ];
 const rules = [
   { n: "1", text: "The page shows only what the list and the README say, and what Go worked out here: no picture of the extension's views until the package is opened at the review." },
   { n: "2", text: "One primary button: Install, Update or nothing; it opens the review, never installs." },
   { n: "3", text: "Each version carries its own level; the head shows the chosen version's level and the publisher's." },
   { n: "4", text: "Permissions are read only here; they are given at the review." },
-  { n: "5", text: "Opening a page sends nothing: it is read from the verified list kept. (The README, when built, will be a request naming the item, in Privacy › Sent.)" },
+  { n: "5", text: "Opening a page reads it from the verified list kept; its README, when the list gives one, is one request naming the item, in Privacy › Sent." },
+  { n: "8", text: "What was checked says who ran each check: the source by name, or its publisher in its own word. A check this app has no words for is passed over." },
   { n: "6", text: "Who signed it shows the key in full, lower case, groups of four, as the marketplace writes it." },
   { n: "7", text: "A static source's page says it checks no publisher and reviews no version." },
 ];
 const questions = [
-  { n: "I1", text: "The description: the index has only about. Built: about alone. Recommended: the marketplace serves each version's README apart, as it does icons (readmeUrl, readmeSha256), so a page reads 20 KB, not the package; until then the page shows about alone." },
+  { n: "I1", text: "The description. Decided and built: the marketplace serves each version's README apart, as it does icons (readmeUrl, readmeSha256, readmeSize), so a page reads 20 KB, not the package." },
   { n: "I2", text: "Pictures of its views (board 200 drew them from the package's view files): Recommended: not on this page now; the review (board 209) shows them once the package is downloaded. Screenshots never, as they could show what the app would not." },
-  { n: "I3", text: "What was checked per version: the index carries the level but not the checks. Recommended: a short checks list per reviewed version in the index (schema, conformance, network, read, scan), so the page needs no other request." },
+  { n: "I3", text: "What was checked per version. Decided and built: a short checks list per version in the index, each with who ran it (the source: package, signature, manifest, review; its publisher: product-check, conformance, tests), so the page needs no other request." },
 ];
 return { yes: true, no: false, sections, fromItems, fromMenu, perms, publisher, checks, needs, verCols, verRows, revRows, newKey, keys, goCalls, rules, questions };
 }

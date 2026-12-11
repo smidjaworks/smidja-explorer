@@ -59,6 +59,8 @@ type marketRun struct {
 	pending map[string]*marketPending // what Review downloaded, by source and name
 	// downloads stop the downloads under way, by source and name.
 	downloads map[string]context.CancelCauseFunc
+	// readmes are the READMEs read in this run, by their SHA-256.
+	readmes map[string]string
 	// daily is the daily check of updates' timer, nil while none is set;
 	// closed after the job's stop; told the updates the last check found.
 	daily  *time.Timer
@@ -92,7 +94,7 @@ func (x *Extensions) UseMarket(client *reach.Client, builtin []market.Source) {
 	defer m.mu.Unlock()
 	m.client, m.builtin = client, builtin
 	m.reads, m.checked, m.failed, m.pending = map[string]reach.Read{}, map[string]time.Time{}, map[string]string{}, map[string]*marketPending{}
-	m.downloads = map[string]context.CancelCauseFunc{}
+	m.downloads, m.readmes = map[string]context.CancelCauseFunc{}, map[string]string{}
 }
 
 // marketOn says whether the owner switched reaching the marketplace on.

@@ -1,5 +1,6 @@
-# A static source built by smidja-marketplace's `mkt static` from the shared
-# package vector good-icon-svg and static.json, signed by a key made for it
-# (its public key in mirror/v1/key). Written by `wails3 task ext:market-sync`
-# (cmd/marketsync); never edit the mirror by hand.
-commit 284d21a8ac773f357b86817a80b517efea7f5759
+# A static source built by smidja-marketplace's `marketplace static` from
+# the shared package vector good-icon-svg with item/README.md and
+# item/CHANGELOG.md added, packed again by its `mkt pack`, and static.json,
+# signed by a key made for it (its public key in mirror/v1/key). Written by
+# `wails3 task ext:market-sync` (cmd/marketsync); never edit the mirror by hand.
+commit 0a77fc214e9e719dc0792e840305c826ad0cae9b

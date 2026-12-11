@@ -33,6 +33,12 @@ export const query = signal<BrowseQuery>({ text: "", sort: "name", from: "", ins
 /** The page open, once read. */
 export const item = signal<MarketItemDetails | null>(null);
 
+/** The README of the page open: none listed, being read, its text, or failed (the about line shows meanwhile). */
+export type Readme = { kind: "none" } | { kind: "reading" } | { kind: "text"; text: string } | { kind: "failed" };
+export const readme = signal<Readme>({ kind: "none" });
+/** Which page's README is wanted: a read for another one is dropped. */
+let readmeFor = "";
+
 const refusal = failure();
 /** Why the last change or read was refused; null when none was. */
 export const refused = refusal.error;
@@ -87,11 +93,28 @@ export async function openSegment(next: Segment): Promise<void> {
   else await readSources();
 }
 
-/** Opens an extension's page (board 208). */
+/** Opens an extension's page (board 208), then reads its README apart when the list gives one. */
 export async function openItem(source: string, name: string): Promise<void> {
   item.value = null;
+  readme.value = { kind: "none" };
+  readmeFor = "";
   page.value = { kind: "item", source, name };
   await refusal.read(item, () => api.marketItem(source, name));
+  const i = item.peek(); // read after the await: the assignment above does not hold
+  if (i !== null && i.readme) await loadReadme(i.source, i.name, i.version);
+}
+
+/** Reads the README of a version (a request in Privacy › Sent); a failure keeps the about line, with Try again. */
+export async function loadReadme(source: string, name: string, version: string): Promise<void> {
+  const key = `${source}\u0000${name}\u0000${version}`;
+  readmeFor = key;
+  readme.value = { kind: "reading" };
+  try {
+    const text = await api.marketReadme(source, name, version);
+    if (readmeFor === key) readme.value = text === "" ? { kind: "none" } : { kind: "text", text };
+  } catch {
+    if (readmeFor === key) readme.value = { kind: "failed" };
+  }
 }
 
 /** Reads the page open again, in place: after an install or an update. */
@@ -102,6 +125,8 @@ export const reloadItem = (source: string, name: string): Promise<boolean> =>
 export async function backToList(): Promise<void> {
   page.value = { kind: "list" };
   item.value = null;
+  readme.value = { kind: "none" };
+  readmeFor = "";
   if (state.value?.on === true) await refusal.read(items, api.browseMarket);
 }
 
@@ -131,6 +156,8 @@ export function resetMarket(): void {
   state.value = null;
   items.value = null;
   item.value = null;
+  readme.value = { kind: "none" };
+  readmeFor = "";
   query.value = { text: "", sort: "name", from: "", installable: false };
   refusal.dismiss();
 }

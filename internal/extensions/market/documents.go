@@ -106,7 +106,43 @@ type Version struct {
 	Repository string            `json:"repository,omitempty"`
 	Homepage   string            `json:"homepage,omitempty"`
 	Attributes json.RawMessage   `json:"attributes,omitempty"`
+	// ReadmeURL, ReadmeSHA256 and ReadmeSize are the package's README.md,
+	// served apart (all three or none; the marketplace's decision 0015).
+	ReadmeURL    string  `json:"readmeUrl,omitempty"`
+	ReadmeSHA256 string  `json:"readmeSha256,omitempty"`
+	ReadmeSize   int64   `json:"readmeSize,omitempty"`
+	Notes        string  `json:"notes,omitempty"`  // the version's release notes, Markdown, at most MaxNotes bytes
+	Checks       []Check `json:"checks,omitempty"` // what was checked before it was listed
 }
+
+// MaxReadme is the most a README may weigh; MaxNotes the most one
+// version's release notes may (the marketplace's kinds.MaxReadme and
+// kinds.MaxNotes).
+const (
+	MaxReadme = 128 << 10
+	MaxNotes  = 4 << 10
+)
+
+// Check is one check a version passed before it was listed: what, and who
+// ran it.
+type Check struct {
+	ID string  `json:"id"`
+	By CheckBy `json:"by"`
+}
+
+// CheckBy is who ran a check.
+type CheckBy string
+
+// Who runs checks: the source that signs the index, or the publisher, by
+// its own word.
+const (
+	BySource    CheckBy = "source"
+	ByPublisher CheckBy = "publisher"
+)
+
+// CheckReview is the source's review of a Reviewed version; the other ids
+// are the UI's to word (a source may list ids this app does not know).
+const CheckReview = "review"
 
 // Revoked lists what a product switches off when it reads the index.
 type Revoked struct {

@@ -1,12 +1,14 @@
 // An extension's versions on its page (board 208): each with its date, its
 // own level and its size, and those its source revoked with the reason and
-// when (board 211); Install on a row opens that version's review.
+// when (board 211); Install on a row opens that version's review. Under
+// them, What changed: each version's release notes, the one offered open.
 
 import type { JSX } from "preact";
 import type { MarketItemDetails, MarketVersion } from "../api";
 import { formatDate, formatNumber, formatSize, t } from "../i18n";
 import { install } from "../marketinstall";
-import { Heading, Table, TrustMark, type TableColumn, type TableRow } from "../ui";
+import { Disclosure, Heading, Table, TrustMark, type TableColumn, type TableRow } from "../ui";
+import { MarkdownText } from "./MarkdownText";
 import { levelText } from "./marketText";
 
 type Column = "version" | "date" | "level" | "size";
@@ -78,6 +80,30 @@ export function MarketVersions({ i }: MarketVersionsProps): JSX.Element {
           if (reviewable(v, i)) void install(i.source, i.name, v.version);
         }}
       />
+      <VersionNotes i={i} />
+    </>
+  );
+}
+
+/** What changed: one fold per version with release notes, highest first, the one offered open; nothing when none has any. */
+function VersionNotes({ i }: MarketVersionsProps): JSX.Element | null {
+  const noted = i.versions.filter((v) => v.notes !== "");
+  if (noted.length === 0) return null;
+  return (
+    <>
+      <Heading level={2} title={t("market.versions.notes")} count={formatNumber(noted.length)} />
+      {noted.map((v) => (
+        <Disclosure
+          key={v.version}
+          level={3}
+          look="panel"
+          title={v.version}
+          summary={v.publishedMs > 0 ? formatDate(v.publishedMs) : ""}
+          defaultOpen={v.version === i.version}
+        >
+          <MarkdownText markdown={v.notes} />
+        </Disclosure>
+      ))}
     </>
   );
 }

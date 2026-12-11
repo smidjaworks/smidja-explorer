@@ -146,7 +146,10 @@
 //     the refusal of an install or update below it, from a source or a
 //     file.
 //   - marketbrowse.go: Browse and Item, from the reads of this run: each
-//     version's level against the least, and the versions revoked.
+//     version's level against the least, its release notes and checks,
+//     and the versions revoked.
+//   - marketreadme.go: Readme, a version's README read apart, checked
+//     against the index and kept for the run.
 //   - marketinstall.go: Review (the package downloaded, checked against
 //     the index, written to a scratch file, then ReviewFile's review),
 //     Install (AddPackage or Update, the source and level recorded) and
@@ -155,7 +158,8 @@
 //     (api.EvMarketDownload) and its stop by Cancel.
 //   - marketupdates.go: MarketUpdates, each extension's update from its
 //     own source: offered, or waiting for a newer app or below the least
-//     level; what changes (permissions asked anew, a new key).
+//     level; what changes (permissions asked anew, a new key, the release
+//     notes of each version since the installed one).
 //   - marketdaily.go: the daily check of updates (off by default; only
 //     while the marketplace is on), told with what is new
 //     (api.EvMarketChecked).

@@ -130,6 +130,7 @@ describe("Settings › Extensions › Updates", () => {
           requires: "",
           asksMore: [],
           newKey: false,
+          notes: [],
         },
       ],
       read: { sources: [ready], revoked: [] },

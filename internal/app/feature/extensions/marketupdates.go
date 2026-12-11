@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/extensions/market"
+	"reflib/internal/extensions/pack"
 
 	c "reflib/internal/contracts"
 )
@@ -91,6 +92,20 @@ func updateView(e c.Extension, it market.Item, v market.Version) api.MarketUpdat
 	return api.MarketUpdate{
 		ID: e.ID, Name: it.Name, Source: e.Source, Installed: e.Version, Version: v.Version, Level: string(v.Level),
 		Title: orTexts(v.Title), AsksMore: strs(added(askedOf(e), attributesOf(v.Attributes).Permissions)),
-		NewKey: e.Signer != "" && v.Key != e.Signer,
+		NewKey: e.Signer != "" && v.Key != e.Signer, Notes: notesSince(it, e.Version, v.Version),
 	}
+}
+
+// notesSince are the release notes of the versions of it after installed
+// up to to, highest first: those that have some.
+func notesSince(it market.Item, installed, to string) []api.MarketNotes {
+	out := []api.MarketNotes{}
+	for _, v := range it.Versions {
+		after, ok := pack.Older(installed, v.Version)
+		beyond, ok2 := pack.Older(to, v.Version)
+		if ok && ok2 && after && !beyond && v.Notes != "" {
+			out = append(out, api.MarketNotes{Version: v.Version, Notes: v.Notes})
+		}
+	}
+	return out
 }

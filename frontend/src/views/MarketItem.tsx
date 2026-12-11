@@ -1,7 +1,8 @@
-// Browse › an extension's page (board 208): what it does, its level and
-// its publisher's, Install (or how it stands here) with the download in
-// its place (board 209), what it asks for, who signed it, what it needs
-// and its versions. Read again whenever the installed list changes, so it
+// Browse › an extension's page (board 208): what it does (its README,
+// read apart, or the list's about line), its level and its publisher's,
+// Install (or how it stands here) with the download in its place (board
+// 209), what it asks for, who signed it, what was checked, what it needs
+// and its versions with their release notes. Read again whenever the installed list changes, so it
 // says Installed after the review. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -17,6 +18,7 @@ import {
   Button,
   ExtensionIcon,
   Heading,
+  InlineError,
   isIconName,
   MenuButton,
   PermissionList,
@@ -26,9 +28,10 @@ import {
   TrustMark,
 } from "../ui";
 import { askedGroups, permissionWords, runtimeName } from "./extensionText";
+import { MarkdownText } from "./MarkdownText";
 import { MarketDownload } from "./MarketParts";
 import { MarketVersions } from "./MarketVersions";
-import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
+import { aboutOf, checkFacts, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
 
 export interface MarketItemPageProps {
@@ -72,7 +75,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
       <div class="market__columns">
         <div class="settings__part">
           <Heading level={2} title={t("market.item.about")} />
-          <p>{aboutOf(i)}</p>
+          <ItemAbout i={i} />
           <Heading level={2} title={t("market.item.asks")}>
             {t("market.item.asks.lead")}
           </Heading>
@@ -86,6 +89,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
         <div class="settings__part">
           <Heading level={2} title={t("market.item.signed")} />
           <PropertyList items={signedFacts(i)} />
+          <ItemChecks i={i} />
           <Heading level={2} title={t("market.item.needs")} />
           <PropertyList items={needsFacts(i)} />
           {i.repository !== "" ? (
@@ -98,6 +102,38 @@ function ItemBody({ i }: ItemProps): JSX.Element {
           <MarketVersions i={i} />
         </div>
       </div>
+    </>
+  );
+}
+
+/** About: the README once read, the list's about line before it, when there is none, or with Try again when it failed. */
+function ItemAbout({ i }: ItemProps): JSX.Element {
+  const r = m.readme.value;
+  if (r.kind === "text") return <MarkdownText markdown={r.text} />;
+  return (
+    <>
+      <p>{aboutOf(i)}</p>
+      {r.kind === "failed" ? (
+        <InlineError
+          action={t("market.item.readme.retry")}
+          onAction={() => void m.loadReadme(i.source, i.name, i.version)}
+        >
+          {t("market.item.readme.failed")}
+        </InlineError>
+      ) : null}
+    </>
+  );
+}
+
+/** What was checked before this version was listed, and who ran each check; the ids this app does not know are passed over. */
+function ItemChecks({ i }: ItemProps): JSX.Element {
+  const items = checkFacts(i.checks, i.sourceName);
+  return (
+    <>
+      <Heading level={2} title={t("market.item.checks")}>
+        {t("market.item.checks.lead")}
+      </Heading>
+      {items.length > 0 ? <PropertyList items={items} /> : <p class="hint">{t("market.item.checks.none")}</p>}
     </>
   );
 }

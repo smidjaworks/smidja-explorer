@@ -1,6 +1,7 @@
 // Settings › Extensions › Updates (board 210): the updates the sources
 // list for what is installed from them, worked out on this computer, with
-// what changes in each; each row's Review… opens the update review of
+// what changes in each (and, a press away, the release notes of every
+// version since the installed one); each row's Review… opens the update review of
 // board 192, Review all one review of them all, and nothing updates
 // without it. An update that waits (a newer app, the least level) says
 // why. The daily check's switch under them. The only markup written here
@@ -16,6 +17,7 @@ import * as mu from "../marketupdates";
 import * as ra from "../marketreviewall";
 import {
   Button,
+  Dialog,
   EmptyState,
   ExtensionIcon,
   Heading,
@@ -30,6 +32,7 @@ import {
   type TableRow,
 } from "../ui";
 import { iconOf } from "./ExtensionParts";
+import { MarkdownText } from "./MarkdownText";
 import { SourceBanners } from "./MarketParts";
 import { changesText, levelText, levelWord } from "./marketText";
 import { ReviewAllDialog } from "./MarketReviewAll";
@@ -114,6 +117,7 @@ function UpdatesList(): JSX.Element {
       <p class="hint">{t("market.updates.note")}</p>
       <DailySwitch />
       <ReviewAllDialog />
+      <UpdateNotesDialog />
     </div>
   );
 }
@@ -179,11 +183,49 @@ export interface UpdatesTableProps {
   list: readonly MarketUpdate[];
 }
 
-/** What changes: the permissions asked anew in warn, else nothing new asked; and a new key. */
+/** What changes: the permissions asked anew in warn, else nothing new asked; and a new key; then What changed when there are notes. */
 const changesCell = (u: MarketUpdate): ListCell => ({
-  text: changesText(u),
+  text: u.notes.length > 0 ? <UpdateChanges u={u} /> : changesText(u),
   ...(u.asksMore.length > 0 ? { tone: "warn" as const } : {}),
 });
+
+/** The changes in words, and What changed, which opens the release notes since the installed version. */
+function UpdateChanges({ u }: UpdateActProps): JSX.Element {
+  return (
+    <span class="extensions__marks">
+      <span>{changesText(u)}</span>
+      <Button variant="plain" size="sm" onClick={() => (mu.notesOpen.value = u)}>
+        {t("market.updates.notes")}
+      </Button>
+    </span>
+  );
+}
+
+/** The release notes of each version after the installed one, highest first; Close or Escape closes it. */
+function UpdateNotesDialog(): JSX.Element | null {
+  const u = mu.notesOpen.value;
+  if (u === null) return null;
+  const close = (): void => {
+    mu.notesOpen.value = null;
+  };
+  const e = x.byId(u.id);
+  const name = e ? x.nameOf(e) : x.ownText(u.title, u.id);
+  return (
+    <Dialog
+      title={t("market.updates.notes.title", { name, installed: u.installed, version: u.version })}
+      cancel={t("market.updates.notes.close")}
+      onCancel={close}
+      width={640}
+    >
+      {u.notes.map((n) => (
+        <div key={n.version} class="settings__part">
+          <Heading level={3} title={n.version} />
+          <MarkdownText markdown={n.notes} />
+        </div>
+      ))}
+    </Dialog>
+  );
+}
 
 /** One row per update; Review… opens its review. */
 function UpdatesTable({ list }: UpdatesTableProps): JSX.Element {

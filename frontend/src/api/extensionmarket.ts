@@ -3,6 +3,7 @@
 // calls ExtensionMarketService. Its lists come back never null.
 
 import type {
+  MarketCheck,
   MarketItem as MarketItemDTO,
   MarketItemDetails as MarketItemDetailsDTO,
   MarketRead as MarketReadDTO,
@@ -11,13 +12,19 @@ import type {
   MarketSourceCheck,
   MarketUpdate as MarketUpdateDTO,
   MarketUpdates as MarketUpdatesDTO,
-  MarketVersion,
+  MarketNotes,
+  MarketVersion as MarketVersionDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as MarketService from "../../bindings/reflib/internal/app/feature/extensions/extensionmarketservice";
 import { extensionOf, reviewOf, textOf, type Extension, type ExtensionReview, type ExtensionText } from "./extensions";
 import { on } from "./internal";
 
-export type { MarketRevoked, MarketSource, MarketSourceCheck, MarketVersion };
+export type { MarketCheck, MarketNotes, MarketRevoked, MarketSource, MarketSourceCheck };
+
+/** One version of an item: its level, size, release notes and the checks it passed, the checks never null. */
+export interface MarketVersion extends Omit<MarketVersionDTO, "checks"> {
+  checks: MarketCheck[];
+}
 
 /** The switch for reaching the marketplace, the daily check of updates, and the sources. */
 export interface MarketState {
@@ -29,8 +36,9 @@ export interface MarketState {
 /** An item a source lists, at the version offered, its lists never null. */
 export interface MarketItem extends Omit<
   MarketItemDTO,
-  "identities" | "title" | "about" | "permissions" | "hosts" | "hooks"
+  "identities" | "title" | "about" | "permissions" | "hosts" | "hooks" | "checks"
 > {
+  checks: MarketCheck[];
   identities: string[];
   title: ExtensionText;
   about: ExtensionText;
@@ -51,9 +59,11 @@ export interface MarketRead {
 }
 
 /** An update a source offers for an extension installed from it; waits says why it is not offered ("app", "level"). */
-export interface MarketUpdate extends Omit<MarketUpdateDTO, "title" | "asksMore"> {
+export interface MarketUpdate extends Omit<MarketUpdateDTO, "title" | "asksMore" | "notes"> {
   title: ExtensionText;
   asksMore: string[];
+  /** The release notes of each version since the installed one, highest first. */
+  notes: MarketNotes[];
 }
 
 /** A package on its way: the bytes come and the size the source lists. */
@@ -78,11 +88,17 @@ const itemOf = (i: MarketItemDTO): MarketItem => ({
   permissions: i.permissions ?? [],
   hosts: i.hosts ?? [],
   hooks: i.hooks ?? [],
+  checks: i.checks ?? [],
 });
+
+const versionOf = (v: MarketVersionDTO): MarketVersion => ({ ...v, checks: v.checks ?? [] });
 
 const readOf = (r: MarketReadDTO): MarketRead => ({ sources: r.sources ?? [], revoked: r.revoked ?? [] });
 
-const detailsOf = (d: MarketItemDetailsDTO): MarketItemDetails => ({ ...itemOf(d), versions: d.versions ?? [] });
+const detailsOf = (d: MarketItemDetailsDTO): MarketItemDetails => ({
+  ...itemOf(d),
+  versions: (d.versions ?? []).map(versionOf),
+});
 
 export const marketState = (): Promise<MarketState> =>
   MarketService.State().then((s) => ({ on: s.on, daily: s.daily, sources: s.sources ?? [] }));
@@ -105,6 +121,9 @@ export const refreshMarket = (source: string): Promise<MarketRead> => MarketServ
 export const browseMarket = (): Promise<MarketItem[]> => MarketService.Browse().then((l) => (l ?? []).map(itemOf));
 export const marketItem = (source: string, name: string): Promise<MarketItemDetails> =>
   MarketService.Item(source, name).then(detailsOf);
+/** Reads the README the source lists for a version ("" the one offered), checked against its index; "" for none. */
+export const marketReadme = (source: string, name: string, version: string): Promise<string> =>
+  MarketService.Readme(source, name, version);
 /** Downloads a version ("" the one offered), checks it against the index, and reviews it as a file. */
 export const reviewMarketItem = (source: string, name: string, version: string): Promise<ExtensionReview> =>
   MarketService.Review(source, name, version).then(reviewOf);
@@ -116,7 +135,12 @@ export const cancelMarketItem = (source: string, name: string): Promise<void> =>
 export const marketUpdates = (): Promise<MarketUpdates> => MarketService.Updates().then(updatesOf);
 
 const updatesOf = (u: MarketUpdatesDTO): MarketUpdates => ({
-  updates: (u.updates ?? []).map((x) => ({ ...x, title: textOf(x.title), asksMore: x.asksMore ?? [] })),
+  updates: (u.updates ?? []).map((x) => ({
+    ...x,
+    title: textOf(x.title),
+    asksMore: x.asksMore ?? [],
+    notes: x.notes ?? [],
+  })),
   read: readOf(u.read),
 });
 
