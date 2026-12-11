@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 209 Install from Browse: the download on the page, then board 190's review with the source, the level and the checks -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 209, Install from the marketplace: the package downloaded and checked against the list, then the same review as a file (board 190) with where it came from, its level and what was checked (stage 10.3). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 209, Install from the marketplace: the package downloaded and checked against the list, then the same review as a file (board 190) with where it was downloaded from (stage 10.3). Built 2026-12-11 on feat/ext-market-ui, drawn as built: one Downloading row without progress or Cancel; the review shows the installed trust (Signed and its key), Where it was downloaded from, and no What the marketplace checked; a failed download is the page's Banner, not the row" style="display: flex">Built</x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 
 <div style="flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
@@ -28,23 +28,27 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="book" size="48"></x-import>
 <div style="flex: 1 1 300px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tag translator" meta="Kana Works · 1.2.0" style="display: block"></x-import></div>
 </div>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="tag-translator 1.2.0" detail="2.1 MB" state="checking" status="Downloading" progress="Its SHA-256 and size against the list, then its files and signature" style="display: block"></x-import>
+<span style="color: var(--mute)">One row, in place of Install, while Go downloads and checks the package; the review opens when it is ready. Browse's card button is busy meanwhile. One install at a time.</span>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (download progress as events, and a cancel of the download itself)" style="display: flex">Not built yet: progress and Cancel</x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="tag-translator 1.2.0" detail="2.1 MB" state="downloading" status="Downloading" value="{{v62}}" progress="1.3 of 2.1 MB" action="Cancel" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="tag-translator 1.2.0" detail="2.1 MB" state="checking" status="Checking" value="{{v100}}" progress="Its SHA-256 and size against the list, then its files and signature" style="display: block"></x-import>
-<span style="color: var(--mute)">Small packages: the row shows only past wait-slow. Leaving the page keeps the download; the review opens when it is ready, wherever the owner is in Settings.</span>
+<span style="color: var(--mute)">As designed: bytes received and Cancel, then Checking; leaving the page keeps the download.</span>
+</div>
 </div>
 
 <div style="flex: 2 1 900px; min-width: 0; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; align-items: center; gap: 8px">
-<span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--mute)">2 The review: board 190's, with where it came from, the level and what was checked</span>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--mute)">2 The review: board 190's, with where it was downloaded from</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Install Tag translator?" confirm="Install" cancel="Cancel" width="{{dialogWidth}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="book" size="32"></x-import><span style="flex: 1 1 200px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag translator" meta="Kana Works · 1.2.0" style="display: block"></x-import></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="reviewed" detail="1.2.0" title="This version was checked by the smidja marketplace."></x-import><x-import component-from-global-scope="AtelierPaper.TrustMark" level="verified-publisher" detail="Kana Works" title="The key belongs to a publisher the smidja marketplace checked."></x-import></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="book" size="32"></x-import><span style="flex: 1 1 200px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tag translator" meta="1.2.0" style="display: block"></x-import></span><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="q3mv 8tza 1kce 77rd m2xp lf4g ub" mono="{{yes}}" title="The same publisher as before; who that is, unknown."></x-import></span>
 <span>Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. A level says who made it and what was checked, never that it is good.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" style="display: block">An extension is a program that runs as you. Add only ones you trust.</x-import>
 <span style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 24px; align-items: start">
 <span style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What it asks for" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{perms}}" aria-label="What Tag translator asks for" style="display: block"></x-import>
 <span style="color: var(--mute)">Untick what you do not want to give; it then gets less, or its write is refused. You can change this on its page later.</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Where it came from" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Where it was downloaded from" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{origin}}" style="display: block"></x-import>
 </span>
 <span style="display: flex; flex-direction: column; gap: 8px">
@@ -52,11 +56,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Snippet" label="In extensions\tag-translator\1.2.0" style="display: flex">python server.py --port {port}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="needs 3.11 or later">Python 3.12.7 found</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Services it says it contacts" flush="{{yes}}"></x-import>
-<span style="color: var(--mute)">None.</span>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="What the marketplace checked" summary="5 checks passed" default-open="{{yes}}" style="display: block">
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{checks}}" style="display: block"></x-import>
-</x-import>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="Its files" count="7" summary="all match their checksums" style="display: block"></x-import>
+<span>None</span>
 </span>
 </span>
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Switch on after installing"></x-import>
@@ -68,6 +68,17 @@ body{margin:0}
 
 <!-- Failures, done, the Go side, rules, decisions -->
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A download refused, as built: the page's Banner, over the head</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The marketplace refused that" action="Close" style="display: block">The download is not the package the source lists: sha256</x-import>
+<span style="color: var(--mute)">Go's reason with its code: sha256 or size (the bytes differ from the list), signer (signed by another key than the list names), name; The source did not answer: … when it stops answering; a package check's refusal as for a file. Nothing is installed and nothing is kept; Install is back in the head.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the UI and Go (the failure kept on the row with Try again, and a paused download)" style="display: flex">Not built yet: the failure in the download row</x-import>
+<span style="color: var(--mute)">As designed, below: each failure on the row itself.</span>
+</div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The bytes differ from the list</span>
@@ -96,20 +107,30 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: not offered</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (ExtensionService.SetMinLevel, board 211)" style="display: flex">Not built yet: the least level</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the setting" style="display: block">Similarity map 1.4.2 is Signed. This computer installs only Reviewed extensions.</x-import>
 <span style="color: var(--mute)">On the page Install is off with this reason; Go refuses it too, from a file as well (board 211).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a static source: the review says how much is known</span>
-<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="k7qx 2mfa 9d3b 41pt" mono="{{yes}}"></x-import></span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="k7qx 2mfa 9d3b 41pt hc6n wy8e za" mono="{{yes}}"></x-import></span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{originStatic}}"></x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed</span>
-<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{doneActions}}" closable="{{yes}}">Tag translator 1.2.0 is installed, switched off.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{doneActions}}" closable="{{yes}}">Tag translator is installed. It is off</x-import>
 <span style="color: var(--mute)">As board 190, 8. The page now says Installed; Browse's card too.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (the review's DTO gaining the version's level, the publisher and the checks)" style="display: flex">Not built yet: the listed level and the marketplace's checks in the review</x-import>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="reviewed" detail="1.2.0" title="This version was checked by the smidja marketplace."></x-import><x-import component-from-global-scope="AtelierPaper.TrustMark" level="verified-publisher" detail="Kana Works" title="The key belongs to a publisher the smidja marketplace checked."></x-import></span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="What the marketplace checked" summary="5 checks passed" default-open="{{yes}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{checks}}" style="display: block"></x-import>
+</x-import>
+<span style="color: var(--mute)">As designed: the head shows the listed version's level and the publisher's beside the name, and the checks fold open under it; Where it was downloaded from gains Package and Publisher.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -118,7 +139,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (proposed, not built)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: MarketService)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
@@ -145,14 +166,12 @@ const perms = [
   { title: "Where it shows", items: [P("ui.command", "Commands", "In the menus, the command palette and keys", "place", true), P("ui.settings", "Its own settings", "On its page in Settings", "place", true)] },
 ];
 const origin = [
-  { label: "Listed by", value: "smidja marketplace, its list signed by the marketplace's key, read 14:20" },
-  { label: "Package", value: "2.1 MB; its SHA-256 and size the list's" },
-  { label: "Signed by", value: "ed25519: q3mv 8tza 1kce 77rd m2xp lf4g ub, Kana Works' key, as the list names", mono: true },
-  { label: "Publisher", value: "Kana Works, github.com/kanaworks proved" },
+  { label: "Listed by", value: "smidja marketplace, its list signed by its key" },
+  { label: "Signed by", value: "q3mv 8tza 1kce 77rd m2xp lf4g ub", mono: true },
 ];
 const originStatic = [
   { label: "Listed by", value: "smidja-explorer-extensions, which checks no publisher and reviews no version" },
-  { label: "Signed by", value: "smidja's key, the one the source is pinned to" },
+  { label: "Signed by", value: "k7qx 2mfa 9d3b 41pt hc6n wy8e za", mono: true },
 ];
 const checks = [
   { label: "Schema", value: "Passed" },
@@ -163,28 +182,28 @@ const checks = [
 ];
 const doneActions = [{ label: "Switch on" }, { label: "Open" }];
 const keys = [
-  "The download row's Cancel takes the focus from Install while it runs; when the review opens, the focus is in the dialog on Cancel, as board 190.",
-  "Escape or Cancel closes the review: nothing is installed and the downloaded package is not kept.",
-  "A failed row keeps the focus on Try again; the reason is read with it (aria-describedby).",
-  "After Install, the focus returns to the page's head, which says Installed.",
+  "When the review opens, the focus is in the dialog, as board 190.",
+  "Escape or Cancel closes the review: nothing is installed and the downloaded package is not kept (MarketService.Cancel).",
+  "A refusal's Banner is read as it appears; Close dismisses it.",
+  "After Install, the page is read again and its head says Installed.",
 ];
 const goCalls = [
-  { label: "Install", value: "MarketService.Install(ctx, name, version, source) (jobID): the package from the list's url into the data folder's temp, its size capped at the list's, its SHA-256 compared; progress as market:download events (proposed)" },
-  { label: "Then", value: "The same package check as a file (internal/extensions/pack), its signature by the key the list names; then ExtensionService.Review(path) as for a file, the review's DTO gaining origin {source, level, publisher, checks} (proposed)" },
-  { label: "Least level", value: "Checked before the download and again at Install, as for a file" },
-  { label: "Record", value: "The installed record keeps its source and key, so updates are looked for in that source" },
+  { label: "Review", value: "MarketService.Review(source, name, version): the package downloaded, its size capped at the list's, its SHA-256 compared, the same package check as a file, its signature by the key the list names; kept in memory, and the review: a new extension, or an update (board 192)" },
+  { label: "Install", value: "MarketService.Install(source, name, ticked): the reviewed package installed off, with what was ticked; Cancel(source, name) drops it" },
+  { label: "Record", value: "The installed record keeps its source and key, so updates are looked for in that source; the review shows them as Where it was downloaded from" },
+  { label: "Least level", value: "Not built yet: checked before the download and again at Install, as for a file" },
 ];
 const rules = [
   { n: "1", text: "Download, then size and SHA-256 against the list, then the package check, then its signature by the key the list names; any failure stops it and keeps nothing." },
-  { n: "2", text: "Then exactly board 190's review; the marketplace adds where it came from, the level and what was checked, never takes anything away." },
+  { n: "2", text: "Then exactly board 190's review; the marketplace adds where it was downloaded from (the level and what was checked, not built yet), never takes anything away." },
   { n: "3", text: "Nothing installs without the review; Install in the review is the one primary button." },
   { n: "4", text: "A static source's review says it checks no publisher and reviews no version." },
   { n: "5", text: "The download is one request naming the package: in Privacy › Sent, with its source." },
   { n: "6", text: "Pictures of the extension's views, if the package has view files, are shown here in BlockFrames, never screenshots (board 200, rule 10)." },
 ];
 const questions = [
-  { n: "N1", text: "Where the download shows: on the item's page in place of Install. Recommended: there, not on the Queue; it is one small file the owner just asked for." },
-  { n: "N2", text: "Keep a downloaded package when the review is cancelled? Recommended: no; downloading again is cheap and nothing unreviewed stays on disk." },
+  { n: "N1", text: "Where the download shows: on the item's page in place of Install. Built as recommended, not on the Queue." },
+  { n: "N2", text: "Keep a downloaded package when the review is cancelled? Built as recommended: no; nothing unreviewed stays." },
 ];
 return { yes: true, no: false, v62: 62, v100: 100, dialogWidth: 820, perms, origin, originStatic, checks, doneActions, keys, goCalls, rules, questions };
 }
