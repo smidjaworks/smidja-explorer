@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 207 Settings › Extensions › Browse -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Browse: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui, drawn as built: a card shows Installed or an update to review, nothing else; one that needs a newer app is muted without a reason; no row layout under 720 px, the grid wraps to one column; the marketplace's info Banner is the No source can be read yet state" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Browse: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: a card shows Installed or an update to review as its Status; below the least level it is muted with Install off and its reason, Below your least level; one that needs a newer app is muted without a reason; the marketplace's info Banner is the No source can be read yet state. Not built yet: Revoked and Needs smidja explorer on a card, the row layout under 720 px (the grid wraps to one column)" style="display: flex">Built in part</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -68,7 +68,7 @@ body{margin:0}
 <div style="max-width: 360px; display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{narrow}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="{{c.name}}" publisher="{{c.publisher}}" icon="{{c.icon}}" src="{{c.src}}" summary="{{c.summary}}" level="{{c.level}}" level-detail="{{c.levelDetail}}" state="{{c.state}}" state-label="{{c.stateLabel}}" action="{{c.action}}" style="display: flex"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the UI only: ExtensionCard's layout row in Browse under 720 px; the component has it">Not built yet: rows when narrow</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the UI only: ExtensionCard's layout row in Browse under 720 px; the component has it" style="display: flex">Not built yet: rows when narrow</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -106,11 +106,16 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (the least level, and a revoked or needs-a-newer-app state per listing in MarketItem)" style="display: flex">Not built yet: a card's other states</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A card below the least level (board 211)</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="Similarity map" publisher="mapmaker" icon="find-similar" summary="Lays the library out by likeness on one map you can pan and zoom." level="signed" level-detail="r2hd 6yqn" action="Install" action-state="{{belowState}}" muted="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Built: muted, Install off with its reason, Below your least level, as its tooltip; no Status of its own. Its page says why, with Open the setting (board 208). Only ones I can install hides what needs a newer app, not what is below the least level.</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (a revoked or needs-a-newer-app state per listing in MarketItem; listingState gives only installed and update)" style="display: flex">Not built yet: Revoked and Needs smidja explorer on a card</x-import>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <sc-for list="{{intended}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="{{c.name}}" publisher="{{c.publisher}}" icon="{{c.icon}}" summary="{{c.summary}}" level="{{c.level}}" level-detail="{{c.levelDetail}}" state="{{c.state}}" state-label="{{c.stateLabel}}" action="{{c.action}}" muted="{{c.muted}}" style="display: flex"></x-import></sc-for>
 </div>
-<span style="color: var(--mute)">As designed: a revoked version installed here says so on its card; one that needs a newer app says which; one below the least level (board 211) says so. Built today: the card is only muted, with Install, when its version does not fit.</span>
+<span style="color: var(--mute)">As designed: a revoked version installed here says so on its card; one that needs a newer app says which. Built today: such a card is only muted, with Install, when its version does not fit; a revoked one shows as Installed.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -174,7 +179,7 @@ const keys = [
   "Escape in the search with words clears them.",
 ];
 const goCalls = [
-  { label: "Browse", value: "MarketService.Browse() []MarketItem: every readable source's extensions from the verified lists kept, the marketplace's first; each with its source, title and about by language, publisher, icon name, the version it would install, its level, size, requires and whether it fits, and the version installed here and where from" },
+  { label: "Browse", value: "MarketService.Browse() []MarketItem: every readable source's extensions from the verified lists kept, the marketplace's first; each with its source, title and about by language, publisher, icon name, the version it would install, its level, size, requires and whether it fits, and the version installed here and where from; belowLevel when its level is under the least level to install" },
   { label: "Cards", value: "Worked out in the UI (marketstate.ts): one card per name, the first source winning; Installed or an update to review from the installed and from fields" },
   { label: "Read again", value: "MarketService.Refresh(\"\"): every readable source, once; a Sent row each" },
   { label: "Search", value: "Search, Sort, From and Only ones I can install filter the cards on this computer: title, about, publisher's name, the name. Never a request" },
@@ -186,16 +191,17 @@ const rules = [
   { n: "4", text: "Sorts are neutral: name, newest version, publisher. Never by downloads, ratings or anything a source could buy." },
   { n: "5", text: "A level is the version's, through TrustMark; a static source's at most Signed." },
   { n: "6", text: "A card's button only opens the review (board 209) or the page; nothing installs from Browse in one press." },
-  { n: "7", text: "Only ones I can install hides what needs a newer app; without it they show, muted (the reason, and the least level, not built yet)." },
+  { n: "7", text: "Only ones I can install hides what needs a newer app; without it they show, muted. Below the least level a card is muted with Install off and its reason; the filter does not hide it." },
   { n: "8", text: "One source's failure never hides the others' cards: a Banner per failing source over the grid." },
 ];
 const questions = [
   { n: "B1", text: "Default sort: Name. Built as recommended; Newest version first is one press away, and nothing in the list can be gamed." },
   { n: "B2", text: "Categories (board 200 showed Sources, Tags, Views, Study tools): the index has none. Recommended: none now; a filter by what an extension adds (a part in the viewer, commands, a tab), from its hooks in the index, when the list is long enough to need it." },
-  { n: "B3", text: "Show what cannot be installed here (below the least level, needs a newer app)? Built: shown muted, with Only ones I can install to hide it; the reason on the card is not built yet." },
+  { n: "B3", text: "Show what cannot be installed here (below the least level, needs a newer app)? Built: shown muted, with Only ones I can install to hide what needs a newer app; below the least level, Install is off with its reason. Needs smidja explorer on the card is not built yet." },
   { n: "B4", text: "Updates as a third segment with its count, rather than only in each Installed row. Built as recommended: Installed, Browse, Updates (2)." },
 ];
-return { pics, yes: true, no: false, sections, segments, sortItems, sourceItems, cards, narrow, intended, keys, goCalls, rules, questions };
+const belowState = { disabled: true, reason: "Below your least level" };
+return { pics, belowState, yes: true, no: false, sections, segments, sortItems, sourceItems, cards, narrow, intended, keys, goCalls, rules, questions };
 }
 }
 </script>

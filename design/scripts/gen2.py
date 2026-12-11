@@ -1876,7 +1876,7 @@ add("InlineError", "Feedback", 130, [
      "Replaces `folder-import__error`, `exchange__error`, `models__danger` and the failures drawn as `startup__note` (board 100)."])
 
 add("KeyHints", "Content", 150, [
-    ("items", "{keys: string[], text: string}[]", "The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys."),
+    ("items", "{keys: string[], text: string, chord?: boolean}[]", "The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys. `chord`: in `table`, the keys are pressed together (`Ctrl` `A`), so no `or` stands between them."),
     ("layout", "'row' | 'column' | 'table'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's). `table`: one row per hint, what it does at the left in `text`, its keys at the right, a `raised` hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it."),
     ("or", "string", "In `table`, the word between two keys that each do it (`or`, from the catalogue): `Left or Right`. A chord's keys stand side by side without it."),
     ("aria-label", "string", "Names the list, such as `Keys`."),
@@ -2444,7 +2444,9 @@ add("ExtensionCard", "Content", 520, [
     ("icon", "IconName", "As ExtensionIcon `name`: the index's `icon`, also the fallback of `src`."),
     ("src", "string", "As ExtensionIcon `src`: its own picture, read from the index's `iconUrl` and checked against `iconSha256`, served from the app's own route."),
     ("level", "TrustMark level", "The level of the version it would install (the newest the owner may install): a TrustMark."),
+    ("levelLabel", "string", "The level's word in the app's language, as TrustMark `label`; without it the system's English word."),
     ("levelDetail", "string", "After the level: the version reviewed, the publisher verified."),
+    ("levelTitle", "string", "What the level means, in one line: the TrustMark's tooltip."),
     ("state", "'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs'", "How it stands on this computer, as a Status after the level: `installed` (`ok`), `update` (an update to review, the download icon), `revoked` (`danger`: the installed version was revoked), `below` (`warn`: under the least level set), `needs` (`warn`: needs a newer smidja explorer). Default `none`: nothing drawn."),
     ("stateLabel", "string", "The state's words: `Installed`, `0.2.0 to review`, `0.4.1 revoked`, `Below your least level`, `Needs smidja explorer 1.6`."),
     ("action", "string", "One quiet button at the foot: `Install`, `Update`, `Open`. Its press never installs: it opens the review."),
@@ -2475,7 +2477,7 @@ h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:'100%'}},h(A.E
 add("SettingRow", "Inputs", 300, [
     ("title", "string", "What the setting is, in 500: `Extensions on`. With `controlId` it is the control's `<label>`, so a click on it presses the switch."),
     ("hint", "string", "What it does, one or two short sentences under the title in `mute`, never inline after it: `Off stops them all: their parts, commands and background lines go until you switch them on.`"),
-    ("control", "ReactNode", "The control, at the row's right end: a Switch (with `aria-label` the title), a MenuButton, a Slider, a small Button. One control; a setting with two is two rows."),
+    ("control", "ReactNode", "The control, at the row's right end: a Switch (with `aria-label` the title), a SegmentedControl, a MenuButton, a Slider, a small Button. One control; a setting with two is two rows."),
     ("controlId", "string", "The control's id: the title becomes its label and the hint its description (`aria-describedby` `<id>-hint`)."),
     ("children", "ReactNode", "What belongs to the setting under its hint: a Status, an InlineError, a path in mono, a short list. Not another setting."),
     ("variant", "'raised' | 'plain'", "`raised` (default): its own `raised` ground, `radius-md`, `space-2` `space-3` inside, a setting on a section's panel. `plain`: no ground, `space-2` above and below, a setting inside a Card or a panel that already has one (an extension's page, board 191)."),
@@ -2488,9 +2490,9 @@ h(A.SettingRow,{title:'Thumbnail size on disk',hint:'Bigger thumbnails look shar
 h('div',{style:{width:420,padding:12,borderRadius:8,boxShadow:'inset 0 0 0 1px var(--line)'}},h(A.SettingRow,{variant:'plain',title:'Use the graphics card for background work',hint:'Off keeps the card free for games and video; tagging waits until you switch it on.',control:sw(true,'Use the graphics card for background work')}),h(A.SettingRow,{variant:'plain',disabled:true,title:'Keep a file log',hint:'Needs the library on a drive the app can write to.',control:h(A.Switch,{disabled:true,'aria-label':'Keep a file log'})})));})()""",
     "One setting: its title with what it does under it, and its one control at the row's right end; the words take the width the row has.",
     ["A row: the text column (`flex: 1 1 column-md`) and the control (`flex: none`, pushed to the right end). The title in 500; the hint under it in `mute`, 12/16, never inline after the title, held to `measure-text` so a long hint stays readable on a wide window.",
-     "The text column grows with the row: on a section's panel the words are never squeezed into the `setting-label` column while the row spans the width (board 215, replacing board 98's label column). Below `column-md` plus the control, the control wraps under the words, still at the right.",
-     "`raised` is a setting on a section's panel, one raised ground per setting, `space-2` between rows (the section places them). `plain` is a setting inside a Card or a panel that already has a ground: rows `space-2` apart, no rule between them.",
-     "The control is one of the system's: Switch for what applies at once (its `aria-label` the title), MenuButton for a choice of a few, Slider for an amount, a small quiet Button for an action. A Checkbox is not a setting that applies at once: it belongs in a Dialog's form.",
+     "The text column grows with the row: on a section's panel the words take the width the row has, never a fixed label column beside the control (board 215 replaced board 98's label column). Below `column-md` plus the control, the control wraps under the words, still at the right.",
+     "`raised` is a setting on a section's panel, one raised ground per setting, `space-3` between rows (the section places them, as it places its headings and status lines). `plain` is a setting inside a Card or a panel that already has a ground: rows `space-2` apart, no rule between them.",
+     "The control is one of the system's: Switch for what applies at once (its `aria-label` the title), SegmentedControl for a choice of two to four shown side by side (Thumbnail size, When you close the window), MenuButton for a choice of more, Slider for an amount, a small quiet Button for an action. A Checkbox is not a setting that applies at once: it belongs in a Dialog's form.",
      "Under the hint, `children` holds what belongs to this setting only: a Status (Waits for your review), an InlineError, a path in mono. A second control is a second SettingRow.",
      "The one way a setting is drawn, in Settings and on an extension's page: replaces the hand-made `settings__row` with `settings__label` and an inline `hint` (Extensions on, an extension's background and scope, the file log, thumbnails, background GPU work) and a Switch's own `label` with a sibling hint (the viewer, privacy).",
      "Disabled: the title in `mute`, the control disabled with its reason; the hint stays readable and says what it needs."])

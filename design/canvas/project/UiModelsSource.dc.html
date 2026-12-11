@@ -18,22 +18,23 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: users should see where the model files come from, so they can trust them. The DTO already carries homepage (the Hugging Face page), files[].url (resolve/<commit>/… addresses), sha256, licences[].source ("google/siglip2… at dd658fa…; ONNX by onnx-community/… at 29f74e…"), cardURL, licenceURL and verified; the screens show only Model card and the files' names and sizes. Data: internal/models/catalogue.json, SigLIP 2 so400m. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 217, from the owner's TODO of 2026-12-11: a From line linked in the model's row (boards 87, 99) and in the accept dialog, each file's host and path with a short SHA-256 and Copy in Get the files by hand, and a line that every file is checked after download. Data the DTO has; nothing new in Go or in the design system. To agree" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 217, from the owner's TODO of 2026-12-11: a From line linked in the model's row (boards 87, 99) and in the accept dialog, each file's repository and commit with a short SHA-256 and Copy in Where the files come from, and a line that every file is checked after download. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: the From line links every repository the files come from, and between them, in the row and the dialog; Files checked once the model is ready; a file on a host other than Hugging Face or raw GitHub shows only its host, no link. Not built yet: the failed-check Banner naming the file, and the GPU pack's From line per part" style="display: flex">Built in part</x-import></div>
 
 <!-- 1. The row -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Finding pictures (board 99's card, board 87's row): the From line under the model's name</span>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m/16, 384 px" mark="Recommended" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px">
-<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="color: var(--mute)">From</span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="external" title="Open huggingface.co/google/siglip2-so400m-patch16-384 in the browser">huggingface.co/google/siglip2-so400m-patch16-384</x-import><span style="color: var(--mute)">· ONNX by onnx-community</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check">Files checked</x-import></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="color: var(--mute)">From</span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="external" title="Open huggingface.co/google/siglip2-so400m-patch16-384 in the browser">huggingface.co/google/siglip2-so400m-patch16-384</x-import><span style="color: var(--mute)">and</span><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="external" title="Open huggingface.co/onnx-community/siglip2-so400m-patch16-384-ONNX in the browser">huggingface.co/onnx-community/siglip2-so400m-patch16-384-ONNX</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check">Files checked</x-import></span>
 <span>Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels. The more accurate of the two SigLIP 2 choices, and the slower.</span>
-<x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." source="google/siglip2-so400m-patch16-384 at dd658fa; ONNX by onnx-community/siglip2-so400m-patch16-384-ONNX at 29f74e6" read-label="Licence" card-label="Model card" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Where the files come from" default-open="{{yes}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px">
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="The model's files" columns="{{fileCols}}" rows="{{fileRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Every file is pinned to a commit of its repository: the address never changes under the app. After a download, or when you place a file by hand, the app checks its size and SHA-256; a file that differs is not used.</span>
+<span style="color: var(--mute)">Every file is pinned to a commit of its repository, so its address never changes under the app. While a file downloads, the app checks its size and SHA-256: a file that differs is thrown away and fetched once more from the start, and if it differs again the download stops as failed and the file is not used. A file you placed by hand that differs is left where it is and not used.</span>
+<span style="color: var(--mute)">Then the entry's own note for getting the files by hand, Put them in and the folder, and: Then press Accept and download: a file already in place with the right size and SHA-256 is taken as it is, and only what is missing is fetched.</span>
 <span style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show in Explorer</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Copy the addresses</x-import></span>
 </span></x-import>
 </span></x-import>
-<span style="color: var(--mute)">The From line names the host and the repository the model is published under (homepage), a press opens it in the browser; a model with an ONNX export by another account names it after a dot, from licences[].source. "Get the files by hand" becomes "Where the files come from": the same fold, now for anyone who wants to look, and still the place to fetch them by hand. Files checked shows on an installed model whose files passed (verified).</span>
+<span style="color: var(--mute)">As built: the From line names the model's page (homepage) and then every other repository a file is pinned to, once each, "and" between them, each a plain link that opens it in the browser; the licence's source line keeps the commits. Files checked shows once the model is ready. A file on another host than huggingface.co or raw.githubusercontent.com is not linked: its table cell shows only the host. "Get the files by hand" is now "Where the files come from", closed until opened. On an installed model the description, the licence and this fold sit under About and licence, folded; drawn open here.</span>
 </div>
 
 <!-- 2. The dialog -->
@@ -61,12 +62,14 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 A file that failed its check</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Download again" style="display: block">text_model_fp16.onnx did not match its SHA-256. It was not used.</x-import>
-<span style="color: var(--mute)">As board 87's failed check; the words now say which file and why.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the download's failure still reads as board 87's; naming the file needs the failed file's name in the download's error from Go" style="display: flex">Not built yet: the Banner naming the file</x-import>
+<span style="color: var(--mute)">As board 87's failed check; the words would say which file and why.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The GPU pack (board 46)</span>
-<span style="color: var(--mute)">The same: each part's From line is its own page (ONNX Runtime on github.com/microsoft/onnxruntime, cuBLAS and cuDNN on developer.download.nvidia.com), and the archives' table shows host, path, size and SHA-256.</span>
+<span style="color: var(--mute)">Built: the pack's Where the files come from is the same table; an archive on developer.download.nvidia.com shows only that host in From, with its size and SHA-256.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="each part's own page (ONNX Runtime on github.com/microsoft/onnxruntime, cuBLAS and cuDNN on NVIDIA's site) beside its licence" style="display: flex">Not built yet: a From line per part</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -81,7 +84,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
@@ -109,7 +112,7 @@ const fileRows = [
 ];
 const words = [
   { label: 'From', value: 'Odkud' },
-  { label: 'ONNX by {owner}', value: 'ONNX od {owner}' },
+  { label: 'and (between pages)', value: 'a' },
   { label: 'Files checked', value: 'Soubory ověřené' },
   { label: 'Where the files come from', value: 'Odkud soubory jsou' },
   { label: '{count} files, each checked against its SHA-256 after the download.', value: 'Soubory: {count}, každý se po stažení ověří podle SHA-256.' },
@@ -118,10 +121,11 @@ const words = [
 ];
 const goSide = [
   { label: 'Go', value: 'Nothing new: ModelDTO has homepage, files[].url, files[].sha256, licences[].source, cardURL, licenceURL and verified; the check of size and SHA-256 after a download and on Accept is built (internal/models/fetch)' },
-  { label: 'UI', value: 'The From line is parsed from homepage and files[].url (host, owner/repo, the commit after resolve/); ModelFiles.tsx becomes the table; the dialog gains the From line and the count line' },
+  { label: 'Built', value: 'modelsource.ts (fileSource, sourcePages: Hugging Face resolve/<commit>/ and raw GitHub addresses, else the host), ModelSource.tsx ModelFrom in ModelRow.tsx and ModelDialogs.tsx, ModelFiles.tsx the table with Copy (toast.shaCopied) and models.files.check' },
   { label: 'Built from', value: 'DownloadRow, Button (plain xs, external), Status, LicenceBlock (plain and with source), Disclosure, Table, Dialog, Toast, Banner, PropertyList' },
 ];
 const decide = [
+  { n: 'Built', text: 'M1 to M3 answered as recommended.', rec: 'as drawn.' },
   { n: 'M1', text: 'Rename the fold "Get the files by hand" to "Where the files come from"?', rec: 'yes: it is now for anyone checking the source; the hand steps stay inside it.' },
   { n: 'M2', text: 'The fold open by default?', rec: 'no, closed as today: the From line in the row is the trust signal at a glance; the table is one press away.' },
   { n: 'M3', text: 'Show the commit beside each address?', rec: 'yes, seven characters: it says the file is pinned, and the full one is in the tooltip and in Copy the addresses.' },

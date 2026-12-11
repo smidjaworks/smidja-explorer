@@ -1103,8 +1103,8 @@ export interface InlineErrorProps {
 export declare function InlineError(props: InlineErrorProps): JSX.Element;
 
 export interface KeyHintsProps {
-  /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. */
-  items?: {keys: string[], text: string}[];
+  /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. chord: in table, the keys are pressed together (Ctrl A), so no or stands between them. */
+  items?: {keys: string[], text: string, chord?: boolean}[];
   /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). table: one row per hint, what it does at the left in text, its keys at the right, a raised hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it. */
   layout?: 'row' | 'column' | 'table';
   /** In table, the word between two keys that each do it (or, from the catalogue): Left or Right. A chord's keys stand side by side without it. */
@@ -1776,8 +1776,12 @@ export interface ExtensionCardProps {
   src?: string;
   /** The level of the version it would install (the newest the owner may install): a TrustMark. */
   level?: TrustMark level;
+  /** The level's word in the app's language, as TrustMark label; without it the system's English word. */
+  levelLabel?: string;
   /** After the level: the version reviewed, the publisher verified. */
   levelDetail?: string;
+  /** What the level means, in one line: the TrustMark's tooltip. */
+  levelTitle?: string;
   /** How it stands on this computer, as a Status after the level: installed (ok), update (an update to review, the download icon), revoked (danger: the installed version was revoked), below (warn: under the least level set), needs (warn: needs a newer smidja explorer). Default none: nothing drawn. */
   state?: 'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs';
   /** The state's words: Installed, 0.2.0 to review, 0.4.1 revoked, Below your least level, Needs smidja explorer 1.6. */
@@ -1805,7 +1809,7 @@ export interface SettingRowProps {
   title?: string;
   /** What it does, one or two short sentences under the title in mute, never inline after it: Off stops them all: their parts, commands and background lines go until you switch them on. */
   hint?: string;
-  /** The control, at the row's right end: a Switch (with aria-label the title), a MenuButton, a Slider, a small Button. One control; a setting with two is two rows. */
+  /** The control, at the row's right end: a Switch (with aria-label the title), a SegmentedControl, a MenuButton, a Slider, a small Button. One control; a setting with two is two rows. */
   control?: ReactNode;
   /** The control's id: the title becomes its label and the hint its description (aria-describedby <id>-hint). */
   controlId?: string;

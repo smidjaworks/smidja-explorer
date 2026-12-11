@@ -2320,7 +2320,7 @@
         h('button', { type: 'button', className: 'ap-extcard__open', onClick: p.onOpen }, p.name),
         has(by) ? h('span', { className: 'ap-extcard__by' }, by) : null));
     var foot = h('div', { className: 'ap-extcard__foot' },
-      has(p.level) ? h(TrustMark, { level: p.level, detail: p.levelDetail, mono: p.level === 'signed' }) : null,
+      has(p.level) ? h(TrustMark, { level: p.level, label: p.levelLabel, detail: p.levelDetail, title: p.levelTitle, mono: p.level === 'signed' }) : null,
       st ? h('span', { className: 'ap-extcard__state' }, h(Status, { tone: st[0], icon: st[1] || undefined }, p.stateLabel)) : null,
       p.action ? h('span', { className: 'ap-extcard__action' }, h(Button, Object.assign({ size: 'sm' }, p.actionState, { onClick: p.onAction }), p.action)) : null);
     return h('article', { className: cx('ap-extcard', row && 'ap-extcard--row', p.muted && 'is-muted', p.focus && 'is-focus', p.className), 'aria-label': p.name },

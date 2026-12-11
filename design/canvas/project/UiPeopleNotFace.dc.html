@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: "Not a face" on the People page, on one face and on the ticked, with a key; where those faces are found again. Today Not a face is only in the viewer (board 156, TagService.NotFace per face). The page is board 163's, its tab and heading People (the owner, 2026-12-11). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 212, from the owner's TODO of 2026-12-11: Not a face on the People page (board 163), on the face under the cursor and on the ticked, key X, one step of undo; the faces marked are found again on their photo in the viewer (board 156) and, recommended, in a row of The others. Built from board 163's parts and board 156's words; nothing new in the design system" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 212, from the owner's TODO of 2026-12-11: Not a face on the People page (board 163), on the face under the cursor and on the ticked, key X, one step of undo; the faces marked are found again on their photo in the viewer (board 156) and in a row of The others. Built 2026-12-11 on feat/people-not-a-face and fix/people-board-gaps, drawn as built: the keys of the part under the cursor, This face's Who, Why and Photo, the marked rows as Not a face with It is a face and no date, and in the pane, under Marked not a face, the photo's marked boxes each with It is a face. Nothing new in the design system" style="display: flex">Built</x-import></div>
 
 <!-- The screen -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -92,11 +92,11 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Where the faces marked are found again</span>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<span style="color: var(--mute)">On their photo, in the viewer (board 156, built): the part Faces, Show › Not a face lists the boxes marked, each with It is a face.</span>
+<span style="color: var(--mute)">On their photo, in the viewer (board 156): the part Faces, Show › Not a face lists the boxes marked, each with It is a face. On the People page, a face of Marked not a face opens its photo in the pane: In this photo lists the faces found, then the boxes marked, the one under the cursor drawn active, each with It is a face. A marked row has no date.</span>
 <x-import component-from-global-scope="AtelierPaper.RelationList" items="{{viewerRows}}" aria-label="The faces in this photo" style="display: block"></x-import>
 </div>
 <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<span style="color: var(--mute)">Across the library (recommended, N1): a row of The others, its faces as the others' are, each face's menu It is a face.</span>
+<span style="color: var(--mute)">Across the library (N1): a row of The others, its faces as the others' are; a face's menu there is Open the photo and It is a face.</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="The other faces" columns="{{otherCols}}" rows="{{otherRows}}" chosen="notface" style="display: flex"></x-import>
 </div>
 </div>
@@ -115,7 +115,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided as recommended</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
@@ -151,16 +151,19 @@ const suggestedMenu = [{ label: 'This is someone else…', hint: 'T' }, '-', { l
 const confirmedMenu = [{ label: 'This is someone else…', hint: 'T' }, { label: 'Take back your answer' }, '-', { label: 'Find pictures with this face' }, '-', { label: 'Not a face: 1 ticked', hint: 'X' }];
 const keys = [
   { keys: ['Space'], text: 'Tick or untick' },
-  { keys: ['T'], text: 'Name ticked' },
+  { keys: ['Shift', 'Click'], text: 'Tick or untick a run' },
+  { keys: ['Shift', 'Arrows'], text: 'Tick a run with the arrows' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all' },
+  { keys: ['T'], text: 'Name the faces ticked' },
   { keys: ['R'], text: 'Not the same person' },
   { keys: ['X'], text: 'Not a face' },
-  { keys: ['J', 'K'], text: 'Next or previous group' },
+  { keys: ['J', 'K'], text: 'Next or previous person or group' },
+  { keys: ['Arrows'], text: 'Move among the faces' },
   { keys: ['Enter'], text: 'Open the photo' },
 ];
 const thisFace = [
-  { label: 'Who', value: 'No one named; in a group of 12' },
-  { label: 'Photo', value: 'IMG_4410.jpg, 2025-03-02' },
-  { label: 'Read', value: 'Score 0.71, 64 px' },
+  { label: 'Who', value: 'No one is named for it yet' },
+  { label: 'Photo', value: 'IMG_4410.jpg, 2 Mar 2025' },
 ];
 const acts = [
   { label: 'Ticked', value: 'Every ticked face of the part, Suggested, Confirmed, a group or In no group: Not a face: N ticked' },
@@ -171,7 +174,7 @@ const acts = [
 ];
 const viewerRows = [
   { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: tones[0] } },
-  { name: 'Not a face', detail: 'Marked by you, 11 Dec', picture: { tone: tones[2] }, action: 'It is a face' },
+  { name: 'Not a face', picture: { tone: tones[2] }, action: 'It is a face' },
 ];
 const otherCols = [{ key: 'name', label: 'Faces', width: 'minmax(0, 1fr)' }, { key: 'count', label: 'Count', width: '56px', align: 'end', mono: true }];
 const otherRows = [
@@ -187,12 +190,11 @@ const words = [
   { label: '{count} marked not a face. They are no longer shown or matched.', value: 'Označeno jako není obličej: {count}. Už se nezobrazují ani neporovnávají.' },
   { label: 'Marked not a face', value: 'Označené jako není obličej' },
   { label: 'It is a face', value: 'Je to obličej' },
-  { label: 'Marked by you, {date}', value: 'Označili jste {date}' },
 ];
 const goSide = [
-  { label: 'Built', value: 'TagService.NotFace(file, box) and its take back, per face (internal/app/facemarks.go, board 156); the viewer lists a photo\'s marks (FileFaces.notFaces)' },
-  { label: 'To add', value: 'FacesService.NotFace(faces): many faces in one call, one step of undo (undo.step faces.notFace), the sets made again at once as an answer does; a confirmed face\'s answer taken back in the same step' },
-  { label: 'To add (N1)', value: 'FacesService.Faces with the part notface, and its count in Overview: the row Marked not a face of The others' },
+  { label: 'Built', value: 'TagService.NotFace(file, box) and its take back, per face (board 156); FacesService.NotFace(faces): many faces in one call, one step of undo (undo.step.faces.notFaces), a confirmed face\'s Yes taken back in the same step; the part notface and its count, the row Marked not a face of The others (feat/people-not-a-face)' },
+  { label: 'Built (pane)', value: 'FacesFace.tsx InPhoto: under Marked not a face, the photo\'s marked boxes after its faces, each with It is a face (faces.action.isFace), no date (fix/people-board-gaps)' },
+  { label: 'Keys', value: 'FacesKeys.tsx: only the keys of the part under the cursor; X is left out on Marked not a face' },
   { label: 'Built from', value: 'Board 163\'s page (Table, FaceCutout with the tick, Menu, MenuButton, Toast, KeyHints) and board 156\'s RelationList row; no new component' },
 ];
 const decide = [
