@@ -9541,6 +9541,8 @@ export const cs = defineLanguage({
   "ext.state.updateWaiting": "Čeká aktualizace",
   "ext.state.updateWaiting.detail": "{version}, k posouzení",
   "ext.update.title": "Aktualizovat {name} na {version}?",
+  "ext.update.leadMarket":
+    "Nainstalovaná je verze {installed}. Ukazuje se jen to, co se změnilo; co jste povolili verzi {installed}, zůstává povolené.",
   "ext.update.lead":
     "{file} · nainstalovaná je verze {installed}. Ukazuje se jen to, co se změnilo; co jste povolili verzi {installed}, zůstává povolené.",
   "ext.update.older":
@@ -9688,6 +9690,12 @@ export const cs = defineLanguage({
   "market.from": "Odkud",
   "market.from.all": "Všechny zdroje",
   "market.installable": "Jen ta, která mohu nainstalovat",
+  "market.count.unread": {
+    one: "{count} rozšíření z {sources} zdrojů, zatím nenačteno",
+    few: "{count} rozšíření z {sources} zdrojů, zatím nenačteno",
+    many: "{count} rozšíření z {sources} zdrojů, zatím nenačteno",
+    other: "{count} rozšíření z {sources} zdrojů, zatím nenačteno",
+  },
   "market.count": {
     one: "{count} rozšíření z {sources} zdrojů, načteno {time}",
     few: "{count} rozšíření z {sources} zdrojů, načteno {time}",
@@ -9711,6 +9719,7 @@ export const cs = defineLanguage({
     "Nainstalovaná rozšíření fungují dál; rozšíření lze stále přidat ze souboru v části Nainstalovaná.",
   "market.none.listed": "Zdroje zatím nenabízejí žádné rozšíření",
   "market.none.match": "Výrazu {text} neodpovídá žádné rozšíření",
+  "market.none.match.bodyUnread": "Hledáno v názvech, vydavatelích a popisech v seznamech na tomto počítači.",
   "market.none.match.body":
     "Hledáno v názvech, vydavatelích a popisech v seznamech načtených {time}, na tomto počítači.",
   "market.none.clear": "Vymazat hledání",
@@ -9790,6 +9799,7 @@ export const cs = defineLanguage({
   "market.install.checking": "Stahuji",
   "market.install.checking.detail": "Jeho SHA-256 a velikost proti seznamu, pak jeho soubory a podpis",
   "market.review.cameFrom": "Odkud bylo staženo",
+  "market.review.address": "Adresa",
   "market.review.signedBy": "Podepsal",
   "market.updates.off": "Aktualizace se hledají ve zdrojích tržiště",
   "market.updates.off.body":

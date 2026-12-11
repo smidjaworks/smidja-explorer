@@ -207,7 +207,7 @@ const keys = [
 ];
 const goCalls = [
   { label: "Updates", value: "MarketService.Updates() MarketUpdates: every source an installed extension came from read once, and for each extension with a source the newest later version of its list: id, name, source, installed, version, level, title; waits (app, level) and requires when it is not offered; asksMore and newKey, what changes, from the index; notes, the release notes of each version after the installed one up to the offered, highest first; with the read's sources and their states" },
-  { label: "Review", value: "MarketService.Review(source, name, version) as on board 209; an update gets the update review of board 192, and goes into the versions' flow (Go back keeps the one before)" },
+  { label: "Review", value: "MarketService.Review(source, name, version) as on board 209; an update gets the update review of board 192, naming the source in place of the downloaded file, with Where it was downloaded from (the source's name and address, and the key) and What was checked as board 209's; it goes into the versions' flow (Go back keeps the one before)" },
   { label: "Review all", value: "The UI calls MarketService.Review for each offered update in turn, then installs those that passed; Cancel drops the downloads kept" },
   { label: "Daily", value: "MarketService.SetDailyCheck(on), off by default; once a day while the app runs and the marketplace is on, never at the start, the sources are read as Updates does, then one event (EvMarketChecked) with how many are new since the last check: one Toast" },
 ];

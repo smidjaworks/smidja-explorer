@@ -360,4 +360,9 @@ func TestTheReadmeNotesAndChecksAreShown(t *testing.T) {
 	if text, err := r.x.Readme(tctx, "own", item, "0.2.0"); err != nil || text != "" {
 		t.Errorf("a version without a README: %q, %v", text, err)
 	}
+	rev, err := r.x.Review(tctx, "own", item, "0.3.0")
+	must(t, err)
+	if len(rev.Checks) != 2 || rev.Checks[0].ID != "package" || rev.Checks[1].By != api.MarketByPublisher {
+		t.Errorf("the review's checks %+v", rev.Checks)
+	}
 }

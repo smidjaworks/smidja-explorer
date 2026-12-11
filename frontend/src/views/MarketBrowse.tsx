@@ -160,10 +160,14 @@ function BrowseNone({ state, all }: BrowseNoneProps): JSX.Element {
       action={t("market.none.clear")}
       onAction={clearSearch}
     >
-      {t("market.none.match.body", { time: formatTime(lastRead(state.sources)) })}
+      {searchedText(lastRead(state.sources))}
     </EmptyState>
   );
 }
+
+/** Where the search looked, with when the lists were read; no time before any was. */
+const searchedText = (readMs: number): string =>
+  readMs > 0 ? t("market.none.match.body", { time: formatTime(readMs) }) : t("market.none.match.bodyUnread");
 
 const clearSearch = (): void => {
   m.query.value = { ...m.query.value, text: "", installable: false, from: "" };

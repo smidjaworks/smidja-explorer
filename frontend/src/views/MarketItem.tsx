@@ -30,8 +30,9 @@ import {
 import { askedGroups, permissionWords, runtimeName } from "./extensionText";
 import { MarkdownText } from "./MarkdownText";
 import { MarketDownload, MarketDownloadFailed } from "./MarketParts";
+import { MarketChecks } from "./MarketReviewParts";
 import { MarketVersions } from "./MarketVersions";
-import { aboutOf, checkFacts, levelText, levelWord, titleOf } from "./marketText";
+import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
 
 export interface MarketItemPageProps {
@@ -90,7 +91,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
         <div class="settings__part">
           <Heading level={2} title={t("market.item.signed")} />
           <PropertyList items={signedFacts(i)} />
-          <ItemChecks i={i} />
+          <MarketChecks checks={i.checks} sourceName={i.sourceName} level={2} />
           <Heading level={2} title={t("market.item.needs")} />
           <PropertyList items={needsFacts(i)} />
           {i.repository !== "" ? (
@@ -122,19 +123,6 @@ function ItemAbout({ i }: ItemProps): JSX.Element {
           {t("market.item.readme.failed")}
         </InlineError>
       ) : null}
-    </>
-  );
-}
-
-/** What was checked before this version was listed, and who ran each check; the ids this app does not know are passed over. */
-function ItemChecks({ i }: ItemProps): JSX.Element {
-  const items = checkFacts(i.checks, i.sourceName);
-  return (
-    <>
-      <Heading level={2} title={t("market.item.checks")}>
-        {t("market.item.checks.lead")}
-      </Heading>
-      {items.length > 0 ? <PropertyList items={items} /> : <p class="hint">{t("market.item.checks.none")}</p>}
     </>
   );
 }

@@ -7646,6 +7646,8 @@ export const en = defineMessages({
   "ext.state.updateWaiting": "Update waiting",
   "ext.state.updateWaiting.detail": "{version}, to review",
   "ext.update.title": "Update {name} to {version}?",
+  "ext.update.leadMarket":
+    "{installed} is installed. Only what changed is shown; what you granted to {installed} stays granted.",
   "ext.update.lead":
     "{file} · {installed} is installed. Only what changed is shown; what you granted to {installed} stays granted.",
   "ext.update.older":
@@ -7786,6 +7788,10 @@ export const en = defineMessages({
   "market.from": "From",
   "market.from.all": "Every source",
   "market.installable": "Only ones I can install",
+  "market.count.unread": {
+    one: "{count} extension from {sources} sources, not read yet",
+    other: "{count} extensions from {sources} sources, not read yet",
+  },
   "market.count": {
     one: "{count} extension from {sources} sources, read {time}",
     other: "{count} extensions from {sources} sources, read {time}",
@@ -7801,6 +7807,7 @@ export const en = defineMessages({
   "market.none.reached.body": "Installed extensions work as before; one can still be added from a file on Installed.",
   "market.none.listed": "The sources list no extension yet",
   "market.none.match": "No extension matches {text}",
+  "market.none.match.bodyUnread": "Searched names, publishers and what they do, in the lists on this computer.",
   "market.none.match.body": "Searched names, publishers and what they do, in the lists read {time}, on this computer.",
   "market.none.clear": "Clear the search",
   "market.failure.notSigned": "{source}'s list was not signed by its key.",
@@ -7879,6 +7886,7 @@ export const en = defineMessages({
   "market.install.checking": "Downloading",
   "market.install.checking.detail": "Its SHA-256 and size against the list, then its files and signature",
   "market.review.cameFrom": "Where it was downloaded from",
+  "market.review.address": "Address",
   "market.review.signedBy": "Signed by",
   "market.updates.off": "Updates are looked for in the marketplace's sources",
   "market.updates.off.body": "Switch it on to read their lists now. An update from a file still opens its review.",

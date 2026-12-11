@@ -87,10 +87,11 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
   };
 }
 
-const review = (source: string): ExtensionReview => ({
+/** A package's review as Go gives it, from a source, with what a test changes. */
+export const reviewFixture = (over: Partial<ExtensionReview> = {}): ExtensionReview => ({
   id: "dead-links",
   about: {},
-  source,
+  source: "smidja-explorer-extensions",
   newKeyOf: "",
   level: "signed",
   minLevel: "",
@@ -108,6 +109,8 @@ const review = (source: string): ExtensionReview => ({
   newCommands: [],
   runChanged: false,
   iconFallback: false,
+  checks: [{ id: "package", by: "source" }],
+  ...over,
 });
 
 export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
@@ -161,7 +164,7 @@ export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
     }),
     marketReadme: vi.fn(async (_source: string, _name: string, _version: string): Promise<string> => ""),
     reviewMarketItem: vi.fn(async (source: string, _name: string, _version: string): Promise<ExtensionReview> =>
-      review(source),
+      reviewFixture({ source }),
     ),
     installMarketItem: vi.fn(async (source: string, _name: string, _ticked: readonly string[]): Promise<Extension> =>
       add({ source, version: "0.2.0" }),

@@ -35,6 +35,6 @@ function Invoke-Steps($steps) {
 # The screen and the controls at a failed step; neither may hide the step's
 # own error, so a failure here is written down and passed over.
 function Save-Failure([int] $n) {
-    try { Save-Screen (Join-Path $Results "fail-$n.png") } catch { Write-DriverNote "fail-$n.png: $_" }
+    try { Save-Screen (Join-Path $Results "fail-$n.png") -Desktop } catch { Write-DriverNote "fail-$n.png: $_" }
     try { Save-Tree (Join-Path $Results "fail-$n.txt") } catch { Write-DriverNote "fail-$n.txt: $_" }
 }

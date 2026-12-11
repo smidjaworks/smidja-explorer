@@ -74,7 +74,7 @@ export async function install(source: string, name: string, version = ""): Promi
         openUpdate(review, { source, name });
         return;
       }
-      await reviewInstalled(await api.installMarketItem(source, name, []));
+      await reviewInstalled(await api.installMarketItem(source, name, []), review.checks);
     });
   } finally {
     installing.value = null;

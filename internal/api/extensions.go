@@ -449,6 +449,9 @@ type ExtensionReview struct {
 	// a new key of <publisher>"); "" otherwise.
 	Source   string `json:"source"`
 	NewKeyOf string `json:"newKeyOf"`
+	// Checks are what the source says was checked before the version was
+	// listed (MarketVersion.Checks), empty for a file.
+	Checks []MarketCheck `json:"checks"`
 	// Level is the version's level (ExtensionLevel...): its source's word,
 	// or for a file its signature's. MinLevel is the least level to
 	// install when the version is below it (Install refused), "" when it
