@@ -5,7 +5,7 @@ chapter: Bringing in and taking out
 lead: Copy a folder of pictures into a library folder, tagging every file with tags you choose and with tags made from the names of its subfolders. The folder you import from stays as it is.
 version: 0.1.0
 minutes: 4
-screens: [boards 63, 90, 116]
+screens: [boards 63, 90, 116, 219]
 ---
 
 # Importing a folder with tags
@@ -38,6 +38,14 @@ The last dialog sums everything up: how many files were found, how many will be 
 
 > **Note**
 > The files are copied, never moved. Their subfolders come along too, so `Characters\Mira` is created inside the folder you import into.
+
+## Tag the files already in your library folder
+
+Sometimes every file of the folder is already in your library, for example after you sorted them by hand and only now want the folder names as tags. Then nothing needs copying, and the last dialog asks instead: **Tag the 212 files already in D:\Refs\Art?** It shows each tag with how many files would get it, and the first few files with the tags they would get. Press **Tag 212 files**. If subfolder names still wait for an answer, the button stays greyed and says why.
+
+If the files already have every tag, the dialog says so and there is nothing to do. When some files are new and some already there, the import copies the new ones and, with **Also tag the 40 files already in D:\Refs\Art** ticked, tags the others in the same step.
+
+Afterwards a message shows how many files were tagged, with **Show them**, which opens them on a tab, and **Undo**, which takes all the tags off again in one step.
 
 ## See the result again
 

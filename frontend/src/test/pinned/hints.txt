@@ -6,6 +6,8 @@ key.back	cs	Esc
 key.back	en	Esc
 key.backForward	cs	Alt Šipka vlevo, Alt Šipka vpravo
 key.backForward	en	Alt Left, Alt Right
+key.browser.compare	cs	C
+key.browser.compare	en	C
 key.browser.tags	cs	T
 key.browser.tags	en	T
 key.clear	cs	Esc

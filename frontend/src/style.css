@@ -3281,6 +3281,101 @@ textarea {
   flex: none;
 }
 
+/* ---- Compare (board 220): two to four panes side by side over the facts, on the viewer's ground ---- */
+
+.compare__panes {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.compare__panes--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compare__panes--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.compare__panes--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Four: two by two below the wide breakpoint. */
+@media (max-width: 1100px) {
+  .compare__panes--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.compare__pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2);
+}
+
+/* The active pane: ringed. */
+.compare__pane.is-active {
+  box-shadow: var(--ring);
+}
+
+.compare__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.compare__number {
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+.compare__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare__stage {
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+/* A pane's zoom, in its corner. */
+.compare__zoom {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font: var(--type-count);
+}
+
+.compare__zoom:empty {
+  display: none;
+}
+
+/* The facts under the panes, scrolling in themselves past their share. */
+.compare__facts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 40%;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
 /* ---- import from a folder (board 54) ---- */
 
 .folder-import {

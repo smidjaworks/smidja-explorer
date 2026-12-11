@@ -170,7 +170,7 @@
   function Switch(p) {
     var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
     return h('button', {
-      type: 'button', role: 'switch', id: p.id, 'aria-checked': !!st[0], 'aria-label': p['aria-label'], 'aria-describedby': p['aria-describedby'], disabled: p.disabled,
+      type: 'button', role: 'switch', id: p.id, title: p.title, 'aria-checked': !!st[0], 'aria-label': p['aria-label'], 'aria-describedby': p['aria-describedby'], disabled: p.disabled,
       className: cx('ap-switch', p.className), onClick: function () { st[1](!st[0]); }
     }, h('span', { className: 'ap-switch__track' }, h('span', { className: 'ap-switch__knob' })), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
@@ -1033,7 +1033,7 @@
       h('div', { className: 'ap-dialog__actions' },
         has(p.from) ? h('span', { className: 'ap-dialog__from' }, p.from) : null,
         p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
-        p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, busy: p.confirmBusy, onClick: p.onConfirm }, p.confirm) : null));
+        p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, reason: p.confirmReason, busy: p.confirmBusy, onClick: p.onConfirm }, p.confirm) : null));
   }
 
   function EmptyState(p) {

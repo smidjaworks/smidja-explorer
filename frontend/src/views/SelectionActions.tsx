@@ -12,6 +12,8 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
+import { titleWith } from "../commandtext";
+import * as cmp from "../compare";
 import type { FileRow } from "../api";
 import * as describing from "../describing";
 import * as meta from "../metafiles";
@@ -35,6 +37,28 @@ export interface FileButtonsProps {
   onFindSimilar: () => void;
   /** Make a sequence of the files picked, in the grid's order; only the browse grid gives it (board 117). */
   onMakeSequence?: (() => void) | undefined;
+  /** Compare the files picked side by side (board 220); only the browse grid gives it. */
+  onCompare?: (() => void) | undefined;
+}
+
+export interface CompareButtonProps {
+  files: readonly number[];
+  onCompare: () => void;
+}
+
+/** Compare (board 220): offered while 2 to 4 files are picked, greyed with its reason otherwise; its key in the tooltip. */
+function CompareButton({ files, onCompare }: CompareButtonProps): JSX.Element {
+  const off = cmp.offReason(files.length);
+  return (
+    <Button
+      size="sm"
+      disabled={off !== undefined}
+      {...(off === undefined ? { title: titleWith(t("comparePicked.button"), "browser", "compare") } : { reason: off })}
+      onClick={onCompare}
+    >
+      {t("comparePicked.button")}
+    </Button>
+  );
 }
 
 export interface SimilarButtonProps {
@@ -87,13 +111,14 @@ function SequenceButtons({ files, onMakeSequence }: SequenceButtonsProps): JSX.E
 }
 
 /** Tags, Find similar, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
-function FileButtons({ files, rows, onFindSimilar, onMakeSequence }: FileButtonsProps): JSX.Element {
+function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
   return (
     <>
       <Button size="sm" icon="tag" onClick={() => picked.editTags(files)}>
         {t("tags.title")}
       </Button>
+      {onCompare ? <CompareButton files={files} onCompare={onCompare} /> : null}
       <SimilarButton files={files} rows={rows} onFindSimilar={onFindSimilar} />
       <Button size="sm" icon={every ? "heart-filled" : "heart"} onClick={() => picked.toggleFavourite(files)}>
         {every ? t("action.unfavourite") : t("action.favourite")}
@@ -152,6 +177,8 @@ export interface FilesBarProps {
   onFindSimilar: () => void;
   /** Make a sequence, from two files picked; only the browse grid gives it. */
   onMakeSequence?: (() => void) | undefined;
+  /** Compare the files picked (board 220); only the browse grid gives it. */
+  onCompare?: (() => void) | undefined;
   /** Copy to…, Move to… and the bin first: only the browse grid, whose items they move (board 169). */
   moving?: boolean;
   /** Show in Explorer, while one item is picked; none leaves it out. */
@@ -170,6 +197,7 @@ export function FilesBar({
   rows,
   onFindSimilar,
   onMakeSequence,
+  onCompare,
   onReveal,
   onCopyPath,
   onClear,
@@ -180,7 +208,13 @@ export function FilesBar({
     <SelectionBar moreLabel={t("selection.more")} summary={summary} aria-label={ariaLabel}>
       {moving ? <MoveButtons /> : null}
       {files.length > 0 ? (
-        <FileButtons files={files} rows={rows} onFindSimilar={onFindSimilar} onMakeSequence={onMakeSequence} />
+        <FileButtons
+          files={files}
+          rows={rows}
+          onFindSimilar={onFindSimilar}
+          onMakeSequence={onMakeSequence}
+          onCompare={onCompare}
+        />
       ) : null}
       <Button size="sm" onClick={onCopyPath}>
         {t("action.copyPath")}
@@ -211,6 +245,7 @@ export function SelectionActions(): JSX.Element | null {
       rows={asked.rows}
       onFindSimilar={act.findSimilar}
       onMakeSequence={act.makeSequence}
+      onCompare={() => run("browser", "compare")}
       onReveal={count === 1 ? act.reveal : undefined}
       onCopyPath={() => void act.copyPath()}
       onClear={act.clearSelection}

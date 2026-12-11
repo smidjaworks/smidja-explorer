@@ -47,6 +47,7 @@ export type CommandId<S extends Scope> = keyof (typeof tables)[S] & string;
 /** How a scope reads a press (./commands/define), for those that do not read it exactly. */
 const read: Readonly<Partial<Record<Scope, Rules>>> = {
   viewer: { match: "viewer" },
+  compare: { match: "viewer" },
   review: { match: "exact", noWindows: ["similar", "find"] },
   tagMatch: { match: "exact", noWindows: "all" },
   fileLog: { match: "loose" },

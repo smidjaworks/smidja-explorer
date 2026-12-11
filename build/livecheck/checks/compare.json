@@ -1,0 +1,24 @@
+{
+  "name": "compare",
+  "about": "The picked files compared side by side (board 220): the first three files of a folder picked, C opens Compare with a pane each and the facts; D switches Only what differs and → makes the second pane active; Escape goes back to the grid with the three still picked.",
+  "steps": [
+    { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
+    { "do": "type", "name": "Folder path", "role": "edit", "text": "C:\\library\\anatomy\\set 000" },
+    { "do": "keys", "keys": ["enter"], "label": "a folder of pictures" },
+    { "do": "pause", "for": "4s", "label": "its thumbnails" },
+    { "do": "keys", "name": "Files", "keys": ["right", "left", "shift+right", "shift+right"], "label": "the grid focused, the first three picked" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "picked" },
+    { "do": "keys", "keys": ["c"], "label": "Compare opens" },
+    { "do": "wait", "name": "Only what differs", "label": "Compare is open" },
+    { "do": "pause", "for": "3s", "label": "the pictures" },
+    { "do": "shot", "file": "compare" },
+    { "do": "keys", "keys": ["d"], "label": "only what differs" },
+    { "do": "keys", "keys": ["right"], "label": "the second pane active" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "compare-differs" },
+    { "do": "keys", "keys": ["esc"], "label": "back to the grid" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "back" }
+  ]
+}

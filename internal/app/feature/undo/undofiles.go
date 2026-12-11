@@ -38,6 +38,20 @@ var fileTurns = map[string]fileTurn{
 	"file.web":       turnCopy,
 }
 
+// rowsToo are the file steps that may hold rows of the library besides
+// their files: an import that tagged the files it skipped as already
+// there in its own step (board 219). Their rows turn after the files, and
+// set the step's state.
+var rowsToo = map[string]bool{"file.import": true}
+
+// turnRowsToo turns the rows of a file step whose files were turned: the
+// files' counts stay, the rows' state and reason are the step's.
+func (k *Undoing) turnRowsToo(ctx context.Context, st c.Step, back bool, files api.UndoResult) (api.UndoResult, error) {
+	rows, err := k.TurnRows(ctx, st, back)
+	rows.Done, rows.Left, rows.Transfer = files.Done, files.Left, files.Transfer
+	return rows, err
+}
+
 // turnFiles undoes a file step or does it again. Unless every file was left,
 // the step changes state; the files left are listed.
 func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
@@ -51,6 +65,9 @@ func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.Undo
 	}
 	if r.Reason == "" && r.Done == 0 && r.Transfer == 0 {
 		r.Reason = api.UndoFilesLeft
+	}
+	if r.Reason == "" && rowsToo[st.Action] {
+		return k.turnRowsToo(ctx, st, back, r)
 	}
 	if r.Reason == "" {
 		st.State = c.StepDone

@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import * as act from "../actions";
+import * as cmp from "../compare";
 import { enabled, isCommand, type CommandId } from "../commands";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
@@ -106,11 +107,18 @@ function tagItems(): MenuEntry<MenuCommand>[] {
   return [
     "-",
     line("tags"),
+    compareItem(),
     line("favourite"),
     collectionSubmenu(false),
     ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
     line("metadataFiles"),
   ];
+}
+
+/** "Compare the picked" (board 220): greyed with its reason outside 2 to 4 files picked. */
+function compareItem(): MenuEntry<MenuCommand> {
+  const off = cmp.offReason(act.selectedFiles().length);
+  return line("compare", off === undefined ? {} : { hint: off, disabled: true });
 }
 
 /** "Photo tagger ›" while library folders are selected (board 48). */

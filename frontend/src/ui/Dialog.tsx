@@ -14,6 +14,8 @@ export interface DialogProps {
   confirm?: string;
   /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
   confirmDisabled?: boolean;
+  /** Why the primary button is greyed, in words: its tooltip and description (Button's reason). */
+  confirmReason?: string;
   /** The primary button's press is under way (Button busy): an extension's dialog waiting for its reply (board 198). */
   confirmBusy?: boolean;
   /** Label of the other button. Without one there is no such button. */
@@ -61,6 +63,7 @@ export function Dialog({
   children,
   confirm,
   confirmDisabled = false,
+  confirmReason,
   confirmBusy = false,
   cancel,
   onConfirm,
@@ -98,7 +101,13 @@ export function Dialog({
         {has(from) ? <span class="ap-dialog__from">{from}</span> : null}
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
-          <Button variant="primary" disabled={confirmDisabled} busy={confirmBusy} onClick={() => onConfirm?.()}>
+          <Button
+            variant="primary"
+            disabled={confirmDisabled}
+            {...(confirmReason === undefined ? {} : { reason: confirmReason })}
+            busy={confirmBusy}
+            onClick={() => onConfirm?.()}
+          >
             {confirm}
           </Button>
         ) : null}

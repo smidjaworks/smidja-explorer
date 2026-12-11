@@ -81,6 +81,8 @@ export interface SwitchProps {
   /** Set by SettingRow: the hint under the title. */
   'aria-describedby'?: string;
   disabled?: boolean;
+  /** The tooltip: its key where it has one (Zoom and move together (L), board 220). */
+  title?: string;
   onChange?: (checked: boolean) => void;
 }
 export declare function Switch(props: SwitchProps): JSX.Element;
@@ -492,6 +494,8 @@ export interface DialogProps {
   confirm?: string;
   /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
   confirmDisabled?: boolean;
+  /** Why the primary button is greyed, in words: its tooltip and description (Button reason), as Tag 212 files waits for the subfolder names (board 219). */
+  confirmReason?: string;
   /** The primary button's press is under way (Button busy): an extension's dialog waiting for its reply (board 198). */
   confirmBusy?: boolean;
   /** Default Cancel; none hides it. */

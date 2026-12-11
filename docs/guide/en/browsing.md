@@ -5,7 +5,7 @@ chapter: Browsing
 lead: Open folders in tabs, keep the ones you use close at hand, and move back, forward and up. Pin folders and files to the sidebar, and put its sections in the order you like.
 version: 0.1.0
 minutes: 4
-screens: [boards 34, 65, 67, 103, 123, 148]
+screens: [boards 34, 65, 67, 103, 123, 148, 220]
 ---
 
 # Folders, tabs and the sidebar
@@ -74,6 +74,12 @@ The first nine pins open with <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>Alt</kbd>+<kbd
 2. Choose **Move up** or **Move down**. To hide the section, choose the line that names it, such as **Hide Pinned**.
 
 To bring a hidden section back, choose **Show a hidden section** in the same menu. **Sidebar settings…** opens **Settings** at **Sidebar**. There, **The sidebar's sections** sets the order of the sections and which ones start folded, and **Inside the sections** sets the order of the rows in each one. Drag a row to where you want it, either there or in the sidebar itself. **Default order** puts the rows back the way they were.
+
+## Compare pictures side by side
+
+Pick two to four files and press <kbd>C</kbd>, or **Compare** on the bar of the files picked, or **Compare the picked** in the file menu. Each picture gets a pane of its own, and under them a table shows their facts, the ones that differ first and in bold.
+
+**Zoom and move together** (<kbd>L</kbd>) is on at first: zooming or moving one picture does the same to the others, so you look at the same place in each. The pane you last used has a ring; <kbd>←</kbd> and <kbd>→</kbd> move between panes, and <kbd>Enter</kbd> opens its file in the viewer. **Only what differs** (<kbd>D</kbd>) hides the facts that are the same in all. <kbd>Esc</kbd> takes you back to the grid with the same files picked. Compare never changes a file.
 
 ## Related
 

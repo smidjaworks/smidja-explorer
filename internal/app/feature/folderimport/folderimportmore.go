@@ -12,7 +12,6 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/app/setting"
-	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -133,23 +132,8 @@ func (s *FolderImportService) TagSkipped() error {
 	if err != nil {
 		return err
 	}
-	byTag := map[c.TagID][]c.FileID{}
-	for _, f := range same {
-		for _, tag := range run.tagsOf(f.Path) {
-			byTag[tag] = append(byTag[tag], c.FileID(f.ThereID))
-		}
-	}
 	ctx := k.Owner(c.ByImport)
-	info := base.StepOf("import.tagSkipped", len(same), "from", run.plan.FromName, "count", strconv.Itoa(len(same)))
-	err = k.InStep(ctx, info, func(step c.StepID) error {
-		for tag, ids := range byTag {
-			if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
-				return apierr.Store(err, apierr.TagUnknown())
-			}
-			k.TagsChanged.Add(conv.Plain(ids)...)
-		}
-		return nil
-	})
+	err = k.tagSameStep(ctx, run, same)
 	if err == nil {
 		k.imports.set(true, func(f *api.FolderImport) {
 			if f.Result != nil {

@@ -54,6 +54,7 @@ import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
 import { LeavingDialogs } from "./LeavingDialogs";
+import { Compare } from "./Compare";
 import { Viewer } from "./Viewer";
 import { WindowStatus } from "./WindowStatus";
 import { WindowStrip } from "./WindowStrip";
@@ -120,6 +121,7 @@ export function App(): JSX.Element {
         <Sequences />
         <Similar />
         <ExtensionTab />
+        <Compare />
         <Viewer />
       </div>
       <WindowStatus />

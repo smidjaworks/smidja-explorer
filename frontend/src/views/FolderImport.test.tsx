@@ -29,6 +29,7 @@ const genshin: api.FolderName = {
   tagName: "Genshin",
   tagKind: "series",
   byAlias: false,
+  sameGets: 0,
 };
 const ixy: api.FolderName = { ...genshin, name: "ixy", becomes: "tag", tag: 3, tagName: "ixy", tagKind: "character" };
 
@@ -134,7 +135,7 @@ describe("import from a folder", () => {
 
   it("asks once about the files already there, then waits for every name's answer", async () => {
     draw();
-    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048 }];
+    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048, gets: 0 }];
     const plan = importPlanOf({ askSame: true, same, names: [ixy, genshin] });
     fake.folderImported(folderImportOf({ rev: 2, phase: "ready", plan }));
     await vi.waitFor(() => expect(screen.getByText("1 of these files is already in D:\\Refs")).toBeDefined());
@@ -162,6 +163,7 @@ describe("import from a folder", () => {
       expect(api.startFolderImport).toHaveBeenCalledWith(
         1,
         true,
+        false,
         [{ level: 1, name: "Genshin", answer: "none", tag: 0, text: "" }],
         "Imported from gallery-dl",
       ),
@@ -170,7 +172,7 @@ describe("import from a folder", () => {
 
   it("shows the result when it was watched, and the files skipped with their tags", async () => {
     draw();
-    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048 }];
+    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048, gets: 0 }];
     const plan = importPlanOf({ same });
     fake.folderImported(folderImportOf({ rev: 2, phase: "copying", plan, transfer: 42 }));
     const result = importResultOf({ skipped: 1, tags: 3, forAll: 1, fromNames: 2, newTags: ["mori_k", "x"] });

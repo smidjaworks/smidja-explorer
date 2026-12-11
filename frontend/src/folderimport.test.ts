@@ -61,7 +61,7 @@ describe("a result read again", () => {
   });
 
   it("lists the files already there only for the import that ran last", () => {
-    const same = [{ path: "a.png", there: "D:\\Refs\\a.png", thereId: 3, size: 1 }];
+    const same = [{ path: "a.png", there: "D:\\Refs\\a.png", thereId: 3, size: 1, gets: 0 }];
     const result = importResultOf({});
     const last = folderImportOf({ phase: "done", plan: importPlanOf({ same }), result });
     expect(fi.keptView({ step: 7, result }, step({}), last).same).toBe(1);

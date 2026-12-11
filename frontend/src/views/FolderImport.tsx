@@ -26,6 +26,7 @@ import {
   MenuButton,
 } from "../ui";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
+import { ImportThere } from "./ImportThere";
 import { kindLabel, SameRows } from "./ImportSame";
 import { ImportResult, KeptResult, SkippedList } from "./ImportResult";
 import { looking } from "../viewer";
@@ -59,10 +60,11 @@ export interface PlanDialogProps {
   plan: FolderImportPlan;
 }
 
-/** The plan: another tag being named, the question about the same files, or the preview. */
+/** The plan: another tag being named, the question about the same files, the preview, or, nothing to copy, the files there to tag (board 219). */
 function PlanDialog({ now, plan }: PlanDialogProps): JSX.Element {
   if (fi.typing.value) return <AnotherTag name={fi.typing.value} />;
   if (plan.askSame && plan.same.length > 0 && fi.sameAnswer.value === null) return <SameDialog now={now} />;
+  if (fi.copies(plan, fi.sameAnswer.value === true) === 0) return <ImportThere now={now} plan={plan} />;
   return <ImportPreview now={now} plan={plan} />;
 }
 
