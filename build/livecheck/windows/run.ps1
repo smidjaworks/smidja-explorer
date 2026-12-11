@@ -53,7 +53,7 @@ function Invoke-Plan($plan) {
         $done.ok = Invoke-Steps $plan.steps
     } catch {
         $done.error = "$_"
-        try { Save-Screen (Join-Path $Results 'driver-error.png') } catch { Write-DriverNote "driver-error.png: $_" }
+        try { Save-Screen (Join-Path $Results 'driver-error.png') -Desktop } catch { Write-DriverNote "driver-error.png: $_" }
     } finally {
         if ($null -ne $recording) {
             Stop-Recording $recording

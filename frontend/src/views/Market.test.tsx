@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 import { openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
-import { itemFixture, sourceFixture } from "../test/fakeMarket";
+import { itemFixture, reviewFixture, sourceFixture } from "../test/fakeMarket";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -91,8 +91,19 @@ describe("Settings › Extensions › Browse", () => {
     expect(api.reviewMarketItem).toHaveBeenCalledWith("smidja-explorer-extensions", "smidja.dead-links", "");
     expect(api.installMarketItem).toHaveBeenCalledWith("smidja-explorer-extensions", "smidja.dead-links", []);
     expect(within(review).getByRole("heading", { name: "Where it was downloaded from" })).toBeTruthy();
+    expect(within(review).getByText("https://smidjaworks.github.io/smidja-explorer-extensions/")).toBeTruthy();
+    expect(within(review).getByRole("heading", { name: "What was checked" })).toBeTruthy();
+    expect(within(review).getByText("Its files and their hashes")).toBeTruthy();
     fireEvent.click(within(review).getByRole("button", { name: "Cancel" }));
     await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
+  });
+
+  it("says no time before any source was read", async () => {
+    const { fake } = await opened();
+    fake.market({ on: true, sources: [sourceFixture({ status: "ready", items: 1 })] }, [itemFixture()]);
+    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    expect(await screen.findByText(/not read yet/)).toBeTruthy();
+    expect(screen.queryByText(/, read /)).toBeNull();
   });
 
   it("names a failing source over the cards of the others", async () => {
@@ -139,10 +150,18 @@ describe("Settings › Extensions › Updates", () => {
     const table = await screen.findByRole("grid", { name: "Updates" });
     expect(within(table).getByText("0.2.0")).toBeTruthy();
     expect(await screen.findByRole("radio", { name: "Updates (1)" })).toBeTruthy();
+    api.reviewMarketItem.mockResolvedValueOnce(
+      reviewFixture({ case: "update", installed: "0.1.0", file: "reflib-market-7.smidja-extension" }),
+    );
     fireEvent.click(within(table).getByRole("button", { name: "Review…" }));
     await vi.waitFor(() =>
       expect(api.reviewMarketItem).toHaveBeenCalledWith("smidja-explorer-extensions", "smidja.dead-links", "0.2.0"),
     );
+    const review = await screen.findByRole("dialog", { name: /^Update Dead links/ });
+    expect(within(review).queryByText(/reflib-market/)).toBeNull();
+    expect(within(review).getByRole("heading", { name: "Where it was downloaded from" })).toBeTruthy();
+    expect(within(review).getByText("https://smidjaworks.github.io/smidja-explorer-extensions/")).toBeTruthy();
+    expect(within(review).getByText("Its files and their hashes")).toBeTruthy();
   });
 
   it("says the extension a source revoked, switched off, with Remove", async () => {

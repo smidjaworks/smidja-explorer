@@ -26,6 +26,7 @@ const review = (patch: Partial<ExtensionReview> = {}): ExtensionReview => ({
   newCommands: [],
   runChanged: false,
   iconFallback: false,
+  checks: [],
   ...patch,
 });
 

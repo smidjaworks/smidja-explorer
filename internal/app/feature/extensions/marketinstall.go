@@ -60,6 +60,7 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 		return rev, err
 	}
 	rev.Source = source
+	rev.Checks = checksView(v.Checks)
 	if vouched != "" {
 		rev.NewKeyOf = it.Publisher.Name
 	}

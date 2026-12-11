@@ -96,7 +96,8 @@ function UpdatesList(): JSX.Element {
   const u = mu.updates.value;
   const list = (u?.updates ?? []).filter((up) => x.byId(up.id)?.version !== up.version); // one updated since drops out
   const sources = u?.read.sources ?? [];
-  const read = t("market.updates.read", { time: formatTime(mu.checkedMs.value), count: sources.length });
+  const at = mu.checkedMs.value;
+  const read = at > 0 ? t("market.updates.read", { time: formatTime(at), count: sources.length }) : "";
   const check = <UpdatesHeadEnd offered={list.filter(mu.offered).length} />;
   return (
     <div class="settings__part">

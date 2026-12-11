@@ -6,24 +6,12 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import type { Extension } from "../api";
+import type { Extension, MarketCheck } from "../api";
 import * as x from "../extensions";
 import type { AddDialog, RemoveDialog, ReviewDialog } from "../extensions";
-import { groupedKey, trustOf } from "../extensionstate";
-import * as m from "../market";
+import { trustOf } from "../extensionstate";
 import { t } from "../i18n";
-import {
-  Banner,
-  Button,
-  Checkbox,
-  Dialog,
-  ExtensionIcon,
-  Field,
-  Heading,
-  PermissionList,
-  PropertyList,
-  Switch,
-} from "../ui";
+import { Banner, Button, Checkbox, Dialog, ExtensionIcon, Field, Heading, PermissionList, Switch } from "../ui";
 import {
   addErrorText,
   FOLD_AT,
@@ -34,6 +22,7 @@ import {
 } from "./extensionText";
 import { BelowReview } from "./ExtensionBelow";
 import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
+import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
 /** The dialog open in the section, if any; one of an extension gone from the list closes. */
 export function ExtensionDialogs(): JSX.Element | null {
@@ -153,7 +142,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
         onChange={x.tickReview}
       />
       <p class="hint">{t("ext.review.untick")}</p>
-      <CameFrom e={e} />
+      <CameFrom e={e} checks={d.checks} />
       {d.run !== null ? <WhatItStarts run={d.run} /> : null}
       <Heading level={3} flush title={t("ext.review.contacts")} />
       <p>
@@ -169,25 +158,21 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
   );
 }
 
-/** Where one installed from a source came from (board 209): who lists it, and the key that signed it; nothing for a file. */
-function CameFrom({ e }: ReviewHeadProps): JSX.Element | null {
+/** Where one installed from a source came from, and what was checked before its version was listed (board 209); nothing for a file. */
+function CameFrom({ e, checks }: CameFromProps): JSX.Element | null {
   if (e.source === "") return null;
-  const src = m.state.value?.sources.find((s) => s.id === e.source);
-  const facts = [
-    {
-      label: t("market.item.listedBy"),
-      value: t(src?.kind === "marketplace" ? "market.item.listedBy.marketplace" : "market.item.listedBy.static", {
-        source: src?.name ?? e.source,
-      }),
-    },
-    { label: t("market.review.signedBy"), value: groupedKey(e.signer), mono: true },
-  ];
   return (
     <>
-      <Heading level={3} flush title={t("market.review.cameFrom")} />
-      <PropertyList items={facts} />
+      <MarketCameFrom source={e.source} signer={e.signer} />
+      {checks !== null ? <MarketChecks checks={checks} sourceName={sourceNameOf(e.source)} level={3} /> : null}
     </>
   );
+}
+
+export interface CameFromProps {
+  e: Extension;
+  /** What the source says was checked, null when the review was not opened from its download. */
+  checks: readonly MarketCheck[] | null;
 }
 
 export interface RemoveDialogViewProps {

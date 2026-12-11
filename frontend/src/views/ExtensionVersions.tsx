@@ -15,6 +15,7 @@ import type { FactItem } from "../ui";
 import { openLevelSetting } from "../market";
 import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords } from "./extensionText";
 import { levelWord } from "./marketText";
+import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
 /** The dialog of a version open, if any. */
 export function VersionDialogs(): JSX.Element | null {
@@ -109,7 +110,7 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
       onConfirm={() => void v.confirmUpdate()}
       onCancel={v.cancelUpdate}
     >
-      <p>{t("ext.update.lead", { file: r.file, installed: r.installed })}</p>
+      <UpdateLead d={d} />
       <CaseBanner r={r} />
       <BelowLevel r={r} />
       <KeyLine r={r} />
@@ -128,7 +129,29 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
         <p>{t("ext.update.permsSame", { installed: r.installed })}</p>
       )}
       <NewParts r={r} />
+      {d.market !== null ? <MarketOrigin d={d} source={d.market.source} /> : null}
     </Dialog>
+  );
+}
+
+/** The review's first line: the file it was read from, or for a download the version installed alone; where it came from follows below. */
+function UpdateLead({ d }: UpdateDialogViewProps): JSX.Element {
+  const r = d.review;
+  if (d.market !== null) return <p>{t("ext.update.leadMarket", { installed: r.installed })}</p>;
+  return <p>{t("ext.update.lead", { file: r.file, installed: r.installed })}</p>;
+}
+
+export interface MarketOriginProps extends UpdateDialogViewProps {
+  source: string;
+}
+
+/** Where an update from a source was downloaded from, and what was checked before it was listed (boards 209, 210). */
+function MarketOrigin({ d, source }: MarketOriginProps): JSX.Element {
+  return (
+    <>
+      <MarketCameFrom source={source} signer={d.review.signer} />
+      <MarketChecks checks={d.review.checks} sourceName={sourceNameOf(source)} level={3} />
+    </>
   );
 }
 

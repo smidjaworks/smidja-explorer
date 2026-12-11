@@ -1,6 +1,7 @@
-# The screen: pictures of the whole desktop, so a system dialog the app
-# opens is in them too, and the keys and the mouse, which in the sandbox
-# reach only the sandbox's own desktop.
+# The screen: pictures of the app's windows (its window, the web view's and
+# any system dialog it opens, cut to the rectangle holding them all), of the
+# whole desktop when none is found or for a failure, and the keys and the
+# mouse, which in the sandbox reach only the sandbox's own desktop.
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -25,17 +26,40 @@ function Set-DpiAware {
 # The desktop is drawn only while the sandbox's window is open on the host:
 # minimised, or with the host's screen locked, there is no screen to copy and
 # GDI says "the handle is invalid". So a picture is tried a few times.
-function Save-Screen([string] $path) {
+# -Desktop takes the whole desktop, as a failure's picture does.
+function Save-Screen([string] $path, [switch] $Desktop) {
     $last = $null
     foreach ($try in 1..5) {
-        try { Save-ScreenOnce $path; return } catch { $last = $_ }
+        try {
+            $bounds = if ($Desktop) { $null } else { Get-AppBounds }
+            if ($null -eq $bounds) { $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen }
+            Save-ScreenOnce $path $bounds
+            return
+        } catch { $last = $_ }
         Start-Sleep -Milliseconds 1000
     }
     throw "no picture of the screen (is the sandbox's window minimised, or the host's screen locked?): $last"
 }
 
-function Save-ScreenOnce([string] $path) {
-    $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+# The rectangle holding the app's visible windows, cut to the desktop; $null
+# when none is found (no app yet, or UI Automation sees none of them).
+function Get-AppBounds {
+    if ($null -eq $script:AppProcess) { return $null }
+    $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $all = $null
+    try { $windows = Get-AppWindows } catch { return $null }
+    foreach ($w in $windows) {
+        $r = $w.Current.BoundingRectangle
+        if ($r.IsEmpty -or $w.Current.IsOffscreen) { continue }
+        $rect = [System.Drawing.Rectangle]::Intersect($screen,
+            (New-Object System.Drawing.Rectangle([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)))
+        if ($rect.Width -le 0 -or $rect.Height -le 0) { continue }
+        $all = if ($null -eq $all) { $rect } else { [System.Drawing.Rectangle]::Union($all, $rect) }
+    }
+    return $all
+}
+
+function Save-ScreenOnce([string] $path, [System.Drawing.Rectangle] $bounds) {
     $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     try {

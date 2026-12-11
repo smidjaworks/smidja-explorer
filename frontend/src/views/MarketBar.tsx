@@ -74,9 +74,7 @@ function BarRow({ state, count }: BrowseBarProps): JSX.Element {
         checked={q.installable}
         onChange={(installable) => ask({ installable })}
       />
-      <span class="market__count">
-        {t("market.count", { count, sources: ready.length, time: formatTime(lastRead(state.sources)) })}
-      </span>
+      <span class="market__count">{countText(count, ready.length, lastRead(state.sources))}</span>
       <Button variant="plain" size="sm" icon="refresh" busy={m.reading.value} onClick={() => void m.readSources()}>
         {t("market.readAgain")}
       </Button>
@@ -85,4 +83,10 @@ function BarRow({ state, count }: BrowseBarProps): JSX.Element {
       </Button>
     </div>
   );
+}
+
+/** How many are listed, from how many sources, and when they were read; no time before any was read. */
+function countText(count: number, sources: number, readMs: number): string {
+  if (readMs <= 0) return t("market.count.unread", { count, sources });
+  return t("market.count", { count, sources, time: formatTime(readMs) });
 }

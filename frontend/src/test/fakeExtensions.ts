@@ -150,6 +150,7 @@ const newReview = (path: string): ExtensionReview => ({
   newCommands: [],
   runChanged: false,
   iconFallback: false,
+  checks: [],
 });
 
 export function fakeExtensions() {

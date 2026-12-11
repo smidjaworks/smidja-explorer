@@ -36,7 +36,9 @@ export interface AddDialog {
  * after; `fresh` for a new add, whose Cancel removes it; `run` the command
  * it starts and its runtime as checked just now (null for a tool not
  * started by the app). Agree agrees to that command too; Switch on after
- * stays off while the runtime is not ready.
+ * stays off while the runtime is not ready. `checks` are what its source
+ * says was checked, when it was just downloaded from one (board 209); null
+ * otherwise.
  */
 export interface ReviewDialog {
   kind: "review";
@@ -45,6 +47,7 @@ export interface ReviewDialog {
   ticked: string[];
   switchOn: boolean;
   fresh: boolean;
+  checks: api.MarketCheck[] | null;
 }
 
 /** A new file below the least level to install (board 211): its review, read from the package, with Install off; nothing is added. */
@@ -112,14 +115,25 @@ async function reviewAdded(e: Extension, add: number): Promise<void> {
     await change(() => api.removeExtension(e.id, true));
     return;
   }
-  dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(profile.value, e), switchOn: false, fresh: true };
+  dialog.value = freshReview(e, run, null);
 }
 
-/** The review of one installed from a source (board 209), as a file's: it came in off, and Cancel takes it back. */
-export async function reviewInstalled(e: Extension): Promise<void> {
+/** The review of one just added: nothing ticked beyond what the profile offers, Switch on after off. */
+const freshReview = (e: Extension, run: ExtensionRun | null, checks: api.MarketCheck[] | null): ReviewDialog => ({
+  kind: "review",
+  id: e.id,
+  run,
+  ticked: reviewTicks(profile.value, e),
+  switchOn: false,
+  fresh: true,
+  checks,
+});
+
+/** The review of one installed from a source (board 209), as a file's, with what the source says was checked: it came in off, and Cancel takes it back. */
+export async function reviewInstalled(e: Extension, checks: api.MarketCheck[]): Promise<void> {
   await load();
   const run = await runOf(e);
-  dialog.value = { kind: "review", id: e.id, run, ticked: reviewTicks(profile.value, e), switchOn: false, fresh: true };
+  dialog.value = freshReview(e, run, checks);
 }
 
 /** Adds by the way chosen: the extension comes in off, and the review follows; a refusal stays in the dialog. */
@@ -183,6 +197,7 @@ export async function startReview(e: Extension): Promise<void> {
     ticked: reviewTicks(profile.value, e),
     switchOn: e.on && runReady(run),
     fresh: false,
+    checks: null,
   };
 }
 

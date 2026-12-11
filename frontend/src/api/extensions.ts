@@ -13,6 +13,7 @@ import type {
   ExtensionPlace,
   ExtensionRun,
   ExtensionReview as ExtensionReviewDTO,
+  MarketCheck,
 } from "../../bindings/reflib/internal/api/models";
 import * as ExtensionService from "../../bindings/reflib/internal/app/feature/extensions/extensionservice";
 import { on } from "./internal";
@@ -181,13 +182,15 @@ export const onExtensionsChanged = (fn: (notice: ExtensionNotice | null) => void
 /** A package checked against the extension installed with its ID (board 192): only what changed; its lists never null. */
 export interface ExtensionReview extends Omit<
   ExtensionReviewDTO,
-  "name" | "about" | "newPermissions" | "newHosts" | "newCommands"
+  "name" | "about" | "newPermissions" | "newHosts" | "newCommands" | "checks"
 > {
   name: ExtensionText;
   about: ExtensionText;
   newPermissions: string[];
   newHosts: string[];
   newCommands: ExtensionCommand[];
+  /** What the source says was checked before the version was listed; empty for a file. */
+  checks: MarketCheck[];
 }
 
 export const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
@@ -197,6 +200,7 @@ export const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
   newPermissions: r.newPermissions ?? [],
   newHosts: r.newHosts ?? [],
   newCommands: r.newCommands ?? [],
+  checks: r.checks ?? [],
 });
 
 /** Checks a .smidja-extension against the one installed with its ID; an update is held until Update or Forget. */
