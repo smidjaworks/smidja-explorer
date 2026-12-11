@@ -222,7 +222,7 @@ tasks:
       EXT: '{{.EXT | default "../smidja-explorer-extensions/extensions/dead-links"}}'
       OUT: bin/livecheck/m1
     cmds:
-      - go -C {{.EXT}} build -trimpath -o {{.ROOT_DIR}}/{{.OUT}}/extension/bin/dead-links.exe ./cmd/dead-links
+      - go -C {{.EXT}} build -trimpath -o "{{.ROOT_DIR | toSlash}}/{{.OUT}}"/extension/bin/dead-links.exe ./cmd/dead-links
       - go build -o {{.OUT}}/fixture/fakesites.exe ./cmd/fakesites
       - go run ./cmd/fakesites livecheck -out {{.OUT}} -ext {{.EXT}} -entry windows-amd64=bin/dead-links.exe -at 'C:\fixture'
       - go run ./cmd/livecheck -check m1 -library {{.OUT}}/library -fixture {{.OUT}}/fixture -timeout 15m {{.CLI_ARGS}}
