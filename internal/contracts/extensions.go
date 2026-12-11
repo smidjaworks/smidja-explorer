@@ -61,6 +61,9 @@ type Extension struct {
 	// updates and revocations alone apply to it; "" for one added from a
 	// file, a folder or an address.
 	Source string
+	// TakenOver says Source took over its updates from where it was
+	// installed (ADR 0076): that source never changes its key.
+	TakenOver bool
 	// Level is how far its source vouched for the version installed (the
 	// index's signed, verified-publisher or reviewed); "" for one added
 	// from a file, a folder or an address, whose level is its signature's.
@@ -182,9 +185,11 @@ type ExtensionStore interface {
 	// ErrNoRow when there is no such extension, ErrBadExtension for a
 	// manifest that is not JSON.
 	SetExtensionServed(ctx context.Context, id, version string, manifest json.RawMessage, name string) error
-	// SetExtensionSource writes the market source it was installed from,
-	// "" for none; ErrNoRow when there is no such extension.
-	SetExtensionSource(ctx context.Context, id, source string) error
+	// SetExtensionSource writes the market source it gets its updates
+	// from, "" for none, and whether that source took them over from
+	// where it was installed (TakenOver); ErrNoRow when there is no such
+	// extension.
+	SetExtensionSource(ctx context.Context, id, source string, takenOver bool) error
 	// SetExtensionLevel writes the level its source gave the version
 	// installed, "" for none; ErrNoRow when there is no such extension.
 	SetExtensionLevel(ctx context.Context, id, level string) error

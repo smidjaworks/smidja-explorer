@@ -51,7 +51,7 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 		return api.ExtensionReview{}, err
 	}
 	vouched := ""
-	if installed && e.Signer != "" && e.Signer != v.Key {
+	if installed && e.Signer != "" && e.Signer != v.Key && vouchesForKeys(s, e) {
 		vouched = v.Key // a new key of the same publisher, as the source lists it (Q3)
 	}
 	p := marketPending{source: source, name: name, version: v.Version, level: string(v.Level), id: id, isNew: !installed}
@@ -65,6 +65,14 @@ func (x *Extensions) Review(ctx context.Context, source, name, version string) (
 		rev.NewKeyOf = it.Publisher.Name
 	}
 	return rev, nil
+}
+
+// vouchesForKeys says whether s may vouch for a new key of e's publisher
+// (Q3): only the smidja marketplace, not one the owner added, and never
+// for an extension whose updates it took over (ADR 0076). Any other
+// source offers an update signed by another key as signed by someone else.
+func vouchesForKeys(s market.Source, e c.Extension) bool {
+	return s.Kind == market.KindMarketplace && !s.Owner && !e.TakenOver
 }
 
 // readNow is the last read of s in this run, read now when there is none.
@@ -207,7 +215,7 @@ func (x *Extensions) Install(ctx context.Context, source, name string, ticked []
 		if err != nil {
 			return e, err
 		}
-		if err := x.store.SetExtensionSource(ctx, e.ID, source); err != nil {
+		if err := x.store.SetExtensionSource(ctx, e.ID, source, false); err != nil {
 			return e, storeError(err)
 		}
 		logger.Info("an extension was installed from a market source", "extension", e.ID, "source", source, "version", e.Version)

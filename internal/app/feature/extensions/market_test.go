@@ -204,11 +204,12 @@ func TestAnUpdateIsOfferedFromItsOwnSource(t *testing.T) {
 	}
 }
 
-// A package signed by a new key of the same publisher, which the source
-// lists for that version, updates the one installed and is remembered
-// (the marketplace's Q3); bytes other than the index's are refused.
-func TestASourceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
-	src, at := servedSource(t, "own", market.KindStatic)
+// A package signed by a new key of the same publisher, which the smidja
+// marketplace lists for that version, updates the one installed and is
+// remembered (the marketplace's Q3); bytes other than the index's are
+// refused.
+func TestTheMarketplaceVouchesForANewKeyButNotForOtherBytes(t *testing.T) {
+	src, at := servedSource(t, "own", market.KindMarketplace)
 	src.Add(item, "0.1.0", market.LevelSigned, fingerprint(keyA), packageBytes(t, "0.1.0", keyA))
 	r := marketRig(t, marketNow.Add(time.Minute), at)
 	r.installFrom(t, "own", "")
