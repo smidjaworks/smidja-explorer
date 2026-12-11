@@ -202,6 +202,12 @@ export function fakeExtensions() {
   };
   return {
     spies,
+    /** Adds one off, as an install from a market source does (Install). */
+    install: (over: Partial<Extension>): Extension => {
+      const e = extensionFixture({ on: false, off: "owner", ...over });
+      change((l) => ({ ...l, extensions: [...l.extensions.filter((x) => x.id !== e.id), e] }));
+      return e;
+    },
     /** Puts these extensions in the list and sends extensions.changed, with a notice when given. */
     set: (extensions: Extension[], notice: ExtensionNotice | null = null): void =>
       change((l) => ({ ...l, extensions }), notice),

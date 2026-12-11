@@ -1,0 +1,67 @@
+// The marketplace's words (boards 206 to 211): a source's state, a level,
+// what a listed extension is called and how it stands, from the codes Go
+// sends.
+
+import type { MarketItem, MarketSource } from "../api";
+import { groupedKey } from "../extensionstate";
+import { ownText } from "../extensions";
+import { formatList, formatTime, t } from "../i18n";
+import { listingState, sourceState, trustLevel, type FailedState, type Listing } from "../marketstate";
+import type { TrustLevel } from "../ui";
+
+/** An item's title in the app's language, its name when it has none. */
+export const titleOf = (i: MarketItem): string => ownText(i.title, i.name);
+/** What it does, in the app's language. */
+export const aboutOf = (i: MarketItem): string => ownText(i.about);
+
+/** A source's state in words, and a few after it: when it was read, why it failed. */
+export function sourceStateText(s: MarketSource): { label: string; detail: string } {
+  const state = sourceState(s);
+  const detail =
+    state === "ready"
+      ? t("market.source.readAt", { time: formatTime(s.checkedMs), count: s.items })
+      : state === "refused"
+        ? s.failed
+        : "";
+  return { label: t(`market.state.${state}`), detail };
+}
+
+/** A failing source's Banner: its title and what it says (board 207, one per source). */
+export const failureTitle = (state: FailedState, source: string): string => t(`market.failure.${state}`, { source });
+
+/** A short fingerprint: its first two groups, as a card shows it. */
+export const shortKey = (key: string): string => groupedKey(key).split(" ").slice(0, 2).join(" ");
+
+/** A level's words: the word, what it means, and the few after it (the version reviewed, the publisher verified, the key). */
+export interface LevelText {
+  level: TrustLevel;
+  label: string;
+  title: string;
+  detail: string;
+}
+
+/** The level of an item's version, as TrustMark draws it. */
+export function levelText(level: string, i: Pick<MarketItem, "version" | "key" | "publisher">): LevelText {
+  const l = trustLevel(level);
+  const detail = l === "reviewed" ? i.version : l === "verified" ? i.publisher.name : shortKey(i.key);
+  return { level: l, label: t(`ext.trust.${l}`), title: t(`ext.trust.${l}.line`), detail };
+}
+
+/** Where a card is listed: its source, and the others listing it too. */
+export function listedBy(l: Listing): string {
+  if (l.also.length === 0) return l.item.sourceName;
+  return t("market.card.also", { source: l.item.sourceName, others: formatList(l.also.map((a) => a.sourceName)) });
+}
+
+/** How a card stands here in words: Installed, or the version to review. */
+export function listingLabel(i: MarketItem): string {
+  const s = listingState(i);
+  if (s === "update") return t("market.card.toReview", { version: i.version });
+  return s === "installed" ? t("market.card.installed") : "";
+}
+
+/** A card's one button: Update, Open (installed), Install. */
+export function listingAction(i: MarketItem): string {
+  const s = listingState(i);
+  return t(s === "update" ? "market.card.update" : s === "installed" ? "market.card.open" : "market.card.install");
+}

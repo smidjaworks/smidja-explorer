@@ -101,6 +101,7 @@ import { fakeStorage } from "./fakeStorage";
 import { fakeCopies } from "./fakeCopies";
 import { fakeAssistants } from "./fakeAssistants";
 import { fakeExtensions } from "./fakeExtensions";
+import { fakeMarket } from "./fakeMarket";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -183,6 +184,10 @@ export interface Controls {
   extensions: ReturnType<typeof fakeExtensions>["set"];
   /** Sends extensions.dropped: one extension let go on the window (board 189, 3). */
   extensionDropped: ReturnType<typeof fakeExtensions>["dropped"];
+  /** Sets the marketplace's switch and sources, and what a read of them lists (boards 206, 207). */
+  market: ReturnType<typeof fakeMarket>["set"];
+  /** What a check for updates finds (board 210). */
+  marketUpdates: ReturnType<typeof fakeMarket>["updates"];
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -2043,6 +2048,7 @@ export async function fakeApi() {
   const storageParts = fakeStorage();
   const assistantParts = fakeAssistants();
   const extensionParts = fakeExtensions();
+  const marketParts = fakeMarket(extensionParts.install);
   const workParts = fakeWork();
   const parts = [
     describing,
@@ -2050,6 +2056,7 @@ export async function fakeApi() {
     storageParts,
     assistantParts,
     extensionParts,
+    marketParts,
     workParts,
     queueParts,
     modelParts,
@@ -2117,6 +2124,7 @@ export async function fakeApi() {
     ...storageParts.spies,
     ...assistantParts.spies,
     ...extensionParts.spies,
+    ...marketParts.spies,
     ...workParts.spies,
   };
   const controls: Controls = {
@@ -2208,6 +2216,8 @@ export async function fakeApi() {
     assistantRefused: assistantParts.refusedAttempt,
     extensions: extensionParts.set,
     extensionDropped: extensionParts.dropped,
+    market: marketParts.set,
+    marketUpdates: marketParts.updates,
     work: workParts.data,
     sendWork: workParts.sendWork,
     descriptions: describing.data,

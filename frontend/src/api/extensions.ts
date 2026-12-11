@@ -84,7 +84,7 @@ export const textOf = (m: { [_ in string]?: string } | null | undefined): Extens
 };
 
 /** An extension with its lists never null. */
-const extensionOf = (e: ExtensionDTO): Extension => ({
+export const extensionOf = (e: ExtensionDTO): Extension => ({
   ...e,
   name: textOf(e.name),
   about: textOf(e.about),
@@ -184,7 +184,7 @@ export interface ExtensionReview extends Omit<
   newCommands: ExtensionCommand[];
 }
 
-const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
+export const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
   ...r,
   name: textOf(r.name),
   newPermissions: r.newPermissions ?? [],

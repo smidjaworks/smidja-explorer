@@ -1281,6 +1281,65 @@ textarea {
   gap: var(--space-3);
 }
 
+/* The section's head and its segments, Installed, Browse and Updates (board 207). */
+.extensions__top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* The marketplace (boards 206 to 210): Browse's grid of ExtensionCards, its bar's count at the end, a listed
+   extension's page (the head with Install at its end, then two columns), the switch's first page. */
+.market__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--column-xs), 1fr));
+  gap: var(--space-3);
+}
+
+.market__count {
+  flex: 1 1 auto;
+  text-align: end;
+  color: var(--mute);
+}
+
+.market__fill {
+  flex: 1 1 auto;
+}
+
+.market__intro {
+  max-width: var(--column-lg);
+}
+
+.market__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.market__title {
+  display: flex;
+  flex: 1 1 var(--column-sm);
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.market__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.market__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--column-sm), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
 /* Settings › Assistants: each tool's box with its own name in mono beside it. */
 .assistants__tools {
   display: flex;
