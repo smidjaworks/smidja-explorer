@@ -355,18 +355,18 @@ func (k *Core) findSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMa
 // that is a face: a picture found by a face the owner said is none (ADR
 // 0065 §8) is found by its others, with their similarity, or left out.
 // The order is the hits', the similarities so changed moved down.
-func (k *Core) faceHits(ctx context.Context, m FaceModels, hits []vectors.Hit, query []float32) ([]vectors.Hit, error) {
-	vecs, _, err := k.readFaceVectors(ctx, m, conv.Map(hits, func(h vectors.Hit) c.FileID { return h.File }))
+func (k *Core) faceHits(ctx context.Context, m FaceModels, hits []c.Hit, query []float32) ([]c.Hit, error) {
+	vecs, _, err := k.readFaceVectors(ctx, m, conv.Map(hits, func(h c.Hit) c.FileID { return h.File }))
 	if err != nil {
 		return nil, err
 	}
-	out := make([]vectors.Hit, 0, len(hits))
+	out := make([]c.Hit, 0, len(hits))
 	for _, h := range hits {
 		if v, ok := nearest(vecs[h.File], query); ok {
-			out = append(out, vectors.Hit{File: h.File, Similarity: min(h.Similarity, vectors.Dot32(v.Vec, query))})
+			out = append(out, c.Hit{File: h.File, Similarity: min(h.Similarity, vectors.Dot32(v.Vec, query))})
 		}
 	}
-	slices.SortStableFunc(out, func(a, b vectors.Hit) int { return cmp.Compare(b.Similarity, a.Similarity) })
+	slices.SortStableFunc(out, func(a, b c.Hit) int { return cmp.Compare(b.Similarity, a.Similarity) })
 	return out, nil
 }
 

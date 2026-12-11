@@ -64,7 +64,7 @@ func reference(l *vectors.Loaded, query []float32, n int, keep func(c.FileID) bo
 	return files[:min(n, len(files))]
 }
 
-func hitFiles(hits []vectors.Hit) []c.FileID {
+func hitFiles(hits []c.Hit) []c.FileID {
 	out := make([]c.FileID, len(hits))
 	for i, h := range hits {
 		out[i] = h.File

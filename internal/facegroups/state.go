@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/vectors"
 )
@@ -92,7 +94,7 @@ func (s *State) Put(face c.FaceRef, vec []float32) bool {
 func (s *State) add(face c.FaceRef) {
 	k := s.p.at[face]
 	q := s.p.wide(k)
-	top := vectors.NewTopN(K, nearer)
+	top := conv.NewTopN(K, nearer)
 	for o, ref := range s.p.refs {
 		if o == k {
 			continue
@@ -190,7 +192,7 @@ func (s *State) Saved() {
 // picture and number.
 func (p *Points) nearest(k int) []c.FaceNeighbour {
 	q := p.wide(k)
-	top := vectors.NewTopN(K, nearer)
+	top := conv.NewTopN(K, nearer)
 	for o, ref := range p.refs {
 		if o != k {
 			top.Push(c.FaceNeighbour{Face: ref, Similarity: vectors.Dot(p.vecs[o], q)})

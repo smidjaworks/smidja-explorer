@@ -820,6 +820,14 @@ type Neighbour struct {
 	Similarity float32
 }
 
+// Hit is a file found alike, and its similarity: the cosine similarity of
+// its best view for find similar, the layout's likeness for find similar
+// by layout (ADR 0047 §5, 0077).
+type Hit struct {
+	File       FileID
+	Similarity float32
+}
+
 // Neighbours is a file's cell and its nearest files, nearest first
 // (ADR 0047 §7).
 type Neighbours struct {

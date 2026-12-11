@@ -3,7 +3,7 @@ package layout
 import (
 	"cmp"
 
-	"reflib/internal/vectors"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -15,18 +15,18 @@ import (
 type Nearest struct {
 	query Map
 	keep  func(c.FileID) bool
-	top   *vectors.TopN[vectors.Hit]
+	top   *conv.TopN[c.Hit]
 	read  int
 }
 
 // NewNearest looks for the n files most like query among those keep lets
 // be found.
 func NewNearest(query Map, n int, keep func(c.FileID) bool) *Nearest {
-	return &Nearest{query: query, keep: keep, top: vectors.NewTopN(n, mostAlike)}
+	return &Nearest{query: query, keep: keep, top: conv.NewTopN(n, mostAlike)}
 }
 
 // mostAlike orders hits most alike first, then by file ID.
-func mostAlike(a, b vectors.Hit) int {
+func mostAlike(a, b c.Hit) int {
 	return cmp.Or(cmp.Compare(b.Similarity, a.Similarity), cmp.Compare(a.File, b.File))
 }
 
@@ -38,10 +38,10 @@ func (n *Nearest) Offer(file c.FileID, cells []byte) error {
 		return nil
 	}
 	n.read++
-	n.top.Push(vectors.Hit{File: file, Similarity: float32(Score(n.query, m))})
+	n.top.Push(c.Hit{File: file, Similarity: float32(Score(n.query, m))})
 	return nil
 }
 
 // Found is the files kept, most alike first, and how many were offered
 // that keep let be found.
-func (n *Nearest) Found() (hits []vectors.Hit, read int) { return n.top.Sorted(), n.read }
+func (n *Nearest) Found() (hits []c.Hit, read int) { return n.top.Sorted(), n.read }
