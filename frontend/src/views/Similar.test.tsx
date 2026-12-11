@@ -297,6 +297,11 @@ describe("alike by layout (board 221)", () => {
     expect(content.hasAttribute("disabled") || content.getAttribute("aria-disabled") === "true").toBe(true);
     expect(content.getAttribute("title")).toBe("Needs the image model");
     expect(screen.getByRole("radio", { name: "Layout" }).getAttribute("aria-checked")).toBe("true");
+    const grid = await screen.findByLabelText("The files found");
+    await within(grid).findByText("Layout 91%");
+    fireEvent.keyDown(grid, { key: "ArrowRight" });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: "i" });
+    await screen.findByText(/is 91% alike in layout to file_101.png/);
   });
 
   it("says why a file is here with the two layouts, I under the cursor", async () => {
@@ -308,7 +313,7 @@ describe("alike by layout (board 221)", () => {
     const grid = await screen.findByLabelText("The files found");
     await within(grid).findByText("Layout 91%");
     fireEvent.keyDown(grid, { key: "ArrowRight" });
-    fireEvent.keyDown(window, { key: "i" });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: "i" });
     await screen.findByText(/is 91% alike in layout to file_101.png/);
     expect(screen.getByRole("img", { name: "The layout of file_101.png" })).toBeTruthy();
     expect(screen.getByText("Outlined: where they differ most.")).toBeTruthy();

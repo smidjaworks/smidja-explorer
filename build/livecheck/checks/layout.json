@@ -1,21 +1,22 @@
 {
   "name": "layout",
-  "about": "Find similar by layout (board 221, ADR 0077): with no image model in the sandbox, Shift+S on a picture opens Find similar on Layout, Content greyed with its reason, each tile saying Layout and its likeness; I on a file found opens Why it is here with the two layouts side by side.",
+  "about": "Find similar by layout (board 221, ADR 0077): with no image model in the sandbox, Find similar on a picture of a library folder opens on Layout, Content greyed, each tile saying Layout and its likeness; I on a file found opens Why it is here with the two layouts side by side.",
   "steps": [
     { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
     { "do": "type", "name": "Folder path", "role": "edit", "text": "C:\\library\\anatomy\\set 000" },
     { "do": "keys", "keys": ["enter"], "label": "a folder of pictures" },
-    { "do": "pause", "for": "8s", "label": "its thumbnails, probes and layouts" },
+    { "do": "invoke", "name": "Make this folder a library folder", "role": "button", "label": "the folder joins the library" },
+    { "do": "pause", "for": "40s", "label": "its thumbnails, probes and layouts" },
     { "do": "shot", "file": "browse" },
-    { "do": "invoke", "name": "Files", "label": "the grid takes the focus" },
-    { "do": "keys", "keys": ["shift+s"], "label": "Find similar on the file under the cursor" },
+    { "do": "invoke", "name": "Find similar", "role": "button", "label": "Find similar on the file picked, from the selection bar" },
     { "do": "wait", "name": "Layout", "role": "radio", "label": "Alike by is shown" },
     { "do": "pause", "for": "3s", "label": "the files found by layout" },
     { "do": "shot", "file": "similar-layout" },
-    { "do": "invoke", "name": "The files found", "label": "the grid of the files found takes the focus" },
-    { "do": "keys", "keys": ["right", "i"], "label": "Why it is here for the second file found" },
+    { "do": "invoke", "name": "ref 30_30.jpg Layout 57% Find similar", "label": "the first file found picked" },
+    { "do": "keys", "keys": ["right", "left"], "label": "the keys on the grid, the cursor back on the first" },
+    { "do": "keys", "keys": ["i"], "label": "Why it is here for it" },
     { "do": "wait", "name": "Why it is here", "label": "the popover is open" },
-    { "do": "pause", "for": "2s" },
+    { "do": "pause", "for": "2s", "label": "its two layouts" },
     { "do": "shot", "file": "why-layout" }
   ]
 }

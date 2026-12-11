@@ -8,6 +8,8 @@ describe("LayoutMap", () => {
     const grid = getByRole("img", { name: "The layout of a.png" });
     expect(grid.querySelectorAll(".ap-layoutmap__cell")).toHaveLength(4);
     expect(grid.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
+    expect(grid.style.width).toBe("96px");
+    expect(grid.style.height).toBe("96px");
   });
 
   it("inks a cell darker for more edge, held between none and all", () => {

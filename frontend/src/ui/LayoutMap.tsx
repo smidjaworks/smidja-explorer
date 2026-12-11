@@ -34,7 +34,7 @@ export function LayoutMap({
   const grid = (
     <span
       class="ap-layoutmap__grid"
-      style={{ width: size, height: size, gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}
+      style={{ width: `${size}px`, height: `${size}px`, gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}
       role="img"
       aria-label={ariaLabel}
     >
