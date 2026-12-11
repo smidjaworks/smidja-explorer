@@ -12,7 +12,7 @@ Go cannot load code at run time on Windows (the `plugin` package is not built fo
 
 ### An extension is a tool of the owner's, on this machine, that the app calls
 
-- **An extension** is a local HTTP service the owner runs, in any language, registered in Settings › Extensions by its address. The app **calls out** to it; the app opens no port and listens on nothing new.
+- **An extension** is a local HTTP service the owner runs, in any language, registered in the Extensions tab by its address. The app **calls out** to it; the app opens no port and listens on nothing new.
 - **Loopback only**: the address must be `127.0.0.1`, `::1` or `localhost`, checked as the owner's model server's is (`serve.OwnServer`, `ErrRemoteServer`). What the app sends never leaves the machine through the app.
 - **The tool is trusted as `rl` is**: it is the owner's program, with no sandbox. The app controls what it gives the tool and what it takes back ([permissions](#permissions-what-the-app-gives-and-what-it-takes-from-the-tool)). What the tool does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `rl --json` for more than a call gives it.
 - **A handshake**: `GET /extension` returns the tool's manifest: its ID, version, protocol version, the hook points it serves, the places it fills, its commands and their labels in English and Czech. Read when registered and at each start.

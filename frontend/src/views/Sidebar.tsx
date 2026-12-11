@@ -4,6 +4,8 @@
 // 40), "To sort out": what waits for review (board 4), the duplicates
 // (board 12), the look-alikes (board 11) and the missing files (board 18);
 // "In the pictures": People, the Faces tab, and Descriptions (board 153);
+// Extensions: the Extensions tab with the updates waiting, and each
+// extension's tab place (board 223);
 // the folder tree
 // under a heading per group of roots, with the sites and batches of the
 // library below them (board 36), the Medium section
@@ -33,6 +35,7 @@ import { SidebarHeadingMenu } from "./SidebarSectionMenu";
 import * as order from "../sidebarorder";
 import { TagsInView } from "./SidebarTags";
 import { InThePictures } from "./SidebarPictures";
+import { SidebarExtensions } from "./SidebarExtensions";
 import { ToSortOut } from "./SidebarWork";
 
 export interface TreeGroupProps {
@@ -77,6 +80,7 @@ const SECTION_DRAW: Readonly<Record<order.Section, () => JSX.Element | null>> = 
   views: SavedViews,
   work: ToSortOut,
   pictures: InThePictures,
+  extensions: SidebarExtensions,
   library: LibraryGroup,
   medium: SidebarMedium,
   sites: SitesGroup,

@@ -1,13 +1,13 @@
 // Adding an extension without typing its path (boards 189, 3, and 205):
 // Choose… beside Add's field asks with the system's dialog, faked here (no
 // system dialog opens in a test); one extension dragged in from Explorer
-// marks the window with its veil, and let go opens Add's review in
-// Settings › Extensions, a second waiting behind the first.
+// marks the window with its veil, and let go opens Add's review in the
+// Extensions tab, a second waiting behind the first.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openExtensionsTab, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -20,8 +20,7 @@ async function opened() {
   const live = await import("../live");
   live.partOf("extensions")?.listen?.();
   live.partOf("extensiondrop")?.listen?.();
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   return { api, fake };
 }
 
@@ -29,7 +28,7 @@ describe("Add's Choose…", () => {
   it("fills the file's field from the system's dialog, and Review adds what it names", async () => {
     const { api } = await opened();
     vi.mocked(api.chooseExtensionFile).mockResolvedValueOnce("D:\\Downloads\\dead-links.smidja-extension");
-    fireEvent.click(await screen.findByRole("button", { name: "From a file…" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add from a file…" }))[0]!);
     const add = await screen.findByRole("dialog", { name: "Add an extension from a file" });
     fireEvent.click(within(add).getByRole("button", { name: "Choose…" }));
     const field = within(add).getByRole("textbox", { name: "File" });
@@ -74,7 +73,7 @@ describe("Add's Choose…", () => {
 });
 
 describe("an extension dropped on the window", () => {
-  it("opens Add's review in Settings › Extensions; a second waits until the first is done", async () => {
+  it("opens Add's review in the Extensions tab; a second waits until the first is done", async () => {
     const { api, fake } = await opened();
     fake.extensionDropped({ path: "D:\\Downloads\\dead-links.smidja-extension", way: "file" });
     const review = await screen.findByRole("dialog", { name: "Install Dead links?" });

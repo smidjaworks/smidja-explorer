@@ -171,7 +171,7 @@ describe("the strip at the top of the window", () => {
       "HistoryCtrl H",
       "File log",
       "Missing files",
-      "Extensions",
+      "ExtensionsCtrl Shift X",
       "Models",
       "SettingsCtrl ,",
       "Keyboard shortcuts?",
@@ -195,5 +195,16 @@ describe("the strip at the top of the window", () => {
     expect(await screen.findByRole("tab", { name: "Review" })).toBeTruthy();
     fireEvent.keyDown(window, { key: "h", ctrlKey: true });
     expect(await screen.findByRole("tab", { name: "History" })).toBeTruthy();
+  });
+
+  it("opens Extensions with Ctrl+Shift+X and from Tools, once (board 223)", async () => {
+    const { tabs } = await drawn();
+    fireEvent.keyDown(window, { key: "X", ctrlKey: true, shiftKey: true });
+    expect(await screen.findByRole("tab", { name: "Extensions", selected: true })).toBeTruthy();
+    tabs.openSettings();
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Extensions/ }));
+    expect(await screen.findByRole("tab", { name: "Extensions", selected: true })).toBeTruthy();
+    expect(screen.getAllByRole("tab", { name: "Extensions" })).toHaveLength(1);
   });
 });

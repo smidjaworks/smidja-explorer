@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195]
-translatedFrom: 603e6370578eb646f6861f1533d533e2be1573b218cd36dfe3240d634505fb8e
+translatedFrom: 3afce8398fc1a1e3e9a5939d4018360430cd7a5c7af5a88b19be6bb865b931eb
 ---
 
 # Používání rozšíření
@@ -28,9 +28,9 @@ Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Seznam mrtvých o
 
 ## Vypněte jedno rozšíření, nebo všechna
 
-V **Nastavení**, v části **Rozšíření**, otevřete stránku rozšíření. Přepínač nahoře ho vypne: jeho program se ukončí a jeho příkazy a panely zmizí. Co našlo, zůstane.
+Na kartě **Rozšíření** jsou v části **Nainstalovaná** všechna s přepínačem, s tím, kde se ukazují a kdy byla naposledy použita. Přepínač rozšíření vypne: jeho program se ukončí a jeho příkazy a panely zmizí. Co našlo, zůstane. Jeho stránka, kterou otevře **Otevřít**, má stejný přepínač nahoře.
 
-**Rozšíření zapnuta** nahoře nad seznamem vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
+**Rozšíření zapnuta** v **Nastavení** › **Rozšíření** (nebo **Nastavení rozšíření** dole ve sloupci karty) vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
 
 Pokud chcete rozšíření odstranit natrvalo, stiskněte na jeho stránce **Odebrat…**. Zeptá se, jestli si ponechat, co rozšíření našlo.
 

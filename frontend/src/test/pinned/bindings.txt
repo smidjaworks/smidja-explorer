@@ -92,6 +92,8 @@ tabs	ctrl+shift+U	tab.duplicates
 tabs	win+ctrl+shift+U	tab.duplicates
 tabs	ctrl+w	tab.close
 tabs	win+ctrl+w	tab.close
+tabs	ctrl+shift+X	tab.extensions
+tabs	win+ctrl+shift+X	tab.extensions
 tabs	ctrl+y	edit.redo
 tabs	win+ctrl+y	edit.redo
 tabs	ctrl+z	edit.undo

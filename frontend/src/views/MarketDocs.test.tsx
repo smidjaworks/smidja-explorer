@@ -6,7 +6,7 @@
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { extensionsView, openExtensionsTab, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
 import { itemFixture, sourceFixture } from "../test/fakeMarket";
 
@@ -17,8 +17,7 @@ async function opened() {
   const fake = controlsOf(api);
   await import("../extensions");
   await import("../marketupdates");
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   return { api, fake };
 }
 
@@ -35,7 +34,7 @@ const documented = itemFixture({
 });
 
 async function openPage(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+  await extensionsView("Discover");
   fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
   await screen.findByRole("heading", { name: "What was checked" });
   return document.body;
@@ -120,7 +119,7 @@ describe("Updates", () => {
       ],
       read: { sources: [ready], revoked: [] },
     });
-    fireEvent.click(await screen.findByRole("radio", { name: /^Updates/ }));
+    await extensionsView("Updates");
     fireEvent.click(await screen.findByRole("button", { name: "What changed" }));
     const dialog = await screen.findByRole("dialog", { name: /^What changed in .*, 0\.1\.0 to 0\.3\.0$/ });
     expect(within(dialog).getByText("Faster.")).toBeTruthy();

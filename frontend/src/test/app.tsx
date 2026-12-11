@@ -50,6 +50,22 @@ async function stateModules() {
  * Opens the settings over the started app and draws them, on the section
  * whose button in the list at the left is named `section`, or on the first. Returns the settings module.
  */
+/** Opens the Extensions tab at a view (board 223), as Tools and the sidebar open it, and draws it. */
+export async function openExtensionsTab(view?: "discover" | "installed" | "updates") {
+  await import("../extensionsview");
+  const tabs = await import("../tabs");
+  const { ExtensionsTab } = await import("../views/ExtensionsTab");
+  tabs.openExtensions(view);
+  render(<ExtensionsTab />);
+  return tabs;
+}
+
+/** Shows a view of the open Extensions tab by a press on its column's row ("Discover", "Installed", "Updates"). */
+export async function extensionsView(name: "Discover" | "Installed" | "Updates"): Promise<void> {
+  const column = within(await screen.findByRole("navigation", { name: "Extensions" }));
+  fireEvent.click(column.getByRole("button", { name: new RegExp(`^${name}`) }));
+}
+
 export async function openSettingsAt(section?: string) {
   const set = await import("../settings");
   const { Settings } = await import("../views/Settings");

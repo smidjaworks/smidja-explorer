@@ -21,4 +21,5 @@ export const TOOL_TITLES: Readonly<Record<ToolKind, () => string>> = {
   lookalikes: () => t("lookalikes.tab"),
   faces: () => t("faceview.title"),
   sequences: () => t("sequences.title"),
+  extensions: () => t("extab.title"),
 };

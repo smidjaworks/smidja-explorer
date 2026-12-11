@@ -121,6 +121,7 @@ describe("an order of the sections stored before In the pictures", () => {
       "pictures",
       "collections",
       "views",
+      "extensions", // board 223: new, after every section before it by default
       "medium",
       "sites",
       "batches",

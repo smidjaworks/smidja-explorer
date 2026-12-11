@@ -3,6 +3,8 @@ package extensions
 import (
 	"time"
 
+	"reflib/internal/api"
+	"reflib/internal/extensions"
 	"reflib/internal/extensions/call"
 )
 
@@ -68,6 +70,27 @@ func (x *Extensions) logCall(l Call) {
 	if err := x.Log.Write(l); err != nil {
 		logger.Warn("the extensions' call log", "err", err)
 	}
+}
+
+// callView is a line of the call log as the UI shows it.
+func callView(l Call) api.ExtensionCall {
+	return api.ExtensionCall{
+		AtMs: l.At.UnixMilli(), Hook: l.Hook, Call: l.ID, Files: l.Files, Result: l.Result, Ms: l.Ms, Sent: l.Sent, Got: l.Got,
+	}
+}
+
+// lastCall is the latest call of the extension id in the log but the
+// handshakes, for Installed's line (board 224); the zero value for none.
+func (x *Extensions) lastCall(id string) api.ExtensionCall {
+	if x.Log == nil {
+		return api.ExtensionCall{}
+	}
+	for _, l := range x.Log.Latest() {
+		if l.Extension == id && l.Hook != extensions.Handshake {
+			return callView(l)
+		}
+	}
+	return api.ExtensionCall{}
 }
 
 // Calls are the latest calls of the extension id, newest first, at most

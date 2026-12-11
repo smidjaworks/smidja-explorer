@@ -46,6 +46,7 @@ Ctrl Shift T: The tag manager
 Ctrl Shift U: Duplicates
 Ctrl Shift D: Descriptions
 Ctrl H: History
+Ctrl Shift X: Extensions
 Ctrl ,: Settings
 Ctrl Q: Quit the app
 ```

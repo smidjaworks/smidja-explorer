@@ -38,6 +38,7 @@ import { Lookalikes } from "./Lookalikes";
 import { Sequences } from "./Sequences";
 import { Similar } from "./Similar";
 import { ExtensionTab } from "./ExtensionTab";
+import { ExtensionsTab } from "./ExtensionsTab";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
 import { UpdateDialogs } from "./UpdateDialogs";
@@ -120,6 +121,7 @@ export function App(): JSX.Element {
         <Faces />
         <Sequences />
         <Similar />
+        <ExtensionsTab />
         <ExtensionTab />
         <Compare />
         <Viewer />

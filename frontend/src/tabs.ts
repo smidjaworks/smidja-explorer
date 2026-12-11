@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
-// queue, the tag manager, the duplicates, the review, the sequences or the batches, at most one tab of each. The
+// queue, the tag manager, the duplicates, the review, the sequences, the batches or the extensions, at most one tab of each. The
 // active folder tab lives in the signals of state.ts and the modules beside it (tabstate.ts); a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -46,7 +46,8 @@ export type ToolKind =
   | "sequences"
   | "tagmatch"
   | "batches"
-  | "descriptions";
+  | "descriptions"
+  | "extensions";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -110,7 +111,12 @@ export interface OpenedOn {
   similar: SimilarOn;
   /** The set of faces to show, or undefined for the one shown last. */
   faces: api.FaceSet | undefined;
+  /** The Extensions tab's view (board 223): Discover, Installed or Updates; undefined for the one shown last. */
+  extensions: ExtensionsView | undefined;
 }
+
+/** The views of the Extensions tab, in its column's order (board 223). */
+export type ExtensionsView = "discover" | "installed" | "updates";
 
 /** A screen whose tab is opened on something is pointed at it; the tab's id says which tab, for the kinds with several. */
 type Aimed<K> = K extends keyof OpenedOn ? { aim: (on: OpenedOn[K], tab: number) => void } : unknown;
@@ -141,6 +147,7 @@ const HAS_SCREEN: Readonly<Record<ScreenKind, true>> = {
   batches: true,
   descriptions: true,
   similar: true,
+  extensions: true,
 };
 const isScreenKind = (kind: string): kind is ScreenKind => kind in HAS_SCREEN;
 
@@ -232,6 +239,9 @@ export const batchesShown = (): boolean => activeTab()?.kind === "batches";
 
 /** The Descriptions tab is on screen (board 96). */
 export const descriptionsShown = (): boolean => activeTab()?.kind === "descriptions";
+
+/** The Extensions tab is on screen (board 223). */
+export const extensionsShown = (): boolean => activeTab()?.kind === "extensions";
 
 /** A find similar tab is on screen (board 25): its ID, or undefined. */
 export function similarShown(): number | undefined {
@@ -518,6 +528,16 @@ export const closeDescriptions = (): void => leaveTool("descriptions");
 /** Closes the Batches tab. */
 export const closeBatches = (): void => leaveTool("batches");
 
+/** Shows the Extensions tab (board 223), at a view when one is given, else at the one shown last: from Tools, the sidebar, Ctrl+Shift+X and every notice about extensions. */
+export function openExtensions(view?: ExtensionsView): void {
+  screens.extensions?.aim(view, 0);
+  if (extensionsShown()) screens.extensions?.again?.();
+  else openTool("extensions");
+}
+
+/** Closes the Extensions tab. */
+export const closeExtensions = (): void => leaveTool("extensions");
+
 /** Opens a batch of the Batches tab: in a new tab, or in the folder tab the list was opened from, the last one when that is gone; with the cursor in its label's field to rename it. The Batches tab stays. */
 export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" | "rename"): Promise<void> {
   if (how === "newTab") await newTabHere();
@@ -778,6 +798,7 @@ const tabKinds: readonly TabKind[] = [
   "sequences",
   "batches",
   "descriptions",
+  "extensions",
   "extension",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);

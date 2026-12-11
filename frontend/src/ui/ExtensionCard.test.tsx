@@ -49,4 +49,39 @@ describe("ExtensionCard", () => {
     expect(screen.getByText("0.4.0 to review")).toBeTruthy();
     expect(container.querySelector(".ap-trust")).toBeNull();
   });
+
+  it("draws a large card with what it asks for, and the mark at 64", () => {
+    const { container } = render(
+      <ExtensionCard
+        name="Source lookup"
+        size="lg"
+        asks={[{ icon: "cloud", label: "Reaches saucenao.com" }, { label: "Adds tags" }]}
+        onOpen={() => {}}
+      />,
+    );
+    expect(container.querySelector(".ap-extcard")?.className).toContain("ap-extcard--lg");
+    expect(container.querySelectorAll(".ap-extcard__asks li")).toHaveLength(2);
+    expect(container.querySelector<HTMLElement>(".ap-exticon")?.style.width).toBe("64px");
+  });
+
+  it("gives a list row its own switch, a press apart from the row's", () => {
+    const onChange = vi.fn();
+    const onOpen = vi.fn();
+    const { container } = render(
+      <ExtensionCard
+        name="Tag translator"
+        publisher="Kana Works"
+        version="1.2.0"
+        layout="list"
+        toggle={{ checked: false, label: "Tag translator on", onChange }}
+        muted
+        onOpen={onOpen}
+      />,
+    );
+    expect(container.querySelector(".ap-extcard")?.className).toContain("ap-extcard--list");
+    expect(screen.getByRole("article").textContent).toContain("Kana Works · 1.2.0");
+    fireEvent.click(screen.getByRole("switch", { name: "Tag translator on" }));
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
 });

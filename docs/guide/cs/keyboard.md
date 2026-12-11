@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici z libovolné obrazovky, vyhledejte kl�
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 588e98a063024aa35420551e524799366f5dfde70cbbd1caa66a50fd298df8e5
+translatedFrom: 475ea49bae54dca3cf10f0550cb11dac436de7dfa150b84913209a041fb2415c
 ---
 
 # Klávesové zkratky
@@ -47,6 +47,7 @@ Ctrl Shift T: Správce štítků
 Ctrl Shift U: Duplikáty
 Ctrl Shift D: Popisy
 Ctrl H: Historie
+Ctrl Shift X: Rozšíření
 Ctrl ,: Nastavení
 Ctrl Q: Ukončit aplikaci
 ```

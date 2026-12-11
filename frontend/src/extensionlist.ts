@@ -1,22 +1,20 @@
-// Settings › Extensions' list (ADR 0072, board 189): the switch for all,
+// The extensions' list (ADR 0072, boards 189 and 224): the switch for all,
 // every extension, the profile's permissions, and the changes the owner
-// sends. Go checks every rule; a change is shown in the section when it is
-// refused, and extensions.changed (extensions.ts) reads the list again
+// sends. Go checks every rule; a change is shown where it was made when it
+// is refused, and extensions.changed (extensions.ts) reads the list again
 // after it, one read at a time.
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import type { Extension, ExtensionList } from "./api";
 import { failure } from "./apiError";
-import { profileFrom, textIn, type Filter, type Profile } from "./extensionstate";
+import { profileFrom, textIn, type Profile } from "./extensionstate";
 import { language } from "./i18n";
 import { say } from "./notice";
 import * as problem from "./problem";
 
 /** The list; null until it is read. */
 export const list = signal<ExtensionList | null>(null);
-/** The list's filter. */
-export const filter = signal<Filter>("all");
 /** The profile's permissions, as Go sends the table; empty until the list is read. */
 export const profile = computed<Profile>(() => profileFrom(list.value?.profile ?? []));
 /** The switch for all extensions; on until the list is read. */

@@ -1281,32 +1281,129 @@ textarea {
   gap: var(--space-3);
 }
 
-/* The section's head and its segments, Installed, Browse and Updates (board 207). */
-.extensions__top {
+/* The Extensions tab (boards 223 to 227): its column in the sidebar's look (Discover, Installed, Updates, the
+   sources, and at its foot Add from a file… and Extension settings), then the view in a panel as Settings' content.
+   Under 960 px the column folds into segments over the view (board 227). */
+.extab__body {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.extab__nav {
+  display: flex;
+  flex: 0 0 var(--rail);
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.extab__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.extab__foot {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.extab__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.extab__body.is-narrow .extab__main {
+  padding: var(--space-4);
+}
+
+/* Installed's and Updates' rows, one ExtensionCard each; an update's What changed under its row. */
+.extab__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.extab__update {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
-/* The marketplace (boards 206 to 210): Browse's grid of ExtensionCards, its bar's count at the end, a listed
-   extension's page (the head with Install at its end, then two columns), the switch's first page. */
+.extab__update > .ap-extcard {
+  align-self: stretch;
+}
+
+/* The line of trust under a view's head: the shield, the sentence, How they are checked; the count at its end. */
+.extab__trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: var(--mute);
+}
+
+.extab__trustline {
+  display: flex;
+  flex: 1 1 var(--column-md);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extab__trustend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Discover's search in its head, beside Filter; on a narrow tab on its own line. */
+.extab__search {
+  width: var(--column-md);
+  max-width: 100%;
+}
+
+.extab__body.is-narrow .extab__search {
+  width: 100%;
+}
+
+/* Discover with few listed: the box beside the cards saying that is all, with Sources (board 225). */
+.extab__onlyone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  border: var(--stroke) dashed var(--line);
+  border-radius: var(--radius-md);
+}
+
+/* The marketplace (boards 206 to 210, 225): Discover's grid of ExtensionCards (the large ones three across a wide
+   tab, two under 1200 px), a listed extension's page (the head with Install at its end, then two columns). */
 .market__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--column-xs), 1fr));
   gap: var(--space-3);
 }
 
+.market__grid--lg {
+  grid-template-columns: repeat(auto-fill, minmax(var(--column-md), 1fr));
+}
+
 .market__rows {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.market__count {
-  flex: 1 1 auto;
-  text-align: end;
-  color: var(--mute);
 }
 
 .market__fill {

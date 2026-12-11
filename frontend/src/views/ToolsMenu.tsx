@@ -2,9 +2,10 @@
 // that opens in a tab of its own, by its tab's title, with its key; the one
 // way to each, whatever the sidebar shows. Choosing one opens its tab, or
 // goes to it when it is open, as every other way in does. After them, the
-// missing files (over a folder tab), Extensions › with each extension's tab
-// place and Manage extensions… (board 197), the Models section of the
-// settings, and the keyboard help.
+// missing files (over a folder tab), the Extensions tab (board 223) with,
+// while any extension has one, Extension tabs › with each extension's tab
+// place (board 197), the Models section of the settings, and the keyboard
+// help.
 
 import type { JSX } from "preact";
 import { run, type CommandId } from "../commands";
@@ -44,11 +45,12 @@ const OPEN: Readonly<Record<Tool, CommandId<"tabs"> | (() => void)>> = {
   missing: () => void openMissing(),
   models: tabs.openModels,
   settings: "tab.settings",
+  extensions: "tab.extensions",
   keys: keyhelp.show,
 };
 
-/** What the menu chooses: a tool, an extension's tab place by its tab's path, or the extensions' page. */
-export type ToolChoice = Tool | "manageExtensions" | `ext:${string}`;
+/** What the menu chooses: a tool, or an extension's tab place by its tab's path. */
+export type ToolChoice = Tool | `ext:${string}`;
 
 /** The extensions' tab places the menu lists, each with its tab's place and aim and the path its value names. */
 function tabPlaces(): { at: PlaceOf; on: tabs.ExtensionTabOf; path: string }[] {
@@ -67,10 +69,9 @@ function openPlace(path: string): void {
 /** Whether a choice is one of the app's tools. */
 const isTool = (choice: ToolChoice): choice is Tool => Object.hasOwn(OPEN, choice);
 
-/** Opens a tool's tab, an extension's tab, or Settings › Extensions. */
+/** Opens a tool's tab, or an extension's tab. */
 function open(choice: ToolChoice): void {
-  if (choice === "manageExtensions") tabs.openSettingsAt("extensions");
-  else if (isTool(choice)) {
+  if (isTool(choice)) {
     const how = OPEN[choice];
     if (typeof how === "string") run("tabs", how);
     else how();
@@ -93,7 +94,7 @@ function titleOf(tool: Tool): string {
 }
 
 /** The menu's order: the tools of sorting the library, then of the work and what was done, then Settings. */
-export const ORDER: readonly (Tool | "extensions" | "-")[] = [
+export const ORDER: readonly (Tool | "extensionTabs" | "-")[] = [
   "review",
   "descriptions",
   "tags",
@@ -109,31 +110,31 @@ export const ORDER: readonly (Tool | "extensions" | "-")[] = [
   "missing",
   "-",
   "extensions",
+  "extensionTabs",
   "models",
   "settings",
   "-",
   "keys",
 ];
 
-/** Extensions ›: each extension's tab place by its title, its extension's name as the hint, then Manage extensions…; the one in front drawn active. */
-function extensionItems(): MenuSubmenu<ToolChoice> {
+/** Extension tabs ›: each extension's tab place by its title, its extension's name as the hint, the one in front drawn active; none while no extension has a tab place. */
+function extensionItems(): MenuSubmenu<ToolChoice>[] {
   const front = tabs.activeTab();
   const places = tabPlaces().map(({ at: { e, place }, path }): MenuEntry<ToolChoice> => {
     const active = front?.kind === "extension" && front.path === path;
     return { value: `ext:${path}`, label: placeTitle(place), hint: x.nameOf(e), active };
   });
-  const manage: MenuEntry<ToolChoice> = { value: "manageExtensions", label: t("tools.manageExtensions") };
-  return { label: t("tools.extensions"), items: places.length > 0 ? [...places, "-", manage] : [manage] };
+  return places.length > 0 ? [{ label: t("tools.extensionTabs"), items: places }] : [];
 }
 
 /** The menu's items, each with its key when it has one; the tool whose tab is in front is drawn active. */
 export function toolItems(): MenuEntry<ToolChoice>[] {
   const front = tabs.activeTab()?.kind;
-  return ORDER.map((tool): MenuEntry<ToolChoice> => {
-    if (tool === "-") return "-";
-    if (tool === "extensions") return extensionItems();
+  return ORDER.flatMap((tool): MenuEntry<ToolChoice>[] => {
+    if (tool === "-") return ["-"];
+    if (tool === "extensionTabs") return extensionItems();
     const key = keyOf(tool);
-    return { value: tool, label: titleOf(tool), ...(key ? { hint: key } : {}), active: tool === front };
+    return [{ value: tool, label: titleOf(tool), ...(key ? { hint: key } : {}), active: tool === front }];
   });
 }
 

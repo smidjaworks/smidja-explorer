@@ -25,8 +25,8 @@ Some things are never offered, whatever you allow: moving, copying, renaming or 
 
 ## Add one
 
-1. Open **Settings** and choose **Extensions**.
-2. Press **Add** and choose how you got it.
+1. Open **Extensions**: from **Tools**, from the **Extensions** section of the sidebar, or with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>. It opens as a tab of its own.
+2. On **Installed**, press **Add** and choose how you got it; **Add from a file…** at the foot of the tab's column goes straight to a file.
 3. Press **Choose…** to pick the file or folder in Windows' own dialog, or type or paste its whole path, or the address. Then press **Review**.
 4. Read the review, then press **Install**.
 
@@ -36,7 +36,7 @@ From a folder…: A folder with extension.json in it, left where it is. Handy wh
 By address…: A tool you start yourself, in WSL, Docker or as a service, at an address on this computer: 127.0.0.1, ::1 or localhost, with a port.
 ```
 
-Or drag a .smidja-extension file, or an extension's folder, from File Explorer onto the window, on any tab: the window says **Add extension**, and when you let go, Settings opens at **Extensions** with its review. Over a folder of the library, the folder takes it as any other file. Opening a .smidja-extension file with a double-click isn't possible yet.
+Or drag a .smidja-extension file, or an extension's folder, from File Explorer onto the window, on any tab: the window says **Add extension**, and when you let go, the **Extensions** tab opens with its review. Over a folder of the library, the folder takes it as any other file. Opening a .smidja-extension file with a double-click isn't possible yet.
 
 Nothing runs while you read the review. It shows the extension's name, what it says it does, the services it says it contacts, the permissions it asks for and the command it would start. Tick **Switch on after installing** to have it on at once; press **Cancel** and nothing is added.
 

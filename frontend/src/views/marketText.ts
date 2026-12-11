@@ -7,7 +7,8 @@ import { groupedKey } from "../extensionstate";
 import { ownText } from "../extensions";
 import { formatList, formatTime, t } from "../i18n";
 import { cardState, listingState, sourceState, trustLevel, type FailedState, type Listing } from "../marketstate";
-import type { TrustLevel } from "../ui";
+import type { ExtensionAsk, IconName, TrustLevel } from "../ui";
+import { permissionLabel } from "./extensionText";
 
 /** An item's title in the app's language, its name when it has none. */
 export const titleOf = (i: MarketItem): string => ownText(i.title, i.name);
@@ -123,4 +124,30 @@ export function checkFacts(checks: readonly MarketCheck[], source: string): { la
     });
   }
   return out;
+}
+
+/** A permission's icon at a glance: what it reads, the tags it changes, where it shows; the shield for the rest. */
+function askIcon(name: string): IconName {
+  if (name.startsWith("file.") || name === "library.read") return "eye";
+  if (name.startsWith("tags.") || name === "sources.claim") return "tag";
+  if (name.startsWith("ui.")) return "layers";
+  return "shield";
+}
+
+/** What a listed extension asks for at a glance (board 225): the sites it reaches, then its first permissions; three at most. */
+export function asksOf(i: Pick<MarketItem, "hosts" | "permissions">): ExtensionAsk[] {
+  const reach: ExtensionAsk[] =
+    i.hosts.length === 0
+      ? []
+      : [
+          {
+            icon: "cloud",
+            label:
+              i.hosts.length === 1
+                ? t("extab.ask.reaches", { host: i.hosts[0] ?? "" })
+                : t("extab.ask.reachesMore", { count: i.hosts.length }),
+          },
+        ];
+  const perms = i.permissions.map((name): ExtensionAsk => ({ icon: askIcon(name), label: permissionLabel(name) }));
+  return [...reach, ...perms].slice(0, 3);
 }

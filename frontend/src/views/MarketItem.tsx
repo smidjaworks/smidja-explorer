@@ -54,7 +54,7 @@ export function MarketItemPage({ source, name }: MarketItemPageProps): JSX.Eleme
     <div class="settings__part market__page">
       <div>
         <Button variant="plain" size="sm" icon="arrow-left" onClick={() => void m.backToList()}>
-          {t("market.segment.browse")}
+          {t("extab.view.discover")}
         </Button>
       </div>
       <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
@@ -157,7 +157,7 @@ function ItemMarks({ i }: ItemProps): JSX.Element {
 function ItemHead({ i }: ItemProps): JSX.Element {
   return (
     <div class="market__head">
-      <ExtensionIcon {...(isIconName(i.icon) ? { name: i.icon } : {})} size={48} />
+      <ExtensionIcon {...(isIconName(i.icon) ? { name: i.icon } : {})} size={64} />
       <div class="market__title">
         <Heading
           level={1}

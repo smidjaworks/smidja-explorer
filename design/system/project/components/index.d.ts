@@ -1797,9 +1797,9 @@ export interface ExtensionCardProps {
   onAction?: () => void;
   /** The name pressed, or Enter on it: the extension's page. */
   onOpen?: () => void;
-  /** card (default) in Browse's grid; row, one line, in Browse under 720 px and in a list of results; list, Installed's row (proposed, board 224): the mark at 32, the name over publisher and version, the line, a Status only when something waits (an update, a failure, a revoked version), the toggle and Open. */
+  /** card (default) in Discover's grid; row, one line, in Discover under 720 px and in a list of results; list, Installed's row (board 224): the mark at 32, the name over publisher and version, the line, a Status only when something waits (an update, a failure, a revoked version), the toggle and Open. */
   layout?: 'card' | 'row' | 'list';
-  /** Card only. lg (proposed, board 225): Discover's gallery: the mark at 64, the name at 15 px, space-4 inside, and asks under the line. Default md. */
+  /** Card only. lg (board 225): Discover's gallery: the mark at 64, the name at 15 px, space-4 inside, and asks under the line. Default md. */
   size?: 'md' | 'lg';
   /** lg only: what it asks for at a glance, from its manifest's permissions, two or three short items in mute with an icon each: Reads file facts, Reaches saucenao.com, Adds tags. The full list stays on its page and in the review. */
   asks?: (string | { icon?: IconName; label: string })[];

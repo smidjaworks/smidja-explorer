@@ -4,7 +4,7 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openExtensionsTab, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -16,8 +16,7 @@ async function page(over: Parameters<typeof extensionFixture>[0]) {
   controlsOf(api).extensions([extensionFixture(over)]);
   await import("../extensions");
   (await import("../live")).partOf("extensions")?.listen?.();
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   fireEvent.click(await screen.findByText("Dead links"));
   await screen.findByText("Which files");
   return api;

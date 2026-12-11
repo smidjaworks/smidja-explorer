@@ -62,8 +62,8 @@ export const searchField = table({
 
 /**
  * The keys of the tabs, those that open the settings', the Descriptions
- * (board 96), the Queue's tab (board 110) and Review, Tags, Duplicates and
- * History (board 130), Quit (board 33), and undo and redo (board 42). They
+ * (board 96), the Queue's tab (board 110), Review, Tags, Duplicates and
+ * History (board 130) and Extensions (board 223), Quit (board 33), and undo and redo (board 42). They
  * work on every tab, the settings' too.
  */
 export const tabs = table({
@@ -78,6 +78,7 @@ export const tabs = table({
   "tab.tags": { label: "help.tags", keys: ["ctrl+shift+t"] },
   "tab.duplicates": { label: "help.duplicates", keys: ["ctrl+shift+u"] }, // Ctrl+Shift+D is Descriptions
   "tab.history": { label: "help.history", keys: ["ctrl+h"] },
+  "tab.extensions": { label: "help.extensions", keys: ["ctrl+shift+x"] }, // the Extensions tab (board 223, X4)
   "app.quit": { label: "help.quit", keys: ["ctrl+q"] },
   "edit.undo": { label: "help.undo", keys: ["ctrl+z"], fields: true },
   "edit.redo": { label: "history.redo", keys: ["ctrl+y", "ctrl+shift+z"], fields: true },
