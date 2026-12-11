@@ -54,12 +54,16 @@ key.fill	cs	Shift F
 key.fill	en	Shift F
 key.filter	cs	Ctrl K
 key.filter	en	Ctrl K
-key.fitFull	cs	F nebo 0, 1
-key.fitFull	en	F or 0, 1
-key.flipGrey	cs	H, V, G
-key.flipGrey	en	H, V, G
+key.fit	cs	F nebo 0
+key.fit	en	F or 0
+key.flip	cs	H, V
+key.flip	en	H, V
+key.full	cs	1
+key.full	en	1
 key.fullScreen	cs	F11, Enter
 key.fullScreen	en	F11, Enter
+key.grey	cs	G
+key.grey	en	G
 key.groupStep	cs	Ctrl Šipka nahoru, Ctrl Šipka dolů
 key.groupStep	en	Ctrl Up, Ctrl Down
 key.history	cs	Ctrl H
