@@ -1357,9 +1357,18 @@ textarea {
 .extab__trustline {
   display: flex;
   flex: 1 1 var(--column-md);
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* In a narrow column the sentence wraps beside the shield, never leaving it alone on a line. */
+.extab__trustline > span {
+  min-width: 0;
+}
+
+.extab__trustline > .ap-icon,
+.extab__trustline > .ap-btn {
+  flex: none;
 }
 
 .extab__trustend {
@@ -1398,6 +1407,24 @@ textarea {
 
 .market__grid--lg {
   grid-template-columns: repeat(auto-fill, minmax(var(--column-md), 1fr));
+}
+
+/* One or two listed, nothing searched: each card no wider than a card of the three-across grid, the box of what is
+   next taking the rest of the row (board 225, 1). */
+.market__lone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.market__lone > .ap-extcard {
+  flex: 0 1 var(--column-lg);
+  min-width: var(--column-md);
+}
+
+.market__lone > .extab__onlyone {
+  flex: 1 1 var(--column-md);
 }
 
 .market__rows {

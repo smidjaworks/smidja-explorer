@@ -87,10 +87,16 @@ export async function readSources(source = ""): Promise<void> {
   }
 }
 
-/** Opens a view; Discover reads the sources the first time in this run, when the switch is on. */
+/** Installed and Updates: the switch and the sources, and what the lists read in this run hold (Installed's first extensions); nothing is asked of a source. */
+async function loadHeld(): Promise<void> {
+  await loadState();
+  if (state.value?.on === true) await refusal.read(items, api.browseMarket);
+}
+
+/** Opens a view; Discover reads the sources the first time in this run, when the switch is on; the others ask nothing. */
 export async function openSegment(next: Segment): Promise<void> {
   segment.value = next;
-  if (next !== "discover") return;
+  if (next !== "discover") return loadHeld();
   page.value = { kind: "list" };
   await loadState();
   if (state.value?.on !== true) return;

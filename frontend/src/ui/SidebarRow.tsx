@@ -21,6 +21,8 @@ export interface SidebarRowProps {
   alert?: boolean;
   /** Short word at the right, such as offline. */
   note?: string;
+  /** A second, muted line under the label, such as when a source was read; it wraps, so the label keeps the row's width. */
+  detail?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
   /** Colour of the icon, for a pin the owner coloured. The text colour without it; a muted row stays muted. */
@@ -67,8 +69,32 @@ function rowClass(
   muted: boolean,
   tint: SidebarRowProps["tint"],
   press: SidebarRowPress | undefined,
+  two: boolean,
 ): string {
-  return cx("ap-row", on && "is-current", muted && "is-muted", tint && `ap-row--${tint}`, press?.class);
+  return cx(
+    "ap-row",
+    two && "ap-row--two",
+    on && "is-current",
+    muted && "is-muted",
+    tint && `ap-row--${tint}`,
+    press?.class,
+  );
+}
+
+export interface RowTextProps {
+  label: string;
+  detail: string | undefined;
+}
+
+/** The label, with the detail on a line under it when there is one. */
+function RowText({ label, detail }: RowTextProps): JSX.Element {
+  if (!detail) return <span class="ap-row__label">{label}</span>;
+  return (
+    <span class="ap-row__text">
+      <span class="ap-row__label">{label}</span>
+      <span class="ap-row__detail">{detail}</span>
+    </span>
+  );
 }
 
 /** What pressHandlers gives the row's button. */
@@ -121,6 +147,7 @@ export function SidebarRow({
   level = 0,
   alert = false,
   note,
+  detail,
   muted = false,
   tint,
   title,
@@ -132,7 +159,7 @@ export function SidebarRow({
   return (
     <button
       type="button"
-      class={rowClass(current || pressed === true, muted, tint, press)}
+      class={rowClass(current || pressed === true, muted, tint, press, has(detail))}
       style={indent(level)}
       aria-current={current ? "page" : undefined}
       aria-pressed={pressed}
@@ -142,7 +169,7 @@ export function SidebarRow({
       {...pressHandlers(press, current)}
     >
       {lead ?? (icon ? <Icon name={icon} /> : null)}
-      <span class="ap-row__label">{label}</span>
+      <RowText label={label} detail={detail} />
       {note ? <span class="ap-row__note">{note}</span> : null}
       {has(count) ? <span class={alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{count}</span> : null}
     </button>

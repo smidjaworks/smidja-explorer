@@ -139,6 +139,23 @@ describe("Updates", () => {
 });
 
 describe("Install, sources and versions", () => {
+  it("shows Installed, none yet, the first ones the lists read hold, and each source's state under its name, asking nothing", async () => {
+    const { api } = await startedApp();
+    const fake = controlsOf(api);
+    fake.market({ on: true, sources: [ready] }, [itemFixture()]);
+    await import("../extensions");
+    const live = await import("../live");
+    live.partOf("extensions")?.listen?.();
+    await openExtensionsTab("installed");
+    expect(await screen.findByText("To start with")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dead link checker" })).toBeTruthy();
+    expect(screen.queryByText("Or add a package from a file:")).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Extensions" });
+    const row = await within(nav).findByRole("button", { name: /smidja-explorer-extensions/ });
+    expect(row.querySelector(".ap-row__detail")?.textContent).toMatch(/^Read /);
+    expect(api.refreshMarket).not.toHaveBeenCalled();
+  });
+
   it("shows a download's bytes with Cancel, which stops it", async () => {
     const { api, fake } = await opened();
     fake.market({ on: true, sources: [ready] }, [itemFixture()]);

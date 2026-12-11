@@ -214,6 +214,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-row--cool .ap-icon{color:$cool}
 .ap-row--warm .ap-icon{color:$warm}
 .ap-row.is-muted .ap-icon{color:$mute}
+.ap-row--two{align-items:flex-start;height:auto;min-height:$rowh;padding-top:6px;padding-bottom:6px}
+.ap-row--two>.ap-icon{margin-top:2px}
+.ap-row__text{display:flex;flex:1 1 auto;flex-direction:column;min-width:0}
+.ap-row__detail{color:$mute;font-size:12px;font-weight:400;line-height:16px;overflow-wrap:anywhere}
 
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:$sfloat}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
@@ -1208,6 +1212,7 @@ add("SidebarRow", "Navigation", 170, [
     ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
     ("alert", "boolean", "Show the count as something that needs attention."),
     ("note", "string", "Short word at the right, such as `offline`; when the row is too narrow, it and the label are both cut short."),
+    ("detail", "string", "A second line under the label in `mute`, 12px, such as when a source was read or how it stands (board 223); it wraps rather than being cut, so the label keeps the row's width. The row grows to fit, its icon beside the label. Use it in place of `note` where the word could be long."),
     ("muted", "boolean", "For a place that cannot be opened now."),
     ("title", "string", "Tooltip, such as the full path."),
     ("tint", "'cool' | 'warm'", "Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`."),
@@ -1215,7 +1220,7 @@ add("SidebarRow", "Navigation", 170, [
     ("onContextMenu", "(event: MouseEvent) => void", "A right click, such as for the menu of a tag."),
     ("lead", "ReactNode", "Drawn in place of the icon, such as a person's face (a 20px round FaceCutout) on a tag recognised by face (board 146)."),
     ("press", "{class, describedBy?, onKeyDown?, onMouseDown?, onAuxClick?, onDoubleClick?, tabIndex?, key?}", "What a list that holds the row adds to its press: its own class, a description, its keys and the middle button. ReorderList's rows are SidebarRows through it (board 167): its keys to move a row and its drag, never a copy of the row. The Chooser's rows also take `tabIndex` (one Tab stop among them), `onDoubleClick` (a folder opens, a file is chosen) and `key` (as `data-key`) through it (board 205)."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{lead:h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-warm)'}),label:'Mira Hoshi',count:'38'}),h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{lead:h(A.FaceCutout,{size:20,shape:'round',tone:'var(--thumb-warm)'}),label:'Mira Hoshi',count:'38'}),h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}),h(A.SidebarRow,{icon:'cloud',label:'smidja-explorer-extensions',detail:'Read 11:30'}),h(A.SidebarRow,{icon:'cloud',label:'smidja marketplace',detail:'Not open yet',muted:true}))""")
 
 add("Menu", "Navigation", 250, [
     ("items", "(string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. `active` highlights the command Enter would run (Open). `checked` makes the item one choice among values, `menuitemradio` with `aria-checked`, the current one (`true`) highlighted; with `toggle` it is an on/off setting, `menuitemcheckbox`. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. `title` is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). `reason` says why a `disabled` item is greyed (\"Switched off in Settings\", \"Pick 2 to 4 files\"), in `mute` body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220)."),

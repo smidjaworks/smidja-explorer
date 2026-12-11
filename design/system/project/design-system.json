@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-11T17:10:00Z", "via": "Claude Code", "note": "Built with the Extensions redesign (direction A, boards 223 to 227): ExtensionCard size lg, layout list with version and toggle, states off and failed, ExtensionIcon 64. Also published: the compact row token at 28px, Menu reason (a greyed item says why), xs icon-only buttons without padding and the current sidebar row's focus ring."}
+  "lastChange": {"by": "Claude", "at": "2026-12-11T19:30:00Z", "via": "Claude Code", "note": "SidebarRow detail: a second, muted line under the label that wraps, for the Extensions tab's sources (when each was read, or how it stands; board 223 to 225)."}
 }

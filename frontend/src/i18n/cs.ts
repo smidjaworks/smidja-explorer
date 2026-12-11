@@ -9869,7 +9869,7 @@ export const cs = defineLanguage({
   "extab.filter": "Filtr",
   "extab.filter.clear": "Zrušit {name}",
   "extab.openDiscover": "Otevřít Objevovat",
-  "extab.empty.fromFile": "Nebo přidejte balíček ze souboru:",
+  "extab.source.read": "Načteno {time}",
   "extab.more": "Další k objevení",
   "extab.starters": "Pro začátek",
   "extab.starters.note": "uvádí {source}",

@@ -11,6 +11,16 @@ describe("SidebarRow", () => {
     expect(screen.getByRole("button", { name: "Poses" }).className).toBe("ap-row");
   });
 
+  it("puts its detail on a second line under the label", () => {
+    const one = render(<SidebarRow label="smidja marketplace" icon="cloud" />);
+    expect(screen.getByRole("button").querySelector(".ap-row__detail")).toBeNull();
+    one.unmount();
+    render(<SidebarRow label="smidja marketplace" icon="cloud" detail="Not open yet" />);
+    const row = screen.getByRole("button", { name: /smidja marketplace/ });
+    expect(row.className).toContain("ap-row--two");
+    expect(row.querySelector(".ap-row__text .ap-row__detail")?.textContent).toBe("Not open yet");
+  });
+
   it("is the current place, muted, and calls onClick", () => {
     const onClick = vi.fn<() => void>();
     render(<SidebarRow label="Gone" icon="folder" note="Not found" muted current onClick={onClick} />);

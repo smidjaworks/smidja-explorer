@@ -266,6 +266,8 @@ export interface SidebarRowProps {
   alert?: boolean;
   /** Short word at the right, such as offline; when the row is too narrow, it and the label are both cut short. */
   note?: string;
+  /** A second line under the label in mute, 12px, such as when a source was read or how it stands (board 223); it wraps rather than being cut, so the label keeps the row's width. The row grows to fit, its icon beside the label. Use it in place of note where the word could be long. */
+  detail?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
   /** Tooltip, such as the full path. */
