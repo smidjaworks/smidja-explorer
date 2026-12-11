@@ -13,7 +13,7 @@ import { formatList, t } from "../i18n";
 import { Banner, Button, Dialog, Facts, Heading, PermissionList, Status } from "../ui";
 import type { FactItem } from "../ui";
 import { openLevelSetting } from "../market";
-import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords } from "./extensionText";
+import { FOLD_AT, newPermissionGroups, newPermissionSummary, permissionWords, underAsks } from "./extensionText";
 import { levelWord } from "./marketText";
 import { MarketCameFrom, MarketChecks, sourceNameOf } from "./MarketReviewParts";
 
@@ -117,7 +117,7 @@ function UpdateDialogView({ d }: UpdateDialogViewProps): JSX.Element {
       <Heading level={3} flush title={t("ext.review.asks")} />
       {r.newPermissions.length > 0 ? (
         <PermissionList
-          groups={newPermissionGroups(r.newPermissions, d.ticked)}
+          groups={underAsks(newPermissionGroups(r.newPermissions, d.ticked))}
           words={permissionWords()}
           foldAt={FOLD_AT}
           {...newPermissionSummary(r.newPermissions, d.ticked)}

@@ -160,6 +160,9 @@
 //     own source: offered, or waiting for a newer app or below the least
 //     level; what changes (permissions asked anew, a new key, the release
 //     notes of each version since the installed one).
+//   - markettakeover.go: TakeOver, the updates of one installed from a
+//     file or another source got from a source that lists it signed by
+//     the same key, after the owner confirms (board 208).
 //   - marketdaily.go: the daily check of updates (off by default; only
 //     while the marketplace is on), told with what is new
 //     (api.EvMarketChecked).

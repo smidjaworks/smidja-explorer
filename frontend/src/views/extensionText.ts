@@ -136,6 +136,13 @@ export function permissionGroups(e: Extension, ticked: readonly string[]): Permi
 export const askedGroups = (names: readonly string[]): PermissionGroup[] =>
   grouped(names, (p) => permissionOf(p, names, false, []));
 
+/** Groups under the heading What it asks for: a short list of one group drops the group's title, so one heading says it. */
+export function underAsks(groups: PermissionGroup[]): PermissionGroup[] {
+  const [only] = groups;
+  if (groups.length !== 1 || only === undefined || only.items.length > FOLD_AT) return groups;
+  return [{ ...only, title: "" }];
+}
+
 /** The words of a long list of permissions. */
 export const permissionWords = (): PermissionWords => ({
   newLabel: t("ext.perm.new"),
