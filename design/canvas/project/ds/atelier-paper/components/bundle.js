@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -170,7 +170,7 @@
   function Switch(p) {
     var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
     return h('button', {
-      type: 'button', role: 'switch', 'aria-checked': !!st[0], 'aria-label': p['aria-label'], disabled: p.disabled,
+      type: 'button', role: 'switch', id: p.id, 'aria-checked': !!st[0], 'aria-label': p['aria-label'], 'aria-describedby': p['aria-describedby'], disabled: p.disabled,
       className: cx('ap-switch', p.className), onClick: function () { st[1](!st[0]); }
     }, h('span', { className: 'ap-switch__track' }, h('span', { className: 'ap-switch__knob' })), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
@@ -1127,9 +1127,10 @@
     var words = [h('span', { key: 'n', className: 'ap-rel__name' }, it.name),
       has(it.detail) ? h('span', { key: 'd', className: 'ap-rel__detail' }, it.detail) : null];
     var active = p.onActive ? function () { p.onActive(i); } : undefined;
-    return h('li', { key: i, className: cx('ap-rel__item', has(it.action) && 'ap-rel__item--action', p.active === i && 'is-active'), onMouseEnter: active, onFocus: active },
+    return h('li', { key: i, className: cx('ap-rel__item', (has(it.action) || has(it.decline)) && 'ap-rel__item--action', p.active === i && 'is-active'), onMouseEnter: active, onFocus: active },
       relPress(p, it, i, words),
-      has(it.action) ? h(Button, { size: 'sm', onClick: p.onAction ? function () { p.onAction(i); } : undefined }, it.action) : null);
+      has(it.action) ? h(Button, { size: 'sm', onClick: p.onAction ? function () { p.onAction(i); } : undefined }, it.action) : null,
+      has(it.decline) ? h(Button, { size: 'sm', variant: 'plain', onClick: p.onDecline ? function () { p.onDecline(i); } : undefined }, it.decline) : null);
   }
   function RelationList(p) {
     var items = Array.isArray(p.items) ? p.items : [];
@@ -1261,12 +1262,17 @@
   // The keys a screen answers to: each hint its key Badges, then what it does in mute.
   function KeyHints(p) {
     var items = Array.isArray(p.items) ? p.items : [];
-    return h('ul', { className: cx('ap-keys', p.layout === 'column' && 'ap-keys--column', p.className), 'aria-label': p['aria-label'] },
+    var table = p.layout === 'table';
+    return h('ul', { className: cx('ap-keys', p.layout === 'column' && 'ap-keys--column', table && 'ap-keys--table', p.className), 'aria-label': p['aria-label'] },
       items.map(function (it, i) {
         var keys = Array.isArray(it.keys) ? it.keys : list(it.keys);
-        return h('li', { key: i, className: 'ap-keys__item' },
-          h('span', { className: 'ap-keys__keys' }, keys.map(function (k, j) { return h(Badge, { key: j, variant: 'key' }, k); })),
-          h('span', null, it.text));
+        var or = table && has(p.or) && !it.chord;
+        var caps = h('span', { key: 'k', className: 'ap-keys__keys' }, keys.map(function (k, j) {
+          var cap = h(Badge, { key: j, variant: 'key' }, k);
+          return or && j > 0 ? [h('span', { key: 'o' + j, className: 'ap-keys__or' }, p.or), cap] : cap;
+        }));
+        var text = h('span', { key: 't', className: table ? 'ap-keys__text' : undefined }, it.text);
+        return h('li', { key: i, className: 'ap-keys__item' }, table ? [text, caps] : [caps, text]);
       }));
   }
 
@@ -2321,6 +2327,21 @@
       head, has(p.summary) ? h('span', { className: 'ap-extcard__line' }, p.summary) : null, foot);
   }
 
+  // One setting (board 215): the title with its hint under it, the one control at the row's right end; the words take
+  // the width the row has. Raised on a section's panel, plain inside a Card. With controlId the title labels the control.
+  function SettingRow(p) {
+    var id = p.controlId;
+    var hint = id ? id + '-hint' : undefined;
+    var control = p.control;
+    if (id && React.isValidElement(control)) control = React.cloneElement(control, { id: id, 'aria-describedby': has(p.hint) ? hint : undefined });
+    return h('div', { className: cx('ap-setrow', p.variant === 'plain' ? 'ap-setrow--plain' : 'ap-setrow--raised', p.disabled && 'is-disabled', p.className), style: p.style },
+      h('div', { className: 'ap-setrow__text' },
+        id ? h('label', { className: 'ap-setrow__title', htmlFor: id }, p.title) : h('span', { className: 'ap-setrow__title' }, p.title),
+        has(p.hint) ? h('span', { className: 'ap-setrow__hint', id: hint }, p.hint) : null,
+        has(p.children) ? h('div', { className: 'ap-setrow__more' }, p.children) : null),
+      control != null ? h('div', { className: 'ap-setrow__control' }, control) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -2333,6 +2354,6 @@
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
     Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
-    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard
+    BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow
   };
 })();

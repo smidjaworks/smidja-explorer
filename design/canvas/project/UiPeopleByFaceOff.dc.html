@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People: a person not recognised by face, Turn it on, and new suggestions since the list was read</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's TODO, 2026-12-11: a person whose tag has Recognise by face off gets no suggestions, and the page does not say why. Tags made in Tags have it off by default (board 146). The page says so plainly, with Turn it on. And the arrivals Banner of board 163, section 8, as fix/face-suggestions-refresh builds it: new suggestions since the list was read, even when no new face came. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 214, from the owner's TODO of 2026-12-11: a person with Recognise by face off says so in the person's head, with Turn it on (TagService.SetByFace); the list marks them. Section 3 is the Banner being built on fix/face-suggestions-refresh (faceview.arrived.suggested, faceview.arrived.both). Boards to agree" style="display: flex">To agree</x-import></div>
+
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Conventions 2025,People" default-value="People"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="People" style="display: block"></x-import>
+<span style="color: var(--mute)">3,214 faces in 1,870 photos</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="People 9,To name 41,The others 498" value="People 9" aria-label="Which faces" style="margin-left: auto"></x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 0 1 340px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">New suggestions since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a person" placeholder="Find a person" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="People" columns="{{peopleCols}}" rows="{{peopleRows}}" chosen="kei" style="display: flex"></x-import>
+<span style="font-size: 12px; color: var(--mute)">A person with the switch off has Off in Waiting, in mute: the row says why nothing waits. Sorting by Waiting puts them last.</span>
+</div>
+
+<div style="flex: 999 1 900px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Kei Arima chosen: Recognise by face is off for his tag</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Kei Arima" meta="Person" style="flex: 1 1 320px; display: block">96 confirmed faces in 88 photos.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Manage this tag</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Recognise by face is off for Kei Arima." action="Turn it on" primary="{{yes}}" style="display: block">No suggestions come for this person until it is on. The faces you confirmed stay his.</x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Suggested" count="0" style="display: block"></x-import>
+<span style="color: var(--mute)">None while Recognise by face is off.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Confirmed" count="96" style="flex: 1 1 200px; display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}" title="Tick the faces that are not Kei Arima">Not Kei Arima: 0 ticked</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="grid" aria-label="Faces confirmed as Kei Arima">
+<sc-for list="{{confirmed}}" as="f" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="96" tone="{{f.tone}}" aria-label="{{f.label}}" on-click="{{noop}}"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" aria-label="{{f.label}}"></x-import></x-import></sc-for>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 After Turn it on</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Recognise by face is on for Kei Arima. Suggestions come as his faces are matched.</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Suggested" count="0" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the first come in about a minute">Matching his faces</x-import>
+<span style="color: var(--mute)">The Banner goes at once. Turning it on is the switch of the tag's panel (board 146): the same step of undo, the same toast. The match runs in the classifier's next pass; the suggestions then come through the Banner of section 3, never by moving the grid under the pointer.</span>
+</div>
+</div>
+</div>
+
+<!-- Cards -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 New suggestions since the list was read (board 163, section 8; fix/face-suggestions-refresh)</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">New suggestions since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">12 new faces and new suggestions since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">3 new faces since this list was read.</x-import>
+<span style="color: var(--mute)">The list holds still while you work. When the faces are grouped again, after an answer's regroup or a person's match that lands a minute later, faces.changed says whether faces now wait under a person that did not; once the count has held still for 5 seconds the Banner says what came: new faces, new suggestions, or both. Show them reads the list again, keeping the person chosen. It sits at the top of the list pane, where board 163 has it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 When it shows</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{when}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 The words, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Go side / built from</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goSide}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d', '#8d8376', '#b3a79a', '#74675b'];
+const person = (name, tone) => (R && A && A.FaceCutout)
+  ? { text: R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } }, R.createElement(A.FaceCutout, { size: 16, shape: 'round', tone: tone }), name) }
+  : name;
+const n = (text) => ({ text: text, mono: true });
+const off = { text: R ? R.createElement('span', { style: { color: 'var(--mute)' } }, 'Off') : 'Off', align: 'end' };
+const peopleCols = [
+  { key: 'name', label: 'Person', width: 'minmax(0, 1fr)', sortable: true },
+  { key: 'wait', label: 'Waiting', width: '60px', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'faces', label: 'Faces', width: '56px', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const peopleRows = [
+  { key: 'mira', cells: [person('Mira Hoshi', tones[0]), n('38'), n('214')] },
+  { key: 'yuna', cells: [person('Yuna Sato', tones[3]), n('3'), n('58')] },
+  { key: 'sora', cells: [person('Sora Lind', tones[2]), n(''), n('41')] },
+  { key: 'kei', cells: [person('Kei Arima', tones[1]), off, n('96')] },
+  { key: 'ren', cells: [person('Ren Mori', tones[5]), off, n('17')] },
+];
+const confirmed = tones.map((tone, i) => ({ tone, label: 'A face of Kei Arima, ' + (i + 1) + ' of 96' }));
+const when = [
+  { label: 'Off', value: 'The tag is a person with Recognise by face off: the warn Banner over Suggested, Off in the list' },
+  { label: 'Models missing', value: 'Not this Banner: board 151\'s state, Get them in Models' },
+  { label: 'On, still reading', value: 'Suggested says Matching his faces, then the arrivals Banner' },
+  { label: 'Not a person tag', value: 'Never on this page' },
+];
+const words = [
+  { label: 'Recognise by face is off for {name}.', value: 'Rozpoznávání podle obličeje je pro {name} vypnuté.' },
+  { label: 'No suggestions come for this person until it is on. The faces you confirmed stay theirs.', value: 'Pro tuto osobu nepřijdou žádné návrhy, dokud ho nezapnete. Potvrzené obličeje jí zůstanou.' },
+  { label: 'Turn it on', value: 'Zapnout' },
+  { label: 'None while Recognise by face is off.', value: 'Žádné, dokud je rozpoznávání podle obličeje vypnuté.' },
+  { label: 'Off (Waiting)', value: 'Vyp.' },
+  { label: 'Recognise by face is on for {name}. Suggestions come as their faces are matched.', value: 'Rozpoznávání podle obličeje je pro {name} zapnuté. Návrhy přijdou, jak se obličeje porovnají.' },
+  { label: 'New suggestions since this list was read.', value: 'Od načtení seznamu přibyly nové návrhy.' },
+  { label: '{count} new faces and new suggestions since this list was read.', value: 'Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.' },
+];
+const goSide = [
+  { label: 'Built', value: 'TagService.SetByFace(tag, on), one step of undo (undo.step.tag.by_face); the tag panel\'s switch (board 146); person.banner.off says the same on a person\'s search' },
+  { label: 'To add', value: 'FacePerson gains byFace (the tag\'s switch) so the page knows without another call; nothing else in Go' },
+  { label: 'Being built', value: 'fix/face-suggestions-refresh: faces.changed carries suggested; faceview.ts suggested signal; the Banner\'s three texts' },
+  { label: 'Built from', value: 'Board 163\'s page: Banner (warn, primary action), Table, Heading, FaceCutout, Toast, Status; no new component' },
+];
+const decide = [
+  { n: 'B1', text: 'Turn it on from People at once, or open the tag\'s panel?', rec: 'at once, with Undo in the toast: it is the one thing the Banner asks; Manage this tag stays beside it for the rest.' },
+  { n: 'B2', text: 'Mark the person in the list too, Off in Waiting?', rec: 'yes, in mute: the owner sees which people will never get suggestions without opening each.' },
+];
+return { yes: true, noop: () => {}, peopleCols, peopleRows, confirmed, when, words, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

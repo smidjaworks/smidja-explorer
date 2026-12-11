@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner, 2026-12-05: "what if we added also a view, where the faces are displayed with box in the preview? how could this look?" Follows board 146 and replaces its D6 (no boxes in the viewer). The boxes on the picture are the design system's FaceBox, a mark on a picture; the rows of the part Faces are a RelationList whose items carry a picture, a note and one button. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), Q1 to Q6 as recommended. FaceBox and FaceCutout are in the design system. As built 2026-12-05: the key is P, the states of the part, Clear the answer, Faces used with FaceCutout. Q7, a face named by the picture's tag, is built as recommended: the fourth row and box, the fourth menu" style="display: flex">Agreed</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-05: agreed by the owner (\"looks good, implement all\"), Q1 to Q6 as recommended. FaceBox and FaceCutout are in the design system. As built 2026-12-05: the key is P, the states of the part, Clear the answer, Faces used with FaceCutout. Q7, a face named by the picture's tag, is built as recommended: the fourth row and box, the fourth menu" style="display: flex">Agreed</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-11: a suggested face's row has Yes and Not {name} side by side (RelationList decline), keys Y and R on the face opened (board 213); Open in People under Faces used. To agree" style="display: flex">Yes and Not: board 213</x-import></div>
 
 <!-- 1. The viewer -->
 <div style="flex: 1 1 1800px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -38,7 +38,7 @@ body{margin:0}
 
 </div>
 <x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys for the faces" style="display: block"></x-import>
-<span style="font-size: 12px; color: var(--mute)">The boxes turn, flip and zoom with the picture (board 35). Three looks of a box: yours (the tag is confirmed for this face: a full line and the name), suggested (a dashed line, the name and its score), no one's (a thin line, no words). A face the picture's own tag takes as its example without your answer (Sora Aoki: the tag is confirmed on the picture, and this is its one face left, or the one clearly nearest the tag's other faces, board 146) is the person too: the box is yours, and only the row's note says By the picture's tag where an answer says You said so; a suggestion for the same person is not shown beside it. In a picture with the tag where no face is taken (several faces, none clearly nearest, or too few examples yet) the faces stay no one's or suggested, and each one's menu has This is Mira Hoshi, on this picture. A face too small or unclear to be read (board 146, step 3) is drawn thin and dotted, and can't be named. In look-only mode (board 57) nothing is drawn, but over the Faces tab (board 151): there the boxes are drawn, the face opened strong, and the panel has the part Faces.</span>
+<span style="font-size: 12px; color: var(--mute)">The boxes turn, flip and zoom with the picture (board 35). Three looks of a box: yours (the tag is confirmed for this face: a full line and the name), suggested (a dashed line, the name and its score), no one's (a thin line, no words). A face the picture's own tag takes as its example without your answer (Sora Aoki: the tag is confirmed on the picture, and this is its one face left, or the one clearly nearest the tag's other faces, board 146) is the person too: the box is yours, and only the row's note says By the picture's tag where an answer says You said so; a suggestion for the same person is not shown beside it. In a picture with the tag where no face is taken (several faces, none clearly nearest, or too few examples yet) the faces stay no one's or suggested, and each one's menu has This is Mira Hoshi, on this picture. A face too small or unclear to be read (board 146, step 3) is drawn thin and dotted, and can't be named. In look-only mode (board 57) nothing is drawn, but over the People tab (board 151): there the boxes are drawn, the face opened strong, and the panel has the part Faces.</span>
 </div>
 
 <!-- 2. Saying who a face is -->
@@ -57,7 +57,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Switch" checked="{{yes}}" label="Recognise by face"></x-import>
 <span style="color: var(--mute)">Using 9 faces from your 11 pictures of Mira Hoshi.</span>
 <span style="color: var(--mute)">In 1 picture with several faces it is not clear which is Mira Hoshi; it is left out.</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Faces used" count="9" action="Open in Faces" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Faces used" count="9" action="Open in People" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{used}}" as="u" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.FaceCutout" size="56" tone="{{u.tone}}" waiting="{{u.waiting}}" aria-label="{{u.label}}"></x-import></sc-for></div>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show 1 unclear picture</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">A face's menu: Open the picture, Not Mira Hoshi. The dashed one is the picture that waits for your answer; opening it shows the viewer with the boxes on. Fifty faces at first, then Show all. Pictures with no face that counts, and those with several faces that wait for more examples, have a button each that opens them.</span>
@@ -86,7 +86,7 @@ const boxes = [
 ];
 const faces = [
   { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' }, action: 'Change' },
-  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Confirm' },
+  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Yes', decline: 'Not Kei Arima' },
   { name: 'Not named yet', picture: { tone: '#7d6b5a' }, action: 'This is…' },
   { name: 'Sora Aoki', detail: 'By the picture\'s tag', picture: { tone: '#85665c' }, action: 'Change' },
 ];
@@ -104,7 +104,7 @@ const menus = [
 const tones = ['#b9a48a', '#9a8d7b', '#85665c', '#c9c1b2', '#7d6b5a', '#6f7b84', '#d8d2c6', '#5e6a63', '#a08f7d'];
 const used = tones.map((tone, i) => ({ tone, waiting: false, label: 'A face used, ' + (i + 1) + ' of 9' })).concat([{ tone: '', waiting: true, label: 'A picture with several faces, not clear which' }]);
 const decide = [
-  { n: 'Q1', text: 'A separate view, or in the viewer?', rec: 'in the viewer, as a part of its panel: the faces belong to one picture, and the viewer is where one picture is looked at; and all faces of the library in the Faces tab (board 151): Open in Faces under Faces used, All faces in a face\'s menu.' },
+  { n: 'Q1', text: 'A separate view, or in the viewer?', rec: 'in the viewer, as a part of its panel: the faces belong to one picture, and the viewer is where one picture is looked at; and all faces of the library in the People tab (board 151): Open in People under Faces used, All faces in a face\'s menu.' },
   { n: 'Q2', text: 'Boxes always on, or on request?', rec: 'on request: while the pointer is on the part, or with the switch on (P; F is Fit), remembered. Reference pictures are looked at for themselves; marks on them by default would be in the way.' },
   { n: 'Q3', text: 'Can a face be named from the box?', rec: 'yes: it is the direct answer to which face is the person, and the best example the tag can get. It ties the tag to that face on that picture.' },
   { n: 'Q4', text: 'Find pictures with this face, without a tag?', rec: 'yes, as Find similar from one picture (board 71): a ranking in a tab, nothing stored, no name asked.' },
