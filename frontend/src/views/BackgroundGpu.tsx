@@ -14,13 +14,14 @@ import { runNowMinutes, words as limitWords } from "../limits";
 import {
   Button,
   Card,
-  Checkbox,
   Chip,
   EmptyState,
   Field,
   MenuButton,
   Progress,
   SegmentedControl,
+  SettingRow,
+  Switch,
   type MenuEntry,
   Heading,
 } from "../ui";
@@ -33,8 +34,12 @@ export function GpuPart(): JSX.Element {
   return (
     <>
       <Heading level={3} flush title={t("bg.gpu.title")} />
-      <p class="hint">{t("bg.gpu.hint")}</p>
-      <Checkbox label={t("bg.gpu.pause")} checked={rules.gpu} onChange={(on) => void bg.setRules({ gpu: on })} />
+      <SettingRow
+        title={t("bg.gpu.pause")}
+        hint={t("bg.gpu.hint")}
+        controlId="bg-gpu-pause"
+        control={<Switch checked={rules.gpu} onChange={(on) => void bg.setRules({ gpu: on })} />}
+      />
       <Reading />
       <Programs programs={rules.programs} />
       <Mode rules={rules} />
@@ -94,15 +99,16 @@ function Programs({ programs }: ProgramsProps): JSX.Element {
   const [typing, setTyping] = useState(false);
   return (
     <div class="bg-programs">
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("bg.programs.title")} <span class="hint">{t("bg.programs.hint")}</span>
-        </span>
-        <span class="bg-programs__add">
-          {typing ? <TypeProgram onDone={() => setTyping(false)} /> : null}
-          <AddProgram onType={() => setTyping(true)} />
-        </span>
-      </div>
+      <SettingRow
+        title={t("bg.programs.title")}
+        hint={t("bg.programs.hint")}
+        control={
+          <span class="bg-programs__add">
+            {typing ? <TypeProgram onDone={() => setTyping(false)} /> : null}
+            <AddProgram onType={() => setTyping(true)} />
+          </span>
+        }
+      />
       {programs.length === 0 ? (
         <EmptyState plain title={t("bg.programs.none")}>
           {t("bg.programs.noneBody")}
@@ -183,17 +189,18 @@ export interface ModeProps {
 function Mode({ rules }: ModeProps): JSX.Element {
   return (
     <>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("bg.mode.title")} <span class="hint">{t(`bg.mode.hint.${rules.mode}`)}</span>
-        </span>
-        <SegmentedControl
-          aria-label={t("bg.mode.title")}
-          options={api.BACKGROUND_MODES.map((value) => ({ value, label: t(`bg.mode.${value}`) }))}
-          value={rules.mode}
-          onChange={(mode) => void bg.setRules({ mode })}
-        />
-      </div>
+      <SettingRow
+        title={t("bg.mode.title")}
+        hint={t(`bg.mode.hint.${rules.mode}`)}
+        control={
+          <SegmentedControl
+            aria-label={t("bg.mode.title")}
+            options={api.BACKGROUND_MODES.map((value) => ({ value, label: t(`bg.mode.${value}`) }))}
+            value={rules.mode}
+            onChange={(mode) => void bg.setRules({ mode })}
+          />
+        }
+      />
       {rules.mode === "scheduled" ? <Hours from={rules.from} to={rules.to} /> : null}
     </>
   );
@@ -265,7 +272,7 @@ function RunNow(): JSX.Element {
   if (jobs.runningNow() && bgState) {
     return (
       <div class="settings__row settings__row--plain">
-        <span class="settings__label hint">
+        <span class="settings__line hint">
           {t("bg.runNow.running", { left: leftText(jobs.minutesLeft(bgState.untilMs)) })}
         </span>
         <Button size="sm" onClick={() => void jobs.stopRunNow()}>
@@ -275,13 +282,14 @@ function RunNow(): JSX.Element {
     );
   }
   return (
-    <div class="settings__row settings__row--plain">
-      <span class="settings__label">
-        {t("work.runNow")} <span class="hint">{t("bg.runNow.hint", { limit: leftText(runNowMinutes()) })}</span>
-      </span>
-      <Button size="sm" onClick={() => void jobs.runNow()}>
-        {t("work.runNow")}
-      </Button>
-    </div>
+    <SettingRow
+      title={t("work.runNow")}
+      hint={t("bg.runNow.hint", { limit: leftText(runNowMinutes()) })}
+      control={
+        <Button size="sm" onClick={() => void jobs.runNow()}>
+          {t("work.runNow")}
+        </Button>
+      }
+    />
   );
 }

@@ -41,7 +41,7 @@ To use a different model for a role, download it, press **Make it active** on it
 > **Caution: a licence is remembered**
 > When you accept, the licence is stored with what's installed. Some models have a non-commercial licence, and their row says so. Read it before you accept.
 
-On a computer without internet access, use **Get the files by hand** on the model's row. **Copy the addresses** gives you every file with its size and SHA-256. Put the files in the folder it names, then press **Accept and download**; any files already in place are used as they are.
+On a computer without internet access, use **Where the files come from** on the model's row: it lists each file with the repository and commit it comes from, its size and its SHA-256. **Copy the addresses** gives you every file with its size and SHA-256. Put the files in the folder it names, then press **Accept and download**; any files already in place are used as they are.
 
 ## What works without an NVIDIA card
 

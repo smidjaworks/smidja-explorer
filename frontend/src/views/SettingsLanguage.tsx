@@ -14,7 +14,7 @@ import {
   t,
   type LanguageChoice,
 } from "../i18n";
-import { Heading, PropertyList, SegmentedControl, type PropertyItem } from "../ui";
+import { Heading, PropertyList, SegmentedControl, SettingRow, type PropertyItem } from "../ui";
 import * as uiLanguage from "../uilanguage";
 import { RefusedBanner } from "./RefusedBanner";
 
@@ -49,17 +49,18 @@ const kept = (): readonly PropertyItem[] => [
 function LanguageRow(): JSX.Element {
   const choice = uiLanguage.choice.value;
   return (
-    <div class="settings__row settings__row--plain">
-      <span class="settings__label">
-        {t("settings.language.label")} <span class="hint">{why(choice, uiLanguage.windows.value)}</span>
-      </span>
-      <SegmentedControl
-        aria-label={t("settings.language.label")}
-        options={languageChoices.map((value) => ({ value, label: t(`settings.language.choice.${value}`) }))}
-        value={choice}
-        onChange={(next) => void uiLanguage.choose(next)}
-      />
-    </div>
+    <SettingRow
+      title={t("settings.language.label")}
+      hint={why(choice, uiLanguage.windows.value)}
+      control={
+        <SegmentedControl
+          aria-label={t("settings.language.label")}
+          options={languageChoices.map((value) => ({ value, label: t(`settings.language.choice.${value}`) }))}
+          value={choice}
+          onChange={(next) => void uiLanguage.choose(next)}
+        />
+      }
+    />
   );
 }
 

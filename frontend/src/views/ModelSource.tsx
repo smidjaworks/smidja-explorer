@@ -1,0 +1,62 @@
+// The From line of a model (board 217): the repositories its files come
+// from, each a link that opens its page in the browser, in the model's row
+// and in the question before its download; in the row, Files checked once
+// its files passed the check.
+
+import type { JSX } from "preact";
+import type { Model } from "../api";
+import { t } from "../i18n";
+import { openPage } from "../modelactions";
+import { addressLabel, sourcePages } from "../modelsource";
+import { Button, Status } from "../ui";
+
+export interface ModelFromProps {
+  model: Model;
+  /** Files checked at the end: an installed model's files passed their check. */
+  checked?: boolean;
+}
+
+export interface SourceLinkProps {
+  page: string;
+}
+
+/** One repository's page as a plain link with the external mark. */
+function SourceLink({ page }: SourceLinkProps): JSX.Element {
+  const address = addressLabel(page);
+  return (
+    <Button
+      variant="plain"
+      size="xs"
+      icon="external"
+      title={t("models.from.open", { address })}
+      onClick={() => void openPage(page)}
+    >
+      {address}
+    </Button>
+  );
+}
+
+/** "From" and each page the model's files come from, "and" between them; nothing for a model without one. */
+export function ModelFrom({ model, checked = false }: ModelFromProps): JSX.Element | null {
+  const pages = sourcePages(
+    model.homepage,
+    model.files.map((f) => f.url),
+  );
+  if (pages.length === 0) return null;
+  return (
+    <span class="models__from">
+      <span class="hint">{t("models.from")}</span>
+      {pages.map((page, i) => (
+        <span key={page} class="models__from-link">
+          {i > 0 ? <span class="hint">{t("models.from.and")}</span> : null}
+          <SourceLink page={page} />
+        </span>
+      ))}
+      {checked ? (
+        <Status tone="ok" icon="check">
+          {t("models.from.checked")}
+        </Status>
+      ) : null}
+    </span>
+  );
+}

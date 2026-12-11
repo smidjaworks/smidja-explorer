@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import * as x from "../extensions";
 import { formatNumber, t } from "../i18n";
-import { Switch } from "../ui";
+import { SettingRow, Switch } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
 
 /** The claim permission the line needs (internal/extensions' PermClaim). */
@@ -21,17 +21,19 @@ export function ExtensionBackground({ e }: ExtensionPartProps): JSX.Element | nu
     ? t("ext.background.hint", { count: formatNumber(e.background.perMinute) })
     : t("ext.background.needsClaim");
   return (
-    <div class="settings__row settings__row--plain">
-      <span class="settings__label">
-        {t("ext.background")}
-        <span class="hint">{hint}</span>
-      </span>
-      <Switch
-        aria-label={t("ext.background")}
-        checked={e.background.on}
-        disabled={!claims || x.awaitsReview(e)}
-        onChange={(on) => void x.switchBackground(e.id, on)}
-      />
-    </div>
+    <SettingRow
+      variant="plain"
+      title={t("ext.background")}
+      hint={hint}
+      controlId={`ext-background-${e.id}`}
+      disabled={!claims || x.awaitsReview(e)}
+      control={
+        <Switch
+          checked={e.background.on}
+          disabled={!claims || x.awaitsReview(e)}
+          onChange={(on) => void x.switchBackground(e.id, on)}
+        />
+      }
+    />
   );
 }

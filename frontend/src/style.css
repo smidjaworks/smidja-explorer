@@ -1201,11 +1201,11 @@ textarea {
   background: none;
 }
 
-/* A setting's label in its column, the control right after it, so the two stay together on a wide
-   window; under that the control wraps beneath its label (board 98, rule 9). */
-.settings__label {
-  flex: 0 1 var(--setting-label);
-  min-width: var(--column-xs);
+/* A line that says how a setting stands (the last copy, the last clean-up), its buttons at the row's
+   right end, as a SettingRow places its control (board 215). */
+.settings__line {
+  flex: 1 1 var(--column-md);
+  min-width: 0;
 }
 
 .settings__path {
@@ -1936,11 +1936,6 @@ textarea {
   gap: var(--space-6) calc(var(--space-4) * 2);
 }
 
-/* In a settings section: as many columns as its width holds. */
-.keys-help__groups--narrow {
-  grid-template-columns: repeat(auto-fill, minmax(var(--column-md), 1fr));
-}
-
 /* A group: its flush level 3 Heading, in line with its rows, and the rows. */
 .keys-help__group {
   display: flex;
@@ -1948,12 +1943,59 @@ textarea {
   gap: var(--space-1);
 }
 
-.keys-help__row {
+/* ---- Settings › Keyboard (board 216) ---- */
+
+/* The list of groups at the left, sticky while the keys scroll, and the keys beside it. */
+.keyboard {
+  display: grid;
+  grid-template-columns: var(--column-sm) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.keyboard__groups {
+  position: sticky;
+  top: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--control-sm);
+  flex-direction: column;
+  gap: var(--space-half);
+  padding-right: var(--space-3);
+  border-right: var(--stroke) solid var(--raised);
+}
+
+.keyboard__groups > .ap-heading + .ap-row ~ .ap-heading {
+  margin-top: var(--space-2);
+}
+
+.keyboard__note {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* A group's heading, its table and its note, at the reading length. */
+.keyboard__keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  scroll-margin-top: var(--space-2);
+}
+
+.keyboard__found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* A narrow window: the list over the keys. */
+@media (max-width: 640px) {
+  .keyboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .keyboard__groups {
+    position: static;
+    border-right: 0;
+  }
 }
 
 /* ---- the tag manager (board 32) ---- */
@@ -2665,6 +2707,15 @@ textarea {
   flex-direction: column;
   gap: var(--space-2);
   padding-top: var(--space-1);
+}
+
+/* The From line (board 217): the word, each page a plain link with "and" between them, Files checked at the end. */
+.models__from,
+.models__from-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .models__by-hand-buttons {

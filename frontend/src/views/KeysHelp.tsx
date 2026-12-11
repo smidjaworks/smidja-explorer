@@ -7,10 +7,10 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { handle, run } from "../commands";
 import { keysText } from "../commandtext";
-import { t } from "../i18n";
+import { formatKey, t } from "../i18n";
 import * as help from "../keyhelp";
 import { commandFor, isTyping } from "../keymap";
-import { Badge, Dialog, Field, Heading, useWindowKey } from "../ui";
+import { Dialog, Field, Heading, KeyHints, useWindowKey, type KeyHint } from "../ui";
 import { questionAsked } from "./takesKeys";
 
 /** The help's width: three groups side by side (board 13); the Dialog keeps it inside the window. */
@@ -26,14 +26,23 @@ export const keysOf = (row: help.HelpRow): string => (row.text === undefined ? k
 /** What a row does: its help text, or its command's label. */
 const labelOf = (row: help.Row): string => ("label" in row ? t(row.label) : t(`help.${row.id}`));
 
+/** A row's keys, one text each, any of which does it: the registry's bindings, or the catalogue's words. */
+const keyList = (row: help.Row): string[] =>
+  "text" in row && row.text !== undefined
+    ? [t(row.text)]
+    : row.keys.flatMap((key) => (typeof key === "string" ? [formatKey(key)] : key.map(formatKey)));
+
+/** A row as KeyHints' table draws it: what it does, then its keys. */
+export const hintOf = (row: help.Row): KeyHint => ({ keys: keyList(row), text: labelOf(row) });
+
 /** A group's title: one of the board's groups, or a tool's. */
-const titleOf = (id: help.Found["id"]): string => {
+export const titleOf = (id: help.Found["id"]): string => {
   const tool = help.toolGroups.find((g) => g.id === id);
   return tool ? t(tool.title) : t(`help.group.${id}`);
 };
 
 /** What a row does and its key, as the search reads them. */
-const texts = (row: help.Row): readonly string[] => [labelOf(row), keysOf(row)];
+export const texts = (row: help.Row): readonly string[] => [labelOf(row), keysOf(row)];
 
 handle("keysHelp", { toggle: help.toggle });
 
@@ -50,17 +59,21 @@ export function useHelpKey(): void {
   useWindowKey(onKey);
 }
 
-/** One group: its title, then each thing and its key. */
+export interface KeyTableProps {
+  group: help.Found;
+}
+
+/** A group's keys as KeyHints' table: what each does at the left, its keys at the right, "or" between a choice. */
+export function KeyTable({ group }: KeyTableProps): JSX.Element {
+  return <KeyHints layout="table" or={t("help.or")} items={group.rows.map(hintOf)} aria-label={titleOf(group.id)} />;
+}
+
+/** One group: its title, then each thing and its keys. */
 function KeyGroup({ group }: KeyGroupProps): JSX.Element {
   return (
     <div class="keys-help__group">
       <Heading level={3} flush title={titleOf(group.id)} />
-      {group.rows.map((row) => (
-        <div key={row.id} class="keys-help__row">
-          <span>{labelOf(row)}</span>
-          <Badge variant="key">{keysOf(row)}</Badge>
-        </div>
-      ))}
+      <KeyTable group={group} />
     </div>
   );
 }
@@ -68,16 +81,14 @@ function KeyGroup({ group }: KeyGroupProps): JSX.Element {
 export interface KeyGroupsProps {
   /** What the field holds: only the rows whose texts hold it are shown. */
   search: string;
-  /** Lays the groups out for the width of a settings section rather than the overlay's. */
-  narrow?: boolean;
 }
 
 /** The groups of keys a search leaves, or a line saying none is left. */
-export function KeyGroups({ search, narrow = false }: KeyGroupsProps): JSX.Element {
+function KeyGroups({ search }: KeyGroupsProps): JSX.Element {
   const found = help.matching(search, texts);
   if (found.length === 0) return <span class="keys-help__mute">{t("help.none")}</span>;
   return (
-    <div class={narrow ? "keys-help__groups keys-help__groups--narrow" : "keys-help__groups"}>
+    <div class="keys-help__groups">
       {found.map((group) => (
         <KeyGroup key={group.id} group={group} />
       ))}

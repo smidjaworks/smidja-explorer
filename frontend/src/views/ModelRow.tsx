@@ -2,8 +2,9 @@
 // name, the Recommended mark and its sizes, its state in words, a bar while
 // it downloads or is checked, pause and resume, its one button; under it
 // what failed or what it waits for, Remove or "Compare taggers" where they
-// apply, and what the model is, its licence with its page and the model
-// card and "Get the files by hand": shown while it is not installed, since
+// apply, the From line with the pages its files come from (board 217), and
+// what the model is, its licence with its source, its page and the model
+// card and "Where the files come from": shown while it is not installed, since
 // they are what one reads before accepting, and folded into "About and
 // licence" once it is (board 99, D4).
 
@@ -18,6 +19,7 @@ import * as models from "../models";
 import { openCompare } from "../tabs";
 import { Button, DownloadRow, Heading, LicenceBlock, type DownloadState } from "../ui";
 import { ModelFiles } from "./ModelFiles";
+import { ModelFrom } from "./ModelSource";
 import {
   aboutText,
   actionText,
@@ -89,6 +91,7 @@ function RowBody({ model, role, look }: RowBodyProps): JSX.Element {
     <span class="models__row-body">
       {sentence ? <span class={look === "filesInPlace" ? "models__lead" : undefined}>{sentence}</span> : null}
       <span class="models__row-more">
+        <ModelFrom model={model} checked={model.state === "ready"} />
         <Buttons model={model} role={role} look={look} />
         {installed(model) ? <AboutFold model={model} /> : <About model={model} />}
       </span>
@@ -167,6 +170,7 @@ function Licence({ model, licence }: LicenceProps): JSX.Element {
       {...(pack ? { name: partText(model, licence.part) } : {})}
       licence={spdxText(licence.spdx)}
       summary={summaryText(licence.summary)}
+      source={licence.source}
       note={noteText(licence.note)}
       readLabel={webPage(licence.licenceUrl) ? t("models.licence.short") : ""}
       onRead={() => void openPage(licence.licenceUrl)}

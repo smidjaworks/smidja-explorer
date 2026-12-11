@@ -135,12 +135,14 @@ export const groups = [
       command("viewer", "first"),
       command("viewer", "last"),
       row("stepSequence", v("stepUp"), v("stepDown")),
-      row("fitFull", keysOf("viewer", "fit"), v("full")),
+      row("fit", keysOf("viewer", "fit")),
+      row("full", v("full")),
       row("fill", v("fill")),
       row("zoomStep", v("zoomIn"), v("zoomOut")),
       said("zoom", "key.zoom"),
       row("turn", v("turnRight"), v("turnLeft")),
-      row("flipGrey", v("flipX"), v("flipY"), v("grey")),
+      row("flip", v("flipX"), v("flipY")),
+      row("grey", v("grey")),
       row("fullScreen", ...keysOf("viewer", "fullScreen")),
       row("navigator", v("navigator")),
       row("faces", v("faces")),
@@ -245,6 +247,21 @@ export interface Found {
   rows: readonly Row[];
 }
 
+/** Every group in the order of the list of Settings › Keyboard (board 216): the board's groups, then each tool's. */
+export const allGroups: readonly Found[] = [...groups, ...toolGroups];
+
+/** Whether a group's keys work everywhere, or only in its tool. */
+export const isToolGroup = (id: Found["id"]): id is ToolScope => isTool(id);
+
+/** The group last chosen in Settings › Keyboard, kept while the app runs; Move around at first. */
+export const chosen = signal<Found["id"]>("move");
+
+/** The group next to the one chosen, a step up or down the list; the same one at either end. */
+export function stepGroup(from: Found["id"], step: 1 | -1): Found["id"] {
+  const at = allGroups.findIndex((g) => g.id === from);
+  return allGroups[Math.min(Math.max(at + step, 0), allGroups.length - 1)]?.id ?? from;
+}
+
 /** True while the help is over the window. */
 export const open = signal(false);
 
@@ -264,8 +281,7 @@ export const toggle = (): void => {
 export function matching(search: string, texts: (row: Row) => readonly string[]): Found[] {
   const wanted = search.trim().toLowerCase();
   const fits = (row: Row): boolean => wanted === "" || texts(row).some((text) => text.toLowerCase().includes(wanted));
-  const all: readonly { id: GroupId | ToolScope; rows: readonly Row[] }[] = [...groups, ...toolGroups];
-  return all
+  return allGroups
     .map((group): Found => ({ id: group.id, rows: group.rows.filter(fits) }))
     .filter((group) => group.rows.length > 0);
 }

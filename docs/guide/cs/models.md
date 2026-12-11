@@ -42,7 +42,7 @@ Chcete-li pro roli použít jiný model, stáhněte ho, u jeho řádku stisknět
 > **Caution: přijetí licence si aplikace pamatuje**
 > Když licenci přijmete, uloží se spolu s tím, co je nainstalováno. Některé modely mají nekomerční licenci a jejich řádek to uvádí. Přečtěte si ji, než ji přijmete.
 
-Na počítači bez připojení k internetu použijte u řádku modelu **Získat soubory ručně**. **Kopírovat adresy** vám dá každý soubor s jeho velikostí a SHA-256. Vložte soubory do uvedené složky a stiskněte **Přijmout a stáhnout**; soubory, které už jsou na místě, se použijí tak, jak jsou.
+Na počítači bez připojení k internetu použijte u řádku modelu **Odkud soubory jsou**: uvádí každý soubor s repozitářem a commitem, odkud pochází, jeho velikost a SHA-256. **Kopírovat adresy** vám dá každý soubor s jeho velikostí a SHA-256. Vložte soubory do uvedené složky a stiskněte **Přijmout a stáhnout**; soubory, které už jsou na místě, se použijí tak, jak jsou.
 
 ## Co funguje bez karty NVIDIA
 

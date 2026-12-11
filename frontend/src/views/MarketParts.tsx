@@ -8,7 +8,7 @@ import * as m from "../market";
 import { failedOf, type FailedState } from "../marketstate";
 import { t } from "../i18n";
 import * as set from "../settings";
-import { Banner, Switch } from "../ui";
+import { Banner, SettingRow, Switch } from "../ui";
 import { failureTitle } from "./marketText";
 
 export interface ReachSwitchProps {
@@ -20,13 +20,12 @@ export interface ReachSwitchProps {
 /** Reach the marketplace: the one switch for every source. */
 export function ReachSwitch({ on, hint }: ReachSwitchProps): JSX.Element {
   return (
-    <div class="settings__row">
-      <span class="settings__label">
-        {t("market.reach")}
-        {hint ? <span class="hint">{hint}</span> : null}
-      </span>
-      <Switch aria-label={t("market.reach")} checked={on} onChange={(next) => void m.switchMarket(next)} />
-    </div>
+    <SettingRow
+      title={t("market.reach")}
+      {...(hint !== undefined ? { hint } : {})}
+      controlId="market-reach"
+      control={<Switch checked={on} onChange={(next) => void m.switchMarket(next)} />}
+    />
   );
 }
 

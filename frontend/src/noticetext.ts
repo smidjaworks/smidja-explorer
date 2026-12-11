@@ -171,6 +171,7 @@ const CLIP = [
   "colourCopied",
   "descriptionCopied",
   "addressesCopied",
+  "shaCopied",
   "filesClipped",
 ] as const;
 type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
@@ -461,6 +462,7 @@ function clipSentence(told: ClipTold): Sentence {
   if (told.kind === "colourCopied") return say("toast.colourCopied", { hex: told.hex });
   if (told.kind === "descriptionCopied") return say("toast.descriptionCopied");
   if (told.kind === "filesClipped") return clippedSentence(told);
+  if (told.kind === "shaCopied") return say("toast.shaCopied", { name: told.name });
   return say("toast.addressesCopied", { count: told.count });
 }
 

@@ -8,7 +8,18 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as copies from "../copies";
 import { formatDateTime, formatShortDateTime, formatSize, t, textFor } from "../i18n";
-import { Banner, Button, Dialog, DIALOG_WIDE, Heading, InlineError, MenuButton, SegmentedControl, Table } from "../ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  DIALOG_WIDE,
+  Heading,
+  InlineError,
+  MenuButton,
+  SegmentedControl,
+  SettingRow,
+  Table,
+} from "../ui";
 import { copyColumns, copyRow } from "./copyText";
 import { segments } from "./segments";
 
@@ -23,30 +34,32 @@ export function LibraryCopies(): JSX.Element {
       <Heading level={2} title={t("copies.title")} />
       <p class="hint">{t("copies.intro")}</p>
       <WaitingRestore />
+      <SettingRow
+        title={t("copies.every")}
+        hint={t("copies.everyHint")}
+        control={
+          <SegmentedControl<copies.Interval>
+            aria-label={t("copies.every")}
+            options={segments(copies.intervals, "copies.every")}
+            value={copies.interval(c)}
+            onChange={(next) => void copies.setCopies(next, copies.keep(c))}
+          />
+        }
+      />
+      <SettingRow
+        title={t("copies.keep")}
+        hint={t("copies.keepHint")}
+        control={
+          <MenuButton<number>
+            label={t("copies.keep")}
+            value={String(copies.keep(c))}
+            items={copies.keeps.map((n) => ({ value: n, label: String(n), checked: n === copies.keep(c) }))}
+            onSelect={(n) => void copies.setCopies(copies.interval(c), n)}
+          />
+        }
+      />
       <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("copies.every")} <span class="hint">{t("copies.everyHint")}</span>
-        </span>
-        <SegmentedControl<copies.Interval>
-          aria-label={t("copies.every")}
-          options={segments(copies.intervals, "copies.every")}
-          value={copies.interval(c)}
-          onChange={(next) => void copies.setCopies(next, copies.keep(c))}
-        />
-      </div>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("copies.keep")} <span class="hint">{t("copies.keepHint")}</span>
-        </span>
-        <MenuButton<number>
-          label={t("copies.keep")}
-          value={String(copies.keep(c))}
-          items={copies.keeps.map((n) => ({ value: n, label: String(n), checked: n === copies.keep(c) }))}
-          onSelect={(n) => void copies.setCopies(copies.interval(c), n)}
-        />
-      </div>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label hint">{lineText(copies.line(c))}</span>
+        <span class="settings__line hint">{lineText(copies.line(c))}</span>
         <Button variant="quiet" size="sm" disabled={busy} onClick={() => void copies.copyNow()}>
           {t("copies.now")}
         </Button>

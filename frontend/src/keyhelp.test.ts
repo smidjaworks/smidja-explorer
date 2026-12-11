@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groups, matching, toolGroups, type Row } from "./keyhelp";
+import { allGroups, groups, isToolGroup, matching, stepGroup, toolGroups, type Row } from "./keyhelp";
 
 const texts = (row: Row): readonly string[] => [row.id, row.id === "address" ? "Ctrl L" : ""];
 const every = [...groups, ...toolGroups];
@@ -26,5 +26,17 @@ describe("keyhelp", () => {
 
   it("finds nothing for a text no row holds", () => {
     expect(matching("nothing like this", texts)).toEqual([]);
+  });
+});
+
+describe("keyhelp's list of groups (board 216)", () => {
+  it("lists the board's groups, then the tools', and steps through them, staying at either end", () => {
+    expect(allGroups.map((g) => g.id)).toEqual(every.map((g) => g.id));
+    expect(isToolGroup("viewer")).toBe(false);
+    expect(isToolGroup("review")).toBe(true);
+    expect(stepGroup("move", -1)).toBe("move");
+    expect(stepGroup("move", 1)).toBe("tabs");
+    const last = allGroups[allGroups.length - 1]?.id ?? "move";
+    expect(stepGroup(last, 1)).toBe(last);
   });
 });

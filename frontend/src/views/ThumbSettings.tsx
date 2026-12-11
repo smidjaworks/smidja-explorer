@@ -12,7 +12,7 @@ import * as tidy from "../cleanup";
 import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
-import { Button, Dialog, Progress, SegmentedControl, Switch } from "../ui";
+import { Button, Dialog, Progress, SegmentedControl, SettingRow, Switch } from "../ui";
 import { segments } from "./segments";
 
 /** A size and quality chosen, waiting for the answer to the question: a change remakes every thumbnail. */
@@ -56,35 +56,37 @@ export function ThumbSettings(): JSX.Element {
   return (
     <>
       <RemakeQuestion remake={remake} onDone={() => setRemake(null)} />
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("settings.thumbs.size")} <span class="hint">{t("settings.thumbs.sizeHint")}</span>
-        </span>
-        <SegmentedControl<set.ThumbSizeChoice>
-          aria-label={t("settings.thumbs.size")}
-          options={set.thumbSizes.map((value) => ({ value, label: t("settings.thumbs.px", { size: value }) }))}
-          value={set.thumbSizeChoice()}
-          onChange={(next) => ask(Number(next), set.thumbQuality())}
-        />
-      </div>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("settings.thumbs.quality")} <span class="hint">{t("settings.thumbs.qualityHint")}</span>
-        </span>
-        <SegmentedControl<set.ThumbQualityChoice>
-          aria-label={t("settings.thumbs.quality")}
-          options={segments(set.thumbQualities, "settings.thumbs.quality")}
-          value={set.thumbQualityChoice()}
-          onChange={(next) => ask(set.thumbSize(), Number(next))}
-        />
-      </div>
-      <p class="hint">{t("settings.thumbs.large")}</p>
-      <Switch
-        label={t("settings.animations.play")}
-        checked={anim.playSetting()}
-        onChange={(on) => void anim.setPlaySetting(on)}
+      <SettingRow
+        title={t("settings.thumbs.size")}
+        hint={t("settings.thumbs.sizeHint")}
+        control={
+          <SegmentedControl<set.ThumbSizeChoice>
+            aria-label={t("settings.thumbs.size")}
+            options={set.thumbSizes.map((value) => ({ value, label: t("settings.thumbs.px", { size: value }) }))}
+            value={set.thumbSizeChoice()}
+            onChange={(next) => ask(Number(next), set.thumbQuality())}
+          />
+        }
       />
-      <p class="hint">{t("settings.animations.hint")}</p>
+      <SettingRow
+        title={t("settings.thumbs.quality")}
+        hint={t("settings.thumbs.qualityHint")}
+        control={
+          <SegmentedControl<set.ThumbQualityChoice>
+            aria-label={t("settings.thumbs.quality")}
+            options={segments(set.thumbQualities, "settings.thumbs.quality")}
+            value={set.thumbQualityChoice()}
+            onChange={(next) => ask(set.thumbSize(), Number(next))}
+          />
+        }
+      />
+      <p class="hint">{t("settings.thumbs.large")}</p>
+      <SettingRow
+        title={t("settings.animations.play")}
+        hint={t("settings.animations.hint")}
+        controlId="thumbs-animations"
+        control={<Switch checked={anim.playSetting()} onChange={(on) => void anim.setPlaySetting(on)} />}
+      />
       {jobs?.refill ? <Refill jobs={jobs} /> : null}
       <Cleanup />
     </>
@@ -97,19 +99,20 @@ function Cleanup(): JSX.Element {
   const status = tidy.cleanup.value;
   return (
     <>
+      <SettingRow
+        title={t("settings.cleanup.label")}
+        hint={t("settings.cleanup.hint")}
+        control={
+          <SegmentedControl<set.CleanupChoice>
+            aria-label={t("settings.cleanup.label")}
+            options={segments(set.cleanupIntervals, "settings.cleanup.every")}
+            value={set.cleanupChoice()}
+            onChange={(next) => void set.setThumbCleanup(next)}
+          />
+        }
+      />
       <div class="settings__row settings__row--plain">
-        <span class="settings__label">
-          {t("settings.cleanup.label")} <span class="hint">{t("settings.cleanup.hint")}</span>
-        </span>
-        <SegmentedControl<set.CleanupChoice>
-          aria-label={t("settings.cleanup.label")}
-          options={segments(set.cleanupIntervals, "settings.cleanup.every")}
-          value={set.cleanupChoice()}
-          onChange={(next) => void set.setThumbCleanup(next)}
-        />
-      </div>
-      <div class="settings__row settings__row--plain">
-        <span class="settings__label hint">{cleanupText(tidy.line(status))}</span>
+        <span class="settings__line hint">{cleanupText(tidy.line(status))}</span>
         <Button variant="quiet" size="sm" disabled={status?.running ?? false} onClick={() => void tidy.cleanUpNow()}>
           {t("settings.cleanup.now")}
         </Button>

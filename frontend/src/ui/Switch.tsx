@@ -7,20 +7,34 @@ export interface SwitchProps {
   label?: string;
   /** Names the switch when it has no label. */
   "aria-label"?: string;
+  /** Set by SettingRow's controlId, so the row's title is its label. */
+  id?: string;
+  /** Set by SettingRow: the hint under the title. */
+  "aria-describedby"?: string;
   disabled?: boolean;
   /** Called with the state the click asks for. */
   onChange?: (checked: boolean) => void;
 }
 
 /** An on/off setting that takes effect at once. */
-export function Switch({ checked, label, "aria-label": ariaLabel, disabled, onChange }: SwitchProps): JSX.Element {
+export function Switch({
+  checked,
+  label,
+  "aria-label": ariaLabel,
+  id,
+  "aria-describedby": describedBy,
+  disabled,
+  onChange,
+}: SwitchProps): JSX.Element {
   return (
     <button
       type="button"
       role="switch"
       class="ap-switch"
+      id={id}
       aria-checked={checked}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
     >
