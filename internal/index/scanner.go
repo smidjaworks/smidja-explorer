@@ -1,6 +1,8 @@
 // Package index keeps the library in step with the disk: it lists one
-// folder on demand, walks a library folder with everything below it, and
-// gathers what a watch reports (watch.go).
+// folder on demand, walks a library folder with everything below it,
+// forgets the files gone from a folder outside every library (forget.go),
+// tells the changes a listing saw (seen.go), and gathers what a watch
+// reports (watch.go).
 package index
 
 import (
@@ -49,8 +51,9 @@ func (s *Scanner) SetShowHidden(on bool) { s.showHidden.Store(on) }
 func (s *Scanner) ShowsHidden() bool { return s.showHidden.Load() }
 
 // ScanDir reads one folder from disk and brings the store in step with it:
-// new and changed files are written, files that are gone are marked missing,
-// and every subfolder gets a row so the tree can show it. It does not go
+// new and changed files are written, files that are gone are marked missing
+// (forgotten in a folder outside every library), and every subfolder gets
+// a row so the tree can show it. It does not go
 // into the subfolders.
 func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	l, err := s.scanDir(ctx, path)
@@ -103,12 +106,12 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	if err := s.upsert(ctx, path, files, tell); err != nil {
 		return listed{}, err
 	}
-	goneDirs, err := s.markGone(ctx, dir.ID, known, files, onDisk)
+	goneDirs, forgotten, err := s.settleGone(ctx, dir, state, files, onDisk)
 	if err != nil {
 		return listed{}, err
 	}
 	seen := seenIn(dir.Path, state, files, goneDirs)
-	s.tellSeen(ctx, dir, seen)
+	s.tellSeen(ctx, dir, seen, forgotten)
 	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), due: dueAfter(seen, goneDirs), subdirs: walk}, nil
 }
 
@@ -143,22 +146,35 @@ func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 	return n
 }
 
-// markGone marks as missing, in one step, the subfolders and the files the
-// store knows in the folder that the disk no longer has: the rows one
-// listing found gone went missing at the same time (ADR 0043). known is
-// the folder's files the store listed before the listing was written.
-// It returns the subfolders it marked.
-func (s *Scanner) markGone(ctx context.Context, dir c.DirID, known []c.FileName, files []c.ScanEntry, onDisk map[string]bool) ([]c.Dir, error) {
-	dirs, err := s.goneDirs(ctx, dir, onDisk)
+// settleGone deals with what the store knows in the folder that the disk
+// no longer has: in a library folder it is marked missing (markGone); in
+// a folder outside every library its files are forgotten (forget), and
+// returned as changes seen for the file log. state is the folder's rows
+// before the listing was written. It returns the subfolders gone.
+func (s *Scanner) settleGone(ctx context.Context, dir c.Dir, state []c.ScanKnown, files []c.ScanEntry, onDisk map[string]bool) ([]c.Dir, []c.Seen, error) {
+	dirs, err := s.goneDirs(ctx, dir.ID, onDisk)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	gone := goneFiles(known, files)
-	if len(dirs) == 0 && len(gone) == 0 {
-		return nil, nil
+	if !dir.Library {
+		forgotten, err := s.forget(ctx, dir.Path, dirs, state, files)
+		return dirs, forgotten, err
 	}
-	return dirs, s.Store.MarkGone(ctx, conv.Map(dirs, func(d c.Dir) c.DirID { return d.ID }), gone)
+	return dirs, nil, s.markGone(ctx, dirs, goneFiles(onDiskOf(state), files))
 }
+
+// markGone marks as missing, in one step, the subfolders and the files of
+// a library folder that the disk no longer has: the rows one listing
+// found gone went missing at the same time (ADR 0043).
+func (s *Scanner) markGone(ctx context.Context, dirs []c.Dir, gone []c.FileID) error {
+	if len(dirs) == 0 && len(gone) == 0 {
+		return nil
+	}
+	return s.Store.MarkGone(ctx, dirIDs(dirs), gone)
+}
+
+// dirIDs are the folders' IDs.
+func dirIDs(dirs []c.Dir) []c.DirID { return conv.Map(dirs, func(d c.Dir) c.DirID { return d.ID }) }
 
 // upsert writes a folder's files: at once, or for a long listing that
 // someone follows, in parts, telling them after each and stopping between

@@ -3888,6 +3888,7 @@ export const en = defineMessages({
   "filelog.op.outside.gone": "Gone",
   "filelog.op.outside.back": "Came back",
   "filelog.op.outside.moved": "Moved outside the app",
+  "filelog.op.outside.forgotten": "Forgotten outside the library",
   "filelog.op.other": "Something else",
   "filelog.reads": "Reads",
   "filelog.reads.read": { one: "Read {count} file", other: "Read {count} files" },
@@ -4052,6 +4053,8 @@ export const en = defineMessages({
   "filelog.outside.back": "A missing file was found at its path again; it is back with its tags, notes and sources.",
   "filelog.outside.moved":
     "Another program moved this file; the app knew it by its content and kept its tags, notes and sources.",
+  "filelog.outside.forgotten":
+    "This file went from a folder outside the library; the app forgot it with what it kept for it.",
   "undo.state.done": "Done",
   "undo.state.undone": "Undone",
   "undo.state.doneKept": "Done · result kept",

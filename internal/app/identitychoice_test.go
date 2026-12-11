@@ -36,13 +36,24 @@ func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
 	return 0
 }
 
+// libraryRoot is a new folder made a library folder: the list of missing
+// files covers the library folders only.
+func libraryRoot(t *testing.T, k *Core) string {
+	t.Helper()
+	root := t.TempDir()
+	d, err := k.Lib.EnsureDir(tctx, root)
+	must(t, err)
+	must(t, k.Lib.SetLibrary(tctx, d.ID, true))
+	return root
+}
+
 // A file that came back matching two missing files is listed with both,
 // and the owner's choice gives it the row chosen; the other stays missing.
 func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	root := t.TempDir()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	root := libraryRoot(t, k)
 	ev := &events{}
 	k.Scans.Emit = ev.Add
 	lib := NewLibraryService(k)
@@ -86,8 +97,8 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	root := t.TempDir()
 	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	root := libraryRoot(t, k)
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "one"), "x.png")
 	b := scanTwin(t, k, filepath.Join(root, "two"), "x.png")
