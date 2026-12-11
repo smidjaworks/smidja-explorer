@@ -11,6 +11,8 @@ public static class LiveCheckNative {
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 }
 '@
@@ -20,7 +22,19 @@ function Set-DpiAware {
     [void][LiveCheckNative]::SetProcessDpiAwarenessContext([IntPtr](-4))
 }
 
+# The desktop is drawn only while the sandbox's window is open on the host:
+# minimised, or with the host's screen locked, there is no screen to copy and
+# GDI says "the handle is invalid". So a picture is tried a few times.
 function Save-Screen([string] $path) {
+    $last = $null
+    foreach ($try in 1..5) {
+        try { Save-ScreenOnce $path; return } catch { $last = $_ }
+        Start-Sleep -Milliseconds 1000
+    }
+    throw "no picture of the screen (is the sandbox's window minimised, or the host's screen locked?): $last"
+}
+
+function Save-ScreenOnce([string] $path) {
     $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
     $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -33,13 +47,28 @@ function Save-Screen([string] $path) {
     }
 }
 
+function Get-WindowProcessId([IntPtr] $h) {
+    $id = [uint32]0
+    [void][LiveCheckNative]::GetWindowThreadProcessId($h, [ref]$id)
+    return [int]$id
+}
+
+# The app's window in front, for keys: the web view's own window when it is
+# a top-level window of its own (as in the sandbox), else the app's.
 function Set-AppForeground {
     $p = $script:AppProcess
     if ($null -eq $p) { return }
-    $p.Refresh()
-    if ($p.MainWindowHandle -ne [IntPtr]::Zero) {
-        [void][LiveCheckNative]::SetForegroundWindow($p.MainWindowHandle)
+    $view = Get-AppWindows | Where-Object { $_.Current.ClassName -eq 'Chrome_WidgetWin_1' } | Select-Object -First 1
+    if ($null -ne $view) {
+        Set-WindowForeground ([IntPtr]$view.Current.NativeWindowHandle)
+        return
     }
+    $p.Refresh()
+    Set-WindowForeground $p.MainWindowHandle
+}
+
+function Set-WindowForeground([IntPtr] $h) {
+    if ($h -ne [IntPtr]::Zero) { [void][LiveCheckNative]::SetForegroundWindow($h) }
 }
 
 function Invoke-Click([int] $x, [int] $y) {

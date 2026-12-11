@@ -26,7 +26,7 @@
 //     lists (of everything, the smidja marketplace's).
 //
 // testdata/mirror is a static source written by the marketplace's own
-// `mkt static` (testdata/SOURCE names its commit; wails3 task
+// `marketplace static` (testdata/SOURCE names its commit; wails3 task
 // ext:market-sync, cmd/marketsync, writes it again): the golden documents
 // the tests verify.
 package market

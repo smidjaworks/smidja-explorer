@@ -1,14 +1,22 @@
 // Command marketsync writes internal/extensions/market/testdata/mirror,
 // the golden documents of internal/extensions/market's tests: a static
-// source built by the marketplace's own `mkt static` (smidja-marketplace's
-// docs/formats.md §5) from the shared package vector
+// source built by the marketplace's own `marketplace static`
+// (smidja-marketplace's docs/formats.md §5) from the shared package vector
 // good-icon-svg.smidja-extension (synced by cmd/extsync) and the
 // configuration testdata/static.json, signed by a new key made for it. It
 // writes testdata/SOURCE naming the marketplace's commit. The mirror is
 // replaced whole; the tests read its key from v1/key.
 //
-//	go run ./cmd/marketsync                 from ../smidja-marketplace
-//	go run ./cmd/marketsync -from <folder>  from another checkout
+// With -livecheck it writes the market live check's fixture instead
+// (livecheck.go, docs/build.md): three states of one static source, signed
+// by a throwaway key made for the run, which the check serves in turn.
+//
+//	go run ./cmd/marketsync                       from ../smidja-marketplace
+//	go run ./cmd/marketsync -from <folder>        from another checkout
+//	go run ./cmd/marketsync -livecheck <folder>   the live check's fixture
+//
+// The marketplace's two tools, mkt (smidja-marketplace-cli) and marketplace
+// (smidja-marketplace), are built once into a scratch folder.
 package main
 
 import (
@@ -34,15 +42,17 @@ const marketName = "smidja-marketplace"
 func main() {
 	root := flag.String("root", ".", "this module's root")
 	from := flag.String("from", "", "the smidja-marketplace checkout (default: ../smidja-marketplace beside the module or beside its main checkout)")
+	live := flag.String("livecheck", "", "write the market live check's fixture into this folder in place of the mirror")
 	flag.Parse()
-	if err := run(*root, *from); err != nil {
+	if err := run(*root, *from, *live); err != nil {
 		fmt.Fprintln(os.Stderr, "marketsync:", err)
 		os.Exit(1)
 	}
 }
 
-// run builds the mirror in a scratch folder, then puts it in place.
-func run(root, from string) error {
+// run builds the mirror, or the live check's fixture, in a scratch folder,
+// then puts it in place.
+func run(root, from, live string) error {
 	if from == "" {
 		found, err := findMarket(root)
 		if err != nil {
@@ -59,16 +69,41 @@ func run(root, from string) error {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(scratch) }()
-	out, err := build(root, from, scratch)
+	t, err := buildTools(from, scratch)
+	if err != nil {
+		return err
+	}
+	if live != "" {
+		return writeFixture(t, scratch, live)
+	}
+	out, err := build(root, t, scratch)
 	if err != nil {
 		return err
 	}
 	return place(root, out, strings.TrimSpace(commit))
 }
 
-// build runs mkt keygen and mkt static in the marketplace's checkout and
-// gives the folder written.
-func build(root, from, scratch string) (string, error) {
+// tools are the marketplace's two programs, built from its checkout.
+type tools struct{ mkt, marketplace string }
+
+func buildTools(from, scratch string) (tools, error) {
+	t := tools{mkt: filepath.Join(scratch, "mkt.exe"), marketplace: filepath.Join(scratch, "marketplace.exe")}
+	for out, pkg := range map[string]string{
+		t.mkt: "./smidja-marketplace-cli/cmd/mkt", t.marketplace: "./smidja-marketplace/cmd/marketplace",
+	} {
+		cmd := exec.Command("go", "build", "-o", out, pkg)
+		cmd.Dir = from
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			return t, fmt.Errorf("building %s: %w", pkg, err)
+		}
+	}
+	return t, nil
+}
+
+// build makes a key and the static source in scratch and gives the folder
+// written.
+func build(root string, t tools, scratch string) (string, error) {
 	pkgs := filepath.Join(scratch, "packages")
 	if err := os.MkdirAll(pkgs, 0o755); err != nil {
 		return "", err
@@ -85,21 +120,27 @@ func build(root, from, scratch string) (string, error) {
 		return "", err
 	}
 	key, out := filepath.Join(scratch, "key.json"), filepath.Join(scratch, "out")
-	if err := mkt(from, "keygen", "-out", key); err != nil {
+	if _, err := t.run(t.mkt, "keygen", "-out", key); err != nil {
 		return "", err
 	}
-	return out, mkt(from, "static", "-config", cfg, "-packages", pkgs, "-key", key, "-out", out)
+	return out, t.static(cfg, pkgs, key, out)
 }
 
-// mkt runs the marketplace's tool in its checkout.
-func mkt(from string, args ...string) error {
-	cmd := exec.Command("go", append([]string{"run", "./cmd/mkt"}, args...)...)
-	cmd.Dir = from
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("mkt %s: %w", args[0], err)
+// static builds a static source with the marketplace's own command.
+func (t tools) static(cfg, pkgs, key, out string) error {
+	_, err := t.run(t.marketplace, "static", "-config", cfg, "-packages", pkgs, "-key", key, "-out", out)
+	return err
+}
+
+// run runs one of the tools and gives what it printed.
+func (tools) run(program string, args ...string) (string, error) {
+	cmd := exec.Command(program, args...)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("%s %s: %w", filepath.Base(program), args[0], err)
 	}
-	return nil
+	return string(out), nil
 }
 
 // place replaces testdata/mirror with out and writes SOURCE.
@@ -128,7 +169,7 @@ func place(root, out, commit string) error {
 	if err != nil {
 		return err
 	}
-	note := "# A static source built by smidja-marketplace's `mkt static` from the shared\n" +
+	note := "# A static source built by smidja-marketplace's `marketplace static` from the shared\n" +
 		"# package vector good-icon-svg and static.json, signed by a key made for it\n" +
 		"# (its public key in mirror/v1/key). Written by `wails3 task ext:market-sync`\n" +
 		"# (cmd/marketsync); never edit the mirror by hand.\n" +

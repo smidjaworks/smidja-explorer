@@ -43,7 +43,7 @@ func golden(t *testing.T) (Catalog, Expect) {
 	return c, Expect{Key: pub, Product: Product, Now: c.Generated.Add(time.Hour), MaxLevel: LevelSigned}
 }
 
-// The documents the marketplace's mkt static signed pass, read as a
+// The documents the marketplace's marketplace static signed pass, read as a
 // static source: the catalogue, then the index it lists by its hash.
 func TestTheMarketplacesDocumentsVerify(t *testing.T) {
 	_, e := golden(t)

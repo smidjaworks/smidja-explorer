@@ -36,7 +36,7 @@ func TestEveryCheckParses(t *testing.T) {
 // Every sandbox has its driver's folder, and the driver takes every kind of
 // step: a driver is held to the shared steps, not the other way round.
 func TestEveryDriverTakesEveryStep(t *testing.T) {
-	kinds := []string{livecheck.DoWait, livecheck.DoInvoke, livecheck.DoType, livecheck.DoKeys, livecheck.DoShot, livecheck.DoPause}
+	kinds := []string{livecheck.DoWait, livecheck.DoInvoke, livecheck.DoType, livecheck.DoKeys, livecheck.DoShot, livecheck.DoPause, livecheck.DoServe}
 	for name, sb := range sandboxes {
 		dir := filepath.Join(root, "build", "livecheck", sb.driver)
 		text := driverText(t, dir)
@@ -80,5 +80,20 @@ func TestParseRefusesAnUnknownSandbox(t *testing.T) {
 	o, err := parse([]string{"-check", "smoke"})
 	if err != nil || !strings.HasPrefix(filepath.Base(o.out), "smoke-") {
 		t.Fatalf("got %+v, %v", o, err)
+	}
+}
+
+func TestACheckThatServesNeedsAFixture(t *testing.T) {
+	c, err := livecheck.ParseCheck([]byte(`{"name":"x","steps":[{"do":"serve","dir":"first"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s livecheck.Setup
+	if _, err := withFixture(c, options{}, &s); err == nil {
+		t.Fatal("a check that serves ran without a fixture")
+	}
+	dir := t.TempDir()
+	if _, err := withFixture(c, options{fixture: dir}, &s); err != nil || s.Fixture.Host == "" || s.Fixture.Write {
+		t.Fatalf("got %+v, %v", s.Fixture, err)
 	}
 }

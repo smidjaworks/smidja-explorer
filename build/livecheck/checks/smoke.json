@@ -1,6 +1,6 @@
 {
   "name": "smoke",
-  "about": "The app comes up on the test library, draws its folder, and opens Settings and one of its sections.",
+  "about": "The app comes up on the test library, draws its folder, and opens Settings and three of its sections: Keyboard, Models (where the files come from) and About and diagnostics.",
   "steps": [
     { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
     { "do": "pause", "for": "3s", "label": "the first thumbnails" },
@@ -8,6 +8,12 @@
     { "do": "invoke", "name": "Settings", "role": "button" },
     { "do": "wait", "name": "Background work", "label": "Settings is open" },
     { "do": "shot", "file": "settings" },
+    { "do": "invoke", "name": "Keyboard", "role": "button" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "settings-keyboard" },
+    { "do": "invoke", "name": "Models", "role": "button" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "settings-models" },
     { "do": "invoke", "name": "About and diagnostics" },
     { "do": "pause", "for": "1s" },
     { "do": "shot", "file": "about" },

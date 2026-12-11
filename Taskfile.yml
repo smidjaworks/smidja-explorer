@@ -41,7 +41,7 @@ tasks:
       - go run ./cmd/extsync {{.CLI_ARGS}}
 
   ext:market-sync:
-    summary: "Writes internal/extensions/market/testdata/mirror, the market's golden documents: a static source built by ../smidja-marketplace's mkt static from the shared package vector, and testdata/SOURCE naming its commit (cmd/marketsync); run after ext:sync; CLI_ARGS=\"-from <folder>\" for another checkout"
+    summary: "Writes internal/extensions/market/testdata/mirror, the market's golden documents: a static source built by ../smidja-marketplace's marketplace static from the shared package vector, and testdata/SOURCE naming its commit (cmd/marketsync); run after ext:sync; CLI_ARGS=\"-from <folder>\" for another checkout"
     env:
       GOARCH: amd64
     cmds:
@@ -198,6 +198,17 @@ tasks:
     cmds:
       - go run ./cmd/synthlib -out bin/livecheck/library -n 300
       - go run ./cmd/livecheck {{.CLI_ARGS}}
+
+  livecheck:market:
+    summary: "Runs the marketplace's live check (stage 10.5) inside Windows Sandbox against a local static source: cmd/marketsync -livecheck writes the fixture (needs ../smidja-marketplace), then livecheck -check market -fixture bin/livecheck/market; extra flags in CLI_ARGS, such as \"-record\" (docs/build.md)"
+    deps:
+      - task: portable
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/synthlib -out bin/livecheck/library -n 300
+      - go run ./cmd/marketsync -livecheck bin/livecheck/market
+      - go run ./cmd/livecheck -check market -fixture bin/livecheck/market {{.CLI_ARGS}}
 
   measure:
     summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"

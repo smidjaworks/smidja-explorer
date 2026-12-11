@@ -12,7 +12,7 @@ $CT = [System.Windows.Automation.ControlType]
 $RoleTypes = @{
     button = $CT::Button; tab = $CT::TabItem; treeitem = $CT::TreeItem; listitem = $CT::ListItem
     link = $CT::Hyperlink; edit = $CT::Edit; menuitem = $CT::MenuItem; checkbox = $CT::CheckBox
-    text = $CT::Text
+    radio = $CT::RadioButton; text = $CT::Text
 }
 
 function Get-AppProcessIds {
@@ -26,7 +26,20 @@ function Get-AppWindows {
     $ids = Get-AppProcessIds
     $all = $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
         [System.Windows.Automation.Condition]::TrueCondition)
-    return @($all | Where-Object { $ids -contains $_.Current.ProcessId })
+    return @($all | Where-Object { $ids -contains (Get-ElementProcessId $_) })
+}
+
+# The process of a top-level window as Windows has it. UI Automation's own
+# ProcessId is 0 for the web view's window inside Windows Sandbox (its
+# provider runs where UI Automation cannot read its process), so the web
+# content would never be looked through: the window's handle tells it.
+function Get-ElementProcessId($el) {
+    $h = [IntPtr]$el.Current.NativeWindowHandle
+    if ($h -ne [IntPtr]::Zero) {
+        $id = Get-WindowProcessId $h
+        if ($id -ne 0) { return $id }
+    }
+    return $el.Current.ProcessId
 }
 
 function New-Condition([string] $name, [string] $role) {
@@ -66,6 +79,7 @@ function Get-Pattern($el, $pattern) {
 # Presses the control the way its kind is pressed: invoke, select, toggle,
 # else a click on its middle, which in the sandbox reaches only the sandbox.
 function Invoke-Control($el) {
+    Wait-Enabled $el
     $inv = Get-Pattern $el ([System.Windows.Automation.InvokePattern]::Pattern)
     if ($null -ne $inv) { $inv.Invoke(); return }
     $sel = Get-Pattern $el ([System.Windows.Automation.SelectionItemPattern]::Pattern)
@@ -75,18 +89,112 @@ function Invoke-Control($el) {
     Invoke-ClickOn $el
 }
 
+# A control drawn off (disabled) may come on in a moment, as a dialog's
+# button does once its field is filled; pressing one still off fails.
+function Wait-Enabled($el) {
+    $until = (Get-Date).AddSeconds(5)
+    while (-not $el.Current.IsEnabled) {
+        if ((Get-Date) -gt $until) { throw "the control is off (disabled)" }
+        Start-Sleep -Milliseconds 200
+    }
+}
+
 function Invoke-ClickOn($el) {
     $r = $el.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "the control has no place on the screen" }
-    Set-AppForeground
+    Set-WindowForeground (Get-TopWindow $el)
     Invoke-Click ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
 }
 
-# Typed key by key, so the page sees the input as a person's.
+# Typed key by key, so the page sees the input as a person's. The web view
+# takes the keys after SendWait returns, and a field the page has just drawn
+# may lose the first ones, so the text is read back until the field holds it,
+# and typed once more when it never does.
 function Set-ControlText($el, [string] $text) {
-    Set-AppForeground
-    $el.SetFocus()
-    Start-Sleep -Milliseconds 100
+    $held = $null
+    foreach ($try in 1..3) {
+        Send-ControlText $el $text
+        $until = (Get-Date).AddSeconds(5)
+        do {
+            $held = Get-ControlText $el
+            if ($null -eq $held -or $held -eq $text) { return }
+            Start-Sleep -Milliseconds 200
+        } while ((Get-Date) -lt $until)
+    }
+    throw "the field holds '$held', not the text typed"
+}
+
+function Send-ControlText($el, [string] $text) {
+    Set-ControlFocus $el
     [System.Windows.Forms.SendKeys]::SendWait('^a')
     [System.Windows.Forms.SendKeys]::SendWait((ConvertTo-Literal $text))
+    Start-Sleep -Milliseconds 150
+}
+
+# Keys reach a field only when its window is in front and the field has the
+# keyboard's focus. The web view's window is a top-level window of its own in
+# the sandbox, so the field's own window is brought forward; when UI
+# Automation's SetFocus leaves the focus elsewhere, the field is clicked, as
+# a person would.
+function Set-ControlFocus($el) {
+    Set-WindowForeground (Get-TopWindow $el)
+    $el.SetFocus()
+    Start-Sleep -Milliseconds 150
+    if (-not $el.Current.HasKeyboardFocus) {
+        Invoke-ClickOn $el
+        Start-Sleep -Milliseconds 150
+    }
+}
+
+# The handle of the top-level window an element is in.
+function Get-TopWindow($el) {
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $root = $A::RootElement
+    $top = $el
+    $parent = $walker.GetParent($top)
+    while ($null -ne $parent -and -not $root.Equals($parent)) {
+        $top = $parent
+        $parent = $walker.GetParent($top)
+    }
+    return [IntPtr]$top.Current.NativeWindowHandle
+}
+
+# The field's text, or $null when it does not tell it.
+function Get-ControlText($el) {
+    $v = Get-Pattern $el ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($null -eq $v) { return $null }
+    return $v.Current.Value
+}
+
+# What UI Automation sees, for a failed step: every top-level window with its
+# process, then the app's windows' controls, so a name the check expects can
+# be compared with the names there are.
+function Save-Tree([string] $path) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $ids = Get-AppProcessIds
+    $lines.Add("app processes: $($ids -join ', ')")
+    $all = $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+        [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($w in $all) {
+        $c = $w.Current
+        $h = [IntPtr]$c.NativeWindowHandle
+        $lines.Add("window pid=$($c.ProcessId) win32pid=$(Get-WindowProcessId $h) owner=$([LiveCheckNative]::GetWindow($h, 4)) hwnd=$h class='$($c.ClassName)' name='$($c.Name)'")
+    }
+    $desktop = @('Shell_TrayWnd', 'Progman')
+    foreach ($w in $all) {
+        if ($desktop -notcontains $w.Current.ClassName) { Add-TreeLines $lines $w 0 }
+    }
+    [System.IO.File]::WriteAllLines($path, $lines)
+}
+
+function Add-TreeLines($lines, $el, [int] $depth) {
+    if ($lines.Count -gt 4000 -or $depth -gt 40) { return }
+    $c = $el.Current
+    $lines.Add(('  ' * $depth) + "$($c.ControlType.ProgrammaticName) '$($c.Name)' pid=$($c.ProcessId)")
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $child = $walker.GetFirstChild($el)
+    while ($null -ne $child) {
+        Add-TreeLines $lines $child ($depth + 1)
+        $child = $walker.GetNextSibling($child)
+    }
 }

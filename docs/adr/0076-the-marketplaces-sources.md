@@ -7,7 +7,7 @@ Status: Proposed (2026-12-10). The Go side is built (stage 10.1, 10.2 and the Go
 Extensions come as a folder, a file or an address (ADR 0072). The owner decided on 2026-12-10 that the app also installs them from a marketplace, and that the marketplace has **two sources**:
 
 - **The smidja marketplace**, the service in `smidja-marketplace`, hosted later at `https://market.smidja.app` (its Q1). It signs its documents with its own key and vouches for three levels: Signed, Verified publisher and Reviewed.
-- **A static source**: the repository `smidjaworks/smidja-explorer-extensions`, published on GitHub Pages at `https://smidjaworks.github.io/smidja-explorer-extensions/`. It is one publisher's, built by the marketplace's own `mkt static` (the marketplace's decision 0007) and signed by that publisher's own key.
+- **A static source**: the repository `smidjaworks/smidja-explorer-extensions`, published on GitHub Pages at `https://smidjaworks.github.io/smidja-explorer-extensions/`. It is one publisher's, built by the marketplace's own `marketplace static` (the marketplace's decision 0007) and signed by that publisher's own key.
 
 The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats are its `docs/formats.md` §2 to §5. Its `internal/index` (`VerifyCatalog`, `VerifyIndex`, `Expect.MaxLevel`) is the reference reader.
 
@@ -27,7 +27,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 - **Bytes, not types.** No route's `Content-Type` is read: GitHub Pages serves some of them as `application/octet-stream`.
 - **Each source keeps its own last serials** (catalogue and index), in the setting `extensionsMarketSerials`. A document with a lower serial than the one kept is refused as a rollback.
 - **Every check `formats.md` §4 asks is made**: the signature by the pinned key, the format (a format the app does not know says the app needs updating), the product, the expiry, the serial, and the index's SHA-256 against the catalogue.
-- **The code is ported, not rewritten.** `internal/extensions/market` ports the marketplace's checks and gives each refusal a code the UI words. Its golden documents are a static source written by the marketplace's own `mkt static` (`testdata/mirror`; `wails3 task ext:market-sync`, `testdata/SOURCE`).
+- **The code is ported, not rewritten.** `internal/extensions/market` ports the marketplace's checks and gives each refusal a code the UI words. Its golden documents are a static source written by the marketplace's own `marketplace static` (`testdata/mirror`; `wails3 task ext:market-sync`, `testdata/SOURCE`).
 
 ### Installing, updating and revoking
 

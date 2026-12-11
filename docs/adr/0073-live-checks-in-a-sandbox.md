@@ -1,6 +1,6 @@
 # 0073: Live checks run in a sandbox
 
-Status: Accepted (the owner, 2026-12-08). Built. The first full run waits until the owner turns Windows Sandbox on.
+Status: Accepted (the owner, 2026-12-08). Built; the smoke check and the marketplace's check pass in Windows Sandbox.
 
 ## Context
 
@@ -13,13 +13,15 @@ Windows Sandbox (Windows 11 Pro) is a throwaway Windows with its own desktop, ke
 - **A live check runs inside a sandbox**, never on the owner's desktop. `wails3 task livecheck CLI_ARGS="-check <name>"` builds the portable folder and writes a small synthetic library (`cmd/synthlib`, 300 files). `cmd/livecheck` then starts the sandbox and waits for the result. It exits 0 when every step passed, 1 when one failed and 2 when it could not run.
 - **The sandbox sees only:**
   - the built app, the driver, the library and the recorder, all read only;
-  - one results folder, `bin/livecheck/<check>-<time>`, which it may write.
+  - one results folder, `bin/livecheck/<check>-<time>`, which it may write;
+  - for a check that needs one, its fixture, read only: what the check is run against beside the library (the marketplace's check: a static source in three states, made for the run with a throwaway key).
 
   The network is off unless the run asks for it (`-net`). The clipboard, printers, microphone and camera are kept from the host. The app runs with its own data folder inside.
 - **Inside, a check may do what a person does**: press, type, send keys, click, and open the system's dialogs. All of it reaches only the sandbox.
-- **A check is data**: `build/livecheck/checks/<name>.json` lists its steps on the app's controls by their accessible names, as the English interface text gives them. The steps are `wait`, `invoke`, `type`, `keys`, `shot` and `pause`. `internal/livecheck` validates a check and turns it into the driver's `plan.json`, with every default filled in.
+- **A check is data**: `build/livecheck/checks/<name>.json` lists its steps on the app's controls by their accessible names, as the English interface text gives them. The steps are `wait`, `invoke`, `type`, `keys`, `shot`, `pause` and `serve`, which answers a folder of the fixture over HTTP on loopback inside the sandbox, so the app reaches a server there with the network off. A step's text may name a value of the fixture's `vars.json` as `${name}`, filled in before the plan is written. `internal/livecheck` validates a check and turns it into the driver's `plan.json`, with every default filled in.
 - **The results:**
   - `steps.jsonl`, one line per step;
+  - at a failed step, what UI Automation saw (`fail-<n>.txt`), so a name the check expects can be compared with those there are;
   - `done.json`, written last;
   - a picture for each `shot`, and `fail-<n>.png` of the screen at a failed step;
   - the app's logs;

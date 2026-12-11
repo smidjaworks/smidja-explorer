@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"reflib/internal/livecheck"
@@ -72,5 +73,19 @@ func TestListsAny(t *testing.T) {
 	}
 	if listsAny("\"MyWindowsSandbox.exe.bak\",\"1\"\r\n", processes) {
 		t.Error("a name containing a sandbox's was taken for it")
+	}
+}
+
+func TestWSBMapsTheFixtureReadOnly(t *testing.T) {
+	s := setup(false, false)
+	s.Fixture = livecheck.Mount{Host: `C:\work\bin\livecheck\market`}
+	got, err := WSB(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "<HostFolder>C:\\work\\bin\\livecheck\\market</HostFolder>\n" +
+		"      <SandboxFolder>" + FixtureFolder + "</SandboxFolder>\n      <ReadOnly>true</ReadOnly>"
+	if !strings.Contains(string(got), want) {
+		t.Errorf("the fixture is not mapped read only:\n%s", got)
 	}
 }

@@ -5,7 +5,9 @@
 // results folder.
 //
 // This package holds what every system shares and no system's code: the
-// checks, the plan the driver reads, the results, the run. A system adds a
+// checks (check.go, keys.go), the plan the driver reads (plan.go), a check's
+// fixture, the folders its serve steps answer and the values its steps'
+// text names (fixture.go), the results (result.go), the run (run.go). A system adds a
 // Sandbox in its own package (winsandbox) and a driver in its own folder of
 // build/livecheck; depguard keeps this package from importing either.
 //
@@ -36,13 +38,22 @@ const (
 	DoShot = "shot"
 	// DoPause waits for a while, so a recording shows what happened.
 	DoPause = "pause"
+	// DoServe serves the folder Dir of the run's fixture over HTTP at
+	// ServeAddress inside the sandbox, in place of what was served before:
+	// a server the app reaches on loopback, which a check moves on from one
+	// state to the next (a marketplace's list, then its update).
+	DoServe = "serve"
 )
+
+// ServeAddress is where a serve step's folder is answered inside the
+// sandbox; a fixture's addresses name it.
+const ServeAddress = "127.0.0.1:8791"
 
 // The roles a step may narrow a name by; a driver maps each to its
 // system's own kind of control.
 var roles = map[string]bool{
 	"": true, "button": true, "tab": true, "treeitem": true, "listitem": true,
-	"link": true, "edit": true, "menuitem": true, "checkbox": true, "text": true,
+	"link": true, "edit": true, "menuitem": true, "checkbox": true, "radio": true, "text": true,
 }
 
 // DefaultTimeout is how long a step that looks for a control waits when
@@ -65,6 +76,7 @@ type Step struct {
 	Text    string   `json:"text,omitempty"`
 	Keys    []string `json:"keys,omitempty"`
 	File    string   `json:"file,omitempty"`
+	Dir     string   `json:"dir,omitempty"`
 	For     string   `json:"for,omitempty"`
 	Timeout string   `json:"timeout,omitempty"`
 	Label   string   `json:"label,omitempty"`
@@ -114,6 +126,8 @@ func (s Step) validateKind() error {
 		return validKeys(s.Keys)
 	case DoShot:
 		return validFile(s.File)
+	case DoServe:
+		return validName("a folder", s.Dir)
 	case DoPause:
 		return positive(s.For)
 	}
@@ -140,13 +154,18 @@ func positive(v string) error {
 
 // validFile holds a picture's name to a plain name inside the results.
 func validFile(name string) error {
+	return validName("a file", name)
+}
+
+// validName holds a name to a plain one, so it stays inside its folder.
+func validName(what, name string) error {
 	if name == "" {
-		return errors.New("the step needs a file")
+		return fmt.Errorf("the step needs %s", what)
 	}
 	for _, r := range name {
 		ok := r == '-' || r == '_' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z'
 		if !ok {
-			return fmt.Errorf("file %q may hold only a to z, 0 to 9, - and _", name)
+			return fmt.Errorf("%q may hold only a to z, 0 to 9, - and _", name)
 		}
 	}
 	return nil

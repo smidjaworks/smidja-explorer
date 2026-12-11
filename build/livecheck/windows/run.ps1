@@ -1,7 +1,8 @@
 # The live checks' driver inside Windows Sandbox (ADR 0073): started at logon
 # by the .wsb file that cmd/livecheck writes (internal/livecheck/winsandbox).
 # It reads C:\results\plan.json, records the screen if asked, starts the app
-# on C:\library with its own data folder, takes the steps, copies the app's
+# on C:\library with its own data folder, takes the steps (a serve step
+# answers a folder of C:\fixture over HTTP, fixture.ps1), copies the app's
 # logs and writes C:\results\done.json last. Then it shuts the sandbox down,
 # unless the plan keeps it.
 #
@@ -19,6 +20,7 @@ $DataDir = 'C:\data'
 . (Join-Path $PSScriptRoot 'uia.ps1')
 . (Join-Path $PSScriptRoot 'steps.ps1')
 . (Join-Path $PSScriptRoot 'record.ps1')
+. (Join-Path $PSScriptRoot 'fixture.ps1')
 
 function Start-App {
     $env:REFLIB_DATA = $DataDir
@@ -47,16 +49,18 @@ function Invoke-Plan($plan) {
         if ($plan.record) { $recording = Start-Recording (Join-Path $Results 'check.mkv') }
         $app = Start-App
         $script:AppProcess = $app
+        Write-DriverNote "the app started, process $($app.Id)"
         $done.ok = Invoke-Steps $plan.steps
     } catch {
         $done.error = "$_"
-        Save-Screen (Join-Path $Results 'driver-error.png')
+        try { Save-Screen (Join-Path $Results 'driver-error.png') } catch { Write-DriverNote "driver-error.png: $_" }
     } finally {
         if ($null -ne $recording) {
             Stop-Recording $recording
             $done.video = 'check.mkv'
         }
         Stop-App $app
+        Stop-Server
         Copy-AppLogs
     }
     return $done
@@ -66,6 +70,7 @@ Set-DpiAware
 $plan = $null
 try {
     $plan = Get-Content -Raw -Encoding UTF8 (Join-Path $Results 'plan.json') | ConvertFrom-Json
+    $script:Plan = $plan
     $done = Invoke-Plan $plan
 } catch {
     $done = @{ ok = $false; error = "the driver failed: $_" }
