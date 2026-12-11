@@ -3,7 +3,9 @@
 // dialog (Choose…, board 205) or dropped on the window (extensiondrop.ts),
 // the review before an extension is switched on (board 190), and Remove
 // (board 191, 9). A file of one installed opens its update review
-// (extensionupdates.ts) in place of Add's.
+// (extensionupdates.ts) in place of Add's; a new file below the least
+// level to install gets its review with Install off (board 211), never
+// added.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -45,6 +47,12 @@ export interface ReviewDialog {
   fresh: boolean;
 }
 
+/** A new file below the least level to install (board 211): its review, read from the package, with Install off; nothing is added. */
+export interface BelowDialog {
+  kind: "below";
+  review: api.ExtensionReview;
+}
+
 /** Remove's question (board 191, 9), with what it found ticked to go too or not. */
 export interface RemoveDialog {
   kind: "remove";
@@ -52,7 +60,7 @@ export interface RemoveDialog {
   drop: boolean;
 }
 
-export type Dialog = AddDialog | ReviewDialog | RemoveDialog;
+export type Dialog = AddDialog | ReviewDialog | RemoveDialog | BelowDialog;
 export const dialog = signal<Dialog | null>(null);
 
 /** Whether the runtime checked for the review is ready, or the app starts no tool: only then may it be switched on. */
@@ -82,14 +90,17 @@ const ADDS: Readonly<Record<AddWay, (value: string) => Promise<Extension>>> = {
 /** Whether the Add dialog an add was started in (by its count) is still open: Cancel while it runs takes it away, and another Add is another. */
 const adding = (add: number): boolean => dialog.value?.kind === "add" && adds === add;
 
-/** A file of an extension installed already: its update review (board 192) in place of Add's; false for a new one. */
+/** A file of an extension installed already: its update review (board 192) in place of Add's; a new one below the least level, its review with Install off (board 211); false for a new one to add. */
 async function updated(path: string, add: number): Promise<boolean> {
   const review = await api.reviewExtensionFile(path);
-  if (review.case === "new") return false;
-  if (adding(add)) {
-    dialog.value = null;
-    openUpdate(review); // Go holds it as the update waiting either way
+  if (review.case === "new" && review.minLevel === "") return false;
+  if (!adding(add)) return true;
+  if (review.case === "new") {
+    dialog.value = { kind: "below", review };
+    return true;
   }
+  dialog.value = null;
+  openUpdate(review); // Go holds it as the update waiting either way
   return true;
 }
 
@@ -206,7 +217,7 @@ export async function cancelReview(): Promise<void> {
 /** A review or Remove of an extension no longer in the list (removed elsewhere): it closes, and a fresh add is taken back. */
 export async function dropLost(): Promise<void> {
   const d = dialog.value;
-  if (d === null || d.kind === "add" || list.value === null || byId(d.id)) return;
+  if (d === null || d.kind === "add" || d.kind === "below" || list.value === null || byId(d.id)) return;
   dialog.value = null;
   if (d.kind === "review" && d.fresh) await change(() => api.removeExtension(d.id, true));
 }

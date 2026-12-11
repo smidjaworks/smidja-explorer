@@ -44,7 +44,7 @@ describe("Settings, where each setting is (board 162)", () => {
       .map((b) => b.textContent);
     expect(rows.slice(0, 2)).toEqual(["Window and tray", "Appearance"]);
     expect(await screen.findByRole("radiogroup", { name: "When the window is closed" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Start with Windows, in the tray" })).toBeTruthy();
   });
 
   it("keeps the window's settings and the whole-library switches out of Background work", async () => {
@@ -52,7 +52,7 @@ describe("Settings, where each setting is (board 162)", () => {
     await openSettingsAt("Background work");
     await screen.findByRole("switch", { name: "Pause on battery" });
     expect(screen.queryByRole("group", { name: "When the window is closed" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Start with Windows, in the tray" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Start with Windows, in the tray" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Describe the whole library in the background" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Suggest tags for the whole library in the background" })).toBeNull();
   });

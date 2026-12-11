@@ -33,6 +33,7 @@ const ready = (faces: FileFace[]): FileFaces => ({
   height: 600,
   faces,
   notFaces: [],
+  notFacesMs: [],
 });
 
 /** The viewer drawn on file 260, whose faces are `data`; Mira and Jun are persons recognised by face. */

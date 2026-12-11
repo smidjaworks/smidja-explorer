@@ -101,9 +101,9 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: from a file</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: the review read from the package (ReviewFile), Install off, nothing added; Go refuses Add too" style="display: flex">Built</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the setting" style="display: block">own-tagger 0.0.3 is Not signed. This computer installs only extensions that are at least Signed.</x-import>
-<span style="color: var(--mute)">Built in an update's review (board 192): the Banner, and Install off. A new file's review (board 190) opens without it, and Go refuses Install: own-tagger 0.0.3 is below the least level this computer installs. Developer mode's folders are not held to it: they are the owner's own code.</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (the least level checked when the file is read for its review, and the review's minLevel set for a new install)" style="display: flex">Not built yet: a file below it refused at Add, before the review</x-import>
+<span style="color: var(--mute)">Board 190's review read from the package, with the Banner and Install off; nothing is added, and Go refuses Add too. An update's review (board 192) the same. Developer mode's folders are not held to it: they are the owner's own code.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">

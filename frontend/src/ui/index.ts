@@ -107,6 +107,7 @@ export { COLUMN_LG, COLUMN_MD, DIALOG_WIDE } from "./widths";
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";
+export { useNarrow } from "./useNarrow";
 export { useTableSort } from "./useTableSort";
 export { useWindowKey } from "./windowKey";
 export { onDevicePixels, screenRatio, watchScreenRatio } from "./screenRatio";

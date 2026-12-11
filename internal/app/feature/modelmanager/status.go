@@ -86,7 +86,7 @@ func modelDTO(e models.CatalogueEntry, row c.InstalledModel, installed bool, rol
 	for _, l := range e.Licences {
 		d.Licences = append(d.Licences, api.Licence{
 			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, LicenceURL: l.LicenceURL,
-			Note: licenceNote(l.SPDX),
+			Note: licenceNote(l.SPDX), From: partFrom(e.Files, l.Text),
 		})
 	}
 	if installed {
@@ -102,6 +102,18 @@ func modelDTO(e models.CatalogueEntry, row c.InstalledModel, installed bool, rol
 		}
 	}
 	return d
+}
+
+// partFrom is the address of the download a part comes in (board 217,
+// 5): the file that is its licence's text, or the archive its text is
+// taken from; "" for a text the app holds itself.
+func partFrom(files []models.File, text string) string {
+	for _, f := range files {
+		if f.Name == text || slices.ContainsFunc(f.Extract, func(x models.Extract) bool { return x.To == text }) {
+			return f.URL
+		}
+	}
+	return ""
 }
 
 // permissive are the licences the catalogue offers in one click: they let

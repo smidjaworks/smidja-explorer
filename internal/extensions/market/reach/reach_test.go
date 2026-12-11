@@ -1,10 +1,16 @@
 package reach
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -70,7 +76,7 @@ func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
 		t.Errorf("requests %v", whats)
 	}
 	var told int64
-	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0], func(n int64) { told = n })
+	data, err := r.c.Package(context.Background(), "test", got.IndexURL, got.Index.Items[0].Versions[0], nil, func(n int64) { told = n })
 	if err != nil || string(data) != "package bytes" {
 		t.Fatalf("package %q, %v", data, err)
 	}
@@ -78,11 +84,11 @@ func TestASourceIsReadAndItsPackageChecked(t *testing.T) {
 		t.Errorf("progress told %d bytes, want %d", told, len(data))
 	}
 	r.src.Replace(v, []byte("other bytes!!"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil); FailureCode(err) != FailedCheck {
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil, nil); FailureCode(err) != FailedCheck {
 		t.Errorf("other bytes of the same size: %v", err)
 	}
 	r.src.Replace(v, []byte("far more bytes than the index lists"))
-	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil); FailureCode(err) != FailedTooLarge {
+	if _, err := r.c.Package(context.Background(), "test", got.IndexURL, v, nil, nil); FailureCode(err) != FailedTooLarge {
 		t.Errorf("more bytes: %v", err)
 	}
 }
@@ -123,5 +129,48 @@ func TestASourcesDocumentsAreRefused(t *testing.T) {
 	}
 	if last := r.sent[len(r.sent)-1]; last.Got != FailedStatus {
 		t.Errorf("a failed request is recorded as %q", last.Got)
+	}
+}
+
+// A package whose source stopped answering keeps what it got, and the
+// next try asks for the rest alone; a source that answers with the whole
+// file again is read whole.
+func TestAPackageCutShortGoesOnFromWhatItGot(t *testing.T) {
+	whole := []byte(strings.Repeat("package bytes ", 64))
+	sum := sha256.Sum256(whole)
+	var mu sync.Mutex
+	ranges := []string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		ranges = append(ranges, r.Header.Get("Range"))
+		first := len(ranges) == 1
+		mu.Unlock()
+		if first {
+			w.Header().Set("Content-Length", strconv.Itoa(len(whole)))
+			_, _ = w.Write(whole[:300])
+			w.(http.Flusher).Flush()
+			panic(http.ErrAbortHandler) // the connection breaks
+		}
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(whole))
+	}))
+	t.Cleanup(srv.Close)
+	c := &Client{HTTP: srv.Client()}
+	v := market.Version{URL: srv.URL + "/p.smidja-extension", Size: int64(len(whole)), SHA256: hex.EncodeToString(sum[:])}
+	_, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, nil, nil)
+	var cut *Error
+	if !errors.As(err, &cut) || cut.Code != FailedUnreachable || len(cut.Got) != 300 {
+		t.Fatalf("cut short: %v", err)
+	}
+	var told int64
+	data, err := c.Package(context.Background(), "test", srv.URL+"/index.json", v, cut.Got, func(n int64) { told = n })
+	if err != nil || !bytes.Equal(data, whole) || told != int64(len(whole)) {
+		t.Fatalf("went on: %d bytes, told %d, %v", len(data), told, err)
+	}
+	if ranges[1] != "bytes=300-" {
+		t.Errorf("the second try asked %q", ranges[1])
+	}
+	data, err = c.Package(context.Background(), "test", srv.URL+"/index.json", v, []byte("other"), nil)
+	if err == nil || bytes.Equal(data, whole) {
+		t.Errorf("bytes held of another file went on: %v", err)
 	}
 }

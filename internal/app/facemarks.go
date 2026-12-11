@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -149,7 +150,7 @@ func (s *TagService) DrawFace(file int64, box api.FaceBox) (int, error) {
 	if slices.ContainsFunc(ff.Faces, func(f c.Face) bool { return (!f.Drawn || !f.Declined) && f.Box().SameFace(b) }) {
 		return 0, errFaceThere()
 	}
-	mark := c.FaceMark{File: id, Kind: c.FaceDrawn, Box: b, Points: k.drawnPoints(ctx, id, ff, b)}
+	mark := c.FaceMark{File: id, Kind: c.FaceDrawn, Box: b, Points: k.drawnPoints(ctx, id, ff, b), At: time.Now()}
 	err = k.markStep(ctx, "faces.draw", id, func(step c.StepID) error { return k.Lib.SetFaceMark(ctx, step, mark) })
 	if err != nil {
 		return 0, err

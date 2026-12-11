@@ -416,6 +416,7 @@ const (
 type ExtensionReview struct {
 	ID      string            `json:"id"`
 	Name    map[string]string `json:"name"`
+	About   map[string]string `json:"about"`
 	Version string            `json:"version"`
 	// Installed is the version installed, "" for a new one.
 	Installed string `json:"installed"`
@@ -428,9 +429,10 @@ type ExtensionReview struct {
 	// key is then remembered).
 	Signer string `json:"signer"`
 	Before string `json:"before"`
-	// NewPermissions are those it asks that the installed one did not;
-	// NewHosts the services it names anew, NewSourceHosts whether it now
-	// contacts the sites named in the files' sources.
+	// NewPermissions are those it asks that the installed one did not (for
+	// a new one, all it asks: its review when it is below the least level,
+	// board 211); NewHosts the services it names anew, NewSourceHosts
+	// whether it now contacts the sites named in the files' sources.
 	NewPermissions []string `json:"newPermissions"`
 	NewHosts       []string `json:"newHosts"`
 	NewSourceHosts bool     `json:"newSourceHosts"`

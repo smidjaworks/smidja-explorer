@@ -25,13 +25,14 @@ type faceMarkRow struct {
 	Y      float64 `bun:"y"`
 	W      float64 `bun:"w"`
 	H      float64 `bun:"h"`
-	Points string  `bun:"points"` // a face drawn's points as JSON, "" for none
+	Points string  `bun:"points"`    // a face drawn's points as JSON, "" for none
+	At     int64   `bun:"marked_at"` // when it was made, Unix nanoseconds; 0 not known
 }
 
 // mark is the row as the store's callers see it; points that do not read
 // back are none.
 func (r faceMarkRow) mark() c.FaceMark {
-	m := c.FaceMark{File: c.FileID(r.FileID), Kind: c.FaceMarkKind(r.Kind), Box: c.FaceBox{X: r.X, Y: r.Y, W: r.W, H: r.H}}
+	m := c.FaceMark{File: c.FileID(r.FileID), Kind: c.FaceMarkKind(r.Kind), Box: c.FaceBox{X: r.X, Y: r.Y, W: r.W, H: r.H}, At: fromNanos(r.At)}
 	if r.Points == "" {
 		return m
 	}
@@ -49,7 +50,7 @@ func (r faceMarkRow) mark() c.FaceMark {
 
 // markRow is the row of a mark, rounded.
 func markRow(m c.FaceMark) (faceMarkRow, error) {
-	row := faceMarkRow{FileID: int64(m.File), Kind: string(m.Kind), X: m.Box.X, Y: m.Box.Y, W: m.Box.W, H: m.Box.H}
+	row := faceMarkRow{FileID: int64(m.File), Kind: string(m.Kind), X: m.Box.X, Y: m.Box.Y, W: m.Box.W, H: m.Box.H, At: nanos(m.At)}
 	if m.Points == nil {
 		return row, nil
 	}

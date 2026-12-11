@@ -132,7 +132,7 @@ function NotFaces({ id, row, read }: FoundProps): JSX.Element | null {
       </div>
       {listed ? (
         <RelationList
-          items={boxes.map((box) => notFaceRow(box, row, read))}
+          items={boxes.map((box, i) => notFaceRow(box, row, read, read.notFacesMs[i] ?? 0))}
           onAction={(index) => {
             const box = boxes[index];
             if (box) void faces.markIsFace(id, box);

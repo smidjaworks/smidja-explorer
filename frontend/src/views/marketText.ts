@@ -6,7 +6,7 @@ import type { MarketItem, MarketSource, MarketUpdate } from "../api";
 import { groupedKey } from "../extensionstate";
 import { ownText } from "../extensions";
 import { formatList, formatTime, t } from "../i18n";
-import { listingState, sourceState, trustLevel, type FailedState, type Listing } from "../marketstate";
+import { cardState, listingState, sourceState, trustLevel, type FailedState, type Listing } from "../marketstate";
 import type { TrustLevel } from "../ui";
 
 /** An item's title in the app's language, its name when it has none. */
@@ -59,9 +59,20 @@ export function listedBy(l: Listing): string {
 
 /** How a card stands here in words: Installed, or the version to review. */
 export function listingLabel(i: MarketItem): string {
-  const s = listingState(i);
-  if (s === "update") return t("market.card.toReview", { version: i.version });
-  return s === "installed" ? t("market.card.installed") : "";
+  switch (cardState(i)) {
+    case "revoked":
+      return t("market.card.revoked", { version: i.installed });
+    case "below":
+      return t("market.card.belowLevel");
+    case "needs":
+      return t("market.item.needsApp", { requires: i.requires });
+    case "update":
+      return t("market.card.toReview", { version: i.version });
+    case "installed":
+      return t("market.card.installed");
+    default:
+      return "";
+  }
 }
 
 /** A card's one button: Update, Open (installed), Install. */

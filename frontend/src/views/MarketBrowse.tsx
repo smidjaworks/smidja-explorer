@@ -10,7 +10,7 @@ import { openPrivacy } from "../assistants";
 import { compareText, formatTime, t } from "../i18n";
 import * as m from "../market";
 import { lastRead, listingsOf, readable, shownListings, type Listing } from "../marketstate";
-import { Button, EmptyState, Heading, LoadFailed, PropertyList, TabState } from "../ui";
+import { Button, EmptyState, Heading, LoadFailed, PropertyList, TabState, useNarrow } from "../ui";
 import { BrowseBar } from "./MarketBar";
 import { ListingCard } from "./MarketCard";
 import { MarketItemPage } from "./MarketItem";
@@ -90,10 +90,24 @@ export interface BrowseBodyProps {
 /** The cards, or why there are none: every source off, none open, the first read, none reached, nothing matches. */
 function BrowseBody({ state, all, shown, named }: BrowseBodyProps): JSX.Element {
   if (shown.length === 0) return <BrowseNone state={state} all={all} />;
+  return <BrowseCards shown={shown} named={named} />;
+}
+
+export interface BrowseCardsProps {
+  shown: readonly Listing[];
+  named: boolean;
+}
+
+/** Below this width Browse lists rows, not a grid of cards (board 207, 2). */
+const NARROW_PX = 720;
+
+/** The cards in a grid, or one row each while the page is narrow. */
+function BrowseCards({ shown, named }: BrowseCardsProps): JSX.Element {
+  const [ref, narrow] = useNarrow<HTMLDivElement>(NARROW_PX);
   return (
-    <div class="market__grid">
+    <div ref={ref} class={narrow ? "market__rows" : "market__grid"}>
       {shown.map((l) => (
-        <ListingCard key={`${l.item.source}/${l.item.name}`} l={l} named={named} />
+        <ListingCard key={`${l.item.source}/${l.item.name}`} l={l} named={named} layout={narrow ? "row" : "card"} />
       ))}
     </div>
   );

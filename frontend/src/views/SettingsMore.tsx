@@ -11,7 +11,7 @@
 import type { JSX } from "preact";
 import { t } from "../i18n";
 import * as set from "../settings";
-import { Checkbox, SegmentedControl, SettingRow, Switch, Heading } from "../ui";
+import { SegmentedControl, SettingRow, Switch, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
 import { LimitsPart } from "./LimitsSettings";
 import { SequenceSettings } from "./SequenceSettings";
@@ -57,10 +57,10 @@ export function WindowSection(): JSX.Element {
           />
         }
       />
-      <Checkbox
-        label={t("settings.window.startWithWindows")}
-        checked={set.startWithWindows()}
-        onChange={(on) => void set.setStartWithWindows(on)}
+      <SettingRow
+        title={t("settings.window.startWithWindows")}
+        controlId="window-start-with-windows"
+        control={<Switch checked={set.startWithWindows()} onChange={(on) => void set.setStartWithWindows(on)} />}
       />
       <p class="hint">{t("settings.window.tray")}</p>
     </section>

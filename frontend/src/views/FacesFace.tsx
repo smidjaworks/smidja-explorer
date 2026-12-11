@@ -133,7 +133,7 @@ function InPhoto({ face }: FaceProps): JSX.Element | null {
   const marked = markedOf(face, read);
   const items = [
     ...read.faces.map((f) => rowOf(f, face.file, read, faces.whoIs(f).look === "suggested")),
-    ...marked.map((box) => notFaceRow(box, face.file, read)),
+    ...marked.map((box, i) => notFaceRow(box, face.file, read, read.notFacesMs[i] ?? 0)),
   ];
   const active = activeRow(face, read, marked);
   const answer = (i: number, said: "yes" | "no"): void => {

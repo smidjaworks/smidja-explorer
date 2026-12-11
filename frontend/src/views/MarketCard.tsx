@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import * as m from "../market";
 import { install, isInstalling } from "../marketinstall";
-import { idOf, listingState, type Listing } from "../marketstate";
+import { cardState, idOf, listingState, type Listing } from "../marketstate";
 import { t } from "../i18n";
 import { ExtensionCard, isIconName } from "../ui";
 import { aboutOf, levelText, listedBy, listingAction, listingLabel, titleOf } from "./marketText";
@@ -15,13 +15,16 @@ export interface ListingCardProps {
   l: Listing;
   /** More than one source is read: the card names where it is listed. */
   named: boolean;
+  /** A card in Browse's grid, or a row while it is narrow (board 207, 2). */
+  layout?: "card" | "row";
 }
 
 /** A listing's card: the version it would install, how it stands here, one button. */
-export function ListingCard({ l, named }: ListingCardProps): JSX.Element {
+export function ListingCard({ l, named, layout = "card" }: ListingCardProps): JSX.Element {
   const i = l.item;
   const level = levelText(i.level, i);
   const state = listingState(i);
+  const shown = cardState(i);
   const act = (): void => {
     if (state === "installed") m.openInstalled(idOf(i));
     else void install(i.source, i.name);
@@ -37,16 +40,18 @@ export function ListingCard({ l, named }: ListingCardProps): JSX.Element {
       levelLabel={level.label}
       levelDetail={level.detail}
       levelTitle={level.title}
-      state={state}
+      state={shown}
       stateLabel={listingLabel(i)}
       action={listingAction(i)}
       actionState={{
         busy: isInstalling(i.source, i.name),
-        ...(i.belowLevel && state !== "installed" ? { disabled: true, reason: t("market.card.belowLevel") } : {}),
+        ...(shown === "below" ? { disabled: true, reason: t("market.card.belowLevel") } : {}),
+        ...(shown === "needs" ? { disabled: true, reason: t("market.item.needsApp.detail") } : {}),
       }}
       onAction={act}
       onOpen={() => void m.openItem(i.source, i.name)}
-      muted={!i.fits || (i.belowLevel && state !== "installed")}
+      muted={shown === "needs" || shown === "below"}
+      layout={layout}
     />
   );
 }

@@ -50,7 +50,7 @@ var faceTables = []undoTable{
 	{name: "face_hidden", keys: []string{"id", "file_id"}, files: []string{"file_id"}, cols: []string{"id", "file_id", "x", "y", "w", "h"}},
 	{
 		name: "face_marks", keys: []string{"id", "file_id"}, files: []string{"file_id"},
-		cols: []string{"id", "file_id", "kind", "x", "y", "w", "h", "points"},
+		cols: []string{"id", "file_id", "kind", "x", "y", "w", "h", "points", "marked_at"},
 	},
 }
 

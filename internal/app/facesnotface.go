@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"slices"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/conv"
@@ -62,7 +63,7 @@ func (fc *faceCensus) foundSpots(refs []api.FaceRef) ([]c.FaceSpot, error) {
 // for each face back: a face that is no face is no one's (board 212, N3).
 func (k *Core) markNotFaces(ctx context.Context, step c.StepID, spots []c.FaceSpot) error {
 	for _, sp := range spots {
-		mark := c.FaceMark{File: sp.File, Kind: c.FaceNotFace, Box: sp.Box}
+		mark := c.FaceMark{File: sp.File, Kind: c.FaceNotFace, Box: sp.Box, At: time.Now()}
 		if err := faceError(k.Lib.SetFaceMark(ctx, step, mark), c.Tag{}); err != nil {
 			return err
 		}

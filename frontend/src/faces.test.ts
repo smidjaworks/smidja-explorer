@@ -33,6 +33,7 @@ const ready = (faces: FileFace[]): FileFaces => ({
   height: 600,
   faces,
   notFaces: [],
+  notFacesMs: [],
 });
 
 describe("who a face is", () => {

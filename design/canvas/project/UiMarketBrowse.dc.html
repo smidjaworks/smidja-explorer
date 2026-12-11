@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 207 Settings › Extensions › Browse -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Browse: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: a card shows Installed or an update to review as its Status; below the least level it is muted with Install off and its reason, Below your least level; one that needs a newer app is muted without a reason; the marketplace's info Banner is the No source can be read yet state. Not built yet: Revoked and Needs smidja explorer on a card, the row layout under 720 px (the grid wraps to one column)" style="display: flex">Built in part</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 207, Browse: the extensions every switched-on source lists, as ExtensionCards (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: a card shows Installed or an update to review as its Status; below the least level it is muted with Install off and its reason, Below your least level; one that needs a newer app is muted without a reason; the marketplace's info Banner is the No source can be read yet state. On fix/board-gaps: a card's Status in ExtensionCard's order, Revoked (the installed version), Below your least level, Needs smidja explorer {version} with Install off and its reason, then an update or Installed; rows under 720 px" style="display: flex">Built in part</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -68,7 +68,7 @@ body{margin:0}
 <div style="max-width: 360px; display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{narrow}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ExtensionCard" name="{{c.name}}" publisher="{{c.publisher}}" icon="{{c.icon}}" src="{{c.src}}" summary="{{c.summary}}" level="{{c.level}}" level-detail="{{c.levelDetail}}" state="{{c.state}}" state-label="{{c.stateLabel}}" action="{{c.action}}" style="display: flex"></x-import></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the UI only: ExtensionCard's layout row in Browse under 720 px; the component has it" style="display: flex">Not built yet: rows when narrow</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: ExtensionCard's layout row in Browse under 720 px, measured on the list (useNarrow)" style="display: flex">Built: rows when narrow</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

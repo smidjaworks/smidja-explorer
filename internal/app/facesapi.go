@@ -28,7 +28,7 @@ func errFaceNotRead() error {
 func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
-	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}, NotFaces: []api.FaceBox{}}
+	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}, NotFaces: []api.FaceBox{}, NotFacesMs: []int64{}}
 	asked, err := s.core.Lib.TagsByFace(ctx)
 	if err != nil || len(asked) == 0 {
 		return out, storeError(err, errFileUnknown())
@@ -57,7 +57,11 @@ func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 		return out, err
 	}
 	out.State, out.Width, out.Height = api.FacesReady, ff.Width, ff.Height
-	out.NotFaces = notFaces(ff)
+	marks, err := s.core.Lib.FaceMarks(ctx, []c.FileID{id})
+	if err != nil {
+		return out, storeError(err, errFileUnknown())
+	}
+	out.NotFaces, out.NotFacesMs = notFaces(ff, marks[id])
 	out.Faces, err = s.core.fileFaces(ctx, m, id, ff)
 	if code, gone := failed[m.Recogniser]; gone && m.Recogniser != "" {
 		out.Reason = code
@@ -104,18 +108,24 @@ func (k *Core) notLooked(ctx context.Context, file c.FileID) (string, error) {
 }
 
 // notFaces are the boxes of a file's faces the owner marked not a face,
-// by box; a face drawn and taken away is none of them.
-func notFaces(ff c.FileFaces) []api.FaceBox {
-	out := []api.FaceBox{}
+// by box, with when each was marked (Unix ms, 0 not known); a face drawn
+// and taken away is none of them.
+func notFaces(ff c.FileFaces, marks []c.FaceMark) ([]api.FaceBox, []int64) {
+	boxes := []c.FaceBox{}
 	for _, f := range ff.Faces {
 		if f.Declined && !f.Drawn {
-			out = append(out, api.FaceBox(f.Box()))
+			boxes = append(boxes, f.Box())
 		}
 	}
-	slices.SortFunc(out, func(a, b api.FaceBox) int {
-		return c.FaceSpot{Box: c.FaceBox(a)}.Compare(c.FaceSpot{Box: c.FaceBox(b)})
-	})
-	return out
+	slices.SortFunc(boxes, func(a, b c.FaceBox) int { return c.FaceSpot{Box: a}.Compare(c.FaceSpot{Box: b}) })
+	out, when := make([]api.FaceBox, len(boxes)), make([]int64, len(boxes))
+	for i, b := range boxes {
+		out[i] = api.FaceBox(b)
+		if at := slices.IndexFunc(marks, func(m c.FaceMark) bool { return m.Marks(c.FaceNotFace, b) }); at >= 0 {
+			when[i] = unixMs(marks[at].At)
+		}
+	}
+	return out, when
 }
 
 // fileFaces are a looked-at file's faces for the UI, those declined left

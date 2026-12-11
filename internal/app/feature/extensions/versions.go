@@ -330,22 +330,25 @@ func (x *Extensions) settled(id, was, now string, found []extensions.Finding) {
 // reviewOf is the review of w against e, installed; nil for a new one.
 func reviewOf(e *c.Extension, w *waiting) api.ExtensionReview {
 	m := w.verdict.Manifest.Manifest
+	shown := resolved(m, w.verdict.Manifest.Locales)
 	out := api.ExtensionReview{
-		ID: m.ID, Name: texts(resolved(m, w.verdict.Manifest.Locales).Name), Version: m.Version, Case: api.ExtensionCaseNew,
+		ID: m.ID, Name: texts(shown.Name), About: texts(shown.About), Version: m.Version, Case: api.ExtensionCaseNew,
 		File: w.file, OpenedMs: msOf(w.opened), Signer: w.verdict.Key, IconFallback: w.verdict.IconFallback,
-		NewPermissions: []string{}, NewHosts: []string{}, NewCommands: []api.ExtensionCommand{},
 	}
-	if e == nil {
-		return out
+	var was extensions.Manifest // nothing installed: all it asks is new
+	if e != nil {
+		was, _ = agreedManifest(*e) // the store keeps what was checked
 	}
-	was, _ := agreedManifest(*e) // the store keeps what was checked
-	out.Installed, out.Before, out.Case = e.Version, e.Signer, caseOf(e.Version, m.Version)
 	out.NewPermissions = added(was.Permissions, m.Permissions)
 	out.NewHosts = added(was.DeclaresHosts, m.DeclaresHosts)
 	out.NewSourceHosts = m.DeclaresSourceHosts && !was.DeclaresSourceHosts
 	out.NewCommands = conv.Map(slices.DeleteFunc(slices.Clone(m.Commands), func(cmd extensions.Command) bool {
 		return slices.ContainsFunc(was.Commands, func(o extensions.Command) bool { return o.ID == cmd.ID })
 	}), command)
+	if e == nil {
+		return out
+	}
+	out.Installed, out.Before, out.Case = e.Version, e.Signer, caseOf(e.Version, m.Version)
 	wasRun, _ := json.Marshal(was.Run)
 	nowRun, _ := json.Marshal(m.Run)
 	out.RunChanged = !extensions.SameJSON(wasRun, nowRun)

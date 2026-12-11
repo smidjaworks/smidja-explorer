@@ -11,9 +11,8 @@ describe("Settings, hidden files", () => {
   it("stores the switch and reads the open folder, the tree and the library counts again", async () => {
     const { api, s } = await startedApp();
     const set = await openSettingsAt();
-    const box = await screen.findByRole("checkbox", { name: "Show hidden and system files" });
-    if (!(box instanceof HTMLInputElement)) throw new Error("the switch is not a checkbox");
-    expect(box.checked).toBe(false);
+    const box = await screen.findByRole("switch", { name: "Show hidden and system files" });
+    expect(box.getAttribute("aria-checked")).toBe("false");
     api.openDir.mockClear();
     api.children.mockClear();
     api.filesIn.mockClear();
@@ -28,7 +27,7 @@ describe("Settings, hidden files", () => {
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenCalled());
     await vi.waitFor(() => expect(api.children).toHaveBeenCalled());
     await vi.waitFor(() => expect(api.libraryDirs).toHaveBeenCalled());
-    await vi.waitFor(() => expect(box.checked).toBe(true));
+    await vi.waitFor(() => expect(box.getAttribute("aria-checked")).toBe("true"));
 
     fireEvent.click(box);
     await vi.waitFor(() =>
@@ -40,7 +39,7 @@ describe("Settings, hidden files", () => {
   it("stores the switch for this app's metadata files and reads the open folder again (board 118)", async () => {
     const { api, s } = await startedApp();
     const set = await openSettingsAt();
-    const box = await screen.findByRole("checkbox", { name: "Show this app's metadata files (.reflib.json)" });
+    const box = await screen.findByRole("switch", { name: "Show this app's metadata files (.reflib.json)" });
     api.filesIn.mockClear();
     fireEvent.click(box);
     await vi.waitFor(() =>

@@ -181,9 +181,10 @@ export const onExtensionsChanged = (fn: (notice: ExtensionNotice | null) => void
 /** A package checked against the extension installed with its ID (board 192): only what changed; its lists never null. */
 export interface ExtensionReview extends Omit<
   ExtensionReviewDTO,
-  "name" | "newPermissions" | "newHosts" | "newCommands"
+  "name" | "about" | "newPermissions" | "newHosts" | "newCommands"
 > {
   name: ExtensionText;
+  about: ExtensionText;
   newPermissions: string[];
   newHosts: string[];
   newCommands: ExtensionCommand[];
@@ -192,6 +193,7 @@ export interface ExtensionReview extends Omit<
 export const reviewOf = (r: ExtensionReviewDTO): ExtensionReview => ({
   ...r,
   name: textOf(r.name),
+  about: textOf(r.about),
   newPermissions: r.newPermissions ?? [],
   newHosts: r.newHosts ?? [],
   newCommands: r.newCommands ?? [],

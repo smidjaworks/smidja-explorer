@@ -101,6 +101,18 @@ export function listingState(i: MarketItem): ListingState {
   return "installed";
 }
 
+/** A card's one Status (board 207, ExtensionCard): the first of revoked, below the least level, needs a newer app, update, installed. */
+export type CardState = ListingState | "revoked" | "below" | "needs";
+
+/** How a card stands: the version installed revoked; else what it would install below the least level or not fitting this app; else as listingState. */
+export function cardState(i: MarketItem): CardState {
+  const state = listingState(i);
+  if (i.installedRevoked) return "revoked";
+  if (state === "installed") return state;
+  if (i.belowLevel) return "below";
+  return i.fits ? state : "needs";
+}
+
 /** One card: the item from the source it would install from, and the same item in the other sources listing it. */
 export interface Listing {
   item: MarketItem;

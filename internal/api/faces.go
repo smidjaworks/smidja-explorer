@@ -56,7 +56,9 @@ const (
 // not read have Failed set.
 //
 // Faces leaves out the faces the owner marked not a face; NotFaces lists
-// their boxes, by box, for Show and It is a face (board 156).
+// their boxes, by box, for Show and It is a face (board 156), and
+// NotFacesMs when each was marked, in Unix milliseconds, 0 for a mark
+// made before that was kept (board 212, Marked by you).
 type FileFaces struct {
 	State      string     `json:"state"`
 	Reason     string     `json:"reason"`
@@ -66,6 +68,7 @@ type FileFaces struct {
 	Height     int        `json:"height"`
 	Faces      []FileFace `json:"faces"`
 	NotFaces   []FaceBox  `json:"notFaces"`
+	NotFacesMs []int64    `json:"notFacesMs"`
 }
 
 // FileFace is one face of a file, the detector's best first. Number names

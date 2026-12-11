@@ -20,6 +20,12 @@ describe("modelsource (board 217)", () => {
     expect(fileSource("https://raw.githubusercontent.com/ggml-org/llama.cpp/1715275/LICENSE").page).toBe(
       "https://github.com/ggml-org/llama.cpp",
     );
+    expect(fileSource("https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama.zip")).toEqual({
+      page: "https://github.com/ggml-org/llama.cpp",
+      label: "github.com/ggml-org/llama.cpp",
+      commit: "b12774",
+      path: "llama.zip",
+    });
     expect(fileSource("https://developer.download.nvidia.com/compute/x.zip")).toEqual({
       page: "",
       label: "developer.download.nvidia.com",

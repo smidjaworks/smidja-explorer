@@ -117,6 +117,7 @@ export const modelOf = (m: Partial<Model> & Pick<Model, "id">): Model => ({
       source: "org/model at 0123456",
       licenceUrl: "https://www.apache.org/licenses/LICENSE-2.0",
       note: "",
+      from: "",
     },
   ],
   about: `${m.name ?? m.id}, as the catalogue describes it.`,
@@ -172,6 +173,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         source: "NuGet",
         licenceUrl: "https://spdx.org/licenses/MIT.html",
         note: "",
+        from: "",
       },
       {
         part: "cuda",
@@ -181,6 +183,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         source: "NVIDIA",
         licenceUrl: "https://docs.nvidia.com/cuda/eula/index.html",
         note: "",
+        from: "",
       },
       {
         part: "cudnn",
@@ -190,6 +193,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         source: "NVIDIA",
         licenceUrl: "https://docs.nvidia.com/deeplearning/cudnn/sla/",
         note: "",
+        from: "",
       },
     ],
     ...m,

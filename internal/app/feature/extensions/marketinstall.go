@@ -120,12 +120,13 @@ func (x *Extensions) installedFrom(ctx context.Context, id, source string) (c.Ex
 func (x *Extensions) download(ctx context.Context, source, indexURL, name string, v market.Version) ([]byte, error) {
 	m := &x.market
 	m.reading.Lock()
-	data, err := m.client.Package(ctx, source, indexURL, v, x.toldDownload(source, name, v.Size))
+	data, err := m.client.Package(ctx, source, indexURL, v, x.takeCut(source, name, v), x.toldDownload(source, name, v.Size))
 	m.reading.Unlock()
 	if err != nil {
 		if errors.Is(context.Cause(ctx), errDownloadCanceled) {
 			return nil, errCanceled(source, name)
 		}
+		x.keepCut(source, name, v, err)
 		code := reach.FailureCode(err)
 		if code == reach.FailedUnreachable || code == reach.FailedStatus {
 			return nil, errRead(source, code)
