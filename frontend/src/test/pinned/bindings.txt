@@ -204,6 +204,8 @@ viewer	Escape	back
 viewer	win+Escape	back
 viewer	Delete	delete
 viewer	win+Delete	delete
+viewer	Tab	nextFace
+viewer	win+Tab	nextFace
 viewer	Home	first
 viewer	win+Home	first
 viewer	End	last

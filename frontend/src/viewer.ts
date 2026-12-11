@@ -15,6 +15,7 @@ import * as describing from "./describing";
 import { enabled, handle, run as runCommand, type CommandId } from "./commands";
 import { commandFor as keyCommandFor, type KeyPress } from "./keymap";
 import * as faces from "./faces";
+import * as fw from "./facewalk";
 import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
@@ -514,11 +515,20 @@ function onPicture(action: (picture: Size) => void): () => void {
 }
 
 /** A command that changes the file or leaves for another screen: the look-only viewer does nothing on it (board 57). */
-/** Yes or Not {name} on a suggested face (board 213); opened from People, the viewer then goes on to the next photo (P1). */
+/** Yes or Not {name} on a suggested face (board 213); opened from People, the viewer then goes on to the person's next suggested face (P1). */
 export async function answerFace(face: faces.FileFace, said: "yes" | "no"): Promise<void> {
   const id = file();
   if (id === undefined || !(await faces.answerSuggested(id, face, said))) return;
-  if (list.value.from === "faces") step(1);
+  if (walksFaces()) walkOn(true);
+}
+
+/** The viewer opened from People walks its faces (board 213). */
+export const walksFaces = (): boolean => list.value.from === "faces" && fw.walking();
+
+/** The next face of the walk, of the same part after an answer, any with Tab; its photo is shown when it is on another. */
+function walkOn(samePart: boolean): void {
+  const stop = fw.moveOn(samePart);
+  if (stop && stop.file !== file()) goTo(ids().indexOf(stop.file));
 }
 
 /** Y and R: Yes or Not on the face opened, when it is a suggestion. */
@@ -553,6 +563,7 @@ handle("viewer", {
   faces: faces.toggleBoxes,
   faceYes: () => answerOpened("yes"),
   faceNot: () => answerOpened("no"),
+  nextFace: { run: () => walkOn(false), enabled: walksFaces },
   drawFace: { run: faces.toggleDrawing, enabled: () => faces.drawing.value !== null || faces.canDraw() },
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,

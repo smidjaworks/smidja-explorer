@@ -11,7 +11,7 @@ import * as bl from "./batchlist";
 import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
 import * as fp from "./faceparts";
-import * as faces from "./faces";
+import * as fw from "./facewalk";
 import * as lk from "./lookalikes";
 import * as review from "./review";
 import * as sel from "./selection";
@@ -84,36 +84,39 @@ export function lookInLookalikes(id: number): void {
   );
 }
 
-/** The face of each picture among the faces shown first, by file: what the viewer draws strong on it. */
-function firstFaces(list: readonly api.ShownFace[]): Map<number, number> {
-  const out = new Map<number, number>();
-  for (const f of list) if (!out.has(f.file.id)) out.set(f.file.id, f.number);
-  return out;
+/** The faces of the set's parts in their order, each with its part. */
+const facesWithParts = (): { face: api.ShownFace; part: fp.PartKey }[] =>
+  (fp.parts.value ?? []).flatMap((p) => p.faces.map((face) => ({ face, part: p.key })));
+
+/** The face ended on, under the cursor of the set again. */
+function backToFace(): void {
+  const stop = fw.current();
+  fw.end();
+  const at = fp.allOf(fp.parts.value ?? []).findIndex((f) => f.file.id === stop?.file && f.number === stop.face);
+  if (at >= 0) fp.moveTo(at);
 }
 
-/** The Faces view (board 163): the photos of the set's faces in its order, the face opened drawn strong on each; the face ended on is under the cursor. */
+/** The Faces view (boards 163 and 213): the photos of the set's faces in its order, walked face by face (facewalk.ts), the face opened drawn strong; the face ended on is under the cursor. */
 export function lookInFaces(index: number): void {
-  const list = fp.allOf(fp.parts.value ?? []);
-  const face = list[index];
+  const list = facesWithParts();
+  const face = list[index]?.face;
   if (!face) return;
-  const strong = firstFaces(list);
-  strong.set(face.file.id, face.number);
-  const ids = [...strong.keys()];
-  const mark = (id: number): void => void (faces.opened.value = { file: id, face: strong.get(id) ?? 0 });
-  mark(face.file.id);
+  const ids = [...new Set(list.map((f) => f.face.file.id))];
   v.openOver(
     {
       ids: () => ids,
       mode: "look",
       from: "faces",
-      rows: list.map((f) => f.file),
-      shown: (id) => mark(id),
-      closed: (id) => {
-        const at = fp.allOf(fp.parts.value ?? []).findIndex((f) => f.file.id === id && f.number === strong.get(id));
-        if (at >= 0) fp.moveTo(at);
-      },
+      rows: list.map((f) => f.face.file),
+      shown: (id) => fw.onFile(id),
+      closed: backToFace,
     },
     face.file.id,
+  );
+  // After the viewer opened: one open before it closes, and its walk ends.
+  fw.begin(
+    list.map(({ face: f, part }) => ({ file: f.file.id, face: f.number, part })),
+    index,
   );
 }
 

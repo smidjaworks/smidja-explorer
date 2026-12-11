@@ -222,6 +222,13 @@ export function openedFace(file: number): FileFace | undefined {
   return number === null ? undefined : facesOf(file).find((f) => f.number === number);
 }
 
+/** The person suggested on the face opened (board 213), by name; "" when it is no suggestion. */
+export function suggestedOnOpened(file: number): string {
+  const face = openedFace(file);
+  const who = face ? whoIs(face) : undefined;
+  return who?.look === "suggested" ? (tagging.tagById(who.tag)?.name ?? "") : "";
+}
+
 /** Yes or Not {name} on a suggested face (board 213), for the person suggested; false for a face that is no suggestion. */
 export function answerSuggested(file: number, face: FileFace, said: api.FaceSaid): Promise<boolean> {
   const who = whoIs(face);

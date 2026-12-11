@@ -90,3 +90,27 @@ func TestAPersonWithTheSwitchOffKeepsTheirFaces(t *testing.T) {
 		t.Errorf("anna's faces with the switch off: %+v", got)
 	}
 }
+
+func TestMatchingListsAPersonUntilTheirFitRan(t *testing.T) {
+	t.Parallel()
+	v := newSuggestedView(t)
+	matching := func() []int64 {
+		t.Helper()
+		got, err := v.svc.Matching()
+		must(t, err)
+		return got
+	}
+	if got := matching(); len(got) != 0 {
+		t.Errorf("fitted: matching %v; want none", got)
+	}
+	tags := NewTagService(v.r.core)
+	must(t, tags.SetByFace(int64(v.anna), false))
+	must(t, tags.SetByFace(int64(v.anna), true))
+	if got := matching(); !slices.Equal(got, []int64{int64(v.anna)}) {
+		t.Errorf("turned on: matching %v; want anna", got)
+	}
+	must(t, v.cl.pass(tctx))
+	if got := matching(); len(got) != 0 {
+		t.Errorf("after the pass: matching %v; want none", got)
+	}
+}

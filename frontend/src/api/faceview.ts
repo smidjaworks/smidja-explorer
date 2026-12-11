@@ -92,6 +92,9 @@ export const takeBackFaces = (faces: readonly FaceRef[], tag: number): Promise<n
 /** Not a face: the faces are no longer shown, grouped or matched, a confirmed face's Yes taken back with it; one step of undo. Returns how many faces. */
 export const notFaces = (faces: readonly FaceRef[]): Promise<number> => FacesService.NotFace([...faces]);
 
+/** The persons whose faces are being matched: their fit by face runs in the classifier's next pass (board 214). */
+export const facesMatching = (): Promise<number[]> => FacesService.Matching().then((tags) => tags ?? []);
+
 /** How many faces the view's sets hold now: what came since the list was read is this less its count. */
 export const facesFound = (): Promise<number> => FacesService.Found();
 

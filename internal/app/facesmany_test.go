@@ -17,6 +17,7 @@ import (
 // some faces of the fake's hash vectors it suggests less surely.
 type suggestedView struct {
 	r    *modelRig
+	cl   *Classifier
 	svc  *FacesService
 	anna c.TagID
 	one  []c.FileID
@@ -26,7 +27,7 @@ func newSuggestedView(t *testing.T) suggestedView {
 	t.Helper()
 	r, cl := matchRig(t, 40)
 	r.core.UseFaceGroups()
-	v := suggestedView{r: r, svc: NewFacesService(r.core), one: r.oneFace(t, 8)}
+	v := suggestedView{r: r, cl: cl, svc: NewFacesService(r.core), one: r.oneFace(t, 8)}
 	v.anna = r.person(t, "anna", v.one[:5]...)
 	r.drain(t)
 	r.alike(t, v.one...)

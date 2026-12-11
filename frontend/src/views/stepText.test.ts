@@ -25,6 +25,12 @@ describe("the words of a step (board 42)", () => {
     const args = { tag: "cat", by: "extension", extension: "dead-links", call: "c1" };
     expect(stepText(step({ args, files: 3 }))).toBe('dead-links: Added "cat" to 3 files');
   });
+  it("says Recognise by face turned on in its own words, and off as before (board 214)", () => {
+    const on = step({ action: "tag.by_face", args: { tag: "Kei Arima", state: "on" }, files: 0 });
+    expect(stepText(on)).toBe("Recognise by face is on for Kei Arima. Suggestions come as their faces are matched.");
+    const off = step({ action: "tag.by_face", args: { tag: "Kei Arima", state: "off" }, files: 0 });
+    expect(stepText(off)).toBe('Changed whether "Kei Arima" is recognised by face');
+  });
   it("names what each step did with the names Go kept", () => {
     expect(stepText(step({}))).toBe('Added "rim light" to 500 files');
     expect(stepText(step({ action: "review.confirm", args: { tag: "portrait" }, files: 1204 }))).toBe(
