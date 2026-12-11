@@ -147,11 +147,11 @@ describe("Settings, window and tray (board 162)", () => {
   it("starts with Windows only once ticked, through its own call", async () => {
     const { api } = await startedApp();
     await openSettingsAt("Window and tray");
-    const box = await screen.findByRole("checkbox", { name: "Start with Windows, in the tray" });
-    expect(box instanceof HTMLInputElement && box.checked).toBe(false);
-    fireEvent.click(box);
+    const toggle = await screen.findByRole("switch", { name: "Start with Windows, in the tray" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
     await vi.waitFor(() => expect(api.setStartWithWindows).toHaveBeenCalledWith(true));
-    await vi.waitFor(() => expect(box instanceof HTMLInputElement && box.checked).toBe(true));
+    await vi.waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     expect(api.saveSettings).not.toHaveBeenCalled();
   });
 });
