@@ -55,7 +55,7 @@ func hookOf(cmd extensions.Command) string {
 
 // prepare fits a run to its hook point: source.find needs sources.claim
 // and takes one file a call; files.command is given no preview (a tool
-// that needs one asks rl).
+// that needs one asks smidja).
 func prepare(r *commandRun) error {
 	if r.cmd.Hook != extensions.HookSourceFind {
 		r.grant = slices.DeleteFunc(slices.Clone(r.grant), func(p string) bool { return p == extensions.PermPreview })

@@ -15,14 +15,14 @@ import (
 // other keys of the person kind (cosplayer:, model:), finds the pictures
 // where the tag is confirmed or where the match by face suggests it, while
 // a tag of the name has Recognise by face on and the face models are
-// there. Otherwise, and always for the assistants and rl (ADR 0065 §1),
+// there. Otherwise, and always for the assistants and smidja (ADR 0065 §1),
 // the tag alone, as tag: finds it.
 
 // faceSearch is how far a search may find people by face.
 type faceSearch int
 
 const (
-	facesNever    faceSearch = iota // the tag alone, and nothing said: MCP and rl
+	facesNever    faceSearch = iota // the tag alone, and nothing said: MCP and smidja
 	facesNoModels                   // the tag alone, and the state says why
 	facesReady                      // by face where a tag's switch is on
 )

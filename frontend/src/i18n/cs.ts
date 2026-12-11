@@ -8192,7 +8192,8 @@ export const cs = defineLanguage({
   "assistants.connect": "Připojit program",
   "assistants.connect.lead":
     "Přidejte toto do nastavení programu a spusťte ho znovu. Pokud aplikace neběží, spustí ji v oznamovací oblasti.",
-  "assistants.connect.missing": "V tomto sestavení není rl.exe vedle aplikace, takže se žádný program nemůže připojit.",
+  "assistants.connect.missing":
+    "V tomto sestavení není smidja.exe vedle aplikace, takže se žádný program nemůže připojit.",
   "assistants.snippet.desktop": "Claude Desktop: claude_desktop_config.json",
   "assistants.snippet.code": "Claude Code",
   "assistants.copy": "Kopírovat",
@@ -8203,7 +8204,7 @@ export const cs = defineLanguage({
   "assistants.program": "Program",
   "assistants.argument": "Argument",
   "assistants.commandLine":
-    "rl.exe je také váš vlastní nástroj pro příkazový řádek. Jeho příkazy, například rl find a rl tag add, zadáváte vy v terminálu: Přístup, Nástroje ani Nikdy neodesílat se na ně nevztahují, jen na rl mcp.",
+    "smidja.exe je také váš vlastní nástroj pro příkazový řádek. Jeho příkazy, například smidja find a smidja tag add, zadáváte vy v terminálu: Přístup, Nástroje ani Nikdy neodesílat se na ně nevztahují, jen na smidja mcp.",
   "assistants.sees": "Co asistenti vidí",
   "assistants.sees.files": "Soubory",
   "assistants.sees.files.value":

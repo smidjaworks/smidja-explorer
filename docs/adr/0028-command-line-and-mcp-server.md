@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy, `rl`'s other commands, and `rl restore` ([0058](0058-release-installer-updates-and-languages.md), board 122). On 2026-12-04 the owner set how `rl` and MCP differ: "RL -> is a separate command line utility, that can be used, it should not respect mcp -> mcp is for agents to do agents things rl is a CLI like curl for users to use from terminal, there should be a global definition of capabilities json or yaml -> mcp can only use some meanwhile RL can use more (not all but the most important, as all dont make sense)" ([rl and MCP: one capabilities file](#rl-and-mcp-one-capabilities-file), board 105). Built: `internal/capabilities`.
+Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `smidja mcp`, Settings › Assistants (MCP) and Privacy, `smidja`'s other commands, and `smidja restore` ([0058](0058-release-installer-updates-and-languages.md), board 122). On 2026-12-04 the owner set how `smidja` and MCP differ: "RL -> is a separate command line utility, that can be used, it should not respect mcp -> mcp is for agents to do agents things smidja is a CLI like curl for users to use from terminal, there should be a global definition of capabilities json or yaml -> mcp can only use some meanwhile RL can use more (not all but the most important, as all dont make sense)" ([smidja and MCP: one capabilities file](#smidja-and-mcp-one-capabilities-file), board 105). Built: `internal/capabilities`.
 
 ## Context
 
@@ -12,21 +12,21 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 ### One extra program
 
-Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in beside `rl` and MCP: the app calls the owner's tool on loopback at fixed hook points, and the tool calls back through `rl`, carrying the call ID (`SMIDJA_CALL`) so its writes are the extension's: `rl` hands it on with each request, the app refuses an ID that names no hook call under way (and switching extensions on from within one), and a write with it is an undo step naming the extension and the call.
+Extensions ([0072](0072-extensions-hooks-and-blocks.md)) are a third way in beside `smidja` and MCP: the app calls the owner's tool on loopback at fixed hook points, and the tool calls back through `smidja`, carrying the call ID (`SMIDJA_CALL`) so its writes are the extension's: `smidja` hands it on with each request, the app refuses an ID that names no hook call under way (and switching extensions on from within one), and a write with it is an undo step naming the extension and the call.
 
 
-`rl.exe`, a console program from the same Go module (`smidja-explorer.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `rl mcp`.
+`smidja.exe`, a console program from the same Go module (`smidja-explorer.exe` is a window program and cannot write to a terminal cleanly). The MCP server is a mode of it: `smidja mcp`.
 
-### rl and MCP: one capabilities file
+### smidja and MCP: one capabilities file
 
-**`rl` is the owner's command-line tool, like `curl` at a terminal; MCP is for assistants.** They are two surfaces over the same reads and writes, with different rules:
+**`smidja` is the owner's command-line tool, like `curl` at a terminal; MCP is for assistants.** They are two surfaces over the same reads and writes, with different rules:
 
-- **MCP** follows Settings › Assistants (MCP) and Privacy: the access level, each tool's switch, the never-send rules, the sent list and the call log ([Privacy](#privacy)). `rl mcp`, the relay an assistant's client starts, is MCP: refused while MCP is off.
-- **`rl`'s own commands** are not governed by any of that: they work with MCP off, at any level, see what is never sent and leave nothing in the sent list. What the app does for safety whatever asks still holds: a write goes through the window's own library methods, names only files in the library and tags the library has, is one step of undo (the owner's, as from the window) and marks its counts; no command moves, renames, trashes, deletes or writes a file of the owner's; the pipe takes the current user only.
+- **MCP** follows Settings › Assistants (MCP) and Privacy: the access level, each tool's switch, the never-send rules, the sent list and the call log ([Privacy](#privacy)). `smidja mcp`, the relay an assistant's client starts, is MCP: refused while MCP is off.
+- **`smidja`'s own commands** are not governed by any of that: they work with MCP off, at any level, see what is never sent and leave nothing in the sent list. What the app does for safety whatever asks still holds: a write goes through the window's own library methods, names only files in the library and tags the library has, is one step of undo (the owner's, as from the window) and marks its counts; no command moves, renames, trashes, deletes or writes a file of the owner's; the pipe takes the current user only.
 
-**What each surface may use is one file**, `internal/capabilities/capabilities.json`, embedded and checked when the package loads (a version, each operation once by a stable name, `read` or `write`, a line about it, and the surfaces that may use it with their own names there). MCP gets the agent's subset; `rl` gets more, but only the operations that make sense at a terminal. Tests hold both to it: the MCP server's tools are exactly those given `mcp`, each reading or writing as declared, and a tool not given `mcp` is never put on the server; `rl`'s commands are exactly those given `rl`, `rl help` lists each with its line from the file, and the app's command handler refuses any command not given `rl`.
+**What each surface may use is one file**, `internal/capabilities/capabilities.json`, embedded and checked when the package loads (a version, each operation once by a stable name, `read` or `write`, a line about it, and the surfaces that may use it with their own names there). MCP gets the agent's subset; `smidja` gets more, but only the operations that make sense at a terminal. Tests hold both to it: the MCP server's tools are exactly those given `mcp`, each reading or writing as declared, and a tool not given `mcp` is never put on the server; `smidja`'s commands are exactly those given `smidja`, `smidja help` lists each with its line from the file, and the app's command handler refuses any command not given `smidja`.
 
-| Capability            | Access | MCP tool              | rl command   |
+| Capability            | Access | MCP tool              | smidja command   |
 |-----------------------|--------|-----------------------|--------------|
 | library.info          | read   | `library_info`        |              |
 | status                | read   |                       | `status`     |
@@ -56,21 +56,21 @@ Left out of both: everything under [Not offered](#not-offered). Moving the owner
 
 | Command                   | Does                                                                                                                                       |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `rl ls [folder]`          | Lists a library folder as the browser shows it with no filter: its subfolders in the library, then its files in the folder's order. `-r` (the files below too), `--tags`, `--long` (kind, size, date), `--sort`. A folder outside the library is refused, for now |
-| `rl find <query>`         | Search with the search bar's filter syntax                                                                                                 |
-| `rl info <file>`          | Facts, tags with origin, description, palette, sources, note                                                                               |
-| `rl tags [name]`          | Tags with counts; with a name, the files carrying it                                                                                       |
-| `rl similar <file>`       | The closest images                                                                                                                         |
-| `rl tag add`, `rl tag rm` | Adds or removes a tag on files                                                                                                             |
-| `rl status`               | Background work: what runs, what is paused and why                                                                                         |
-| `rl restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
-| `rl extensions list`, `rl extensions on [id]`, `rl extensions off [id]` | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all |
-| `rl extension check <folder or address>` | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails |
-| `rl extension pack <folder> [--key <key file>] [--out <file>]`, `rl extension keygen <key file>` | For an author, without the app (smidja-extensions' distribution.md §2, §3): the folder packed as `<id>-<version>.smidja-extension` (`.git` and `META` left out), `META/files.sha256` written and signed with the key, then checked as the app reads a package; keygen writes an Ed25519 key pair (the seed, and `.pub`, in base64) and prints the fingerprint. Neither writes over a file |
+| `smidja ls [folder]`          | Lists a library folder as the browser shows it with no filter: its subfolders in the library, then its files in the folder's order. `-r` (the files below too), `--tags`, `--long` (kind, size, date), `--sort`. A folder outside the library is refused, for now |
+| `smidja find <query>`         | Search with the search bar's filter syntax                                                                                                 |
+| `smidja info <file>`          | Facts, tags with origin, description, palette, sources, note                                                                               |
+| `smidja tags [name]`          | Tags with counts; with a name, the files carrying it                                                                                       |
+| `smidja similar <file>`       | The closest images                                                                                                                         |
+| `smidja tag add`, `smidja tag rm` | Adds or removes a tag on files                                                                                                             |
+| `smidja status`               | Background work: what runs, what is paused and why                                                                                         |
+| `smidja restore [copy]`       | Lists the copies of the library; with a name or local time, sets that copy to be restored at the next start; `--cancel` clears it. Through the pipe when the app runs, else in the data folder; never starts the app ([0058](0058-release-installer-updates-and-languages.md), board 122) |
+| `smidja extensions list`, `smidja extensions on [id]`, `smidja extensions off [id]` | The extensions ([0072](0072-extensions-hooks-and-blocks.md)): each with its switch, whether its tool answers and its last failure; on and off switch one by its ID, or with none the switch for all |
+| `smidja extension check <folder or address>` | For an extension's author, without the app: a folder's manifest checked as the app checks it on add; a tool at an address put through the conformance check (`internal/extensions/conform`) with generated data only; a folder with `--address` both, its served manifest held to the file. `--key`, else `SMIDJA_KEY`. Exit 1 when a check fails |
+| `smidja extension pack <folder> [--key <key file>] [--out <file>]`, `smidja extension keygen <key file>` | For an author, without the app (smidja-extensions' distribution.md §2, §3): the folder packed as `<id>-<version>.smidja-extension` (`.git` and `META` left out), `META/files.sha256` written and signed with the key, then checked as the app reads a package; keygen writes an Ed25519 key pair (the seed, and `.pub`, in base64) and prints the fingerprint. Neither writes over a file |
 
-These are the capabilities the file gives `rl` ([above](#rl-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`rl find cat | rl tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `rl help` lists the commands.
+These are the capabilities the file gives `smidja` ([above](#smidja-and-mcp-one-capabilities-file)). Every command takes `--json` and prints the app's answer in the public shape of [0062](0062-the-public-json-shape.md), made from what the window shows. Plain output is one full path per line, first, with `--long` and `--tags` columns after it split by tabs, so it pipes into another command (`smidja find cat | smidja tag add pets -`). Files and folders are named by path, relative ones from the current folder; IDs are internal. `smidja help` lists the commands.
 
-Exit codes: 0 done; 1 failed (the app could not be reached, or failed); 2 wrong use, an unknown order or a tag name several kinds share; 3 assistants are off (`rl mcp` only); 4 a file, folder or tag not in the library; 5 not available yet (no image similarity model for `similar`, a palette not read).
+Exit codes: 0 done; 1 failed (the app could not be reached, or failed); 2 wrong use, an unknown order or a tag name several kinds share; 3 assistants are off (`smidja mcp` only); 4 a file, folder or tag not in the library; 5 not available yet (no image similarity model for `similar`, a palette not read).
 
 ### MCP: the app's own data, never the owner's files
 
@@ -114,25 +114,25 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 
 ### How MCP reaches the library: through the running app
 
-**`rl mcp` is a relay; the MCP server runs inside the app.** The client starts `rl mcp`; `rl` connects to the app's local named pipe and copies bytes between its standard input and output and the pipe, nothing else. The app serves one MCP session per pipe connection with the official Go SDK over that stream, and runs each tool on the same services the window uses.
+**`smidja mcp` is a relay; the MCP server runs inside the app.** The client starts `smidja mcp`; `smidja` connects to the app's local named pipe and copies bytes between its standard input and output and the pipe, nothing else. The app serves one MCP session per pipe connection with the official Go SDK over that stream, and runs each tool on the same services the window uses.
 
 - **The pipe** is `\\.\pipe\` and the app's instance ID (made from the data folder, as the single-instance lock is), created by `internal/platform` with a DACL for the current user only and `PIPE_REJECT_REMOTE_CLIENTS`, with `golang.org/x/sys/windows`, already a dependency. A Unix socket in the data folder on Linux, behind the same `contracts.Platform` call. Nothing listens on the network.
-- **The hello.** `rl` reads the client's first line (its `initialize`), takes the client's name from it, and opens the connection with one line of its own, `{"mode":"mcp","client":…}`; the app answers `{"ok":true}` or a code. Then the bytes flow both ways untouched, the first line included.
-- **When the app is not running**, `rl mcp` starts `smidja-explorer.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes as under [Commands, first set](#commands-first-set).
+- **The hello.** `smidja` reads the client's first line (its `initialize`), takes the client's name from it, and opens the connection with one line of its own, `{"mode":"mcp","client":…}`; the app answers `{"ok":true}` or a code. Then the bytes flow both ways untouched, the first line included.
+- **When the app is not running**, `smidja mcp` starts `smidja-explorer.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `smidja` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes as under [Commands, first set](#commands-first-set).
 - **Access is read on every call**, not once per session: switching to Off or a tool off takes effect at the next call of a connected client.
-- **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check: its hello is `{"mode":"cli"}`, then one request line (`instance.Request`: the command, the full paths, the flags) and one reply line (`{"shape":1,"data":…}` or `{"shape":1,"error":…}`), and the connection closes. `rl` starts the app in the tray as for MCP. One exception, the uninstaller's helper `rlsetup` ([0058](0058-release-installer-updates-and-languages.md)), opens `library.db` read only, after the app quit, for one setting, the models folder. The installer's helper also says `{"mode":"quit"}`: the app answers `{"ok":true,"pid":…}` and quits as the tray's Quit does.
+- **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check: its hello is `{"mode":"cli"}`, then one request line (`instance.Request`: the command, the full paths, the flags) and one reply line (`{"shape":1,"data":…}` or `{"shape":1,"error":…}`), and the connection closes. `smidja` starts the app in the tray as for MCP. One exception, the uninstaller's helper `smidja-setup` ([0058](0058-release-installer-updates-and-languages.md)), opens `library.db` read only, after the app quit, for one setting, the models folder. The installer's helper also says `{"mode":"quit"}`: the app answers `{"ok":true,"pid":…}` and quits as the tray's Quit does.
 
-Why not read `library.db` directly from `rl`, read-only, as WAL allows:
+Why not read `library.db` directly from `smidja`, read-only, as WAL allows:
 
-|                          | Through the app                                                                      | `rl` opens the databases                   |
+|                          | Through the app                                                                      | `smidja` opens the databases                   |
 |--------------------------|--------------------------------------------------------------------------------------|--------------------------------------------|
 | Writes                   | One writer; the step, the marks and the events are in-process                        | A second writer, or writes relayed anyway  |
 | Counts after a write     | Marked and recounted ([0051](0051-keep-the-last-count-recount-in-the-background.md)) | Not marked: the window's counts go stale   |
-| Find similar             | The vectors already in memory                                                        | `rl` loads 150,000 vectors per start       |
+| Find similar             | The vectors already in memory                                                        | `smidja` loads 150,000 vectors per start       |
 | Search by meaning        | The worker's text encoder                                                            | Unavailable                                |
 | Describe request         | The governor's describe line                                                         | Unavailable                                |
-| Privacy rules, sent list | One filter, one writer of `sent_log`                                                 | Copied into `rl`; `sent_log` needs a write |
-| Version                  | The app's own migrations                                                             | `rl` must refuse a newer database          |
+| Privacy rules, sent list | One filter, one writer of `sent_log`                                                 | Copied into `smidja`; `sent_log` needs a write |
+| Version                  | The app's own migrations                                                             | `smidja` must refuse a newer database          |
 
 ### Privacy
 
@@ -149,7 +149,7 @@ The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote
 - **While MCP is on**, the tray's menu has a line naming the program connected, which opens Settings › Assistants, and the section list marks Assistants "On".
 - MCP's writes change only `library.db`; no file of the owner's is touched, so the file log gets no line from MCP.
 
-The command line has none of these limits: it is the owner at a terminal ([rl and MCP](#rl-and-mcp-one-capabilities-file)). Its commands run on the assistant's reads and writes (`app.CommandLine` over `app.Assistant` in the owner's scope), so a write names only files in the library and tags the library has (an unknown name is refused with the closest names) and is one step of undo, the owner's, as from the window; but no access level, tool switch or never-send rule applies, nothing goes into the sent list, hidden files are shown as the browser shows them, and paths are full (`fullPath`). No command touches a file of the owner's.
+The command line has none of these limits: it is the owner at a terminal ([smidja and MCP](#smidja-and-mcp-one-capabilities-file)). Its commands run on the assistant's reads and writes (`app.CommandLine` over `app.Assistant` in the owner's scope), so a write names only files in the library and tags the library has (an unknown name is refused with the closest names) and is one step of undo, the owner's, as from the window; but no access level, tool switch or never-send rule applies, nothing goes into the sent list, hidden files are shown as the browser shows them, and paths are full (`fullPath`). No command touches a file of the owner's.
 
 ### The SDK
 
@@ -165,14 +165,14 @@ The command line has none of these limits: it is the owner at a terminal ([rl an
 ## Alternatives considered
 
 - **MCP doing everything the app does on the library except delete**, moving and renaming included: the owner narrowed it to the app's own data.
-- **`rl` reading the databases itself**: see the table above.
+- **`smidja` reading the databases itself**: see the table above.
 - **An MCP server on a local port** (streamable HTTP): a listening socket with its own access control, reachable by any process and any browser page on the machine.
 - **Flags on `smidja-explorer.exe`**: it has no console.
 
 ## Consequences
 
 - A second executable; it holds no database code, so it cannot disagree with the app's version.
-- MCP needs the app running; `rl mcp` starts it in the tray.
+- MCP needs the app running; `smidja mcp` starts it in the tray.
 - The JSON shape is a public promise; changes are versioned.
 - The MCP tools are tested against the privacy rules: never-send folders and tags, hidden and excluded files, the access levels, a tool switched off.
 - Phase 7 builds the "never send" rules and the sent list, the first parts of [0016](0016-privacy-local-and-remote-producers.md).
@@ -183,9 +183,9 @@ The command line has none of these limits: it is the owner at a terminal ([rl an
 The owner's answers, 2026-12-03, each as recommended:
 
 1. **The tool list**: the eight reads and four writes of the tables above, no more.
-2. **Through the running app**: `rl mcp` is a relay over the named pipe; nothing else opens the databases.
-3. **When the app is not running**, `rl mcp` starts it in the tray; MCP being on is the owner's consent.
-4. **The command line goes through the app too**, one path; `rl` starts the app in the tray as for MCP.
+2. **Through the running app**: `smidja mcp` is a relay over the named pipe; nothing else opens the databases.
+3. **When the app is not running**, `smidja mcp` starts it in the tray; MCP being on is the owner's consent.
+4. **The command line goes through the app too**, one path; `smidja` starts the app in the tray as for MCP.
 5. **New tag names from an assistant are refused**, with the closest names; the owner makes new tags.
 6. **Descriptions** are read, and `request_description` has the local model describe a file sooner; an assistant never writes a description or a note.
 7. **Collections, saved views, duplicate and look-alike groups** are left out, even to read.
@@ -195,8 +195,8 @@ The owner's answers, 2026-12-03, each as recommended:
 11. **Keeping the records**: `sent_log` rows for 90 days, pruned by the cleanup job; `logs/mcp.jsonl` rotated at 10 MB, ten kept.
 12. **Phase order**: MCP goes ahead before the app's name and icon; the name is in one constant.
 13. **The SDK**: the official Go SDK (MIT and Apache 2.0).
-14. **`rl ls` on a folder outside the library** is refused.
+14. **`smidja ls` on a folder outside the library** is refused.
 
 The owner's decision, 2026-12-04:
 
-15. **`rl` does not follow MCP's settings**: it is the owner's command-line tool, MCP is for assistants; one capabilities file says what each may use, `rl` more than MCP but not everything; Settings › Assistants (MCP) says so in one line (board 105).
+15. **`smidja` does not follow MCP's settings**: it is the owner's command-line tool, MCP is for assistants; one capabilities file says what each may use, `smidja` more than MCP but not everything; Settings › Assistants (MCP) says so in one line (board 105).

@@ -10,7 +10,7 @@ import (
 	"reflib/internal/shape"
 )
 
-// call is one command being run: its words and flags, rl's streams, and
+// call is one command being run: its words and flags, smidja's streams, and
 // how to reach the app.
 type call struct {
 	parsed
@@ -80,11 +80,11 @@ func do[T any](c *call, req instance.Request, show func(c *call, data T)) int {
 func answered[T any](c *call, req instance.Request, ask func(instance.Request) (reply, error), show func(c *call, data T)) int {
 	rep, err := ask(req)
 	if err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	if rep.Shape != shape.Version {
-		c.say("rl: smidja explorer answers in shape %d, this rl reads %d; use the rl beside the app\n", rep.Shape, shape.Version)
+		c.say("smidja: smidja explorer answers in shape %d, this smidja reads %d; use the smidja beside the app\n", rep.Shape, shape.Version)
 		return exitFailed
 	}
 	if c.has("--json") {
@@ -98,7 +98,7 @@ func answered[T any](c *call, req instance.Request, ask func(instance.Request) (
 	}
 	var data T
 	if err := json.Unmarshal(rep.Data, &data); err != nil {
-		c.say("rl: reading smidja explorer's answer: %v\n", err)
+		c.say("smidja: reading smidja explorer's answer: %v\n", err)
 		return exitFailed
 	}
 	show(c, data)
@@ -111,9 +111,9 @@ func (c *call) failed(e *shape.Error) int {
 	if e.Name != "" {
 		msg += ": " + e.Name
 	}
-	c.say("rl: %s\n", msg)
+	c.say("smidja: %s\n", msg)
 	if len(e.Closest) > 0 {
-		c.say("rl: the closest names: %s\n", joinNames(e.Closest))
+		c.say("smidja: the closest names: %s\n", joinNames(e.Closest))
 	}
 	switch e.Code {
 	case shape.CodeNotFound, shape.CodeUnknownTag:

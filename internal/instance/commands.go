@@ -1,7 +1,7 @@
 package instance
 
 // The command line's mode (ADR 0028): after the hello and the app's
-// answer, rl sends one Request line and the app answers with one line,
+// answer, smidja sends one Request line and the app answers with one line,
 // a shape.Reply, then closes the connection.
 
 // ModeCLI is the command line's mode.
@@ -29,8 +29,8 @@ const (
 	CmdExtensionsOff = "extensions off"
 )
 
-// CallEnv is the variable a tool the app called sets for the rl it runs
-// during that call: the call's ID (X-Smidja-Call), which rl hands on as
+// CallEnv is the variable a tool the app called sets for the smidja it runs
+// during that call: the call's ID (X-Smidja-Call), which smidja hands on as
 // Request.Call, so its writes are the extension's (ADR 0072).
 const CallEnv = "SMIDJA_CALL"
 
@@ -58,7 +58,7 @@ type Request struct {
 	Cancel bool `json:"cancel,omitempty"`
 	// Extension is the extension of extensions on and off, by ID.
 	Extension string `json:"extension,omitempty"`
-	// Call is the ID of the extension's call rl runs in (CallEnv); the app
+	// Call is the ID of the extension's call smidja runs in (CallEnv); the app
 	// refuses one that names no call under way.
 	Call string `json:"call,omitempty"`
 }

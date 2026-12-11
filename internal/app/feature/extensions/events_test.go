@@ -119,19 +119,19 @@ func TestADroppedBatchMakesTheNextAReset(t *testing.T) {
 }
 
 // The loop guard: a change made by the extension's own writes (its reply,
-// or rl during its call) is not sent back to it; the owner's is.
+// or smidja during its call) is not sent back to it; the owner's is.
 func TestTheLoopGuardLeavesOutItsOwnWrites(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	f, id, _ := r.listened(t, 20*time.Millisecond)
 	own := base.AsExtension(tctx, id, "call-1")
 	r.x.Tell(own, []Change{{Event: extensions.EventTagsChanged, Ref: 1, Path: `C:\lib\a.png`, Added: []string{"own"}}})
-	r.x.Tell(FromRL(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"rl"}}})
+	r.x.Tell(FromCLI(tctx), []Change{{Event: extensions.EventTagsChanged, Ref: 2, Path: `C:\lib\b.png`, Added: []string{"hands"}}})
 	// The owner's change after them: sent in order, it comes after any
 	// batch of its own would have.
 	r.x.Tell(tctx, []Change{{Event: extensions.EventTagsChanged, Ref: 3, Path: `C:\lib\c.png`, Added: []string{"owner"}}})
 	got := waitEvents(t, f, 2)
-	if len(got) != 2 || got[0].By != byRL || len(got[0].Changes) != 1 || got[1].By != byOwner {
+	if len(got) != 2 || got[0].By != byCLI || len(got[0].Changes) != 1 || got[1].By != byOwner {
 		t.Errorf("events %+v", got)
 	}
 }

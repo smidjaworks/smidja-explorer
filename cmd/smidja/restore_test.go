@@ -15,11 +15,11 @@ import (
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
-// With the app running, rl restore asks it.
+// With the app running, smidja restore asks it.
 func TestRestoreAsksTheRunningApp(t *testing.T) {
 	t.Parallel()
 	copies := shape.Copies{Copies: []shape.Copy{{Made: "2026-12-03T08:12:00Z", Kind: "scheduled", Bytes: 3 << 20}}}
-	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: copies}, "", "restore", "2026-12-03T09:12")
+	code, out, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: copies}, "", "restore", "2026-12-03T09:12")
 	if code != exitOK || req.Command != instance.CmdRestore || req.Query != "2026-12-03T09:12" {
 		t.Fatalf("code %d, %q, %+v", code, errs, req)
 	}
@@ -28,7 +28,7 @@ func TestRestoreAsksTheRunningApp(t *testing.T) {
 	}
 }
 
-// With no app running, rl restore reads and writes the data folder and
+// With no app running, smidja restore reads and writes the data folder and
 // never starts the app.
 func TestRestoreWithoutTheAppWritesTheDataFolder(t *testing.T) {
 	t.Parallel()
@@ -45,24 +45,24 @@ func TestRestoreWithoutTheAppWritesTheDataFolder(t *testing.T) {
 		dial:    func(string) (io.ReadWriteCloser, error) { return nil, contracts.ErrNoListener },
 		start:   func() error { started = true; return nil },
 	}
-	rl := func(args ...string) (int, string) {
+	smidja := func(args ...string) (int, string) {
 		var out, errs bytes.Buffer
 		code := run(args, strings.NewReader(""), &out, &errs, r)
 		return code, out.String() + errs.String()
 	}
-	if code, out := rl("restore", "--list"); code != exitOK || !strings.Contains(out, "2026-12-03T09:12:00  scheduled") {
+	if code, out := smidja("restore", "--list"); code != exitOK || !strings.Contains(out, "2026-12-03T09:12:00  scheduled") {
 		t.Errorf("list: %d, %q", code, out)
 	}
-	if code, out := rl("restore", "2026-12-03 09:12"); code != exitOK || !strings.Contains(out, "next start") {
+	if code, out := smidja("restore", "2026-12-03 09:12"); code != exitOK || !strings.Contains(out, "next start") {
 		t.Errorf("restore: %d, %q", code, out)
 	}
 	if p, _ := dbcopy.ReadPending(dir); p.Path != copyPath {
 		t.Errorf("the record holds %+v", p)
 	}
-	if code, _ := rl("restore", "2026-11-01T00:00"); code != exitNotFound {
+	if code, _ := smidja("restore", "2026-11-01T00:00"); code != exitNotFound {
 		t.Errorf("no such copy: %d", code)
 	}
-	if code, _ := rl("restore", "--cancel"); code != exitOK {
+	if code, _ := smidja("restore", "--cancel"); code != exitOK {
 		t.Errorf("cancel: %d", code)
 	}
 	if p, _ := dbcopy.ReadPending(dir); p.Waiting() || started {

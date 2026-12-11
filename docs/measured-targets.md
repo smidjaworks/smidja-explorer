@@ -17,7 +17,7 @@ wails3 task perf
 (`wails3 task` v3.1.0 does not pass arguments after `--`; give them as `CLI_ARGS`.)
 
 - **`synthlib`** writes `-n` files (default 150,000) under `-out`: small JPEG images and posterised PNG images, 256 to 1600 pixels on the long side, with modified times over ten years, in a few hundred folders of which a few hold thousands of files (489 folders at 150,000, the largest with 12,576 images). About one file in a thousand is a broken JPEG on purpose. The same `-seed` and `-n` give the same bytes; a file already there is skipped, so a stopped run goes on. 150,000 files are 2.5 GB and take 6 minutes on the machine below.
-- **`measure`** builds what `internal/shell/shell.go` builds (the stores, the worker host with `bin/rlworker.exe`, the core, the thumbnails, the backlog, the services and the byte routes) on a new data folder `run-<date>-<n>` under `-data`, which it never reuses or removes. The governor is left out, so a game or the battery cannot hold the backlog. It only reads the library folder. It writes `measure.json` and `measure.log` (the app's and the worker's log) into that folder and exits with 2 when a target failed. It is not part of `wails3 task test`.
+- **`measure`** builds what `internal/shell/shell.go` builds (the stores, the worker host with `bin/smidja-worker.exe`, the core, the thumbnails, the backlog, the services and the byte routes) on a new data folder `run-<date>-<n>` under `-data`, which it never reuses or removes. The governor is left out, so a game or the battery cannot hold the backlog. It only reads the library folder. It writes `measure.json` and `measure.log` (the app's and the worker's log) into that folder and exits with 2 when a target failed. It is not part of `wails3 task test`.
 
 Flags of `measure`: `-kills 2` (how often the worker is killed), `-screen 60` (tiles on a first screen), `-samples 20` (single thumbnails timed), `-timeout 90m` (the longest the backlog may take), `-out` (another place for the JSON), `-worker` (another worker).
 
@@ -25,7 +25,7 @@ What it does, in order:
 
 1. Opens the library folder and marks it as a library folder through `NavService`, as the settings do, and times the walk until its images are queued.
 2. With the backlog paused: single thumbnails through the `/thumb/` route, one at a time, then a first screen of the largest folder with every thumbnail asked for at once.
-3. Lets the backlog go. At a tenth of it, times single thumbnails again under load. At each third (with `-kills 2`) it kills `rlworker.exe` from outside, as a crash would, and waits for the supervisor's next worker.
+3. Lets the backlog go. At a tenth of it, times single thumbnails again under load. At each third (with `-kills 2`) it kills `smidja-worker.exe` from outside, as a crash would, and waits for the supervisor's next worker.
 4. When the queue is empty: every image must have its normal thumbnail of the current version or a recorded failure, no job may be pending or running, and the failed jobs must be the failures found.
 5. Opens the largest and a typical folder ten times each, times the ordered ID list of a folder and of the whole library by each sort key, and the library's newest first screen with stored thumbnails.
 6. Reads the working sets of the app and the worker (`Platform.ProcessMemory`), and the sizes of the database files.

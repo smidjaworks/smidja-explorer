@@ -6,7 +6,7 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159, 213]
-translatedFrom: 0634884856728d46eb9c0615be8e39dcdafcca754c5c368684a8645bf54237a8
+translatedFrom: da94a706bed0f567b00bfcb22995c61adfa04a0c3523b0f8aa585cad691d9b41
 ---
 
 # Rozpoznání osoby podle obličeje
@@ -49,7 +49,7 @@ Napište do pole hledání `person:` a jméno, nebo osobu vyberte ze seznamu pod
 
 Pod každým obrázkem řádek říká, jak se našel: **Se štítkem**, podle obličeje s tím, jak jistá shoda je, nebo **Se štítkem i podle obličeje**. Obrázek nalezený podle obličeje ukazuje obličej, který se shodoval. Řádek nad výsledky spočítá oba druhy a za ním jsou dvě tlačítka. Jedno ukáže jen obrázky nalezené podle obličeje, které ještě nemají štítek, abyste je mohli označit najednou. Druhé otevře ty nejisté v části **Kontrola**.
 
-`tag:` se jménem dál najde jen obrázky, které jste označili, a `-person:` vynechá oba druhy. Asistenti a `rl` najdou jen obrázky se štítkem.
+`tag:` se jménem dál najde jen obrázky, které jste označili, a `-person:` vynechá oba druhy. Asistenti a `smidja` najdou jen obrázky se štítkem.
 
 ## Řekněte, čí obličej to je
 

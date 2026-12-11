@@ -1,17 +1,17 @@
-// Command rlsetup is the installer's helper (ADR 0058, board 121): NSIS
+// Command smidja-setup is the installer's helper (ADR 0058, board 121): NSIS
 // runs it from its own temporary folder for what it cannot do itself. It
 // is never installed.
 //
-//	rlsetup running                          exit 0 when a copy of the app runs on the data folder, 1 when none
-//	rlsetup quit                             asks it to quit over its pipe, as the tray's Quit, and waits for
+//	smidja-setup running                          exit 0 when a copy of the app runs on the data folder, 1 when none
+//	smidja-setup quit                             asks it to quit over its pipe, as the tray's Quit, and waits for
 //	                                         its process to end; exit 0 when none runs now, 1 when it still does
-//	rlsetup folders -program DIR -lang L -out FILE
+//	smidja-setup folders -program DIR -lang L -out FILE
 //	                                         writes the data and models folders, with the size of the app's own
 //	                                         files in each, as an INI file the uninstaller's page reads
-//	rlsetup remove-data DIR                  deletes the app's own files in the data folder, by name
-//	rlsetup remove-models DIR                deletes the models and packs in the models folder
-//	rlsetup path add|remove DIR              puts DIR on the user's own PATH, or takes it off
-//	rlsetup result -code N -version V        writes the installer's result in the data folder after an update
+//	smidja-setup remove-data DIR                  deletes the app's own files in the data folder, by name
+//	smidja-setup remove-models DIR                deletes the models and packs in the models folder
+//	smidja-setup path add|remove DIR              puts DIR on the user's own PATH, or takes it off
+//	smidja-setup result -code N -version V        writes the installer's result in the data folder after an update
 //
 // Exit codes: 0 done, 1 failed or (running) none runs, 2 wrong use, 3 a
 // removal left files that are not the app's, so the folder stays.
@@ -63,7 +63,7 @@ func main() {
 }
 
 // usage is the commands, for a wrong use.
-const usage = "usage: rlsetup running | quit | folders -program DIR -lang en|cs -out FILE | " +
+const usage = "usage: smidja-setup running | quit | folders -program DIR -lang en|cs -out FILE | " +
 	"remove-data DIR | remove-models DIR | path add|remove DIR | result -code N -version V\n"
 
 // run runs one command and says how it ended.
@@ -86,7 +86,7 @@ func (e env) run(args []string) int {
 
 // fail says what went wrong and gives exitFailed.
 func (e env) fail(err error) int {
-	_, _ = fmt.Fprintln(e.errs, "rlsetup:", err)
+	_, _ = fmt.Fprintln(e.errs, "smidja-setup:", err)
 	return exitFailed
 }
 

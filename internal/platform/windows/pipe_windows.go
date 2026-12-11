@@ -179,7 +179,7 @@ func (native) DialLocal(name string) (io.ReadWriteCloser, error) {
 }
 
 // StartApart starts the program out of this process's job object where
-// the job allows it, so a client that ends rl ends nothing it started;
+// the job allows it, so a client that ends smidja ends nothing it started;
 // where it does not, inside it.
 func (native) StartApart(program string, args ...string) error {
 	start := func(flags uint32) error {

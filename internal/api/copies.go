@@ -5,7 +5,7 @@ package api
 
 // EvLibraryCopies is sent when a scheduled copy starts and ends, when the
 // settings change, and when a restore is chosen or cancelled, from the
-// window or from rl. LibraryCopies.
+// window or from smidja. LibraryCopies.
 const EvLibraryCopies = "library.copies"
 
 // The kinds of copy of library.db; "" when there is none.

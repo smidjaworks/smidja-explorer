@@ -1,6 +1,6 @@
 # The worker: everything written in Zig
 
-`rlworker.exe` is the one part of the project that is not Go or TypeScript ([diagram](diagrams/worker.svg)). The decision is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the shim interfaces and the build are in [build.md](build.md#the-worker-in-detail); what exists today is listed in [worker/README.md](../worker/README.md).
+`smidja-worker.exe` is the one part of the project that is not Go or TypeScript ([diagram](diagrams/worker.svg)). The decision is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the shim interfaces and the build are in [build.md](build.md#the-worker-in-detail); what exists today is listed in [worker/README.md](../worker/README.md).
 
 ## What the worker is
 

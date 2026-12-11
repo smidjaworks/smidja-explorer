@@ -19,7 +19,7 @@ type session struct {
 	lib    Library
 	server *sdk.Server
 	open   atomic.Pointer[sdk.ServerSession] // set once Connect returns; the tools run before
-	hello  string                            // the client's name as rl read it
+	hello  string                            // the client's name as smidja read it
 	since  time.Time
 }
 
@@ -30,7 +30,7 @@ var knownClients = map[string]string{
 	"claude-code": "Claude Code",
 }
 
-// name is the client's name: its initialize's title or name, else what rl
+// name is the client's name: its initialize's title or name, else what smidja
 // read.
 func (ss *session) name() string {
 	if open := ss.open.Load(); open != nil {

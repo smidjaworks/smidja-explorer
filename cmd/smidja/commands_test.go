@@ -22,7 +22,7 @@ func fakeCommands(t *testing.T, reply shape.Reply) (reach, chan instance.Request
 	t.Helper()
 	got := make(chan instance.Request, 1)
 	dial := func(string) (io.ReadWriteCloser, error) {
-		rl, app := net.Pipe()
+		smidja, app := net.Pipe()
 		go func() {
 			defer app.Close()
 			r := bufio.NewReader(app)
@@ -40,13 +40,13 @@ func fakeCommands(t *testing.T, reply shape.Reply) (reach, chan instance.Request
 			got <- req
 			_ = instance.WriteLine(app, reply)
 		}()
-		return rl, nil
+		return smidja, nil
 	}
 	return reach{dataDir: func() (string, error) { return t.TempDir(), nil }, dial: dial, start: func() error { return nil }}, got
 }
 
-// rlRun runs rl with args against an app answering reply.
-func rlRun(t *testing.T, reply shape.Reply, stdin string, args ...string) (int, string, string, instance.Request) {
+// cliRun runs smidja with args against an app answering reply.
+func cliRun(t *testing.T, reply shape.Reply, stdin string, args ...string) (int, string, string, instance.Request) {
 	t.Helper()
 	r, got := fakeCommands(t, reply)
 	var out, errs bytes.Buffer
@@ -67,7 +67,7 @@ var sample = shape.File{
 func TestLsAsksForTheFolderBelowAndPrintsPathsWithTags(t *testing.T) {
 	t.Parallel()
 	listing := shape.Listing{Folder: shape.Folder{Path: "Refs"}, Below: true, Folders: []shape.Folder{}, Files: []shape.File{sample}}
-	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: listing}, "", "ls", "somewhere", "-r", "--tags")
+	code, out, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: listing}, "", "ls", "somewhere", "-r", "--tags")
 	if code != exitOK {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
@@ -81,7 +81,7 @@ func TestLsAsksForTheFolderBelowAndPrintsPathsWithTags(t *testing.T) {
 
 func TestJSONPrintsTheReplyAsItCame(t *testing.T) {
 	t.Parallel()
-	code, out, _, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Total: 1, Files: []shape.File{sample}}}, "", "find", "cat", "-sketch", "--json")
+	code, out, _, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Total: 1, Files: []shape.File{sample}}}, "", "find", "cat", "-sketch", "--json")
 	if code != exitOK {
 		t.Fatalf("exit %d", code)
 	}
@@ -96,7 +96,7 @@ func TestJSONPrintsTheReplyAsItCame(t *testing.T) {
 
 func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
 	t.Parallel()
-	_, _, _, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "cat", "-tag:sketch", "--sort", "name")
+	_, _, _, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{}}, "", "find", "cat", "-tag:sketch", "--sort", "name")
 	if req.Query != "cat -tag:sketch" || req.Sort != "name" {
 		t.Fatalf("request %+v", req)
 	}
@@ -105,7 +105,7 @@ func TestFindKeepsALeftOutTermAsAWord(t *testing.T) {
 func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
 	t.Parallel()
 	stdin := "C:\\Refs\\a.png\tcat\n\nC:\\Refs\\b.png\n"
-	code, out, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, stdin, "tag", "add", "cat", "-")
+	code, out, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, stdin, "tag", "add", "cat", "-")
 	if code != exitOK {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
@@ -119,7 +119,7 @@ func TestTagAddReadsFilesFromStandardInput(t *testing.T) {
 
 func TestAFileOfDigitsAloneIsARef(t *testing.T) {
 	t.Parallel()
-	code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, "", "tag", "add", "cat", "42", "./42")
+	code, _, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 2, Tags: []string{"cat"}, Changed: 2}}, "", "tag", "add", "cat", "42", "./42")
 	if code != exitOK {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
@@ -136,7 +136,7 @@ func TestARefusalGivesItsExitCode(t *testing.T) {
 		exitUnavailable: {Code: shape.CodeUnavailable, Message: "no image model"},
 		exitFailed:      {Code: shape.CodeInternal, Message: "internal"},
 	} {
-		got, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Error: e}, "", "tag", "rm", "dogs", "a.png")
+		got, out, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version, Error: e}, "", "tag", "rm", "dogs", "a.png")
 		if got != code || out != "" || !strings.Contains(errs, e.Message) {
 			t.Errorf("%s: exit %d, out %q, errs %q; want exit %d", e.Code, got, out, errs, code)
 		}
@@ -145,7 +145,7 @@ func TestARefusalGivesItsExitCode(t *testing.T) {
 
 func TestAnAnswerInAnotherShapeIsRefused(t *testing.T) {
 	t.Parallel()
-	code, _, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version + 1, Data: shape.Status{}}, "", "status")
+	code, _, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version + 1, Data: shape.Status{}}, "", "status")
 	if code != exitFailed || !strings.Contains(errs, "shape") {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
@@ -158,7 +158,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	for _, name := range []string{"ls", "find", "info", "tags", "similar", "tag add", "tag rm", "status", "mcp", "--json"} {
-		if !strings.Contains(out.String(), "rl "+name) && !strings.Contains(out.String(), name) {
+		if !strings.Contains(out.String(), "smidja "+name) && !strings.Contains(out.String(), name) {
 			t.Errorf("help lacks %s", name)
 		}
 	}
@@ -166,31 +166,31 @@ func TestHelpListsEveryCommand(t *testing.T) {
 
 func TestFindOfATagTheLibraryLacksSaysSo(t *testing.T) {
 	t.Parallel()
-	code, out, errs, _ := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
+	code, out, errs, _ := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Hits{Files: []shape.File{}, UnknownTags: []string{"dogs"}}}, "", "find", "tag:dogs")
 	if code != exitNotFound || out != "" || !strings.Contains(errs, "dogs") {
 		t.Fatalf("exit %d, out %q, errs %q", code, out, errs)
 	}
 }
 
-// rl's commands are exactly those capabilities.json gives rl, and rl help
+// smidja's commands are exactly those capabilities.json gives smidja, and smidja help
 // lists each with its line from the file.
-func TestTheCommandsAreThoseTheCapabilitiesGiveRL(t *testing.T) {
+func TestTheCommandsAreThoseTheCapabilitiesGiveCLI(t *testing.T) {
 	t.Parallel()
 	help := usage()
 	for _, cmd := range commands {
-		c, ok := capabilities.Named(capabilities.RL, cmd.name)
+		c, ok := capabilities.Named(capabilities.CLI, cmd.name)
 		if !ok {
-			t.Errorf("rl %s is not declared for rl in capabilities.json", cmd.name)
+			t.Errorf("smidja %s is not declared for smidja in capabilities.json", cmd.name)
 			continue
 		}
 		if !strings.Contains(help, c.About) {
-			t.Errorf("rl help lacks the line of %s", cmd.name)
+			t.Errorf("smidja help lacks the line of %s", cmd.name)
 		}
 	}
-	for _, c := range capabilities.For(capabilities.RL) {
-		name := c.Surfaces[capabilities.RL]
+	for _, c := range capabilities.For(capabilities.CLI) {
+		name := c.Surfaces[capabilities.CLI]
 		if _, _, ok := commandOf(strings.Fields(name)); !ok {
-			t.Errorf("capabilities.json gives rl %q (%s), which is no command", name, c.Name)
+			t.Errorf("capabilities.json gives smidja %q (%s), which is no command", name, c.Name)
 		}
 	}
 }
@@ -203,12 +203,12 @@ func TestADigitsWordThatIsAFileHereIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{{"info", "2024"}, {"tag", "add", "cat", "2024"}} {
-		code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{}}, "", args...)
+		code, _, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{}}, "", args...)
 		if code != exitUsage || !strings.Contains(errs, "./2024") || req.Command != "" {
 			t.Errorf("%v: exit %d, %q, sent %+v", args, code, errs, req)
 		}
 	}
-	code, _, errs, req := rlRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}}, "", "tag", "add", "cat", "./2024", "42")
+	code, _, errs, req := cliRun(t, shape.Reply{Shape: shape.Version, Data: shape.Write{Files: 1, Tags: []string{"cat"}, Changed: 1}}, "", "tag", "add", "cat", "./2024", "42")
 	if code != exitOK || len(req.Files) != 2 || !filepath.IsAbs(req.Files[0]) || req.Files[1] != "42" {
 		t.Fatalf("exit %d: %s, files %q", code, errs, req.Files)
 	}

@@ -17,7 +17,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 
 - **The app carries a list of sources** in `internal/extensions/market/sources.json`, embedded. Each source has an ID, a name, a kind (`marketplace` or `static`), a base URL and its public key.
 - **A source is verified by its own key, and by no other.** A document names no signer's role; which key verifies it is what says whose it is. A new key for a source ships in a release of the app.
-- **A source without a key cannot be reached.** It shows "no key yet". Until the marketplace is hosted it is listed as not open yet, with an empty key and the reason `not_open`. The static source's key is its publisher's public key (made with `rl extension keygen`, the same key that signs the packages), pinned in `sources.json` and in the source's `market/publisher.pub`.
+- **A source without a key cannot be reached.** It shows "no key yet". Until the marketplace is hosted it is listed as not open yet, with an empty key and the reason `not_open`. The static source's key is its publisher's public key (made with `smidja extension keygen`, the same key that signs the packages), pinned in `sources.json` and in the source's `market/publisher.pub`.
 
 ### Static and marketplace
 

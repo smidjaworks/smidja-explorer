@@ -50,7 +50,7 @@ int rl_vips_init(int threads, rl_log_fn log) {
         g_log_set_writer_func(log_writer, NULL, NULL);
         g_once_init_leave(&once, 1);
     }
-    if (VIPS_INIT("rlworker")) return RL_INTERNAL;
+    if (VIPS_INIT("smidja-worker")) return RL_INTERNAL;
     vips_concurrency_set(threads);
     /* Every request is a different file: a cache of operations only holds
        memory. */

@@ -4,7 +4,7 @@ Status: Accepted. Built in phase 1d as drawn on board 33 of the design canvas ("
 
 ## Context
 
-Background work (backlog, clean-up, pruning, watches, later the models of phase 4) would otherwise stop when the window closes, and `rl.exe` ([0028](0028-command-line-and-mcp-server.md)) writes only through the running app.
+Background work (backlog, clean-up, pruning, watches, later the models of phase 4) would otherwise stop when the window closes, and `smidja.exe` ([0028](0028-command-line-and-mcp-server.md)) writes only through the running app.
 
 ## Decision
 
@@ -29,7 +29,7 @@ Background work (backlog, clean-up, pruning, watches, later the models of phase 
 - **Two settings** in Settings › Window and tray (board 162): "When the window is closed: Keep running in the tray / Quit" (`closeAction`, keep running at first), and "Start with Windows, in the tray", off until the owner turns it on. On, the app starts with no window, as if just closed. It is a value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` naming the running program (`os.Executable`, so the portable folder where it is now) with `--tray`; it is read from Windows, not stored, and a moved portable folder shows the box unticked until it is set again. It has a call of its own, `SettingsAPI.SetStartWithWindows`.
 - **A second launch opens the window** of the running app, through the single-instance lock; one with `--tray` shows nothing.
 - **Idle in the tray it stays light**: after 5 minutes hidden the window is closed with its webview, whose processes go with it, and the gate of the events is shut. Opening the window builds a new one at the kept place, whose page boots and restores the saved tabs. Wails v3 closes a window for good and makes another from the same options, so no hide-and-suspend is needed. The worker exits after 5 minutes with no request (`workerIdleAfter` in `internal/shell/shell.go`) and reports the state `resting`; the next request starts it again, which is not counted as a restart or shown as a problem. The first request after a rest waits for the start, about half a second. Background work treats a resting worker as one that takes requests (`WorkerHost.Available`): a job queued while it rests, such as the thumbnail of a file just copied in, is sent and starts it. Work waits only while a worker starts, starts again after a crash, or has failed, and the host tells the thumbnail backlog of each change of the worker's state (`WorkerHost.Changed`), so it goes on when one answers without looking again on a timer. With nothing queued nothing is sent, and the worker stays at rest.
-- **`rl.exe` never writes on its own**: when the app is not running, `rl.exe` starts it in the tray and writes through it (phase 7).
+- **`smidja.exe` never writes on its own**: when the app is not running, `smidja.exe` starts it in the tray and writes through it (phase 7).
 - **No Windows service and no scheduled task.**
 
 ### With Wails v3.1.0
@@ -43,11 +43,11 @@ Read from `github.com/wailsapp/wails/v3@v3.1.0/pkg/application` and used in `int
 
 ## Alternatives considered
 
-Rejected: `rl.exe` as a Windows service (another session: it cannot see the desktop, so no game detection, nor mapped drives; two programs doing background work), `rl.exe` from the Task Scheduler (a second writer; work starts and stops instead of hold and resume), nothing while the window is closed. An animated tray icon while working (the tray is in sight all day). A Windows notification for the first close: it needs the app registered for notifications (a Start menu shortcut with the app's ID), which the portable build is not, can be turned off in Windows, and cannot offer Quit. A click that shows and hides the window like a switch. English menu text in Go, and menu text sent ready-made by the UI (it would stop following the count once the webview is closed). Keeping the webview while hidden.
+Rejected: `smidja.exe` as a Windows service (another session: it cannot see the desktop, so no game detection, nor mapped drives; two programs doing background work), `smidja.exe` from the Task Scheduler (a second writer; work starts and stops instead of hold and resume), nothing while the window is closed. An animated tray icon while working (the tray is in sight all day). A Windows notification for the first close: it needs the app registered for notifications (a Start menu shortcut with the app's ID), which the portable build is not, can be turned off in Windows, and cannot offer Quit. A click that shows and hides the window like a switch. English menu text in Go, and menu text sent ready-made by the UI (it would stop following the count once the webview is closed). Keeping the webview while hidden.
 
 ## Consequences
 
 - Background work finishes without the window, and library changes are caught as they happen.
 - Memory while idle in the tray is a target to measure (the webview's processes gone with the window closed); it is measured only when the owner asks ([0039](0039-measuring-performance-on-request.md)).
 - `golang.org/x/text` is compiled into the app, for the tray's counts.
-- `rl.exe` writing through the tray comes with phase 7.
+- `smidja.exe` writing through the tray comes with phase 7.

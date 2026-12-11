@@ -36,7 +36,7 @@ var (
 )
 
 // Version is this build's version of the app: the one the shell records and
-// sends, and the one rl's checks send as the app's.
+// sends, and the one smidja's checks send as the app's.
 const Version = "0.1.0"
 
 // UserAgent is what every request says it is: the app's name, no version

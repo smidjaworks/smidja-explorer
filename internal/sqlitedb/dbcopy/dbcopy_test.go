@@ -85,7 +85,7 @@ func TestARestoreWaitsInItsRecord(t *testing.T) {
 	}
 }
 
-// rl restore names a copy by its time in the local zone or by its file;
+// smidja restore names a copy by its time in the local zone or by its file;
 // a time two copies share is refused, as one no copy has.
 func TestACopyIsFoundByItsTimeOrItsFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.db")

@@ -96,7 +96,7 @@ func TestAPersonIsFoundByTheTagAloneWithoutFaces(t *testing.T) {
 	}
 }
 
-// The assistants and rl read person: as the tag alone: no face match
+// The assistants and smidja read person: as the tag alone: no face match
 // leaves the window (ADR 0065 §1, board 159 Q8).
 func TestAnAssistantFindsAPersonByTheTagAlone(t *testing.T) {
 	t.Parallel()

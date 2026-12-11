@@ -4,7 +4,7 @@ Status: Accepted (2026-12-10; proposed 2026-12-08). Built in the phase Ext throu
 
 ## Context
 
-The app has one door for outside programs, the named pipe of `rl` and MCP ([0028](0028-command-line-and-mcp-server.md)): they ask, the app answers. Nothing outside can take part in the app's own work: a pass of the sources, a command on a selection, a part of the viewer. Every seam inside is compiled in: the source claims of `internal/sources`, the sequence finders, the stand-in adapters, the model runners.
+The app has one door for outside programs, the named pipe of `smidja` and MCP ([0028](0028-command-line-and-mcp-server.md)): they ask, the app answers. Nothing outside can take part in the app's own work: a pass of the sources, a command on a selection, a part of the viewer. Every seam inside is compiled in: the source claims of `internal/sources`, the sequence finders, the stand-in adapters, the model runners.
 
 Go cannot load code at run time on Windows (the `plugin` package is not built for it). A plugin system needs a runtime of its own: WebAssembly (wazero, Extism), an embedded JavaScript engine (goja, QuickJS), or a process per plugin. Each was weighed (the [design](../design/extensions.md#22-alternatives-considered-and-prior-art)): the sandboxed ones cost about 12,000 lines and a public API kept for good; the unsandboxed ones give a plugin every right the owner has, with nothing the app can see. Both are more than one concrete need (the source lookup) and the owner's own tools call for.
 
@@ -14,7 +14,7 @@ Go cannot load code at run time on Windows (the `plugin` package is not built fo
 
 - **An extension** is a local HTTP service the owner runs, in any language, registered in the Extensions tab by its address. The app **calls out** to it; the app opens no port and listens on nothing new.
 - **Loopback only**: the address must be `127.0.0.1`, `::1` or `localhost`, checked as the owner's model server's is (`serve.OwnServer`, `ErrRemoteServer`). What the app sends never leaves the machine through the app.
-- **The tool is trusted as `rl` is**: it is the owner's program, with no sandbox. The app controls what it gives the tool and what it takes back ([permissions](#permissions-what-the-app-gives-and-what-it-takes-from-the-tool)). What the tool does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `rl --json` for more than a call gives it.
+- **The tool is trusted as `smidja` is**: it is the owner's program, with no sandbox. The app controls what it gives the tool and what it takes back ([permissions](#permissions-what-the-app-gives-and-what-it-takes-from-the-tool)). What the tool does with the internet is the tool's, as when the owner runs gallery-dl themselves ([0032](0032-no-reverse-lookup.md)). The tool may call back through `smidja --json` for more than a call gives it.
 - **A handshake**: `GET /extension` returns the tool's manifest: its ID, version, protocol version, the hook points it serves, the places it fills, its commands and their labels in English and Czech. Read when registered and at each start.
 
 ### An extension is trusted, as a plugin of an IDE is
@@ -24,7 +24,7 @@ An extension's tool runs as the owner, with the owner's rights, like a plugin of
 - **The first add** shows a notice: an extension is a program that runs as you; add only ones you trust. The command it would start, the hosts it says it contacts and its permissions are shown with it.
 - **Changes**: the SHA-256 of the manifest and of the program `run` starts are kept; a change turns the extension off until the owner agrees again.
 - **Limits**: a started tool runs in a Windows job object (behind `contracts.Platform`): a cap on its memory and processes, every process it started ended with it.
-- **One switch for all**: Settings › Extensions › Extensions on; `rl extensions off` too. Off, no tool is started or called and no place is shown.
+- **One switch for all**: Settings › Extensions › Extensions on; `smidja extensions off` too. Off, no tool is started or called and no place is shown.
 - **Start without extensions**: when the app ended during a call of an extension, the next start offers to start with extensions switched off, naming the one that was being called. Errors and crashes are logged by extension.
 
 A sandbox (AppContainer, over standard input and output, a single `.exe`, the network only when granted) is kept as a later trust level for extensions from others ([Alternatives](#alternatives-considered)); the protocol leaves room for it.
@@ -35,7 +35,7 @@ A sandbox (AppContainer, over standard input and output, a single `.exe`, the ne
 - **Three forms**: a **folder** of the owner's (developing one: left where it is, reloaded when the manifest changes); an **archive** `.smidja-extension`, a zip of such a folder (sharing: unpacked into the data folder's `extensions\<id>\`, its SHA-256 kept); an **address** only (a tool the owner runs elsewhere).
 - **The tool runs on a runtime the manifest names**: `exe` (a program per system, recommended for sharing), `node`, `python`, `command`, later `docker`; with `requires` for its version. Go is not a runtime: a Go tool ships as an `exe`. Optional kits (TypeScript first, Python and Go after) give types made from the schema, a small server and builders of blocks; none is needed.
 - **Checked, never installed**: the app checks the runtime and its version and the programs in `needs` before anything starts, and says what is missing with a download page from its own table; the tool reports its own missing packages when it starts (`unavailable` with `needs`). The app never runs `npm install`, `pip install` or a pull.
-- **One schema** for the manifest, the `locales` files and every message: named by `$schema` so editors complete and check a manifest, published on the site per protocol version, embedded in the app to validate each manifest and reply, and held by the tests; Go then checks what a schema cannot (references between fields, files present, keys translated), and `rl extension check` reports the same to an author.
+- **One schema** for the manifest, the `locales` files and every message: named by `$schema` so editors complete and check a manifest, published on the site per protocol version, embedded in the app to validate each manifest and reply, and held by the tests; Go then checks what a schema cannot (references between fields, files present, keys translated), and `smidja extension check` reports the same to an author.
 - **Started by the app** when `run` says how: windowless through the worker's way of starting a program, a free port and the caller's key handed in (`{port}`, `SMIDJA_PORT`, `SMIDJA_KEY`), ended with the app and after an idle time, its output in `logs\extensions\<id>.log`. **Nothing starts before the owner has seen the command and agreed**; a changed program or manifest on disk turns the extension off until the owner agrees again.
 
 ### Permissions: what the app gives, and what it takes from the tool
@@ -46,7 +46,7 @@ The manifest asks, the owner grants all, some or none when adding it, and Go che
 - **Taken**: `sources.claim`, `tags.add` and `tags.remove` (tags the library has, one step of undo), later `tags.suggest` (evidence for the merge) and `files.create` (a new file beside the original through `Files.CreateNew` and the file log, never over one).
 - **Shown and told**: `ui.viewer`, `ui.tab`, `ui.command`, `ui.settings`, `events.files`, `events.tags`.
 - **Scope**: every library folder or those the owner picks; the never-send rules of Settings › Privacy applied unless the owner turns them off for that extension.
-- **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `rl` itself ([trusted](#an-extension-is-trusted-as-a-plugin-of-an-ide-is)).
+- **What permissions are**: the owner's consent and a record of what the app gave; a limit on mistakes. They are not a wall against a hostile tool, which runs as the owner and could read the disk or use `smidja` itself ([trusted](#an-extension-is-trusted-as-a-plugin-of-an-ide-is)).
 
 ### Hook points: the app calls the tool at fixed moments
 
@@ -54,7 +54,7 @@ The manifest asks, the owner grants all, some or none when adding it, and Go che
 |-----------------|----------------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------------------------------|
 | `source.find`   | On demand (Find source on picked files); a background line per extension, off by default | Claims: site, post, artist, confidence | Kept in `extension_results`; read into the sources as producer `extension`      |
 | `files.command` | The owner picks Extensions › *command* on a selection, a folder or the app            | A toast, tags, a search to open, a view | Tags as one step of undo named after the extension                             |
-| Events: `files.added`, `files.changed`, `files.moved`, `files.removed`, `tags.changed`, `vocabulary.changed` | After the change has committed, batched at most every 2 seconds, numbered so a tool sees a gap | Nothing | —; a tool reads what it needs through `rl` |
+| Events: `files.added`, `files.changed`, `files.moved`, `files.removed`, `tags.changed`, `vocabulary.changed` | After the change has committed, batched at most every 2 seconds, numbered so a tool sees a gap | Nothing | —; a tool reads what it needs through `smidja` |
 | `view`, `action` | A place of the extension is shown; a button, form or hotspot is used                 | A view, or one of the action's replies | Drawn from the design system ([Blocks](#blocks-the-app-draws-the-tool-gives-data)) |
 | `canvas.call`   | A canvas component asks its tool through the bridge                                   | Any JSON for the component            | Handed to the component                                                         |
 
@@ -86,7 +86,7 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 - [0032](0032-no-reverse-lookup.md): the app still ships no lookup code and sends nothing to identify an image; an extension of the owner's may look an image up, as a tool the owner runs.
 - [0012](0012-evidence-and-merge-pipeline.md): the producer `extension`, rank 3, its confidence capped below a sidecar's.
 - [0016](0016-privacy-local-and-remote-producers.md): an extension is a local producer whose tool the owner answers for; the Sent record names it.
-- [0028](0028-command-line-and-mcp-server.md): extensions are a third way in, beside `rl` and MCP, and call back through `rl`.
+- [0028](0028-command-line-and-mcp-server.md): extensions are a third way in, beside `smidja` and MCP, and call back through `smidja`.
 
 ## Alternatives considered
 
@@ -107,4 +107,4 @@ An extension's UI is a **view**: a list of blocks the app draws with its own com
 
 ## Decided
 
-The questions of [the design](../design/extensions.md#21-decisions-left-to-the-owner) take their recommendations (the owner, 2026-12-10, starting the build): the never-send rules of Settings › Privacy apply to extensions, with a switch per extension; `file.bytes` sends up to 256 MiB, one file a call; the app keeps no secrets of an extension; the background `source.find` line comes after the on-demand one; an image block never loads a picture from an address; the app starts a tool after the owner has seen its command, and never installs a package or a runtime; Docker is a runtime from the first milestone, as the first extension, the dead-link checker, runs in a container (the owner, 2026-12-10), started with its port on 127.0.0.1 only, no privileges and no mounts; `files.create` waits for its boards; there is never a "before" hook; events are not kept across a quit; a canvas never reaches the network; `rl` carries the call ID.
+The questions of [the design](../design/extensions.md#21-decisions-left-to-the-owner) take their recommendations (the owner, 2026-12-10, starting the build): the never-send rules of Settings › Privacy apply to extensions, with a switch per extension; `file.bytes` sends up to 256 MiB, one file a call; the app keeps no secrets of an extension; the background `source.find` line comes after the on-demand one; an image block never loads a picture from an address; the app starts a tool after the owner has seen its command, and never installs a package or a runtime; Docker is a runtime from the first milestone, as the first extension, the dead-link checker, runs in a container (the owner, 2026-12-10), started with its port on 127.0.0.1 only, no privileges and no mounts; `files.create` waits for its boards; there is never a "before" hook; events are not kept across a quit; a canvas never reaches the network; `smidja` carries the call ID.

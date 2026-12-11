@@ -8,7 +8,7 @@ Anything that can be Go is Go; the worker holds only what needs the C libraries 
 
 ## Decision
 
-All native work runs in `rlworker.exe`, written in Zig, started and supervised by the app.
+All native work runs in `smidja-worker.exe`, written in Zig, started and supervised by the app.
 
 | Zig part            | What it does                                                                                 |
 |---------------------|----------------------------------------------------------------------------------------------|

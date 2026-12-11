@@ -1,7 +1,7 @@
 // Package conform is the conformance check of an extension against this
 // app (smidja-extensions, docs/core/hooks.md §9): Check calls a running
 // tool as the app would, with generated data only, and reports each check
-// by name. rl extension check (step 2.4) runs it, and the tests run it
+// by name. smidja extension check (step 2.4) runs it, and the tests run it
 // against internal/extensions/exttest's fake. It never writes: a reply's
 // writes are only read.
 //

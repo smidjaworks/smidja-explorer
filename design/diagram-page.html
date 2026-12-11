@@ -31,11 +31,11 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>smidja explorer</h1>
-<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (rl.exe over the app's pipe).</p>
+<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server and command line of phase 7 (smidja.exe over the app's pipe).</p>
 
 <h2>Processes and data</h2>
 <figure>
-<svg viewBox="0 0 1700 790" role="img" aria-label="An MCP client and the command line reach the app only through rl.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg viewBox="0 0 1700 790" role="img" aria-label="An MCP client and the command line reach the app only through smidja.exe and the app's pipe. The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <defs><marker id="arr-architecture" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1700" height="790"/>
 
@@ -46,7 +46,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <rect x="190" y="180" width="1130" height="130" rx="10" class="group"/>
 <text x="206" y="202" class="g">Go core</text>
 <rect x="1000" y="400" width="350" height="140" rx="10" class="group"/>
-<text x="1016" y="422" class="g">rlworker.exe (worker)</text>
+<text x="1016" y="422" class="g">smidja-worker.exe (worker)</text>
 <text x="1016" y="439" class="s">Zig, two C shims</text>
 
 <!-- UI -->
@@ -54,12 +54,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="660" y="101" class="t" text-anchor="middle">Preact UI</text>
 <text x="660" y="119" class="s" text-anchor="middle">WebView2: tabs, grid, viewer, review</text>
 
-<!-- MCP and the command line (ADR 0028): rl.exe relays an MCP client, or asks one command, over the app's pipe -->
+<!-- MCP and the command line (ADR 0028): smidja.exe relays an MCP client, or asks one command, over the app's pipe -->
 <rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
 <text x="300" y="106" class="t" text-anchor="middle">MCP and commands</text>
 <text x="300" y="124" class="s" text-anchor="middle">12 tools, 12 commands</text>
 <rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
-<text x="85" y="106" class="t" text-anchor="middle">rl.exe</text>
+<text x="85" y="106" class="t" text-anchor="middle">smidja.exe</text>
 <text x="85" y="124" class="s" text-anchor="middle">mcp, ls, find, tag…</text>
 <rect x="15" y="200" width="140" height="50" rx="25" class="ext"/>
 <text x="85" y="221" class="t" text-anchor="middle">MCP client</text>
@@ -438,7 +438,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- worker, llama-server and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
-<text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="165" y="586" class="t" text-anchor="middle">smidja-worker.exe</text>
 <text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 33</text>
 <rect x="295" y="566" width="160" height="50" rx="25" class="ext"/>
 <text x="375" y="587" class="t" text-anchor="middle">llama-server</text>
@@ -649,7 +649,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- worker group -->
 <rect x="40" y="120" width="1220" height="580" rx="10" class="group"/>
-<text x="56" y="142" class="g">rlworker.exe</text>
+<text x="56" y="142" class="g">smidja-worker.exe</text>
 <text x="56" y="159" class="s">Zig; no state, no files written</text>
 
 <!-- row 1 -->
@@ -990,7 +990,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- groups -->
 <rect x="290" y="20" width="340" height="420" rx="10" class="group"/>
-<text x="306" y="42" class="g">rlworker.exe (worker)</text>
+<text x="306" y="42" class="g">smidja-worker.exe (worker)</text>
 <text x="306" y="59" class="s">GPU, ONNX Runtime</text>
 <text x="460" y="415" class="s strong" text-anchor="middle">Frozen: the model never changes</text>
 <text x="460" y="432" class="s" text-anchor="middle">downloaded once, never trained or fine-tuned</text>
@@ -1129,7 +1129,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Dependencies and build</h2>
 <figure>
-<svg viewBox="0 0 1500 880" role="img" aria-label="Three builds produce the app, with the UI inside it, the console program rl.exe and the worker; the portable folder holds them, and the NSIS installer is made from it with its helper rlsetup.exe; libvips arrives as prebuilt DLLs; the GPU runtime, models and llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
+<svg viewBox="0 0 1500 880" role="img" aria-label="Three builds produce the app, with the UI inside it, the console program smidja.exe and the worker; the portable folder holds them, and the NSIS installer is made from it with its helper smidja-setup.exe; libvips arrives as prebuilt DLLs; the GPU runtime, models and llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
 <defs><marker id="arr-dependencies" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1500" height="880"/>
 
@@ -1180,13 +1180,13 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- build outputs -->
 <rect x="390" y="390" width="140" height="70" rx="6" class="node"/>
-<text x="460" y="421" class="t" text-anchor="middle">rl.exe</text>
+<text x="460" y="421" class="t" text-anchor="middle">smidja.exe</text>
 <text x="460" y="439" class="s" text-anchor="middle">console program</text>
 <rect x="555" y="390" width="220" height="70" rx="6" class="node"/>
 <text x="665" y="421" class="t" text-anchor="middle">smidja-explorer.exe</text>
 <text x="665" y="439" class="s" text-anchor="middle">app, UI inside</text>
 <rect x="815" y="390" width="220" height="70" rx="6" class="node"/>
-<text x="925" y="421" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="925" y="421" class="t" text-anchor="middle">smidja-worker.exe</text>
 <text x="925" y="439" class="s" text-anchor="middle">worker</text>
 <rect x="1255" y="390" width="220" height="70" rx="6" class="node"/>
 <text x="1365" y="421" class="t" text-anchor="middle">libvips DLLs</text>
@@ -1196,7 +1196,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="925" y="579" class="s" text-anchor="middle">portable folder and its zip</text>
 <rect x="1100" y="530" width="220" height="70" rx="6" class="node"/>
 <text x="1210" y="561" class="t" text-anchor="middle">Installer</text>
-<text x="1210" y="579" class="s" text-anchor="middle">NSIS script, rlsetup.exe</text>
+<text x="1210" y="579" class="s" text-anchor="middle">NSIS script, smidja-setup.exe</text>
 
 <!-- run-time sources -->
 <rect x="30" y="630" width="220" height="50" rx="25" class="ext"/>
@@ -1246,7 +1246,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- edges: packaging -->
 <path d="M665 460 V500 H885 V530" class="edge" marker-end="url(#arr-dependencies)"/>
-<text x="775" y="492" class="l" text-anchor="middle">app, rl.exe</text>
+<text x="775" y="492" class="l" text-anchor="middle">app, smidja.exe</text>
 <path d="M460 460 V500 H665" class="edge"/>
 <path d="M925 460 V530" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="933" y="486" class="l">worker</text>
@@ -1271,6 +1271,6 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1035 740 H1150" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="1092" y="732" class="l" text-anchor="middle">HTTP</text>
 </svg>
-<figcaption>Three builds, three toolchains: npm for the UI, Go for the app with the UI embedded, Zig for the worker and its two small C files. libvips is not compiled here; its prebuilt DLLs are fetched, hash-checked and shipped beside the worker. The dashed edge is the one dependency resolved at run time instead of build time: the app downloads the GPU runtime, the models and <code>llama-server</code> on first use, and the worker opens them then, so the app installs and browses without them. The app build also makes <code>rl.exe</code>, the console program that speaks to the running app over its pipe (ADR 0028). The portable folder holds the app, <code>rl.exe</code>, the worker, the libvips DLLs and the licences, with its zip; the installer is made from the same files by <code>makensis</code> with the NSIS script and <code>rlsetup.exe</code>, its helper, which is never installed (ADR 0058).</figcaption>
+<figcaption>Three builds, three toolchains: npm for the UI, Go for the app with the UI embedded, Zig for the worker and its two small C files. libvips is not compiled here; its prebuilt DLLs are fetched, hash-checked and shipped beside the worker. The dashed edge is the one dependency resolved at run time instead of build time: the app downloads the GPU runtime, the models and <code>llama-server</code> on first use, and the worker opens them then, so the app installs and browses without them. The app build also makes <code>smidja.exe</code>, the console program that speaks to the running app over its pipe (ADR 0028). The portable folder holds the app, <code>smidja.exe</code>, the worker, the libvips DLLs and the licences, with its zip; the installer is made from the same files by <code>makensis</code> with the NSIS script and <code>smidja-setup.exe</code>, its helper, which is never installed (ADR 0058).</figcaption>
 </figure>
 </main>

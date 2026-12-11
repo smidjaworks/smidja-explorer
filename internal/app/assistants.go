@@ -25,7 +25,7 @@ type Assistants struct {
 	Calls *datafolder.CallFile
 	// Sessions are the sessions open now; nil means no server runs.
 	Sessions interface{ Connected() []mcp.Connected }
-	// Program is rl.exe beside the app, and Found whether it is there.
+	// Program is smidja.exe beside the app, and Found whether it is there.
 	Program string
 	Found   bool
 

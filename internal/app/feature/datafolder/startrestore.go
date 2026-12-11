@@ -14,7 +14,7 @@ import (
 	"reflib/internal/vectors/sqlitevec"
 )
 
-// The restore chosen in Settings or with rl restore (board 122), done by
+// The restore chosen in Settings or with smidja restore (board 122), done by
 // the start-up window before library.db is opened: the copy is checked;
 // when it passes it takes the library's place, the library as it was kept
 // beside it, and the app starts again; when it fails nothing is changed and

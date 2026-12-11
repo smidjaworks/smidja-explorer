@@ -143,7 +143,7 @@ func (s *Server) Connected() []Connected {
 	return out
 }
 
-// handle reads rl's hello, refuses the session while access is off, and
+// handle reads smidja's hello, refuses the session while access is off, and
 // serves it otherwise.
 func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 	defer conn.Close()
@@ -188,7 +188,7 @@ func (s *Server) handleOwner(ctx context.Context, mode string, r *bufio.Reader, 
 	return true
 }
 
-// refuse tells rl that access is off, and the app who tried.
+// refuse tells smidja that access is off, and the app who tried.
 func (s *Server) refuse(conn io.Writer, client string) {
 	s.keep(Call{At: s.Now(), Client: client, Args: map[string]any{}, Result: CodeOff})
 	if s.Refused != nil {

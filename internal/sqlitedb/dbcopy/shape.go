@@ -10,12 +10,12 @@ import (
 	"reflib/internal/shape"
 )
 
-// The copies as rl restore and the app's pipe answer them (ADR 0062).
+// The copies as smidja restore and the app's pipe answer them (ADR 0062).
 
-// ErrNoCopy says no copy matches what rl restore named.
+// ErrNoCopy says no copy matches what smidja restore named.
 var ErrNoCopy = errors.New("no copy of the library matches")
 
-// ErrSeveral says several copies match what rl restore named.
+// ErrSeveral says several copies match what smidja restore named.
 var ErrSeveral = errors.New("several copies of the library match; name one by its time to the second or its file")
 
 // Shaped is every copy of the library at lib, newest first, and the restore
@@ -45,12 +45,12 @@ func shapeOf(c Copy) shape.Copy {
 	return shape.Copy{Made: c.Made.UTC().Format(time.RFC3339), Kind: c.Kind, Bytes: c.Bytes, FullPath: c.Path}
 }
 
-// whenLayouts are the ways rl restore takes a time, in the local zone.
+// whenLayouts are the ways smidja restore takes a time, in the local zone.
 var whenLayouts = []string{"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02T15:04", "2006-01-02 15:04"}
 
 // Find is the one copy of the library at lib that named names: its file,
 // full or by name, or the time it was made in the local zone, to the
-// minute or the second, as rl restore --list shows it.
+// minute or the second, as smidja restore --list shows it.
 func Find(lib, named string) (Copy, error) {
 	all, err := List(lib, Kinds...)
 	if err != nil {

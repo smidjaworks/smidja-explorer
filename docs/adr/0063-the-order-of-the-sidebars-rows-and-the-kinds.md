@@ -31,6 +31,6 @@ Board 103 put the sidebar's sections in the owner's order, set in Settings › S
 
 ## Consequences
 
-- Putting rows in order is the UI's (`itemorder.ts`, pure but for reading the settings); Go only keeps and checks the orders, so `rl` and the MCP tools are not touched.
+- Putting rows in order is the UI's (`itemorder.ts`, pure but for reading the settings); Go only keeps and checks the orders, so `smidja` and the MCP tools are not touched.
 - The sidebar's flat lists (pins, collections, saved views, To sort out, sites, Tags in this view) are all ReorderLists, so they look and behave alike.
 - A key is the UI's own: a folder's path, a site's id, a kind's or a row's name. A folder renamed on disk falls back to its default place.

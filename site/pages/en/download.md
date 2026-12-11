@@ -30,4 +30,4 @@ The first release.
 - Descriptions by a model on your card.
 - Import a folder with tags; export, and metadata files beside the pictures.
 - Undo, the file log, deleting only to the recycle bin, scheduled copies of the library.
-- rl, the command line, and Assistants (MCP). English and Czech.
+- smidja, the command line, and Assistants (MCP). English and Czech.

@@ -1,4 +1,4 @@
-//! rlworker: start-up and the reader loop (docs/worker.md, part 1).
+//! smidja-worker: start-up and the reader loop (docs/worker.md, part 1).
 //!
 //! One thread reads stdin line by line and hands each request on: control
 //! methods to a single control thread, everything else to the decode pool.

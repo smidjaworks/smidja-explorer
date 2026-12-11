@@ -48,6 +48,8 @@ key.duplicates	cs	Ctrl Shift U
 key.duplicates	en	Ctrl Shift U
 key.extend	cs	Shift Šipka
 key.extend	en	Shift Arrow
+key.extensions	cs	Ctrl Shift X
+key.extensions	en	Ctrl Shift X
 key.faceNot	cs	R
 key.faceNot	en	R
 key.faceYes	cs	Y
@@ -92,6 +94,8 @@ key.openPin	cs	Alt 1…9
 key.openPin	en	Alt 1…9
 key.palette	cs	Shift C
 key.palette	en	Shift C
+key.panes	cs	F6, Shift F6
+key.panes	en	F6, Shift F6
 key.paste	cs	Ctrl V
 key.paste	en	Ctrl V
 key.pin	cs	Ctrl D

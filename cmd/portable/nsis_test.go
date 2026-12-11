@@ -6,13 +6,13 @@ import (
 )
 
 func TestNSISFilesPutsAndTakesTheSameNames(t *testing.T) {
-	got := nsisFiles(`C:\b\smidja-explorer`, []string{"rl.exe", `licenses\app-Wails.txt`, "smidja-explorer.exe"})
+	got := nsisFiles(`C:\b\smidja-explorer`, []string{"smidja.exe", `licenses\app-Wails.txt`, "smidja-explorer.exe"})
 	for _, want := range []string{
-		`    SetOutPath "$INSTDIR"` + "\n" + `    File "/oname=rl.exe" "C:\b\smidja-explorer\rl.exe"` + "\n" +
-			`    File "/oname=smidja-explorer.exe" "C:\b\smidja-explorer\smidja-explorer.exe"` + "\n",
+		`    SetOutPath "$INSTDIR"` + "\n" + `    File "/oname=smidja-explorer.exe" "C:\b\smidja-explorer\smidja-explorer.exe"` + "\n" +
+			`    File "/oname=smidja.exe" "C:\b\smidja-explorer\smidja.exe"` + "\n",
 		`    SetOutPath "$INSTDIR\licenses"` + "\n" + `    File "/oname=app-Wails.txt" "C:\b\smidja-explorer\licenses\app-Wails.txt"` + "\n",
 		`    Delete "$INSTDIR\licenses\app-Wails.txt"` + "\n",
-		`    Delete "$INSTDIR\rl.exe"` + "\n",
+		`    Delete "$INSTDIR\smidja.exe"` + "\n",
 		`    RMDir "$INSTDIR\licenses"` + "\n",
 	} {
 		if !strings.Contains(got, want) {

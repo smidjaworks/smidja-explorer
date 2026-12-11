@@ -6572,7 +6572,7 @@ export const en = defineMessages({
   "assistants.connect": "Connect a program",
   "assistants.connect.lead":
     "Add this to the program's settings and start it again. It starts the app in the tray when the app is not running.",
-  "assistants.connect.missing": "rl.exe is not beside the app in this build, so no program can connect.",
+  "assistants.connect.missing": "smidja.exe is not beside the app in this build, so no program can connect.",
   "assistants.snippet.desktop": "Claude Desktop: claude_desktop_config.json",
   "assistants.snippet.code": "Claude Code",
   "assistants.copy": "Copy",
@@ -6582,7 +6582,7 @@ export const en = defineMessages({
   "assistants.program": "Program",
   "assistants.argument": "Argument",
   "assistants.commandLine":
-    "rl.exe is also your own command-line tool. Its commands, such as rl find and rl tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only rl mcp.",
+    "smidja.exe is also your own command-line tool. Its commands, such as smidja find and smidja tag add, are yours at a terminal: Access, Tools and Never send do not govern them, only smidja mcp.",
   "assistants.sees": "What assistants see",
   "assistants.sees.files": "Files",
   "assistants.sees.files.value":

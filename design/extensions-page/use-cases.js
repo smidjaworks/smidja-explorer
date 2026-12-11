@@ -98,7 +98,7 @@ func find(req Request) Reply {
       for: "Checks the post addresses your pictures were saved from and lists those that are gone, so you can find another copy while you still can.",
       steps: [
         "You select a folder and run Check links (a command of scope folder).",
-        "The tool reads the folder's files and their sources through rl --json, and asks each address with a HEAD request, a few at a time.",
+        "The tool reads the folder's files and their sources through smidja --json, and asks each address with a HEAD request, a few at a time.",
         "It streams its progress to the Queue line, then answers with a view in a dialog: the dead links, each with its picture.",
         "Tag them lists the dead ones' pictures under a tag of yours, as one step of undo.",
       ],
@@ -160,8 +160,8 @@ func find(req Request) Reply {
       for: "Tags pictures by your own rules as they arrive: everything under Refs/anatomy gets anatomy; a picture tagged hands and feet gets extremities; a new file from pixiv gets to check.",
       steps: [
         "The tool asks for the events files.added and tags.changed.",
-        "Each batch names the files; the tool reads their paths and tags with rl --json.",
-        "It applies its rules and writes tags back through rl, inside the call, so the app names the undo step after it and does not send its own changes back to it.",
+        "Each batch names the files; the tool reads their paths and tags with smidja --json.",
+        "It applies its rules and writes tags back through smidja, inside the call, so the app names the undo step after it and does not send its own changes back to it.",
         "seq tells it when it missed a batch; on reset it reads the library again.",
       ],
       manifest: { icon: "tag", permissions: ["file.facts", "events.files", "events.tags", "tags.add"], hooks: ["files.added", "tags.changed"], events: ["files.added", "tags.changed"], run: run.python("rules.py") },
@@ -172,10 +172,10 @@ func find(req Request) Reply {
 ]
 def on_event(data):
   for change in data.get("changes", []):
-    f = rl("file", change["ref"])
+    f = smidja("file", change["ref"])
     add = [tag for test, tag in RULES if test(f) and tag not in f["tags"]]
-    if add: rl("tag", "add", str(f["ref"]), *add)`,
-      limits: ["Events carry refs, not pictures: the rules read what they need through rl.", "Its own writes are left out of its own events (the loop guard)."],
+    if add: smidja("tag", "add", str(f["ref"]), *add)`,
+      limits: ["Events carry refs, not pictures: the rules read what they need through smidja.", "Its own writes are left out of its own events (the loop guard)."],
     },
     {
       id: "tag-translator", group: "tags", name: "Tag translator", verdict: "ext", phase: 3, runtime: "Python", size: "200 to 300 lines",
@@ -191,12 +191,12 @@ def on_event(data):
         { type: "table", columns: [{ id: "raw", label: "Raw tag" }, { id: "name", label: "Your tag" }, { id: "files", label: "Pictures", kind: "number", align: "end", width: "short" }], rows: [{ id: "a", cells: { raw: "猫", name: "cat", files: 14 } }, { id: "b", cells: { raw: "水彩", name: "watercolour", files: 6 } }, { id: "c", cells: { raw: "厚塗り", name: "painterly", files: 3 } }], select: "many" },
         { type: "actions", align: "end", items: [{ id: "accept", label: "Add the ticked tags", variant: "primary" }] },
       ]),
-      limits: ["The dictionary is the tool's; the app's own alias list stays the app's (the tool may print rl commands to add aliases)."],
+      limits: ["The dictionary is the tool's; the app's own alias list stays the app's (the tool may print smidja commands to add aliases)."],
     },
     {
       id: "wiki", group: "tags", name: "Series and character wiki", verdict: "later", phase: "later", runtime: "Python", size: "about 250 lines",
       for: "Shows what a series or character tag is, from a local dump of a wiki: the series, the characters, their other names.",
-      steps: ["You open a character tag's panel; tag.view asks the tool.", "It reads its local dump and answers with fields and the related names.", "Add as aliases and Link to series are actions that print the rl commands or add tags."],
+      steps: ["You open a character tag's panel; tag.view asks the tool.", "It reads its local dump and answers with fields and the related names.", "Add as aliases and Link to series are actions that print the smidja commands or add tags."],
       manifest: { icon: "book", permissions: ["file.facts", "ui.viewer"], hooks: ["view", "action"], laterHooks: ["tag.view"], run: run.python() },
       preview: view("Nausicaä", [{ type: "fields", items: [{ label: "Series", value: "Nausicaä of the Valley of the Wind" }, { label: "Also known as", value: "ナウシカ" }] }]),
       limits: ["Needs tag.view."],
@@ -212,7 +212,7 @@ def on_event(data):
       ],
       manifest: { icon: "sync", permissions: ["file.facts", "events.files", "events.tags"], hooks: ["tags.changed", "vocabulary.changed", "files.moved", "files.removed"], events: ["tags.changed", "vocabulary.changed", "files.moved", "files.removed"], run: run.python("sync.py") },
       preview: null,
-      limits: ["One way only: the other program's changes come back as your own writes through rl, if at all.", "Writing XMP beside your files is the tool's act, outside the app's file log."],
+      limits: ["One way only: the other program's changes come back as your own writes through smidja, if at all.", "Writing XMP beside your files is the tool's act, outside the app's file log."],
     },
     {
       id: "pose", group: "study", name: "Pose and anatomy overlay", verdict: "ext", phase: 4, runtime: "Python", size: "200 lines around a pose model",
@@ -296,7 +296,7 @@ def on_event(data):
     {
       id: "sequence-steps", group: "study", name: "A sequence's steps", verdict: "ext", phase: 4, runtime: "Python", size: "about 150 lines",
       for: "For a sequence (a painting's progress shots), marks what changed from one step to the next.",
-      steps: ["A viewer part on a picture of a sequence; the tool reads the sequence's files through rl.", "It compares each step with the one before and answers with an image strip, each change boxed, each step a file hotspot."],
+      steps: ["A viewer part on a picture of a sequence; the tool reads the sequence's files through smidja.", "It compares each step with the one before and answers with an image strip, each change boxed, each step a file hotspot."],
       manifest: { icon: "steps", permissions: ["file.facts", "file.thumbnail", "ui.viewer"], hooks: ["view"], places: [{ id: "steps", in: "viewer", title: { en: "Steps" }, kinds: ["image"] }], run: run.python() },
       preview: view("4 steps", [img("sequence", 480, 200, "Four steps of a sequence with the changes boxed", { hotspots: [{ shape: "rect", coords: [12, 30, 117, 170], label: "Step 1", file: 101 }, { shape: "rect", coords: [129, 30, 234, 170], label: "Step 2", file: 102 }] })]),
       limits: [],
@@ -304,7 +304,7 @@ def on_event(data):
     {
       id: "similarity-map", group: "views", name: "Similarity map", verdict: "ext", phase: 4, runtime: "Python", size: "about 200 lines",
       for: "Lays a folder or a search out on a map where similar pictures sit together, with groups named.",
-      steps: ["A tab opened on a search; the tool reads the files' embeddings or thumbnails through rl.", "It reduces them to two dimensions (UMAP) and draws the map as an image, each picture a file hotspot.", "A click opens the picture; Tag this group is an action on a region."],
+      steps: ["A tab opened on a search; the tool reads the files' embeddings or thumbnails through smidja.", "It reduces them to two dimensions (UMAP) and draws the map as an image, each picture a file hotspot.", "A click opens the picture; Tag this group is an action on a region."],
       manifest: { icon: "map", permissions: ["file.facts", "file.thumbnail", "library.read", "ui.tab"], hooks: ["view", "action"], places: [{ id: "map", in: "tab", title: { en: "Similarity map" } }], run: run.python() },
       preview: view("Refs/animals, 412 pictures", [img("map", 480, 300, "Pictures laid out by likeness", { hotspots: [{ shape: "rect", coords: [60, 60, 94, 86], label: "cat-01.jpg", file: 101 }, { shape: "rect", coords: [300, 70, 334, 96], label: "pose-3.webp", file: 104 }] })]),
       limits: ["A canvas would let you pan and zoom; an image with hotspots is enough for a few hundred pictures."],
@@ -312,7 +312,7 @@ def on_event(data):
     {
       id: "batch-timeline", group: "views", name: "Batch timeline", verdict: "ext", phase: 5, runtime: "Node", size: "about 100 lines",
       for: "Shows when pictures came in, by week and by site, to see your collecting over time.",
-      steps: ["A tab; the tool reads added dates and sources through rl.", "It answers with a chart; a bar's click opens a search for that week."],
+      steps: ["A tab; the tool reads added dates and sources through smidja.", "It answers with a chart; a bar's click opens a search for that week."],
       manifest: { icon: "chart", permissions: ["file.facts", "library.read", "ui.tab"], hooks: ["view", "action"], places: [{ id: "timeline", in: "tab", title: { en: "Batch timeline" } }], run: run.node() },
       preview: view("Last six weeks", [{ type: "chart", kind: "bar", title: "Pictures added each week", series: [{ name: "Added", points: [{ x: "w44", y: 120 }, { x: "w45", y: 340 }, { x: "w46", y: 90 }, { x: "w47", y: 610 }, { x: "w48", y: 210 }, { x: "w49", y: 160 }] }] }]),
       limits: [],
@@ -354,7 +354,7 @@ def on_event(data):
 
   // ---- What cannot be an extension ------------------------------------------------------------
   const NOT = [
-    ["Sort my downloads into folders", "Moving or renaming files is never offered to an extension (ADR 0033, 0050)", "A rule engine that tags; you move by a saved search, or with rl yourself"],
+    ["Sort my downloads into folders", "Moving or renaming files is never offered to an extension (ADR 0033, 0050)", "A rule engine that tags; you move by a saved search, or with smidja yourself"],
     ["Delete the worse duplicate", "No tool deletes; only you send a file to the recycle bin", "The Duplicates view; a tool may tag the worse one"],
     ["Download a post's full-size picture", "The app has no downloader (ADR 0032)", "The tool downloads into a folder of its own; the scan finds the file"],
     ["Change a tag before it is written", "No hook point holds back your write", "React to tags.changed and answer with a write of its own"],

@@ -41,7 +41,7 @@
 //     from its tool's exit, the failures counted and the switch-off after
 //     three within a minute.
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
-//     extension whose call rl names with SMIDJA_CALL (step 2.4).
+//     extension whose call smidja names with SMIDJA_CALL (step 2.4).
 //   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog; an extension's latest call but the handshakes, for Installed's line (board 224).
 //   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
 //   - agreedrow.go: what Agree agreed to written onto the row (only its
@@ -118,7 +118,7 @@
 //     internal/extensions'): Change, Tell and Listening,
 //     the extensions that listen (on, asked, granted events.files or
 //     events.tags) built again when the extensions change, the scope, who
-//     made a change (by) and the loop guard; FromRL marks rl's commands.
+//     made a change (by) and the loop guard; FromCLI marks smidja's commands.
 //   - eventhub.go: one extension's batches, sent through Do at most every
 //     2 s (longer after failures in a row, up to a minute), one at a time
 //     with seq, folded into resets past 2,000 or after a batch dropped,

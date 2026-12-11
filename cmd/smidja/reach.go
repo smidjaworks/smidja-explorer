@@ -12,13 +12,13 @@ import (
 	"reflib/internal/instance"
 )
 
-// startWait is how long rl waits for an app it started.
+// startWait is how long smidja waits for an app it started.
 const startWait = 30 * time.Second
 
 // startPoll is how often it tries the channel meanwhile.
 const startPoll = 250 * time.Millisecond
 
-// reach is how rl finds the app: the data folder it would use, its
+// reach is how smidja finds the app: the data folder it would use, its
 // channel, and starting it.
 type reach struct {
 	dataDir func() (string, error)
@@ -26,14 +26,14 @@ type reach struct {
 	start   func() error
 	wait    time.Duration
 	poll    time.Duration
-	// call is the ID of the extension's call rl runs in (SMIDJA_CALL),
+	// call is the ID of the extension's call smidja runs in (SMIDJA_CALL),
 	// handed on with each request; "" outside one.
 	call string
 }
 
 // systemReach reaches the app as installed: REFLIB_DATA or the system's
-// data folder, the bootstrap file in it, smidja-explorer.exe beside rl.exe;
-// SMIDJA_CALL when an extension's tool runs rl during a call.
+// data folder, the bootstrap file in it, smidja-explorer.exe beside smidja.exe;
+// SMIDJA_CALL when an extension's tool runs smidja during a call.
 func systemReach(plat contracts.Platform) reach {
 	return reach{
 		dataDir: func() (string, error) { return dataFolder(plat) },

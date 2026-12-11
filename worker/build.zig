@@ -4,9 +4,10 @@
 // onnxruntime.dll is not linked: the worker loads it at run time from the
 // GPU pack folder, and the tests from the CPU build in deps/onnxruntime.
 //
-//   zig build                                    -> zig-out/bin/rlworker.exe
-//   zig build --prefix .. --prefix-exe-dir bin   -> ../bin/rlworker.exe (what the app's build does)
+//   zig build                                    -> zig-out/bin/smidja-worker.exe
+//   zig build --prefix .. --prefix-exe-dir bin   -> ../bin/smidja-worker.exe (what the app's build does)
 //   zig build test                               (REFLIB_TEST_MODELS=<folder> adds the real models on the GPU)
+//   -Dversion=0.1.0                              the version Windows shows for it (the build passes info.json's)
 //
 // Written for Zig 0.17.1, the release the plan pins (docs/build.md).
 const std = @import("std");
@@ -19,7 +20,8 @@ pub fn build(b: *std.Build) void {
     });
     const optimize = b.standardOptimizeOption(.{ .preferred_optimize_mode = .ReleaseSafe });
 
-    const exe = b.addExecutable(.{ .name = "rlworker", .root_module = workerModule(b, "src/main.zig", target, optimize) });
+    const exe = b.addExecutable(.{ .name = "smidja-worker", .root_module = workerModule(b, "src/main.zig", target, optimize) });
+    addResources(b, exe);
     b.installArtifact(exe);
     // libvips is one DLL and stays a separate file beside the worker (LGPL).
     b.getInstallStep().dependOn(&b.addInstallBinFile(b.path(vips_dll), "libvips-42.dll").step);
@@ -38,6 +40,51 @@ pub fn build(b: *std.Build) void {
         test_step.dependOn(&run_tests.step);
     }
 }
+
+/// The worker's icon and version information, the app's own icon and
+/// version, so Windows (Task Manager, the file's properties) names it as
+/// smidja explorer's worker and not as a bare file name.
+fn addResources(b: *std.Build, exe: *std.Build.Step.Compile) void {
+    const version = b.option([]const u8, "version", "The app's version, as build/windows/info.json gives it") orelse "0.0.0";
+    var parts: [4]u16 = @splat(0);
+    var it = std.mem.splitScalar(u8, version, '.');
+    for (&parts) |*p| p.* = std.fmt.parseInt(u16, it.next() orelse "0", 10) catch 0;
+    const files = b.addWriteFiles();
+    _ = files.addCopyFile(b.path("../build/windows/icon.ico"), "icon.ico");
+    const rc = files.add("worker.rc", b.fmt(resource_script, .{ parts[0], parts[1], parts[2], parts[3], version, version }));
+    exe.root_module.addWin32ResourceFile(.{ .file = rc, .include_paths = &.{files.getDirectory()} });
+}
+
+/// The resource script: the icon, then the version, with the words of the
+/// app's build/windows/info.json.
+const resource_script =
+    \\1 ICON "icon.ico"
+    \\1 VERSIONINFO
+    \\FILEVERSION {0d},{1d},{2d},{3d}
+    \\PRODUCTVERSION {0d},{1d},{2d},{3d}
+    \\FILEOS 0x40004
+    \\FILETYPE 0x1
+    \\BEGIN
+    \\  BLOCK "StringFileInfo"
+    \\  BEGIN
+    \\    BLOCK "040904B0"
+    \\    BEGIN
+    \\      VALUE "FileDescription", "smidja explorer worker"
+    \\      VALUE "ProductName", "smidja explorer"
+    \\      VALUE "FileVersion", "{4s}"
+    \\      VALUE "ProductVersion", "{5s}"
+    \\      VALUE "InternalName", "smidja-worker"
+    \\      VALUE "OriginalFilename", "smidja-worker.exe"
+    \\      VALUE "LegalCopyright", "Copyright (c) 2026 ppincak. MIT licence."
+    \\    END
+    \\  END
+    \\  BLOCK "VarFileInfo"
+    \\  BEGIN
+    \\    VALUE "Translation", 0x409, 1200
+    \\  END
+    \\END
+    \\
+;
 
 /// The worker's sources with the two shims, the only code that sees the
 /// libraries' headers, and the import library of the prebuilt libvips.

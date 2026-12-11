@@ -13,14 +13,14 @@ import (
 	"reflib/internal/extensions/pack"
 )
 
-// rl extension pack and keygen (smidja-extensions' distribution.md §2,
+// smidja extension pack and keygen (smidja-extensions' distribution.md §2,
 // §3): an extension's folder made into its package, signed by the author's
 // key, and the key made. Neither asks the app; neither writes over a file.
 
-// packUsage and keygenUsage are their lines in rl help.
+// packUsage and keygenUsage are their lines in smidja help.
 const (
-	packUsage   = "rl extension pack <folder> [--key <key file>] [--out <file>]"
-	keygenUsage = "rl extension keygen <key file>"
+	packUsage   = "smidja extension pack <folder> [--key <key file>] [--out <file>]"
+	keygenUsage = "smidja extension keygen <key file>"
 )
 
 func runExtensionPack(c *call) int {
@@ -32,13 +32,13 @@ func runExtensionPack(c *call) int {
 			key, err = pack.ParsePrivate(string(text))
 		}
 		if err != nil {
-			c.say("rl: the key: %v\n", err)
+			c.say("smidja: the key: %v\n", err)
 			return exitFailed
 		}
 	}
 	data, name, err := packFolder(dir, key)
 	if err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	out := name
@@ -46,7 +46,7 @@ func runExtensionPack(c *call) int {
 		out = c.value("--out")
 	}
 	if err := writeNew(out, data); err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	c.line(full(out))
@@ -100,16 +100,16 @@ func runExtensionKeygen(c *call) int {
 	path := c.words[0]
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	pub, _ := key.Public().(ed25519.PublicKey)
 	if err := writeNew(path, []byte(pack.PrivateText(key))); err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	if err := writeNew(path+".pub", []byte(pack.PublicText(pub))); err != nil {
-		c.say("rl: %v\n", err)
+		c.say("smidja: %v\n", err)
 		return exitFailed
 	}
 	c.line(pack.Grouped(pack.Fingerprint(pub)))

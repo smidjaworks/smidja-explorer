@@ -66,6 +66,6 @@ The values a writer is given are read out of the golden line: base64 is decoded 
 
 ## The replay runner
 
-`internal/worker/golden_test.go`, in `wails3 task test` (which builds the worker first; it skips without `bin/rlworker.exe`). Each transcript gets a fresh worker; the runner's own `hello` uses an `id` no transcript uses. It sends each request line as written, waits for one response and compares the `id`, then the error code or that there is a result; nothing else, so no line needs a placeholder. No input files are needed: the one path the worker opens, `Z:\does\not\exist.jpg`, must not exist, and every other request is answered before its path is read.
+`internal/worker/golden_test.go`, in `wails3 task test` (which builds the worker first; it skips without `bin/smidja-worker.exe`). Each transcript gets a fresh worker; the runner's own `hello` uses an `id` no transcript uses. It sends each request line as written, waits for one response and compares the `id`, then the error code or that there is a result; nothing else, so no line needs a placeholder. No input files are needed: the one path the worker opens, `Z:\does\not\exist.jpg`, must not exist, and every other request is answered before its path is read.
 
 Byte-exact results (thumbnails, hashes, embeddings) are checked against the test corpus, not here.

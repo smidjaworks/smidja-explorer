@@ -1,5 +1,5 @@
 // Package worker is the app's side of the worker protocol (ADR 0005, 0006):
-// it starts rlworker.exe, writes one JSON request per line to its stdin and
+// it starts smidja-worker.exe, writes one JSON request per line to its stdin and
 // matches the replies on its stdout by ID.
 //
 // Every request has a deadline of its own, kept even when its caller stops
@@ -35,9 +35,9 @@ import (
 	"reflib/internal/platform/program"
 )
 
-// ExeName is the worker's file name on this system (rlworker.exe on
+// ExeName is the worker's file name on this system (smidja-worker.exe on
 // Windows).
-var ExeName = program.File("rlworker")
+var ExeName = program.File("smidja-worker")
 
 // ErrStopped is returned for a request that was waiting when the worker
 // exited, and for every request after that.

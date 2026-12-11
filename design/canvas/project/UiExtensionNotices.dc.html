@@ -127,7 +127,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">All extensions off: the switch for all</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Switch" label="Extensions on"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="All extensions are off." action="Switch on" style="display: block">Since 09:12, by rl extensions off. Nothing is started or called.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="All extensions are off." action="Switch on" style="display: block">Since 09:12, by smidja extensions off. Nothing is started or called.</x-import>
 <x-import component-from-global-scope="AtelierPaper.BlockFrame" menu="{{frameMenu}}" title="Source lookup" state="off" state-title="Extensions are switched off" action="Switch on" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{nAll}}"></x-import>
 </div>
@@ -339,7 +339,7 @@ const rules = [
   { n: '6', text: 'Asks for more never stops an extension: it runs with the old grant until the owner reviews.' },
   { n: '7', text: 'A runtime missing is said with the runtime and version needed, and the download page from the app\'s own table, never the manifest\'s.' },
   { n: '8', text: 'After the app ended during a call, the next start asks before any extension starts, naming the extension and the file.' },
-  { n: '9', text: 'The switch for all overrides each extension\'s own switch and keeps them; rl extensions off sets the same switch.' },
+  { n: '9', text: 'The switch for all overrides each extension\'s own switch and keeps them; smidja extensions off sets the same switch.' },
   { n: '10', text: 'The words of a notice are the app\'s; the tool\'s message is shown as it is, in mute, after them.' },
   { n: '11', text: 'Every failure is a line in logs\\extensions.jsonl with its code; the page\'s Latest calls shows the last 20.' },
   { n: '12', text: 'The sidebar\'s Extensions row carries the alert dot while any extension needs attention.' },

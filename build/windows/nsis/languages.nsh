@@ -1,7 +1,7 @@
 ; The installer's own words, in English and Czech (board 121, ADR 0058).
 ; NSIS's pages bring their own words from its language files; these are the
 ; texts the board replaces or adds. Czech follows frontend/src/i18n/cs-glossary.md.
-; Every name has both languages: cmd/rlsetup's TestInstallerScript checks it.
+; Every name has both languages: cmd/smidja-setup's TestInstallerScript checks it.
 
 LangString welcomeText ${LANG_ENGLISH} "This installs ${INFO_PRODUCTNAME} for you only, without asking for an administrator.$\r$\n$\r$\nYour pictures are never changed by installing. The app keeps its library in a data folder of its own, $LOCALAPPDATA\reflib; you can move it later in Settings › Storage.$\r$\n$\r$\nClick Next to continue."
 LangString welcomeText ${LANG_CZECH} "Aplikace ${INFO_PRODUCTNAME} se nainstaluje jen pro vás, bez oprávnění správce.$\r$\n$\r$\nInstalace vaše obrázky nikdy nemění. Aplikace má knihovnu ve vlastní datové složce $LOCALAPPDATA\reflib; později ji můžete přesunout v Nastavení › Úložiště.$\r$\n$\r$\nPokračujte kliknutím na Další."
@@ -36,10 +36,10 @@ LangString secAutostart ${LANG_CZECH} "Spouštět s Windows, v oznamovací oblas
 LangString descAutostart ${LANG_ENGLISH} "The same choice as in the app's Settings › Window and tray; change it there later."
 LangString descAutostart ${LANG_CZECH} "Stejná volba jako v aplikaci v Nastavení › Okno a oznamovací oblast; později ji změníte tam."
 
-LangString secPath ${LANG_ENGLISH} "rl, the command line, on the PATH for you"
-LangString secPath ${LANG_CZECH} "rl, příkazový řádek, v proměnné PATH pro vás"
-LangString descPath ${LANG_ENGLISH} "For rl mcp and scripts."
-LangString descPath ${LANG_CZECH} "Pro rl mcp a skripty."
+LangString secPath ${LANG_ENGLISH} "smidja, the command line, on the PATH for you"
+LangString secPath ${LANG_CZECH} "smidja, příkazový řádek, v proměnné PATH pro vás"
+LangString descPath ${LANG_ENGLISH} "For smidja mcp and scripts."
+LangString descPath ${LANG_CZECH} "Pro smidja mcp a skripty."
 
 LangString runningText ${LANG_ENGLISH} "${INFO_PRODUCTNAME} is running, perhaps only in the tray. Setup asks it to close: it finishes what it is writing and quits.$\r$\n$\r$\nClose it and go on?"
 LangString runningText ${LANG_CZECH} "Aplikace ${INFO_PRODUCTNAME} běží, možná jen v oznamovací oblasti. Instalátor ji požádá o zavření: dokončí, co právě zapisuje, a ukončí se.$\r$\n$\r$\nZavřít ji a pokračovat?"
@@ -85,8 +85,8 @@ LangString unModelsWhere ${LANG_CZECH} "Složka modelů $ModelsPath; lze je stá
 LangString unConfirm ${LANG_ENGLISH} "Remove the library for good?$\r$\n$\r$\nIts tags, your answers to suggestions, collections and notes cannot be brought back, unless you have an export. The library's files are deleted, not sent to the recycle bin ($DataSize).$\r$\n$\r$\nYes removes it; No keeps the library."
 LangString unConfirm ${LANG_CZECH} "Odebrat knihovnu natrvalo?$\r$\n$\r$\nJejí štítky, vaše odpovědi na návrhy, kolekce a poznámky nepůjde obnovit, pokud nemáte export. Soubory knihovny se smažou, nepřesunou se do koše ($DataSize).$\r$\n$\r$\nAno ji odebere; Ne knihovnu ponechá."
 
-LangString removedPath ${LANG_ENGLISH} "Removed: rl from the PATH"
-LangString removedPath ${LANG_CZECH} "Odebráno: rl z proměnné PATH"
+LangString removedPath ${LANG_ENGLISH} "Removed: smidja from the PATH"
+LangString removedPath ${LANG_CZECH} "Odebráno: smidja z proměnné PATH"
 LangString removedAutostart ${LANG_ENGLISH} "Removed: start with Windows"
 LangString removedAutostart ${LANG_CZECH} "Odebráno: spouštění s Windows"
 LangString keptFolder ${LANG_ENGLISH} "Kept: $0"

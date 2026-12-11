@@ -6,7 +6,7 @@ lead: Rozšíření je složka s manifestem a malým webovým serverem v libovol
 version: 0.1.0
 minutes: 6
 screens: [boards 190, 194]
-translatedFrom: cceccef5c32a414868055b1378b5e7d5ddac81bc43ca0ddf7fadb4965e6bfe1e
+translatedFrom: dcbc833abadadf5beab7dd8f2f1dbfb4a2faa9b94407f6d0f7b079afc10bc9b6
 ---
 
 # Psaní rozšíření
@@ -133,12 +133,12 @@ Každý text manifestu je klíč `%key%` v `locales/en.json` a pro češtinu v `
 
 ## Zkontrolujte ho
 
-`rl extension check` provede kontroly, které aplikace dělá při přidání rozšíření, a to bez aplikace:
+`smidja extension check` provede kontroly, které aplikace dělá při přidání rozšíření, a to bez aplikace:
 
 ```props
-rl extension check <folder>: Manifest podle schématu, jeho texty, jeho soubory, běhové prostředí a programy, které potřebuje
-rl extension check <address>: Zavolá běžící nástroj, jak by to udělala aplikace, jen s vymyšlenými soubory, a ověří každou odpověď
-rl extension check <folder> --address <address>: Obojí a navíc porovná manifest, který nástroj vrací, se souborem
+smidja extension check <folder>: Manifest podle schématu, jeho texty, jeho soubory, běhové prostředí a programy, které potřebuje
+smidja extension check <address>: Zavolá běžící nástroj, jak by to udělala aplikace, jen s vymyšlenými soubory, a ověří každou odpověď
+smidja extension check <folder> --address <address>: Obojí a navíc porovná manifest, který nástroj vrací, se souborem
 --key <key>: Klíč, který se pošle; výchozí je SMIDJA_KEY
 --json: Výsledky jako JSON, pro skript
 ```

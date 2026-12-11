@@ -19,9 +19,9 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// CommandLine answers rl's commands (ADR 0028) over the app's local
+// CommandLine answers smidja's commands (ADR 0028) over the app's local
 // channel: the owner at a terminal. It answers only the commands
-// capabilities.json gives rl, whatever MCP's access is. It reads and
+// capabilities.json gives smidja, whatever MCP's access is. It reads and
 // writes what the window does, through the reads and writes the
 // assistants use, in the owner's scope: no never-send rule, no sent
 // list, full paths. No command touches a file of the owner's; each write
@@ -40,31 +40,31 @@ func (cl *CommandLine) Serve(ctx context.Context, r *bufio.Reader, w io.Writer) 
 	} else if data, err := cl.Run(ctx, req); err != nil {
 		reply.Error = mcp.ErrorOf(err)
 		if reply.Error.Code == mcp.CodeInternal {
-			logger.Error("rl command failed", "command", req.Command, "err", err)
+			logger.Error("smidja command failed", "command", req.Command, "err", err)
 		}
 	} else {
 		reply.Data = data
 	}
 	if err := instance.WriteLine(w, reply); err != nil {
-		logger.Error("rl command: the reply", "command", req.Command, "err", err)
+		logger.Error("smidja command: the reply", "command", req.Command, "err", err)
 	}
 }
 
-// Run answers one command capabilities.json gives rl; any other is
+// Run answers one command capabilities.json gives smidja; any other is
 // refused. A command naming an extension's call makes that extension's
 // writes (commandextensions.go).
 func (cl *CommandLine) Run(ctx context.Context, req instance.Request) (any, error) {
-	if !capabilities.Allows(capabilities.RL, req.Command) {
+	if !capabilities.Allows(capabilities.CLI, req.Command) {
 		return nil, &mcp.Error{Code: mcp.CodeInvalid, Message: "no such command", Name: req.Command}
 	}
-	ctx, err := cl.inCall(extensions.FromRL(ctx), req)
+	ctx, err := cl.inCall(extensions.FromCLI(ctx), req)
 	if err != nil {
 		return nil, err
 	}
 	return cl.answer(ctx, req)
 }
 
-// answer answers one command rl may use.
+// answer answers one command smidja may use.
 func (cl *CommandLine) answer(ctx context.Context, req instance.Request) (any, error) {
 	a := cl.a
 	switch req.Command {
@@ -157,7 +157,7 @@ func (cl *CommandLine) orderOf(ctx context.Context, d c.Dir, key string) ([]api.
 	return readOffered(ctx, cl.a.k.Lib, keyDefaultOrder, isOrder, browse.OrderOut(c.DefaultOrder))
 }
 
-// listOrder is the order of a key rl names: names and kinds A to Z,
+// listOrder is the order of a key smidja names: names and kinds A to Z,
 // dates and sizes the newest and largest first, as the browser's
 // columns sort on a first click.
 func listOrder(key string) ([]api.SortBy, error) {

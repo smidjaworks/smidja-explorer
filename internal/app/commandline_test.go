@@ -178,20 +178,20 @@ func TestTheCommandLineAnswersOverThePipe(t *testing.T) {
 }
 
 // The command line answers exactly the commands capabilities.json gives
-// rl, and refuses another surface's, whatever MCP's access is.
-func TestTheCommandLineAnswersOnlyWhatRLIsGiven(t *testing.T) {
+// smidja, and refuses another surface's, whatever MCP's access is.
+func TestTheCommandLineAnswersOnlyWhatCLIIsGiven(t *testing.T) {
 	t.Parallel()
 	cmds := []string{
 		instance.CmdList, instance.CmdFind, instance.CmdInfo, instance.CmdTags, instance.CmdSimilar,
 		instance.CmdTagAdd, instance.CmdTagRm, instance.CmdStatus, instance.CmdRestore,
 		instance.CmdExtensions, instance.CmdExtensionsOn, instance.CmdExtensionsOff,
-		"extension check", "extension pack", "extension keygen", // rl's own, never sent to the app
+		"extension check", "extension pack", "extension keygen", // smidja's own, never sent to the app
 	}
-	given := conv.Map(capabilities.For(capabilities.RL), func(c capabilities.Capability) string { return c.Surfaces[capabilities.RL] })
+	given := conv.Map(capabilities.For(capabilities.CLI), func(c capabilities.Capability) string { return c.Surfaces[capabilities.CLI] })
 	slices.Sort(cmds)
 	slices.Sort(given)
 	if !slices.Equal(cmds, given) {
-		t.Fatalf("the commands %v, capabilities.json gives rl %v", cmds, given)
+		t.Fatalf("the commands %v, capabilities.json gives smidja %v", cmds, given)
 	}
 	r := newAssistantRig(t)
 	must(t, NewAssistantService(r.k).SetAccess(mcp.AccessOff))

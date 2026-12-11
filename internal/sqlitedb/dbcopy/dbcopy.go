@@ -1,6 +1,6 @@
 // Package dbcopy names and lists the copies of a database file kept beside
 // it, and keeps the restore the owner chose for the next start (board 122).
-// Standard library only: rl lists the copies and writes a restore with it
+// Standard library only: smidja lists the copies and writes a restore with it
 // when the app is not running.
 package dbcopy
 

@@ -76,7 +76,7 @@ int rl_ort_init(void *get_api_base, rl_ort_log_fn log, int verbose, char version
     }
     log_to = log;
     OrtLoggingLevel level = verbose ? ORT_LOGGING_LEVEL_VERBOSE : ORT_LOGGING_LEVEL_WARNING;
-    TRY(ort->CreateEnvWithCustomLogger(log_line, NULL, level, "rlworker", &env));
+    TRY(ort->CreateEnvWithCustomLogger(log_line, NULL, level, "smidja-worker", &env));
     return find_cuda(has_cuda, err, err_len);
 }
 

@@ -43,7 +43,7 @@ text{fill:#e7ebf3}
 
 <!-- worker group -->
 <rect x="40" y="120" width="1220" height="580" rx="10" class="group"/>
-<text x="56" y="142" class="g">rlworker.exe</text>
+<text x="56" y="142" class="g">smidja-worker.exe</text>
 <text x="56" y="159" class="s">Zig; no state, no files written</text>
 
 <!-- row 1 -->

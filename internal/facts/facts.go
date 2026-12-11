@@ -5,7 +5,7 @@
 // library; each format that carries a file's facts outside the app is a
 // view of it: the export's file line and the JSON sidecar
 // (internal/exchange), the XMP sidecar (internal/xmp) and the public JSON
-// shape of rl --json and MCP (internal/shape, through this package). A
+// shape of smidja --json and MCP (internal/shape, through this package). A
 // fact added here is added to every view that carries its kind, so the
 // formats cannot drift apart. Pure: no reads, no writes.
 //

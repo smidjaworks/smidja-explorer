@@ -120,7 +120,7 @@ func joinAt(at, name string) string {
 	return strings.TrimRight(at, `\/`) + sep + name
 }
 
-// packExtension packs the folder as rl extension pack does, signed by a
+// packExtension packs the folder as smidja extension pack does, signed by a
 // key made for this run alone, into dir as <id>-<version>.smidja-extension,
 // and returns that name. The key is never written: nothing is signed by it
 // again.

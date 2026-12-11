@@ -42,7 +42,7 @@ function Copy-AppLogs {
 
 function Stop-App([System.Diagnostics.Process] $app) {
     if ($null -eq $app) { return }
-    Get-Process -Name 'smidja-explorer', 'rlworker' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name 'smidja-explorer', 'smidja-worker' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
 function Invoke-Plan($plan) {

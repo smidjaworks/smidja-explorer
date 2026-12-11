@@ -49,7 +49,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Phase 8 (ADR 0058): the Windows installer, from the NSIS template Wails v3.1.0 ships (build_assets/windows/nsis/project.nsi.tmpl: MUI pages Welcome, Directory, InstFiles, Finish; uninstall InstFiles; per-user or per-machine). The owner's decision of 2026-12-04: unsigned for now, signing a later item. Uninstall keeps the data folder unless asked. Nothing built -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D14, and built 2026-12-04 on feat/installer: build/windows/nsis (project.nsi, languages.nsh in English and Czech), cmd/rlsetup, internal/uninstall, wails3 task installer (ADR 0058). Not yet compiled with NSIS on a clean machine; the pages are NSIS's, so the boxes below are the agreed design" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D14, and built 2026-12-04 on feat/installer: build/windows/nsis (project.nsi, languages.nsh in English and Czech), cmd/smidja-setup, internal/uninstall, wails3 task installer (ADR 0058). Not yet compiled with NSIS on a clean machine; the pages are NSIS's, so the boxes below are the agreed design" style="display: flex">Built</x-import></div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">How to read this board</span>
@@ -86,7 +86,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Shortcuts and starting with Windows (D5, D6)</span>
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
 <div class="win-head"><div style="flex: 1"><b>Choose Components</b><span class="win-mute">Choose what Setup adds besides the program.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><div class="win-check"><i>✓</i><span>A shortcut in the Start menu</span></div><div class="win-check"><i></i><span>A shortcut on the desktop</span></div><div class="win-check"><i></i><span>Start with Windows, in the tray<br><span class="win-mute">The same choice as in the app's Settings › Window and tray; change it there later.</span></span></div><div class="win-check"><i>✓</i><span>rl, the command line, on the PATH for you<br><span class="win-mute">For rl mcp and scripts (ADR 0028).</span></span></div></div>
+<div class="win-body"><div class="win-check"><i>✓</i><span>A shortcut in the Start menu</span></div><div class="win-check"><i></i><span>A shortcut on the desktop</span></div><div class="win-check"><i></i><span>Start with Windows, in the tray<br><span class="win-mute">The same choice as in the app's Settings › Window and tray; change it there later.</span></span></div><div class="win-check"><i>✓</i><span>smidja, the command line, on the PATH for you<br><span class="win-mute">For smidja mcp and scripts (ADR 0028).</span></span></div></div>
 <div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">&lt; Back</span><span class="win-btn def">Install</span><span class="win-btn">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_COMPONENTS, added to the template. The Start menu shortcut cannot be left out: it is how the uninstaller is found too.</span>
 </div>
@@ -96,14 +96,14 @@ body{margin:0}
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
 <div class="win-body" style="min-height: 0; flex-direction: row; gap: 12px; background: #fff"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1f5fbf; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700">i</span><span>smidja explorer is running, perhaps only in the tray. Setup asks it to close: it finishes what it is writing and quits.<br><br>Close it and go on?</span></div>
 <div class="win-foot"><span class="win-brand"></span><span class="win-btn def">OK</span><span class="win-btn">Cancel</span></div></div>
-<span style="color: var(--mute)">Before the first page, when the app answers on its pipe: Windows's own message box, so its buttons are OK and Cancel and the question is the last line. rlsetup, the installer's helper, asks over the pipe ({"mode":"quit"}), as the tray's Quit, and waits at most a minute for the app's process to end; Setup then waits for the program's files to be free, or says it could not close it.</span>
+<span style="color: var(--mute)">Before the first page, when the app answers on its pipe: Windows's own message box, so its buttons are OK and Cancel and the question is the last line. smidja-setup, the installer's helper, asks over the pipe ({"mode":"quit"}), as the tray's Quit, and waits at most a minute for the app's process to end; Setup then waits for the program's files to be free, or says it could not close it.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Installing</span>
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer 1.0.0 Setup</span><span class="win-x">✕</span></div>
 <div class="win-head"><div style="flex: 1"><b>Installing</b><span class="win-mute">Please wait while smidja explorer is being installed.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><span>Extract: rlworker.exe</span><div class="win-bar"><span style="width: 58%"></span></div><div class="win-log">Output folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Extract: smidja-explorer.exe<br>Extract: rl.exe<br>Extract: libvips-42.dll<br>Extract: rlworker.exe<br></div></div>
+<div class="win-body"><span>Extract: smidja-worker.exe</span><div class="win-bar"><span style="width: 58%"></span></div><div class="win-log">Output folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Extract: smidja-explorer.exe<br>Extract: smidja.exe<br>Extract: libvips-42.dll<br>Extract: smidja-worker.exe<br></div></div>
 <div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn off">&lt; Back</span><span class="win-btn off">Next &gt;</span><span class="win-btn off">Cancel</span></div></div>
 <span style="color: var(--mute)">MUI_PAGE_INSTFILES as the template: the details shown. WebView2 is checked before the first page; on Windows 11 it is always there, and when it is missing Setup says where to get it from Microsoft (no bootstrapper inside).</span>
 </div>
@@ -144,7 +144,7 @@ body{margin:0}
 <div class="win-check"><i></i><span>Also remove the downloaded models and the GPU pack (14.2 GB)<br><span class="win-mute">The models folder D:\Models\reflib; they can be downloaded again</span></span></div>
 </div>
 <div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn">Cancel</span><span class="win-btn def">Uninstall</span></div></div>
-<span style="color: var(--mute)">An nsDialogs page added before the template's UNPAGE_INSTFILES. Both boxes start empty. rlsetup reads the folders at uninstall: the data folder as the app finds it (REFLIB_DATA, the bootstrap file), the models folder from library.db, read only; the sizes count the app's own files; a folder without any is not offered.</span>
+<span style="color: var(--mute)">An nsDialogs page added before the template's UNPAGE_INSTFILES. Both boxes start empty. smidja-setup reads the folders at uninstall: the data folder as the app finds it (REFLIB_DATA, the bootstrap file), the models folder from library.db, read only; the sizes count the app's own files; a folder without any is not offered.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -159,7 +159,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">11. Uninstalled</span>
 <div class="win"><div class="win-title"><span style="width: 14px; height: 14px; border-radius: 3px; background: #151515"></span><span>smidja explorer Uninstall</span><span class="win-x">✕</span></div>
 <div class="win-head"><div style="flex: 1"><b>Uninstallation Complete</b><span class="win-mute">Uninstall was completed successfully.</span></div><span style="width: 32px; height: 32px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 6px #151515"></span></div>
-<div class="win-body"><div class="win-log">Remove folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Remove shortcut: Start menu\smidja explorer.lnk<br>Remove: rl from the PATH<br>Remove: start with Windows<br>Kept: C:\Users\[YOU]\AppData\Local\reflib<br>Kept: D:\Models\reflib</div><span>Your library was kept in C:\Users\[YOU]\AppData\Local\reflib. Installing again uses it.</span></div>
+<div class="win-body"><div class="win-log">Remove folder: C:\Users\[YOU]\AppData\Local\Programs\smidja explorer<br>Remove shortcut: Start menu\smidja explorer.lnk<br>Remove: smidja from the PATH<br>Remove: start with Windows<br>Kept: C:\Users\[YOU]\AppData\Local\reflib<br>Kept: D:\Models\reflib</div><span>Your library was kept in C:\Users\[YOU]\AppData\Local\reflib. Installing again uses it.</span></div>
 <div class="win-foot"><span class="win-brand">smidja explorer 1.0.0</span><span class="win-btn def">Close</span></div></div>
 <span style="color: var(--mute)">The kept folders are named in the log and in the last line, so the owner knows where the library is.</span>
 </div>
@@ -194,10 +194,10 @@ const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const rows = (list) => list.map((cells, i) => ({ key: i, cells }));
 const whatCols = [col('what', 'What', { width: 'minmax(0, 1.2fr)' }), col('where', 'Where', { width: 'minmax(0, 1.4fr)' }), col('un', 'At uninstall', { width: 'minmax(0, 1fr)' })];
 const whatRows = rows([
-  ['The program: smidja-explorer.exe, rl.exe, rlworker.exe, libvips, the notices', '%LOCALAPPDATA%\\Programs\\smidja explorer', 'Removed'],
+  ['The program: smidja-explorer.exe, smidja.exe, smidja-worker.exe, libvips, the notices', '%LOCALAPPDATA%\\Programs\\smidja explorer', 'Removed'],
   ['The Start menu shortcut; the desktop one if ticked', 'Your Start menu and desktop', 'Removed'],
   ['The uninstall entry', 'HKCU\\…\\Uninstall\\smidja explorer', 'Removed'],
-  ['rl on the PATH, if ticked', 'Your user PATH', 'Removed'],
+  ['smidja on the PATH, if ticked', 'Your user PATH', 'Removed'],
   ['Start with Windows, if ticked or set in the app', 'HKCU\\…\\Run', 'Removed'],
   ['WebView2\'s cache of the window', '%APPDATA%\\smidja-explorer.exe', 'Removed (the template\'s line)'],
   ['The data folder: library.db, thumbs.db, vectors.db, logs, scratch', '%LOCALAPPDATA%\\reflib, unless moved in Settings › Storage', 'Kept, unless ticked'],
@@ -216,7 +216,7 @@ const rules = [
 const buildSide = [
   { n: '1', text: 'build/windows/nsis/project.nsi from Wails v3.1.0\'s template and wails_tools.nsh, with WAILS_INSTALL_SCOPE=user, the Components page, the uninstall page, English and Czech (languages.nsh); the files are the portable folder\'s, listed by cmd/portable; wails3 task installer.' },
   { n: '2', text: 'NSIS 3 (zlib/libpng licence) as a build tool only, not shipped; a row in docs/build.md.' },
-  { n: '3', text: 'rlsetup.exe, the installer\'s helper (cmd/rlsetup), never installed: asks the app to quit over its pipe, reads the data folder and the models folder (library.db\'s models.folder, read only), edits the user\'s PATH, removes the app\'s files by name (internal/uninstall).' },
+  { n: '3', text: 'smidja-setup.exe, the installer\'s helper (cmd/smidja-setup), never installed: asks the app to quit over its pipe, reads the data folder and the models folder (library.db\'s models.folder, read only), edits the user\'s PATH, removes the app\'s files by name (internal/uninstall).' },
   { n: '4', text: 'The release: the installer, the portable zip, SHA256SUMS and its signature (board 120 D4), from one task.' },
   { n: '5', text: 'The signing lines stay commented in project.nsi (!finalize signtool) until a certificate exists.' },
   { n: '6', text: 'Checked on a clean Windows 11 machine: install, update, uninstall keeping the library, install again finding it (the plan\'s Done when).' },
@@ -226,7 +226,7 @@ const decide = [
   { n: 'D2', text: 'Unsigned for now, as the owner decided: the SmartScreen page is met once, at the first install; the release page says how to pass it and gives the SHA-256.', rec: 'yes; signing stays a later item of phase 8.' },
   { n: 'D3', text: 'A licence page to agree to: (a) none, since MIT asks for no agreement, the notices shown on the last page and in About; (b) the MIT text with I agree.', rec: '(a): models\' licences are accepted one by one in the app, where they apply.' },
   { n: 'D4', text: 'The folder page kept, with the per-user folder as the default.', rec: 'yes: some keep programs on another drive.' },
-  { n: 'D5', text: 'The components page: Start menu (always), desktop (off), start with Windows (off), rl on the PATH (on).', rec: 'yes; the template puts a desktop shortcut without asking, which this replaces.' },
+  { n: 'D5', text: 'The components page: Start menu (always), desktop (off), start with Windows (off), smidja on the PATH (on).', rec: 'yes; the template puts a desktop shortcut without asking, which this replaces.' },
   { n: 'D6', text: 'The data folder is not asked, by the installer or the first start: it is %LOCALAPPDATA%\\reflib, moved later in Settings › Storage.', rec: 'yes: one place for it, also for the portable copy.' },
   { n: 'D7', text: 'A running app is asked to quit over its pipe; or Setup tells the owner to quit it.', rec: 'over the pipe: the tray app is easy to forget.' },
   { n: 'D8', text: 'Uninstall offers two boxes, the library and the models, both empty; or one box for both.', rec: 'two: the models are large and come back by download, the library does not.' },

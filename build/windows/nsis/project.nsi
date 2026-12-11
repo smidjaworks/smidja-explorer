@@ -8,7 +8,7 @@ Unicode true
 ## `wails3 task installer`, which passes:
 ##   ARG_WAILS_AMD64_BINARY  bin\portable\smidja-explorer\smidja-explorer.exe (Wails's macros need it)
 ##   PORTABLE_FILES          bin\portable\installer-files.nsh, the files by name (cmd/portable)
-##   RLSETUP                 bin\rlsetup.exe, the helper NSIS runs from its own temporary folder
+##   SMIDJASETUP                 bin\smidja-setup.exe, the helper NSIS runs from its own temporary folder
 ##   OUT_DIR                 bin
 ##
 ## Command line (docs/build.md, "The installer"):
@@ -43,8 +43,8 @@ Unicode true
 !ifndef PORTABLE_FILES
     !error "Pass -DPORTABLE_FILES=<bin\portable\installer-files.nsh>; wails3 task installer does"
 !endif
-!ifndef RLSETUP
-    !error "Pass -DRLSETUP=<bin\rlsetup.exe>; wails3 task installer does"
+!ifndef SMIDJASETUP
+    !error "Pass -DSMIDJASETUP=<bin\smidja-setup.exe>; wails3 task installer does"
 !endif
 !ifndef OUT_DIR
     !define OUT_DIR "..\..\..\bin"
@@ -64,6 +64,10 @@ Unicode true
 !define OLD_EXECUTABLE "reflib.exe"
 !define OLD_RUN_VALUE "reference-library"
 !define OLD_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD_PRODUCTNAME}"
+## The command line and the worker before their names (smidja.exe,
+## smidja-worker.exe): an install or an uninstall deletes them.
+!define OLD_CLI "rl.exe"
+!define OLD_WORKER "rlworker.exe"
 !define WEBVIEW2_CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 ## The exit codes.
@@ -102,7 +106,7 @@ Var Quiet             ; 1 with /UPDATE: no page but the progress
 Var WelcomeTitle
 Var WelcomeText
 
-Var DataPath          ; the uninstaller's: read from rlsetup folders
+Var DataPath          ; the uninstaller's: read from smidja-setup folders
 Var DataSize
 Var DataFound
 Var ModelsPath
@@ -167,6 +171,8 @@ Section "-program" SecProgram
     ${EndIf}
     Call waitForProgram
     !insertmacro reflib.installFiles
+    Delete "$INSTDIR\${OLD_CLI}"
+    Delete "$INSTDIR\${OLD_WORKER}"
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     Call moveFromOld
     Call writeUninstaller
@@ -185,7 +191,7 @@ Section /o "$(secAutostart)" SecAutostart
 SectionEnd
 
 Section "$(secPath)" SecPath
-    nsExec::ExecToLog '"$PLUGINSDIR\rlsetup.exe" path add "$INSTDIR"'
+    nsExec::ExecToLog '"$PLUGINSDIR\smidja-setup.exe" path add "$INSTDIR"'
     Pop $0
 SectionEnd
 
@@ -200,11 +206,13 @@ Section "Uninstall"
     SetShellVarContext current
     !insertmacro reflib.removeFiles
     Delete "$INSTDIR\${OLD_EXECUTABLE}"
+    Delete "$INSTDIR\${OLD_CLI}"
+    Delete "$INSTDIR\${OLD_WORKER}"
     Delete "$INSTDIR\uninstall.exe"
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
     Call un.removeAutostart
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" path remove "$INSTDIR"'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" path remove "$INSTDIR"'
     Pop $0
     Pop $1
     DetailPrint "$(removedPath)"
@@ -223,7 +231,7 @@ Function .onInit
     !insertmacro wails.checkArchitecture
     Call readCommandLine
     InitPluginsDir
-    File "/oname=$PLUGINSDIR\rlsetup.exe" "${RLSETUP}"
+    File "/oname=$PLUGINSDIR\smidja-setup.exe" "${SMIDJASETUP}"
     Call findInstalled
     Call checkWebView
     Call closeRunningApp
@@ -332,7 +340,7 @@ FunctionEnd
 ## closeRunningApp asks a running app to quit over its pipe (board 121, 4):
 ## it finishes what it writes and quits; the helper waits at most a minute.
 Function closeRunningApp
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" running'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" running'
     Pop $0
     Pop $1
     ${If} $0 != 0
@@ -345,7 +353,7 @@ Function closeRunningApp
             Quit
         ${EndIf}
     ${EndIf}
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" quit'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" quit'
     Pop $0
     Pop $1
     ${If} $0 != 0
@@ -382,7 +390,8 @@ Function waitForProgram
         StrCpy $2 0
         !insertmacro busyFile "$INSTDIR\${PRODUCT_EXECUTABLE}"
         !insertmacro busyFile "$INSTDIR\${OLD_EXECUTABLE}"
-        !insertmacro busyFile "$INSTDIR\rlworker.exe"
+        !insertmacro busyFile "$INSTDIR\smidja-worker.exe"
+        !insertmacro busyFile "$INSTDIR\${OLD_WORKER}"
         ${If} $2 == 0
         ${OrIf} $1 >= 120
             ${Break}
@@ -443,7 +452,7 @@ FunctionEnd
 ## app, started again whether or not the update went in.
 Function .onInstSuccess
     ${If} $Quiet == 1
-        nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" result -code 0 -version ${INFO_PRODUCTVERSION}'
+        nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" result -code 0 -version ${INFO_PRODUCTVERSION}'
         Pop $0
         Pop $1
         Call startApp
@@ -453,7 +462,7 @@ FunctionEnd
 Function .onInstFailed
     SetErrorLevel ${EXIT_FILES}
     ${If} $Quiet == 1
-        nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" result -code ${EXIT_FILES} -version ${INFO_PRODUCTVERSION}'
+        nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" result -code ${EXIT_FILES} -version ${INFO_PRODUCTVERSION}'
         Pop $0
         Pop $1
         Call startApp
@@ -462,7 +471,7 @@ FunctionEnd
 
 Function writeResultNotClosed
     ${If} $Quiet == 1
-        nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" result -code ${EXIT_NOT_CLOSED} -version ${INFO_PRODUCTVERSION}'
+        nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" result -code ${EXIT_NOT_CLOSED} -version ${INFO_PRODUCTVERSION}'
         Pop $0
         Pop $1
     ${EndIf}
@@ -472,7 +481,7 @@ FunctionEnd
 
 Function un.onInit
     InitPluginsDir
-    File "/oname=$PLUGINSDIR\rlsetup.exe" "${RLSETUP}"
+    File "/oname=$PLUGINSDIR\smidja-setup.exe" "${SMIDJASETUP}"
     Call un.closeRunningApp
     StrCpy $RemoveData 0
     StrCpy $RemoveModels 0
@@ -482,7 +491,7 @@ Function un.onInit
 FunctionEnd
 
 Function un.closeRunningApp
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" running'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" running'
     Pop $0
     Pop $1
     ${If} $0 != 0
@@ -494,7 +503,7 @@ Function un.closeRunningApp
             Quit
         ${EndIf}
     ${EndIf}
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" quit'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" quit'
     Pop $0
     Pop $1
     ${If} $0 != 0
@@ -513,7 +522,7 @@ Function un.readFolders
     ${If} $LANGUAGE == ${LANG_CZECH}
         StrCpy $0 "cs"
     ${EndIf}
-    nsExec::ExecToStack '"$PLUGINSDIR\rlsetup.exe" folders -program "$INSTDIR" -lang $0 -out "$PLUGINSDIR\folders.ini"'
+    nsExec::ExecToStack '"$PLUGINSDIR\smidja-setup.exe" folders -program "$INSTDIR" -lang $0 -out "$PLUGINSDIR\folders.ini"'
     Pop $1
     Pop $2
     ReadINIStr $DataPath "$PLUGINSDIR\folders.ini" "data" "path"
@@ -590,11 +599,11 @@ FunctionEnd
 ## name (board 121 rules 3 and 4).
 Function un.removeFolders
     ${If} $RemoveData == ${BST_CHECKED}
-        nsExec::ExecToLog '"$PLUGINSDIR\rlsetup.exe" remove-data "$DataPath"'
+        nsExec::ExecToLog '"$PLUGINSDIR\smidja-setup.exe" remove-data "$DataPath"'
         Pop $0
     ${EndIf}
     ${If} $RemoveModels == ${BST_CHECKED}
-        nsExec::ExecToLog '"$PLUGINSDIR\rlsetup.exe" remove-models "$ModelsPath"'
+        nsExec::ExecToLog '"$PLUGINSDIR\smidja-setup.exe" remove-models "$ModelsPath"'
         Pop $0
     ${EndIf}
 FunctionEnd

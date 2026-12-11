@@ -14,7 +14,7 @@ import (
 	"reflib/internal/sqlitedb/dbcopy"
 )
 
-// rl restore (board 122): the copies of library.db, and the restore at the
+// smidja restore (board 122): the copies of library.db, and the restore at the
 // next start, as Settings › Data and thumbnails writes it. With the app
 // running it asks the app, which shows the restore at once; otherwise it
 // reads and writes the data folder itself and never starts the app, so it
@@ -26,7 +26,7 @@ func runRestore(c *call) int {
 		req.Query = c.words[0]
 	}
 	if req.Cancel && req.Query != "" {
-		c.say("rl: %v: %s\n", errUsage, restoreUsage)
+		c.say("smidja: %v: %s\n", errUsage, restoreUsage)
 		return exitUsage
 	}
 	return answered(c, req, c.askRunning, func(c *call, copies shape.Copies) { showCopies(c, req, copies) })
@@ -131,7 +131,7 @@ func sizeOf(n int64) string {
 }
 
 // localWhen is a time of the shape in the local zone, to the second, as
-// rl restore takes it back.
+// smidja restore takes it back.
 func localWhen(rfc string) string {
 	t, err := time.Parse(time.RFC3339, rfc)
 	if err != nil {

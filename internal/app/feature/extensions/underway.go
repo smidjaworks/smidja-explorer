@@ -1,7 +1,7 @@
 package extensions
 
 // The calls under way (docs/design/extensions.md §21, step 2.4): while a
-// hook call runs, its ID names the extension, so rl run by the tool during
+// hook call runs, its ID names the extension, so smidja run by the tool during
 // it with SMIDJA_CALL makes the extension's writes, not the owner's.
 
 // underway notes the call callID to the extension id as under way; done

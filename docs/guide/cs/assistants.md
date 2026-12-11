@@ -6,12 +6,12 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: 4de5a2c00b648321d6fbecdc54a48e1a0dfe701a63f2f5fefd772fdbdef6954f
+translatedFrom: d59e2fc44ede5b0fcb9e38037654925e9c9fa4ad2e2b8afc7b5c5a0666639d99
 ---
 
 # Přístup asistenta ke knihovně
 
-Asistent je program, se kterým mluvíte, například Claude. Když ho připojíte k aplikaci, můžete ho požádat, ať „najde reference brnění s červeným pláštěm“, nebo ať označí štítkem obrázky, na které ukážete. S aplikací komunikuje spojením uvnitř vašeho počítače, přes `rl mcp`. Asistenti jsou vypnutí, dokud je nezapnete, a co který smí, určujete vy.
+Asistent je program, se kterým mluvíte, například Claude. Když ho připojíte k aplikaci, můžete ho požádat, ať „najde reference brnění s červeným pláštěm“, nebo ať označí štítkem obrázky, na které ukážete. S aplikací komunikuje spojením uvnitř vašeho počítače, přes `smidja mcp`. Asistenti jsou vypnutí, dokud je nezapnete, a co který smí, určujete vy.
 
 ## Zapněte asistenty
 
@@ -34,7 +34,7 @@ V části **Připojit program** najdete řádky, které stačí přidat, už vyp
 2. Zkopírovaný text přidejte do nastavení daného programu, jak popisuje jeho nápověda.
 3. Program restartujte.
 
-Pokud aplikace neběží, program ji spustí v oznamovací oblasti. Pro jakýkoli jiný program uvádí **Jiné programy**, který program spustit, `rl.exe`, a jeho argument, `mcp`.
+Pokud aplikace neběží, program ji spustí v oznamovací oblasti. Pro jakýkoli jiný program uvádí **Jiné programy**, který program spustit, `smidja.exe`, a jeho argument, `mcp`.
 
 ## Zvolte jednotlivé nástroje
 
@@ -67,5 +67,5 @@ Přehled vedou tři místa:
 ## Related
 
 - [Soukromí](privacy.md)
-- [Příkazový řádek rl](rl.md)
+- [Příkazový řádek smidja](command-line.md)
 - [Vrátit zpět a znovu](undo.md)

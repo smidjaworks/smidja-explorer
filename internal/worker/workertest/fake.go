@@ -1,4 +1,4 @@
-// Package workertest is a scripted stand-in for rlworker.exe, for tests: a
+// Package workertest is a scripted stand-in for smidja-worker.exe, for tests: a
 // test binary whose TestMain calls Main becomes the fake worker when
 // started with Env set, and speaks enough of protocol 2 to test the client,
 // the supervisor and the worker runners without the real worker.

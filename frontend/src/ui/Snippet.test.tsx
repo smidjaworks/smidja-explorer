@@ -7,7 +7,7 @@ describe("Snippet", () => {
   afterEach(() => vi.useRealTimers());
 
   it("shows the text whole under its label, focusable, named by the label", () => {
-    const text = 'claude mcp add reflib -- "C:\\Program Files\\reflib\\rl.exe" mcp';
+    const text = 'claude mcp add reflib -- "C:\\Program Files\\reflib\\smidja.exe" mcp';
     render(
       <Snippet label="Claude Code" copyLabel="Copy" copiedLabel="Copied" onCopy={() => undefined}>
         {text}

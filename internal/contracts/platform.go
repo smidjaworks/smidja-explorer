@@ -318,7 +318,7 @@ type Platform interface {
 	// ErrNoListener when nothing serves it.
 	DialLocal(name string) (io.ReadWriteCloser, error)
 	// StartApart starts a program that goes on after this one ends, out
-	// of the job object this one may be in: rl starting the app in the
+	// of the job object this one may be in: smidja starting the app in the
 	// tray (ADR 0028).
 	StartApart(program string, args ...string) error
 	// UserPath is the current user's own PATH as stored, without the
@@ -326,7 +326,7 @@ type Platform interface {
 	UserPath() (string, error)
 	// SetUserPath stores the current user's own PATH and tells running
 	// programs it changed. Only the installer's helper calls it, to put
-	// rl.exe's folder on it and take it off (ADR 0058).
+	// smidja.exe's folder on it and take it off (ADR 0058).
 	SetUserPath(value string) error
 	// MoveAutostart makes every start with the system that runs the
 	// program file from run the program file to instead, with the same

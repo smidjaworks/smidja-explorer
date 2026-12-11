@@ -1,15 +1,15 @@
 // Package capabilities is the one list of what the app's programs outside
 // the window may do (ADR 0028): each operation by a stable name, whether
 // it reads or writes, and the surfaces that may use it under their own
-// names there. MCP (the assistants) gets the agent's subset; rl (the
+// names there. MCP (the assistants) gets the agent's subset; smidja (the
 // owner's command line) more, but not everything. The list is
 // capabilities.json, embedded and checked when the package loads; the
-// MCP server and rl are each held to it by a test and refuse anything it
+// MCP server and smidja are each held to it by a test and refuse anything it
 // does not give them. Standard library only.
 //
 // Each operation also has a line about it. Tests hold internal/mcp's tools
-// and cmd/rl's commands to the list, and the app refuses a command not given
-// to rl.
+// and cmd/smidja's commands to the list, and the app refuses a command not given
+// to smidja.
 package capabilities
 
 import (
@@ -28,8 +28,8 @@ const (
 	// MCP is the assistants' server, under its access level, tool
 	// switches and never-send rules.
 	MCP Surface = "mcp"
-	// RL is the owner's command line, under none of those.
-	RL Surface = "rl"
+	// CLI is the owner's command line, under none of those.
+	CLI Surface = "cli"
 )
 
 // Access says whether a capability only reads or also writes.
@@ -50,7 +50,7 @@ type Capability struct {
 	// is in its own catalogue.
 	About string `json:"about"`
 	// Surfaces are the surfaces that may use it, each with its name
-	// there: the MCP tool, the rl command.
+	// there: the MCP tool, the smidja command.
 	Surfaces map[Surface]string `json:"surfaces"`
 }
 
@@ -123,7 +123,7 @@ func Parse(b []byte) ([]Capability, error) {
 		return nil, fmt.Errorf("no capabilities")
 	}
 	names := map[string]bool{}
-	used := map[Surface]map[string]bool{MCP: {}, RL: {}}
+	used := map[Surface]map[string]bool{MCP: {}, CLI: {}}
 	for _, c := range f.Capabilities {
 		if err := check(c, names, used); err != nil {
 			return nil, fmt.Errorf("%q: %w", c.Name, err)
@@ -154,7 +154,7 @@ func check(c Capability, names map[string]bool, used map[Surface]map[string]bool
 		seen, known := used[s]
 		switch {
 		case !known:
-			return fmt.Errorf("surface %q, not mcp or rl", s)
+			return fmt.Errorf("surface %q, not mcp or smidja", s)
 		case n == "":
 			return fmt.Errorf("no name on %s", s)
 		case seen[n]:

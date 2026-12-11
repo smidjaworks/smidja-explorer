@@ -32,7 +32,7 @@ import (
 
 // shipped are the files of the folder, from the checkout.
 var shipped = []string{
-	"bin/" + instance.Program, "bin/" + instance.RL, "bin/" + program.File("rlworker"),
+	"bin/" + instance.Program, "bin/" + instance.CLI, "bin/" + program.File("smidja-worker"),
 	"bin/libvips-42.dll", "LICENSE", "THIRD-PARTY-NOTICES.md",
 }
 

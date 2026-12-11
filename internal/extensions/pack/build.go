@@ -79,7 +79,7 @@ func zipped(files map[string][]byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// The key files rl extension keygen writes: the private key's seed and the
+// The key files smidja extension keygen writes: the private key's seed and the
 // public key, each in standard base64 on one line.
 
 // PrivateText is the private key as its key file holds it: its seed.

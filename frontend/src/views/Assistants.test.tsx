@@ -1,6 +1,6 @@
 // Settings › Assistants (MCP) and Privacy (boards 105, 106), over a fake
 // API: off at first with every part shown, the tag tools disabled while
-// Read only, the snippets from rl.exe's path, a refused call with its
+// Read only, the snippets from smidja.exe's path, a refused call with its
 // reason, the banner of a refused attempt, and Privacy's never-send rules.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
@@ -24,7 +24,9 @@ describe("Settings, assistants", () => {
     expect(names.indexOf("Assistants (MCP)")).toBe(names.indexOf("Privacy") + 1);
     expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
     expect(screen.getByText("Claude Code")).toBeTruthy();
-    expect(screen.getByText(/claude mcp add smidja-explorer -- "C:\\Program Files\\reflib\\rl.exe" mcp/)).toBeTruthy();
+    expect(
+      screen.getByText(/claude mcp add smidja-explorer -- "C:\\Program Files\\reflib\\smidja.exe" mcp/),
+    ).toBeTruthy();
     expect(screen.getByText('Refused: no tag named "kitty"')).toBeTruthy();
   });
 

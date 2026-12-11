@@ -23,7 +23,7 @@ The first release.
 - Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
 - Import a folder with tags, export, and metadata files saved beside the pictures. See [Importing a folder](import-folder.md).
 - Undo, the file log, deleting only to the recycle bin, and scheduled copies of the library. See [Undo and redo](undo.md).
-- rl, the command line, and Assistants (MCP). In English and Czech. See [rl, the command line](rl.md).
+- smidja, the command line, and Assistants (MCP). In English and Czech. See [smidja, the command line](command-line.md).
 
 ## Related
 

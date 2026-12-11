@@ -56,7 +56,7 @@ The part reads the library. There is no map and no tiles, no name is found for a
 Less than before this change:
 
 - **An assistant is never told a picture's position.** MCP's `get_file` with the part `metadata` ([0028](0028-command-line-and-mcp-server.md), [0062](0062-the-public-json-shape.md)) gives the viewer panel's parts without Camera's `location`; a part left empty by that is left out. Before this change it was in them. The altitude, the names, `Place` and `Photo` never reached an assistant and do not now.
-- **`rl info`**, the owner's own command, gives the parts whole, the position among them, as before. `internal/shape` is unchanged, its version 1.
+- **`smidja info`**, the owner's own command, gives the parts whole, the position among them, as before. `internal/shape` is unchanged, its version 1.
 - **The export and the metadata files beside the pictures** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0061](0061-sequences-and-metadata-files.md) §5) carry no embedded metadata, before or after.
 - **The describing models** ([0016](0016-privacy-local-and-remote-producers.md)) get the picture, not its metadata.
 

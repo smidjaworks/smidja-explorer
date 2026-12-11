@@ -6,7 +6,7 @@ lead: Odinstalace odebere program a vašich obrázků se nikdy nedotkne. Sami ro
 version: 0.1.0
 minutes: 2
 screens: [board 121]
-translatedFrom: 555312d14bc299ada5bd4556421178987593e00a16d9f1203feb6460c46be01e
+translatedFrom: b778407bfe7a0290397e606578a6b7dce3d3880226707735037888f6d5caddc9
 ---
 
 # Odinstalace
@@ -39,7 +39,7 @@ Z těchto složek se odeberou jen vlastní soubory aplikace, vybrané podle náz
 
 ## Co dalšího odejde
 
-Odinstalace také odebere rl z proměnné PATH a aplikaci z programů spouštěných s Windows a na konci vám to oznámí. Zástupci v nabídce Start a na ploše odejdou spolu s programem.
+Odinstalace také odebere smidja z proměnné PATH a aplikaci z programů spouštěných s Windows a na konci vám to oznámí. Zástupci v nabídce Start a na ploše odejdou spolu s programem.
 
 ## Related
 

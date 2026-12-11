@@ -1,13 +1,13 @@
 // Package program is the one place that knows what a program's file is
-// called on the system the app runs on: the worker is "rlworker" to the
-// code and rlworker.exe on Windows' disk. The app's own programs, the model
+// called on the system the app runs on: the worker is "smidja-worker" to the
+// code and smidja-worker.exe on Windows' disk. The app's own programs, the model
 // server, the uninstaller, a release's installer and the names of running
 // programs all go through it, and the name an extension's manifest gives
 // this system (Target).
 //
 // It is part of the platform layer, and apart from internal/platform only
 // so the packages that import nothing but the standard library
-// (internal/instance, internal/datafiles, internal/update, shared with rl
+// (internal/instance, internal/datafiles, internal/update, shared with smidja
 // and the installer's helper) can use it: it imports only the standard
 // library itself. The systems are rows of one table; a system that names
 // its programs as written, with no ending, needs no row until it has an
@@ -41,8 +41,8 @@ var native = For(runtime.GOOS)
 // names its programs as written and has no installer.
 func For(system string) Names { return systems[system] }
 
-// File is the file name of the program called name: "rlworker" is
-// rlworker.exe on Windows.
+// File is the file name of the program called name: "smidja-worker" is
+// smidja-worker.exe on Windows.
 func (n Names) File(name string) string { return name + n.Ext }
 
 // Is says whether a file name, as the system lists a running one, is a

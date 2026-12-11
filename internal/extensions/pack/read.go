@@ -8,7 +8,7 @@
 // is ported from smidja-marketplace's internal/container (both MIT).
 //
 // It is pure: bytes in, a verdict out, and a folder's files out as a
-// package (Build, for rl extension pack); unpacking into the data folder
+// package (Build, for smidja extension pack); unpacking into the data folder
 // is the caller's (internal/app/feature/extensions).
 //
 // Files:

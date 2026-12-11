@@ -198,7 +198,7 @@ const rules = [
   { n: '3', text: 'Read from the stored evidence, not computed in the search: the same rows Review reads, so the search and Review never disagree, and a search costs no face model. New faces count once the classifier\'s pass has scored them.' },
   { n: '4', text: 'Go sends each result\'s way of matching (tag, face, both) and the face\'s box and score as codes and numbers; the UI writes the words (ADR 0030).' },
   { n: '5', text: 'A saved view with person: is read again each time, so it grows as faces are found.' },
-  { n: '6', text: 'Assistants (MCP) and rl read person: as the tag alone: no face match leaves the window (ADR 0065 §1), and the never-send rules hold as they are.' },
+  { n: '6', text: 'Assistants (MCP) and smidja read person: as the tag alone: no face match leaves the window (ADR 0065 §1), and the never-send rules hold as they are.' },
   { n: '7', text: 'The guide\'s articles on search and on recognising by face gain the person line, in English and Czech.' },
 ];
 const decide = [
@@ -209,7 +209,7 @@ const decide = [
   { n: 'Q5', text: 'Does a minus take out the face matches too?', rec: 'yes: -person: is everything person: would not find; -tag: keeps taking out the tagged alone.' },
   { n: 'Q6', text: 'With Recognise by face off or no face models: search by the tag, or refuse?', rec: 'search by the tag and say why in a banner, with the way to the switch or the models; starting the work from the search would start a model without the owner\'s asking.' },
   { n: 'Q7', text: 'A key of its own for faces only (face:)?', rec: 'no: Only by face writes person: with -tag:, from terms that exist; one key less to learn.' },
-  { n: 'Q8', text: 'Assistants and rl: the face matches too?', rec: 'no, the tag alone, as ADR 0065 §1 keeps faces in the window; to be asked again only if the owner wants rl, his own command, to have them.' },
+  { n: 'Q8', text: 'Assistants and smidja: the face matches too?', rec: 'no, the tag alone, as ADR 0065 §1 keeps faces in the window; to be asked again only if the owner wants smidja, his own command, to have them.' },
 ];
 return { yes: true, results, typingWord, typingKey, combine, dCols, dHead, details, syntax, tCols, texts, rules, decide };
 }

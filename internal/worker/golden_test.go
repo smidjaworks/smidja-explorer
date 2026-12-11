@@ -118,7 +118,7 @@ func compareReply(want, got goldenReply) string {
 	return ""
 }
 
-// builtWorker is the path of the built rlworker.exe; the test is skipped
+// builtWorker is the path of the built smidja-worker.exe; the test is skipped
 // when it has not been built (`wails3 task test` builds it first).
 func builtWorker(t *testing.T) string {
 	t.Helper()

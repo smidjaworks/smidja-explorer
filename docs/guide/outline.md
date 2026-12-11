@@ -80,7 +80,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Undo and redo (`undo`, written)                    | Undo from the toast or Ctrl+Z; redo; what is one step; what cannot be undone                    | Board 42; ADR 0046 §3   |
 | The file log (`file-log`, written)                 | Read every change to your files; find one by day or file; how long it is kept                   | Boards 56, 62; ADR 0050 |
 | Deleting and the recycle bin (`deleting`, written) | Allow deleting in Settings; delete to the recycle bin; restore from it; what the app never does | ADR 0033                |
-| Copies of the library (`library-copies`, written)  | Scheduled copies; restore one at the next start; `rl restore` when the app does not start       | Board 122; ADR 0058     |
+| Copies of the library (`library-copies`, written)  | Scheduled copies; restore one at the next start; `smidja restore` when the app does not start       | Board 122; ADR 0058     |
 
 ## 9. Settings
 
@@ -94,7 +94,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 
 | Article                         | Tasks                                                                                                              | Shows                                   |
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
-| rl, the command line (`rl`, written)     | Put `rl` on the PATH; `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json`; `restore`  | ADR 0028, 0062; `internal/capabilities` |
+| smidja, the command line (`command-line`, written) | Put `smidja` on the PATH; `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json`; `restore`  | ADR 0028, 0062; `internal/capabilities` |
 | Assistants (MCP) (`assistants`, written) | Connect Claude Desktop or Claude Code; choose the access and each tool; never send; the sent list and the call log | Boards 105, 106; ADR 0028               |
 
 ## 11. The app itself
@@ -113,8 +113,8 @@ The owner's two articles first, then three for authors; the last two hold the Ex
 | Article                                             | Tasks                                                                                                                                                 | Shows                                    |
 |-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
 | Adding an extension (`extensions`, written)          | What an extension is and can do; add one from a file, a folder or an address; the permissions you grant; the command you agree to and its runtime     | Boards 189, 190, 191, 201; ADR 0072      |
-| Using extensions (`extensions-in-use`, written)      | Run a command, the dead-link checker as the example; switch one or all off, remove one; when one fails; what was sent; `rl extensions`                | Boards 189, 191, 193, 195                |
-| Writing an extension (`writing-extensions`, written) | The folder; the manifest; hook points and the envelope; replies; views and blocks; the icon and the words; `rl extension check`                       | Boards 190, 194; smidja-extensions       |
+| Using extensions (`extensions-in-use`, written)      | Run a command, the dead-link checker as the example; switch one or all off, remove one; when one fails; what was sent; `smidja extensions`                | Boards 189, 191, 193, 195                |
+| Writing an extension (`writing-extensions`, written) | The folder; the manifest; hook points and the envelope; replies; views and blocks; the icon and the words; `smidja extension check`                       | Boards 190, 194; smidja-extensions       |
 | Blocks, each beside its JSON (`extension-blocks`, written) | How a view is drawn; every block beside its JSON; actions and replies; the source lookup played back                                            | Boards 196 to 199; `design/extensions-page` |
 | Ideas for extensions (`extension-ideas`, written)    | The twenty-five ideas, each with its panel and manifest; what cannot be an extension                                                                  | `design/extensions-page/use-cases.js`    |
 

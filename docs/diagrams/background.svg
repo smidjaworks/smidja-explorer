@@ -127,7 +127,7 @@ text{fill:#e7ebf3}
 
 <!-- worker, llama-server and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
-<text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="165" y="586" class="t" text-anchor="middle">smidja-worker.exe</text>
 <text x="165" y="604" class="s" text-anchor="middle">decode, embed, tag; stop 33</text>
 <rect x="295" y="566" width="160" height="50" rx="25" class="ext"/>
 <text x="375" y="587" class="t" text-anchor="middle">llama-server</text>

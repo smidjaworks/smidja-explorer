@@ -21,7 +21,7 @@ Every step below is built. Some are **on** for YuNet and SFace, the models the a
 
 Each view is just a *warp matrix*: a recipe for cutting, scaling and turning part of the picture into the model's square.
 
-**Step 2, look.** The detector runs once for each view, inside the worker (`rlworker.exe`, ONNX Runtime on the graphics card). For each face it gives a box, a score of how sure it is, and five points: the two eyes, the nose and the two corners of the mouth. The worker reads the picture again for each view, so tiles make a large photo about five times slower to look at.
+**Step 2, look.** The detector runs once for each view, inside the worker (`smidja-worker.exe`, ONNX Runtime on the graphics card). For each face it gives a box, a score of how sure it is, and five points: the two eyes, the nose and the two corners of the mouth. The worker reads the picture again for each view, so tiles make a large photo about five times slower to look at.
 
 **Step 3, join.** The boxes from all views are moved back onto the whole picture. A face that two tiles both saw is kept once. A face that touches a tile's inner edge is dropped, since the tiles overlap and another one holds it whole.
 

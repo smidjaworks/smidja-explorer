@@ -38,7 +38,7 @@ Only the app's own files are removed from those folders, picked out by name. Any
 
 ## What else goes
 
-The uninstaller also takes rl off the PATH and removes the app from the programs that start with Windows, and tells you so at the end. The shortcuts in the Start menu and on the desktop go along with the program.
+The uninstaller also takes smidja off the PATH and removes the app from the programs that start with Windows, and tells you so at the end. The shortcuts in the Start menu and on the desktop go along with the program.
 
 ## Related
 
