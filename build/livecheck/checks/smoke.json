@@ -1,6 +1,6 @@
 {
   "name": "smoke",
-  "about": "The app comes up on the test library, draws its folder, and opens Settings and three of its sections: Keyboard, Models (where the files come from) and About and diagnostics.",
+  "about": "The app comes up on the test library, draws its folder, and opens Settings and three of its sections: Keyboard, Models (where the files come from) and About and diagnostics; then Compact in Appearance (board 154), a folder of pictures in it, and the viewer's panel (board 222).",
   "steps": [
     { "do": "wait", "name": "Settings", "role": "button", "timeout": "2m", "label": "the window is up" },
     { "do": "pause", "for": "3s", "label": "the first thumbnails" },
@@ -19,6 +19,21 @@
     { "do": "shot", "file": "about" },
     { "do": "keys", "keys": ["esc"], "label": "back to the folder" },
     { "do": "pause", "for": "1s" },
-    { "do": "shot", "file": "back" }
+    { "do": "shot", "file": "back" },
+    { "do": "invoke", "name": "Appearance" },
+    { "do": "pause", "for": "1s" },
+    { "do": "invoke", "name": "Compact", "role": "radio" },
+    { "do": "pause", "for": "1s" },
+    { "do": "shot", "file": "settings-appearance-compact" },
+    { "do": "keys", "keys": ["ctrl+w"], "label": "Settings closed, back to the folder" },
+    { "do": "pause", "for": "1s" },
+    { "do": "type", "name": "Folder path", "role": "edit", "text": "C:\\library\\anatomy\\set 000" },
+    { "do": "keys", "keys": ["enter"], "label": "a folder of pictures" },
+    { "do": "pause", "for": "4s", "label": "its thumbnails" },
+    { "do": "shot", "file": "browse-compact" },
+    { "do": "invoke", "name": "Files", "label": "the grid takes the focus" },
+    { "do": "keys", "keys": ["enter"], "label": "the file under the cursor opens in the viewer" },
+    { "do": "pause", "for": "3s" },
+    { "do": "shot", "file": "viewer-compact" }
   ]
 }

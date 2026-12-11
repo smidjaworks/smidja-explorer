@@ -2205,7 +2205,6 @@ export const cs = defineLanguage({
   "viewer.look": "Jen prohlížení",
   "viewer.look.review": "na štítky se odpovídá v Kontrole",
   "viewer.look.keys": "Klávesy prohlížeče jen pro prohlížení",
-  "viewer.look.keys.step": "Předchozí a další",
   "viewer.look.keys.tick": "Zaškrtnout nebo zrušit zaškrtnutí",
   "viewer.look.keys.nextFace": "Další obličej",
   "viewer.openInFolder": "Otevřít v jeho složce",
@@ -2279,6 +2278,7 @@ export const cs = defineLanguage({
   "sequence.signal.time": "čas uložení",
   "sequence.signal.likeness": "podobnost",
   "sequence.steps": "Kroky",
+  "sequence.step.tip": "{name}, {role}",
   "sequence.moveHint": "Pořadí změníte přetažením nebo klávesami Ctrl+Shift+Šipka nahoru a dolů",
   "sequence.confirm": "Potvrdit",
   "sequence.not": "Není sekvence",
@@ -2602,9 +2602,6 @@ export const cs = defineLanguage({
   "viewer.note": "Poznámka",
   "viewer.note.hint": "Pro vás. Hledání najde její slova; žádný model ji nečte. Ukládá se průběžně při psaní.",
   "viewer.note.saved": "Uloženo. Pro vás: hledání najde její slova; žádný model ji nečte.",
-  "viewer.keys.hint": "Klávesy prohlížeče",
-  "viewer.keys.turn": "Otočit doprava, doleva",
-  "viewer.keys.flip": "Překlopit",
   "viewer.keys.all": "Všechny klávesy",
   "viewer.suggest.suggested": "Navrženo",
   "viewer.suggest.unsure": "Nejisté",
@@ -2932,6 +2929,8 @@ export const cs = defineLanguage({
   "settings.theme.graphite": "Grafit",
   "settings.theme.system": "Podle Windows",
   "settings.spacing": "Rozestupy v mřížkách",
+  "settings.spacing.hint":
+    "Těsné se vejde víc: menší mezery mezi obrázky, pod každým jeden řádek a nižší řádky v seznamech, postranním panelu a panelech.",
   "settings.spacing.comfortable": "Volné",
   "settings.spacing.compact": "Těsné",
   "settings.section.language": "Jazyk",
@@ -9873,6 +9872,13 @@ export const cs = defineLanguage({
   "market.item.fromHint": "{version} · {level}",
   "market.item.elsewhere":
     "Rozšíření {name} tady nainstalované pochází ze souboru nebo jiného zdroje. Aktualizuje se jen odtamtud.",
+  "market.item.takeOver":
+    "Rozšíření {name} tady nainstalované pochází ze souboru nebo jiného zdroje a zdroj {source} ho nabízí podepsané stejným klíčem. Jeho aktualizace můžou chodit ze zdroje {source}.",
+  "market.item.takeOver.action": "Brát aktualizace ze zdroje {source}…",
+  "market.takeOver.title": "Brát aktualizace rozšíření {name} ze zdroje {source}?",
+  "market.takeOver.body":
+    "Zdroj {source} ({address}) nabízí rozšíření {name} podepsané stejným klíčem jako kopie tady nainstalovaná, {key}. Jeho aktualizace pak budou chodit ze zdroje {source}, každá nejdřív s kontrolou, a už ne odtamtud, odkud pochází.",
+  "market.takeOver.confirm": "Brát aktualizace",
   "market.item.about": "O rozšíření",
   "market.item.asks": "O co žádá",
   "market.item.asks.lead": "Vybíráte při kontrole; tohle je, o co žádá.",
@@ -9946,6 +9952,8 @@ export const cs = defineLanguage({
   "error.market_item_unknown": "Zdroj ho nenabízí",
   "error.market_package": "Stažený soubor není balíček, který zdroj uvádí: {code}",
   "error.market_other_source": "Bylo nainstalováno odjinud, takže se aktualizuje jen odtamtud",
+  "error.market_take_over":
+    "Tento zdroj mu aktualizace dávat nemůže: není podepsané stejným klíčem, nebo už odsud pochází",
   "error.market_not_reviewed": "Nejdřív ho zkontrolujte",
   "error.market_source_address": "Jen adresy https, nebo http na tomto počítači",
   "error.market_source_key": "Toto není veřejný klíč",

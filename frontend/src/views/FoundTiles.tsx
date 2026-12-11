@@ -13,12 +13,12 @@
 import type { JSX } from "preact";
 import type { FileRow, SimilarFolder } from "../api";
 import { foundView, foundViews, setFoundView } from "../foundview";
-import { underName } from "../gridspacing";
+import { gridGap, nameLine, underName } from "../gridspacing";
 import { t } from "../i18n";
 import { pictureProps } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
-import { cellWidth, size, wantsLargeAt } from "../tilesize";
+import { cellWidth, size, tileWidth, wantsLargeAt } from "../tilesize";
 import { GridTile, middleOf, pointOf, SegmentedControl, VirtualGrid, type GridSection } from "../ui";
 import { CardWords, cardCellWidth, cardRowHeight, FileCard } from "./FileCard";
 import { segments } from "./segments";
@@ -26,10 +26,10 @@ import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
-/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap, then the space of the grids' spacing (board 154). */
-const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + underName();
-/** With palettes: the name, then the 8px strip with the space above it (board 80), then the space of the grids' spacing. */
-const stripRowOf = (tile: number): number => tile + 6 + 20 + 4 + 8 + underName();
+/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap, then the space under the last line: the density tokens (board 154). */
+const captionedRowOf = (tile: number): number => tile + nameLine() * 2 + underName();
+/** With palettes: the name, then the 8px strip with the space above it (board 80), then the space under it. */
+const stripRowOf = (tile: number): number => tile + nameLine() + 4 + 8 + underName();
 /** A card's caption: the likeness and reason on one line, or the palette's strip with the space above it. */
 const cardCaption = (kind: CaptionKind): number => (kind === "strip" ? 4 + 8 : 20);
 /** The results are drawn as cards. */
@@ -42,11 +42,13 @@ function measureOf(
   tile: number,
   captioned: boolean,
   kind: CaptionKind,
-): Pick<GridSection<FileRow>, "cellWidth" | "rowHeight"> {
+): Pick<GridSection<FileRow>, "cellWidth" | "gap" | "rowHeight"> {
   if (asCards())
     return { cellWidth: cardCellWidth(tile), rowHeight: cardRowHeight(tile, captioned ? [cardCaption(kind)] : []) };
-  const rowHeight = captioned ? (kind === "strip" ? stripRowOf : captionedRowOf)(tile) : rowOf(tile);
-  return { cellWidth: cellWidth(tile), rowHeight };
+  if (!captioned) return { cellWidth: cellWidth(tile), rowHeight: rowOf(tile) };
+  // Tiles with names: grid-gap between them (board 154).
+  const gap = gridGap();
+  return { cellWidth: tileWidth(tile) + gap, gap, rowHeight: (kind === "strip" ? stripRowOf : captionedRowOf)(tile) };
 }
 
 /** Grid or Cards, for every result screen. */

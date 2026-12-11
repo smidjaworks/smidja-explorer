@@ -131,6 +131,9 @@ export const reviewMarketItem = (source: string, name: string, version: string):
 export const installMarketItem = (source: string, name: string, ticked: readonly string[]): Promise<Extension> =>
   MarketService.Install(source, name, [...ticked]).then(extensionOf);
 export const cancelMarketItem = (source: string, name: string): Promise<void> => MarketService.Cancel(source, name);
+/** Gets the updates of one installed from a file or another source from this source, signed by the same key (board 208). */
+export const takeOverMarketItem = (source: string, name: string): Promise<Extension> =>
+  MarketService.TakeOver(source, name).then(extensionOf);
 /** Reads the sources the installed extensions came from, and the updates each offers. */
 export const marketUpdates = (): Promise<MarketUpdates> => MarketService.Updates().then(updatesOf);
 

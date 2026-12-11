@@ -1,6 +1,6 @@
-// The grids' spacing (board 154): Comfortable until changed, Compact 4 px
-// under a name where Comfortable has 12, kept in the settings, read at the
-// start, and on the page for the grids the stylesheet lays out.
+// The app's spacing (board 154): Comfortable until changed, Compact the
+// density tokens' smaller values, kept in the settings, read at the start,
+// and on the page for the stylesheets that read the tokens.
 
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
@@ -14,12 +14,20 @@ async function started() {
 }
 
 describe("gridspacing", () => {
-  it("is Comfortable until changed: 12 under a name, 4 in Compact", async () => {
+  it("is Comfortable until changed, and Compact reads the density tokens' smaller values", async () => {
     const { spacing } = await started();
+    const ui = await import("./ui/density");
     expect(spacing.spacing.value).toBe("comfortable");
-    expect(spacing.underName()).toBe(12);
+    expect([spacing.underName(), spacing.gridGap(), spacing.nameLine(), spacing.nameAlone()]).toEqual([
+      12,
+      12,
+      26,
+      false,
+    ]);
+    expect(ui.densityOf("row")).toBe(32);
     spacing.setSpacing("compact");
-    expect(spacing.underName()).toBe(4);
+    expect([spacing.underName(), spacing.gridGap(), spacing.nameLine(), spacing.nameAlone()]).toEqual([4, 4, 18, true]);
+    expect([ui.densityOf("row"), ui.densityOf("panel-gap"), ui.densityOf("setting-gap")]).toEqual([26, 8, 8]);
   });
 
   it("keeps the spacing chosen, marks the page, and keeps nothing for the one already shown", async () => {

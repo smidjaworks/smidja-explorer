@@ -940,7 +940,7 @@ textarea {
   display: flex;
   flex: 0 0 var(--panel-side);
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--panel-gap);
   box-sizing: border-box;
   padding: var(--space-4);
   overflow-y: auto;
@@ -952,7 +952,7 @@ textarea {
   gap: var(--space-2);
 }
 
-/* The keys at the panel's foot: the full viewer's one line, the look-only viewer's KeyHints (board 57). */
+/* All keys at the panel's foot, which opens the keyboard help (board 222). */
 .viewer__keys {
   margin-top: auto;
   color: var(--mute);
@@ -1160,7 +1160,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-3);
+  gap: var(--setting-gap);
 }
 
 /* Only running text keeps a reading length: a paragraph, a heading's lead, a hint on a line of its own.
@@ -2224,7 +2224,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, calc(var(--tile) * 4 / 3)));
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--grid-gap);
 }
 
 /* A copy's facts in a narrow card: a value with too little room beside its name goes under it, never one letter a line. */
@@ -2317,15 +2317,8 @@ textarea {
 
 .seqs__steps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, min(100%, calc(var(--tile) * 3 / 4 + var(--space-3))));
-  gap: var(--space-3);
-}
-
-/* Compact (Settings › Appearance, board 154): Duplicates' copies and Sequences' steps, tiles with names, closer
-   row to row; the space beside them stays. */
-:root[data-spacing="compact"] .dupes__cards,
-:root[data-spacing="compact"] .seqs__steps {
-  row-gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, min(100%, calc(var(--tile) * 3 / 4 + var(--grid-gap))));
+  gap: var(--grid-gap);
 }
 
 /* The list is as wide as Review's, so the find's words and the four columns fit. */

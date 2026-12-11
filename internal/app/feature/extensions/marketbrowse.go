@@ -148,6 +148,7 @@ func (x *Extensions) itemView(s market.Source, it market.Item, v market.Version,
 		out.Installed, out.From = e.Version, e.Source
 		m, revoked := as.marks[e.ID]
 		out.InstalledRevoked = revoked && m.holds(e)
+		out.TakeOver = takesOver(e, s.ID, it)
 	}
 	return out
 }

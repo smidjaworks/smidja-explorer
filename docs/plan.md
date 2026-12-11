@@ -23,10 +23,6 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
 
-### Browse, Queue and selection
-
-- The viewer's keys at their controls, the list out of its panel, one All keys left (board 222, board 3 changed); Compact clearly denser through the design system's density tokens (board 154 redrawn). Both to build.
-
 ### From the reviews of 2026-12-08
 
 The UX review's findings not yet built (its report was a scratch file; each item needs a look at the screen before a fix):
@@ -73,7 +69,7 @@ Built: [0068](adr/0068-animated-previews-in-the-grid.md), board 150 (canvas page
 
 - The M1 live check in the sandbox (step 2.7), once Windows Sandbox is on (above).
 - M4, pictures (`image` with hotspots, `chart`), and M5, the canvas and its bridge; then the kits for authors and profile 2.
-- The marketplace (stage 10, [0076](adr/0076-the-marketplaces-sources.md), proposed): two sources, the smidja marketplace (not open yet) and the static source of `smidja-explorer-extensions`, each verified by its own pinned key. The Go side is built: `internal/extensions/market` (the documents verified, ported from the marketplace), the client in Privacy › Sent, `ExtensionMarketService` (sources, Refresh, Browse, Item, Review, Install, Cancel, Updates), install through the file's review, updates from the extension's own source, revocation. The screens are built (boards 206 to 211: Browse, Sources with Rename, an extension's page, Install through the file's review with its bytes and Cancel, Updates with What changes, Review all and the daily check with its toast, revoked marks and revoked versions, the least level to install, an installed version's level stored, the README, What was checked and the release notes, in Versions and in Updates). The live check (10.5) passes in the sandbox against a local static source. Open: the marketplace's key when it is hosted.
+- The marketplace (stage 10, [0076](adr/0076-the-marketplaces-sources.md), proposed): two sources, the smidja marketplace (not open yet) and the static source of `smidja-explorer-extensions`, each verified by its own pinned key. The Go side is built: `internal/extensions/market` (the documents verified, ported from the marketplace), the client in Privacy › Sent, `ExtensionMarketService` (sources, Refresh, Browse, Item, Review, Install, Cancel, Updates), install through the file's review, updates from the extension's own source, revocation, taking over the updates of one installed from a file when a source lists it signed by the same key (after a confirmation). The screens are built (boards 206 to 211: Browse, Sources with Rename, an extension's page, Install through the file's review with its bytes and Cancel, Updates with What changes, Review all and the daily check with its toast, revoked marks and revoked versions, the least level to install, an installed version's level stored, the README, What was checked and the release notes, in Versions and in Updates). The live check (10.5) passes in the sandbox against a local static source. Open: the marketplace's key when it is hosted.
 
 ### The log and local metrics
 

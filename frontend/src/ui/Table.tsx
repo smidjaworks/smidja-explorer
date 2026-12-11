@@ -10,7 +10,7 @@ import { asksMenu } from "./keys";
 import { centreOf, pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
 import type { LayoutRun } from "./tableWindow";
-import { ROW_HEIGHT, useTableWindow, type TableWindow } from "./useTableWindow";
+import { rowHeightNow, useTableWindow, type TableWindow } from "./useTableWindow";
 import { takeFocus } from "./focus";
 
 /** One column of a Table. */
@@ -520,7 +520,7 @@ export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element
   const win = useTableWindow({
     on,
     runs: layoutRuns(runs),
-    rowHeight: props.rowHeight ?? ROW_HEIGHT,
+    rowHeight: props.rowHeight ?? rowHeightNow(),
     maxHeight: props.maxHeight,
     box: table,
     onRange: props.onRange,

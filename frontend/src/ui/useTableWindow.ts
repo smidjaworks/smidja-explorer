@@ -15,9 +15,10 @@ import {
   type TableLayout,
 } from "./tableWindow";
 import { takeFocus } from "./focus";
+import { densityOf } from "./density";
 
-/** The `row` token: a row's height unless the table says another. */
-export const ROW_HEIGHT = 32;
+/** The `row` token in the density shown (board 154): a row's height unless the table says another. */
+export const rowHeightNow = (): number => densityOf("row");
 
 /** A group's level 4 heading until one is measured. */
 const HEADING_HEIGHT = 36;
@@ -104,7 +105,7 @@ function useTellRange(on: boolean, range: RowRange, onRange: WindowInput["onRang
 
 /** The height of the header over the box's top. */
 const headerOf = (box: HTMLElement): number =>
-  box.querySelector<HTMLElement>(":scope > .ap-lrow.is-header")?.offsetHeight ?? ROW_HEIGHT;
+  box.querySelector<HTMLElement>(":scope > .ap-lrow.is-header")?.offsetHeight ?? rowHeightNow();
 
 /** The window of a virtual table; a table that is not virtual draws every row. */
 export function useTableWindow({ on, runs, rowHeight, maxHeight, box, onRange }: WindowInput): TableWindow {

@@ -100,6 +100,16 @@ func (s *ExtensionMarketService) Cancel(ctx context.Context, source, name string
 	return s.x.Cancel(ctx, source, name)
 }
 
+// TakeOver gets the updates of one installed from a file or another
+// source from this one, signed by the same key.
+func (s *ExtensionMarketService) TakeOver(ctx context.Context, source, name string) (api.Extension, error) {
+	e, err := s.x.TakeOver(ctx, source, name)
+	if err != nil {
+		return api.Extension{}, err
+	}
+	return s.x.View(ctx, e), nil
+}
+
 // Updates reads the sources the extensions came from and gives the
 // updates offered.
 func (s *ExtensionMarketService) Updates(ctx context.Context) (api.MarketUpdates, error) {

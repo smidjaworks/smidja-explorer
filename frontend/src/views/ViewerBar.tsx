@@ -57,12 +57,13 @@ function LikeButton({ id }: FindButtonProps): JSX.Element | null {
   );
 }
 
+/** Fit, Fill and 100%, each with its key in its tooltip (board 222). */
 function zoomOptions(): SegmentOption<ZoomMode>[] {
-  return [
-    { value: "fit", label: t("viewer.zoom.fit") },
-    { value: "fill", label: t("viewer.zoom.fill") },
-    { value: "full", label: t("viewer.zoom.full") },
-  ];
+  return (["fit", "fill", "full"] as const).map((value) => ({
+    value,
+    label: labelOf("viewer", value),
+    title: titleOf("viewer", value),
+  }));
 }
 
 /** Fit, Fill or 100%; a custom zoom chooses none of them. */
@@ -167,7 +168,11 @@ function LookBar({ id, index, from }: LookBarProps): JSX.Element {
   const screen = fromName(from);
   return (
     <div class="panel viewer__bar">
-      <Button icon="chevron-left" title={t("viewer.back", { name: screen })} onClick={v.close}>
+      <Button
+        icon="chevron-left"
+        title={titleWith(t("viewer.back", { name: screen }), "viewer", "back")}
+        onClick={v.close}
+      >
         {screen}
       </Button>
       <span class="viewer__name">{v.row(id)?.name}</span>
@@ -199,7 +204,11 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
   const folder = shown ? nameOf(shown) : (s.location.value?.dir.name ?? "");
   return (
     <div class="panel viewer__bar">
-      <Button icon="chevron-left" title={t("viewer.back", { name: folder })} onClick={v.close}>
+      <Button
+        icon="chevron-left"
+        title={titleWith(t("viewer.back", { name: folder }), "viewer", "back")}
+        onClick={v.close}
+      >
         {folder}
       </Button>
       <span class="viewer__name">{v.row(id)?.name}</span>
@@ -211,7 +220,12 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <ZoomTools />
         <span class="viewer__rule" />
         <LookTools />
-        <Switch label={t("viewer.grey")} checked={v.grey.value} onChange={(on) => (v.grey.value = on)} />
+        <Switch
+          label={t("viewer.grey")}
+          title={titleOf("viewer", "grey")}
+          checked={v.grey.value}
+          onChange={(on) => (v.grey.value = on)}
+        />
         <span class="viewer__rule" />
         <Tool icon="full-screen" command="fullScreen" />
         <FindButton id={id} />
@@ -227,9 +241,14 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
 function DeleteButton(): JSX.Element {
   const inCollection = filtering.filter.value.collection !== 0;
   const off = !allowDelete() && !inCollection;
+  const label = t(inCollection ? "action.removeFromCollection" : "action.recycle");
   return (
-    <Button disabled={off} {...(off ? { reason: t("dupes.copy.binOff") } : {})} onClick={v.askDelete}>
-      {t(inCollection ? "action.removeFromCollection" : "action.recycle")}
+    <Button
+      disabled={off}
+      {...(off ? { reason: t("dupes.copy.binOff") } : { title: titleWith(label, "viewer", "delete") })}
+      onClick={v.askDelete}
+    >
+      {label}
     </Button>
   );
 }

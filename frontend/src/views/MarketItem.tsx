@@ -1,5 +1,6 @@
 // Browse › an extension's page (board 208): what it does (its README,
 // read apart, or the list's about line), its level and its publisher's,
+// one installed from elsewhere (its updates taken over on the same key),
 // Install (or how it stands here) with the download in its place (board
 // 209), what it asks for, who signed it, what was checked, what it needs
 // and its versions with their release notes. Read again whenever the installed list changes, so it
@@ -27,10 +28,11 @@ import {
   TabState,
   TrustMark,
 } from "../ui";
-import { askedGroups, permissionWords, runtimeName } from "./extensionText";
+import { askedGroups, permissionWords, runtimeName, underAsks } from "./extensionText";
 import { MarkdownText } from "./MarkdownText";
 import { MarketDownload, MarketDownloadFailed } from "./MarketParts";
 import { MarketChecks } from "./MarketReviewParts";
+import { MarketElsewhere, MarketTakeOverDialog } from "./MarketTakeOver";
 import { MarketVersions } from "./MarketVersions";
 import { aboutOf, levelText, levelWord, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
@@ -70,9 +72,8 @@ function ItemBody({ i }: ItemProps): JSX.Element {
   return (
     <>
       <ItemHead i={i} />
-      {i.installed !== "" && i.from !== i.source ? (
-        <Banner tone="warn">{t("market.item.elsewhere", { name: titleOf(i) })}</Banner>
-      ) : null}
+      {i.installed !== "" && i.from !== i.source ? <MarketElsewhere i={i} /> : null}
+      <MarketTakeOverDialog i={i} />
       {i.belowLevel && listingState(i) !== "installed" ? <BelowLevelBanner i={i} /> : null}
       <div class="market__columns">
         <div class="settings__part">
@@ -82,7 +83,7 @@ function ItemBody({ i }: ItemProps): JSX.Element {
             {t("market.item.asks.lead")}
           </Heading>
           <PermissionList
-            groups={askedGroups(i.permissions)}
+            groups={underAsks(askedGroups(i.permissions))}
             words={permissionWords()}
             readOnly
             aria-label={t("market.item.asks.label", { name: titleOf(i) })}

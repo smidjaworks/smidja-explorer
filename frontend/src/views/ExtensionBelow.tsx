@@ -11,7 +11,7 @@ import { formatList, t } from "../i18n";
 import { openLevelSetting } from "../market";
 import { trustLevel } from "../marketstate";
 import { Banner, Dialog, ExtensionIcon, Heading, PermissionList, TrustMark } from "../ui";
-import { askedGroups, permissionWords } from "./extensionText";
+import { askedGroups, permissionWords, underAsks } from "./extensionText";
 import { levelWord } from "./marketText";
 
 export interface BelowReviewProps {
@@ -78,7 +78,7 @@ export function BelowReview({ r }: BelowReviewProps): JSX.Element {
       <BelowBanner r={r} />
       <Heading level={3} flush title={t("ext.review.asks")} />
       <PermissionList
-        groups={askedGroups(r.newPermissions)}
+        groups={underAsks(askedGroups(r.newPermissions))}
         words={permissionWords()}
         readOnly
         aria-label={t("ext.review.asksLabel", { name })}

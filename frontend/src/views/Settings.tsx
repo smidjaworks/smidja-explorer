@@ -202,6 +202,7 @@ function Appearance(): JSX.Element {
       />
       <SettingRow
         title={t("settings.spacing")}
+        hint={t("settings.spacing.hint")}
         control={
           <SegmentedControl
             aria-label={t("settings.spacing")}

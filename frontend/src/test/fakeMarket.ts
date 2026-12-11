@@ -83,6 +83,7 @@ export function itemFixture(over: Partial<MarketItem> = {}): MarketItem {
     installed: "",
     from: "",
     installedRevoked: false,
+    takeOver: false,
     ...over,
   };
 }
@@ -170,6 +171,7 @@ export function fakeMarket(add: (e: Partial<Extension>) => Extension) {
       add({ source, version: "0.2.0" }),
     ),
     cancelMarketItem: vi.fn(async (_source: string, _name: string): Promise<void> => {}),
+    takeOverMarketItem: vi.fn(async (source: string, _name: string): Promise<Extension> => add({ source })),
     marketUpdates: vi.fn(async (): Promise<MarketUpdates> => found),
   };
   return {
