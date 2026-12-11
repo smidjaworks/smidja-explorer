@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { compareText, formatList, t } from "../../i18n";
+import { densityOf } from "../density";
 import { Floating } from "../Floating";
 import { asksMenu } from "../keys";
 import type { ListCell } from "../ListRow";
@@ -21,8 +22,8 @@ import type { ActionItem, TableBlock, TableColumnSpec, TableRowSpec } from "./ty
 
 /** Rows past this are windowed (components §7). */
 const WINDOWED = 200;
-/** The height a windowed table scrolls in: fifteen rows of the row token. */
-const WINDOW_HEIGHT = 15 * 32;
+/** The height a windowed table scrolls in: fifteen rows of the row token, in the density shown. */
+const windowHeight = (): number => 15 * densityOf("row");
 /** The key of the icon actions' column. */
 const ACTIONS = "_actions";
 
@@ -100,7 +101,7 @@ export function TableBlockView({ block, env }: BlockProps<TableBlock>): JSX.Elem
         {...(open ? { onOpen: (row: TableRowSpec) => presser.pressItem(open, { item: row.id }, row.id) } : {})}
         onContextMenu={(row, at) => (rowMenu(block, row).length > 0 ? setMenu({ row, at }) : undefined)}
         wrap={block.rows.length <= WINDOWED}
-        {...(block.rows.length > WINDOWED ? { virtual: true, maxHeight: WINDOW_HEIGHT } : {})}
+        {...(block.rows.length > WINDOWED ? { virtual: true, maxHeight: windowHeight() } : {})}
       />
       {menu ? (
         <RowMenu block={block} row={menu.row} at={menu.at} presser={presser} onClose={() => setMenu(null)} />

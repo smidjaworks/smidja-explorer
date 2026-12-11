@@ -100,12 +100,13 @@ export function layoutGrid(measures: readonly SectionMeasure[], width: number): 
 
 /**
  * The CSS columns of a section's rows, `cols` of them as the layout found room
- * for. Fixed cells are `cellWidth` less the column gap (`space-2`) wide, never
+ * for. Fixed cells are `cellWidth` less the column gap (`gap` px, or `space-2`) wide, never
  * wider than the box: the rows centre them and leave the space over around
  * them. Other columns share the width.
  */
-export function columnsOf(cols: number, cellWidth: number, fixed: boolean): string {
+export function columnsOf(cols: number, cellWidth: number, fixed: boolean, gap?: number): string {
   if (!fixed) return `repeat(${cols}, minmax(0, 1fr))`;
+  if (gap !== undefined) return `repeat(${cols}, min(100%, ${cellWidth - gap}px))`;
   return `repeat(${cols}, min(100%, calc(${cellWidth}px - var(--space-2))))`;
 }
 

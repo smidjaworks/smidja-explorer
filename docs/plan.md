@@ -28,7 +28,6 @@ The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag in
 ### Browse, Queue and selection
 
 - Compare the picked files side by side (board 115, option C): drawn on board 220 (Browse), approved to build.
-- The viewer's keys at their controls, the list out of its panel, one All keys left (board 222, board 3 changed); Compact clearly denser through the design system's density tokens (board 154 redrawn). Both to build.
 
 ### From the reviews of 2026-12-08
 

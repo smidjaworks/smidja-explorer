@@ -76,14 +76,19 @@ describe("Viewer", () => {
     expect(screen.queryByText("Keys")).toBeNull();
   });
 
-  it("lists the main keys in one column, as board 3 draws them, then ? for every key (UX C5)", async () => {
+  it("lists no keys in its panel: each is in its control's tooltip, and All keys opens the key help (board 222)", async () => {
     await opened();
-    const keys = screen.getByRole("list", { name: "Keys of the viewer" });
-    const texts = [...keys.querySelectorAll(".ap-keys__item")].map((li) => (li.textContent ?? "").replace(/\s/g, ""));
-    expect(texts).toHaveLength(9);
-    expect(texts[0]).toContain("Previousandnext");
-    expect(texts.at(-1)).toContain("Allkeys");
-    expect(texts.some((x) => x.includes("Addtofavourites"))).toBe(false);
+    const keyhelp = await import("../keyhelp");
+    expect(document.querySelector(".viewer__info .ap-keys")).toBeNull();
+    const all = screen.getByRole("button", { name: "All keys" });
+    expect(all.getAttribute("title")).toBe("All keys (?)");
+    fireEvent.click(all);
+    expect(keyhelp.open.value).toBe(true);
+    const zoom = screen.getByRole("radiogroup", { name: "Size of the picture" });
+    const tips = [...zoom.querySelectorAll("[role='radio']")].map((r) => r.getAttribute("title"));
+    expect(tips).toEqual(["Fit (F)", "Fill (Shift F)", "100% (1)"]);
+    expect(screen.getByRole("switch", { name: "Grey" }).getAttribute("title")).toBe("Grey (G)");
+    expect(screen.getByRole("button", { name: "Art" }).getAttribute("title")).toMatch(/^Back to Art \(Esc/);
   });
 
   it("draws the parts in the owner's order without the hidden ones; T shows a hidden Tags for this file only (board 102)", async () => {
@@ -359,8 +364,11 @@ describe("the look-only viewer (board 57)", () => {
     expect(screen.queryByText("Note")).toBeNull();
     expect(screen.queryByText("Tags")).toBeNull();
     expect(screen.getByRole("button", { name: "File" })).toBeTruthy();
-    expect(screen.getByText("Back to Find similar")).toBeTruthy();
-    expect(screen.queryByText("Tick or untick")).toBeNull();
+    expect(
+      screen.getAllByRole("button").some((b) => /^Back to Find similar \(Esc/.test(b.getAttribute("title") ?? "")),
+    ).toBe(true);
+    expect(document.querySelector(".viewer__info .ap-keys")).toBeNull(); // no keys listed: none answers here (board 222)
+    expect(screen.getByRole("button", { name: "All keys" })).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Source" })).toBeTruthy(); // its list is of library files
   });
 });

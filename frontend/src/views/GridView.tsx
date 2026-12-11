@@ -24,11 +24,12 @@ import * as seq from "../sequences";
 import * as viewer from "../viewer";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { underName } from "../gridspacing";
+import { size, tileWidth, wantsLargeAt } from "../tilesize";
+import { gridGap, nameLine, underName } from "../gridspacing";
 import {
   Button,
   Chip,
+  densityOf,
   FaceBox,
   FolderTile,
   GridTile,
@@ -48,9 +49,10 @@ import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
 
-/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it, as the grids' spacing says (board 154). */
-const rowOf = (picture: number): number => picture + 6 + 20 + underName();
-const CAPTION = 20; // the line under the name that says where a search matched (board 37)
+/** A tile's row: its picture, the tile's own gap, one line of name, and the space under it: the density tokens (board 154). */
+const rowOf = (picture: number): number => picture + nameLine() + underName();
+/** The line under the name that says where a search matched (board 37): one more line of the name's leading. */
+const lineHeight = (): number => densityOf("name-leading");
 const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
@@ -63,7 +65,8 @@ const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chip
 const rowFor = (picture: number, ids: readonly number[]): number => {
   const { line, strip, size: sized } = extraLines();
   const chips = sectionHasChips(ids);
-  return rowOf(picture) + (line ? CAPTION : 0) + (strip ? STRIP : 0) + (sized ? CAPTION : 0) + (chips ? TAG_LINES : 0);
+  const words = lineHeight();
+  return rowOf(picture) + (line ? words : 0) + (strip ? STRIP : 0) + (sized ? words : 0) + (chips ? TAG_LINES : 0);
 };
 
 /** Whether some file of a section, of those read, draws a tag's chip under its tile: the section then holds the two lines. */
@@ -180,7 +183,8 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
 /** How the grid measures the tiles of a section's files at the size chosen. */
 const tileMeasure = (ids: readonly number[]): Measure => {
   const picture = size.value;
-  return { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture, ids) };
+  const gap = gridGap();
+  return { cellWidth: tileWidth(picture) + gap, fixed: true, gap, rowHeight: rowFor(picture, ids) };
 };
 
 /** The lines a tile has under its name: where a search matched, the palette's strip, the tags' chips; what a card adds under its facts too (board 115). */

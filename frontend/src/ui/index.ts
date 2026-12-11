@@ -111,4 +111,5 @@ export { useNarrow } from "./useNarrow";
 export { useTableSort } from "./useTableSort";
 export { useWindowKey } from "./windowKey";
 export { onDevicePixels, screenRatio, watchScreenRatio } from "./screenRatio";
+export { densities, density, densityOf, type Density, type DensityToken } from "./density";
 export { VirtualGrid, type DrawnRange, type GridOption, type GridSection, type VirtualGridProps } from "./VirtualGrid";

@@ -1801,7 +1801,6 @@ export const en = defineMessages({
   "viewer.look": "Look only",
   "viewer.look.review": "tags are answered in Review",
   "viewer.look.keys": "Keys of the look-only viewer",
-  "viewer.look.keys.step": "Previous and next",
   "viewer.look.keys.tick": "Tick or untick",
   "viewer.look.keys.nextFace": "Next face",
   "viewer.openInFolder": "Open in its folder",
@@ -1871,6 +1870,7 @@ export const en = defineMessages({
   "sequence.signal.time": "the time saved",
   "sequence.signal.likeness": "the likeness",
   "sequence.steps": "The steps",
+  "sequence.step.tip": "{name}, {role}",
   "sequence.moveHint": "Drag, or Ctrl+Shift+Up and Down, to order",
   "sequence.confirm": "Confirm",
   "sequence.not": "Not a sequence",
@@ -2147,9 +2147,6 @@ export const en = defineMessages({
   "viewer.note": "Note",
   "viewer.note.hint": "For you. Search finds its words; no model reads it. Saved as you type.",
   "viewer.note.saved": "Saved. For you: search finds its words; no model reads it.",
-  "viewer.keys.hint": "Keys of the viewer",
-  "viewer.keys.turn": "Turn right, turn left",
-  "viewer.keys.flip": "Flip",
   "viewer.keys.all": "All keys",
   // The suggestions in the viewer's panel (board 39).
   "viewer.suggest.suggested": "Suggested",
@@ -2445,8 +2442,10 @@ export const en = defineMessages({
   "settings.theme.paper": "Paper",
   "settings.theme.graphite": "Graphite",
   "settings.theme.system": "Same as Windows",
-  // Settings › Appearance: the space under a tile's last line in the grids with names (board 154)
+  // Settings › Appearance: the app's density, Compact clearly denser (board 154)
   "settings.spacing": "Spacing in the grids",
+  "settings.spacing.hint":
+    "Compact fits more on the screen: less space between pictures, one line under each, and lower rows in lists, the sidebar and the panels.",
   "settings.spacing.comfortable": "Comfortable",
   "settings.spacing.compact": "Compact",
   "settings.section.language": "Language",
