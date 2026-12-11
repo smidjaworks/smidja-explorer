@@ -369,6 +369,15 @@ export interface ExtensionOff {
   name: string;
 }
 
+/** An extension its source revoked, switched off (board 211): the version ("" when its key was revoked) and the source's name; Open its page. */
+export interface ExtensionRevoked {
+  kind: "extensionRevoked";
+  id: string;
+  name: string;
+  version: string;
+  source: string;
+}
+
 /** An extension installed after its review (board 190), switched on or left off as the review said. */
 export interface ExtensionAdded {
   kind: "extensionAdded";
@@ -405,6 +414,7 @@ export type Notice =
   | PlaceReplied
   | ExtensionsCrashed
   | ExtensionOff
+  | ExtensionRevoked
   | ExtensionMisfit
   | ExtensionAdded
   | ExtensionVersion

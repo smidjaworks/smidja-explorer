@@ -6,7 +6,9 @@ import type { JSX } from "preact";
 import type { Extension } from "../api";
 import * as x from "../extensions";
 import { failureText, stateOf, type StateCode } from "../extensionstate";
+import { startBack } from "../extensionupdates";
 import { t } from "../i18n";
+import * as m from "../market";
 import { Banner, Button, Snippet } from "../ui";
 import type { ExtensionPartProps } from "./ExtensionParts";
 import { permissionsText, runtimeName, runtimeText } from "./extensionText";
@@ -31,9 +33,24 @@ const tryAgain = (e: Extension): Pick<Said, "action" | "run"> => ({
 const lastFailure = (e: Extension): string =>
   e.failure === "" ? "" : t("ext.banner.last", { failure: failureText(e.failure, e.failureCode) });
 
+/** Its source revoked it (board 211): the source's reason, and Go back to the version kept, or Remove when none is. */
+function revokedNotice(e: Extension, name: string): Said {
+  const source = m.state.value?.sources.find((s) => s.id === e.source)?.name ?? e.source;
+  const back = e.previous !== "";
+  return {
+    tone: "danger",
+    title: t("ext.banner.revoked.title", { name, version: e.version, source }),
+    body: t("ext.banner.revoked", { reason: e.revoked }),
+    action: back ? t("ext.goBack.button", { version: e.previous }) : t("ext.menu.remove"),
+    run: () => (back ? startBack(e.id, name, e.version, e.previous) : x.startRemove(e.id)),
+  };
+}
+
 /** What the notice of a state that the owner switched or set says; null for the others. */
 function ownerNotice(code: StateCode, e: Extension, name: string): Said | null {
   switch (code) {
+    case "revoked":
+      return revokedNotice(e, name);
     case "allOff":
       return {
         tone: "info",
