@@ -19,7 +19,7 @@ a{color:inherit}
 .mute{color:var(--mute)}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1900px; box-sizing: border-box; padding: 16px 40px 40px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 24px 80px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 2500px; box-sizing: border-box; padding: 16px 40px 40px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 24px 80px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 <div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="fix/ux-behaviour, merged 2026-12-08 (UX review N3, N4, C3): F1 opens it too; each tool's keys from the registry; the viewer's and the browser's missing rows" style="display: flex">As built 2026-12-08</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on feat/setting-row-keys-models and feat/people-not-a-face, drawn as built: each row is KeyHints' table layout with or, the row Settings › Keyboard shares (board 216), one Badge per key and or between a choice (Left or Right), a chord one Badge (Ctrl T); Fit, Actual size, Flip and Greyscale on rows of their own; the group Faces is People; the viewer gains Y, R and Tab (Next face, opened from People, board 213), People gains X, Not a face (board 212); Move around has Search by what the pictures show, and Settings is a tool group of its own. The overlay keeps three groups side by side" style="display: flex">Built</x-import><span class="mute">One Dialog that scrolls: drawn here at full height, its top on the left and what follows on the right.</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
 <span class="cap">1. On opening: the groups of every screen, then Mouse</span>
@@ -64,7 +64,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
 class Component extends DCLogic {
 renderVals() {
 // As built (keyhelp.ts groups and toolGroups through KeysHelp.tsx hintOf): each row's keys one Badge each, "or" between a choice; a chord is one Badge
