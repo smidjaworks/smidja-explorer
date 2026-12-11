@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: in Settings › Extensions the row Extensions on puts its hint inline after the label ("Extensions onOff stops them…") and squeezes the words into a 360 px column while the row spans the width (Extensions.tsx AllSwitch, style.css .settings__label). The same hand-made row is in ExtensionBackground, ExtensionScope, FileLogSettings, ThumbSettings, BackgroundGpu, SettingsLanguage, LibraryCopies; others use a Switch's own label with a sibling hint (SettingsViewer, Privacy). One component, SettingRow, for all of them. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (in the design system): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: every settings__row with settings__label and every Switch with a sibling hint is a SettingRow, the setting-label token is gone; rows space-3 apart (the section's gap); the graphics card's reading card under its row; the status lines (the last copy, the last clean-up, Run now while it runs) as settings__line rows with their buttons at the right; Start with Windows and the Folders boxes stay Checkboxes; the data folder, the export and the file log's where rows are unchanged" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (in the design system): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: every settings__row with settings__label and every Switch with a sibling hint is a SettingRow, the setting-label token is gone; rows space-3 apart (the section's gap); the graphics card's reading card under its row; the status lines (the last copy, the last clean-up, Run now while it runs) as settings__line rows with their buttons at the right; Start with Windows and the Folders' two settings are Switches in SettingRows (fix/board-gaps); the data folder, the export and the file log's where rows are unchanged" style="display: flex">Built</x-import></div>
 
 <!-- 1. Before and after -->
 <div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -69,10 +69,11 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 360px; min-width: 0; color: var(--mute)">While it runs: Running now · 1 h 40 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Window and tray" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="When the window is closed" control="{{closeAction}}" style="display: flex"></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Start with Windows, in the tray" default-checked="{{yes}}"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Start with Windows, in the tray" control="{{startSwitch}}" control-id="window-start-with-windows" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Folders" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show hidden and system files"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show this app's metadata files (.reflib.json)"></x-import></div>
-<span style="color: var(--mute)">As built, Start with Windows and the two Folders boxes stay Checkboxes under the section's rows; the data folder, the export and the file log's where (a path, its size and buttons) stay the hand-made row they were.</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Show hidden and system files" control="{{hiddenSwitch}}" control-id="folders-show-hidden" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Show this app's metadata files (.reflib.json)" control="{{appFilesSwitch}}" control-id="folders-show-app-files" style="display: flex"></x-import>
+<span style="color: var(--mute)">As built, Start with Windows and the Folders' two settings are SettingRows with a Switch, applying at once (fix/board-gaps); the data folder, the export and the file log's where (a path, its size and buttons) stay the hand-made row they were.</span>
 </div>
 
 <!-- 3. Plain, inside a Card: an extension's page -->
@@ -133,6 +134,9 @@ const cleanup = seg('Clean up thumbnails', 'Every day,Every week,Every month', '
 const copyEvery = seg('Copy the library', 'Every day,Every week,Every month,Off', 'Every day');
 const copyKeep = mk('MenuButton', { label: 'Copies kept', value: '5', items: [{ label: '3' }, { label: '5', checked: true }, { label: '10' }] });
 const fullScreen = mk('Switch', { defaultChecked: true });
+const startSwitch = mk('Switch', { defaultChecked: true });
+const hiddenSwitch = mk('Switch', {});
+const appFilesSwitch = mk('Switch', {});
 const battery = mk('Switch', { defaultChecked: true });
 const runNow = mk('Button', { size: 'sm' }, 'Run now');
 const closeAction = seg('When the window is closed', 'Keep running in the tray,Quit', 'Keep running in the tray');
@@ -153,7 +157,8 @@ const whereRows = [
   w('7', 'Assistants\' access, copies of the library', 'Assistants.tsx, LibraryCopies.tsx', '105, 122'),
   w('8', 'Switches with their own label and a sibling hint', 'SettingsViewer.tsx, Privacy', '102'),
   w('9', 'Background: pause on full screen, on battery (Checkboxes that apply at once, made Switches)', 'SettingsMore.tsx BackgroundSection', '7'),
-  w('10', 'Not a SettingRow, as built: Start with Windows and the Folders boxes (Checkboxes); the data folder, the export, the file log\'s where (hand-made rows); the status lines (settings__line)', 'SettingsMore.tsx, Settings.tsx, DataFolder.tsx, ExchangeSettings.tsx, FileLogSettings.tsx', '7, 162, 184'),
+  w('10', 'Not a SettingRow, as built: the data folder, the export, the file log\'s where (hand-made rows); the status lines (settings__line)', 'DataFolder.tsx, ExchangeSettings.tsx, FileLogSettings.tsx', '7, 162, 184'),
+  w('11', 'Start with Windows, Show hidden and system files, Show this app\'s metadata files (Checkboxes made Switches, fix/board-gaps)', 'SettingsMore.tsx, Settings.tsx', '7, 19, 33'),
 ];
 const rules = [
   { n: '1', text: 'One setting, one SettingRow: its title, its hint under it, its one control at the right end.' },
@@ -168,14 +173,14 @@ const goSide = [
   { label: 'Go', value: 'Nothing: the settings and their calls stay as they are' },
   { label: 'Built', value: 'frontend/src/ui/SettingRow.tsx (ap-setrow), used in Settings.tsx, SettingsMore.tsx, SettingsLanguage.tsx, SettingsViewer.tsx, ThumbSettings.tsx, BackgroundGpu.tsx, LibraryCopies.tsx, FileLogSettings.tsx, Assistants.tsx, Privacy.tsx, Extensions.tsx, ExtensionBackground.tsx and ExtensionScope.tsx (plain); .settings__label and the setting-label token removed, .settings__line added' },
   { label: 'Design system', value: 'SettingRow: title, hint, control, controlId, children, variant raised or plain, disabled; Switch passes id and aria-describedby' },
-  { label: 'Built from', value: 'SettingRow, Switch, SegmentedControl, MenuButton, Button, Checkbox, Progress, Card, Heading, Table' },
+  { label: 'Built from', value: 'SettingRow, Switch, SegmentedControl, MenuButton, Button, Progress, Card, Heading, Table' },
 ];
 const decide = [
   { n: 'Built', text: 'Both answered as recommended.', rec: 'the control at the right end; raised per row on Settings, plain inside Cards.' },
   { n: 'S1', text: 'The control at the row\'s right end, rather than right after a 360 px label as board 98\'s rule 9 asks?', rec: 'the right end, with the words up to the measure, 820 px: the hint is read, the eye finds every control in one column, and nothing is squeezed. Board 98\'s rule 9 is changed to say so.' },
   { n: 'S2', text: 'Raised per row, or one raised block per section with plain rows?', rec: 'raised per row on Settings, as today\'s settings__row; plain inside Cards (an extension\'s page, the models\' cards).' },
 ];
-return { yes: true, allSwitch, theme, spacing, language, thumbSize, thumbQuality, reads, cleanup, copyEvery, copyKeep, fullScreen, battery, runNow, closeAction, gpuSwitch, addProgram, bgSwitch, scope, offSwitch, whereCols, whereRows, rules, goSide, decide };
+return { yes: true, allSwitch, theme, spacing, language, thumbSize, thumbQuality, reads, cleanup, copyEvery, copyKeep, fullScreen, startSwitch, hiddenSwitch, appFilesSwitch, battery, runNow, closeAction, gpuSwitch, addProgram, bgSwitch, scope, offSwitch, whereCols, whereRows, rules, goSide, decide };
 }
 }
 </script>
