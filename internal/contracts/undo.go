@@ -138,6 +138,12 @@ type UndoStore interface {
 	UndoStep(ctx context.Context, step StepID) (UndoResult, error)
 	// RedoStep is UndoStep the other way, for an undone step.
 	RedoStep(ctx context.Context, step StepID) (UndoResult, error)
+	// CheckStep says, writing nothing, what UndoStep (back) or RedoStep
+	// would find: its State is StepBlocked with the Reason UndoChanged
+	// when a row changed, else the state the turn reaches. A step not in
+	// the state the turn starts from is ErrNoRow. A file step with rows
+	// asks it before its files turn, so that both turn or neither does.
+	CheckStep(ctx context.Context, step StepID, back bool) (UndoResult, error)
 	// SetStepState records a file step undone or done again by the app.
 	SetStepState(ctx context.Context, step StepID, state StepState) error
 	// DropSteps removes the steps made before the cutoff, and the oldest past

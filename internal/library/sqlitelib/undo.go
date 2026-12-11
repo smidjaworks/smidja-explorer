@@ -272,6 +272,30 @@ func (l *Library) RedoStep(ctx context.Context, step c.StepID) (_ c.UndoResult, 
 	return l.turnStep(ctx, step, turn{from: c.StepUndone, to: c.StepDone})
 }
 
+func (l *Library) CheckStep(ctx context.Context, step c.StepID, back bool) (c.UndoResult, error) {
+	t := turn{from: c.StepUndone, to: c.StepDone, back: back}
+	if back {
+		t.from, t.to = c.StepDone, c.StepUndone
+	}
+	var res c.UndoResult
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		rows, err := stepRows(ctx, tx, step, t)
+		if err != nil {
+			return err
+		}
+		plan, err := planTurn(ctx, tx, rows, t)
+		if err != nil {
+			return err
+		}
+		res, res.State = plan.result(), t.to
+		if plan.conflict {
+			res.State, res.Reason = c.StepBlocked, c.UndoChanged
+		}
+		return nil
+	})
+	return res, err
+}
+
 // turn is an undo (back: each row from after to before, newest first) or a
 // redo (the other way, oldest first).
 type turn struct {

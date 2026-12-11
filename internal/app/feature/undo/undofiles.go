@@ -41,7 +41,8 @@ var fileTurns = map[string]fileTurn{
 // rowsToo are the file steps that may hold rows of the library besides
 // their files: an import that tagged the files it skipped as already
 // there in its own step (board 219). Their rows turn after the files, and
-// set the step's state.
+// set the step's state. Their rows are checked before the files turn: a
+// row changed since blocks the step with its files as they are.
 var rowsToo = map[string]bool{"file.import": true}
 
 // turnRowsToo turns the rows of a file step whose files were turned: the
@@ -52,12 +53,31 @@ func (k *Undoing) turnRowsToo(ctx context.Context, st c.Step, back bool, files a
 	return rows, err
 }
 
+// rowsBlocked says whether a row of the step changed since, so that its
+// turn would be blocked (review 2026-12-11): asked before its files turn.
+func (k *Undoing) rowsBlocked(ctx context.Context, st c.Step, back bool) (bool, error) {
+	res, err := k.Lib.CheckStep(ctx, st.ID, back)
+	if err != nil {
+		return false, apierr.Store(err, apierr.StepUnknown())
+	}
+	return res.State == c.StepBlocked, nil
+}
+
 // turnFiles undoes a file step or does it again. Unless every file was left,
 // the step changes state; the files left are listed.
 func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.UndoResult, error) {
 	paths, err := k.Lib.StepPaths(ctx, st.ID)
 	if err != nil {
 		return api.UndoResult{}, apierr.Store(err, apierr.StepUnknown())
+	}
+	if rowsToo[st.Action] {
+		blocked, err := k.rowsBlocked(ctx, st, back)
+		if err != nil || blocked {
+			if err != nil {
+				return api.UndoResult{}, err
+			}
+			return k.TurnRows(ctx, st, back) // blocks the step, files untouched
+		}
 	}
 	r, err := k.turnStep(ctx, st, paths, back)
 	if err != nil {

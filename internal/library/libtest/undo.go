@@ -18,6 +18,7 @@ var undoTests = map[string]func(*testing.T, Store){
 	"ANewStepEndsTheRedoLine":         testANewStepEndsTheRedoLine,
 	"UndoKeepsFiftyStepsOrThirtyDays": testUndoKeepsFiftyStepsOrThirtyDays,
 	"UndoRefusesAfterAnOutsideChange": testUndoRefusesAfterAnOutsideChange,
+	"CheckStepWritesNothing":          testCheckStepWritesNothing,
 	"UndoPassesOverTheMergesRows":     testUndoPassesOverTheMergesRows,
 	"UndoLeavesOutFilesGone":          testUndoLeavesOutFilesGone,
 	"FileStepsKeepTheirPaths":         testFileStepsKeepTheirPaths,
@@ -447,6 +448,38 @@ func testUndoRefusesAfterAnOutsideChange(t *testing.T, l Store) {
 	must(t, err)
 	if steps[0].State != c.StepBlocked || steps[0].Reason != c.UndoChanged || steps[0].Undoable() {
 		t.Errorf("the step after: %+v", steps[0])
+	}
+}
+
+// CheckStep tells what a turn would find and writes nothing: the state it
+// reaches, or blocked after an outside change, with the step as it was;
+// a turn the step is not ready for is ErrNoRow.
+func testCheckStepWritesNothing(t *testing.T, l Store) {
+	f := undoSetUp(t, l)
+	s := newStep(t, l, "tags.add")
+	must(t, l.SetState(ctx, s, f.files, f.x, c.TagConfirmed))
+	checked := func(back bool, want c.StepState, reason string) {
+		t.Helper()
+		res, err := l.CheckStep(ctx, s, back)
+		must(t, err)
+		if res.State != want || res.Reason != reason {
+			t.Errorf("checked (back %v): %+v, want %s %q", back, res, want, reason)
+		}
+	}
+	checked(true, c.StepUndone, "")
+	if _, err := l.CheckStep(ctx, s, false); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a redo checked of a step done: %v, want ErrNoRow", err)
+	}
+	must(t, l.SetState(ctx, 0, f.files[:1], f.x, c.TagRejected)) // outside the log
+	before := stateOf(t, l, f.files)
+	checked(true, c.StepBlocked, c.UndoChanged)
+	if got := stateOf(t, l, f.files); !reflect.DeepEqual(got, before) {
+		t.Errorf("a check changed rows")
+	}
+	steps, err := l.Steps(ctx, 1)
+	must(t, err)
+	if steps[0].State != c.StepDone {
+		t.Errorf("the step after a check: %+v", steps[0])
 	}
 }
 
