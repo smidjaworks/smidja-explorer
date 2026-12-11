@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
-import { diagnosticsOf } from "../test/fakeApi";
+import { diagnosticsOf, metricRowOf, metricsOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -48,6 +48,32 @@ describe("Settings, about and diagnostics", () => {
     expect(text).toContain("Version: 0.1.0, built ");
     expect(text).toContain("Jobs failed: 3");
     expect(text).toContain("Folder scan  E:\\backup: the folder cannot be read");
+    expect(text).toMatch(/\nMeasured on this computer \(since .+, read .+\)\nNothing measured yet\n/);
+  });
+
+  it("shows what was measured on this computer, nothing measured yet at the start", async () => {
+    await opened();
+    expect(screen.getByRole("heading", { name: "Measured on this computer" })).toBeTruthy();
+    expect(screen.getByText("Nothing measured yet")).toBeTruthy();
+    expect(screen.getByText(/These figures stay on this computer: nothing is sent/)).toBeTruthy();
+  });
+
+  it("reads the figures again on Refresh, and draws a table for each part", async () => {
+    const { api } = await opened();
+    api.metrics.mockResolvedValueOnce(
+      metricsOf({
+        worker: [metricRowOf({ name: "thumbnail", count: 12, p50Ms: 14, p95Ms: 38, series: [12, 14] })],
+        stores: [metricRowOf({ name: "library", count: 48, p50Ms: 0.4, p95Ms: 412, slow: 3, series: [4, 8] })],
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    const worker = await screen.findByRole("table", { name: "The worker" });
+    expect(within(worker).getByText("Thumbnail")).toBeTruthy();
+    expect(within(worker).getByRole("img", { name: /^Thumbnail: 12 ms to 14 ms since / })).toBeTruthy();
+    const stores = screen.getByRole("table", { name: "The databases" });
+    expect(within(stores).getByText("412 ms, over 250 ms")).toBeTruthy();
+    expect(screen.getByRole("table", { name: "The app's memory and threads" })).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Background work and thumbnails" })).toBeTruthy();
   });
 
   it("checks the library on request in Backup and transfer, and shows how far, then the result", async () => {

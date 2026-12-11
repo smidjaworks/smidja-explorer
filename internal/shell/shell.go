@@ -87,6 +87,8 @@ type shell struct {
 	// clean-up runs at once, so no row of a file the library lacks is read.
 	restored bool
 	tray     trayIcon // the icon by the clock and its menu (ADR 0040)
+	// metrics writes the snapshots of what the app measured (metrics.go).
+	metrics metricsLog
 	// webDrop is the picture a web browser's drag let go, until the page
 	// names the folder it landed on (filedrop.go); nil for none.
 	webDrop atomic.Pointer[app.WebPicture]
@@ -638,6 +640,7 @@ func (sh *shell) start() {
 	sh.core.Importing.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()
+	sh.startMetrics()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		logger.Error("list the library folders", "err", err)
 	}

@@ -9,7 +9,8 @@
 // an earlier one made (assemble, built on a scratch folder by
 // shell_test.go); the shutdown's order (quit.go); the files dropped in from
 // Explorer (filedrop.go); the updates' address and key (updates.go); the
-// pipe of MCP and rl (assistants.go); REFLIB_PLACES and REFLIB_BACKGROUND,
+// pipe of MCP and rl (assistants.go); the snapshots of the metrics in
+// logs/metrics.jsonl, every five minutes and at quit (metrics.go); REFLIB_PLACES and REFLIB_BACKGROUND,
 // the windows out of sight for a check; the owner's files under the file log
 // (gateway.go). The built UI and the tray's icons are embedded by frontend
 // and build/tray, as an embed cannot reach a parent folder.

@@ -30,10 +30,12 @@ type checkpointer struct {
 // running are the checkpointers of the files open, by their database.
 var running sync.Map // *bun.DB -> *checkpointer
 
-// startCheckpoints copies the log of db every interval until Close.
-func startCheckpoints(db *bun.DB, every time.Duration) {
+// startCheckpoints copies the log of db every interval until Close of
+// the store's db, which may be db with more hooks: the checkpoints go
+// through db, so the metrics count only the store's own queries.
+func startCheckpoints(store, db *bun.DB, every time.Duration) {
 	cp := &checkpointer{stop: make(chan struct{}), done: make(chan struct{})}
-	running.Store(db, cp)
+	running.Store(store, cp)
 	go cp.run(db, every)
 }
 

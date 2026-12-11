@@ -96,7 +96,10 @@ const (
 	AppLogName  = "reflib.log"
 	OldLogName  = "reflib.old.log"
 	CallLogName = "mcp.jsonl"
-	FileLogs    = "files.jsonl"
+	// MetricsLogName is what the app measured, a snapshot a line every
+	// five minutes and at quit (ADR 0075), rotated as mcp.jsonl is.
+	MetricsLogName = "metrics.jsonl"
+	FileLogs       = "files.jsonl"
 	// ExtensionCalls is the extensions' call log, one line a call,
 	// rotated as mcp.jsonl is.
 	ExtensionCalls = "extensions.jsonl"
@@ -131,6 +134,8 @@ func logKind(rel string) Kind {
 		return FileLog
 	case n == CallLogName || rotated(n, "mcp."):
 		return CallLog
+	case n == MetricsLogName || rotated(n, "metrics."):
+		return MetricsLog
 	case n == ExtensionCalls || rotated(n, "extensions.") || toolLog(rel):
 		return ExtensionLog
 	}

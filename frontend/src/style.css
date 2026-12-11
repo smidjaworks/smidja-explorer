@@ -1868,6 +1868,36 @@ textarea {
   font: var(--type-count);
 }
 
+/* "Measured on this computer" (board 218): its parts a space-4 apart, the
+   runtime and the background work side by side, stacked when narrow. */
+.measured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.measured__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.measured__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-lg)), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.measured__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mute);
+}
+
 /* ---- the licences, on the same page ---- */
 
 .licences__group {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/metrics"
 	"reflib/internal/worker/workertest"
 )
 
@@ -245,4 +246,35 @@ func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
 			t.Errorf("line %d: %q, want it to hold %q", i, line, want[i])
 		}
 	}
+}
+
+// Every reply is counted under its method (ADR 0075), an error's too; a
+// request with no reply is not.
+func TestCallsAreCountedByMethod(t *testing.T) {
+	cl := start(t)
+	defer func() { _ = cl.Close() }()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	before := [3]int64{countOf(c.MethodHello), countOf(c.MethodThumbnail), countOf(c.MethodTag)}
+	if _, err := cl.Hello(ctx, c.HelloParams{Protocol: c.ProtocolVersion}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = cl.Thumbnail(ctx, c.ThumbnailParams{Path: "x"})
+	short, cancelShort := context.WithTimeout(ctx, 50*time.Millisecond)
+	defer cancelShort()
+	_, _ = cl.Tag(short, hangingTag)
+	after := [3]int64{countOf(c.MethodHello), countOf(c.MethodThumbnail), countOf(c.MethodTag)}
+	if after != [3]int64{before[0] + 1, before[1] + 1, before[2]} {
+		t.Errorf("counted before %v, after %v", before, after)
+	}
+}
+
+// countOf is how many calls of a method the metrics counted.
+func countOf(method string) int64 {
+	for _, tv := range metrics.Default.View(time.Now()).Timings {
+		if tv.Name == metrics.WorkerCall && tv.Label == method {
+			return tv.Count
+		}
+	}
+	return 0
 }

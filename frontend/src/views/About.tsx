@@ -1,6 +1,7 @@
 // The section "About and diagnostics" of the settings (board UiAbout):
-// versions, the worker, the data folder, the library's counts and the
-// recent problems, with "Copy details", "Open the log folder" and the way
+// versions, the worker, the data folder, the library's counts, what the
+// app measured on this computer (Measured.tsx, board 218) and the recent
+// problems, with "Copy details", "Open the log folder" and the way
 // to Settings › Storage (board 70, rule 1), then the
 // licences of what the app is built from (Licences.tsx). The rows
 // come from about.ts; the only markup written here is layout.
@@ -16,6 +17,8 @@ import { Button, Card, Status, Heading, TabState, Table, type TableColumn, type 
 import { RefusedBanner } from "./RefusedBanner";
 import { TabFailed } from "./ToolTab";
 import { LicencesCard } from "./Licences";
+import { MeasuredCard } from "./Measured";
+import { measured } from "../measured";
 
 /** The columns of the recent problems: when, what kind, what happened; nothing sorts, newest first. */
 const problemColumns = (): TableColumn<"when" | "kind" | "what">[] => [
@@ -69,6 +72,7 @@ export function AboutPage(): JSX.Element {
               <AboutCard key={s.title} section={s} />
             ))}
           </div>
+          <MeasuredCard metrics={measured.value ?? info.metrics} restarts={info.worker.restarts} />
           <Problems problems={info.problems ?? []} />
           <LicencesCard />
         </>

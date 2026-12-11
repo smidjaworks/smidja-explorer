@@ -7,6 +7,7 @@ import type {
   Diagnostics,
   LibraryHealth,
   Licences,
+  Metrics,
   WorkerState,
 } from "../../bindings/reflib/internal/api/models";
 import * as AppService from "../../bindings/reflib/internal/app/appservice";
@@ -15,6 +16,8 @@ import { on } from "./internal";
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 /** What the page "About and diagnostics" shows (board UiAbout). */
 export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
+/** What the app measured on this computer since it started (board 218). */
+export const metrics = (): Promise<Metrics> => AppService.Metrics();
 /** The last check of library.db, a full check running, and what the start did to a damaged file. */
 export const libraryHealth = (): Promise<LibraryHealth> => AppService.LibraryHealth();
 /** Starts the full check of library.db ("Check the library"). */
