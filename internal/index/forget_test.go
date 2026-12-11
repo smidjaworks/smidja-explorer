@@ -64,3 +64,70 @@ func TestALibraryFolderKeepsGoneFilesMissing(t *testing.T) {
 		t.Errorf("missing rows: %v, want go.png's", left)
 	}
 }
+
+// A library folder whose parent outside every library is listed after
+// the library folder was renamed (or its drive went away) keeps its rows,
+// marked missing, while a gone subfolder outside the library is
+// forgotten (review 2026-12-11).
+func TestABrowsedParentNeverForgetsALibraryFolder(t *testing.T) {
+	eachStore(t, func(t *testing.T, lib identityStore) {
+		ctx := bg
+		parent := t.TempDir()
+		refs, other := filepath.Join(parent, "Refs"), filepath.Join(parent, "Other")
+		write(t, filepath.Join(refs, "a.png"), "a")
+		write(t, filepath.Join(refs, "deep", "b.png"), "b")
+		write(t, filepath.Join(other, "c.png"), "c")
+		d, err := lib.EnsureDir(ctx, refs)
+		must(t, err)
+		must(t, lib.SetLibrary(ctx, d.ID, true))
+		s := &Scanner{Files: platformtest.NewFake(), Store: lib}
+		_, err = s.ScanTree(ctx, refs, nil)
+		must(t, err)
+		for _, p := range []string{parent, other} {
+			_, err = s.ScanDir(ctx, p)
+			must(t, err)
+		}
+		a, b := fileAt(t, lib, filepath.Join(refs, "a.png")), fileAt(t, lib, filepath.Join(refs, "deep", "b.png"))
+		must(t, os.Rename(refs, filepath.Join(parent, "Refs renamed")))
+		must(t, os.RemoveAll(other))
+		_, err = s.ScanDir(ctx, parent)
+		must(t, err)
+
+		missing, err := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true})
+		must(t, err)
+		slices.Sort(missing)
+		want := []c.FileID{a, b}
+		slices.Sort(want)
+		if !slices.Equal(missing, want) {
+			t.Errorf("missing rows %v, want the library's %v (c.png forgotten)", missing, want)
+		}
+	})
+}
+
+// An excluded folder inside a library never forgets its gone files: they
+// are marked missing, as in the library folder around it.
+func TestAnExcludedFolderInALibraryKeepsGoneFiles(t *testing.T) {
+	eachStore(t, func(t *testing.T, lib identityStore) {
+		ctx := bg
+		root := t.TempDir()
+		skip := filepath.Join(root, "skip")
+		write(t, filepath.Join(skip, "a.png"), "a")
+		d, err := lib.EnsureDir(ctx, root)
+		must(t, err)
+		must(t, lib.SetLibrary(ctx, d.ID, true))
+		sd, err := lib.EnsureDir(ctx, skip)
+		must(t, err)
+		must(t, lib.SetExcluded(ctx, sd.ID, c.ExcludedBySetting))
+		s := &Scanner{Files: platformtest.NewFake(), Store: lib}
+		_, err = s.ScanDir(ctx, skip)
+		must(t, err)
+		a := fileAt(t, lib, filepath.Join(skip, "a.png"))
+		must(t, os.Remove(filepath.Join(skip, "a.png")))
+		_, err = s.ScanDir(ctx, skip)
+		must(t, err)
+
+		if left, _ := lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: true}); !slices.Equal(left, []c.FileID{a}) {
+			t.Errorf("missing rows %v, want a.png's %d", left, a)
+		}
+	})
+}

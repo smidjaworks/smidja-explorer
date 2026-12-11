@@ -147,20 +147,28 @@ func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 }
 
 // settleGone deals with what the store knows in the folder that the disk
-// no longer has: in a library folder it is marked missing (markGone); in
-// a folder outside every library its files are forgotten (forget), and
-// returned as changes seen for the file log. state is the folder's rows
+// no longer has: in a library folder, or an excluded folder inside one,
+// it is marked missing (markGone); in a folder outside every library its
+// files are forgotten (forget), but for those at or below a library
+// folder, and returned as changes seen for the file log. state is the folder's rows
 // before the listing was written. It returns the subfolders gone.
 func (s *Scanner) settleGone(ctx context.Context, dir c.Dir, state []c.ScanKnown, files []c.ScanEntry, onDisk map[string]bool) ([]c.Dir, []c.Seen, error) {
 	dirs, err := s.goneDirs(ctx, dir.ID, onDisk)
 	if err != nil {
 		return nil, nil, err
 	}
-	if !dir.Library {
-		forgotten, err := s.forget(ctx, dir.Path, dirs, state, files)
-		return dirs, forgotten, err
+	if dir.Library {
+		return dirs, nil, s.markGone(ctx, dirs, goneFiles(onDiskOf(state), files))
 	}
-	return dirs, nil, s.markGone(ctx, dirs, goneFiles(onDiskOf(state), files))
+	roots, err := s.Store.LibraryDirs(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if underLibrary(dir.Path, roots) {
+		return dirs, nil, s.markGone(ctx, dirs, goneFiles(onDiskOf(state), files))
+	}
+	forgotten, err := s.forget(ctx, dir.Path, roots, dirs, state, files)
+	return dirs, forgotten, err
 }
 
 // markGone marks as missing, in one step, the subfolders and the files of

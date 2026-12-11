@@ -3,6 +3,7 @@ package index
 import (
 	"context"
 	"path/filepath"
+	"slices"
 
 	"reflib/internal/conv"
 
@@ -13,15 +14,19 @@ import (
 // as missing (ADR 0024): the library keeps the missing files of its own
 // folders only. A browsed folder's rows are dropped with what was stored
 // for them, and each file forgotten is told to Seen as SeenForgotten, so
-// the file log records it.
+// the file log records it. Nothing at or below a library folder is ever
+// forgotten (review 2026-12-11): a library folder renamed, or on a drive
+// briefly away, whose parent is browsed, keeps its rows, marked missing,
+// and so does an excluded folder inside a library.
 
 // forget drops the rows of the files gone from the folder at path, those
 // marked missing before among them, and of every file below the
 // subfolders gone, which are marked missing as in a library folder (the
-// tree leaves them out; PruneVisited takes them later). state is the
-// folder's rows before the listing was written. It returns the changes
-// seen, one per file forgotten.
-func (s *Scanner) forget(ctx context.Context, path string, dirs []c.Dir, state []c.ScanKnown, files []c.ScanEntry) ([]c.Seen, error) {
+// tree leaves them out; PruneVisited takes them later). The files at or
+// below a library folder (roots) are only marked missing, never dropped.
+// state is the folder's rows before the listing was written. It returns
+// the changes seen, one per file forgotten.
+func (s *Scanner) forget(ctx context.Context, path string, roots, dirs []c.Dir, state []c.ScanKnown, files []c.ScanEntry) ([]c.Seen, error) {
 	ids, seen := forgettable(path, state, files)
 	if len(dirs) == 0 && len(ids) == 0 {
 		return nil, nil
@@ -29,7 +34,7 @@ func (s *Scanner) forget(ctx context.Context, path string, dirs []c.Dir, state [
 	if err := s.Store.MarkGone(ctx, dirIDs(dirs), ids); err != nil {
 		return nil, err
 	}
-	below, err := s.missingBelow(ctx, dirs)
+	below, err := s.missingBelow(ctx, dirs, roots)
 	if err != nil {
 		return nil, err
 	}
@@ -61,16 +66,24 @@ func forgettable(path string, state []c.ScanKnown, files []c.ScanEntry) ([]c.Fil
 }
 
 // missingBelow are the missing files below the folders, hidden ones and
-// the app's own too, with their rows.
-func (s *Scanner) missingBelow(ctx context.Context, dirs []c.Dir) ([]c.File, error) {
+// the app's own too, with their rows; those at or below a library folder
+// (roots) are left out.
+func (s *Scanner) missingBelow(ctx context.Context, dirs, roots []c.Dir) ([]c.File, error) {
 	if len(dirs) == 0 {
 		return nil, nil
 	}
-	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: dirIDs(dirs), Recursive: true, Missing: true, ShowHidden: true, AppFiles: true})
+	q := c.Query{Dirs: dirIDs(dirs), Recursive: true, Missing: true, ShowHidden: true, AppFiles: true, NotUnder: dirIDs(roots)}
+	ids, err := s.Store.QueryIDs(ctx, q)
 	if err != nil || len(ids) == 0 {
 		return nil, err
 	}
 	return s.Store.Files(ctx, ids)
+}
+
+// underLibrary reports whether the folder at path is a library folder or
+// lies below one, an excluded folder among them.
+func underLibrary(path string, roots []c.Dir) bool {
+	return slices.ContainsFunc(roots, func(r c.Dir) bool { return c.Within(path, r.Path) })
 }
 
 // forgottenBelow is the change seen of each file below a gone subfolder
