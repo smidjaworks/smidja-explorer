@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195]
-translatedFrom: 603e6370578eb646f6861f1533d533e2be1573b218cd36dfe3240d634505fb8e
+translatedFrom: 3afce8398fc1a1e3e9a5939d4018360430cd7a5c7af5a88b19be6bb865b931eb
 ---
 
 # Používání rozšíření

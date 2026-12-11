@@ -6,7 +6,7 @@ lead: Rozšíření je malý program, který máte u sebe a který aplikace vol�
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 190, 191, 201, 205]
-translatedFrom: 3145ad1dcddcec82bf5dd8cb91e01371853c90ecebbc22df13695a0a0ca67fab
+translatedFrom: 0023d88171d4f20caaef07ab6fd064c9bcd86695b05d1561b95d9b9559ea2ba8
 ---
 
 # Přidání rozšíření

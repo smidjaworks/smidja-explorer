@@ -5,9 +5,10 @@
 // written here is layout.
 
 import type { JSX } from "preact";
+import * as x from "../extensions";
 import { compareText, t } from "../i18n";
 import * as m from "../market";
-import { listingsOf, shownListings, type Listing } from "../marketstate";
+import { idOf, listingsOf, shownListings, type Listing } from "../marketstate";
 import { openExtensions } from "../tabs";
 import { Heading } from "../ui";
 import { ListingCard } from "./MarketCard";
@@ -18,9 +19,10 @@ const SHOWN = 3;
 
 const words = (l: Listing): { title: string; about: string } => ({ title: titleOf(l.item), about: aboutOf(l.item) });
 
-/** The first listings read that are not installed, by name; none before the lists were read. */
+/** The first listings read that are not installed, by name; none before the lists were read. One installed since the lists were read counts as installed. */
 function notInstalled(): Listing[] {
-  const all = listingsOf(m.items.value ?? []).filter((l) => l.item.installed === "");
+  const here = new Set((x.list.value?.extensions ?? []).map((e) => e.id));
+  const all = listingsOf(m.items.value ?? []).filter((l) => l.item.installed === "" && !here.has(idOf(l.item)));
   const sorted = shownListings(all, { text: "", sort: "name", from: "", installable: false }, words, compareText);
   return sorted.slice(0, SHOWN);
 }
