@@ -32,7 +32,7 @@ Each view is just a *warp matrix*: a recipe for cutting, scaling and turning par
 3. **Size**: the face is at least 40 px tall and wide in the picture, so the recogniser has enough to read. *Always.*
 4. **Largest**: at most the twenty largest faces of a picture. *Always.*
 
-The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. Not a face is said in the viewer on one face, or on the People page on the faces ticked (key X); the owner's Yes for such a face is taken back with it, and the row **Marked not a face** of The others lists them all, each with **It is a face**. The faces that pass are stored in `vectors.db`.
+The owner's own marks still win: a face marked **Not a face** is dropped, and a face drawn by hand is added. Not a face is said in the viewer on one face, or on the People page on the faces ticked (key X); the owner's Yes for such a face is taken back with it, and the row **Marked not a face** of The others lists them all: each face's menu has **It is a face**, and so has its row under **In this photo** in the face's pane. The faces that pass are stored in `vectors.db`.
 
 ## Part 2: describing each face (embedding)
 
@@ -75,7 +75,7 @@ The app remembers, for each face model, the steps its stored work was made with 
 | The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
-Naming a person on the **People** page regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
+Naming a person on the **People** page regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. Until it ran, the person's tag is due for the classifier, and the page asks Go which persons are (`FacesService.Matching`): while one is and has no suggestion yet, **Suggested** says **Matching {name}'s faces**. Turning **Recognise by face** on is such a change, and its toast says so: **Recognise by face is on for {name}. Suggestions come as their faces are matched.** When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
 
 ## What it never does
 

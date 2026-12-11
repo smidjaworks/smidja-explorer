@@ -24,6 +24,7 @@ export const viewer = table({
   faces: { label: "help.faces", keys: ["p"] }, // the faces on the picture (board 147); F is Fit
   faceYes: { label: "help.faceYes", keys: ["y"] }, // Yes on the face opened (board 213)
   faceNot: { label: "help.faceNot", keys: ["r"] }, // Not the person on the face opened; R is the no on every answering screen
+  nextFace: { label: "help.nextFace", keys: ["Tab"] }, // only in the viewer opened from People (board 213); elsewhere Tab moves the focus
   drawFace: { label: "faces.draw", keys: ["shift+p"] }, // draw a face the detector missed (board 156)
   fullScreen: { label: "help.fullScreen", keys: ["F11", "Enter"] },
   back: { label: "help.back", keys: ["Escape"] },

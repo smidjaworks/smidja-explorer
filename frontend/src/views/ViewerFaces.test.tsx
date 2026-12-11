@@ -248,3 +248,56 @@ describe("not a face, and a face drawn (board 156)", () => {
     await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(2).box, "no"));
   });
 });
+
+describe("the viewer opened from People (board 213)", () => {
+  /** The viewer over files 260 and 261 as People opens it: two of Jun's suggested faces on 260, one on 261, then a confirmed one. */
+  async function walking() {
+    const all = await opened(ready([]));
+    const { fake, f, v, jun } = all;
+    const suggested = { suggested: jun, suggestedScore: 0.8 };
+    fake.faces.files.set(260, ready([face(1, suggested), face(2, suggested)]));
+    fake.faces.files.set(261, ready([face(3, suggested), face(4)]));
+    const fw = await import("../facewalk");
+    v.openOver({ ids: () => [260, 261], mode: "look", from: "faces", shown: fw.onFile, closed: fw.end }, 260);
+    fw.begin(
+      [
+        { file: 260, face: 1, part: "suggested" },
+        { file: 260, face: 2, part: "suggested" },
+        { file: 261, face: 3, part: "suggested" },
+        { file: 261, face: 4, part: "confirmed" },
+      ],
+      0,
+    );
+    await vi.waitFor(() => expect(f.shown.value?.data.faces.length).toBe(2));
+    return { ...all, fw };
+  }
+
+  it("goes on to the person's next suggested face after Y or R, across photos", async () => {
+    const { api, f, v, jun } = await walking();
+    v.run("faceYes");
+    await vi.waitFor(() => expect(api.setFace).toHaveBeenCalledWith(260, jun, face(1).box, "yes"));
+    await vi.waitFor(() => expect(f.opened.value).toEqual({ file: 260, face: 2 }));
+    v.run("faceNot");
+    await vi.waitFor(() => expect(v.file()).toBe(261));
+    expect(f.opened.value).toEqual({ file: 261, face: 3 });
+  });
+
+  it("moves to the next face with Tab without answering, and stepping to a photo opens its first face", async () => {
+    const { api, f, v, fw } = await walking();
+    const tab = v.commandFor({ key: "Tab", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false });
+    expect(tab).toBe("nextFace");
+    v.run("nextFace");
+    expect(f.opened.value).toEqual({ file: 260, face: 2 });
+    v.run("nextFace");
+    expect(v.file()).toBe(261);
+    expect(f.opened.value).toEqual({ file: 261, face: 3 });
+    v.run("previous");
+    expect(f.opened.value).toEqual({ file: 260, face: 1 });
+    expect(api.setFace).not.toHaveBeenCalled();
+    v.close();
+    expect(fw.walking()).toBe(false);
+    expect(
+      v.commandFor({ key: "Tab", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }),
+    ).toBeUndefined();
+  });
+});

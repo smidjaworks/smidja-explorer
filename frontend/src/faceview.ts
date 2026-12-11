@@ -14,6 +14,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { follow, readMatching } from "./facematching";
 import * as parts from "./faceparts";
 import { latest } from "./latest";
 import { live } from "./live";
@@ -185,6 +186,7 @@ function nextSet(o: api.FacesOverview): api.FaceSet | null {
 
 /** Reads the list; the set shown stays while it is there and is read again in place, else the first is shown. */
 export function load(): Promise<void> {
+  void readMatching();
   return reads.read(
     () => api.facesOverview(),
     (o) => {
@@ -278,12 +280,14 @@ export function pickGroup(group: api.FaceRef): void {
 /** The tab is shown: the list is read; what was shown stays until the new one replaces it. */
 export function open(): Promise<void> {
   shown = true;
+  follow(true);
   return load();
 }
 
 /** The tab is hidden: the Banner no longer counts. */
 export function hide(): void {
   shown = false;
+  follow(false);
   clearTimeout(arriving);
   arrived.value = 0;
 }
@@ -376,7 +380,9 @@ export function recount(): Promise<void> {
 /** The groups were made again: the sidebar's count follows, and while the tab is shown the Banner counts what came. */
 export function changed(news = false): void {
   void recount();
-  if (shown) void noteArrivals(news);
+  if (!shown) return;
+  void noteArrivals(news);
+  void readMatching();
 }
 
 /** An event was missed: the count is read again, and the tab shown reads everything again. */

@@ -45,6 +45,8 @@ export interface FacesData {
   shown: FaceRef[];
   /** Not a face on many faces (board 212) as it was called. */
   notFaced: FaceRef[][];
+  /** The persons whose faces are being matched (board 214). */
+  matching: number[];
 }
 
 /** The key of a set of faces, for FacesData.sets. */
@@ -84,6 +86,7 @@ const empty = (): FacesData => ({
   hidden: [],
   shown: [],
   notFaced: [],
+  matching: [],
   declined: new Map(),
 });
 
@@ -213,6 +216,7 @@ export function fakeFaces(act: () => Promise<void>) {
       return faces.length;
     }),
     facesFound: vi.fn(async (): Promise<number> => data.found ?? data.overview.faces),
+    facesMatching: vi.fn(async (): Promise<number[]> => [...data.matching]),
     hideFaces: vi.fn(async (group: FaceRef): Promise<number> => {
       await act();
       data.hidden.push(group);

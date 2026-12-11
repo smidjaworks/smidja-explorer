@@ -2,8 +2,10 @@
 // photo of the face under the cursor with the boxes of its faces, the face
 // under the cursor strong; who the face is and why (for a confirmed face,
 // whether the owner said so or it was taken from a confirmed photo, Q5);
-// the other faces in the photo, a suggested one with Yes and Not {name}; Open in the
-// viewer and Find pictures with this face. Only layout is written here.
+// the other faces in the photo, a suggested one with Yes and Not {name}, and
+// under Marked not a face the boxes marked, each with It is a face (board
+// 212); Open in the viewer and Find pictures with this face. Only layout is
+// written here.
 
 import type { JSX } from "preact";
 import * as api from "../api";
@@ -16,7 +18,7 @@ import { formatDate, formatNumber, formatPercent, t } from "../i18n";
 import { lookInFaces } from "../looks";
 import { pictureProps } from "../picture";
 import { Button, FaceBox, GridTile, Heading, PropertyList, RelationList, type PropertyItem } from "../ui";
-import { boxLabel, boxName, lookOf, rowOf } from "./facesText";
+import { boxLabel, boxName, lookOf, notFaceRow, rowOf } from "./facesText";
 
 /** The face under the cursor, or an empty pane while there is none. */
 export function FacesFace(): JSX.Element {
@@ -84,7 +86,7 @@ function whoText(face: api.ShownFace, part: fp.Part): string {
   if (part.key === "suggested")
     return t("faceview.who.suggested", { name: fv.nameOf(face.tag), score: formatPercent(face.score) });
   if (part.key === "confirmed") return face.said ? t("faceview.who.yours") : t("faceview.who.taken");
-  return t("faces.row.none");
+  return part.set.kind === "notface" ? t("faces.box.notFace") : t("faces.row.none");
 }
 
 /** This face: who, why, and its photo. */
@@ -107,19 +109,42 @@ function ThisFace({ face, part }: ThisFaceProps): JSX.Element {
   );
 }
 
-/** The faces of the photo, the one under the cursor drawn as under the pointer; a suggested one with Yes and Not {name} (board 213). */
+/** Whether two boxes are the same box. */
+const sameBox = (a: api.FaceBox, b: api.FaceBox): boolean => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+/** The boxes of the photo marked not a face, listed when the face under the cursor is one of them (board 212). */
+const markedOf = (face: api.ShownFace, read: api.FileFaces): readonly api.FaceBox[] =>
+  fp.partOf(fp.cursor.value)?.set.kind === "notface" ? read.notFaces : [];
+
+/** The row of the face under the cursor: one found, or, under Marked not a face, its box after them. */
+function activeRow(face: api.ShownFace, read: api.FileFaces, marked: readonly api.FaceBox[]): number {
+  if (marked.length === 0) return read.faces.findIndex((f) => f.number === face.number);
+  const at = marked.findIndex((b) => sameBox(b, face.box));
+  return at >= 0 ? read.faces.length + at : -1;
+}
+
+/**
+ * The faces of the photo, the one under the cursor drawn as under the pointer; a suggested one with
+ * Yes and Not {name} (board 213). Under Marked not a face, the boxes marked follow, each with It is a face (board 212).
+ */
 function InPhoto({ face }: FaceProps): JSX.Element | null {
   const read = photoFaces(face);
   if (!read) return null;
-  const items = read.faces.map((f) => rowOf(f, face.file, read, faces.whoIs(f).look === "suggested"));
-  const active = read.faces.findIndex((f) => f.number === face.number);
+  const marked = markedOf(face, read);
+  const items = [
+    ...read.faces.map((f) => rowOf(f, face.file, read, faces.whoIs(f).look === "suggested")),
+    ...marked.map((box) => notFaceRow(box, face.file, read)),
+  ];
+  const active = activeRow(face, read, marked);
   const answer = (i: number, said: "yes" | "no"): void => {
     const f = read.faces[i];
+    const box = marked[i - read.faces.length];
     if (f) void answers.sayInPhoto(face.file.id, f, said);
+    else if (box && said === "yes") void answers.isFaceBox(face.file.id, box);
   };
   return (
     <>
-      <Heading level={4} title={t("faceview.inPhoto")} count={formatNumber(read.faces.length)} />
+      <Heading level={4} title={t("faceview.inPhoto")} count={formatNumber(items.length)} />
       <RelationList
         items={items}
         onAction={(i) => answer(i, "yes")}
