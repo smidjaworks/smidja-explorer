@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: For a person you've tagged, the app can find your other photos of them by their face. You switch it on for the tags you choose, confirm what's right, and tell the app who a face is in the viewer.
 version: 0.1.0
 minutes: 4
-screens: [boards 146, 147, 151, 156, 159]
+screens: [boards 146, 147, 151, 156, 159, 213]
 ---
 
 # Recognising a person by face
@@ -58,7 +58,7 @@ Open a photo in the viewer. The panel has a **Faces** part with a row for each f
 2. Press a face's row or its box.
 3. Choose **This is…** and pick the person, or type a new name.
 
-For a suggested face, **Yes** on its row says yes straight away, and **Not Mira Hoshi** next to it says no. <kbd>Y</kbd> and <kbd>R</kbd> do the same for the face you point at, or the face you opened from **People**; from there the viewer then goes on to the next photo. When you say who a face is, the tag is added to the picture and the face becomes an example, the best kind of example a tag can have. This is also how you answer for a picture with several people in it.
+For a suggested face, **Yes** on its row says yes straight away, and **Not Mira Hoshi** next to it says no. <kbd>Y</kbd> and <kbd>R</kbd> do the same for the face you point at, or the face you opened from **People**; from there the viewer then goes on to the person's next suggested face, on the same photo or the next, and <kbd>Tab</kbd> goes to the next face without answering. When you say who a face is, the tag is added to the picture and the face becomes an example, the best kind of example a tag can have. This is also how you answer for a picture with several people in it.
 
 In a picture that already has the person's tag, the app names the face that the tag uses as its example, and the row shows the name with **By the picture's tag**. This isn't one of your answers and nothing is stored, but the face already counts as that person, so there's nothing to confirm. **Change** names someone else, and the face's menu has the line saying it isn't them.
 

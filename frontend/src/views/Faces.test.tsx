@@ -338,6 +338,39 @@ describe("the People tab", () => {
     await vi.waitFor(() => expect(api.isFace).toHaveBeenCalledWith(50, face(50).box));
   });
 
+  it("has It is a face as the button of a face marked in the face's pane (board 212)", async () => {
+    const { fake, api } = await opened({ ...overview(), notFaces: 1 });
+    fake.faces.sets.set(setKey({ kind: "notface", tag: 0, group: NO }), [face(50)]);
+    fake.faces.files.set(50, {
+      state: "ready",
+      reason: "",
+      detector: "yunet",
+      recogniser: "sface",
+      width: 640,
+      height: 480,
+      faces: [],
+      notFaces: [face(50).box],
+    });
+    fireEvent.click(await screen.findByRole("radio", { name: "The others 3" }));
+    fireEvent.click(await screen.findByText("Marked not a face"));
+    const pane = await screen.findByRole("region", { name: "This face" });
+    fireEvent.click(await within(pane).findByRole("button", { name: /It is a face/ }));
+    await vi.waitFor(() => expect(api.isFace).toHaveBeenCalledWith(50, face(50).box));
+  });
+
+  it("says a person's faces are being matched while their fit waits, in place of nothing waits (board 214)", async () => {
+    const mira = { tag: 7, name: "Mira Hoshi", byFace: true, faces: 2, photos: 2, waiting: 0, face: face(40, 7) };
+    const app = await started({ ...overview(), people: [mira] });
+    app.fake.faces.sets.set(setKey({ kind: "waiting", tag: 7, group: NO }), []);
+    app.fake.faces.matching = [7];
+    fireEvent.click(await people());
+    fireEvent.click(await screen.findByRole("radio", { name: "Named 1" }));
+    expect(await screen.findByText("Matching Mira Hoshi's faces")).toBeTruthy();
+    app.fake.faces.matching = [];
+    await act(async () => app.fv.changed());
+    expect(await screen.findByText("Nothing waits for your answer for Mira Hoshi.")).toBeTruthy();
+  });
+
   it("says Recognise by face is off for a person, Off in Waiting, with Turn it on (board 214)", async () => {
     const off = { tag: 7, name: "Mira Hoshi", byFace: false, faces: 2, photos: 2, waiting: 0, face: face(40, 7) };
     const { api } = await opened({ ...overview(), people: [off] });

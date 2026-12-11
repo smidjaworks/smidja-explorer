@@ -202,7 +202,10 @@ export const notFaceIn = (key: parts.PartKey): Promise<boolean> => markNotFaces(
 export const notFaceOne = (face: api.ShownFace): Promise<boolean> => markNotFaces(face.drawn ? [] : [face]);
 
 /** It is a face: a face of the row Marked not a face comes back as it was; one step of undo. */
-export const isFace = (face: api.ShownFace): Promise<boolean> => answered(() => api.isFace(face.file.id, face.box));
+export const isFace = (face: api.ShownFace): Promise<boolean> => isFaceBox(face.file.id, face.box);
+
+/** It is a face on a box of a photo marked not a face, as the face's pane lists them (board 212). */
+export const isFaceBox = (file: number, box: api.FaceBox): Promise<boolean> => answered(() => api.isFace(file, box));
 
 /** Turn it on: Recognise by face on for a person with it off, one step of undo; the list is read again. */
 export function turnOnByFace(tag: number): Promise<boolean> {

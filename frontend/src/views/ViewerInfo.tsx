@@ -15,6 +15,7 @@ import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import type { CommandId } from "../commands";
 import { hintPartsOf, labelOf } from "../commandtext";
+import * as faces from "../faces";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
 import * as s from "../state";
@@ -249,6 +250,7 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
       text: t("viewer.look.keys.step"),
     },
     ...(v.list.value.tick ? [{ keys: [t("key.name.space")], text: t("viewer.look.keys.tick") }] : []),
+    ...faceKeys(),
     { keys: hintPartsOf("viewer", "back"), text: t("viewer.back", { name: fromName(from) }) },
   ];
   return (
@@ -256,6 +258,18 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
       <KeyHints layout="column" items={items} aria-label={t("viewer.look.keys")} />
     </div>
   );
+}
+
+/** Y, R and Tab in the viewer opened from People (board 213): the answers named for the person suggested on the face opened, and Next face. */
+function faceKeys(): KeyHint[] {
+  const id = v.file();
+  if (!v.walksFaces() || id === undefined) return [];
+  const name = faces.suggestedOnOpened(id);
+  const answers: KeyHint[] = [
+    { keys: hintPartsOf("viewer", "faceYes"), text: t("faces.menu.yes", { name }) },
+    { keys: hintPartsOf("viewer", "faceNot"), text: t("faces.menu.not", { name }) },
+  ];
+  return [...(name === "" ? [] : answers), { keys: hintPartsOf("viewer", "nextFace"), text: t("viewer.look.keys.nextFace") }];
 }
 
 /** A row of the viewer's main keys: its commands, one or a pair, and the row's own words for a pair. */

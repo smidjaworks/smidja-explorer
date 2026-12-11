@@ -45,7 +45,7 @@ func TestOnlyAPersonIsRecognisedByFace(t *testing.T) {
 		t.Error("the switch stayed off")
 	}
 	undo := newUndo(core)
-	if hist, _ := undo.History(10); hist.Undo.Action != "tag.by_face" || hist.Undo.Args["tag"] != "Mira Hoshi" {
+	if hist, _ := undo.History(10); hist.Undo.Action != "tag.by_face" || hist.Undo.Args["tag"] != "Mira Hoshi" || hist.Undo.Args["state"] != "on" {
 		t.Errorf("the step: %+v", hist.Undo)
 	}
 	mustTurn(t, undo.Undo, api.StepUndone)

@@ -34,9 +34,16 @@ export function labelKey(step: Step): string {
   return step.args["by"] === "mcp" ? `undo.step.mcp.${action}` : `undo.step.${action}`;
 }
 
+/** A step's label in its own words for the state it left, when the catalogue has them: "Recognise by face is on for …" (board 214). */
+function labelOfState(step: Step, values: Record<string, string | number>): string | undefined {
+  const state = step.args["state"];
+  return state === undefined ? undefined : textFor(`${labelKey(step)}.${state}`, values);
+}
+
 /** What a step did, as one sentence: "Added "rim light" to 500 files", "Claude Desktop added "cat" to 12 files", "dead-links: Added "cat" to 3 files" for an extension's. */
 export function stepText(step: Step): string {
-  const text = textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
+  const values = valuesOf(step);
+  const text = labelOfState(step, values) ?? textFor(labelKey(step), values) ?? t("undo.step.other", { count: step.files });
   const extension = step.args["by"] === "extension" ? step.args["extension"] : undefined;
   return extension ? t("undo.step.extension", { extension, step: text }) : text;
 }

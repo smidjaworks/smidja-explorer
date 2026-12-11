@@ -5,8 +5,8 @@ chapter: Štítky a kontrola
 lead: Karta Lidé ukazuje každý obličej, který aplikace na vašich fotografiích našla. Uvidíte lidi, které jste pojmenovali, s obličeji pro ně navrženými, a ostatní obličeje seskupené tam, kde vypadají jako jedna osoba, takže každou skupinu pojmenujete najednou.
 version: 0.1.0
 minutes: 4
-screens: [board 163]
-translatedFrom: 69196025f3748c125c2b8a09d9470795983e28e8c3b8b8a9818aa7a405b1ecaa
+screens: [boards 163, 212, 213, 214]
+translatedFrom: 8759e8a77582fbf82878f978deb0017e4e8008fc4d6b8e8a81ea6bfe7fda049b
 ---
 
 # Pojmenování lidí na vašich fotografiích
@@ -34,7 +34,7 @@ Karta funguje jako **Kontrola**: každý obličej má zaškrtávátko a vaše od
 
 Pod **Navržené** jsou **Potvrzené**, vlastní obličeje osoby, ať jich nahoře čeká kolik chce. Zpočátku tam není zaškrtnuto nic. Když narazíte na obličej, který tou osobou není, zaškrtněte ho a stiskněte **Není to Mira Hoshi: zaškrtnuté (1)**, nebo **Je to někdo jiný…** a řekněte, kdo to je. **Vzít zpět vaši odpověď** najdete pod tlačítkem nabídky vedle. Každá odpověď je jeden krok zpět, ať se týká kolika obličejů chce.
 
-Když má osoba pod **Čekají** napsáno **Vyp.**, má její štítek vypnuté **Rozpoznávat podle obličeje**, a tak se pro ni žádné obličeje nenavrhují. Obličeje, které jste potvrdili, jí zůstanou. Vyberte ji a v poznámce nahoře stiskněte **Zapnout**, návrhy pak začnou znovu.
+Když má osoba pod **Čekají** napsáno **Vyp.**, má její štítek vypnuté **Rozpoznávat podle obličeje**, a tak se pro ni žádné obličeje nenavrhují. Obličeje, které jste potvrdili, jí zůstanou. Vyberte ji a v poznámce nahoře stiskněte **Zapnout**, návrhy pak začnou znovu. Dokud se její obličeje neporovnají, je u **Navržené** napsáno **Porovnávají se obličeje: Mira Hoshi**; první návrhy přijdou asi za minutu.
 
 ## Pojmenujte skupinu
 
@@ -65,9 +65,9 @@ Někdy se ukáže, že obličej je potisk na rukávu, plakát nebo socha.
 1. Zaškrtněte tyto obličeje, nebo na jeden postavte kurzor.
 2. Stiskněte <kbd>X</kbd>, nebo v tlačítku nabídky části či skupiny zvolte **Není obličej**. Pravým tlačítkem na jednom obličeji označíte jen ten jeden.
 
-Zmizí ze stránky a už se neporovnávají ani neseskupují. Pokud byl některý potvrzený jako osoba, vezme se zpět i tato odpověď. Je to jeden krok zpět a oznámení má tlačítko **Vrátit zpět**. Chcete-li obličej později vrátit, otevřete **Ostatní**, zvolte **Označené jako není obličej**, klikněte na obličej pravým tlačítkem a zvolte **Je to obličej**.
+Zmizí ze stránky a už se neporovnávají ani neseskupují. Pokud byl některý potvrzený jako osoba, vezme se zpět i tato odpověď. Je to jeden krok zpět a oznámení má tlačítko **Vrátit zpět**. Chcete-li obličej později vrátit, otevřete **Ostatní**, zvolte **Označené jako není obličej**, a stiskněte **Je to obličej** na jeho řádku pod **Na této fotografii**, nebo klikněte na obličej pravým tlačítkem a zvolte **Je to obličej**.
 
-Zatímco pracujete, seznam se nehýbe. Když přibudou nové obličeje nebo nové návrhy, poznámka nad seznamem to řekne; stiskem **Zobrazit je** seznam obnovíte. Dvojklikem na obličej nebo klávesou <kbd>Enter</kbd> otevřete jeho fotografii s vyznačeným obličejem. <kbd>Esc</kbd> vás vrátí zpět.
+Zatímco pracujete, seznam se nehýbe. Když přibudou nové obličeje nebo nové návrhy, poznámka nad seznamem to řekne; stiskem **Zobrazit je** seznam obnovíte. Dvojklikem na obličej nebo klávesou <kbd>Enter</kbd> otevřete jeho fotografii s vyznačeným obličejem. Tam <kbd>Y</kbd> a <kbd>R</kbd> odpoví za obličej a přejdou na další navržený obličej té osoby, na stejné fotografii nebo na další, a <kbd>Tab</kbd> přejde na další obličej bez odpovědi. <kbd>Esc</kbd> vás vrátí zpět.
 
 ```keys
 Mezerník: Zaškrtnout nebo zrušit zaškrtnutí

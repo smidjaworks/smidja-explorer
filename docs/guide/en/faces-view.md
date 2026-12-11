@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: The People tab shows every face the app found in your photos. You see the people you've named with faces suggested for them, and the other faces grouped where they look like one person, so you can name each group in one go.
 version: 0.1.0
 minutes: 4
-screens: [board 163]
+screens: [boards 163, 212, 213, 214]
 ---
 
 # Naming the people in your photos
@@ -33,7 +33,7 @@ The tab works like **Review**: each face has a tick, and your answer applies to 
 
 Below **Suggested** is **Confirmed**, the person's own faces, shown however many are waiting above. Nothing is ticked there to begin with. If you spot a face that isn't that person, tick it and press **Not Mira Hoshi: 1 ticked**, or **This is someone else…** to say who it is. **Take back your answer** is in the menu button next to it. Each answer is one step of undo, however many faces it covers.
 
-If a person shows **Off** under **Waiting**, their tag has **Recognise by face** turned off, so no faces are suggested for them. The faces you confirmed stay theirs. Choose them and press **Turn it on** in the note at the top to start suggestions again.
+If a person shows **Off** under **Waiting**, their tag has **Recognise by face** turned off, so no faces are suggested for them. The faces you confirmed stay theirs. Choose them and press **Turn it on** in the note at the top to start suggestions again. Until their faces are matched, **Suggested** says **Matching Mira Hoshi's faces**; the first suggestions come in about a minute.
 
 ## Name a group
 
@@ -64,9 +64,9 @@ Sometimes a face turns out to be a print on a sleeve, a poster or a statue.
 1. Tick those faces, or put the cursor on one.
 2. Press <kbd>X</kbd>, or choose **Not a face** in the menu button of the part or group. Right-click a single face to mark only that one.
 
-They disappear from the page and are no longer matched or grouped. If one was confirmed as a person, that answer is taken back too. It's one step of undo, and the toast has **Undo**. To bring a face back later, open **The others**, choose **Marked not a face**, right-click the face and choose **It is a face**.
+They disappear from the page and are no longer matched or grouped. If one was confirmed as a person, that answer is taken back too. It's one step of undo, and the toast has **Undo**. To bring a face back later, open **The others**, choose **Marked not a face**, and press **It is a face** on its row under **In this photo**, or right-click the face and choose **It is a face**.
 
-The list holds still while you work. When new faces or new suggestions come, a note above the list says so; press **Show them** to refresh the list. Double-click a face, or press <kbd>Enter</kbd>, to open its photo with the face marked. <kbd>Esc</kbd> brings you back.
+The list holds still while you work. When new faces or new suggestions come, a note above the list says so; press **Show them** to refresh the list. Double-click a face, or press <kbd>Enter</kbd>, to open its photo with the face marked. There <kbd>Y</kbd> and <kbd>R</kbd> answer for the face and go on to the person's next suggested face, on the same photo or the next, and <kbd>Tab</kbd> goes to the next face without answering. <kbd>Esc</kbd> brings you back.
 
 ```keys
 Space: Tick or untick

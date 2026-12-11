@@ -25,13 +25,23 @@ func (s *TagService) SetByFace(tag int64, on bool) error {
 	if t.ByFace == on {
 		return nil
 	}
-	err = s.core.InStep(ctx, s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID}), func(step c.StepID) error {
+	info := s.core.tagStep(ctx, "tag.by_face", 0, tagArg{api.ValueTag, t.ID})
+	info.Args["state"] = byFaceState(on) // its toast says which way it went (board 214)
+	err = s.core.InStep(ctx, info, func(step c.StepID) error {
 		return faceError(s.core.Lib.SetTagByFace(ctx, step, t.ID, on), t)
 	})
 	if err == nil {
 		s.core.faceChanged(ctx, t.ID)
 	}
 	return err
+}
+
+// byFaceState is the switch's state as a step keeps it: on or off.
+func byFaceState(on bool) string {
+	if on {
+		return "on"
+	}
+	return "off"
 }
 
 // knownTag is the tag of the ID, or that it is not known.

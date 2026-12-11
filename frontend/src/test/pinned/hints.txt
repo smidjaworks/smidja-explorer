@@ -46,6 +46,10 @@ key.duplicates	cs	Ctrl Shift U
 key.duplicates	en	Ctrl Shift U
 key.extend	cs	Shift Šipka
 key.extend	en	Shift Arrow
+key.faceNot	cs	R
+key.faceNot	en	R
+key.faceYes	cs	Y
+key.faceYes	en	Y
 key.faces	cs	P
 key.faces	en	P
 key.favourite	cs	S
@@ -78,6 +82,8 @@ key.newFolder	cs	Ctrl Shift N
 key.newFolder	en	Ctrl Shift N
 key.newTab	cs	Ctrl T
 key.newTab	en	Ctrl T
+key.nextFace	cs	Tab
+key.nextFace	en	Tab
 key.open	cs	Enter
 key.open	en	Enter
 key.openPin	cs	Alt 1…9

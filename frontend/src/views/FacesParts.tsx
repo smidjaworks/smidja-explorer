@@ -14,11 +14,12 @@ import type { ComponentChildren, JSX } from "preact";
 import type * as api from "../api";
 import { isCommand, run } from "../commands";
 import * as answers from "../faceanswers";
+import { isMatching } from "../facematching";
 import * as fp from "../faceparts";
 import * as fv from "../faceview";
 import { formatNumber, t } from "../i18n";
 import { allState } from "../reviewTicks";
-import { Button, Checkbox, Heading, MenuButton, type MenuEntry } from "../ui";
+import { Button, Checkbox, Heading, MenuButton, Status, type MenuEntry } from "../ui";
 import { commandItem } from "./commandLines";
 import { FaceGrid, MoreOf } from "./FacesGrid";
 
@@ -31,12 +32,11 @@ export interface FacePartProps {
 /** One of a person's two parts: its head, its ticks, its faces, its Show more; one line when it has none. */
 export function FacePart({ part, name }: FacePartProps): JSX.Element {
   const suggested = part.key === "suggested";
-  const none = suggested ? suggestedNone(part, name) : t("faceview.confirmed.none", { name });
   return (
     <div class={suggested ? "faces__part faces__part--first" : "faces__part"}>
       {suggested ? <SuggestedHead part={part} /> : <ConfirmedHead part={part} name={name} />}
       {part.total === 0 ? (
-        <span class="hint">{none}</span>
+        <NoFaces part={part} name={name} />
       ) : (
         <>
           <Ticks part={part} />
@@ -55,6 +55,19 @@ export function FacePart({ part, name }: FacePartProps): JSX.Element {
 function suggestedNone(part: fp.Part, name: string): string {
   const p = fv.overview.value?.people.find((x) => x.tag === part.set.tag);
   return p && !p.byFace ? t("faceview.suggested.off") : t("faceview.suggested.none", { name });
+}
+
+/** A part with no face: while the person's faces are matched, Suggested says so (board 214); else one line of why none. */
+function NoFaces({ part, name }: FacePartProps): JSX.Element {
+  const suggested = part.key === "suggested";
+  if (suggested && isMatching(part.set.tag))
+    return (
+      <Status tone="idle" detail={t("faceview.matching.detail")}>
+        {t("faceview.matching", { name })}
+      </Status>
+    );
+  const none = suggested ? suggestedNone(part, name) : t("faceview.confirmed.none", { name });
+  return <span class="hint">{none}</span>;
 }
 
 export interface PartProps {
