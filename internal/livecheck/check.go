@@ -6,8 +6,8 @@
 //
 // This package holds what every system shares and no system's code: the
 // checks (check.go, keys.go), the plan the driver reads (plan.go), a check's
-// fixture, the folders its serve steps answer and the values its steps'
-// text names (fixture.go), the results (result.go), the run (run.go). A system adds a
+// fixture, the folders its serve steps answer, the programs its start steps
+// start and the values its steps' names and text name (fixture.go), the results (result.go), the run (run.go). A system adds a
 // Sandbox in its own package (winsandbox) and a driver in its own folder of
 // build/livecheck; depguard keeps this package from importing either.
 //
@@ -21,6 +21,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -30,9 +32,13 @@ const (
 	DoWait = "wait"
 	// DoInvoke presses, selects or opens the control with the name.
 	DoInvoke = "invoke"
+	// DoMenu opens the context menu of the control with the name, as a
+	// right click on it does.
+	DoMenu = "menu"
 	// DoType puts text into the field with the name.
 	DoType = "type"
-	// DoKeys presses keys on the app, each a chord such as "ctrl+f".
+	// DoKeys presses keys on the app, each a chord such as "ctrl+f"; with
+	// a name, on that control, focused first.
 	DoKeys = "keys"
 	// DoShot saves a picture of the screen as File plus ".png".
 	DoShot = "shot"
@@ -43,6 +49,11 @@ const (
 	// a server the app reaches on loopback, which a check moves on from one
 	// state to the next (a marketplace's list, then its update).
 	DoServe = "serve"
+	// DoStart starts the program File of the run's fixture, named without
+	// the system's ending, with Args, in the background until the check
+	// ends: a server the check needs that a folder of files cannot be (the
+	// fake websites of the dead-link checker's check).
+	DoStart = "start"
 )
 
 // ServeAddress is where a serve step's folder is answered inside the
@@ -64,7 +75,10 @@ const DefaultTimeout = 30 * time.Second
 type Check struct {
 	Name  string `json:"name"`
 	About string `json:"about"`
-	Steps []Step `json:"steps"`
+	// Env is set in the app's environment beside its data folder and
+	// places, so the programs it starts (an extension's tool) get it too.
+	Env   map[string]string `json:"env,omitempty"`
+	Steps []Step            `json:"steps"`
 }
 
 // Step is one thing the driver does. Name is a control's accessible name,
@@ -77,6 +91,7 @@ type Step struct {
 	Keys    []string `json:"keys,omitempty"`
 	File    string   `json:"file,omitempty"`
 	Dir     string   `json:"dir,omitempty"`
+	Args    []string `json:"args,omitempty"`
 	For     string   `json:"for,omitempty"`
 	Timeout string   `json:"timeout,omitempty"`
 	Label   string   `json:"label,omitempty"`
@@ -95,6 +110,9 @@ func ParseCheck(data []byte) (Check, error) {
 	}
 	if len(c.Steps) == 0 {
 		return c, fmt.Errorf("check %s has no steps", c.Name)
+	}
+	if err := validEnv(c.Env); err != nil {
+		return c, fmt.Errorf("check %s: %w", c.Name, err)
 	}
 	for i, s := range c.Steps {
 		if err := s.validate(); err != nil {
@@ -118,7 +136,7 @@ func (s Step) validate() error {
 
 func (s Step) validateKind() error {
 	switch s.Do {
-	case DoWait, DoInvoke:
+	case DoWait, DoInvoke, DoMenu:
 		return need(s.Name != "", "a name")
 	case DoType:
 		return need(s.Name != "" && s.Text != "", "a name and a text")
@@ -128,10 +146,25 @@ func (s Step) validateKind() error {
 		return validFile(s.File)
 	case DoServe:
 		return validName("a folder", s.Dir)
+	case DoStart:
+		return validName("a program", s.File)
 	case DoPause:
 		return positive(s.For)
 	}
 	return fmt.Errorf("unknown step %q", s.Do)
+}
+
+// envName is a variable's name a check may set; the app's own (REFLIB_)
+// are the driver's.
+var envName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+
+func validEnv(env map[string]string) error {
+	for name := range env {
+		if !envName.MatchString(name) || strings.HasPrefix(name, "REFLIB_") {
+			return fmt.Errorf("env: %q is not a name a check may set", name)
+		}
+	}
+	return nil
 }
 
 func need(ok bool, what string) error {

@@ -36,7 +36,7 @@ func TestEveryCheckParses(t *testing.T) {
 // Every sandbox has its driver's folder, and the driver takes every kind of
 // step: a driver is held to the shared steps, not the other way round.
 func TestEveryDriverTakesEveryStep(t *testing.T) {
-	kinds := []string{livecheck.DoWait, livecheck.DoInvoke, livecheck.DoType, livecheck.DoKeys, livecheck.DoShot, livecheck.DoPause, livecheck.DoServe}
+	kinds := []string{livecheck.DoWait, livecheck.DoInvoke, livecheck.DoMenu, livecheck.DoType, livecheck.DoKeys, livecheck.DoShot, livecheck.DoPause, livecheck.DoServe, livecheck.DoStart}
 	for name, sb := range sandboxes {
 		dir := filepath.Join(root, "build", "livecheck", sb.driver)
 		text := driverText(t, dir)

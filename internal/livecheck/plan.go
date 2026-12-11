@@ -19,8 +19,10 @@ type Plan struct {
 	// otherwise the driver shuts it down when it is done.
 	Keep bool `json:"keep"`
 	// Serve is where a serve step's folder is answered (ServeAddress).
-	Serve string     `json:"serve"`
-	Steps []PlanStep `json:"steps"`
+	Serve string `json:"serve"`
+	// Env is the check's Env, set for the app.
+	Env   map[string]string `json:"env"`
+	Steps []PlanStep        `json:"steps"`
 }
 
 // PlanStep is one step of a Plan.
@@ -33,13 +35,18 @@ type PlanStep struct {
 	Keys      []string `json:"keys,omitempty"`
 	File      string   `json:"file,omitempty"`
 	Dir       string   `json:"dir,omitempty"`
+	Args      []string `json:"args,omitempty"`
 	ForMs     int64    `json:"forMs,omitempty"`
 	TimeoutMs int64    `json:"timeoutMs"`
 }
 
 // PlanOf turns a validated check into the driver's plan.
 func PlanOf(c Check, record, keep bool) Plan {
-	p := Plan{Check: c.Name, Record: record, Keep: keep, Serve: ServeAddress, Steps: make([]PlanStep, len(c.Steps))}
+	env := c.Env
+	if env == nil {
+		env = map[string]string{}
+	}
+	p := Plan{Check: c.Name, Record: record, Keep: keep, Serve: ServeAddress, Env: env, Steps: make([]PlanStep, len(c.Steps))}
 	for i, s := range c.Steps {
 		p.Steps[i] = planStep(s)
 	}
@@ -61,7 +68,7 @@ func planStep(s Step) PlanStep {
 	}
 	return PlanStep{
 		Do: s.Do, Label: label, Name: s.Name, Role: s.Role, Text: s.Text, Keys: s.Keys,
-		File: s.File, Dir: s.Dir, ForMs: pause.Milliseconds(), TimeoutMs: timeout.Milliseconds(),
+		File: s.File, Dir: s.Dir, Args: s.Args, ForMs: pause.Milliseconds(), TimeoutMs: timeout.Milliseconds(),
 	}
 }
 

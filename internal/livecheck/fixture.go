@@ -10,7 +10,7 @@ import (
 )
 
 // VarsFile holds a fixture's values: a JSON object of names to strings,
-// which a step's text names as ${name}. A fixture is the folder a run is
+// which a step's name or text names as ${name}. A fixture is the folder a run is
 // given beside the library (Setup.Fixture), written before the run by the
 // tool that makes it, so a check can name what is made fresh for each run,
 // such as a throwaway key.
@@ -34,32 +34,36 @@ func ReadVars(folder string) (map[string]string, error) {
 	return vars, nil
 }
 
-// NeedsFixture says whether the check serves a folder or names a value,
-// which only a fixture gives.
+// NeedsFixture says whether the check serves a folder, starts a program or
+// names a value, which only a fixture gives.
 func (c Check) NeedsFixture() bool {
 	for _, s := range c.Steps {
-		if s.Do == DoServe || varRef.MatchString(s.Text) {
+		if s.Do == DoServe || s.Do == DoStart || varRef.MatchString(s.Text) || varRef.MatchString(s.Name) {
 			return true
 		}
 	}
 	return false
 }
 
-// With gives the check with every ${name} in its steps' text replaced by
-// its value; a name with no value is refused, so no step types it as it is.
+// With gives the check with every ${name} in its steps' names and text
+// replaced by its value; a name with no value is refused, so no step types
+// or looks for it as it is.
 func (c Check) With(vars map[string]string) (Check, error) {
 	out := c
 	out.Steps = make([]Step, len(c.Steps))
 	var missing error
 	for i, s := range c.Steps {
-		s.Text = varRef.ReplaceAllStringFunc(s.Text, func(ref string) string {
-			name := varRef.FindStringSubmatch(ref)[1]
-			v, ok := vars[name]
-			if !ok && missing == nil {
-				missing = fmt.Errorf("check %s, step %d: no value for ${%s} in the fixture's %s", c.Name, i+1, name, VarsFile)
-			}
-			return v
-		})
+		fill := func(text string) string {
+			return varRef.ReplaceAllStringFunc(text, func(ref string) string {
+				name := varRef.FindStringSubmatch(ref)[1]
+				v, ok := vars[name]
+				if !ok && missing == nil {
+					missing = fmt.Errorf("check %s, step %d: no value for ${%s} in the fixture's %s", c.Name, i+1, name, VarsFile)
+				}
+				return v
+			})
+		}
+		s.Text, s.Name = fill(s.Text), fill(s.Name)
 		out.Steps[i] = s
 	}
 	return out, missing

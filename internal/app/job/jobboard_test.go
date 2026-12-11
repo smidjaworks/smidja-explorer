@@ -49,15 +49,17 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 	if got := kinds(); !slices.Equal(got, want) {
 		t.Fatalf("lines: %v, want %v", got, want)
 	}
-	export := b.Line(api.JobExport, "")
-	export.Start(0)
-	export.Progress(10, 40)
-	if got := kinds(); !slices.Contains(got, api.JobExport) {
-		t.Errorf("a running export has no line: %v", got)
-	}
-	export.End(nil)
-	if got := kinds(); slices.Contains(got, api.JobExport) {
-		t.Errorf("an export that ended keeps its line: %v", got)
+	for _, kind := range []string{api.JobExport, api.JobExtension, api.JobExtensionFind, api.JobPull} {
+		l := b.Line(kind, "x")
+		l.Start(0)
+		l.Progress(10, 40)
+		if got := kinds(); !slices.Contains(got, kind) {
+			t.Errorf("a running %s has no line: %v", kind, got)
+		}
+		l.End(nil)
+		if got := kinds(); slices.Contains(got, kind) {
+			t.Errorf("a %s that ended keeps its line: %v", kind, got)
+		}
 	}
 }
 

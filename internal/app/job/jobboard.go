@@ -34,12 +34,13 @@ var boardKinds = []string{
 	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences,
 	api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
 	api.JobExport, api.JobImport, api.JobMetadata, api.JobDownload, api.JobUpdate, api.JobTransfer, api.JobCompare,
+	api.JobExtension, api.JobExtensionFind, api.JobPull,
 }
 
 // startedElsewhere are the kinds sent only while they run.
 var startedElsewhere = map[string]bool{
 	api.JobExport: true, api.JobImport: true, api.JobMetadata: true, api.JobDownload: true, api.JobUpdate: true, api.JobTransfer: true,
-	api.JobCompare: true,
+	api.JobCompare: true, api.JobExtension: true, api.JobExtensionFind: true, api.JobPull: true,
 }
 
 // heavyKinds are the lines the governor's hold of heavy work holds.

@@ -99,6 +99,18 @@ function Wait-Enabled($el) {
     }
 }
 
+# The control's context menu, as the keyboard asks for it: the control
+# focused, then Shift+F10. The web view takes a right click made by
+# mouse_event in the sandbox as a hover only, so the mouse is not used, and
+# the pointer is moved to the desktop's corner first: left over the menu,
+# its hover on an item would close the submenu a step opens.
+function Open-ControlMenu($el) {
+    Set-ControlFocus $el
+    [void][LiveCheckNative]::SetCursorPos(0, 0)
+    [System.Windows.Forms.SendKeys]::SendWait('+{F10}')
+    Start-Sleep -Milliseconds 150
+}
+
 function Invoke-ClickOn($el) {
     $r = $el.Current.BoundingRectangle
     if ($r.IsEmpty) { throw "the control has no place on the screen" }
