@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { FileRow } from "./api";
 import { factRows, type Compared } from "./comparefacts";
-import { formatList } from "./i18n";
+import { formatList, formatNumber, t } from "./i18n";
+
+const formatPixels = (width: number, height: number): string =>
+  t("comparePicked.fact.pixelsValue", { width: formatNumber(width), height: formatNumber(height) });
 import { fileRow } from "./test/fakeApi";
 
 /** A file as the table reads it: its row changed as given, its detail with a path, an MD5 and tags. */
@@ -29,6 +32,12 @@ describe("the facts of the files compared", () => {
       formatList(["1", "2"]),
       formatList(["1", "2"]),
     ]);
+  });
+
+  it("says None where the pixels are not known yet", () => {
+    const none = file(3, { width: 0, height: 0 }, "");
+    const rows = factRows([a, none], false);
+    expect(rows.find((r) => r.id === "pixels")?.values.map((v) => v.text)).toEqual([formatPixels(2400, 1800), "None"]);
   });
 
   it("leaves out the facts the same in all when asked", () => {

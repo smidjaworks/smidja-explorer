@@ -66,6 +66,15 @@ function sameOf(files: readonly Compared[], i: number): FactValue {
   return value(md5, t("comparePicked.fact.sameAs", { numbers: formatList(numbers) }));
 }
 
+/** Its width and height in pixels, or None while they are not known (a file outside the library folders). */
+function pixelsOf(row: FileRow): FactValue {
+  if (row.width <= 0 || row.height <= 0) return value("", t("comparePicked.fact.none"));
+  return value(
+    `${row.width}x${row.height}`,
+    t("comparePicked.fact.pixelsValue", { width: formatNumber(row.width), height: formatNumber(row.height) }),
+  );
+}
+
 /** One file's value of a fact. */
 function factOf(id: FactId, files: readonly Compared[], i: number): FactValue {
   const f = files[i];
@@ -73,10 +82,7 @@ function factOf(id: FactId, files: readonly Compared[], i: number): FactValue {
   const { row, detail } = f;
   switch (id) {
     case "pixels":
-      return value(
-        `${row.width}x${row.height}`,
-        t("comparePicked.fact.pixelsValue", { width: row.width, height: row.height }),
-      );
+      return pixelsOf(row);
     case "size":
       return value(row.size, formatSize(row.size));
     case "type":

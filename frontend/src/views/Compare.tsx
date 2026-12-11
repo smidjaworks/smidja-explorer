@@ -7,6 +7,7 @@
 // here is layout.
 
 import type { JSX } from "preact";
+import type { FileRow } from "../api";
 import { run } from "../commands";
 import { titleWith } from "../commandtext";
 import * as cmp from "../compare";
@@ -179,11 +180,17 @@ function MoreMenu(): JSX.Element {
   );
 }
 
+/** A row's size in pixels, or the picture's as it loaded where the row does not know it yet. */
+function sizedRow(row: FileRow): FileRow {
+  const natural = cmp.naturals.value.get(row.id);
+  return row.width > 0 || !natural ? row : { ...row, width: natural.width, height: natural.height };
+}
+
 /** The files with their rows, those read; with their details once read. */
 function comparedOf(files: readonly number[]): Compared[] {
   return files.flatMap((id) => {
     const row = cmp.rowOf(id);
-    return row ? [{ row, detail: cmp.details.value.get(id) }] : [];
+    return row ? [{ row: sizedRow(row), detail: cmp.details.value.get(id) }] : [];
   });
 }
 
