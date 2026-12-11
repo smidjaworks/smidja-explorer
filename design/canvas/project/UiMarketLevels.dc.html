@@ -19,26 +19,26 @@ body{margin:0}
 
 <!-- 211 Wayback's page (board 191) after a read of the list revoked its version; the least level in Settings › Extensions -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 211, levels everywhere an extension is named, the least level to install (off), and a revoked version or key: switched off with the reason, Remove or Go back (stage 10.4; from boards 193 and 200). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 211, levels everywhere an extension is named, the least level to install (off), and a revoked version or key: switched off with the reason, Remove or Go back (stage 10.4; from boards 193 and 200). Built 2026-12-11 on feat/ext-market-ui, the revoked state drawn as built: Revoked, switched off with the danger Banner and its reason, Go back or Remove, the switch disabled, the Toast. Not built yet, needs Go: the least level and Below your least level, a revocation of one installed from a file, a Banner naming a revoked key" style="display: flex">Built in part</x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 
 <div style="flex: 3 1 900px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Wayback's page (board 191) after the list revoked 1.1.0</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Installed</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Wayback 1.1.0 was revoked by the smidja marketplace." action="Go back to 1.0.3" style="display: block">The reason it gives: its signing key was stolen. It is switched off and cannot be switched on; what it found stays until you remove it.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left">Extensions</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
 <x-import component-from-global-scope="AtelierPaper.ExtensionIcon" name="bookmark" size="32"></x-import>
-<div style="flex: 1 1 300px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Wayback" meta="archive-tools · 1.1.0" style="display: block"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.TrustMark" level="revoked" detail="1.1.0, 2 Dec" title="The smidja marketplace revoked this version."></x-import>
-<x-import component-from-global-scope="AtelierPaper.Switch" disabled="{{yes}}" aria-label="Wayback on"></x-import>
+<div style="flex: 1 1 300px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Wayback" meta="From a file · 1.1.0" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="On" disabled="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove…</x-import>
 </div>
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{revoked}}"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="rotate-left">Go back to 1.0.3…</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="danger">Remove…</x-import></div>
-<span style="color: var(--mute)">Go back opens board 192's going back, to the newest version still listed and not revoked; Remove, board 192's removing, keeping or removing what it found. With no version left, only Remove.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="revoked" detail="1.1.0" title="Its source revoked this version or its key."></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Revoked, switched off</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Wayback 1.1.0 was revoked by smidja marketplace." action="Go back to 1.0.3" style="display: block">The reason it gives: its signing key was stolen. It is switched off and cannot be switched on; what it found stays until you remove it.</x-import>
+<span style="color: var(--mute)">Board 191's page: the head with the switch greyed, the marks, then the Banner. Go back opens board 192's going back to the version kept before; with none kept, the Banner's action is Remove…, board 192's removing, keeping or removing what it found. It stays off until another version is in use or it is removed.</span>
 </div>
 
 <div style="flex: 2 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Settings › Extensions, Installed, under the list: the least level</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (ExtensionService.SetMinLevel, extensions.minLevel, and the refusal of an install or update below it)" style="display: flex">Not built yet: the least level</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The least level to install" style="display: block">For a computer others use. A level is shown, never enforced, until you set one.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Install only extensions that are at least" control="{{levelControl}}" style="display: block"></x-import>
 <span style="color: var(--mute)">Any is the default. It applies to files and updates too. Installed extensions below it keep running, marked on their row.</span>
@@ -65,23 +65,28 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Wherever the owner is: the notice</span>
-<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{toastActions}}" closable="{{yes}}">Wayback was switched off: the smidja marketplace revoked 1.1.0.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{toastActions}}" closable="{{yes}}">Wayback was switched off: smidja marketplace revoked 1.1.0</x-import>
 <span style="color: var(--mute)">A failure stays until closed, as every danger Toast; the row on Installed and the page say it after.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On Installed: the row, Needs attention</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{rowCols}}" rows="{{rowRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">The danger bar and Revoked in Trust. Not built yet: the second row, Below your least level (needs Go, the least level).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A key revoked: every version it signed</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{toastActions}}" closable="{{yes}}">Wayback was switched off: smidja marketplace revoked the key that signed it</x-import>
+<span style="color: var(--mute)">Built: the Toast names the key; the page's Banner is the one of a version above, with the source's reason.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (whether the version or its key was revoked, on the Extension DTO)" style="display: flex">Not built yet: a Banner naming the key</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="archive-tools' key was revoked." action="Remove…" style="display: block">Every version it signed is switched off: Wayback 1.1.0 and 1.0.3. No version left to go back to.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Revoked, installed from a file</span>
-<span style="color: var(--mute)">A revocation names a version and a key, not a source: an extension from a file with that key or version is switched off too, at the next read of any source's list. Without a read, nothing is revoked; the switch off for all (board 189) still stops everything.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (today a source revokes only what was installed from it)" style="display: flex">Not built yet: a revocation of one from a file</x-import>
+<span style="color: var(--mute)">As designed: A revocation names a version and a key, not a source: an extension from a file with that key or version is switched off too, at the next read of any source's list. Without a read, nothing is revoked; the switch off for all (board 189) still stops everything.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -92,18 +97,20 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: an update</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (board 211, 2)" style="display: flex">Not built yet: the least level</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="1.4.2 is Signed; this computer installs only Reviewed">Update not offered</x-import>
 <span style="color: var(--mute)">Similarity map 1.4.0 keeps running; Updates says why its update is not offered.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level: from a file</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (board 211, 2)" style="display: flex">Not built yet: the least level</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the setting" style="display: block">own-tagger 0.0.3 is Not signed. This computer installs only extensions that are at least Signed.</x-import>
 <span style="color: var(--mute)">Board 190's review, with Install not offered. Developer mode's folders are not held to it: they are the owner's own code.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (proposed, not built)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
@@ -158,13 +165,13 @@ const whereRows = [
 const rowCols = [{ key: "name", label: "Extension", width: "minmax(0, 1fr)" }, { key: "trust", label: "Trust", width: "minmax(0, 1fr)" }, { key: "state", label: "State", width: "minmax(0, 1fr)" }];
 const rowRows = [
   { key: "r1", tone: "danger", cells: [{ text: named('bookmark', 'Wayback') }, trust("revoked", "1.1.0"), status("danger", "Revoked, switched off")] },
-  { key: "r2", cells: [{ text: named('find-similar', 'Similarity map') }, trust("signed", "r2hd 6yqn"), status("warn", "Below your least level")] },
+  { key: "r2", cells: [{ text: named('find-similar', 'Similarity map') }, trust("signed", "r2hd 6yqn"), status("idle", "Not built yet: Below your least level")] },
 ];
 const toastActions = [{ label: "Open" }];
 const goCalls = [
-  { label: "Revoke", value: "At each verified read of a source's list: every installed extension whose version or key is in its revoked lists is switched off (ExtensionService.Revoke(id, reason, source)), its record kept with the reason; an extensions:revoked event raises the Toast (proposed)" },
-  { label: "Least level", value: "ExtensionService.SetMinLevel(level): extensions.minLevel (any, signed, verified-publisher, reviewed) in library.db's settings; Go refuses an install or update below it, from a source or a file (proposed)" },
-  { label: "Level", value: "Each DTO naming an extension carries level as the index's word; a static source's capped at signed by Go, whatever its list says" },
+  { label: "Revoke", value: "Built: at each verified read of a source's list, every extension installed from that source whose version or key its list revokes is switched off, a mark kept in the settings with the source, the reason and when; the Extension DTO's off is revoked with the reason, and a notice raises the Toast. Go refuses switching it on (market_revoked)" },
+  { label: "Least level", value: "Not built yet: ExtensionService.SetMinLevel(level), extensions.minLevel (any, signed, verified-publisher, reviewed) in library.db's settings; Go refuses an install or update below it, from a source or a file" },
+  { label: "Level", value: "Built for listings: each MarketItem and version carries the index's level; a static source's capped at signed. Not built yet: the listed level kept with the installed record, so Installed and the review show it" },
 ];
 const rules = [
   { n: "1", text: "A level belongs to a version, through one TrustMark wherever the extension as a whole is named." },
@@ -172,7 +179,7 @@ const rules = [
   { n: "3", text: "The least level is Any by default and covers sources, files and updates; installed ones below it keep running, marked." },
   { n: "4", text: "A revoked version or key is switched off at the next read of a list, with the reason, and cannot be switched on." },
   { n: "5", text: "Not removed: Remove and Go back are offered; what it found is the owner's to keep." },
-  { n: "6", text: "A revocation applies however the extension came: a source, a file, an address." },
+  { n: "6", text: "A revocation applies however the extension came: a source, a file, an address. Built: only to those installed from the source that revokes." },
   { n: "7", text: "Revocation is the source's word: the banner names which source revoked and quotes its reason." },
   { n: "8", text: "Without a read of a list, nothing is revoked; the switch for all stops everything at once." },
 ];
