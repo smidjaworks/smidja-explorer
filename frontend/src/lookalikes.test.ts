@@ -238,6 +238,7 @@ describe("why each file is here (board 64)", () => {
     reason,
     copies: [],
     copyOf: 0,
+    layout: -1,
   });
 
   it("words the reason: named, close with the mutual flag, through without it, split", async () => {

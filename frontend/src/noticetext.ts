@@ -5,7 +5,6 @@
 // writes the sentences in the reader's language and runs what a button does.
 
 import type { MetadataResult, Step, UndoLeft } from "./api";
-import type { Block } from "./findsimilar";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
 import { failureWords } from "./extensionstate";
@@ -38,13 +37,12 @@ export interface Sentence {
   values: SentenceValues;
 }
 
-/** What a toast says: a sentence of the catalogue, or a text the views write from an undo step or from why find similar is off. */
+/** What a toast says: a sentence of the catalogue, or a text the views write from an undo step. */
 export type Said =
   | Sentence
   | { text: "step"; step: Step }
   | { text: "partly"; step: Step; done: number; left: readonly UndoLeft[] }
-  | { text: "refused"; step: Step; reason: string }
-  | { text: "similarOff"; block: Block };
+  | { text: "refused"; step: Step; reason: string };
 
 /** A message's values, where a text may also be one written later; a count stays a number. */
 type Later<V> = { readonly [N in keyof V]: V[N] extends number ? V[N] : V[N] | Written };
@@ -516,7 +514,6 @@ const hints = {
 /** What any other toast says. */
 function otherSentence(told: OtherTold): Said {
   if (told.kind === "asked") return askedSentence(told);
-  if (told.kind === "similarOff") return { text: "similarOff", block: told.block };
   if (told.kind === "deletingOff") return say("toast.deletingOff");
   if (told.kind === "hint") return say(hints[told.hint]);
   if (told.kind === "photoRule") return photoRuleSentence(told);

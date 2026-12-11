@@ -39,6 +39,7 @@ type Memory struct {
 	faces      map[string]map[c.FileID]c.FileFaces       // a detector's faces; a file looked at has an entry
 	faceLists  map[string]map[c.FaceRef]c.FaceNeighbours // a recogniser's lists of the faces no one is named for
 	faceGroups map[string][]c.FaceGroup                  // a recogniser's groups of them, in the stores' order
+	layouts    map[c.FileID]storedLayout                 // the pictures' layouts (ADR 0077)
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -54,6 +55,7 @@ func NewMemory() *Memory {
 		faces:      map[string]map[c.FileID]c.FileFaces{},
 		faceLists:  map[string]map[c.FaceRef]c.FaceNeighbours{},
 		faceGroups: map[string][]c.FaceGroup{},
+		layouts:    map[c.FileID]storedLayout{},
 	}
 }
 
@@ -195,6 +197,9 @@ func (s *Memory) DeleteFileVectors(_ context.Context, files []c.FileID) error {
 			delete(looked, f)
 		}
 	}
+	for f := range gone {
+		delete(s.layouts, f)
+	}
 	s.dropFaceGroupsOf(func(f c.FileID) bool { return gone[f] })
 	return nil
 }
@@ -209,8 +214,8 @@ func (s *Memory) deleteWhere(match func(key) bool) {
 	}
 }
 
-// FileIDs lists the files with a vector, a neighbour list, a group place or
-// a detector's look.
+// FileIDs lists the files with a vector, a neighbour list, a group place, a
+// detector's look or a layout.
 func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -244,6 +249,9 @@ func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.File
 				seen[f.File] = true
 			}
 		}
+	}
+	for f := range s.layouts {
+		seen[f] = true
 	}
 	return conv.PageOf(seen, after, limit), nil
 }

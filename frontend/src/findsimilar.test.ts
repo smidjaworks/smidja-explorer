@@ -1,7 +1,8 @@
 // Find similar from any picture (board 71), over a fake API: what Go is
 // asked about the files, once for those drawn together; why it cannot run;
 // the tab it opens with the folder of the file when the screen has none;
-// the toast instead while it cannot run; the files asked about again.
+// Layout instead while it cannot run by content (board 221); the files asked
+// about again.
 
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
@@ -100,25 +101,26 @@ describe("the one command", () => {
     expect(search?.name).toBe("");
   });
 
-  it("says why in a toast and opens nothing while it cannot run", async () => {
-    const { fake, fs, tabs, notice } = await started();
+  it("opens on Layout while it cannot run by content (board 221)", async () => {
+    const { fake, fs, tabs, similar, api } = await started();
     fake.lookalikes.inUse = false;
     fs.blockOf([7]);
     await settle();
     await fs.findSimilarOf([dupRow(7, "a.png")]);
-    expect(tabs.similarShown()).toBeUndefined();
-    expect(notice.notice.value).toEqual({ kind: "similarOff", block: "noModel" });
+    const search = similar.searchOf(tabs.similarShown() ?? 0);
+    expect(search?.by).toBe("layout");
+    expect(api.findSimilarByLayout).toHaveBeenCalled();
+    expect(api.findSimilar).not.toHaveBeenCalled();
   });
 
-  it("says the graphics card's reason first while the model features are off", async () => {
-    const { api, fs, tabs, notice } = await started();
+  it("opens on Layout too while the model features are off", async () => {
+    const { api, fs, tabs, similar } = await started();
     const models = await import("./models");
     const st = await api.models();
     models.state.value = { ...st, features: { ...st.features, on: false, reason: "driver_old" } };
     expect(fs.blockOf([7])).toBe("noCard");
     await fs.findSimilarOf([dupRow(7, "a.png")]);
-    expect(tabs.similarShown()).toBeUndefined();
-    expect(notice.notice.value).toEqual({ kind: "similarOff", block: "noCard" });
+    expect(similar.searchOf(tabs.similarShown() ?? 0)?.by).toBe("layout");
   });
 
   it("does nothing for a file that is not an image", async () => {

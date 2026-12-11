@@ -128,6 +128,10 @@ type Thumbs struct {
 	// palette from (ADR 0057), before Stored. nil makes none. Set it
 	// before the first thumbnail is made.
 	Coloured func(ctx context.Context, id c.FileID, webp []byte)
+	// Greyed is handed the 32 by 32 greys of each probe kept, to make the
+	// file's layout from (ADR 0077), before Stored. nil makes none. Set it
+	// before the first thumbnail is made.
+	Greyed func(ctx context.Context, id c.FileID, grey []byte)
 
 	turns    *turns    // how many thumbnails are with the worker at once
 	previews *turns    // the lane of the previews and the animations
@@ -404,6 +408,9 @@ func (t *Thumbs) made(ctx context.Context, key thumbKey, res c.ThumbnailResult, 
 			logger.Warn("probe of file not kept", "file", key.id, "err", kept)
 		} else {
 			t.markProbed(key)
+			if t.Greyed != nil && len(res.Grey) > 0 {
+				t.Greyed(ctx, key.id, res.Grey)
+			}
 		}
 	}
 	if t.Coloured != nil && key.size == c.ThumbNormal {

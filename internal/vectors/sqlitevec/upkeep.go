@@ -108,7 +108,7 @@ func (s *Store) deleteInSteps(ctx context.Context, table any, model string) erro
 	}
 }
 
-// FileIDs lists the files with a row in any table.
+// FileIDs lists the files with a row in any table, a layout too.
 func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	var ids []int64
 	err := s.DB.NewRaw(`SELECT file_id FROM vectors WHERE file_id > ?
@@ -117,7 +117,8 @@ func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.Fil
 		UNION SELECT file_id FROM faces_seen WHERE file_id > ?
 		UNION SELECT file_id FROM face_neighbours WHERE file_id > ?
 		UNION SELECT file_id FROM face_groups WHERE file_id > ?
-		ORDER BY file_id LIMIT ?`, int64(after), int64(after), int64(after), int64(after), int64(after), int64(after), limit).Scan(ctx, &ids)
+		UNION SELECT file_id FROM layouts WHERE file_id > ?
+		ORDER BY file_id LIMIT ?`, int64(after), int64(after), int64(after), int64(after), int64(after), int64(after), int64(after), limit).Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <!-- Board 221: the layout-likeness clue (docs/plan.md, Sequences and metadata files): the pictures' structure at a low resolution, colour ignored, beside the perceptual hash -->
-<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 221: a third way two pictures are alike, beside the same picture (the perceptual hash, Duplicates) and alike in content (the image similarity model, Look-alikes): the same layout, where the edges are at a low resolution, colour left out, so a sketch is found by its painted render. Shown in Find similar as Alike by Layout and as a clue in Why it is here. Uses LayoutMap, new in the design system. Drawn 2026-12-11" style="display: flex">To agree, not built yet</x-import></div>
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 221: a third way two pictures are alike, beside the same picture (the perceptual hash, Duplicates) and alike in content (the image similarity model, Look-alikes): the same layout, where the edges are at a low resolution, colour left out, so a sketch is found by its painted render. Shown in Find similar as Alike by Layout and as a clue in Why it is here. Uses LayoutMap, new in the design system. Drawn 2026-12-11; built 2026-12-11 (ADR 0077) as recommended, without Compare until board 220 is built" style="display: flex">Built</x-import></div>
 
 <!-- 1. Find similar, alike by layout -->
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -45,9 +45,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.LayoutMap" cells="{{render}}" marked="{{marked}}" caption="render_04_final.png" aria-label="The layout of render_04_final.png" size="140"></x-import>
 </span>
 <span style="color: var(--mute)">Outlined: where they differ most, the lower right.</span>
-<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Compare</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Find similar by content</x-import></span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Find similar by content</x-import></span>
 </span></x-import>
-<span style="color: var(--mute)">The maps are the pictures as the clue sees them: darker where there is more edge. They teach what Layout means at one look. Compare opens the two side by side (board 220).</span>
+<span style="color: var(--mute)">The maps are the pictures as the clue sees them: darker where there is more edge. They teach what Layout means at one look. Compare (board 220) joins them once it is built.</span>
 </div>
 
 <!-- 3. Three kinds of alike -->

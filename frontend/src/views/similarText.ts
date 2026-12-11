@@ -3,12 +3,12 @@
 // likeness as the list and the toast say it. Go sends numbers and codes;
 // every sentence is in the catalogue.
 
-import type { OutsideImage, SimilarScope } from "../api";
+import type { OutsideImage, SimilarBy, SimilarScope } from "../api";
 import type { Block } from "../findsimilar";
 import { formatNumber, formatPercent, formatTime, t } from "../i18n";
 import type { SimilarSearch } from "../similar";
 
-/** Why Find similar cannot run, as a tooltip and a toast say it; the card's reason is the one a search with an outside image gives too. */
+/** Why Find similar cannot run by content, in a sentence; the card's reason is the one a search with an outside image gives too. */
 export function offText(block: Block): string {
   if (block === "noCard") return t("similar.off.noCard");
   return t(block === "noModel" ? "similar.off.noModel" : "similar.off.notRead");
@@ -19,7 +19,7 @@ export function outsideOffText(block: "noCard" | "noModel"): string {
   return block === "noCard" ? offText("noCard") : t("outside.noModel");
 }
 
-/** Why Find similar cannot run, in the few words of a menu line's hint. */
+/** Why Find similar cannot run by content, in the few words of Alike by's greyed Content (board 221). */
 export function offHint(block: Block): string {
   if (block === "noCard") return t("similar.off.hint.noCard");
   return t(block === "noModel" ? "similar.off.hint.noModel" : "similar.off.hint.notRead");
@@ -44,6 +44,8 @@ export function similarBody(search: SimilarSearch): string {
   if (search.saved) return t("similar.body.one");
   if (search.view) return search.view.body;
   if (search.group) return t("similar.body.group");
+  if (search.by === "layout")
+    return t(search.files.length === 1 ? "similar.layout.body.one" : "similar.layout.body.many");
   return t(search.files.length === 1 ? "similar.body.one" : "similar.body.many");
 }
 
@@ -72,8 +74,8 @@ export function scopeName(scope: SimilarScope, dirName: string): string {
 }
 
 /** "{read} of {count} images here are read…": the banner while some of the scope is not read yet. */
-export const partlyText = (read: number, inScope: number): string =>
-  t("similar.partly", { read: formatNumber(read), count: inScope });
+export const partlyText = (read: number, inScope: number, by?: SimilarBy): string =>
+  t(by === "layout" ? "similar.layout.partly" : "similar.partly", { read: formatNumber(read), count: inScope });
 
 /** A likeness from 0 to 1 as a percentage, such as 88 %. */
 export const alikeText = (share: number): string => formatPercent(Math.max(0, share));

@@ -1,8 +1,8 @@
 // The bar at the foot of a grid of files while something is picked (boards
 // 41, 83, 112, 169): how many of how many; in the browse grid first Copy
 // to…, Move to… and Move to the recycle bin (greyed with its reason while
-// deleting is off); with files among it Tags, Find similar (with images among them, greyed with the reason
-// while it cannot run, as the menu has it), Tags, Add to favourites, Add to
+// deleting is off); with files among it Tags, Find similar (with images among them, on Layout
+// while the image model cannot run, board 221), Tags, Add to favourites, Add to
 // a collection and Make a sequence of two or more in the browse grid
 // (board 117), with Add to a sequence… and Why isn't this a sequence?
 // (boards 127, 128), Suggest tags while an image similarity model is in use and
@@ -43,17 +43,12 @@ export interface SimilarButtonProps {
   onFindSimilar: () => void;
 }
 
-/** Find similar or Find images like these (board 25), by the images picked: none with no image, greyed with the reason while it cannot run, as the menu's line. */
+/** Find similar or Find images like these (board 25), by the images picked: none with no image; on Layout while the image model cannot run (board 221). */
 function SimilarButton({ files, rows, onFindSimilar }: SimilarButtonProps): JSX.Element | null {
   const offer = similarOffer(files, rows);
   if (!offer) return null;
   return (
-    <Button
-      size="sm"
-      disabled={offer.off !== undefined}
-      {...(offer.off ? { reason: offer.off } : {})}
-      onClick={onFindSimilar}
-    >
+    <Button size="sm" onClick={onFindSimilar}>
       {offer.label}
     </Button>
   );

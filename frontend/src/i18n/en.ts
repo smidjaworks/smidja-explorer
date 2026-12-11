@@ -5548,6 +5548,37 @@ export const en = defineMessages({
   "similar.noneBody": "Look in the whole library, or wait until more of your images are read.",
   "similar.grid": "The files found",
   "similar.menu.label": "File found",
+  // ---- find similar by layout (board 221) ----
+  "similar.by.label": "Alike by",
+  "similar.by.content": "Content",
+  "similar.by.layout": "Layout",
+  "similar.by.content.title": "By the image similarity model: what is in the picture",
+  "similar.by.layout.title": "Where the lines and edges are, colour left out",
+  "similar.layout.body.one":
+    "Most alike in layout first: where the lines and edges are, whatever the colours. The file itself is left out.",
+  "similar.layout.body.many":
+    "Alike in layout to all of them together: where the lines and edges are, whatever the colours.",
+  "similar.layout.badge": "Layout {percent}",
+  "similar.layout.partly": {
+    one: "{read} of {count} image here has its layout read so far; the others are not in the results yet.",
+    other: "{read} of {count} images here have their layout read so far; the others are not in the results yet.",
+  },
+  "similar.layout.notRead": {
+    one: "The layout of this file is not read yet. The background work reads it soon.",
+    other: "The layout of none of these files is read yet. The background work reads them soon.",
+  },
+  "similar.layout.whyHere": "Why it is here",
+  "similar.layout.whyClose": "Close",
+  "similar.layout.why":
+    "{name} is {percent} alike in layout to {other}: its lines and edges are in the same places, whatever the colours.",
+  "similar.layout.whyMany":
+    "{name} is {percent} alike in layout to these files together: its lines and edges are in the same places, whatever the colours.",
+  "similar.layout.theseFiles": "These files",
+  "similar.layout.mapOf": "The layout of {name}",
+  "similar.layout.marked": "Outlined: where they differ most.",
+  "similar.layout.byContent": "Find similar by content",
+  "similar.layout.whyFailed": "The layouts cannot be read now.",
+  "similar.layout.reading": "Reading the two layouts",
   // ---- the colour palettes: the viewer's Colours (board 79) and "Like this palette" (board 80) ----
   "action.likePalette": "Like this palette",
   "help.palette": "Images with a palette like the file's",
@@ -5754,6 +5785,9 @@ export const en = defineMessages({
   "lookalikes.whyWhy": "Why",
   "lookalikes.whyMadeWith": "Made with",
   "lookalikes.whyMadeWithValue": "{model}, grouped when {tau} alike or more",
+  "lookalikes.whyLayout": "Layout",
+  "lookalikes.whyLayoutSame": "Same layout, {percent} (a clue, not why it is in the group)",
+  "lookalikes.whyLayoutValue": "{percent} (a clue, not why it is in the group)",
   "lookalikes.whySentence.named": "Names the group: it is the file most like the others.",
   "lookalikes.whySentence.close": "Close to {name}: each is among the files most like the other, {tau} alike or more.",
   "lookalikes.whySentence.through":
@@ -5811,6 +5845,7 @@ export const en = defineMessages({
   "lines.name.sources": "Download sources and sidecar files",
   "lines.name.hash": "Fingerprints of videos and other files",
   "lines.name.palette": "Colour palettes",
+  "lines.name.layout": "Layouts",
   "lines.name.describe": "{work} with {model}",
   "lines.name.classify": "Tags from your examples",
   "lines.name.caption_match": "Tags from descriptions",
@@ -5922,6 +5957,7 @@ export const en = defineMessages({
   "lines.about.census": "Counts again after 5,000 more files are tagged; a name goes to review once it is on 20 files",
   "lines.about.quiet": "Made again 5 minutes after image similarity stops writing",
   "lines.about.palette": "Newest first, from the thumbnails already made",
+  "lines.about.layout": "Newest first, from the thumbnails already made; new files get theirs as they are read",
   "lines.about.prune": "Folders not opened for 30 days, files deleted in the app 30 days ago",
   "lines.about.next": "Next on {date}",
   "lines.failed": { one: "{count} failed", other: "{count} failed" },

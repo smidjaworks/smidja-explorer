@@ -87,13 +87,20 @@ func (l *Lookalikes) whyInGroup(ctx context.Context, model string, g c.Lookalike
 	if err != nil {
 		return nil, apierr.Store(err, errLookalikeGroup())
 	}
+	laid, err := l.layoutToMedoid(ctx, g)
+	if err != nil {
+		return nil, err
+	}
 	reason := api.LookalikeMutual
 	if tau > owner+splitAbove {
 		reason = api.LookalikeSplit
 	}
 	out := make(map[c.FileID]api.LookalikeMember, len(g.Members))
 	for _, f := range g.Members {
-		m := api.LookalikeMember{Similarity: float64(sims[f]), Mutual: mutual[f], Reason: reason}
+		m := api.LookalikeMember{Similarity: float64(sims[f]), Mutual: mutual[f], Reason: reason, Layout: -1}
+		if score, ok := laid[f]; ok {
+			m.Layout = score
+		}
 		if f == g.Medoid {
 			m.Similarity, m.Mutual, m.Reason = 1, false, api.LookalikeNamed
 		}

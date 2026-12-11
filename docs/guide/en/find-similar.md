@@ -5,7 +5,7 @@ chapter: Searching
 lead: Start from any picture, or one you drop or paste in from outside, and the app finds the pictures in your library that look most like it.
 version: 0.1.0
 minutes: 4
-screens: [boards 25, 71, 72, 112]
+screens: [boards 25, 71, 72, 112, 221]
 ---
 
 # Finding similar pictures
@@ -20,8 +20,17 @@ Find similar looks for pictures that show the same kind of thing: the same pose,
 
 If you've selected several pictures, the menu says **Find images like these** instead. The tab then finds pictures that are like all of them together, not like any one of them. If nothing similar turns up in a folder, **Look in the whole library** widens the search.
 
+## Alike by content or by layout
+
+Beside **In**, **Alike by** chooses what counts as alike:
+
+- **Content**, by the image similarity model: what is in the picture, its subject and style.
+- **Layout**: where the lines and edges are, whatever the colours. A sketch finds its render, a flat version its shaded one, a crop of the same pose. It needs no model and no graphics card. Each tile says how alike it is, such as **Layout 91%**.
+
+With Layout chosen, press <kbd>I</kbd> on a picture to see **Why it is here**: the two layouts side by side, darker where there is more edge, with the places where they differ most outlined.
+
 > **Note**
-> Find similar can't start from a picture until the image similarity model has read it. Until then the menu item is greyed out and says why. You can get the model under **Finding pictures** in Models.
+> Content needs the image similarity model to have read the picture. Until then, or on a computer without a supported graphics card, Find similar opens on **Layout**, with Content greyed out and the reason beside it. You can get the model under **Finding pictures** in Models. The layouts of pictures added before are read in the background, on the **Layouts** line of the Queue.
 
 ## From a picture outside the library
 
@@ -45,6 +54,7 @@ Space: Pick or unpick
 Ctrl A: Pick all
 Shift S: Find similar again, starting from the picked pictures
 Shift C: Like this palette
+I: Why it is here, by layout
 T: Tags
 S: Add to favourites
 ```

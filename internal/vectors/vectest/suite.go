@@ -34,7 +34,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"EachVectorHandsANewSliceEach":    testEachVectorHandsANewSliceEach,
 		"ModelBytesAreSummedByModel":      testModelBytesAreSummedByModel,
 	}
-	suite.Run(t, open, tests, upkeepTests, lookalikeTests, tagTests, faceTests, faceGroupTests)
+	suite.Run(t, open, tests, upkeepTests, lookalikeTests, tagTests, faceTests, faceGroupTests, layoutTests)
 }
 
 // Two models of different sizes, as after a model change.

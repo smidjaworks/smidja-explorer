@@ -7,6 +7,7 @@
 import { vi } from "vitest";
 import type {
   FileRow,
+  LayoutWhy,
   LookalikeGroup,
   LookalikeMember,
   LookalikeOrder,
@@ -44,6 +45,8 @@ export interface LookalikeData {
   similar: (q: SimilarQuery) => Similar | undefined;
   /** What find similar fails with; null answers. */
   similarFails: Error | null;
+  /** What find similar by layout answers, by the query (board 221); undefined finds nothing. */
+  byLayout: (q: SimilarQuery) => Similar | undefined;
   groups: FakeGroup[];
   /** What the groups fail with; null answers. */
   groupsFail: Error | null;
@@ -62,6 +65,7 @@ const empty = (): LookalikeData => ({
   folder: () => ({ dir: 4, name: "Pictures" }),
   similar: () => undefined,
   similarFails: null,
+  byLayout: () => undefined,
   groups: [],
   groupsFail: null,
   tau: 0.85,
@@ -89,7 +93,7 @@ function membersOf(g: FakeGroup): LookalikeMember[] {
   const shownFor = (id: number): number =>
     Number(Object.entries(g.copies ?? {}).find(([, others]) => others.includes(id))?.[0] ?? 0);
   return g.rows.map((file) => {
-    const copies = { copies: g.copies?.[file.id] ?? [], copyOf: shownFor(file.id) };
+    const copies = { copies: g.copies?.[file.id] ?? [], copyOf: shownFor(file.id), layout: -1 };
     if (file.id === g.id) return { file, similarity: 1, mutual: true, reason: "named", ...copies };
     return { file, ...(g.why?.[file.id] ?? { similarity: g.alike, mutual: true, reason: "mutual" }), ...copies };
   });
@@ -122,6 +126,16 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
       if (data.similarFails) throw data.similarFails;
       return data.similar(q) ?? { files: [], similarity: [], inScope: 0, read: 0 };
     }),
+    findSimilarByLayout: vi.fn(async (q: SimilarQuery): Promise<Similar> => {
+      await act();
+      return data.byLayout(q) ?? { files: [], similarity: [], inScope: 0, read: 0 };
+    }),
+    layoutWhy: vi.fn(async (_asked: readonly number[], file: number): Promise<LayoutWhy> => ({
+      score: 0.91,
+      asked: new Array<number>(256).fill(0.5),
+      file: new Array<number>(256).fill(file % 2),
+      marked: [3, 1, 4, 15, 9],
+    })),
     similarReady: vi.fn(async (files: readonly number[]): Promise<SimilarReady> =>
       data.inUse ? { inUse: true, read: files.filter((f) => !data.unread.has(f)) } : { inUse: false, read: [] },
     ),

@@ -5,8 +5,8 @@ chapter: Hledání
 lead: Začněte od kteréhokoli obrázku, nebo od obrázku, který přetáhnete či vložíte zvenčí, a aplikace najde obrázky ve vaší knihovně, které mu jsou nejpodobnější.
 version: 0.1.0
 minutes: 4
-screens: [boards 25, 71, 72, 112]
-translatedFrom: c708bc35074cbaedfb10d109035aacc6e4c9cd6ecaee24452e91d1cf07899a88
+screens: [boards 25, 71, 72, 112, 221]
+translatedFrom: aba97ea9e811a1bd163460896507eed71ac7e05864bf4bbaf3c52b9580d1dae2
 ---
 
 # Hledání podobných obrázků
@@ -21,8 +21,17 @@ Najít podobné hledá obrázky, které zobrazují něco podobného: stejnou pó
 
 Když máte vybraných obrázků víc, nabídka místo toho říká **Najít obrázky podobné těmto**. Karta pak najde obrázky podobné všem dohromady, ne jen jednomu z nich. Když se ve složce nic podobného nenajde, **Hledat v celé knihovně** hledání rozšíří.
 
+## Podobné podle obsahu, nebo podle rozvržení
+
+Vedle **Kde** volí **Podobné podle**, co se počítá za podobné:
+
+- **Obsahu**, podle modelu podobnosti obrázků: co je na obrázku, jeho námět a styl.
+- **Rozvržení**: kde jsou čáry a hrany, bez ohledu na barvy. Skica najde svůj render, plochá verze tu stínovanou, výřez stejnou pózu. Nepotřebuje žádný model ani grafickou kartu. Každá dlaždice říká, jak moc je podobná, například **Rozvržení 91%**.
+
+Když je zvolené Rozvržení, stiskněte na obrázku <kbd>I</kbd> a uvidíte **Proč je tady**: obě rozvržení vedle sebe, tmavší tam, kde je víc hran, s orámovanými místy, kde se liší nejvíc.
+
 > **Note**
-> Hledání podobných nemůže z obrázku začít, dokud ho model podobnosti obrázků nepřečte. Do té doby je položka nabídky šedá a říká proč. Model získáte v Modelech v části **Hledání obrázků**.
+> Obsah potřebuje, aby obrázek přečetl model podobnosti obrázků. Do té doby, nebo na počítači bez podporované grafické karty, se Najít podobné otevře na **Rozvržení**, Obsahu je šedý a vedle něj je důvod. Model získáte v Modelech v části **Hledání obrázků**. Rozvržení dříve přidaných obrázků se čtou na pozadí, na řádku **Rozvržení** ve Frontě.
 
 ## Z obrázku mimo knihovnu
 
@@ -46,6 +55,7 @@ Mezerník: Vybrat nebo zrušit výběr
 Ctrl A: Vybrat vše
 Shift S: Znovu najít podobné, od vybraných obrázků
 Shift C: Podobná paleta
+I: Proč je tady, podle rozvržení
 T: Štítky
 S: Přidat do oblíbených
 ```

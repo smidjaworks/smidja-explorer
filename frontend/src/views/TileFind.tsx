@@ -1,6 +1,6 @@
 // The tile's Find similar (design board 71): GridTile's action, the same
-// button on every grid of pictures, left of the heart. While it cannot run
-// it stays in its place, disabled, with the reason as its tooltip; a file
+// button on every grid of pictures, left of the heart. It runs on every
+// computer, on Layout while the image model cannot (board 221); a file
 // that is not an image, or is gone, has none.
 
 import type { JSX } from "preact";
@@ -8,7 +8,6 @@ import type { FileRow, SimilarFolder } from "../api";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";
 import { Button } from "../ui";
-import { offText } from "./similarText";
 
 export interface TileFindProps {
   row: FileRow;
@@ -18,15 +17,9 @@ export interface TileFindProps {
   leave?: (() => void) | undefined;
 }
 
-/** The tooltip: what it does, or why it cannot run. No key: Shift S finds from the selection, not from the tile. */
-function titleOf(block: fs.Block | undefined): string {
-  return block === undefined ? t("action.findSimilar") : offText(block);
-}
-
 /** Find similar on one file, as GridTile's action; nothing for a file it cannot be offered on. */
 export function TileFind({ row, folder, leave }: TileFindProps): JSX.Element | null {
   if (!fs.offered(row)) return null;
-  const block = fs.blockOf([row.id]);
   const find = (): void => {
     leave?.();
     void fs.findSimilarOf([row], folder);
@@ -38,8 +31,7 @@ export function TileFind({ row, folder, leave }: TileFindProps): JSX.Element | n
       icon="find-similar"
       iconOnly
       aria-label={t("action.findSimilar")}
-      title={titleOf(block)}
-      disabled={block !== undefined}
+      title={t("action.findSimilar")}
       onClick={find}
     />
   );

@@ -41,7 +41,6 @@ import * as undo from "../undo";
 import * as updates from "../updates";
 import { permissionLabel } from "./extensionText";
 import { openExtensionPage, openExtensionUpdates } from "./openExtension";
-import { offText } from "./similarText";
 import { partlyText, refusedText, stepText } from "./stepText";
 
 /** How a number of a sentence is written: a date, a time of day, a share. */
@@ -66,8 +65,7 @@ export function written(said: Said): string {
   if ("key" in said) return sentenceText(said);
   if (said.text === "step") return stepText(said.step);
   if (said.text === "partly") return partlyText(said.step, said.done, said.left);
-  if (said.text === "refused") return refusedText(said.step, said.reason);
-  return offText(said.block);
+  return refusedText(said.step, said.reason);
 }
 
 /** What the buttons that need nothing from the notice do. */

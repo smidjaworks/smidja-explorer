@@ -14,6 +14,7 @@ const (
 	ReasonNoEmbedder     = "no_embedder"     // no embedding model is in use
 	ReasonNotEmbedded    = "not_embedded"    // none of the files asked about has a vector yet
 	ReasonLookalikeGroup = "lookalike_group" // a group that is no longer there; the groups were made again
+	ReasonLayoutNotRead  = "layout_not_read" // none of the files asked about has its layout read yet (ADR 0077)
 )
 
 // SimilarQuery asks for the files most like some: one is "Find similar",
@@ -107,6 +108,10 @@ type LookalikeMember struct {
 	// them names it in CopyOf. Empty and 0 for a file with no copy here.
 	Copies []int64 `json:"copies"`
 	CopyOf int64   `json:"copyOf"`
+	// Layout is the file's layout likeness to the medoid, from 0 to 1
+	// (ADR 0077): a clue beside the model's, not why it is in the group;
+	// -1 for the medoid and when either layout is not read yet.
+	Layout float64 `json:"layout"`
 }
 
 // LookalikePage is one page of the groups, in the order asked, and how
@@ -131,6 +136,14 @@ type LookalikeAPI interface {
 	// FindSimilar is an exact scan of every vector of the model in use;
 	// the vectors are loaded on the first call after a rest.
 	FindSimilar(ctx context.Context, q SimilarQuery) (SimilarResult, error)
+	// FindSimilarByLayout is find similar by layout (ADR 0077): every
+	// stored layout in the scope compared with the files asked about,
+	// the most alike first, Similarity from 0 to 1. It needs no model;
+	// layout_not_read when none of the files asked about has a layout.
+	FindSimilarByLayout(ctx context.Context, q SimilarQuery) (SimilarResult, error)
+	// LayoutWhy is why file was found by layout from the files asked
+	// about: the score, the two layouts and where they differ most.
+	LayoutWhy(asked []int64, file int64) (LayoutWhy, error)
 	// FindSimilarFace is "Find pictures with this face" (ADR 0065): an
 	// exact scan of every face vector of the recogniser in use, read for
 	// the call. It stores nothing. no_face_models without the two face
@@ -161,4 +174,19 @@ type LookalikeAPI interface {
 	// TakeOutOfGroup takes files out of a group, all in one step of undo;
 	// refused when one is the medoid or not in the group.
 	TakeOutOfGroup(id int64, files []int64) error
+}
+
+// LayoutWhy is why a file is found by layout (ADR 0077, board 221): its
+// layout likeness to the files asked about, and the two layouts as
+// LayoutMap draws them.
+type LayoutWhy struct {
+	// Score is the layout likeness, from 0 to 1.
+	Score float64 `json:"score"`
+	// Asked and File are the 256 cells, 16 by 16 row by row, each from 0
+	// to 1: darker where there is more edge. Asked is the mean of the
+	// files asked about.
+	Asked []float64 `json:"asked"`
+	File  []float64 `json:"file"`
+	// Marked are the cells that differ most, by number.
+	Marked []int `json:"marked"`
 }

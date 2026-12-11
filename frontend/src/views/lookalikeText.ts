@@ -97,7 +97,19 @@ export function whySentence(m: LookalikeMember, group: LookalikeGroup): string {
   return t("lookalikes.whySentence.split", { tau });
 }
 
-/** The rows of "Why it is in this group": the file, its likeness (under the group's bar when it is), why, and the model and bar. */
+/** From this layout likeness on, two files have the same layout (board 221), as Go's layout.Same. */
+export const SAME_LAYOUT = 0.8;
+
+/** The layout line (board 221): a clue beside the model's, when the file's and the named file's layouts are both read; "Same layout" from SAME_LAYOUT on. */
+function layoutItems(m: LookalikeMember): PropertyItem[] {
+  if (m.layout < 0) return [];
+  const percent = alikeText(m.layout);
+  const value =
+    m.layout >= SAME_LAYOUT ? t("lookalikes.whyLayoutSame", { percent }) : t("lookalikes.whyLayoutValue", { percent });
+  return [{ label: t("lookalikes.whyLayout"), value }];
+}
+
+/** The rows of "Why it is in this group": the file, its likeness (under the group's bar when it is), why, its layout when known (board 221), and the model and bar. */
 export function whyItems(m: LookalikeMember, group: LookalikeGroup): PropertyItem[] {
   const alike = alikeText(m.similarity);
   const tau = alikeText(group.tau);
@@ -106,6 +118,7 @@ export function whyItems(m: LookalikeMember, group: LookalikeGroup): PropertyIte
     { label: t("lookalikes.whyFile"), value: m.file.name, mono: true },
     { label: t("lookalikes.whyAlike"), value: under ? t("lookalikes.whyAlikeUnder", { alike, tau }) : alike },
     { label: t("lookalikes.whyWhy"), value: whySentence(m, group) },
+    ...layoutItems(m),
     { label: t("lookalikes.whyMadeWith"), value: t("lookalikes.whyMadeWithValue", { model: group.modelName, tau }) },
   ];
 }

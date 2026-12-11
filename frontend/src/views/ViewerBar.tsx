@@ -6,7 +6,6 @@
 import type { JSX } from "preact";
 import * as coll from "../collections";
 import { labelOf, titleOf, titleWith } from "../commandtext";
-import * as fs from "../findsimilar";
 import { formatNumber, t } from "../i18n";
 import * as palettes from "../palettes";
 import { allowDelete } from "../settings";
@@ -27,13 +26,10 @@ export interface FindButtonProps {
   id: number;
 }
 
-/** Find similar on the file shown (board 25); disabled with the reason while it cannot run (board 71). */
-function FindButton({ id }: FindButtonProps): JSX.Element {
-  const row = v.row(id);
-  const block = row && fs.offered(row) ? fs.blockOf([id]) : undefined;
-  const why = block === "noModel" ? t("similar.off.noModel") : block === "notRead" ? t("similar.off.notRead") : "";
+/** Find similar on the file shown (board 25); on Layout while the image model cannot run (board 221). */
+function FindButton(): JSX.Element {
   return (
-    <Button title={titleOf("viewer", "similar")} disabled={why !== ""} reason={why} onClick={v.findSimilar}>
+    <Button title={titleOf("viewer", "similar")} onClick={v.findSimilar}>
       {t("action.findSimilar")}
     </Button>
   );
@@ -228,7 +224,7 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         />
         <span class="viewer__rule" />
         <Tool icon="full-screen" command="fullScreen" />
-        <FindButton id={id} />
+        <FindButton />
         <LikeButton id={id} />
         <Button onClick={() => void shellcalls.revealFile(id)}>{t("action.reveal")}</Button>
         <DeleteButton />
