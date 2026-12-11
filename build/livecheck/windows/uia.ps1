@@ -178,7 +178,7 @@ function Get-ControlText($el) {
     return $v.Current.Value
 }
 
-# What UI Automation sees, for a failed step: every top-level window with its
+# What UI Automation sees, for a failed step or a tree step: every top-level window with its
 # process, then the app's windows' controls, so a name the check expects can
 # be compared with the names there are.
 function Save-Tree([string] $path) {

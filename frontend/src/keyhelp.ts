@@ -58,6 +58,7 @@ export const groups = [
       row("up", b("up")),
       row("backForward", b("back"), b("forward")),
       row("address", b("address")),
+      row("panes", b("pane.next"), b("pane.previous")),
       row("filter", b("filter")),
       command("searchField", "sentence"),
       row("refresh", b("refresh")),

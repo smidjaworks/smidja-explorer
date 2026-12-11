@@ -138,6 +138,8 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       type="button"
       role={roleOf(item)}
       aria-checked={item.checked}
+      aria-label={item.label}
+      aria-description={item.hint}
       class={cx(highlighted(item) && "is-active", item.danger && "is-danger") || undefined}
       disabled={item.disabled}
       title={item.title ?? item.label}
@@ -146,7 +148,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       onMouseEnter={onHover}
     >
       {item.swatch ? <Swatch color={item.swatch} size="sm" label={item.label} /> : <span>{item.label}</span>}
-      {item.hint ? <kbd>{item.hint}</kbd> : null}
+      {item.hint ? <kbd aria-hidden="true">{item.hint}</kbd> : null}
     </button>
   );
 }

@@ -10,6 +10,7 @@ function Invoke-OneStep($step) {
         'type' { Set-ControlText (Find-Control $step.name $step.role $step.timeoutMs) $step.text }
         'keys' { Send-StepKeys $step }
         'shot' { Save-Screen (Join-Path $Results ($step.file + '.png')) }
+        'tree' { Save-Tree (Join-Path $Results ($step.file + '.txt')) }
         'pause' { Start-Sleep -Milliseconds $step.forMs }
         'serve' { Invoke-Serve $step.dir $script:Plan.serve }
         'start' { Invoke-Start $step.file $step.args }

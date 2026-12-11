@@ -318,6 +318,7 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 | `<file>.png` | One picture per `shot`: the app's windows, cut to the rectangle that holds them (its window, the web view's and a dialog it opens); the whole desktop when none is found |
 | `fail-<n>.png` | The whole desktop at a failed step |
 | `fail-<n>.txt` | What UI Automation saw at a failed step: every top-level window with its process, then the app's controls by kind and name |
+| `<file>.txt` | The same, once per `tree` step: what a screen reader is told of the screen |
 | `driver.log` | The driver's own notes: the app's process, a picture it could not take |
 | `logs/` | The app's logs |
 | `check.mkv` | The video, with `-record` |
@@ -332,6 +333,7 @@ The exit code is 0 when every step passed, 1 when one failed and 2 when the run 
 | `type` | `name`, `text` | Types the text into the field, key by key, and reads it back; `${name}` is a value of the fixture's `vars.json` |
 | `keys` | `keys`, a list of chords such as `"ctrl+f"` or `"esc"`; `name`, `role` | Presses the keys on the app; with a name, on that control, focused first (after a menu closes the web view may hold the keyboard nowhere) |
 | `shot` | `file`: `a`–`z`, `0`–`9`, `-`, `_` | Saves a picture of the app's windows |
+| `tree` | `file` | Saves what UI Automation sees, the app's controls by kind and name, as `<file>.txt` |
 | `pause` | `for`, such as `"2s"` | Waits, so the video shows what happened |
 | `menu` | `name`, `role`, `timeout` | Opens the control's context menu: focuses it and presses Shift+F10 (the web view takes a right click by `mouse_event` in the sandbox as a hover only) |
 | `serve` | `dir`: a folder of the fixture | Answers that folder over HTTP at `127.0.0.1:8791` inside the sandbox, in place of the one before |

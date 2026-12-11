@@ -24,6 +24,19 @@ describe("a folder tile", () => {
     await vi.waitFor(() => expect(tileTexts(view.container)).toEqual(["Art60 files", "Empty0 files"]));
   });
 
+  it("is named by its folder's name alone, as a file's tile by the file's (found by the M1 live check)", async () => {
+    await startedApp();
+    const { Folder } = await import("./Folder");
+    render(<Folder />);
+    expect(await screen.findByRole("option", { name: "Art" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Empty" })).toBeTruthy();
+    await vi.waitFor(() => {
+      const names = screen.getAllByRole("option").map((o) => o.getAttribute("aria-label") ?? "");
+      expect(names.length).toBeGreaterThan(2);
+      expect(names.every((n) => n !== "")).toBe(true);
+    });
+  });
+
   it("says nothing of a folder that was never listed", async () => {
     await startedApp(async (api) => {
       const { controlsOf } = await import("../test/fakeApi");

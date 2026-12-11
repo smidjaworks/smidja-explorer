@@ -2,7 +2,8 @@ One folder, tag or saved search in the sidebar.
 
 - `row` height, `radius-sm`, 10px side padding: icon, name, then the count in `count` type and `mute`.
 - Hover is `raised`. The current row is `chip` with a 3px `accent` bar on its left edge and 600 weight.
-- Nested rows indent by 20px and drop the icon. Section labels use `label` type.
+- Nested rows indent by 16px (`tree-indent`) a level and drop the icon. Section labels use `label` type.
+- In the folder tree a row's expander, a plain `xs` icon-only Button (24px square, no padding), lies in the indent its row leaves, at the row's level less one; the label starts 2px after it. A row with nothing inside keeps that space empty, so the labels of one level line up whether or not they have an arrow.
 - A row that turns a filter on and off, such as a tag in "Tags in this view" or a medium, is a toggle (`pressed`): it says `aria-pressed`, not `aria-current`, and is drawn as the current row while on. A place (a folder, a pin, a collection) stays `current`.
 
 ## Props

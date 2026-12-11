@@ -69,7 +69,14 @@ function OpenQueue(): JSX.Element {
   return (
     <div class="queue">
       <QueueSections />
-      <div ref={page} class="queue__page" tabIndex={-1} onScroll={() => followScroll(page.current)}>
+      <div
+        ref={page}
+        class="queue__page"
+        role="region"
+        aria-label={t("queue.title")}
+        tabIndex={-1}
+        onScroll={() => followScroll(page.current)}
+      >
         <Problem />
         <RestBanner />
         <QueueHeading />

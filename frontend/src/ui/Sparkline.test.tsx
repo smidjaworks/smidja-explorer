@@ -28,4 +28,10 @@ describe("Sparkline", () => {
     expect(container.querySelector(".ap-spark--empty")?.getAttribute("aria-label")).toBe("Not measured yet");
     expect(container.querySelector("svg")).toBeNull();
   });
+
+  it("keeps its size while empty: px, which Preact does not add to a number", () => {
+    const { container } = render(<Sparkline values={[]} width={120} height={24} aria-label="Not measured yet" />);
+    const empty = container.querySelector<HTMLElement>(".ap-spark--empty");
+    expect([empty?.style.width, empty?.style.height]).toEqual(["120px", "24px"]);
+  });
 });

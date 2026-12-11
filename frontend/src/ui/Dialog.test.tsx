@@ -6,6 +6,25 @@ import { Dialog } from "./Dialog";
 const escape = (): boolean => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
 
 describe("Dialog", () => {
+  it("gives the focus back to what had it before the menu it was opened from", () => {
+    const view = render(
+      <>
+        <button type="button">Grid</button>
+        <div role="menu">
+          <button type="button" role="menuitem">
+            Rename
+          </button>
+        </div>
+      </>,
+    );
+    screen.getByRole("button", { name: "Grid" }).focus();
+    screen.getByRole("menuitem", { name: "Rename" }).focus();
+    view.rerender(<button type="button">Grid</button>); // the menu closes as the dialog opens
+    const dialog = render(<Dialog title="Rename" confirm="Rename" />);
+    dialog.unmount();
+    expect(document.activeElement?.textContent).toBe("Grid");
+  });
+
   it("says where an extension's dialog came from and shows its confirm busy", () => {
     const onConfirm = vi.fn<() => void>();
     render(<Dialog title="New rule" confirm="Save rule" confirmBusy from="From Rule engine" onConfirm={onConfirm} />);

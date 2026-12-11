@@ -25,6 +25,8 @@ export const browser = table({
   tags: { label: "tags.title", keys: ["t"] },
   filter: { label: "help.filter", keys: ["ctrl+k", "ctrl+f", "F3"], hint: "ctrl+k" },
   address: { label: "help.address", keys: ["ctrl+l"] },
+  "pane.next": { label: "command.pane.next", keys: ["F6"] }, // the folder tree, the files, the toolbar, as Explorer's F6
+  "pane.previous": { label: "command.pane.previous", keys: ["shift+F6"] },
   bigger: { label: "command.bigger", keys: ["ctrl+=", "ctrl++", "ctrl+shift++"], hint: "ctrl++" },
   smaller: { label: "command.smaller", keys: ["ctrl+-"] },
   "view.grid": { label: "view.grid", keys: ["ctrl+1"] },

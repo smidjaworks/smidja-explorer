@@ -10,12 +10,16 @@
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import * as api from "../api";
 import type { LicenceDTO, Model } from "../api";
+import { heldText } from "../holds";
 import { formatTime, t } from "../i18n";
+import * as jobs from "../jobs";
 import { openPage, run, webPage } from "../modelactions";
 import { actionOf, installed, lookOf, percentOf, primaryOf, removable, stateOf, TAGGER, type Look } from "../modelrows";
 import * as rest from "../modelrest";
 import * as models from "../models";
+import { modelsPaused } from "../queuelines";
 import { openCompare } from "../tabs";
 import { Button, DownloadRow, Heading, LicenceBlock, type DownloadState } from "../ui";
 import { ModelFiles } from "./ModelFiles";
@@ -44,12 +48,24 @@ export interface ModelRowProps {
 /** The looks of a model at work in a role, which waits while model work rests. */
 const AT_WORK: readonly Look[] = ["active", "becomingActive"];
 
-/** The row's state and its words: Waiting, until when, for a model of the image engine while model work rests (board 184); else its look's. */
+/** Why the models' work does not go on now, in the Queue's words for its model cards: held by the machine, or paused by you; null while it may run. */
+function modelsHeld(): string | null {
+  const bg = jobs.background.value;
+  const held = jobs.heavyHold(bg?.heavyReason);
+  if (held) return heldText(held.hold, held.program);
+  const paused = modelsPaused() || bg?.reason === api.REASON_USER_PAUSE || bg?.override === api.OVERRIDE_PAUSE;
+  return paused ? t("hold.paused") : null;
+}
+
+/** The row's state and its words, for a model at work in the Queue's words: Waiting, until when, for a model of the image engine while model work rests (board 184), Held and why, or Paused until you resume; else its look's. */
 function rowState(look: Look, model: Model): { state: DownloadState; status: string } {
+  if (model.kind !== "model" || !AT_WORK.includes(look))
+    return { state: stateOf(look), status: statusText(look, model) };
   const until = rest.restUntil();
-  if (until > 0 && model.kind === "model" && !model.served && AT_WORK.includes(look))
+  if (until > 0 && !model.served)
     return { state: "waiting", status: t("models.status.resting", { time: formatTime(until) }) };
-  return { state: stateOf(look), status: statusText(look, model) };
+  const held = modelsHeld();
+  return held ? { state: "waiting", status: held } : { state: stateOf(look), status: statusText(look, model) };
 }
 
 /** A model's row with its state, progress and button. */
