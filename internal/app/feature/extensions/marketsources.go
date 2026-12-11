@@ -161,7 +161,8 @@ func (x *Extensions) AddSource(ctx context.Context, name, base, key, fingerprint
 	return x.sourceView(s, set), nil
 }
 
-// RemoveSource removes a source the owner added; its extensions stay.
+// RemoveSource removes a source the owner added; its extensions stay, and
+// its revocations go (dropRevoked).
 func (x *Extensions) RemoveSource(ctx context.Context, id string) error {
 	set, err := x.marketSettings(ctx)
 	if err != nil {
@@ -178,6 +179,9 @@ func (x *Extensions) RemoveSource(ctx context.Context, id string) error {
 	set.Off = slices.DeleteFunc(set.Off, func(o string) bool { return o == id })
 	if err := setting.Write(ctx, x.store, keyMarketSources, set); err != nil {
 		return storeError(err)
+	}
+	if err := x.dropRevoked(ctx, id); err != nil {
+		return err
 	}
 	m := &x.market
 	m.mu.Lock()
