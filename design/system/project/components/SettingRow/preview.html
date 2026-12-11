@@ -1,0 +1,29 @@
+<!-- @dsCard group="Inputs" height=300 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render((function(){var sw=function(on,l){return h(A.Switch,{defaultChecked:on,'aria-label':l});};
+return col(h('div',{style:{width:'100%',display:'flex',flexDirection:'column',gap:8}},
+h(A.SettingRow,{title:'Extensions on',hint:'Off stops them all: their parts, commands and background lines go until you switch them on.',control:sw(true,'Extensions on')}),
+h(A.SettingRow,{title:'Run in the background',hint:'Lets Dead links check your sources while the app is open, within the limits below.',control:sw(false,'Run in the background')},h(A.Status,{tone:'warn'},'Waits for your review of 0.4.1')),
+h(A.SettingRow,{title:'Thumbnail size on disk',hint:'Bigger thumbnails look sharper in the grid and take more space.',control:h(A.MenuButton,{value:'256 px',items:[{label:'192 px',value:'192'},{label:'256 px',value:'256',checked:true}]})})),
+h('div',{style:{width:420,padding:12,borderRadius:8,boxShadow:'inset 0 0 0 1px var(--line)'}},h(A.SettingRow,{variant:'plain',title:'Use the graphics card for background work',hint:'Off keeps the card free for games and video; tagging waits until you switch it on.',control:sw(true,'Use the graphics card for background work')}),h(A.SettingRow,{variant:'plain',disabled:true,title:'Keep a file log',hint:'Needs the library on a drive the app can write to.',control:h(A.Switch,{disabled:true,'aria-label':'Keep a file log'})})));})());
+})();
+</script>
+</body>
+</html>

@@ -76,6 +76,10 @@ export interface SwitchProps {
   label?: string;
   /** Names the switch when it has no label. */
   'aria-label'?: string;
+  /** Set by SettingRow's controlId, so the row's title is its label. */
+  id?: string;
+  /** Set by SettingRow: the hint under the title. */
+  'aria-describedby'?: string;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
 }
@@ -196,8 +200,10 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm. */
-  items?: {name, count?, detail?, picture?, action?}[];
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. picture ({src?, place?, tone?}) puts a 40px FaceCutout before the name, a face of the picture (board 147): the row grows to it, the name in 500 with detail under it as a note. place is where the picture goes in the frame so the face fills it; tone is the placeholder's colour for mockups. action is the label of one small Button at the row's end, such as Confirm; decline, a second one after it, its no, such as Not Kei Arima (board 213): yes and no side by side, never no alone. */
+  items?: {name, count?, detail?, picture?, action?, decline?}[];
+  /** A press on a row's decline button. */
+  onDecline?: (index: number) => void;
   /** A row is a button: it opens the files with both tags; a face's row opens its menu. Leave out where nothing opens (Review's Shows): the rows are words, not presses, with no hover ground and no hand cursor (is-static). */
   onOpen?: (index: number) => void;
   /** A press on a row's action button. */
@@ -1099,8 +1105,10 @@ export declare function InlineError(props: InlineErrorProps): JSX.Element;
 export interface KeyHintsProps {
   /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. */
   items?: {keys: string[], text: string}[];
-  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). */
-  layout?: 'row' | 'column';
+  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). table: one row per hint, what it does at the left in text, its keys at the right, a raised hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it. */
+  layout?: 'row' | 'column' | 'table';
+  /** In table, the word between two keys that each do it (or, from the catalogue): Left or Right. A chord's keys stand side by side without it. */
+  or?: string;
   /** Names the list, such as Keys. */
   'aria-label'?: string;
 }
@@ -1791,3 +1799,21 @@ export interface ExtensionCardProps {
   failed?: boolean;
 }
 export declare function ExtensionCard(props: ExtensionCardProps): JSX.Element;
+
+export interface SettingRowProps {
+  /** What the setting is, in 500: Extensions on. With controlId it is the control's <label>, so a click on it presses the switch. */
+  title?: string;
+  /** What it does, one or two short sentences under the title in mute, never inline after it: Off stops them all: their parts, commands and background lines go until you switch them on. */
+  hint?: string;
+  /** The control, at the row's right end: a Switch (with aria-label the title), a MenuButton, a Slider, a small Button. One control; a setting with two is two rows. */
+  control?: ReactNode;
+  /** The control's id: the title becomes its label and the hint its description (aria-describedby <id>-hint). */
+  controlId?: string;
+  /** What belongs to the setting under its hint: a Status, an InlineError, a path in mono, a short list. Not another setting. */
+  children?: ReactNode;
+  /** raised (default): its own raised ground, radius-md, space-2 space-3 inside, a setting on a section's panel. plain: no ground, space-2 above and below, a setting inside a Card or a panel that already has one (an extension's page, board 191). */
+  variant?: 'raised' | 'plain';
+  /** The title in mute; give the control its own disabled and reason. */
+  disabled?: boolean;
+}
+export declare function SettingRow(props: SettingRowProps): JSX.Element;

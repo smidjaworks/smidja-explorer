@@ -176,7 +176,7 @@ const rules = [
   { n: '6', text: 'A part too big for its section opens as a sub-page in the same place, with Breadcrumbs from Settings; the list keeps its section current. Back by a crumb, Alt+Left or Backspace.' },
   { n: '7', text: 'Every way in names its section: a tool tab\'s Settings button, a banner\'s Open Models, a popover\'s foot, a menu\'s Sidebar settings. Each opens the Settings tab at that section, or brings it to the front there.' },
   { n: '8', text: 'A popover may hold a copy of a section\'s most used choices (Choose tags); each choice saves at once, as in the section.' },
-  { n: '9', text: 'Every section has one width: it fills the content area, space-6 around it, on every page; no section keeps a width of its own and there is no wide variant. Tables, lists, cards and rows stretch with it. Only running text keeps a reading length, the measure token (820px): a paragraph, a heading\'s lead, a hint on a line of its own; a hint inside a row, a box or a banner runs with it, so the row\'s action stays at its end. A table of settings gives its last column the room left over, so each choice stays near its row\'s name. A row of a setting and its control gives the label the setting-label column (360px) and puts the control right after it, so the two stay together on a wide window; on a narrow one the control wraps under its label.' },
+  { n: '9', text: 'Every section has one width: it fills the content area, space-6 around it, on every page; no section keeps a width of its own and there is no wide variant. Tables, lists, cards and rows stretch with it. Only running text keeps a reading length, the measure token (820px): a paragraph, a heading\'s lead, a hint on a line of its own; a hint inside a row, a box or a banner runs with it, so the row\'s action stays at its end. A table of settings gives its last column the room left over, so each choice stays near its row\'s name. A setting is one SettingRow (board 215): its title, its hint under it held to the measure, its control at the row\'s right end; the words take the row\'s width, and on a narrow window the control wraps under them.' },
 ];
 const decide = [
   { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Agreed: one place for the models, no copy of the folder.' },
@@ -185,13 +185,13 @@ const decide = [
   { n: 'D4', text: 'Compare the taggers becomes a sub-page of Settings › Models with Breadcrumbs. Agreed: it is about choosing a model; it opens from Models and from the tag manager\'s Taggers.' },
   { n: 'D5', text: 'Queue, Tag manager and File log stay tabs, each with a plain Settings button that opens its section (Background work, Models, Files). Agreed.' },
   { n: 'D6', text: 'Choose tags stays as the popover near at hand, its foot naming Settings › Tags. Agreed.' },
-  { n: 'D7', text: 'One width for every section (rule 9): full width with running text at the measure, the control right after a label column of setting-label. Agreed by recommendation, 2026-12-04, after the owner asked whether every settings page should be full screen; Models, Storage, About and Tags no longer differ from Files or Background work.' },
+  { n: 'D7', text: 'One width for every section (rule 9): full width with running text at the measure; a setting is a SettingRow, its control at the row\'s right end (board 215). Agreed by recommendation, 2026-12-04, after the owner asked whether every settings page should be full screen; Models, Storage, About and Tags no longer differ from Files or Background work.' },
 ];
 const wCols = [col('program', 'Program', { mono: true }), col('pauses', 'Pauses', { width: 'minmax(0, 1fr)' }), col('act', '', { width: '88px' })];
 const wRows = [{ key: 1, cells: ['blender.exe', 'While it runs', 'Remove'] }, { key: 2, cells: ['krita.exe', 'While it runs', 'Remove'] }];
 const widths = [
   { n: 'W1', text: 'The section: the content area\'s whole width, padding space-6, the same on every page. Tables, lists, cards and rows of raised ground stretch to it.' },
-  { n: 'W2', text: 'A setting\'s row: its label in the setting-label column (360px, at least column-xs), the control right after it, not at the far edge; under that the control wraps beneath its label.' },
+  { n: 'W2', text: 'A setting\'s row: a SettingRow (board 215, 2026-12-11, replacing the setting-label column): the title and its hint under it take the row\'s width, the control at the row\'s right end; under that the control wraps beneath the words.' },
   { n: 'W3', text: 'Running text (a paragraph, a heading\'s lead, a hint on a line of its own) stops at the measure (820px), so a line stays readable at 1920px; a hint inside a row or a box runs with it, its action at the end.' },
 ];
 return { yes: true, wCols, wRows, widths, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };

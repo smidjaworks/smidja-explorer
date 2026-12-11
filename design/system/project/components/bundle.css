@@ -568,6 +568,11 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-keys--column{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:var(--space-1, 4px)}
 .ap-keys__item{display:flex;align-items:center;gap:var(--space-2, 8px);min-width:0}
 .ap-keys__keys{display:inline-flex;flex:none;gap:var(--space-1, 4px)}
+.ap-keys--table{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--space-4, 16px);color:var(--text, #151515)}
+.ap-keys--table>.ap-keys__item{display:contents}
+.ap-keys--table .ap-keys__text,.ap-keys--table .ap-keys__keys{display:flex;align-items:center;min-height:var(--row, 32px);border-bottom:var(--stroke, 1px) solid var(--raised, #f2f2f2)}
+.ap-keys--table .ap-keys__keys{justify-content:flex-end;flex-wrap:wrap;padding:var(--space-half, 2px) 0}
+.ap-keys--table .ap-keys__or{color:var(--mute, #5a5a5a);font-size:12px}
 .ap-reorder{display:flex;flex-direction:column;gap:var(--space-1, 4px);min-width:0}
 .ap-reorder__list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
 .ap-reorder__row{display:flex;align-items:center;gap:var(--space-1, 4px);min-width:0;border-radius:var(--radius-sm, 6px);cursor:grab}
@@ -943,3 +948,13 @@ button.ap-facebox{cursor:pointer}
 .ap-extcard--row .ap-extcard__line{flex:1 1 0;-webkit-line-clamp:1;min-height:0;color:var(--mute, #5a5a5a)}
 .ap-extcard--row .ap-extcard__foot{flex:none;flex-wrap:nowrap;margin-top:0}
 .ap-extcard--row .ap-extcard__state{flex:none}
+
+.ap-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2, 8px) var(--space-4, 16px);min-width:0;box-sizing:border-box;color:var(--text, #151515)}
+.ap-setrow--raised{padding:var(--space-2, 8px) var(--space-3, 12px);border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-setrow--plain{padding:var(--space-2, 8px) 0}
+.ap-setrow__text{flex:1 1 var(--column-md, 320px);min-width:0;display:flex;flex-direction:column;gap:var(--space-half, 2px)}
+.ap-setrow__title{font-weight:500;cursor:default}
+.ap-setrow__hint{max-width:var(--measure, 820px);color:var(--mute, #5a5a5a);font-size:12px;line-height:16px}
+.ap-setrow__more{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1, 4px);max-width:var(--measure, 820px);margin-top:var(--space-1, 4px)}
+.ap-setrow__control{flex:none;display:flex;align-items:center;gap:var(--space-2, 8px);margin-left:auto}
+.ap-setrow.is-disabled .ap-setrow__title{color:var(--mute, #5a5a5a)}

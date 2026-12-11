@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: one SettingRow for every setting, the hint under the title and the words given the width</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's TODO, 2026-12-11: in Settings › Extensions the row Extensions on puts its hint inline after the label ("Extensions onOff stops them…") and squeezes the words into a 360 px column while the row spans the width (Extensions.tsx AllSwitch, style.css .settings__label). The same hand-made row is in ExtensionBackground, ExtensionScope, FileLogSettings, ThumbSettings, BackgroundGpu, SettingsLanguage, LibraryCopies; others use a Switch's own label with a sibling hint (SettingsViewer, Privacy). One component, SettingRow, for all of them. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (new in the design system, 82 components): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Replaces every settings__row with settings__label and every Switch label with a sibling hint. Board 189 shows it on Extensions; board 98's rule 9 changes. To agree" style="display: flex">To agree</x-import></div>
+
+<!-- 1. Before and after -->
+<div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Extensions, the first row, at 1440 px: as built, then with SettingRow</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: var(--mute)">As built: the hint runs on after the title with no space, both held to 360 px, the switch right after them, the rest of the row empty.</span>
+<div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--raised); opacity: 0.85">
+<span style="flex: 0 1 360px; min-width: 160px">Extensions on<span style="color: var(--mute)">Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: var(--mute)">SettingRow, raised: the title, the hint under it at up to 820 px, the switch at the row's right end.</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Extensions on" hint="Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays." control="{{allSwitch}}" control-id="ext-all" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- 2. Sections drawn with it -->
+<div style="flex: 3 1 1700px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Every hand-made row, as SettingRow: Appearance, Thumbnails, the file log, Background work</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Appearance" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Theme" control="{{theme}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Spacing in the grids" control="{{spacing}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Language of the app" hint="Same as Windows: Čeština." control="{{language}}" style="display: flex"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Thumbnails" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Thumbnail size" hint="Changing it remakes all thumbnails in the background." control="{{thumbSize}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Thumbnail quality" hint="Sharper thumbnails take more room in the data folder." control="{{thumbQuality}}" style="display: flex"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The file log" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Reads" hint="Looking at your files changes nothing; write it down only to find a fault." control="{{reads}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Background work" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Pause while another program is using the graphics card" hint="Models read your images on the graphics card. They step aside when something else needs it." control="{{gpuSwitch}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="video encoder 0%">Other programs: 12% of the graphics card now</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Also pause while these programs run" hint="For a program that needs the card but is not full screen." control="{{addProgram}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- 3. Plain, inside a Card: an extension's page -->
+<div style="flex: 2 1 1100px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Plain, inside a Card: an extension's page (board 191), and the same row narrow</span>
+<x-import component-from-global-scope="AtelierPaper.Card" level="3" title="What it may do" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" title="Look for sources in the background" hint="Asks about the pictures with no site yet, at most 30 a minute, while background work is not paused." control="{{bgSwitch}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" title="Which files" hint="A file outside is never given or named." control="{{scope}}" style="display: flex"><span style="color: var(--mute)">Until a folder is ticked, it sees every library folder.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" variant="plain" disabled="{{yes}}" title="Suggest tags while you review" hint="Needs Suggest tags, above." control="{{offSwitch}}" style="display: flex"></x-import>
+</x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; width: 420px; max-width: 100%">
+<span style="color: var(--mute)">At 420 px the control wraps under the words, still at the right.</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Thumbnail size" hint="Changing it remakes all thumbnails in the background." control="{{thumbSize}}" style="display: flex"></x-import>
+</div>
+</div>
+
+<!-- Cards -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Where it replaces a hand-made row</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where SettingRow goes" columns="{{whereCols}}" rows="{{whereRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Go side / built from</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goSide}}"></x-import>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
+const seg = (label, options, value) => mk('SegmentedControl', { 'aria-label': label, options, value });
+const allSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Extensions on' });
+const theme = seg('Theme', 'Paper,Graphite,Plum', 'Paper');
+const spacing = seg('Spacing in the grids', 'Comfortable,Compact', 'Comfortable');
+const language = seg('Language of the app', 'Same as Windows,English,Čeština', 'Same as Windows');
+const thumbSize = seg('Thumbnail size', '192 px,256 px,320 px', '256 px');
+const thumbQuality = seg('Thumbnail quality', 'Smaller,Balanced,Sharper', 'Balanced');
+const reads = seg('Reads in the file log', 'Off,Counted,Every read', 'Off');
+const gpuSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Pause while another program is using the graphics card' });
+const addProgram = mk('Button', { size: 'sm', icon: 'plus' }, 'Add a program');
+const bgSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Look for sources in the background' });
+const scope = mk('MenuButton', { value: 'Every library folder', items: [{ label: 'Every library folder', checked: true }, { label: 'Chosen folders' }] });
+const offSwitch = mk('Switch', { disabled: true, 'aria-label': 'Suggest tags while you review' });
+const whereCols = [{ key: 'where', label: 'Where', width: 'minmax(0, 1fr)' }, { key: 'file', label: 'Today', width: 'minmax(0, 1.2fr)', mono: true }, { key: 'board', label: 'Board', width: '72px', mono: true }];
+const w = (key, where, file, board) => ({ key, cells: [where, { text: file, mono: true }, { text: board, mono: true }] });
+const whereRows = [
+  w('1', 'Extensions on', 'Extensions.tsx AllSwitch', '189'),
+  w('2', 'An extension\'s background and scope', 'ExtensionBackground.tsx, ExtensionScope.tsx', '191'),
+  w('3', 'The file log\'s Reads', 'FileLogSettings.tsx', '56'),
+  w('4', 'Thumbnail size, quality, tidying', 'ThumbSettings.tsx', '7'),
+  w('5', 'The graphics card, programs, hours', 'BackgroundGpu.tsx', '7'),
+  w('6', 'Theme, spacing, language, closing the window', 'Settings.tsx, SettingsLanguage.tsx, SettingsMore.tsx', '119, 162'),
+  w('7', 'Assistants\' access, copies of the library', 'Assistants.tsx, LibraryCopies.tsx', '105, 122'),
+  w('8', 'Switches with their own label and a sibling hint', 'SettingsViewer.tsx, Privacy', '102'),
+  w('9', 'Background: pause on full screen, on battery (Checkboxes that apply at once, made Switches)', 'SettingsMore.tsx BackgroundSection', '7'),
+];
+const rules = [
+  { n: '1', text: 'One setting, one SettingRow: its title, its hint under it, its one control at the right end.' },
+  { n: '2', text: 'The hint is never inline after the title; it stays under it, held to the measure (820 px).' },
+  { n: '3', text: 'The words take the row\'s width; the control sits at the row\'s right end, never right after a fixed label column.' },
+  { n: '4', text: 'Raised on a section\'s panel, 8 px apart; plain inside a Card or a panel with its own ground.' },
+  { n: '5', text: 'What belongs to the setting alone (a Status, an error, a path) goes under its hint; a second control is a second row.' },
+  { n: '6', text: 'The title is the control\'s label: a click on it presses the switch; the hint is its description.' },
+];
+const goSide = [
+  { label: 'Go', value: 'Nothing: the settings and their calls stay as they are' },
+  { label: 'Design system', value: 'SettingRow (new): title, hint, control, controlId, children, variant raised or plain, disabled; Switch passes id and aria-describedby' },
+  { label: 'Built from', value: 'SettingRow, Switch, SegmentedControl, MenuButton, Button, Status, Card, Heading, Table' },
+];
+const decide = [
+  { n: 'S1', text: 'The control at the row\'s right end, rather than right after a 360 px label as board 98\'s rule 9 asks?', rec: 'the right end, with the words up to the measure, 820 px: the hint is read, the eye finds every control in one column, and nothing is squeezed. Board 98\'s rule 9 is changed to say so.' },
+  { n: 'S2', text: 'Raised per row, or one raised block per section with plain rows?', rec: 'raised per row on Settings, as today\'s settings__row; plain inside Cards (an extension\'s page, the models\' cards).' },
+];
+return { yes: true, allSwitch, theme, spacing, language, thumbSize, thumbQuality, reads, gpuSwitch, addProgram, bgSwitch, scope, offSwitch, whereCols, whereRows, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

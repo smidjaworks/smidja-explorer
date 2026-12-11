@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's list of 2026-12-06, #10: "can we have a view where to look at file changes that were detected outside of the app?" Answered 2026-12-06: in the file log, as a kind of their own with a filter, not a screen of their own. Board 62's tab, with a third kind beside changes and reads -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The File log tab (board 62): What, By, the summary and the chosen entry; ADR 0050 §12. The owner's answers of 2026-12-07: as recommended" style="display: flex">Built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The File log tab (board 62): What, By, the summary and the chosen entry; ADR 0050 §12. As built 2026-12-11: the kind Forgotten outside the library (op outside.forgotten), one entry per file gone from a folder outside every library, its reveal Show the folder in Explorer. The owner's answers of 2026-12-07: as recommended" style="display: flex">Built</x-import></div>
 
 <!-- The tab with Outside the app chosen -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; gap: 8px; align-items: stretch">
@@ -60,7 +60,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="image">Show in the browser</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show the file in Explorer</x-import>
 </div>
-<span style="color: var(--mute)">For a file gone, the buttons are Show in Missing files (board 18) and Show the folder in Explorer.</span>
+<span style="color: var(--mute)">For a file gone, the buttons are Show in Missing files (board 18) and Show the folder in Explorer. For a file forgotten outside the library: This file went from a folder outside the library; the app forgot it with what it kept for it. Its one button reads Show the folder in Explorer, as the file is gone.</span>
 </div>
 </div>
 
@@ -104,12 +104,12 @@ const ok = (text) => ({ text, tone: 'ok' });
 const warn = (text) => ({ text, tone: 'warn' });
 const days = ['Today, 7 December', 'Yesterday, 6 December', 'Saturday, 5 December', 'Friday, 4 December', '-', 'The last 7 days', 'The last 30 days', 'All the log keeps', '-', 'Choose days...'];
 const ops = ['Every change', '-', 'Copied', 'Moved', 'Renamed', 'New folder', 'To the recycle bin', 'Back from the recycle bin', 'Folder removed', 'Written (export, saved list)', '-',
-  { label: 'Every change outside the app', checked: true }, 'Appeared', 'Changed', 'Gone', 'Came back', 'Moved outside the app', '-', 'Reads', 'Everything'];
+  { label: 'Every change outside the app', checked: true }, 'Appeared', 'Changed', 'Gone', 'Came back', 'Moved outside the app', 'Forgotten outside the library', '-', 'Reads', 'Everything'];
 const results = ['Any', '-', 'Done', 'Refused', 'Failed', 'Stopped', 'Unfinished', '-', 'Anything but done'];
 const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'Copy and move', 'Import from a folder', 'Folder scans and watching', '-', 'Outside the app'];
 const opCounts = [
   { label: 'Appeared', n: '48' }, { label: 'Changed', n: '5' }, { label: 'Gone', n: '2' },
-  { label: 'Came back', n: '1' }, { label: 'Moved outside the app', n: '1' },
+  { label: 'Came back', n: '1' }, { label: 'Moved outside the app', n: '1' }, { label: 'Forgotten outside the library', n: '1' },
 ];
 const cols = '12ch 170px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px';
 const head = ['Time', 'What was done', 'File', 'By', 'Result', 'Took'];
@@ -121,6 +121,7 @@ const rows = [
   { cells: [n('10:41:12 AM'), 'Moved outside the app', 'D:\\Refs\\Downloads\\helm_08.jpg to D:\\Refs\\Armor\\Helms', out, ok('Known by its content; tags kept'), n('')], selected: true },
   { cells: [n('10:40:55 AM'), 'Gone', 'D:\\Refs\\Armor\\old\\plate_03.jpg', out, warn('Marked missing'), n('')], tone: 'warn' },
   { cells: [n('10:40:55 AM'), 'Gone', 'D:\\Refs\\Armor\\old\\plate_04.jpg', out, warn('Marked missing'), n('')], tone: 'warn' },
+  { cells: [n('10:12:30 AM'), 'Forgotten outside the library', 'C:\\Users\\Owner\\Desktop\\temp\\ref_01.png', out, ok('Forgotten with what it kept'), n('')] },
   { cells: [n('09:13:02 AM'), 'Came back', 'E:\\Scans\\sheet_12.tif', out, ok('Seen at start-up; its drive is back'), n('')] },
   { cells: [n('09:13:02 AM'), 'Appeared', 'E:\\Scans\\sheet_40.tif', out, ok('Seen at start-up'), n('')] },
   { cells: [n('09:13:01 AM'), 'Changed', 'E:\\Scans\\sheet_02.tif, a new date', out, ok('Seen at start-up; read again'), n('')] },
@@ -148,6 +149,7 @@ const resultWords = [
   { label: 'Seen when the folder was opened', value: 'A library folder listed as you opened it, before its watch did' },
   { label: 'Read again', value: 'Changed: the thumbnail, the hash and the models\' reads are made again' },
   { label: 'Marked missing', value: 'Gone: hidden, kept with its tags, never removed by itself (ADR 0024)' },
+  { label: 'Forgotten with what it kept', value: 'Forgotten outside the library: a file the app knew from a folder outside every library (opened, tagged) went from there; it is forgotten, not marked missing. One entry per file' },
   { label: 'By', value: 'Outside the app, always: the app cannot tell which program did it' },
 ];
 const rules = [
@@ -157,7 +159,7 @@ const rules = [
   { n: '4', text: 'Only the library folders: they are the ones watched and listed. A folder only browsed is not recorded.' },
   { n: '5', text: 'Never the app\'s own changes: a path the app changed through the gateway (its entry already in this log) is not recorded again when the listing finds it. A rename is safe already (the row is renamed with the disk, ADR 0024); a copy or a move into a library folder needs the scanner to know the gateway\'s recent paths.' },
   { n: '6', text: 'A move is first a Gone and, once the content is read and matched, a Moved outside the app; the Gone stays in the log, as it was what the app saw first. A file still not matched stays Gone and Appeared.' },
-  { n: '7', text: 'The filters as built: What gains Every change outside the app and its five kinds; By gains Outside the app; Everything shows the three kinds. Every change stays the app\'s, so the log opens as today.' },
+  { n: '7', text: 'The filters as built: What gains Every change outside the app and its six kinds (Forgotten outside the library added 2026-12-11, fix/missing-library-only); By gains Outside the app; Everything shows the three kinds. Every change stays the app\'s, so the log opens as today.' },
   { n: '8', text: 'The summary strip says how many were seen outside the app on the days chosen, and how many are gone, each with Show, which sets What.' },
   { n: '9', text: 'No new component: MenuButton, Menu, ListRow with tone warn for Gone, PropertyList, Status.' },
 ];
