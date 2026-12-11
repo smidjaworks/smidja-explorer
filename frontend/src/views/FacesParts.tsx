@@ -7,8 +7,9 @@
 // with this face, Not a face: N ticked). A group: Name N ticked… and Not
 // the same person: N ticked, Later and More (Open the photos, Hide these
 // faces, Not a face: N ticked). A hidden group: Show again. The faces in no
-// group: Name N ticked…. The faces marked not a face: what they are. Only
-// layout is written here.
+// group: Name N ticked…. The faces marked not a face: what they are.
+// Suggested with none says Matching <name>'s faces while the person's fit
+// waits (board 214). Only layout is written here.
 
 import type { ComponentChildren, JSX } from "preact";
 import type * as api from "../api";
