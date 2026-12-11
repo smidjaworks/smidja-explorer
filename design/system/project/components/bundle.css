@@ -179,6 +179,10 @@
 .ap-row--cool .ap-icon{color:var(--thumb-cool, #6b7f93)}
 .ap-row--warm .ap-icon{color:var(--thumb-warm, #8c7767)}
 .ap-row.is-muted .ap-icon{color:var(--mute, #5a5a5a)}
+.ap-row--two{align-items:flex-start;height:auto;min-height:var(--row, 32px);padding-top:6px;padding-bottom:6px}
+.ap-row--two>.ap-icon{margin-top:2px}
+.ap-row__text{display:flex;flex:1 1 auto;flex-direction:column;min-width:0}
+.ap-row__detail{color:var(--mute, #5a5a5a);font-size:12px;font-weight:400;line-height:16px;overflow-wrap:anywhere}
 
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:var(--shadow-float, 0 0 0 1px var(--line, #c4c4c4), 0 8px 24px rgba(0, 0, 0, 0.14))}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}

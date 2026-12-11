@@ -468,10 +468,12 @@
       'aria-pressed': typeof p.pressed === 'boolean' ? p.pressed : undefined,
       'aria-describedby': press.describedBy, onKeyDown: press.onKeyDown, onMouseDown: press.onMouseDown, onAuxClick: press.onAuxClick,
       onDoubleClick: press.onDoubleClick, tabIndex: press.tabIndex, 'data-key': press.key,
-      className: cx('ap-row', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, press['class'], p.className),
+      className: cx('ap-row', p.detail && 'ap-row--two', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, press['class'], p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
     }, p.lead != null ? p.lead : (p.icon ? h(Icon, { name: p.icon }) : null),
-      h('span', { className: 'ap-row__label' }, p.label || p.children),
+      p.detail
+        ? h('span', { className: 'ap-row__text' }, h('span', { className: 'ap-row__label' }, p.label || p.children), h('span', { className: 'ap-row__detail' }, p.detail))
+        : h('span', { className: 'ap-row__label' }, p.label || p.children),
       p.note ? h('span', { className: 'ap-row__note' }, p.note) : null,
       has(p.count) ? h('span', { className: p.alert ? 'ap-badge ap-badge--alert' : 'ap-row__count' }, p.count) : null);
   }

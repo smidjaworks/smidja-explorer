@@ -15,7 +15,7 @@ import { compareText, formatNumber, t } from "../i18n";
 import { listedUpdate } from "../marketupdates";
 import * as s from "../state";
 import { openExtensions } from "../tabs";
-import { Banner, Button, EmptyState, ExtensionCard, Heading, MenuButton, useNarrow } from "../ui";
+import { Banner, EmptyState, ExtensionCard, Heading, MenuButton, useNarrow } from "../ui";
 import type { MenuEntry, Point } from "../ui";
 import { takeFocus } from "../ui/focus";
 import { iconOf } from "./ExtensionParts";
@@ -77,7 +77,7 @@ function InstalledHead({ count }: InstalledHeadProps): JSX.Element {
   );
 }
 
-/** None installed yet: what an extension is, Open Discover, the first ones listed, and Add from a file. */
+/** None installed yet: what an extension is, Open Discover, and the first ones listed; Add in the head and the column add from a file. */
 function InstalledNone(): JSX.Element {
   return (
     <>
@@ -90,12 +90,6 @@ function InstalledNone(): JSX.Element {
         {t("ext.empty.body")}
       </EmptyState>
       <ExtensionsStarters />
-      <div class="extensions__bar">
-        <span class="hint">{t("extab.empty.fromFile")}</span>
-        <Button variant="plain" size="sm" icon="plus" onClick={() => startAdd("file")}>
-          {t("extab.addFile")}
-        </Button>
-      </div>
     </>
   );
 }

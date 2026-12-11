@@ -7927,7 +7927,7 @@ export const en = defineMessages({
   "extab.filter": "Filter",
   "extab.filter.clear": "Clear {name}",
   "extab.openDiscover": "Open Discover",
-  "extab.empty.fromFile": "Or add a package from a file:",
+  "extab.source.read": "Read {time}",
   "extab.more": "More to discover",
   "extab.starters": "To start with",
   "extab.starters.note": "listed by {source}",

@@ -1,6 +1,6 @@
 // The Extensions tab's own column (board 223): Discover, Installed with
 // its count, Updates with the updates waiting as an alert, the sources
-// with when each was read (a press shows Discover from that source alone),
+// with when each was read under its name (a press shows Discover from that source alone),
 // and at its foot Add from a file… and Extension settings. Under 960 px
 // it folds into segments over the content (board 227). The only markup
 // written here is layout.
@@ -85,7 +85,7 @@ export interface SourceRowProps {
   s: MarketSource;
 }
 
-/** A source with when it was read, or how it stands; a press shows Discover from it alone. */
+/** A source, with when it was read or how it stands on a line under its name; a press shows Discover from it alone. */
 function SourceRow({ s }: SourceRowProps): JSX.Element {
   const read = s.checkedMs > 0 && s.failed === "";
   const state = sourceStateText(s);
@@ -94,7 +94,7 @@ function SourceRow({ s }: SourceRowProps): JSX.Element {
     <SidebarRow
       label={s.name}
       icon="cloud"
-      note={read ? formatTime(s.checkedMs) : state.label}
+      detail={read ? t("extab.source.read", { time: formatTime(s.checkedMs) }) : state.label}
       title={read ? state.detail : state.label}
       muted={!s.on || s.status !== "ready"}
       current={chosen}

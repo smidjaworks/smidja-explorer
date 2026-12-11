@@ -1,8 +1,9 @@
 // The large cards Installed shows of what the lists read in this run offer
 // (board 224): More to discover under a short list, the first three not
-// installed; To start with when none is installed. Nothing is read for
-// them: they show once Discover has read the lists. The only markup
-// written here is layout.
+// installed; To start with when none is installed. Nothing is asked of a
+// source for them: they show what the lists read in this run hold (by
+// Discover or Updates), taken when Installed opens or once they are read.
+// The only markup written here is layout.
 
 import type { JSX } from "preact";
 import * as x from "../extensions";

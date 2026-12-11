@@ -127,11 +127,12 @@ const LONE = 3;
 /** Nothing searched or filtered: every listing shows. */
 const unfiltered = (q: BrowseQuery): boolean => q.text === "" && q.from === "" && !q.installable;
 
-/** The large cards in a grid, or one row each while the page is narrow; one or two alone have the box of what is next beside them. */
+/** The large cards in a grid, or one row each while the page is narrow; one or two alone keep a card's width, the box of what is next beside them. */
 function BrowseCards({ shown, named }: BrowseCardsProps): JSX.Element {
   const [ref, narrow] = useNarrow<HTMLDivElement>(NARROW_PX);
+  const lone = !narrow && shown.length < LONE && unfiltered(m.query.value);
   return (
-    <div ref={ref} class={narrow ? "market__rows" : "market__grid market__grid--lg"}>
+    <div ref={ref} class={narrow ? "market__rows" : lone ? "market__lone" : "market__grid market__grid--lg"}>
       {shown.map((l) => (
         <ListingCard
           key={`${l.item.source}/${l.item.name}`}
@@ -141,7 +142,7 @@ function BrowseCards({ shown, named }: BrowseCardsProps): JSX.Element {
           size={narrow ? "md" : "lg"}
         />
       ))}
-      {!narrow && shown.length < LONE && unfiltered(m.query.value) ? <OnlyOne /> : null}
+      {lone ? <OnlyOne /> : null}
     </div>
   );
 }
