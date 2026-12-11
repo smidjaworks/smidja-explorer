@@ -2,7 +2,7 @@
 id: guide.faces-view
 title: Naming the people in your photos
 chapter: Tags and review
-lead: The Faces tab shows every face the app found in your photos. You see the people you've named with faces suggested for them, and the other faces grouped where they look like one person, so you can name each group in one go.
+lead: The People tab shows every face the app found in your photos. You see the people you've named with faces suggested for them, and the other faces grouped where they look like one person, so you can name each group in one go.
 version: 0.1.0
 minutes: 4
 screens: [board 163]
@@ -12,13 +12,13 @@ screens: [board 163]
 
 Once a person tag has **Recognise by face** on, the app starts looking for faces in your photos. It finds everyone's face, not just that person's. Photos from a convention show the same strangers again and again, so the app groups faces that look like one person. It never guesses who they are. A group only means the faces look alike, until you give it a name. Nothing leaves your computer.
 
-## Open the Faces tab
+## Open the People tab
 
-1. Open **Tools** and choose **Faces**, or press **People** under **In the pictures** in the sidebar. Its badge shows how many groups are waiting for a name.
-2. Above the list, choose **People**, **To name** or **The others**. Each shows how many it holds.
+1. Open **Tools** and choose **People**, or press **People** under **In the pictures** in the sidebar. Its badge shows how many groups are waiting for a name.
+2. Above the list, choose **Named**, **To name** or **The others**. Each shows how many it holds.
 3. Choose a person or a group in the list.
 
-**People** lists everyone recognised by face, starting with those who have the most faces waiting for your answer. **To name** lists the groups, largest first. **The others** holds faces that aren't in any group and faces that couldn't be read.
+**Named** lists everyone recognised by face, starting with those who have the most faces waiting for your answer. **To name** lists the groups, largest first. **The others** holds faces that aren't in any group, faces that couldn't be read, and faces you marked as not a face.
 
 The tab works like **Review**: each face has a tick, and your answer applies to every ticked face. On the right you see the photo of the face under the cursor, with who it is and why.
 
@@ -27,11 +27,13 @@ The tab works like **Review**: each face has a tick, and your answer applies to 
 
 ## Answer the faces suggested for a person
 
-1. Choose a person in **People**.
+1. Choose a person in **Named**.
 2. Look through **Suggested**. Faces the app is sure of are already ticked. Tick or untick the others with <kbd>Space</kbd> or a click.
 3. Press **Confirm 2 ticked** or **Reject 2 ticked**.
 
 Below **Suggested** is **Confirmed**, the person's own faces, shown however many are waiting above. Nothing is ticked there to begin with. If you spot a face that isn't that person, tick it and press **Not Mira Hoshi: 1 ticked**, or **This is someone else…** to say who it is. **Take back your answer** is in the menu button next to it. Each answer is one step of undo, however many faces it covers.
+
+If a person shows **Off** under **Waiting**, their tag has **Recognise by face** turned off, so no faces are suggested for them. The faces you confirmed stay theirs. Choose them and press **Turn it on** in the note at the top to start suggestions again.
 
 ## Name a group
 
@@ -55,13 +57,23 @@ Those faces leave the group and are never put back in it. To keep two groups apa
 
 The group disappears from the list and from the count on **People** in the sidebar, and new faces like it are hidden too. Nothing is deleted: the faces stay on their photos, and nobody's recognition changes. To bring a group back, choose **Hidden** next to **Groups** under the find field and press **Show again**. If you later name one of its faces, that face leaves the hidden group. Hiding and showing are each one step of undo.
 
-The list holds still while you work. When new faces are found, a note above the list says how many; press **Show them** to refresh the list. Double-click a face, or press <kbd>Enter</kbd>, to open its photo with the face marked. <kbd>Esc</kbd> brings you back.
+## Mark what isn't a face
+
+Sometimes a face turns out to be a print on a sleeve, a poster or a statue.
+
+1. Tick those faces, or put the cursor on one.
+2. Press <kbd>X</kbd>, or choose **Not a face** in the menu button of the part or group. Right-click a single face to mark only that one.
+
+They disappear from the page and are no longer matched or grouped. If one was confirmed as a person, that answer is taken back too. It's one step of undo, and the toast has **Undo**. To bring a face back later, open **The others**, choose **Marked not a face**, right-click the face and choose **It is a face**.
+
+The list holds still while you work. When new faces or new suggestions come, a note above the list says so; press **Show them** to refresh the list. Double-click a face, or press <kbd>Enter</kbd>, to open its photo with the face marked. <kbd>Esc</kbd> brings you back.
 
 ```keys
 Space: Tick or untick
 A: Confirm the ticked faces
 R: Reject the ticked faces
 T: Name the ticked faces
+X: Not a face
 J K: Next or previous person or group
 Arrows: Move between faces
 Enter: Open the photo

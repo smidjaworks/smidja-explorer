@@ -1,6 +1,7 @@
 // The keys of the Faces tab (board 163, section 5), as Review's strip: only
 // the keys the part under the cursor has. A is always its yes and R its no;
-// T names the faces ticked; J and K step the list; the arrows move among the
+// T names the faces ticked; X marks them, or the face under the cursor,
+// not a face (board 212); J and K step the list; the arrows move among the
 // faces; Enter opens the photo. Only layout is written here.
 
 import type { JSX } from "preact";
@@ -46,6 +47,7 @@ export function FacesKeys(): JSX.Element {
   const items: KeyHint[] = [
     ...(part && fp.tickable(part) ? tickHints() : []),
     ...answerHints(part),
+    ...(part && part.set.kind !== "notface" ? [{ keys: key("notFace"), text: t("faceview.keys.notFace") }] : []),
     { keys: [...key("next"), ...key("previous")], text: t("faceview.keys.choose") },
     { keys: [t("key.name.arrows")], text: t("faceview.keys.move") },
     { keys: key("open"), text: t("faceview.keys.open") },

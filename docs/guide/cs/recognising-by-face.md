@@ -6,12 +6,12 @@ lead: U osoby, kterou jste označili štítkem, umí aplikace podle obličeje na
 version: 0.1.0
 minutes: 4
 screens: [boards 146, 147, 151, 156, 159]
-translatedFrom: 8ed74dfc809701ed12eadc4d3029e69d309006311ca189d831941b2e42470b75
+translatedFrom: e3be83b657155e7bb3309b3f294d14a848c2fc614019f936217d52ffe2a818e0
 ---
 
 # Rozpoznání osoby podle obličeje
 
-Řekněme, že máte deset fotografií cosplayerky nebo modelky označených jejím jménem a stovky dalších bez štítku. Aplikace se umí podívat na obličeje na označených fotografiích a navrhnout stejný štítek všude, kde uvidí podobný obličej. Dělá to jen u štítků osob, u kterých to zapnete, a jen na fotografiích. Nikdy nepojmenovává lidi, které jste neoznačili. Jejich obličeje se ukážou ve skupinách v části **Obličeje**, kde je můžete pojmenovat, pokud budete chtít. Nic neopouští váš počítač.
+Řekněme, že máte deset fotografií cosplayerky nebo modelky označených jejím jménem a stovky dalších bez štítku. Aplikace se umí podívat na obličeje na označených fotografiích a navrhnout stejný štítek všude, kde uvidí podobný obličej. Dělá to jen u štítků osob, u kterých to zapnete, a jen na fotografiích. Nikdy nepojmenovává lidi, které jste neoznačili. Jejich obličeje se ukážou ve skupinách v části **Lidé**, kde je můžete pojmenovat, pokud budete chtít. Nic neopouští váš počítač.
 
 ## Stáhněte si modely obličejů
 
@@ -41,7 +41,7 @@ Pod řádky ukazuje část **Použité obličeje** obličeje, podle kterých se 
 
 Fotografie nalezené podle obličeje přicházejí do části **Kontrola** stejně jako každý jiný návrh. Chcete-li vidět jen je, nastavte **Nalezeno v** na model obličejů. U každého obrázku ukazuje část **Proč** obličej, který se shodoval, vyříznutý z obrázku.
 
-Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď. Když ho stisknete, otevře se osoba v části **Obličeje**, kde můžete odpovědět na její navržené obličeje.
+Štítek osoby rozpoznávaný podle obličeje má vedle svého jména v postranním panelu a v části **Štítky** jeden ze svých obličejů. Malé číslo za ním říká, kolik obrázků čeká na vaši odpověď. Když ho stisknete, otevře se osoba v části **Lidé**, kde můžete odpovědět na její navržené obličeje.
 
 ## Hledejte osobu
 
@@ -59,12 +59,14 @@ Otevřete fotografii v prohlížeči. Panel má část **Obličeje** s řádkem 
 2. Stiskněte řádek obličeje nebo jeho rámeček.
 3. Zvolte **To je…** a vyberte osobu, nebo napište nové jméno.
 
-U navrženého obličeje řeknete ano hned tlačítkem **Potvrdit** na jeho řádku. Když řeknete, čí obličej to je, štítek se přidá k obrázku a obličej se stane příkladem, a to tím nejlepším, jaký štítek může mít. Takto také odpovíte u obrázku, na kterém je několik lidí.
+U navrženého obličeje řeknete ano hned tlačítkem **Ano** na jeho řádku a ne tlačítkem **Není to Mira Hoshi** vedle něj. Klávesy <kbd>Y</kbd> a <kbd>R</kbd> udělají totéž u obličeje, na který ukazujete, nebo u obličeje otevřeného z části **Lidé**; odtud pak prohlížeč přejde na další fotografii. Když řeknete, čí obličej to je, štítek se přidá k obrázku a obličej se stane příkladem, a to tím nejlepším, jaký štítek může mít. Takto také odpovíte u obrázku, na kterém je několik lidí.
 
 Na obrázku, který už štítek osoby má, aplikace pojmenuje obličej, který štítek používá jako příklad, a řádek ukáže jméno s poznámkou **Podle štítku obrázku**. Není to vaše odpověď a nic se neukládá, ale obličej už se za tu osobu počítá, takže není co potvrzovat. **Změnit** určí někoho jiného a v nabídce obličeje je řádek, kterým řeknete, že to ta osoba není.
 
 ```keys
 P: Obličeje na obrázku zapnout, vypnout
+Y: Ano, u otevřeného obličeje
+R: Není to ta osoba, u otevřeného obličeje
 Shift P: Nakreslit obličej
 ```
 
@@ -73,7 +75,7 @@ Když klávesou <kbd>P</kbd> obličeje zapnete a žádné nelze ukázat, oznáme
 > **Tip**
 > **Najít obrázky s tímto obličejem** v nabídce obličeje vypíše fotografie s podobným obličejem, nejpodobnější jako první. Nepotřebuje k tomu štítek a nic neukládá.
 
-Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Obličeje**. **Ukázat všechny obličeje** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje ji otevře u toho obličeje.
+Každý nalezený obličej, podle osob i ve skupinách, je na kartě **Lidé**. **Ukázat všechny obličeje** pod **Použité obličeje** ji otevře u osoby a **Všechny obličeje** v nabídce obličeje ji otevře u toho obličeje.
 
 ## Opravte, co se našlo
 

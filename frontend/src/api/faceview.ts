@@ -1,7 +1,7 @@
 // The UI's calls to Go for the Faces view (ADR 0070, boards 151 and 163):
 // the heading and the list, a page of a set's faces, Name…, Not the same
 // person, the answers on many faces in one step, how many faces there are
-// now, and hiding a group of strangers and showing it again. Only the files of this folder talk to Go (ADR 0019).
+// now, and hiding a group of strangers and showing it again, and Not a face on many faces. Only the files of this folder talk to Go (ADR 0019).
 
 import { FacesChanged as FacesChangedEvent } from "../../bindings/events";
 import type {
@@ -19,8 +19,9 @@ export type { FaceGroupRow, FacePerson, FaceRef, ShownFace };
 /** What the view can say: no tag asks and nothing was found, a face model is missing, looking and nothing found yet, faces found, or faces found before and none looked for now. */
 export type FacesViewState = "off" | "no_model" | "looking" | "ready" | "stopped";
 
-/** The kinds of a set: a person's faces, faces waiting for an answer, a group, a group the owner hid, read and in no group, too small or unclear, not read yet, or of a picture the model failed on. */
-export type FaceSetKind = "person" | "waiting" | "group" | "hidden" | "loose" | "small" | "unread" | "failed";
+/** The kinds of a set: a person's faces, faces waiting for an answer, a group, a group the owner hid, read and in no group, too small or unclear, not read yet, of a picture the model failed on, or marked not a face (board 212). */
+export type FaceSetKind =
+  "person" | "waiting" | "group" | "hidden" | "loose" | "small" | "unread" | "failed" | "notface";
 
 /** One set of faces: a person's confirmed faces by tag, those suggested for a person (tag 0 for every person's), a group by its first face, or the others. */
 export interface FaceSet {
@@ -88,6 +89,9 @@ export const answerFaces = (faces: readonly FaceRef[], tag: number, answer: "yes
 export const takeBackFaces = (faces: readonly FaceRef[], tag: number): Promise<number> =>
   FacesService.TakeBack([...faces], tag);
 
+/** Not a face: the faces are no longer shown, grouped or matched, a confirmed face's Yes taken back with it; one step of undo. Returns how many faces. */
+export const notFaces = (faces: readonly FaceRef[]): Promise<number> => FacesService.NotFace([...faces]);
+
 /** How many faces the view's sets hold now: what came since the list was read is this less its count. */
 export const facesFound = (): Promise<number> => FacesService.Found();
 
@@ -99,5 +103,15 @@ export const onFacesChanged = (fn: (suggested: boolean) => void): (() => void) =
 export const faceSetOf = (face: FaceRef): Promise<FaceSet> =>
   FacesService.SetOf(face).then((s) => ({ kind: kindOf(s.kind), tag: s.tag, group: s.group }));
 
-const kinds: readonly FaceSetKind[] = ["person", "waiting", "group", "hidden", "loose", "small", "unread", "failed"];
+const kinds: readonly FaceSetKind[] = [
+  "person",
+  "waiting",
+  "group",
+  "hidden",
+  "loose",
+  "small",
+  "unread",
+  "failed",
+  "notface",
+];
 const kindOf = (k: string): FaceSetKind => kinds.find((x) => x === k) ?? "loose";

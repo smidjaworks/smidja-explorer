@@ -6,7 +6,11 @@
 // and of a group Not the same person (R), which never takes out the
 // group's first face; two groups picked in the list are kept apart. After
 // an answer the list and the set are read again: the faces answered leave
-// their part, the ticks of the others stay.
+// their part, the ticks of the others stay. Not a face (X, board 212) acts
+// on the faces ticked in the part under the cursor, else on the face under
+// it, never on a face drawn by hand; a face's own menu acts on that face.
+// It is a face brings one of the row Marked not a face back. Turn it on
+// switches Recognise by face on for a person with it off (board 214).
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -15,6 +19,7 @@ import * as fv from "./faceview";
 import { attempt } from "./problem";
 import * as tagging from "./tagging";
 import { openGroupView } from "./tabs";
+import type { Point } from "./ui";
 
 /** The part whose ticked faces the field of Name… or This is someone else… names; null while it is shut. */
 export const naming = signal<parts.PartKey | null>(null);
@@ -67,10 +72,10 @@ export function takeBack(): Promise<boolean> {
   return answered(() => api.takeBackFaces(refs, tag));
 }
 
-/** Whether a part's ticked faces can be named: the confirmed (someone else), a group's, those in no group. */
+/** Whether a part's ticked faces can be named: the suggested and the confirmed (someone else), a group's, those in no group. */
 export function nameable(part: parts.Part | undefined): boolean {
   if (!part) return false;
-  return part.key === "confirmed" || part.set.kind === "group" || part.set.kind === "loose";
+  return part.key !== "faces" || part.set.kind === "group" || part.set.kind === "loose";
 }
 
 /** T: the field of Name… opens for the part under the cursor, while faces are ticked in it. */
@@ -156,8 +161,64 @@ export function showGroup(): Promise<boolean> {
   return answered(() => api.showFaces(set.group));
 }
 
-/** Confirm on a suggested face of the photo in the face's pane: the owner's yes for it, as in the viewer; the list is read again. */
-export async function confirmInPhoto(file: number, face: api.FileFace): Promise<boolean> {
+/** Yes or Not {name} on a suggested face of the photo in the face's pane (board 213): the owner's answer for it, as in the viewer; the list is read again. */
+export async function sayInPhoto(file: number, face: api.FileFace, said: "yes" | "no"): Promise<boolean> {
   if (face.suggested === 0) return false;
-  return answered(() => api.setFace(file, face.suggested, face.box, "yes"));
+  return answered(() => api.setFace(file, face.suggested, face.box, said));
+}
+
+// ---- Not a face (board 212) ----
+
+/** The faces Not a face acts on in a part: those ticked, never one drawn by hand. */
+export const notFaceTicked = (key: parts.PartKey): api.ShownFace[] =>
+  parts.tickedIn(partOf(key)).filter((f) => !f.drawn);
+
+/** Whether Not a face can act in the part under the cursor: a part of faces found, not the row of those marked. */
+const marks = (part: parts.Part | undefined): part is parts.Part => !!part && part.set.kind !== "notface";
+
+/** The faces X acts on: the ticked of the part under the cursor, else the face under the cursor; none drawn by hand. */
+export function notFaceTargets(): api.ShownFace[] {
+  const part = parts.cursorPart();
+  if (!marks(part)) return [];
+  const ticked = notFaceTicked(part.key);
+  if (ticked.length > 0) return ticked;
+  const face = parts.faceAt(parts.cursor.value);
+  return face && !face.drawn ? [face] : [];
+}
+
+/** Marks the faces not a face, in one step of undo whose toast says how many; the list is read again. */
+function markNotFaces(faces: readonly api.ShownFace[]): Promise<boolean> {
+  if (faces.length === 0) return Promise.resolve(false);
+  return answered(() => api.notFaces(faces.map(parts.refOf)));
+}
+
+/** X: Not a face on the ticked of the part under the cursor, else on the face under it. */
+export const notFaceKey = (): Promise<boolean> => markNotFaces(notFaceTargets());
+
+/** Not a face: N ticked, of a part's More. */
+export const notFaceIn = (key: parts.PartKey): Promise<boolean> => markNotFaces(notFaceTicked(key));
+
+/** Not a face of a face's own menu: that face alone, ticked or not. */
+export const notFaceOne = (face: api.ShownFace): Promise<boolean> => markNotFaces(face.drawn ? [] : [face]);
+
+/** It is a face: a face of the row Marked not a face comes back as it was; one step of undo. */
+export const isFace = (face: api.ShownFace): Promise<boolean> => answered(() => api.isFace(face.file.id, face.box));
+
+/** Turn it on: Recognise by face on for a person with it off, one step of undo; the list is read again. */
+export function turnOnByFace(tag: number): Promise<boolean> {
+  return answered(async () => {
+    await api.setTagByFace(tag, true);
+    await tagging.readVocabulary();
+  });
+}
+
+// ---- a face's own menu (board 212) ----
+
+/** The face whose menu is open, by its place through every part, and where; null while none is. */
+export const faceMenu = signal<{ index: number; at: Point } | null>(null);
+
+/** Opens a face's menu at a point: the cursor goes to the face first. */
+export function openFaceMenu(index: number, at: Point): void {
+  parts.moveTo(index);
+  faceMenu.value = { index, at };
 }

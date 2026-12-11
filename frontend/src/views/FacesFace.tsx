@@ -2,7 +2,7 @@
 // photo of the face under the cursor with the boxes of its faces, the face
 // under the cursor strong; who the face is and why (for a confirmed face,
 // whether the owner said so or it was taken from a confirmed photo, Q5);
-// the other faces in the photo, a suggested one with Confirm; Open in the
+// the other faces in the photo, a suggested one with Yes and Not {name}; Open in the
 // viewer and Find pictures with this face. Only layout is written here.
 
 import type { JSX } from "preact";
@@ -107,24 +107,23 @@ function ThisFace({ face, part }: ThisFaceProps): JSX.Element {
   );
 }
 
-/** The faces of the photo, the one under the cursor drawn as under the pointer; a suggested one with Confirm. */
+/** The faces of the photo, the one under the cursor drawn as under the pointer; a suggested one with Yes and Not {name} (board 213). */
 function InPhoto({ face }: FaceProps): JSX.Element | null {
   const read = photoFaces(face);
   if (!read) return null;
-  const items = read.faces.map((f) => {
-    const row = rowOf(f, face.file, read, false);
-    return faces.whoIs(f).look === "suggested" ? { ...row, action: t("faces.action.confirm") } : row;
-  });
+  const items = read.faces.map((f) => rowOf(f, face.file, read, faces.whoIs(f).look === "suggested"));
   const active = read.faces.findIndex((f) => f.number === face.number);
+  const answer = (i: number, said: "yes" | "no"): void => {
+    const f = read.faces[i];
+    if (f) void answers.sayInPhoto(face.file.id, f, said);
+  };
   return (
     <>
       <Heading level={4} title={t("faceview.inPhoto")} count={formatNumber(read.faces.length)} />
       <RelationList
         items={items}
-        onAction={(i) => {
-          const f = read.faces[i];
-          if (f) void answers.confirmInPhoto(face.file.id, f);
-        }}
+        onAction={(i) => answer(i, "yes")}
+        onDecline={(i) => answer(i, "no")}
         {...(active >= 0 ? { active } : {})}
       />
     </>

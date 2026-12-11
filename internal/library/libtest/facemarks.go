@@ -19,6 +19,7 @@ var faceMarkTests = map[string]func(*testing.T, Store){
 	"FaceMarksAreClearedByFace":        testFaceMarksAreClearedByFace,
 	"FaceMarksFollowTheirFiles":        testFaceMarksFollowTheirFiles,
 	"FaceMarksAreStepsOfUndo":          testFaceMarksAreStepsOfUndo,
+	"FaceMarkFilesAreByKind":           testFaceMarkFilesAreByKind,
 }
 
 func notFace(f c.FileID, box c.FaceBox) c.FaceMark {
@@ -130,4 +131,29 @@ func testFaceMarksAreStepsOfUndo(t *testing.T, l Store) {
 	})
 	roundTrip(t, l, f.files, "faces.draw", func(s c.StepID) error { return l.SetFaceMark(ctx, s, drawnFace(b, faceRight)) })
 	roundTrip(t, l, f.files, "dupes.remove", func(s c.StepID) error { return l.MergeDuplicate(ctx, s, a, b) })
+}
+
+func testFaceMarkFilesAreByKind(t *testing.T, l Store) {
+	files := libFiles(t, l, 3)
+	a, b, d := files[0], files[1], files[2]
+	must(t, l.SetFaceMark(ctx, 0, notFace(b, faceLeft)))
+	must(t, l.SetFaceMark(ctx, 0, notFace(b, faceRight)))
+	must(t, l.SetFaceMark(ctx, 0, notFace(a, faceRight)))
+	must(t, l.SetFaceMark(ctx, 0, drawnFace(d, faceLeft)))
+	got, err := l.FaceMarkFiles(ctx, c.FaceNotFace)
+	must(t, err)
+	if !reflect.DeepEqual(got, []c.FileID{a, b}) {
+		t.Errorf("the files marked not a face: %v; want %v, each once, by ID", got, []c.FileID{a, b})
+	}
+	must(t, l.ClearFaceMark(ctx, 0, a, c.FaceNotFace, faceRight))
+	got, err = l.FaceMarkFiles(ctx, c.FaceDrawn)
+	must(t, err)
+	if !reflect.DeepEqual(got, []c.FileID{d}) {
+		t.Errorf("the files with a face drawn: %v; want %v", got, []c.FileID{d})
+	}
+	got, err = l.FaceMarkFiles(ctx, c.FaceNotFace)
+	must(t, err)
+	if !reflect.DeepEqual(got, []c.FileID{b}) {
+		t.Errorf("after a's mark is cleared: %v; want %v", got, []c.FileID{b})
+	}
 }

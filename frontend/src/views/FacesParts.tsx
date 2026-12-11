@@ -1,11 +1,14 @@
-// The heads of the Faces tab's parts (board 163), as Review's group head:
-// the heading with its count and the part's answers at the right, under it
-// the box All N and what stays as it is. Suggested: Confirm N ticked and
-// Reject N ticked. Confirmed: Not <name>: N ticked and More (This is
-// someone else…, Take back your answer, Find pictures with this face). A
-// group: Name N ticked… and Not the same person: N ticked, Later and More
-// (Open the photos, Hide these faces). A hidden group: Show again. The
-// faces in no group: Name N ticked…. Only layout is written here.
+// The heads of the People tab's parts (boards 163 and 212), as Review's
+// group head: the heading with its count and the part's answers at the
+// right, under it the box All N and what stays as it is. Suggested: Confirm
+// N ticked, Reject N ticked and More (This is someone else…, Find pictures
+// with this face, Not a face: N ticked). Confirmed: Not <name>: N ticked
+// and More (This is someone else…, Take back your answer, Find pictures
+// with this face, Not a face: N ticked). A group: Name N ticked… and Not
+// the same person: N ticked, Later and More (Open the photos, Hide these
+// faces, Not a face: N ticked). A hidden group: Show again. The faces in no
+// group: Name N ticked…. The faces marked not a face: what they are. Only
+// layout is written here.
 
 import type { ComponentChildren, JSX } from "preact";
 import type * as api from "../api";
@@ -28,13 +31,12 @@ export interface FacePartProps {
 /** One of a person's two parts: its head, its ticks, its faces, its Show more; one line when it has none. */
 export function FacePart({ part, name }: FacePartProps): JSX.Element {
   const suggested = part.key === "suggested";
+  const none = suggested ? suggestedNone(part, name) : t("faceview.confirmed.none", { name });
   return (
     <div class={suggested ? "faces__part faces__part--first" : "faces__part"}>
       {suggested ? <SuggestedHead part={part} /> : <ConfirmedHead part={part} name={name} />}
       {part.total === 0 ? (
-        <span class="hint">
-          {suggested ? t("faceview.suggested.none", { name }) : t("faceview.confirmed.none", { name })}
-        </span>
+        <span class="hint">{none}</span>
       ) : (
         <>
           <Ticks part={part} />
@@ -47,6 +49,12 @@ export function FacePart({ part, name }: FacePartProps): JSX.Element {
       )}
     </div>
   );
+}
+
+/** What Suggested says with none: that nothing waits, or that none come while Recognise by face is off (board 214). */
+function suggestedNone(part: fp.Part, name: string): string {
+  const p = fv.overview.value?.people.find((x) => x.tag === part.set.tag);
+  return p && !p.byFace ? t("faceview.suggested.off") : t("faceview.suggested.none", { name });
 }
 
 export interface PartProps {
@@ -76,21 +84,62 @@ function SuggestedHead({ part }: PartProps): JSX.Element {
           <Button disabled={count === 0} onClick={() => void answers.reject()}>
             {t("review.rejectTicked", { count })}
           </Button>
+          <MenuButton
+            icon="menu"
+            iconOnly
+            aria-label={t("faceview.suggestedMore")}
+            items={suggestedMenu(count)}
+            onSelect={runIn("suggested")}
+            align="end"
+          />
         </>
       }
     />
   );
 }
 
-/** The lines of the confirmed faces' More: This is someone else…, Take back your answer, Find pictures with this face. */
+/** Not a face: N ticked, the last line of a part's More (board 212). */
+function notFaceLine(key: fp.PartKey): MenuEntry<string> {
+  const count = answers.notFaceTicked(key).length;
+  return commandItem("faces", "notFace", { label: t("faceview.notFaceTicked", { count }), disabled: count === 0 });
+}
+
+/** The lines of the suggested faces' More: This is someone else…, Find pictures with this face, Not a face. */
+function suggestedMenu(ticked: number): MenuEntry<string>[] {
+  return [
+    commandItem("faces", "someoneElse", { disabled: ticked === 0 }),
+    "-",
+    commandItem("faces", "findWith"),
+    "-",
+    notFaceLine("suggested"),
+  ];
+}
+
+/** The lines of the confirmed faces' More: This is someone else…, Take back your answer, Find pictures with this face, Not a face. */
 function confirmedMenu(): MenuEntry<string>[] {
-  return [commandItem("faces", "someoneElse"), commandItem("faces", "takeBack"), "-", commandItem("faces", "findWith")];
+  return [
+    commandItem("faces", "someoneElse"),
+    commandItem("faces", "takeBack"),
+    "-",
+    commandItem("faces", "findWith"),
+    "-",
+    notFaceLine("confirmed"),
+  ];
 }
 
 /** Runs a line of a More of the tab. */
 function runLine(value: string): void {
   if (isCommand("faces", value)) run("faces", value);
 }
+
+/** Runs a line of a part's More: Not a face and This is someone else… on the part's ticked, else the command. */
+const runIn =
+  (key: fp.PartKey) =>
+  (value: string): void => {
+    if (value === "notFace") void answers.notFaceIn(key);
+    else if (value === "someoneElse") answers.naming.value = key;
+    else runLine(value);
+  };
 
 /** Confirmed, how many, Not <name> of the ticked, and More. */
 function ConfirmedHead({ part, name }: FacePartProps): JSX.Element {
@@ -111,7 +160,7 @@ function ConfirmedHead({ part, name }: FacePartProps): JSX.Element {
             iconOnly
             aria-label={t("faceview.confirmedMore")}
             items={confirmedMenu()}
-            onSelect={runLine}
+            onSelect={runIn("confirmed")}
             align="end"
           />
         </>
@@ -153,9 +202,9 @@ const onlyPart = (): fp.Part | undefined => fp.parts.value?.[0];
 /** How many photos the faces read are in. */
 const photosOf = (part: fp.Part | undefined): number => new Set((part?.faces ?? []).map((f) => f.file.id)).size;
 
-/** The lines of a group's More (board 151, section 13): Open the photos, then Hide these faces. */
+/** The lines of a group's More (boards 151 and 212): Open the photos, Hide these faces, Not a face. */
 function groupMenu(): MenuEntry<string>[] {
-  return [commandItem("faces", "openPhotos"), "-", commandItem("faces", "hide")];
+  return [commandItem("faces", "openPhotos"), "-", commandItem("faces", "hide"), "-", notFaceLine("faces")];
 }
 
 /** A group: its heading, Name N ticked… and Not the same person, its ticks, Later and More (board 163, section 2). */
@@ -202,7 +251,7 @@ export function GroupHead(): JSX.Element {
               size="sm"
               aria-label={t("faceview.groupMore")}
               items={groupMenu()}
-              onSelect={runLine}
+              onSelect={runIn("faces")}
               align="end"
             />
           </span>
@@ -245,6 +294,7 @@ export function OtherHead({ kind }: OtherHeadProps): JSX.Element {
     small: () => [t("faceview.others.small"), t("faceview.small.body", { count })],
     unread: () => [t("faceview.others.unread"), t("faceview.unread.body", { count })],
     failed: () => [t("faceview.others.failed"), t("faceview.failed.body", { count })],
+    notface: () => [t("faceview.others.notFace"), t("faceview.notFace.body", { count })],
   };
   const [title, body] = words[kind]();
   const ticked = fp.tickedIn(part).length;

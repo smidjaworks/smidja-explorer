@@ -54,7 +54,13 @@ function noneNote(face: faces.FileFace): string {
 /** The note of a face the owner drew (board 156): drawn by you, and whether it is read by its box alone. */
 const drawnNote = (face: faces.FileFace): string => t(face.byBox ? "faces.row.drawnByBox" : "faces.row.drawn");
 
-/** The words of a face's row: the name, the note under it, and its one button. */
+/** A suggestion's two buttons, side by side (board 213): Yes, and Not with the person's name. */
+const yesNot = (name: string): Pick<RelationItem, "action" | "decline"> => ({
+  action: t("faces.action.yes"),
+  decline: t("faces.menu.not", { name }),
+});
+
+/** The words of a face's row: the name, the note under it, and its button, a suggestion's two. */
 function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<RelationItem, "picture"> {
   const act = (label: string): { action?: string } => (actions ? { action: label } : {});
   if (who.look === "yours")
@@ -69,7 +75,7 @@ function rowWords(face: faces.FileFace, who: faces.Who, actions: boolean): Omit<
     return {
       name: t("faces.row.suggestedName", { name: nameOf(who.tag) }),
       detail: t("faces.row.suggested", { score: formatPercent(who.score) }),
-      ...act(t("faces.action.confirm")),
+      ...(actions ? yesNot(nameOf(who.tag)) : {}),
     };
   if (who.look === "unread")
     return { name: t("faces.row.none"), detail: t(face.failed === true ? "faces.row.failed" : "faces.row.small") };

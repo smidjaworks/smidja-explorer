@@ -35,7 +35,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | The tag manager (`tag-manager`, written)                               | Rename and merge tags; other names (aliases); a tag's description and what it applies to; alike names; tags suggested from a description     | Boards 38, 49, 74, 111; ADR 0049, 0053 |
 | Which tags show where (`tag-display`, written)                         | Choose kinds for the sidebar, the tiles and the viewer; suggested tags shown or not                                                                  | Board 59; ADR 0054                     |
 | Recognising a person by face (`recognising-by-face`, written) | Get the face models; switch it on for a person tag; answer the suggestions found by face; say who a face is in the viewer; find pictures with a face; mark a box not a face; draw a face that was missed | Boards 146, 147, 151, 156; ADR 0065    |
-| Naming the people in your photos (`faces-view`, written)      | Open the Faces tab; answer the faces suggested for a person; name a group; take out a face that is someone else; hide a group of strangers | Board 163; ADR 0070                    |
+| Naming the people in your photos (`faces-view`, written)      | Open the People tab; answer the faces suggested for a person; name a group; take out a face that is someone else; hide a group of strangers; mark what isn't a face | Boards 163, 212 to 214; ADR 0070                  |
 
 ## 4. Searching
 

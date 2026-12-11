@@ -53,9 +53,13 @@ type waitingFace struct {
 // faceCensus is every face the detector in its role found, by picture,
 // and what each is.
 type faceCensus struct {
-	m     FaceModels
-	cut   float32
-	tags  []c.TagID // the tags with the switch on, by ID
+	m    FaceModels
+	cut  float32
+	tags []c.TagID // the tags with the switch on, by ID
+	// off are the person tags with the switch off the owner said Yes for
+	// on a face, by ID: their faces are theirs, and nothing is suggested
+	// for them (board 214).
+	off   []c.TagID
 	found map[c.FileID]c.FileFaces
 	files []c.FileID // the pictures with a face, by ID
 	// vecs are the faces read, at half precision as the store keeps them:
@@ -215,8 +219,30 @@ func (k *Core) censusPeople(ctx context.Context, fc *faceCensus) error {
 			return err
 		}
 	}
+	if err := k.censusOff(ctx, fc, vocab); err != nil {
+		return err
+	}
 	for _, tag := range fc.tags {
 		if err := k.censusTaken(ctx, fc, tag); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// censusOff reads the Yes answers of the person tags with the switch off:
+// the faces stay theirs while no suggestion comes (board 214).
+func (k *Core) censusOff(ctx context.Context, fc *faceCensus, vocab map[c.TagID]c.Tag) error {
+	said, err := k.Lib.TagsSaidByFace(ctx)
+	if err != nil {
+		return err
+	}
+	for _, tag := range said {
+		if t, ok := vocab[tag]; !ok || t.Type != c.TagPerson || byFace(t) {
+			continue
+		}
+		fc.off = append(fc.off, tag)
+		if err := k.censusSaid(ctx, fc, tag); err != nil {
 			return err
 		}
 	}

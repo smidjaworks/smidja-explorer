@@ -89,4 +89,21 @@ describe("RelationList", () => {
     expect(container.querySelector("ul")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("puts a face's no beside its yes, each with its own press", () => {
+    const yes = vi.fn<(index: number) => void>();
+    const no = vi.fn<(index: number) => void>();
+    render(
+      <RelationList
+        items={[{ name: "Kei Arima?", picture: { tone: "#9a8d7b" }, action: "Yes", decline: "Not Kei Arima" }]}
+        onAction={yes}
+        onDecline={no}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Not Kei Arima" }));
+    expect(no).toHaveBeenCalledWith(0);
+    expect(yes).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(yes).toHaveBeenCalledWith(0);
+  });
 });

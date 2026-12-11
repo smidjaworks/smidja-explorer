@@ -1,10 +1,10 @@
-// A part's faces in the Faces tab (board 163): FaceCutouts at 96 px in a
+// A part's faces in the People tab (board 163): FaceCutouts at 96 px in a
 // wrapping grid, each a tile of Review: its tick at the top left where the
 // part has ticks, a suggested face dashed with the match's score on its
 // badge, the cursor's ring on the face the keys are on. A click puts the
 // cursor there, with Ctrl ticks it, with Shift ticks a run; a double click
-// opens its photo. Under it, Show more while the part has more. Only layout
-// is written here.
+// opens its photo; a right click opens its menu (FacesMenu.tsx). Under it,
+// Show more while the part has more. Only layout is written here.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
@@ -78,7 +78,12 @@ function GridFace({ face, part, index }: GridFaceProps): JSX.Element {
   const cursor = fp.cursor.value === index;
   const ticked = fp.ticks.value.has(fp.keyOf(face));
   return (
-    <span class={cursor ? "faces__cell is-cursor" : "faces__cell"} title={name} onDblClick={() => lookInFaces(index)}>
+    <span
+      class={cursor ? "faces__cell is-cursor" : "faces__cell"}
+      title={name}
+      data-index={index}
+      onDblClick={() => lookInFaces(index)}
+    >
       <FaceCut
         file={face.file}
         box={face.box}

@@ -43,6 +43,7 @@ Past tense: `byl přesunut` / `byly přesunuty` / `bylo přesunuto` / `bylo pře
 | subject                        | námět                                  |                                                                                                                            |
 | other name, alias              | jiný název                             | alias: alias (in the search syntax only)                                                                                   |
 | tag manager                    | správce štítků                         |                                                                                                                            |
+| People (the page of faces)     | Lidé                                   | never Osoby, the tag kind; a face drawn on a picture is obličej; Named (people with a name) Pojmenovaní                   |
 | tagger                         | štítkovací model                       | the photo tagger: štítkovací model fotografií                                                                              |
 | suggestion, suggested          | návrh, navrženo                        |                                                                                                                            |
 | confirm, confirmed             | potvrdit, potvrzeno                    |                                                                                                                            |

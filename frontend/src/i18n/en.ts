@@ -961,9 +961,9 @@ export const en = defineMessages({
   "review.manageTag": "Manage this tag",
   // A group of a person found by face is the same queue as the person's Suggested faces (board 172, G2)
   "review.faceQueue": {
-    one: "This {count} is the same suggestion as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+    one: "This {count} is the same suggestion as {name}’s Suggested faces in People; an answer in either place counts in both.",
     other:
-      "These {count} are the same suggestions as {name}’s Suggested faces in Faces; an answer in either place counts in both.",
+      "These {count} are the same suggestions as {name}’s Suggested faces in People; an answer in either place counts in both.",
   },
   "review.faceQueue.action": "Answer by face",
   "review.grid": "Files of {name}",
@@ -2276,6 +2276,8 @@ export const en = defineMessages({
   "help.fullScreen": "Full screen",
   "help.navigator": "Navigator on, off",
   "help.tag": "Add a tag",
+  "help.faceYes": "Yes, on the face opened",
+  "help.faceNot": "Not the person, on the face opened",
   "help.confirmAll": "Confirm all suggested on the file",
   "help.back": "Leave full screen, then back to the grid",
   "help.views": "Grid, list, details, cards",
@@ -6896,8 +6898,8 @@ export const en = defineMessages({
   // A person tag in a list (board 146, section 6): its face, and what waits in Review
   "tags.face.answer": { one: "Answer {count} suggested face", other: "Answer {count} suggested faces" },
   "tags.face.waiting": {
-    one: "{count} picture suggested by face: answer it in Faces",
-    other: "{count} pictures suggested by face: answer them in Faces",
+    one: "{count} picture suggested by face: answer it in People",
+    other: "{count} pictures suggested by face: answer them in People",
   },
   // Review's Why (board 146, section 3)
   "review.why.faceCut": "The matched face, cut out of the picture",
@@ -6919,7 +6921,6 @@ export const en = defineMessages({
   "faces.row.notRead": "Not read yet",
   "faces.row.not": "You said: not {names}",
   "faces.action.change": "Change",
-  "faces.action.confirm": "Confirm",
   "faces.action.name": "This is…",
   "faces.box.suggested": "{name}? {score}",
   "faces.box.takenName": "{name}, by the picture's tag",
@@ -6932,6 +6933,7 @@ export const en = defineMessages({
   "faces.menu.is": "This is {name}",
   "faces.menu.is.hint": "on this picture",
   "faces.menu.yes": "Yes, {name}",
+  "faces.action.yes": "Yes",
   "faces.menu.not": "Not {name}",
   "faces.menu.clear": "Clear the answer",
   "faces.menu.takeBack": "Take back “Not {name}”",
@@ -6981,7 +6983,7 @@ export const en = defineMessages({
   "similar.face.none": "No picture with a face like this one was found here",
   "similar.face.noneBody": "Look in the whole library, or wait until more of your photos are looked at.",
   // The Faces view (board 151, ADR 0070)
-  "faceview.title": "Faces",
+  "faceview.title": "People",
   "faceview.summary": "{faces} in {photos}",
   "faceview.summary.faces": { one: "{count} face", other: "{count} faces" },
   "faceview.summary.photos": { one: "{count} photo", other: "{count} photos" },
@@ -7007,7 +7009,7 @@ export const en = defineMessages({
   "faceview.openPeople": "Open the people in Tags",
   "faceview.list": "People and groups of faces",
   "faceview.kinds": "Which faces",
-  "faceview.kind.people": { one: "People {count}", other: "People {count}" },
+  "faceview.kind.people": { one: "Named {count}", other: "Named {count}" },
   "faceview.kind.toname": { one: "To name {count}", other: "To name {count}" },
   "faceview.kind.others": { one: "The others {count}", other: "The others {count}" },
   "faceview.find": "Find a person",
@@ -7078,6 +7080,25 @@ export const en = defineMessages({
   "faceview.others.small": "Too small or unclear",
   "faceview.others.unread": "Not read yet",
   "faceview.others.failed": "Could not be read",
+  "faceview.others.notFace": "Marked not a face",
+  "faceview.notFace.body": {
+    one: "{count} face you marked not a face. It is never shown, grouped or matched; It is a face in its menu brings it back.",
+    other:
+      "{count} faces you marked not a face. They are never shown, grouped or matched; It is a face in a face's menu brings it back.",
+  },
+  "faceview.notFaceTicked": { one: "Not a face: {count} ticked", other: "Not a face: {count} ticked" },
+  "faceview.faceMenu": "This face",
+  "faceview.suggestedMore": "More for the suggested faces",
+  "faceview.keys.notFace": "Not a face",
+  "faceview.off.title": "Recognise by face is off for {name}.",
+  "faceview.off.body": "No suggestions come for this person until it is on. The faces you confirmed stay theirs.",
+  "faceview.off.action": "Turn it on",
+  "faceview.suggested.off": "None while Recognise by face is off.",
+  "faceview.wait.off": "Off",
+  "undo.step.faces.notFaces": {
+    one: "{count} marked not a face. It is no longer shown or matched.",
+    other: "{count} marked not a face. They are no longer shown or matched.",
+  },
   "faceview.others.none": "No other faces",
   "faceview.loose.body": {
     one: "{count} face read and like no two others closely enough. Tick it to name it; it joins a group when more photos are read.",
@@ -7129,9 +7150,9 @@ export const en = defineMessages({
   "faceview.keys.name": "Name the faces ticked",
   "faceview.keys.not": "Not {name}",
   "faceview.keys.open": "Open the photo",
-  "faceview.showAll": "Open in Faces",
+  "faceview.showAll": "Open in People",
   "faceview.allFaces": "All faces",
-  "viewer.from.faces": "Faces",
+  "viewer.from.faces": "People",
   "undo.step.faces.name": { one: "{count} face named {tag}", other: "{count} faces named {tag}" },
   "undo.step.faces.yes": { one: "Confirmed {tag} on {count} face", other: "Confirmed {tag} on {count} faces" },
   "undo.step.faces.no": {

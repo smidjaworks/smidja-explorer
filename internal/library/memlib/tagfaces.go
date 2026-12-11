@@ -64,6 +64,19 @@ func (l *Library) TagsByFace(_ context.Context) ([]c.TagID, error) {
 	return out, nil
 }
 
+func (l *Library) TagsSaidByFace(_ context.Context) ([]c.TagID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.TagID{}
+	for k, a := range l.tagFaces {
+		if a == c.FaceYes {
+			out = append(out, k.tag)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 // setTagFace stores the owner's answer for a face, in place of the
 // answers for the same face.
 func (l *Library) setTagFace(f c.TagFace) error {
