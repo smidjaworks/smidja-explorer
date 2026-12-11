@@ -8,6 +8,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The owner's marks on a picture's faces (ADR 0065 §8): not a face, and a
@@ -127,4 +128,12 @@ func (l *Library) FaceMarks(ctx context.Context, files []c.FileID) (map[c.FileID
 		slices.SortFunc(out[file], c.FaceMark.Compare)
 	}
 	return out, nil
+}
+
+// FaceMarkFiles lists the files with a mark of the kind, by ID.
+func (l *Library) FaceMarkFiles(ctx context.Context, kind c.FaceMarkKind) ([]c.FileID, error) {
+	ids := []int64{}
+	err := l.db.NewSelect().Model((*faceMarkRow)(nil)).ColumnExpr("DISTINCT file_id").
+		Where("kind = ?", string(kind)).Order("file_id").Scan(ctx, &ids)
+	return conv.Typed[c.FileID](ids), err
 }

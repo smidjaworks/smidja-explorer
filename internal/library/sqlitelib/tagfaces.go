@@ -79,6 +79,14 @@ func (l *Library) TagsByFace(ctx context.Context) ([]c.TagID, error) {
 	return conv.Typed[c.TagID](ids), err
 }
 
+// TagsSaidByFace lists the tags with the owner's Yes for a face, by ID.
+func (l *Library) TagsSaidByFace(ctx context.Context) ([]c.TagID, error) {
+	ids := []int64{}
+	err := l.db.NewSelect().Model((*tagFaceRow)(nil)).ColumnExpr("DISTINCT tag_id").
+		Where("answer = ?", string(c.FaceYes)).Order("tag_id").Scan(ctx, &ids)
+	return conv.Typed[c.TagID](ids), err
+}
+
 // SetTagFace stores the owner's answer for a face of a file and a tag, in
 // place of the answers for the same face.
 func (l *Library) SetTagFace(ctx context.Context, step c.StepID, f c.TagFace) error {

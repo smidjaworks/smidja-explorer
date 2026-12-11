@@ -10,7 +10,7 @@ screens: [boards 146, 147, 151, 156, 159]
 
 # Recognising a person by face
 
-Say you have ten photos of a cosplayer or a model tagged with their name, and hundreds more that aren't tagged. The app can look at the faces in the tagged photos and suggest the same tag wherever it sees a similar face. It only does this for person tags you switch it on for, and only in photos. It never names people you haven't tagged. Their faces appear in groups in **Faces**, where you can name them if you want to. Nothing leaves your computer.
+Say you have ten photos of a cosplayer or a model tagged with their name, and hundreds more that aren't tagged. The app can look at the faces in the tagged photos and suggest the same tag wherever it sees a similar face. It only does this for person tags you switch it on for, and only in photos. It never names people you haven't tagged. Their faces appear in groups in **People**, where you can name them if you want to. Nothing leaves your computer.
 
 ## Get the face models
 
@@ -40,7 +40,7 @@ Below those lines, **Faces used** shows the faces the tag is recognised by. If o
 
 Photos found by face go to **Review**, just like any other suggestion. To see only these, set **Found from** to the face model. For each picture, **Why** shows the face that matched, cut out of the picture.
 
-A person tag that's recognised by face shows one of its faces next to its name in the sidebar and in **Tags**. A small number after it tells you how many pictures are waiting for your answer. Press it to open the person in **Faces**, where you can answer their suggested faces.
+A person tag that's recognised by face shows one of its faces next to its name in the sidebar and in **Tags**. A small number after it tells you how many pictures are waiting for your answer. Press it to open the person in **People**, where you can answer their suggested faces.
 
 ## Search for a person
 
@@ -58,12 +58,14 @@ Open a photo in the viewer. The panel has a **Faces** part with a row for each f
 2. Press a face's row or its box.
 3. Choose **This is…** and pick the person, or type a new name.
 
-For a suggested face, **Confirm** on its row says yes straight away. When you say who a face is, the tag is added to the picture and the face becomes an example, the best kind of example a tag can have. This is also how you answer for a picture with several people in it.
+For a suggested face, **Yes** on its row says yes straight away, and **Not Mira Hoshi** next to it says no. <kbd>Y</kbd> and <kbd>R</kbd> do the same for the face you point at, or the face you opened from **People**; from there the viewer then goes on to the next photo. When you say who a face is, the tag is added to the picture and the face becomes an example, the best kind of example a tag can have. This is also how you answer for a picture with several people in it.
 
 In a picture that already has the person's tag, the app names the face that the tag uses as its example, and the row shows the name with **By the picture's tag**. This isn't one of your answers and nothing is stored, but the face already counts as that person, so there's nothing to confirm. **Change** names someone else, and the face's menu has the line saying it isn't them.
 
 ```keys
 P: Turn faces on the picture on or off
+Y: Yes, on the face opened
+R: Not the person, on the face opened
 Shift P: Draw a face
 ```
 
@@ -72,7 +74,7 @@ If you press <kbd>P</kbd> to turn faces on and none can be shown, a toast explai
 > **Tip**
 > **Find pictures with this face** in a face's menu lists photos with a similar face, most alike first. It doesn't need a tag and doesn't store anything.
 
-Every face found, sorted by person and in groups, is in the **Faces** tab. **Show all faces** under **Faces used** opens it at the person, and **All faces** in a face's menu opens it at that face.
+Every face found, sorted by person and in groups, is in the **People** tab. **Show all faces** under **Faces used** opens it at the person, and **All faces** in a face's menu opens it at that face.
 
 ## Correct what was found
 

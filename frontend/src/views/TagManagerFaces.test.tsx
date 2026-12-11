@@ -108,7 +108,7 @@ describe("Recognise by face in the tag's panel", () => {
   it("opens the person in Faces, the one queue of face suggestions (board 172)", async () => {
     const { tabs } = await opened();
     fireEvent.click(screen.getByRole("switch", { name: "Recognise by face" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Open in Faces" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open in People" }));
     expect(tabs.activeTab()?.kind).toBe("faces");
   });
 

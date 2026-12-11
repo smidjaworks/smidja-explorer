@@ -178,7 +178,7 @@ describe("viewerCommandFor", () => {
     expect(commandFor("viewer", press("-", ctrl))).toBe("zoomOut");
     expect(commandFor("viewer", press("."))).toBe("turnRight");
     expect(commandFor("viewer", press(","))).toBe("turnLeft");
-    expect(commandFor("viewer", press("r"))).toBeUndefined(); // R rejects on the answering screens, never turns (UX review O2)
+    expect(commandFor("viewer", press("r"))).toBe("faceNot"); // R is the no on the face opened (board 213), never a turn (UX review O2)
     expect(commandFor("viewer", press("v"))).toBe("flipY");
     expect(commandFor("viewer", press("n"))).toBe("navigator");
     expect(commandFor("viewer", press("F11"))).toBe("fullScreen");

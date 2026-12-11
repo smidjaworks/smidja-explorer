@@ -98,7 +98,8 @@ func dropDeclined(vecs map[c.FileID][]c.ViewVector, declined map[c.FaceRef]bool)
 
 // NotFace marks a face found in a file not a face (board 156), as one
 // step: it is no longer shown, read, matched, grouped or taken as an
-// example, on this picture and for every detector's box of the same face.
+// example, on this picture and for every detector's box of the same face;
+// the owner's Yes for it is taken back in the same step (board 212, N3).
 func (s *TagService) NotFace(file int64, box api.FaceBox) error {
 	ctx := context.Background()
 	k := s.core
@@ -111,7 +112,7 @@ func (s *TagService) NotFace(file int64, box api.FaceBox) error {
 		return errFaceGone()
 	}
 	return k.markStep(ctx, "faces.notFace", id, func(step c.StepID) error {
-		return k.Lib.SetFaceMark(ctx, step, c.FaceMark{File: id, Kind: c.FaceNotFace, Box: b})
+		return k.markNotFaces(ctx, step, []c.FaceSpot{{File: id, Box: b}})
 	})
 }
 

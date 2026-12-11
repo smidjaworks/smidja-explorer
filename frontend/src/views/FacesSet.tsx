@@ -1,5 +1,6 @@
-// The middle of the Faces tab (board 163): the person or group chosen, its
-// heading with its answers in the head, as Review's group. A person is two
+// The middle of the People tab (boards 163 and 214): the person or group
+// chosen, its heading with its answers in the head, as Review's group; a
+// person with Recognise by face off has a Banner with Turn it on. A person is two
 // parts of one grid, Suggested and Confirmed, each with its count, its All
 // box, its own buttons and its own Show more; a group or one of the others
 // is one part. The faces are FaceCutouts at 96 px with Review's tick, a
@@ -14,9 +15,10 @@ import * as fp from "../faceparts";
 import * as fv from "../faceview";
 import { t } from "../i18n";
 import { openTags } from "../tabs";
-import { Button, Heading } from "../ui";
+import { Banner, Button, Heading } from "../ui";
 import { FaceGrid, MoreOf } from "./FacesGrid";
 import { FacesKeys } from "./FacesKeys";
+import { FacesMenu, onFaceMenu } from "./FacesMenu";
 import { FacePart, GroupHead, HiddenHead, OtherHead } from "./FacesParts";
 import { TagField } from "./TagField";
 
@@ -30,6 +32,7 @@ export function FacesSet(): JSX.Element | null {
       <Naming />
       <Scroller set={set} />
       <FacesKeys />
+      <FacesMenu />
     </section>
   );
 }
@@ -40,7 +43,13 @@ export interface SetProps {
 
 /** The heading of the set, by its kind, with the answers a group has in its head. */
 function SetHead({ set }: SetProps): JSX.Element {
-  if (set.kind === "person" || set.kind === "waiting") return <PersonHead tag={set.tag} />;
+  if (set.kind === "person" || set.kind === "waiting")
+    return (
+      <>
+        <PersonHead tag={set.tag} />
+        <ByFaceOff tag={set.tag} />
+      </>
+    );
   if (set.kind === "group") return <GroupHead />;
   if (set.kind === "hidden") return <HiddenHead />;
   return <OtherHead kind={set.kind} />;
@@ -76,6 +85,23 @@ function PersonHead({ tag }: PersonHeadProps): JSX.Element {
   );
 }
 
+/** A person with Recognise by face off: why no suggestion comes, and Turn it on (board 214). */
+function ByFaceOff({ tag }: PersonHeadProps): JSX.Element | null {
+  const p = fv.overview.value?.people.find((x) => x.tag === tag);
+  if (!p || p.byFace) return null;
+  return (
+    <Banner
+      tone="warn"
+      title={t("faceview.off.title", { name: p.name })}
+      action={t("faceview.off.action")}
+      primary
+      onAction={() => void answers.turnOnByFace(tag)}
+    >
+      {t("faceview.off.body")}
+    </Banner>
+  );
+}
+
 export interface CursorInViewProps {
   box: RefObject<HTMLDivElement | null>;
 }
@@ -99,7 +125,7 @@ function Scroller({ set }: SetProps): JSX.Element {
   useColumns(box);
   if (list === null) return <div class="faces__scroll" ref={box} />;
   return (
-    <div class="faces__scroll" ref={box}>
+    <div class="faces__scroll" ref={box} onContextMenu={onFaceMenu}>
       <CursorInView box={box} />
       {list.map((part) =>
         set.kind === "person" ? (
@@ -143,7 +169,7 @@ function Naming(): JSX.Element | null {
     e.stopPropagation();
     answers.naming.value = null;
   };
-  const label = key === "confirmed" ? t("faceview.someoneElse.label") : t("faceview.name.label");
+  const label = key === "faces" ? t("faceview.name.label") : t("faceview.someoneElse.label");
   return (
     <div class="faces__naming" onKeyDown={onKey}>
       <TagField

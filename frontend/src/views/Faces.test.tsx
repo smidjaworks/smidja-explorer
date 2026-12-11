@@ -38,6 +38,7 @@ function face(id: number, tag = 0, score = 0, said = false): ShownFace {
     sure: score >= 0.8,
     like: score > 0 ? 3 : 0,
     reason: "",
+    drawn: false,
   };
 }
 
@@ -58,7 +59,7 @@ function overview(): FacesOverview {
     faces: 14,
     photos: 14,
     looked: 30,
-    people: [{ tag: 7, name: "Mira Hoshi", faces: 2, photos: 2, waiting: 2, face: face(40, 7) }],
+    people: [{ tag: 7, name: "Mira Hoshi", byFace: true, faces: 2, photos: 2, waiting: 2, face: face(40, 7) }],
     groups: [group([10, 11, 12, 13]), group([20, 21, 22])],
     loose: 2,
   };
@@ -139,12 +140,12 @@ async function toName(): Promise<void> {
   await screen.findByRole("heading", { name: "These 4 faces look like one person" });
 }
 
-describe("the Faces tab", () => {
+describe("the People tab", () => {
   it("opens with the kinds and their counts, and a person with faces waiting in two parts", async () => {
     await opened();
-    await screen.findByRole("heading", { name: "Faces" });
+    await screen.findByRole("heading", { name: "People" });
     expect(screen.getByText("14 faces in 14 photos")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "People 1" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Named 1" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "The others 2" })).toBeTruthy();
     await screen.findByRole("heading", { name: /^Mira Hoshi/ });
     expect(screen.getByText("2 confirmed faces in 2 photos; 2 suggested wait for your answer.")).toBeTruthy();
@@ -241,7 +242,7 @@ describe("the Faces tab", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((m) => m.textContent),
-    ).toEqual([expect.stringContaining("Open the photos"), "Hide these faces"]);
+    ).toEqual([expect.stringContaining("Open the photos"), "Hide these faces", "Not a face: 4 tickedX"]);
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Hide these faces/ }));
     await vi.waitFor(() => expect(fake.faces.hidden).toEqual([{ file: 10, face: 1 }]));
     const { fv } = { fv: await import("../faceview") };
@@ -304,5 +305,46 @@ describe("the Faces tab", () => {
   it("says how to start before a tag asks, once a face is found by none", async () => {
     await opened({ ...noFacesFound(), asked: true });
     await screen.findByText(/Looking for faces|No face is looked for yet/);
+  });
+
+  it("marks the ticked not a face with X, in one call (board 212)", async () => {
+    const { fake } = await opened();
+    const suggested = await screen.findByRole("group", { name: "Faces suggested for Mira Hoshi" });
+    fireEvent.keyDown(suggested, { key: "x" });
+    await vi.waitFor(() => expect(fake.faces.notFaced).toEqual([[{ file: 41, face: 1 }]]));
+  });
+
+  it("marks one face alone from its own menu, ticked or not (board 212)", async () => {
+    const { fake } = await opened();
+    const taken = await screen.findByRole("button", {
+      name: "A face of Mira Hoshi, 2 of 2, taken from your confirmed photo",
+    });
+    fireEvent.contextMenu(taken, { clientX: 40, clientY: 40 });
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /^Not a face/ }));
+    await vi.waitFor(() => expect(fake.faces.notFaced).toEqual([[{ file: 43, face: 1 }]]));
+  });
+
+  it("finds the faces marked not a face again in The others, each with It is a face (board 212)", async () => {
+    const { fake, api } = await opened({ ...overview(), notFaces: 1 });
+    fake.faces.sets.set(setKey({ kind: "notface", tag: 0, group: NO }), [face(50)]);
+    fireEvent.click(await screen.findByRole("radio", { name: "The others 3" }));
+    fireEvent.click(await screen.findByText("Marked not a face"));
+    const one = await screen.findByRole("button", { name: "A face, 1 of 1" });
+    fireEvent.contextMenu(one, { clientX: 40, clientY: 40 });
+    const menu = await screen.findByRole("menu", { name: "This face" });
+    expect(within(menu).queryByRole("menuitem", { name: /^Not a face/ })).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "It is a face" }));
+    await vi.waitFor(() => expect(api.isFace).toHaveBeenCalledWith(50, face(50).box));
+  });
+
+  it("says Recognise by face is off for a person, Off in Waiting, with Turn it on (board 214)", async () => {
+    const off = { tag: 7, name: "Mira Hoshi", byFace: false, faces: 2, photos: 2, waiting: 0, face: face(40, 7) };
+    const { api } = await opened({ ...overview(), people: [off] });
+    fireEvent.click(await screen.findByRole("radio", { name: "Named 1" }));
+    expect(await screen.findByText("Recognise by face is off for Mira Hoshi.")).toBeTruthy();
+    expect(screen.getByText("Off")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Turn it on" }));
+    await vi.waitFor(() => expect(api.setTagByFace).toHaveBeenCalledWith(7, true));
   });
 });

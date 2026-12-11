@@ -136,6 +136,9 @@ func (s *FacesService) Overview() (api.FacesOverview, error) {
 	}
 	out.Waiting, out.Loose, out.Small = counts[api.FaceSetWaiting], counts[api.FaceSetLoose], counts[api.FaceSetSmall]
 	out.Unread, out.Failed = counts[api.FaceSetUnread], counts[api.FaceSetFailed]
+	if out.NotFaces, err = k.notFaceCount(ctx, m); err != nil {
+		return out, err
+	}
 	if out.People, err = k.facePeople(ctx, sets, people); err != nil {
 		return out, err
 	}
@@ -187,9 +190,9 @@ func countFor(people map[int64]*api.FacePerson, set api.FaceSet) {
 	}
 }
 
-// facePeople are the tags with the switch on, by name, each with its
-// counts and a face of its own to show: one the owner said is the person
-// first.
+// facePeople are the tags with the switch on and those with it off that
+// the owner named faces for, by name, each with its counts and a face of
+// its own to show: one the owner said is the person first.
 func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64]*api.FacePerson) ([]api.FacePerson, error) {
 	vocab, err := k.Vocabulary(ctx)
 	if err != nil {
@@ -215,8 +218,9 @@ func (k *Core) facePeople(ctx context.Context, sets *faceSets, counted map[int64
 		return nil, err
 	}
 	out := []api.FacePerson{}
-	for _, tag := range sets.census.tags {
-		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name, Photos: len(photos[tag])}
+	cen := sets.census
+	for _, tag := range slices.Concat(cen.tags, cen.off) {
+		p := api.FacePerson{Tag: int64(tag), Name: vocab[tag].Name, ByFace: byFace(vocab[tag]), Photos: len(photos[tag])}
 		if n, ok := counted[int64(tag)]; ok {
 			p.Faces, p.Waiting = n.Faces, n.Waiting
 		}
@@ -268,7 +272,7 @@ func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef)
 			continue
 		}
 		ff := cen.found[ref.File]
-		f := api.ShownFace{File: row, Number: ref.Face, Box: api.FaceBox(box), Width: ff.Width, Height: ff.Height}
+		f := api.ShownFace{File: row, Number: ref.Face, Box: api.FaceBox(box), Width: ff.Width, Height: ff.Height, Drawn: ff.Faces[ref.Face-1].Drawn}
 		if p, named := cen.person[ref]; named {
 			f.Tag, f.Said = int64(p.Tag), p.Said
 		}
@@ -284,6 +288,9 @@ func (k *Core) shownFaces(ctx context.Context, sets *faceSets, refs []c.FaceRef)
 // Faces is a page of a set's faces (FacesPage).
 func (s *FacesService) Faces(set api.FaceSet, offset, limit int) (api.FacesPage, error) {
 	ctx := context.Background()
+	if set.Kind == api.FaceSetNotFace {
+		return s.core.notFacesPage(ctx, offset, limit)
+	}
 	out := api.FacesPage{Faces: []api.ShownFace{}}
 	sets, _, err := s.core.faceSets(ctx)
 	if err != nil || sets == nil {

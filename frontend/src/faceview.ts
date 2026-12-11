@@ -1,14 +1,16 @@
-// The Faces view (ADR 0070, boards 151 and 163): a tool tab of every face
-// found, laid out as Review. The bar's kinds with their counts: People,
+// The People page (ADR 0070, boards 151, 163, 212 and 214): a tool tab of
+// every face found, laid out as Review. The bar's kinds with their counts:
+// Named (a person with Recognise by face off listed too, Off in Waiting),
 // To name (the groups of faces no one is named for; Hidden a filter of the
-// find) and The others; the list of the kind at the left, a Table sorted by
-// its headers; the set chosen in the middle (faceparts.ts) with its answers
-// (faceanswers.ts); the face under the cursor at the right. The list holds
-// still while the owner works: an answer, another kind or person, or the
-// find reads it again; when faces.changed brought new faces, or said new
-// suggestions wait (a person's fit landed after the answer), and the count
-// held still for 5 seconds, a Banner offers them (board 163, section 8).
-// The count of the sidebar's Faces to name follows faces.changed always.
+// find) and The others (with a row Marked not a face); the list of the kind
+// at the left, a Table sorted by its headers; the set chosen in the middle
+// (faceparts.ts) with its answers (faceanswers.ts); the face under the
+// cursor at the right. The list holds still while the owner works: an
+// answer, another kind or person, or the find reads it again; when
+// faces.changed brought new faces, or said new suggestions wait (a person's
+// fit landed after the answer), and the count held still for 5 seconds, a
+// Banner offers them (board 163, section 8). The count of the sidebar's
+// People badge follows faces.changed always.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -92,11 +94,14 @@ function found(p: api.FacePerson, text: string): boolean {
 /** A comparison in the way a sort asks. */
 const way = (dir: TableSort<string>["dir"], n: number): number => (dir === "ascending" ? n : -n);
 
+/** What Waiting sorts a person by: a person with Recognise by face off has none coming, so they come last (board 214). */
+const waitOf = (p: api.FacePerson): number => (p.byFace ? p.waiting : -1);
+
 /** The people the find keeps, in the order of the table. */
 export function peopleShown(o: api.FacesOverview): api.FacePerson[] {
   const { key, dir } = peopleSort.value;
   const byName = (a: api.FacePerson, b: api.FacePerson): number => compareText(a.name, b.name);
-  const value = (p: api.FacePerson): number => (key === "wait" ? p.waiting : p.faces);
+  const value = (p: api.FacePerson): number => (key === "wait" ? waitOf(p) : p.faces);
   return o.people
     .filter((p) => found(p, find.value))
     .sort((a, b) => (key === "name" ? way(dir, byName(a, b)) : way(dir, value(a) - value(b)) || byName(a, b)));
@@ -109,14 +114,15 @@ export function groupsShown(o: api.FacesOverview): api.FaceGroupRow[] {
   return [...(hiddenShown.value ? o.hidden : o.groups)].sort((a, b) => way(dir, value(a) - value(b)));
 }
 
-/** The kinds of the others: read and in no group, too small or unclear, not read yet, failed. */
-export type OtherKind = "loose" | "small" | "unread" | "failed";
+/** The kinds of the others: read and in no group, too small or unclear, marked not a face, not read yet, failed. */
+export type OtherKind = "loose" | "small" | "notface" | "unread" | "failed";
 
 /** The others the list shows, each with how many faces: none of a count of 0. */
 export function othersShown(o: api.FacesOverview): { kind: OtherKind; count: number }[] {
   const all: { kind: OtherKind; count: number }[] = [
     { kind: "loose", count: o.loose },
     { kind: "small", count: o.small },
+    { kind: "notface", count: o.notFaces },
     { kind: "unread", count: o.unread },
     { kind: "failed", count: o.failed },
   ];
@@ -124,7 +130,7 @@ export function othersShown(o: api.FacesOverview): { kind: OtherKind; count: num
 }
 
 /** How many faces the others hold, for the bar. */
-export const othersCount = (o: api.FacesOverview): number => o.loose + o.small + o.unread + o.failed;
+export const othersCount = (o: api.FacesOverview): number => o.loose + o.small + o.notFaces + o.unread + o.failed;
 
 /** Every set of the list of a kind as it is shown, in its order. */
 export function listSets(o: api.FacesOverview, of: FaceKind = kind.value): api.FaceSet[] {

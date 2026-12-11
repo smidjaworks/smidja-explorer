@@ -43,6 +43,8 @@ export interface FacesData {
   /** The faces marked not a face, by file, to be brought back by It is a face (board 156). */
   declined: Map<number, FileFace[]>;
   shown: FaceRef[];
+  /** Not a face on many faces (board 212) as it was called. */
+  notFaced: FaceRef[][];
 }
 
 /** The key of a set of faces, for FacesData.sets. */
@@ -65,6 +67,7 @@ export const noFacesFound = (): FacesOverview => ({
   small: 0,
   unread: 0,
   failed: 0,
+  notFaces: 0,
 });
 
 const empty = (): FacesData => ({
@@ -80,6 +83,7 @@ const empty = (): FacesData => ({
   found: undefined,
   hidden: [],
   shown: [],
+  notFaced: [],
   declined: new Map(),
 });
 
@@ -201,6 +205,11 @@ export function fakeFaces(act: () => Promise<void>) {
     takeBackFaces: vi.fn(async (faces: readonly FaceRef[], tag: number): Promise<number> => {
       await act();
       data.answered.push({ faces: [...faces], tag, answer: "back" });
+      return faces.length;
+    }),
+    notFaces: vi.fn(async (faces: readonly FaceRef[]): Promise<number> => {
+      await act();
+      data.notFaced.push([...faces]);
       return faces.length;
     }),
     facesFound: vi.fn(async (): Promise<number> => data.found ?? data.overview.faces),

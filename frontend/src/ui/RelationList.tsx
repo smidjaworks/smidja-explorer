@@ -19,6 +19,8 @@ export interface RelationItem {
   picture?: RelationPicture;
   /** The label of one small button at the row's end, such as Confirm. */
   action?: string;
+  /** The label of a second, plain button after `action`, its no, such as Not Kei Arima (board 213): yes and no side by side. */
+  decline?: string;
 }
 
 export interface RelationListProps {
@@ -30,6 +32,8 @@ export interface RelationListProps {
   onOpen?: (index: number) => void;
   /** A press on a row's `action` button. */
   onAction?: (index: number) => void;
+  /** A press on a row's `decline` button. */
+  onDecline?: (index: number) => void;
   /** The row drawn as under the pointer: the face whose box on the picture the pointer or the focus is on. */
   active?: number;
   /** The pointer or the focus came onto a row, or left the rows (`null`). */
@@ -47,6 +51,7 @@ export interface RelationRowProps {
   active: boolean;
   onOpen: (() => void) | undefined;
   onAction: (() => void) | undefined;
+  onDecline: (() => void) | undefined;
   onActive: (() => void) | undefined;
 }
 
@@ -93,15 +98,21 @@ function RelationPress({ item, onOpen }: RelationPressProps): JSX.Element {
   );
 }
 
-/** One related tag: its name, its word, its count; with a picture and a button of its own for a face. */
-function RelationRow({ item, active, onOpen, onAction, onActive }: RelationRowProps): JSX.Element {
-  const classes = cx("ap-rel__item", has(item.action) && "ap-rel__item--action", active && "is-active");
+/** One related tag: its name, its word, its count; with a picture and buttons of its own for a face, its yes and its no. */
+function RelationRow({ item, active, onOpen, onAction, onDecline, onActive }: RelationRowProps): JSX.Element {
+  const buttons = has(item.action) || has(item.decline);
+  const classes = cx("ap-rel__item", buttons && "ap-rel__item--action", active && "is-active");
   return (
     <li class={classes} onMouseEnter={onActive} onFocusIn={onActive}>
       <RelationPress item={item} onOpen={onOpen} />
       {has(item.action) ? (
         <Button size="sm" {...(onAction ? { onClick: onAction } : {})}>
           {item.action}
+        </Button>
+      ) : null}
+      {has(item.decline) ? (
+        <Button size="sm" variant="plain" {...(onDecline ? { onClick: onDecline } : {})}>
+          {item.decline}
         </Button>
       ) : null}
     </li>
@@ -118,6 +129,7 @@ export function RelationList({
   items,
   onOpen,
   onAction,
+  onDecline,
   active,
   onActive,
   moreLabel,
@@ -137,6 +149,7 @@ export function RelationList({
               active={active === i}
               onOpen={at(onOpen, i)}
               onAction={at(onAction, i)}
+              onDecline={at(onDecline, i)}
               onActive={at(onActive, i)}
             />
           ))}

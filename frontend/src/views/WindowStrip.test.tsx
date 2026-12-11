@@ -164,7 +164,7 @@ describe("the strip at the top of the window", () => {
       "Tag managerCtrl Shift T",
       "DuplicatesCtrl Shift U",
       "Look-alikes",
-      "Faces",
+      "People",
       "Sequences",
       "Batches",
       "QueueCtrl J",

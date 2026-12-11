@@ -43,13 +43,13 @@ The UX review's findings not yet built (its report was a scratch file; each item
 
 ### Recognising a person by face
 
-Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 and 159; the Faces view and the groups of unnamed faces, [0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), boards 151 and 163 (canvas page Tags and review). Open:
+Built: [0065](adr/0065-recognising-a-person-by-face.md), boards 146, 147, 156 and 159; the Faces view, named People, and the groups of unnamed faces, [0070](adr/0070-the-faces-view-and-groups-of-unnamed-faces.md), boards 151, 163 and 212 to 214 (canvas page Tags and review: Not a face on many faces and the row Marked not a face, Yes and Not side by side with Y and R in the viewer, a person with Recognise by face off). Open:
 
 - The face pipeline, [0074](adr/0074-the-face-pipeline.md) ([plain account](faces.md)): built. YuNet looks through tiles and keeps a score from 0.7; turns, the shape check, the mirrored view and several centres are built and off. Open: a set of drawings and patterns for the shape check, and one of people in several looks for the centres, before either is turned on.
 - Images for a tag still ranks by the whole picture (`TagMatches` has no face rule).
 - The count beside a person tag is of the files of its Review groups that have a face's evidence, read through `ReviewService.Groups` with Found from set to the face model, not a count of its own.
 - This is… with a new name is up to three steps of undo (the tag, the switch, the answer).
-- The Faces view: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
+- The People page: the note of board 151's section 11 (shown once under the first group, with Got it); a toast of its own for two groups kept apart (it reads as a face taken out).
 - Not built, as nothing asks for them: taking back one Not the same person but by undo (`ClearFacesApart`), and a face's group read from the store (`FaceGroupOf`); the view reads the job's groups in memory.
 
 ### Animated previews in the grid
