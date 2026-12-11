@@ -4727,6 +4727,7 @@ export const cs = defineLanguage({
   "filelog.op.outside.gone": "Zmizelo",
   "filelog.op.outside.back": "Vrátilo se",
   "filelog.op.outside.moved": "Přesunuto mimo aplikaci",
+  "filelog.op.outside.forgotten": "Zapomenuto mimo knihovnu",
   "filelog.op.other": "Něco jiného",
   "filelog.reads": "Čtení",
   "filelog.reads.read": {
@@ -4921,6 +4922,8 @@ export const cs = defineLanguage({
   "filelog.outside.back": "Chybějící soubor se znovu našel na své cestě; vrátil se se štítky, poznámkami a zdroji.",
   "filelog.outside.moved":
     "Jiný program tento soubor přesunul; aplikace ho poznala podle obsahu a ponechala mu štítky, poznámky a zdroje.",
+  "filelog.outside.forgotten":
+    "Tento soubor zmizel ze složky mimo knihovnu; aplikace na něj zapomněla i s tím, co si k němu uchovávala.",
   "undo.state.done": "Hotovo",
   "undo.state.undone": "Vráceno zpět",
   "undo.state.doneKept": "Hotovo · výsledek zachován",
@@ -8719,6 +8722,13 @@ export const cs = defineLanguage({
     few: "Od načtení seznamu přibyly obličeje: {count}.",
     many: "Od načtení seznamu přibyly obličeje: {count}.",
     other: "Od načtení seznamu přibyly obličeje: {count}.",
+  },
+  "faceview.arrived.suggested": "Od načtení seznamu přibyly nové návrhy.",
+  "faceview.arrived.both": {
+    one: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    few: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    many: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    other: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
   },
   "faceview.head.person": "Osoba",
   "faceview.head.wait": "Čekají",

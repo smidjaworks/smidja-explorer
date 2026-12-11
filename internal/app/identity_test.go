@@ -52,11 +52,11 @@ func thumbAll(t *testing.T, k *Core) {
 func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	t.Parallel()
 	ctx := tctx
-	root := t.TempDir()
+	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
+	root := libraryRoot(t, k) // a folder outside the library forgets a file gone
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
-	k := NewCore(memlib.New(), platformtest.NewFake(), platformtest.NewFake(), aRun())
 	k.Thumbs = thumbwork.NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
 	k.Scans.Emit = ev.Add

@@ -38,6 +38,19 @@ func names(t *testing.T, lib *memlib.Library, q c.Query) []string {
 	return out
 }
 
+// asLibrary makes the folder at path a library folder: files gone from it
+// are marked missing, not forgotten.
+func asLibrary(t *testing.T, lib c.FileStore, path string) {
+	t.Helper()
+	d, err := lib.EnsureDir(bg, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.SetLibrary(bg, d.ID, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestScanDir(t *testing.T) {
 	ctx := bg
 	root := t.TempDir()
@@ -46,6 +59,7 @@ func TestScanDir(t *testing.T) {
 	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
 
 	lib := memlib.New()
+	asLibrary(t, lib, root)
 	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {
@@ -98,6 +112,7 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 	write(t, filepath.Join(root, "stay", "s.jpg"), "s")
 
 	lib := memlib.New()
+	asLibrary(t, lib, root)
 	s := &Scanner{Files: platformtest.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {

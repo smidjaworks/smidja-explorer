@@ -112,9 +112,9 @@ function sameFace(a: FaceBox, b: FaceBox): boolean {
 }
 
 export function fakeFaces(act: () => Promise<void>) {
-  const listeners = new Set<() => void>();
-  /** Tells the view its sets were made again. */
-  const changed = (): void => listeners.forEach((fn) => fn());
+  const listeners = new Set<(suggested: boolean) => void>();
+  /** Tells the view its sets were made again, and whether new suggestions wait. */
+  const changed = (suggested = false): void => listeners.forEach((fn) => fn(suggested));
   const data = empty();
   /** Stores or takes away the answer for the face of the box, as Go does: one answer per face and tag. */
   const answer = (file: number, tag: number, box: FaceBox, said: FaceSaid | null): void => {
@@ -219,7 +219,7 @@ export function fakeFaces(act: () => Promise<void>) {
       tag: 0,
       group: { file: face.file, face: face.face },
     })),
-    onFacesChanged: vi.fn((fn: () => void): (() => void) => {
+    onFacesChanged: vi.fn((fn: (suggested: boolean) => void): (() => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
     }),

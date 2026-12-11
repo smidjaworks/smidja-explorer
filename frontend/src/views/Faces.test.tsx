@@ -271,6 +271,25 @@ describe("the Faces tab", () => {
     await vi.waitFor(() => expect(screen.queryByText(/since this list was read/)).toBeNull());
   });
 
+  it("offers new suggestions once the count held still, though no face came", async () => {
+    const { fake } = await opened();
+    await screen.findByRole("heading", { name: /^Mira Hoshi/ });
+    vi.useFakeTimers();
+    await act(async () => {
+      fake.facesChanged(true);
+      await vi.advanceTimersByTimeAsync(4000);
+    });
+    expect(screen.queryByText(/since this list was read/)).toBeNull();
+    await act(async () => {
+      fake.facesChanged(false);
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(screen.getByText("New suggestions since this list was read.")).toBeTruthy();
+    vi.useRealTimers();
+    fireEvent.click(screen.getByRole("button", { name: "Show them" }));
+    await vi.waitFor(() => expect(screen.queryByText(/since this list was read/)).toBeNull());
+  });
+
   it("names a person from the empty tab, Recognise by face on (board 172)", async () => {
     const { api } = await opened({ ...noFacesFound(), asked: true });
     fireEvent.click(await screen.findByRole("button", { name: "Name a person…" }));

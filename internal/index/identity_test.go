@@ -86,6 +86,7 @@ func fileAt(t *testing.T, lib c.Library, path string) c.FileID {
 // reads the new files.
 func scanAll(t *testing.T, lib c.Library, root string) {
 	t.Helper()
+	asLibrary(t, lib, root)
 	if _, err := (&Scanner{Files: platformtest.NewFake(), Store: lib}).ScanTree(bg, root, nil); err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,17 @@ package api
 
 // EvFacesChanged says the faces' groups or sets were made again: by the
 // background job, or after an answer or an undo. The view reads again.
+// Its payload is a FacesChange.
 const EvFacesChanged = "faces.changed"
+
+// FacesChange is the payload of faces.changed: its revision, and whether
+// faces now wait for an answer under a person that did not when the sets
+// were last made (a refit's new suggestions), so the view offers them
+// even when the count of faces held (board 163, section 8).
+type FacesChange struct {
+	Rev
+	Suggested bool `json:"suggested"`
+}
 
 // The states of the view (FacesOverview.State).
 const (

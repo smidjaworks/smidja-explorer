@@ -91,8 +91,9 @@ export const takeBackFaces = (faces: readonly FaceRef[], tag: number): Promise<n
 /** How many faces the view's sets hold now: what came since the list was read is this less its count. */
 export const facesFound = (): Promise<number> => FacesService.Found();
 
-/** Calls back when the faces' sets were made again. Returns the function that stops it. */
-export const onFacesChanged = (fn: () => void): (() => void) => on(FacesChangedEvent, () => fn());
+/** Calls back when the faces' sets were made again, saying whether faces now wait under a person that did not (new suggestions). Returns the function that stops it. */
+export const onFacesChanged = (fn: (suggested: boolean) => void): (() => void) =>
+  on(FacesChangedEvent, (d) => fn(d.suggested));
 
 /** The set a face is in: what All faces in the viewer opens the Faces tab on. */
 export const faceSetOf = (face: FaceRef): Promise<FaceSet> =>
