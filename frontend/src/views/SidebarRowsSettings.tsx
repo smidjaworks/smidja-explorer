@@ -253,6 +253,9 @@ function SiteRows(): JSX.Element {
 /** The batches are not ordered: newest first. */
 const BatchRows = (): JSX.Element => <span class="hint">{t("settings.rows.batches")}</span>;
 
+/** Extensions are not ordered: the tab first, then each extension's tab place by name (board 223). */
+const ExtensionRows = (): JSX.Element => <span class="hint">{t("settings.rows.extensions")}</span>;
+
 /** The standard folders and the drives. */
 function PcRows(): JSX.Element {
   const roots = pcRoots();
@@ -292,6 +295,7 @@ const SECTION_ROWS: Readonly<Record<order.Section, () => JSX.Element>> = {
   views: ViewRows,
   work: WorkRows,
   pictures: PictureRows,
+  extensions: ExtensionRows,
   library: LibraryRows,
   medium: MediumRows,
   sites: SiteRows,
@@ -304,6 +308,7 @@ const SECTION_ROWS: Readonly<Record<order.Section, () => JSX.Element>> = {
 export function summaryOf(section: order.Section): string {
   if (section === "collections") return t("settings.rows.summary.collections");
   if (section === "batches") return t("settings.rows.summary.batches");
+  if (section === "extensions") return t("settings.rows.summary.extensions");
   if (section === "tags") {
     return rows.sortIn("tags") === "name" ? t("settings.rows.summary.tagsByName") : t("settings.rows.summary.tags");
   }

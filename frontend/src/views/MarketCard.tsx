@@ -1,4 +1,4 @@
-// One card of Browse (board 207): an ExtensionCard of a listing, its
+// One card of Discover (boards 207, 225): an ExtensionCard of a listing, its
 // button opening the review (Install, Update) or the installed one's page
 // (Open), its name the extension's page in the marketplace; below the
 // least level to install, the button is off with the reason (board 211).
@@ -9,18 +9,20 @@ import { install, isInstalling } from "../marketinstall";
 import { cardState, idOf, listingState, type Listing } from "../marketstate";
 import { t } from "../i18n";
 import { ExtensionCard, isIconName } from "../ui";
-import { aboutOf, levelText, listedBy, listingAction, listingLabel, titleOf } from "./marketText";
+import { aboutOf, asksOf, levelText, listedBy, listingAction, listingLabel, titleOf } from "./marketText";
 
 export interface ListingCardProps {
   l: Listing;
   /** More than one source is read: the card names where it is listed. */
   named: boolean;
-  /** A card in Browse's grid, or a row while it is narrow (board 207, 2). */
+  /** A card in Discover's grid, or a row while it is narrow (board 227). */
   layout?: "card" | "row";
+  /** lg in Discover's gallery and under Installed, with what it asks for (board 225). Default md. */
+  size?: "md" | "lg";
 }
 
 /** A listing's card: the version it would install, how it stands here, one button. */
-export function ListingCard({ l, named, layout = "card" }: ListingCardProps): JSX.Element {
+export function ListingCard({ l, named, layout = "card", size = "md" }: ListingCardProps): JSX.Element {
   const i = l.item;
   const level = levelText(i.level, i);
   const state = listingState(i);
@@ -52,6 +54,8 @@ export function ListingCard({ l, named, layout = "card" }: ListingCardProps): JS
       onOpen={() => void m.openItem(i.source, i.name)}
       muted={shown === "needs" || shown === "below"}
       layout={layout}
+      size={size}
+      asks={size === "lg" ? asksOf(i) : []}
     />
   );
 }

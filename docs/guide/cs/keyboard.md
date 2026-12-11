@@ -47,6 +47,7 @@ Ctrl Shift T: Správce štítků
 Ctrl Shift U: Duplikáty
 Ctrl Shift D: Popisy
 Ctrl H: Historie
+Ctrl Shift X: Rozšíření
 Ctrl ,: Nastavení
 Ctrl Q: Ukončit aplikaci
 ```

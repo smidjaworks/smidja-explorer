@@ -59,7 +59,7 @@ function PageHead({ e }: ExtensionPartProps): JSX.Element {
   const allOn = x.allOn.value;
   return (
     <div class="extensions__head">
-      <ExtensionIcon name={iconOf(e)} size={32} />
+      <ExtensionIcon name={iconOf(e)} size={64} />
       <Heading level={1} title={x.nameOf(e)} meta={sourceMeta(e)} />
       <Switch
         label={t("ext.on")}

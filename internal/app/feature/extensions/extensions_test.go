@@ -33,8 +33,8 @@ func TestAToolIsAddedByItsAddress(t *testing.T) {
 	if g := grantOf(e.Granted); !slices.Equal(g, extensions.Grant{extensions.PermFacts}) {
 		t.Errorf("granted %v, want only file.facts", g)
 	}
-	if v := r.x.View(tctx, e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 {
-		t.Errorf("reach %q, seen %d", v.Reach, v.SeenMs)
+	if v := r.x.View(tctx, e); v.Reach != api.ExtensionReachable || v.SeenMs == 0 || v.LastCall.AtMs != 0 {
+		t.Errorf("reach %q, seen %d, last call %+v (a handshake is not one)", v.Reach, v.SeenMs, v.LastCall)
 	}
 	if calls := r.x.Calls(e.ID); len(calls) != 1 || calls[0].Hook != extensions.Handshake || calls[0].Result != resultOK {
 		t.Errorf("calls %+v", calls)
@@ -243,6 +243,9 @@ func TestThreeFailuresSwitchItOff(t *testing.T) {
 	}
 	if calls := r.x.Calls(id); len(calls) != 4 || calls[0].Hook != extensions.HookAction || calls[0].Result != string(call.KindInvalid) {
 		t.Errorf("calls %+v", calls)
+	}
+	if v := r.x.View(tctx, e); v.LastCall.Hook != extensions.HookAction || v.LastCall.AtMs == 0 {
+		t.Errorf("last call %+v, want the last action", v.LastCall)
 	}
 }
 

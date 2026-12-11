@@ -1,8 +1,8 @@
-// Browse › Sources (board 206, 2 to 4): where Browse and Updates look. The
-// switch for all, each source a Card with its state, its own switch and
+// The sources in Settings › Extensions (boards 206, 227): where Discover
+// and Updates look. Each source a Card with its state, its own switch and
 // its facts, a source the owner added with its menu (Read now, Copy the
-// address, Rename…, Remove…); Add a source in two steps. The only markup written
-// here is layout.
+// address, Rename…, Remove…); Add a source in two steps. The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
 import type { MarketSource } from "../api";
@@ -11,49 +11,28 @@ import { errorText, formatNumber, formatTime, t } from "../i18n";
 import * as m from "../market";
 import * as ms from "../marketsources";
 import { SOURCE_TONES, sourceState } from "../marketstate";
-import {
-  Banner,
-  Button,
-  Card,
-  Dialog,
-  Field,
-  Heading,
-  InlineError,
-  MenuButton,
-  PropertyList,
-  Status,
-  Switch,
-} from "../ui";
+import { Banner, Card, Dialog, Field, Heading, InlineError, MenuButton, PropertyList, Status, Switch } from "../ui";
 import type { MenuEntry } from "../ui";
-import { ReachSwitch } from "./MarketParts";
 import { sourceStateText } from "./marketText";
-import { RefusedBanner } from "./RefusedBanner";
 
-/** The page: Back, the head, the switch for all, the sources, Add a source. */
+/** The part: the head with Add a source…, the sources, when they are read. */
 export function MarketSources(): JSX.Element {
-  const s = m.state.value;
-  const sources = s?.sources ?? [];
+  const sources = m.state.value?.sources ?? [];
   return (
-    <div class="settings__part">
-      <div>
-        <Button variant="plain" size="sm" icon="arrow-left" onClick={() => void m.backToList()}>
-          {t("market.segment.browse")}
-        </Button>
-      </div>
-      <Heading level={2} title={t("market.sources")} count={formatNumber(sources.length)}>
+    <div class="settings__part settings__part--ruled">
+      <Heading
+        level={2}
+        title={t("market.sources")}
+        count={formatNumber(sources.length)}
+        action={t("market.add")}
+        onAction={ms.startAddSource}
+      >
         {t("market.sources.lead")}
       </Heading>
-      <RefusedBanner title={t("market.refused")} error={m.refused.value} onDismiss={m.dismiss} />
-      <ReachSwitch on={s?.on === true} hint={t("market.reach.offHint")} />
       {sources.map((src) => (
         <SourceCard key={src.id} s={src} />
       ))}
-      <div class="extensions__bar">
-        <Button icon="plus" onClick={ms.startAddSource}>
-          {t("market.add")}
-        </Button>
-        <span class="hint">{t("market.sources.when")}</span>
-      </div>
+      <p class="hint">{t("market.sources.when")}</p>
       <SourceDialogs />
     </div>
   );

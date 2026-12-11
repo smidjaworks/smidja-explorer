@@ -42,7 +42,7 @@
 //     three within a minute.
 //   - underway.go: the hook calls under way by their IDs, and CallOf, the
 //     extension whose call rl names with SMIDJA_CALL (step 2.4).
-//   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog.
+//   - calllog.go: Call, a line of logs\extensions.jsonl, and CallLog; an extension's latest call but the handshakes, for Installed's line (board 224).
 //   - switches.go: on and off, the switch for all, Grant (the page), Agree (the review), Scope, Remove.
 //   - agreedrow.go: what Agree agreed to written onto the row (only its
 //     columns: SetExtensionAgreed), and the manifest's columns of a row.

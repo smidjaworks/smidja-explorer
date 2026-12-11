@@ -1,29 +1,30 @@
-// Settings › Extensions › Browse (boards 206, 207): before the switch is
-// on, what reaching the marketplace means; then the extensions every
-// source on lists, one ExtensionCard each, searched, sorted and filtered
-// on this computer. Its pages, Sources and an extension's, open in its
-// place. The only markup written here is layout.
+// Discover in the Extensions tab (boards 206, 207, 225): before the switch
+// is on, what reaching the marketplace means; then the extensions every
+// source on lists, one large ExtensionCard each with what it asks for,
+// searched, sorted and filtered on this computer; with only one listed, a
+// box beside it says that is all for now. With no source readable, why,
+// and Sources. An extension's page opens in its place. The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
 import type { MarketState } from "../api";
 import { openPrivacy } from "../assistants";
 import { compareText, formatTime, t } from "../i18n";
 import * as m from "../market";
-import { lastRead, listingsOf, readable, shownListings, type Listing } from "../marketstate";
+import { lastRead, listingsOf, readable, shownListings, type BrowseQuery, type Listing } from "../marketstate";
 import { Button, EmptyState, Heading, LoadFailed, PropertyList, TabState, useNarrow } from "../ui";
-import { BrowseBar } from "./MarketBar";
+import { BrowseBar, countText } from "./MarketBar";
 import { ListingCard } from "./MarketCard";
 import { MarketItemPage } from "./MarketItem";
 import { ReachSwitch, SourceBanners } from "./MarketParts";
-import { MarketSources } from "./MarketSources";
 import { aboutOf, titleOf } from "./marketText";
 import { RefusedBanner } from "./RefusedBanner";
+import { TrustLine } from "./ExtensionsTrust";
 
-/** Browse, or one of its pages in its place. */
+/** Discover, or an extension's page in its place. */
 export function MarketBrowse(): JSX.Element | null {
   const p = m.page.value;
   const s = m.state.value;
-  if (p.kind === "sources") return <MarketSources />;
   if (p.kind === "item") return <MarketItemPage source={p.source} name={p.name} />;
   return (
     <>
@@ -41,6 +42,8 @@ function ReachIntro(): JSX.Element {
   }));
   return (
     <div class="settings__part market__intro">
+      <Heading level={1} title={t("extab.view.discover")} />
+      <TrustLine />
       <Heading level={2} title={t("market.intro.title")}>
         {t("market.intro.lead")}
       </Heading>
@@ -65,16 +68,33 @@ export interface BrowseListProps {
   state: MarketState;
 }
 
-/** Board 207: the banners of failing sources, the bar, and the cards or the state in their place. */
+/** Under this width the search takes a line of its own (board 227). */
+const BAR_NARROW_PX = 960;
+
+/** Boards 207 and 225: the header, the banners of failing sources, and the cards or the state in their place; with no source readable, only why. */
 function BrowseList({ state }: BrowseListProps): JSX.Element {
+  const [ref, narrow] = useNarrow<HTMLDivElement>(BAR_NARROW_PX);
   const all = listingsOf(m.items.value ?? []);
   const shown = shownListings(all, m.query.value, words, compareText);
   const ready = state.sources.filter(readable);
+  if (ready.length === 0) return <NoSource state={state} />;
+  return (
+    <div class="settings__part" ref={ref}>
+      <BrowseBar state={state} count={shown.length} narrow={narrow} />
+      <SourceBanners sources={state.sources} />
+      <BrowseBody state={state} all={all} shown={shown} named={ready.length > 1} />
+    </div>
+  );
+}
+
+/** No source can be read (board 225, 3): the heading and the trust line, and why in the cards' place, with Sources. */
+function NoSource({ state }: BrowseListProps): JSX.Element {
   return (
     <div class="settings__part">
+      <Heading level={1} title={t("extab.view.discover")} />
+      <TrustLine end={<span>{countText(0, 0, 0)}</span>} />
       <SourceBanners sources={state.sources} />
-      <BrowseBar state={state} count={shown.length} />
-      <BrowseBody state={state} all={all} shown={shown} named={ready.length > 1} />
+      <BrowseNone state={state} all={[]} />
     </div>
   );
 }
@@ -101,14 +121,38 @@ export interface BrowseCardsProps {
 /** Below this width Browse lists rows, not a grid of cards (board 207, 2). */
 const NARROW_PX = 720;
 
-/** The cards in a grid, or one row each while the page is narrow. */
+/** With fewer cards than this, nothing searched or filtered, the box of what is next fills the row (board 225, 1). */
+const LONE = 3;
+
+/** Nothing searched or filtered: every listing shows. */
+const unfiltered = (q: BrowseQuery): boolean => q.text === "" && q.from === "" && !q.installable;
+
+/** The large cards in a grid, or one row each while the page is narrow; one or two alone have the box of what is next beside them. */
 function BrowseCards({ shown, named }: BrowseCardsProps): JSX.Element {
   const [ref, narrow] = useNarrow<HTMLDivElement>(NARROW_PX);
   return (
-    <div ref={ref} class={narrow ? "market__rows" : "market__grid"}>
+    <div ref={ref} class={narrow ? "market__rows" : "market__grid market__grid--lg"}>
       {shown.map((l) => (
-        <ListingCard key={`${l.item.source}/${l.item.name}`} l={l} named={named} layout={narrow ? "row" : "card"} />
+        <ListingCard
+          key={`${l.item.source}/${l.item.name}`}
+          l={l}
+          named={named}
+          layout={narrow ? "row" : "card"}
+          size={narrow ? "md" : "lg"}
+        />
       ))}
+      {!narrow && shown.length < LONE && unfiltered(m.query.value) ? <OnlyOne /> : null}
+    </div>
+  );
+}
+
+/** Beside one or two cards (board 225, 1): that is every extension listed so far, why, and Sources. */
+function OnlyOne(): JSX.Element {
+  return (
+    <div class="extab__onlyone">
+      <EmptyState plain icon="cloud" title={t("extab.onlyOne")} action={t("market.sources")} onAction={m.openSources}>
+        {t("extab.onlyOne.body")}
+      </EmptyState>
     </div>
   );
 }

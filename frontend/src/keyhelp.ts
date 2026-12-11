@@ -176,6 +176,7 @@ export const groups = [
       row("queueSection", key("queue", "section.previous"), key("queue", "section.next")),
       row("queueFocus", key("queue", "section.focus")),
       row("history", tab("tab.history")),
+      row("extensions", tab("tab.extensions")),
       row("quit", tab("app.quit")),
     ],
   },
@@ -207,6 +208,7 @@ const tools = {
   descriptions: "help.group.descriptions",
   history: "help.group.history",
   fileLog: "help.group.fileLog",
+  extensions: "help.group.extensions",
   settings: "help.group.settings",
 } as const satisfies Partial<Record<Scope, PlainKey>>;
 

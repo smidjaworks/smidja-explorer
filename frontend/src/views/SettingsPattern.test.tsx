@@ -103,7 +103,7 @@ describe("Settings › Sidebar and a heading's menu (board 103)", () => {
     await openSettingsAt("Sidebar");
     const list = await screen.findByRole("list", { name: "The sidebar's sections" });
     expect(rowNames(list)[0]).toBe("Pinned");
-    expect(rowNames(list)).toHaveLength(11);
+    expect(rowNames(list)).toHaveLength(12);
     expect(rowNames(list).slice(3, 5)).toEqual(["To sort out", "In the pictures"]);
     expect(within(list).getByText("While faces or descriptions are in use")).toBeTruthy();
     fireEvent.click(within(list).getByRole("button", { name: "Hide This PC" }));

@@ -1,14 +1,15 @@
-// The marketplace's later parts (boards 209 to 211), over a fake API: the
-// least level to install and Below your least level, Updates saying what
-// waits and what changes with Review all and the daily check's toast,
-// Update waiting on Installed, a download's bytes and Cancel, a source
-// renamed, versions revoked, and an installed one's source by name.
+// The marketplace's later parts (boards 209 to 211, 223 to 227), over a fake
+// API: the least level to install in Settings › Extensions and Below your
+// least level, Updates saying what waits and what changes with Review all
+// and the daily check's toast, Update waiting on Installed, a download's
+// bytes and Cancel, a source renamed, versions revoked, and an installed
+// one's source by name.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { MarketUpdate } from "../api";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { extensionsView, openExtensionsTab, openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
 import { itemFixture, sourceFixture } from "../test/fakeMarket";
 
@@ -22,9 +23,14 @@ async function opened() {
   await import("../marketupdates");
   const live = await import("../live");
   for (const part of ["extensions", "marketinstall", "marketupdates"]) live.partOf(part)?.listen?.();
+  await openExtensionsTab("installed");
+  return { api, fake };
+}
+
+/** Settings › Extensions as well, its switches and sources (board 227). */
+async function withSettings(): Promise<void> {
   const set = await openSettingsAt();
   set.goTo("extensions");
-  return { api, fake };
 }
 
 const ready = sourceFixture({ status: "ready", fingerprint: "k7qx 2mfa", checkedMs: 1_764_770_000_000, items: 1 });
@@ -46,14 +52,15 @@ const update = (over: Partial<MarketUpdate> = {}): MarketUpdate => ({
 });
 
 describe("The least level to install", () => {
-  it("is set under Installed, and names those installed below it", async () => {
+  it("is set in Settings › Extensions, and names those installed below it", async () => {
     const { api, fake } = await opened();
     fake.extensions([extensionFixture({ belowLevel: true, signer: "ed25519:k7qx" })]);
+    await withSettings();
     expect(await screen.findByText("The least level to install")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Install only extensions that are at least" }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /Reviewed/ }));
     await vi.waitFor(() => expect(api.setExtensionMinLevel).toHaveBeenCalledWith("reviewed"));
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
+    const table = await screen.findByRole("list", { name: "Installed extensions" });
     expect(within(table).getByText("Below your least level")).toBeTruthy();
     expect(await screen.findByText(/1 installed extension is below Reviewed: Dead links/)).toBeTruthy();
   });
@@ -62,11 +69,13 @@ describe("The least level to install", () => {
     const { fake } = await opened();
     fake.market({ on: true, sources: [ready] }, [itemFixture({ belowLevel: true })]);
     fake.extensions([extensionFixture({ id: "other" })]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     expect(await screen.findByText(/This computer installs only/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Install 0.2.0…" })).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: "Open the setting" }));
+    const set = await openSettingsAt();
+    expect(set.section.value).toBe("extensions");
     expect(await screen.findByText("The least level to install")).toBeTruthy();
   });
 });
@@ -93,11 +102,15 @@ describe("Updates", () => {
       ],
       read: { sources: [ready], revoked: [] },
     });
-    fireEvent.click(await screen.findByRole("radio", { name: /^Updates/ }));
-    const table = await screen.findByRole("grid", { name: "Updates" });
+    await extensionsView("Updates");
+    const table = await screen.findByRole("list", { name: "Updates" });
     expect(within(table).getByText("Asks for 1 more: file.preview; a new key")).toBeTruthy();
     expect(within(table).getByText("Waiting for a newer smidja explorer")).toBeTruthy();
-    expect(within(table).getAllByRole("button", { name: "Review…" })).toHaveLength(1);
+    const reviews = within(table).getAllByRole("button", { name: "Review…" });
+    expect(reviews.map((b) => b.hasAttribute("disabled") || b.getAttribute("aria-disabled") === "true")).toEqual([
+      false,
+      true,
+    ]);
     fireEvent.click(screen.getByRole("button", { name: "Review all…" }));
     const dialog = await screen.findByRole("dialog", { name: "Update 1 extension?" });
     await vi.waitFor(() => expect(api.reviewMarketItem).toHaveBeenCalledTimes(1));
@@ -107,11 +120,11 @@ describe("Updates", () => {
     );
   });
 
-  it("switch the daily check, toast what it found, and mark Update waiting on Installed", async () => {
+  it("switch the daily check in Settings, toast what it found, and mark the update waiting on Installed", async () => {
     const { api, fake } = await opened();
     fake.extensions([extensionFixture({ source: "smidja-explorer-extensions", version: "0.1.0" })]);
     fake.market({ on: true, sources: [ready] });
-    fireEvent.click(await screen.findByRole("radio", { name: /^Updates/ }));
+    await withSettings();
     fireEvent.click(await screen.findByRole("switch", { name: "Look for extension updates once a day" }));
     await vi.waitFor(() => expect(api.setMarketDaily).toHaveBeenCalledWith(true));
     fake.marketChecked({ updates: [update()], read: { sources: [ready], revoked: [] } }, 1);
@@ -119,9 +132,9 @@ describe("Updates", () => {
     await vi.waitFor(() => expect(notice.value).toEqual({ kind: "extensionUpdates", count: 1 }));
     const { sentence } = await import("./Notice");
     expect(sentence({ kind: "extensionUpdates", count: 1 })).toBe("1 extension update to review.");
-    fireEvent.click(screen.getByRole("radio", { name: /^Installed/ }));
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
-    expect(within(table).getByText("Update waiting")).toBeTruthy();
+    await extensionsView("Installed");
+    const table = await screen.findByRole("list", { name: "Installed extensions" });
+    expect(within(table).getByText("0.2.0 waiting")).toBeTruthy();
   });
 });
 
@@ -136,7 +149,7 @@ describe("Install, sources and versions", () => {
           release = () => reject({ code: "invalid", reason: "market_canceled", message: "cancelled" });
         }),
     );
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     fireEvent.click(await screen.findByRole("button", { name: "Install 0.2.0…" }));
     fake.marketDownloaded({
@@ -173,7 +186,7 @@ describe("Install, sources and versions", () => {
             });
         }),
     );
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     fireEvent.click(await screen.findByRole("button", { name: "Install 0.2.0…" }));
     fake.marketDownloaded({
@@ -205,8 +218,7 @@ describe("Install, sources and versions", () => {
     const { api, fake } = await opened();
     const kana = sourceFixture({ id: "kana", name: "kana", owner: true, status: "ready", checkedMs: 1, items: 1 });
     fake.market({ on: true, sources: [ready, kana] }, [itemFixture()]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Sources" }));
+    await withSettings();
     fireEvent.click(await screen.findByRole("button", { name: "More for kana" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Rename…" }));
     const dialog = await screen.findByRole("dialog", { name: "Rename kana" });
@@ -222,15 +234,15 @@ describe("Install, sources and versions", () => {
       ...itemFixture(),
       versions: [itemFixture(), { ...itemFixture(), version: "0.1.0", revoked: "it tagged live pages", revokedMs: 1 }],
     });
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     const versions = await screen.findByRole("grid", { name: /versions/i });
     expect(within(versions).getByText("it tagged live pages")).toBeTruthy();
     fake.extensions([
       extensionFixture({ source: "smidja-explorer-extensions", sourceName: "smidja-explorer-extensions" }),
     ]);
-    fireEvent.click(screen.getByRole("radio", { name: /^Installed/ }));
-    fireEvent.click(within(await screen.findByRole("grid", { name: "Installed extensions" })).getByText("Dead links"));
+    await extensionsView("Installed");
+    fireEvent.click(within(await screen.findByRole("list", { name: "Installed extensions" })).getByText("Dead links"));
     expect(await screen.findByText("From smidja-explorer-extensions · 0.1.0")).toBeTruthy();
   });
 });

@@ -2,8 +2,8 @@
 // .smidja-extension, or one extension's folder, held over the window marks
 // the whole window as a drop target with the veil Add extension, on any
 // tab; a folder under the pointer takes it as any file (its own drop wins).
-// Let go, Go hands it back (extensions.dropped) and Settings › Extensions
-// opens with Add's review of it (board 190), the same as Add › From a
+// Let go, Go hands it back (extensions.dropped) and the Extensions tab
+// opens at Installed with Add's review of it (board 190), the same as Add › From a
 // file… and Review. One dropped while a dialog of the section is open
 // waits behind it, as a second file does (board 190, 7).
 
@@ -12,7 +12,7 @@ import * as api from "./api";
 import { addDropped, dialog } from "./extensiondialogs";
 import { versionDialog } from "./extensionupdates";
 import { live } from "./live";
-import { openSettingsAt } from "./tabs";
+import { openExtensions } from "./tabs";
 
 /** The way Add takes what is dragged over the window now, when it is one extension; null otherwise. */
 export const held = signal<api.ExtensionDropWay | null>(null);
@@ -29,19 +29,19 @@ export const windowDrop = (): Readonly<Record<string, string>> =>
 /** The extensions dropped and not yet reviewed, in the order they came. */
 const waiting: api.ExtensionDrop[] = [];
 
-/** Opens the first one waiting, when no dialog is in the way: Settings › Extensions, Add's review. */
+/** Opens the first one waiting, when no dialog is in the way: the Extensions tab, Add's review. */
 function next(): void {
   const d = waiting[0];
   if (d === undefined || dialog.value !== null || versionDialog.value !== null) return;
   waiting.shift();
-  openSettingsAt("extensions");
+  openExtensions("installed");
   addDropped(d.way, d.path);
 }
 
 /** One extension let go on the window: its review now, or after the dialog open. */
 export function dropped(d: api.ExtensionDrop): void {
   waiting.push(d);
-  openSettingsAt("extensions");
+  openExtensions("installed");
   next();
 }
 

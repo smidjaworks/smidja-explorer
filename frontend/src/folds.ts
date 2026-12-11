@@ -7,7 +7,18 @@ import * as boot from "./boot";
 
 /** A heading of the sidebar that folds. */
 export type Heading =
-  "pins" | "collections" | "views" | "work" | "pictures" | "library" | "medium" | "pc" | "tags" | "sites" | "batches";
+  | "pins"
+  | "collections"
+  | "views"
+  | "work"
+  | "pictures"
+  | "extensions"
+  | "library"
+  | "medium"
+  | "pc"
+  | "tags"
+  | "sites"
+  | "batches";
 
 /** The folded headings with one turned: folded if it was open, open if it was folded. */
 export function toggled(folded: readonly string[], heading: Heading): string[] {

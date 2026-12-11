@@ -1,7 +1,9 @@
 // The sidebar's sections in the owner's order, and those hidden (board
 // 103): set in Settings › Sidebar and from a heading's menu in the
 // sidebar. In the pictures (board 153) is by default right after To sort
-// out; a stored order without it takes it there. Each is kept with a call of its own, as the folds are.
+// out; a stored order without it takes it there. Extensions (board 223)
+// comes after In the pictures; a stored order without it takes it at its
+// default place (arranged.ts). Each is kept with a call of its own, as the folds are.
 
 import * as api from "./api";
 import * as rows from "./itemorder";
@@ -17,6 +19,7 @@ export const SECTIONS = [
   "views",
   "work",
   "pictures",
+  "extensions",
   "library",
   "medium",
   "sites",

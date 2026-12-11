@@ -99,6 +99,7 @@ export function extensionFixture(over: Partial<Extension> = {}): Extension {
     waiting: "",
     addedMs: 1_764_770_000_000,
     seenMs: 0,
+    lastCall: { atMs: 0, hook: "", call: "", files: 0, result: "", ms: 0, sent: 0, got: 0 },
     warnings: [],
     tags: ["dead link"],
     declaresSourceHosts: true,

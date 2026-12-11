@@ -136,11 +136,7 @@ func (s *ExtensionService) Remove(ctx context.Context, id string, dropResults bo
 
 // Calls are the extension's latest calls, newest first.
 func (s *ExtensionService) Calls(id string) ([]api.ExtensionCall, error) {
-	return conv.Map(s.x.Calls(id), func(l Call) api.ExtensionCall {
-		return api.ExtensionCall{
-			AtMs: l.At.UnixMilli(), Hook: l.Hook, Call: l.ID, Files: l.Files, Result: l.Result, Ms: l.Ms, Sent: l.Sent, Got: l.Got,
-		}
-	}), nil
+	return conv.Map(s.x.Calls(id), callView), nil
 }
 
 // CheckRun checks the runtime of a tool the app starts now and gives the
@@ -237,8 +233,9 @@ func (x *Extensions) view(e c.Extension, bg []string) api.Extension {
 		Scope: conv.Plain(ScopeOf(e.Scope).Folders), Hooks: strs(m.Hooks), Events: strs(m.Events),
 		Commands: conv.Map(m.Commands, command), Places: conv.Map(m.Places, place), DeclaresHosts: strs(m.DeclaresHosts),
 		DeclaresSourceHosts: m.DeclaresSourceHosts, Tags: declaredTags(m.Tags), Publisher: publisherOf(m.Publisher),
-		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), Warnings: strs(h.warnings),
-		Run: x.runOfView(e, h), Background: backgroundView(e, m, bg),
+		Key: e.CallKey, Signer: e.Signer, Source: e.Source, AddedMs: msOf(e.Added), SeenMs: msOf(e.Seen), LastCall: x.lastCall(e.ID),
+		Warnings: strs(h.warnings),
+		Run:      x.runOfView(e, h), Background: backgroundView(e, m, bg),
 	}
 	out.Previous, out.Waiting = x.versionsOf(e, h)
 	return out

@@ -3,8 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
-/** The sizes the mark is drawn at: 16 in a row, a menu and a frame's head; 32 on a page; 48 in the catalogue. */
-export type ExtensionIconSize = 16 | 20 | 24 | 32 | 48;
+/** The sizes the mark is drawn at: 16 in a row, a menu and a frame's head; 32 on a row of a list; 48 on a card; 64 on a large card and an extension's page. */
+export type ExtensionIconSize = 16 | 20 | 24 | 32 | 48 | 64;
 
 export interface ExtensionIconProps {
   /** An icon of the system, as the manifest's `icon` names it; also what shows when `src` fails. Default extension. */

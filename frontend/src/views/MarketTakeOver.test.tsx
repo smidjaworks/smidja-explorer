@@ -5,7 +5,7 @@
 import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { extensionsView, openExtensionsTab, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
 import { itemFixture, sourceFixture } from "../test/fakeMarket";
 
@@ -15,8 +15,7 @@ async function opened() {
   const { api } = await startedApp();
   const fake = controlsOf(api);
   await import("../extensions");
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   return { api, fake };
 }
 
@@ -27,7 +26,7 @@ describe("Taking over a file's updates", () => {
     const { api, fake } = await opened();
     fake.extensions([extensionFixture({ id: "dead-links", signer: "ed25519:k7qx2mfa" })]);
     fake.market({ on: true, sources: [ready] }, [itemFixture({ installed: "0.1.0", from: "", takeOver: true })]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     fireEvent.click(await screen.findByRole("button", { name: "Get updates from smidja-explorer-extensions…" }));
     expect(await screen.findByText("Get updates for Dead link checker from smidja-explorer-extensions?")).toBeTruthy();
@@ -43,7 +42,7 @@ describe("Taking over a file's updates", () => {
     const { fake } = await opened();
     fake.extensions([extensionFixture({ id: "dead-links", signer: "ed25519:other" })]);
     fake.market({ on: true, sources: [ready] }, [itemFixture({ installed: "0.1.0", from: "" })]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Dead link checker" }));
     expect(await screen.findByText(/It is updated only from there/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Get updates from/ })).toBeNull();

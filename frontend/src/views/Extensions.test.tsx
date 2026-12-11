@@ -1,12 +1,13 @@
-// Settings › Extensions (boards 189 to 194), over a fake API: the empty
-// list's Add from a file, Add from a folder and its review, the filters,
-// the page with its permissions and Remove, the switch for all, and the
-// toast of an extension switched off after failing.
+// The Extensions tab's Installed and Settings › Extensions (boards 189 to
+// 194, 223, 224, 227), over a fake API: the empty list's Add from a file,
+// Add from a folder and its review, the rows and their keys, the page with
+// its permissions and Remove, the switch for all, and the toast of an
+// extension switched off after failing.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf, rejection } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { openExtensionsTab, openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture, noRun } from "../test/fakeExtensions";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -17,24 +18,42 @@ async function opened(list = [extensionFixture()]) {
   fake.extensions(list);
   await import("../extensions");
   (await import("../live")).partOf("extensions")?.listen?.(); // as app.tsx starts it, once for the app
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   return { api, fake };
 }
 
-describe("Settings › Extensions", () => {
-  it("comes after Assistants, and starts with Add from a file when nothing is added", async () => {
+/** Settings › Extensions as well, its switches over all (board 227). */
+async function withSettings(): Promise<void> {
+  const set = await openSettingsAt();
+  set.goTo("extensions");
+}
+
+/** The list of Installed's rows. */
+const rows = (): Promise<HTMLElement> => screen.findByRole("list", { name: "Installed extensions" });
+
+/** The first of the Add from a file… buttons: the column's, the empty state's. */
+const addFromFile = async (): Promise<HTMLElement> => {
+  const [first] = await screen.findAllByRole("button", { name: "Add from a file…" });
+  if (!first) throw new Error("no Add from a file…");
+  return first;
+};
+
+describe("the Extensions tab's Installed and Settings › Extensions", () => {
+  it("keeps Settings › Extensions after Assistants, and starts Installed with Open Discover and Add from a file", async () => {
     await opened([]);
-    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    await withSettings();
+    const sections = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
+    const names = sections.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Extensions")).toBe(names.indexOf("Assistants (MCP)") + 1);
     expect(await screen.findByText("No extensions yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "From a file…" }));
+    expect(screen.getByRole("button", { name: "Open Discover" })).toBeTruthy();
+    fireEvent.click(await addFromFile());
     expect(await screen.findByRole("dialog", { name: "Add an extension from a file" })).toBeTruthy();
   });
 
   it("adds from a folder typed in its own dialog, then reviews it before anything runs", async () => {
     const { api } = await opened([]);
-    fireEvent.click(await screen.findByRole("button", { name: "From a file…" }));
+    fireEvent.click(await addFromFile());
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     const { startAdd } = await import("../extensions");
@@ -57,7 +76,7 @@ describe("Settings › Extensions", () => {
     );
   });
 
-  it("filters to what needs attention, and counts it in the section list", async () => {
+  it("says on its row what needs attention, and counts it in the section list", async () => {
     await opened([
       extensionFixture(),
       extensionFixture({
@@ -67,13 +86,26 @@ describe("Settings › Extensions", () => {
         address: "http://127.0.0.1:8730",
       }),
     ]);
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
-    expect(within(table).getByText("Not reachable")).toBeTruthy();
+    const list = await rows();
+    const wayback = within(list).getByRole("article", { name: "Wayback" });
+    expect(within(wayback).getByText("Not reachable")).toBeTruthy();
+    expect(within(within(list).getByRole("article", { name: "Dead links" })).queryByText("Not reachable")).toBeNull();
+    await withSettings();
     const sections = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
     expect(sections.getByRole("button", { name: /^Extensions/ }).textContent).toContain("1");
-    fireEvent.click(screen.getByRole("radio", { name: "Needs attention (1)" }));
-    await vi.waitFor(() => expect(within(table).queryByText("Dead links")).toBeNull());
-    expect(within(table).getByText("Wayback")).toBeTruthy();
+  });
+
+  it("says where a row shows and what it did last, and switches it from its own switch (X5)", async () => {
+    const { api } = await opened([
+      extensionFixture({
+        places: [{ id: "panel", in: "viewer", title: { en: "Links" }, kinds: [] }],
+        lastCall: { atMs: 1_764_770_000_000, hook: "action", call: "", files: 1, result: "ok", ms: 5, sent: 1, got: 1 },
+      }),
+    ]);
+    const row = within(await rows()).getByRole("article", { name: "Dead links" });
+    expect(row.textContent).toMatch(/Shows in the viewer\. Last used /);
+    fireEvent.click(within(row).getByRole("switch", { name: "Dead links on" }));
+    await vi.waitFor(() => expect(api.switchExtension).toHaveBeenCalledWith("dead-links", false));
   });
 
   it("opens a page with its permissions, grants one more, and removes it after asking", async () => {
@@ -92,7 +124,7 @@ describe("Settings › Extensions", () => {
 
   it("sends ticks made at once as one Grant, each from the last one wanted", async () => {
     const { api } = await opened();
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     const x = await import("../extensions");
     const e = x.byId("dead-links")!;
     void x.grantOne(e, "tags.add", true);
@@ -109,14 +141,15 @@ describe("Settings › Extensions", () => {
     expect(api.grantExtension).toHaveBeenLastCalledWith("dead-links", ["file.facts", "ui.command", "file.sources"]);
   });
 
-  it("opens a page by a click, not by the arrow keys", async () => {
+  it("moves between rows by the arrow keys and opens a page by a press", async () => {
     await opened([extensionFixture(), extensionFixture({ id: "wayback", name: { en: "Wayback" } })]);
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
-    const row = within(table).getByText("Dead links").closest("[data-row]")!;
-    fireEvent.keyDown(row, { key: "ArrowDown" });
-    fireEvent.keyDown(row, { key: "End" });
+    const list = await rows();
+    const first = within(list).getByRole("button", { name: "Dead links" });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(within(list).getByRole("button", { name: "Wayback" }));
     expect(screen.queryByRole("heading", { level: 1, name: /Wayback/ })).toBeNull();
-    fireEvent.click(within(table).getByText("Wayback"));
+    fireEvent.click(within(list).getByRole("button", { name: "Wayback" }));
     expect(await screen.findByRole("heading", { level: 1, name: /Wayback/ })).toBeTruthy();
   });
 
@@ -150,7 +183,7 @@ describe("Settings › Extensions", () => {
 
   it("drops the calls of a page left before they came", async () => {
     const { api } = await opened([extensionFixture(), extensionFixture({ id: "wayback", name: { en: "Wayback" } })]);
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     let answer: (calls: never[]) => void = () => undefined;
     vi.mocked(api.extensionCalls).mockImplementationOnce(() => new Promise((done) => (answer = done)));
     const x = await import("../extensions");
@@ -171,8 +204,9 @@ describe("Settings › Extensions", () => {
     expect(api.onExtensionsChanged).toHaveBeenCalledTimes(1);
   });
 
-  it("switches all off, with a banner that switches them on again", async () => {
+  it("switches all off in Settings, with a banner on Installed that switches them on again", async () => {
     const { api } = await opened();
+    await withSettings();
     fireEvent.click(await screen.findByRole("switch", { name: "Extensions on" }));
     expect(api.switchAllExtensions).toHaveBeenCalledWith(false);
     fireEvent.click(await screen.findByRole("button", { name: "Switch on" }));
@@ -199,7 +233,7 @@ describe("Settings › Extensions", () => {
 
   it("keeps the last folder ticked however fast the folders are unticked, and shows them as wanted meanwhile", async () => {
     const { api } = await opened([extensionFixture({ scope: [1, 2] })]);
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     const x = await import("../extensions");
     const e = x.byId("dead-links")!;
     void x.scopeFolder(e, 1, false);
@@ -224,7 +258,7 @@ describe("Settings › Extensions", () => {
 
   it("says the calls could not be read on the page, and leaves the list's own failure alone", async () => {
     const { api } = await opened();
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     const x = await import("../extensions");
     vi.mocked(api.extensionList).mockRejectedValueOnce(rejection("internal", ""));
     await x.load();
@@ -256,8 +290,8 @@ describe("Settings › Extensions", () => {
     const x = await import("../extensions");
     await x.switchAll(false);
     await x.load();
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
-    fireEvent.contextMenu(within(table).getByText("Dead links"));
+    const list = await rows();
+    fireEvent.contextMenu(within(list).getByText("Dead links"));
     const item = await screen.findByRole("menuitem", { name: "Switch off" });
     expect(item).toHaveProperty("disabled", true);
     fireEvent.click(item);
@@ -266,7 +300,7 @@ describe("Settings › Extensions", () => {
 
   it("keeps a refusal shown when a copy goes well", async () => {
     const { api } = await opened();
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     const x = await import("../extensions");
     vi.mocked(api.switchExtension).mockRejectedValueOnce(rejection("internal", ""));
     await x.switchOne("dead-links", false);
@@ -277,7 +311,7 @@ describe("Settings › Extensions", () => {
 
   it("leaves a dialog opened while a review checked the runtime, and closes a review of one gone", async () => {
     const { api } = await opened([extensionFixture({ run: { ...noRun, runtime: "node", command: "node a.js" } })]);
-    await screen.findByRole("grid", { name: "Installed extensions" });
+    await rows();
     const x = await import("../extensions");
     let checked: (r: typeof noRun) => void = () => undefined;
     vi.mocked(api.checkExtensionRun).mockImplementationOnce(() => new Promise((done) => (checked = done)));

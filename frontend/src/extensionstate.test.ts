@@ -8,7 +8,6 @@ import {
   profileFrom,
   profileOf,
   reviewTicks,
-  shownBy,
   stateOf,
   tick,
   textIn,
@@ -44,18 +43,12 @@ describe("an extension's state", () => {
   });
 });
 
-describe("the filters", () => {
+describe("what needs attention", () => {
   const list = [ext(), ext({ id: "b", on: false, off: "owner" }), ext({ id: "c", off: "failures", on: false })];
 
   it("count what needs attention, never On or Off", () => {
     expect(attentionCount(list, true)).toBe(1);
     expect(attentionCount(list, false)).toBe(0);
-  });
-
-  it("show the extensions switched on, and those that need attention", () => {
-    expect(list.filter((e) => shownBy("on", e, true)).map((e) => e.id)).toEqual(["dead-links"]);
-    expect(list.filter((e) => shownBy("attention", e, true)).map((e) => e.id)).toEqual(["c"]);
-    expect(list.filter((e) => shownBy("all", e, true))).toHaveLength(3);
   });
 });
 

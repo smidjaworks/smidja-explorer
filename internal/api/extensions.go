@@ -221,6 +221,9 @@ type Extension struct {
 	AddedMs  int64  `json:"addedMs"`
 	// SeenMs is its last handshake that answered; 0 for never.
 	SeenMs int64 `json:"seenMs"`
+	// LastCall is its latest call in the call log but the handshakes, for
+	// the line of its row on Installed (board 224); AtMs 0 for none.
+	LastCall ExtensionCall `json:"lastCall"`
 	// Warnings are the codes of its manifest's warnings (internal/extensions'
 	// findings), each "<code>" or "<code>:<detail>".
 	Warnings []string `json:"warnings"`

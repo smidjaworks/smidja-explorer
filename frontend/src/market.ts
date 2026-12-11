@@ -1,9 +1,10 @@
-// The marketplace in Settings › Extensions (ADR 0076, boards 206 to 211):
-// the segment shown (Installed, Browse, Updates), Browse's page (the list,
-// Sources or an item's page), the switch and the sources, and the lists
-// read. Nothing is asked of a source until the owner opens Browse with the
-// switch on, presses Read again, or checks for updates; Go checks every
-// rule, and a refusal is shown in the section.
+// The marketplace in the Extensions tab (ADR 0076, boards 206 to 211, 223
+// to 227): the view shown (Discover, Installed, Updates), Discover's page
+// (the list or an item's page), the switch and the sources, and the lists
+// read. Nothing is asked of a source until the owner opens Discover with
+// the switch on, presses Read again, or checks for updates; Go checks
+// every rule, and a refusal is shown in the tab. The sources and the
+// switches over all extensions are in Settings › Extensions.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -14,13 +15,14 @@ import { say } from "./notice";
 import { nameById } from "./extensionlist";
 import { back, open } from "./extensionpage";
 import type { BrowseQuery } from "./marketstate";
+import { openSettingsAt } from "./tabs";
 
-/** The segments of Settings › Extensions (board 207). */
-export type Segment = "installed" | "browse" | "updates";
+/** The views of the Extensions tab, in its column's order (board 223). */
+export type Segment = "discover" | "installed" | "updates";
 export const segment = signal<Segment>("installed");
 
-/** Browse's page: the list, its Sources, or one extension's page. */
-export type BrowsePage = { kind: "list" } | { kind: "sources" } | { kind: "item"; source: string; name: string };
+/** Discover's page: the list, or one extension's page. */
+export type BrowsePage = { kind: "list" } | { kind: "item"; source: string; name: string };
 export const page = signal<BrowsePage>({ kind: "list" });
 
 /** The switch and the sources; null until read. */
@@ -59,7 +61,7 @@ const change = (run: () => Promise<unknown>): Promise<boolean> => refusal.run(ru
 export const switchMarket = (on: boolean): Promise<boolean> =>
   change(async () => {
     await api.switchMarket(on);
-    if (on && segment.value === "browse") void readSources();
+    if (on && segment.value === "discover") void readSources();
   });
 export const switchSource = (id: string, on: boolean): Promise<boolean> => change(() => api.switchMarketSource(id, on));
 
@@ -85,10 +87,10 @@ export async function readSources(source = ""): Promise<void> {
   }
 }
 
-/** Opens a segment; Browse reads the sources the first time in this run, when the switch is on. */
+/** Opens a view; Discover reads the sources the first time in this run, when the switch is on. */
 export async function openSegment(next: Segment): Promise<void> {
   segment.value = next;
-  if (next !== "browse") return;
+  if (next !== "discover") return;
   page.value = { kind: "list" };
   await loadState();
   if (state.value?.on !== true) return;
@@ -147,7 +149,7 @@ export async function loadReadme(source: string, name: string, version: string):
 export const reloadItem = async (source: string, name: string): Promise<boolean> =>
   (await readItem(source, name)) !== null;
 
-/** Back to Browse's list, the list read again from what Go holds. */
+/** Back to Discover's list, the list read again from what Go holds. */
 export async function backToList(): Promise<void> {
   page.value = { kind: "list" };
   itemReads.drop();
@@ -163,17 +165,14 @@ export function openInstalled(id: string): void {
   open(id);
 }
 
-/** Open the setting (board 211): Installed, where the least level to install is set, under the list. */
+/** Open the setting (board 211): Settings › Extensions, where the least level to install is set (board 227). */
 export function openLevelSetting(): void {
   back();
-  segment.value = "installed";
-  page.value = { kind: "list" };
+  openSettingsAt("extensions");
 }
 
-export const openSources = (): void => {
-  page.value = { kind: "sources" };
-  void loadState();
-};
+/** The sources, with their switches and Add a source…: in Settings › Extensions (board 227). */
+export const openSources = (): void => openSettingsAt("extensions");
 
 /** For the tests: nothing read, the first segment. */
 export function resetMarket(): void {

@@ -28,9 +28,9 @@ Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Seznam mrtvých o
 
 ## Vypněte jedno rozšíření, nebo všechna
 
-V **Nastavení**, v části **Rozšíření**, otevřete stránku rozšíření. Přepínač nahoře ho vypne: jeho program se ukončí a jeho příkazy a panely zmizí. Co našlo, zůstane.
+Na kartě **Rozšíření** jsou v části **Nainstalovaná** všechna s přepínačem, s tím, kde se ukazují a kdy byla naposledy použita. Přepínač rozšíření vypne: jeho program se ukončí a jeho příkazy a panely zmizí. Co našlo, zůstane. Jeho stránka, kterou otevře **Otevřít**, má stejný přepínač nahoře.
 
-**Rozšíření zapnuta** nahoře nad seznamem vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
+**Rozšíření zapnuta** v **Nastavení** › **Rozšíření** (nebo **Nastavení rozšíření** dole ve sloupci karty) vypne všechna rozšíření najednou. Když je znovu zapnete, vrátí se ta, která byla zapnutá.
 
 Pokud chcete rozšíření odstranit natrvalo, stiskněte na jeho stránce **Odebrat…**. Zeptá se, jestli si ponechat, co rozšíření našlo.
 

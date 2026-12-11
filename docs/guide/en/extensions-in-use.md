@@ -27,9 +27,9 @@ While it works, the Queue shows how many links it has checked. A list of the dea
 
 ## Switch one off, or all of them
 
-In **Settings**, **Extensions**, open an extension's page. Its switch at the top turns it off: its program is ended, and its commands and panels go. What it found stays.
+In the **Extensions** tab, **Installed** lists each one with its switch, where it shows and when it was last used. Its switch turns it off: its program is ended, and its commands and panels go. What it found stays. Its page, opened with **Open**, has the same switch at the top.
 
-**Extensions on**, at the top of the list, switches every extension off at once. Switched on again, it brings back those that were on.
+**Extensions on**, in **Settings** › **Extensions** (or **Extension settings** at the foot of the tab's column), switches every extension off at once. Switched on again, it brings back those that were on.
 
 To take one away for good, press **Remove…** on its page. It asks whether to keep what the extension found.
 

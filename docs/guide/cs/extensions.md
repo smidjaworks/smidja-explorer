@@ -26,8 +26,8 @@ Některé věci se nenabízejí nikdy, ať dovolíte cokoli: přesouvání, kop�
 
 ## Přidejte rozšíření
 
-1. Otevřete **Nastavení** a zvolte **Rozšíření**.
-2. Stiskněte **Přidat** a zvolte, jak jste rozšíření získali.
+1. Otevřete **Rozšíření**: z nabídky **Nástroje**, z části **Rozšíření** v postranním panelu, nebo klávesami <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>. Otevře se jako samostatná karta.
+2. V části **Nainstalovaná** stiskněte **Přidat** a zvolte, jak jste rozšíření získali; **Přidat ze souboru…** dole ve sloupci karty vede rovnou k souboru.
 3. Stiskněte **Vybrat…** a vyberte soubor nebo složku ve vlastním dialogu Windows, nebo napište či vložte celou cestu k nim, případně adresu. Pak stiskněte **Zkontrolovat**.
 4. Přečtěte si přehled a stiskněte **Nainstalovat**.
 
@@ -37,7 +37,7 @@ Ze složky…: Složka se souborem extension.json, která zůstane, kde je. Hod�
 Podle adresy…: Nástroj, který spouštíte sami, ve WSL, v Dockeru nebo jako službu, na adrese v tomto počítači: 127.0.0.1, ::1 nebo localhost, s portem.
 ```
 
-Soubor .smidja-extension nebo složku rozšíření můžete také přetáhnout z Průzkumníka souborů do okna, na kterékoli kartě: okno ukáže **Přidat rozšíření**, a když je pustíte, otevře se Nastavení v části **Rozšíření** s jeho přehledem. Nad složkou knihovny ho složka vezme jako každý jiný soubor. Otevřít soubor .smidja-extension dvojím kliknutím zatím nejde.
+Soubor .smidja-extension nebo složku rozšíření můžete také přetáhnout z Průzkumníka souborů do okna, na kterékoli kartě: okno ukáže **Přidat rozšíření**, a když je pustíte, otevře se karta **Rozšíření** s jeho přehledem. Nad složkou knihovny ho složka vezme jako každý jiný soubor. Otevřít soubor .smidja-extension dvojím kliknutím zatím nejde.
 
 Zatímco čtete přehled, nic neběží. Ukazuje název rozšíření, co o sobě říká, že dělá, služby, které podle svých slov kontaktuje, oprávnění, o která žádá, a příkaz, kterým by se spustilo. Zaškrtněte **Po instalaci zapnout**, chcete-li ho mít zapnuté hned; po stisknutí **Zrušit** se nic nepřidá.
 

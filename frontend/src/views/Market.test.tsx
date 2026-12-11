@@ -1,12 +1,13 @@
-// Settings › Extensions' marketplace (boards 206 to 211), over a fake API:
-// Browse before the switch is on, the sources as the app ships them (not
-// open yet, no key yet), Add a source, the cards, an extension's page and
-// Install through the same review as a file, Updates, and a revoked one.
+// The Extensions tab's marketplace (boards 206 to 211, 223 to 226), over a
+// fake API: Discover before the switch is on, the sources as the app ships
+// them in Settings › Extensions (not open yet, no key yet), Add a source,
+// the cards, an extension's page and Install through the same review as a
+// file, Updates, and a revoked one.
 
 import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
-import { openSettingsAt, startedApp } from "../test/app";
+import { extensionsView, openExtensionsTab, openSettingsAt, startedApp } from "../test/app";
 import { extensionFixture } from "../test/fakeExtensions";
 import { itemFixture, reviewFixture, sourceFixture } from "../test/fakeMarket";
 
@@ -17,19 +18,18 @@ async function opened() {
   const fake = controlsOf(api);
   await import("../extensions");
   (await import("../live")).partOf("extensions")?.listen?.();
-  const set = await openSettingsAt();
-  set.goTo("extensions");
+  await openExtensionsTab("installed");
   return { api, fake };
 }
 
 /** A static source with a key, read, listing the dead-link checker. */
 const ready = sourceFixture({ status: "ready", fingerprint: "k7qx 2mfa", checkedMs: 1_764_770_000_000, items: 1 });
 
-describe("Settings › Extensions › Browse", () => {
+describe("the Extensions tab's Discover", () => {
   it("says what reaching the marketplace means before the switch is on, and asks nothing", async () => {
     const { api } = await opened();
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
-    expect(await screen.findByText("Browse extensions others have published")).toBeTruthy();
+    await extensionsView("Discover");
+    expect(await screen.findByText("Discover extensions others have published")).toBeTruthy();
     expect(screen.getByText("What is never sent")).toBeTruthy();
     expect(api.refreshMarket).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("switch", { name: "Reach the marketplace" }));
@@ -39,9 +39,11 @@ describe("Settings › Extensions › Browse", () => {
   it("shows the sources as shipped: the marketplace not open yet, the static source with no key yet", async () => {
     const { api, fake } = await opened();
     fake.market({ on: true });
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
-    expect(await screen.findByText("No source can be read yet")).toBeTruthy();
+    await extensionsView("Discover");
+    expect(await screen.findByText("No list of extensions can be read yet")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Sources" }));
+    const set = await openSettingsAt();
+    expect(set.section.value).toBe("extensions");
     expect(await screen.findByText("Not open yet")).toBeTruthy();
     expect(screen.getByText("No key yet")).toBeTruthy();
     expect(screen.getAllByText("Built in")).toHaveLength(2);
@@ -51,8 +53,9 @@ describe("Settings › Extensions › Browse", () => {
   it("adds a source after its key's fingerprint is confirmed", async () => {
     const { api, fake } = await opened();
     fake.market({ on: true });
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     fireEvent.click(await screen.findByRole("button", { name: "Open Sources" }));
+    await openSettingsAt();
     fireEvent.click(await screen.findByRole("button", { name: "Add a source…" }));
     const add = await screen.findByRole("dialog", { name: "Add a source" });
     fireEvent.input(within(add).getByRole("textbox", { name: "Address" }), {
@@ -79,7 +82,7 @@ describe("Settings › Extensions › Browse", () => {
   it("reads the sources once, shows a card, and installs through the same review as a file", async () => {
     const { api, fake } = await opened();
     fake.market({ on: true, sources: [ready] }, [itemFixture()]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     const card = await screen.findByRole("article", { name: "Dead link checker" });
     expect(api.refreshMarket).toHaveBeenCalledTimes(1);
     expect(within(card).getByText("Signed")).toBeTruthy();
@@ -101,9 +104,10 @@ describe("Settings › Extensions › Browse", () => {
   it("says no time before any source was read", async () => {
     const { fake } = await opened();
     fake.market({ on: true, sources: [sourceFixture({ status: "ready", items: 1 })] }, [itemFixture()]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     expect(await screen.findByText(/not read yet/)).toBeTruthy();
-    expect(screen.queryByText(/, read /)).toBeNull();
+    expect(screen.getByText(/not read yet/).textContent).toMatch(/^\d+ extensions? · 1 source · not read yet$/);
+    expect(screen.queryByText(/ · read /)).toBeNull();
   });
 
   it("names a failing source over the cards of the others", async () => {
@@ -116,13 +120,13 @@ describe("Settings › Extensions › Browse", () => {
       owner: true,
     });
     fake.market({ on: true, sources: [ready, broken] }, [itemFixture()]);
-    fireEvent.click(await screen.findByRole("radio", { name: "Browse" }));
+    await extensionsView("Discover");
     expect(await screen.findByText("tools.kanaworks.jp's list is out of date.")).toBeTruthy();
     expect(await screen.findByRole("article", { name: "Dead link checker" })).toBeTruthy();
   });
 });
 
-describe("Settings › Extensions › Updates", () => {
+describe("the Extensions tab's Updates", () => {
   it("lists an update from the source it came from, and opens its review", async () => {
     const { api, fake } = await opened();
     fake.extensions([extensionFixture({ source: "smidja-explorer-extensions", version: "0.1.0" })]);
@@ -146,10 +150,11 @@ describe("Settings › Extensions › Updates", () => {
       ],
       read: { sources: [ready], revoked: [] },
     });
-    fireEvent.click(await screen.findByRole("radio", { name: /^Updates/ }));
-    const table = await screen.findByRole("grid", { name: "Updates" });
-    expect(within(table).getByText("0.2.0")).toBeTruthy();
-    expect(await screen.findByRole("radio", { name: "Updates (1)" })).toBeTruthy();
+    await extensionsView("Updates");
+    const table = await screen.findByRole("list", { name: "Updates" });
+    expect(within(table).getByText("0.2.0 waiting")).toBeTruthy();
+    const column = within(screen.getByRole("navigation", { name: "Extensions" }));
+    expect(column.getByRole("button", { name: /^Updates/ }).textContent).toContain("1");
     api.reviewMarketItem.mockResolvedValueOnce(
       reviewFixture({ case: "update", installed: "0.1.0", file: "reflib-market-7.smidja-extension" }),
     );
@@ -174,9 +179,8 @@ describe("Settings › Extensions › Updates", () => {
         source: "smidja-explorer-extensions",
       }),
     ]);
-    const table = await screen.findByRole("grid", { name: "Installed extensions" });
+    const table = await screen.findByRole("list", { name: "Installed extensions" });
     expect(within(table).getByText("Revoked, switched off")).toBeTruthy();
-    expect(within(table).getByText("Revoked")).toBeTruthy();
     fireEvent.click(within(table).getByText("Dead links"));
     expect(await screen.findByText(/was revoked by smidja-explorer-extensions/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "On" })).toHaveProperty("disabled", true);

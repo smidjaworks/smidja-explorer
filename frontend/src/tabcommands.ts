@@ -20,6 +20,7 @@ handle("tabs", {
   "tab.tags": () => tabs.openTags(),
   "tab.duplicates": () => tabs.openDuplicates(),
   "tab.history": () => tabs.openHistory(),
+  "tab.extensions": () => tabs.openExtensions(),
   "app.quit": () => void closing.quit(),
   "edit.undo": { run: () => void undo.undo(), enabled: () => undo.next(undo.history.value, true) !== undefined },
   "edit.redo": { run: () => void undo.redo(), enabled: () => undo.next(undo.history.value, false) !== undefined },

@@ -110,6 +110,15 @@ export const dupes = table({
   find: { label: "command.list.find", keys: ["ctrl+k"] },
 });
 
+/** The Extensions tab (boards 223 and 224): Ctrl+1, 2 and 3 go to Discover, Installed and Updates; Ctrl+F finds in Discover; Alt+Left goes back from an extension's page. */
+export const extensions = table({
+  discover: { label: "extab.keys.discover", keys: ["ctrl+1"] },
+  installed: { label: "extab.keys.installed", keys: ["ctrl+2"] },
+  updates: { label: "extab.keys.updates", keys: ["ctrl+3"] },
+  find: { label: "extab.keys.find", keys: ["ctrl+f"] },
+  back: { label: "extab.keys.back", keys: ["alt+ArrowLeft"] },
+});
+
 /**
  * The Sequences tab (board 125): Up and Down, or J and K as in Review,
  * choose a sequence, Left and Right a step; A and R answer as Review's

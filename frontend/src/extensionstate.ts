@@ -102,19 +102,8 @@ function noticedState(e: Extension, listed: string): StateCode | null {
   return null;
 }
 
-/** The list's filters (board 189, 5). */
-export type Filter = "all" | "on" | "attention";
-export const FILTERS: readonly Filter[] = ["all", "on", "attention"];
-
 /** Whether a state needs the owner: every one but On, Off and All off (the switch for all, which the page's banner says once). */
 export const needsAttention = (code: StateCode): boolean => code !== "on" && code !== "off" && code !== "allOff";
-
-/** Whether an extension shows under a filter. */
-export function shownBy(filter: Filter, e: Extension, allOn: boolean): boolean {
-  if (filter === "on") return e.on;
-  if (filter === "attention") return needsAttention(stateOf(e, allOn));
-  return true;
-}
 
 /** How many need the owner: the sidebar row's alert count. */
 export const attentionCount = (list: readonly Extension[], allOn: boolean): number =>
