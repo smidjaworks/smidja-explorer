@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-11T12:00:00Z", "via": "Claude Code", "note": "SettingRow added: one setting, its title with the hint under it and its control at the row's right, raised or plain (board 215); KeyHints gains layout table, the row of the keyboard help and Settings › Keyboard (board 216); RelationList rows gain decline, a no beside the yes (board 213); Switch passes id and aria-describedby."}
+  "lastChange": {"by": "Claude", "at": "2026-12-11T14:00:00Z", "via": "Claude Code", "note": "As built: the setting-label token removed (SettingRow's words take the row's width); SettingRow names SegmentedControl among its controls and space-3 between rows; KeyHints items document chord; ExtensionCard gains levelLabel and levelTitle, passed to its TrustMark, as the app's port has them."}
 }

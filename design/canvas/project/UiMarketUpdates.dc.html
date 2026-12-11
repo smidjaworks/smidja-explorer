@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 210 Settings › Extensions › Updates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 210, Updates: newer versions the sources list for what is installed, worked out here, into board 192's update review (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui, drawn as built: no What changes column, no Review all, no daily check or its Toast, no new key of a publisher; the Installed row's level is its own trust (Signed, Not signed, Revoked)" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 210, Updates: newer versions the sources list for what is installed, worked out here, into board 192's update review (stage 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: What changes (the permissions asked anew, a new key), Review all, the daily check under the table and its Toast, Waiting for a newer smidja explorer and Update not offered on the row; on Installed, Update waiting from the list and the installed version's level as its source gave it" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -33,9 +33,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{segments}}" default-value="updates" aria-label="Extensions"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Updates" count="3" end="{{headEnd}}" style="display: block">Read 14:20, from 2 sources.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Updates" columns="{{updCols}}" rows="{{updRows}}" wrap="{{yes}}" focused="u1" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Updates" count="4" end="{{headEnd}}" style="display: block">Read 14:20, from 2 sources.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Updates" columns="{{updColsAll}}" rows="{{updRowsAll}}" wrap="{{yes}}" focused="u1" style="display: flex"></x-import>
 <span style="color: var(--mute)">Each update is looked for in the source it was installed from. Review opens the update review: only what is new since the installed version. Nothing updates without it.</span>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Look for extension updates once a day" hint="Only while the marketplace is on, and never at the start. Each request is in Privacy › Sent." control="{{dailySwitch}}" style="display: flex"></x-import>
 </div>
 </div>
 </div>
@@ -44,27 +45,27 @@ body{margin:0}
 <!-- Update all, the row in Installed, new key, refused, states, Go, rules, decisions -->
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (what each update asks more and changes, from its package or the index, before its review)" style="display: flex">Not built yet: Review all, What changes</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Updates as designed" columns="{{updColsAll}}" rows="{{updRowsAll}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review all: one review holding every update, what is new in each</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Update 3 extensions?" confirm="Update 3" width="{{w640}}"><span style="display: flex; flex-direction: column; gap: 12px">
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review all: one review holding every update offered, what is new in each</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Update 3 extensions?" confirm="Update 3" cancel="Cancel" width="{{w640}}"><span style="display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{all}}" as="a" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" look="panel" title="{{a.title}}" summary="{{a.summary}}" default-open="{{a.open}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{a.facts}}"></x-import></x-import></sc-for>
-<span style="color: var(--mute)">Permissions already given stay; a new one is unticked until you tick it (board 192).</span>
+<span style="color: var(--mute)">Permissions already given stay; a new one is unticked until you tick it on the extension's page.</span>
 </span></x-import>
+<span style="color: var(--mute)">Review all shows beside Check now while one update or more is offered (not those that wait). Each package is downloaded and checked in turn: Downloaded 1 of 3 above the list, Downloading and checking… as the summary until it is in; one that fails says Refused, its reason in a warn Banner inside. Update 3 counts those that passed, and stays off until all are in; Cancel drops them all.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs the marketplace's format (each version's release notes in the index; the index lacks them)" style="display: flex">Not built yet: what changed in each, its release notes</x-import>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On Installed (board 189): the row's trust and state</span>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Installed extensions" columns="{{listCols}}" rows="{{listRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">The Trust column is the installed one's own: Signed with its key, Not signed, or Revoked. The segment Updates carries the count. Not built yet: Update waiting on the row from the list (it shows only for an update put aside, board 192), and the listed level in Trust (needs Go: the level kept with the installed record).</span>
+<span style="color: var(--mute)">The Trust column is the installed version's level as its source gave it, kept with the installed record (Reviewed with the version, Verified publisher with the publisher, Signed with its key); one from a file is Signed or Not signed; Revoked wins. The state is Update waiting, in warn, when its source's list has a newer version, or one was put aside (board 192). The segment Updates carries the count.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Signed by a new key of the publisher (Q3)</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (an endorsed key in the marketplace's index)" style="display: flex">Not built yet: a new key</x-import>
-<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" label="Signed by a new key of Kana Works" detail="5n7w aqte" mono="{{yes}}"></x-import></span>
-<span style="color: var(--mute)">Accepted only when the smidja marketplace's list names the new key as Kana Works', endorsed by the old one. The review says so; from then on the new key is kept.</span>
+<span style="color: var(--mute)">What changes ends with ; a new key. In the update review and Review all, Key says:</span>
+<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Signed by a new key of Kana Works</x-import></span>
+<span style="color: var(--mute)">Built: accepted when the source's list, signed by the source's key, gives the new key for that item and publisher; from then on the new key is kept. Not built: an endorsement of the new key by the old one.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -85,9 +86,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found by the daily check</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (MarketService.SetDailyCheck and the shell's scheduler)" style="display: flex">Not built yet: the daily check</x-import>
 <x-import component-from-global-scope="AtelierPaper.Toast" actions="{{toastActions}}" closable="{{yes}}">2 extension updates to review.</x-import>
-<span style="color: var(--mute)">Once, after the day's read; nothing more until the owner opens Updates.</span>
+<span style="color: var(--mute)">Off by default; switched on under the table. Once a day while the app runs and the marketplace is on, never at the start. One Toast counting only updates the last check had not found; nothing more until the owner opens Updates.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -97,10 +97,10 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A newer version that needs a newer app</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (the newest version that does not fit, in MarketUpdate)" style="display: flex">Not built yet: saying what waits</x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2.0.0 needs smidja explorer 1.6">Not offered</x-import>
-<span style="color: var(--mute)">Built: the newest version this app can run is offered, and one it cannot is left out. As designed, the row says what waits.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An update that waits: the row says why, in place of Review…</span>
+<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2.0.0 needs smidja explorer 1.6">Waiting for a newer smidja explorer</x-import></span>
+<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="0.5.0 is Signed; this computer installs only Reviewed">Update not offered</x-import></span>
+<span style="color: var(--mute)">The first when the newest listed version needs a newer app; the second when it is below the least level to install (board 211). Neither is counted by Review all.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -143,8 +143,9 @@ const sections = [
   { title: "Data", rows: [{ label: "Backup and transfer" }, { label: "Thumbnails" }, { label: "Storage" }] },
   { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
 ];
-const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Browse" }, { value: "updates", label: "Updates (3)" }];
-const headEnd = mk('Button', { size: 'sm', variant: 'plain', icon: 'refresh' }, 'Check now');
+const segments = [{ value: "installed", label: "Installed" }, { value: "browse", label: "Browse" }, { value: "updates", label: "Updates (4)" }];
+const headEnd = R ? R.createElement('span', { style: { display: 'inline-flex', gap: '8px' } }, mk('Button', { size: 'sm' }, 'Review all…'), mk('Button', { size: 'sm', variant: 'plain', icon: 'refresh' }, 'Check now')) : null;
+const dailySwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Look for extension updates once a day' });
 const updCols = [
   { key: "name", label: "Extension", width: "minmax(0, 1fr)" },
   { key: "from", label: "Installed", width: "10ch", mono: true },
@@ -163,17 +164,18 @@ const updColsAll = [
   { key: "to", label: "New", width: "8ch", mono: true },
   { key: "level", label: "Level of the new", width: "minmax(0, 1.1fr)" },
   { key: "what", label: "What changes", width: "minmax(0, 1.6fr)" },
-  { key: "act", label: "", width: "11ch", align: "end" },
+  { key: "act", label: "", width: "14ch", align: "end" },
 ];
 const updRowsAll = [
   { key: "u1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), m("0.2.0"), trust("reviewed", "0.2.0"), { text: "Asks for 1 more: file.preview", tone: "warn" }, btn("Review…")] },
-  { key: "u2", cells: [{ text: named('layers', 'Rule engine') }, m("0.3.2"), m("0.4.0"), trust("reviewed", "0.4.0"), "Nothing new asked; rules on folders", btn("Review…")] },
-  { key: "u3", cells: [{ text: named('book', 'Tag translator') }, m("1.1.2"), m("1.2.0"), trust("signed", "5n7w aqte", "Signed by a new key of Kana Works"), "Aliases for close names; a new key", btn("Review…")] },
+  { key: "u2", cells: [{ text: named('layers', 'Rule engine') }, m("0.3.2"), m("0.4.0"), trust("reviewed", "0.4.0"), "Nothing new asked", btn("Review…")] },
+  { key: "u3", cells: [{ text: named('book', 'Tag translator') }, m("1.1.2"), m("1.2.0"), trust("signed", "5n7w aqte"), "Nothing new asked; a new key", btn("Review…")] },
+  { key: "u4", cells: [{ text: named('palette', 'Palette lab') }, m("1.0.0"), m("2.0.0"), trust("verified-publisher", "mapmaker"), "Nothing new asked", status("warn", "Waiting for a newer smidja explorer", "2.0.0 needs smidja explorer 1.6")] },
 ];
 const all = [
-  { title: "Source lookup 0.1.0 to 0.2.0", summary: "1 permission more", open: true, facts: [{ label: "Asks for more", value: "file.preview: a preview of the file, 1024 px at most" }, { label: "Level", value: "Reviewed, 0.2.0" }, { label: "Changes", value: "Shows the match's picture beside yours" }] },
-  { title: "Rule engine 0.3.2 to 0.4.0", summary: "nothing new asked", open: false, facts: [] },
-  { title: "Tag translator 1.1.2 to 1.2.0", summary: "a new key of Kana Works", open: false, facts: [] },
+  { title: "Source lookup 0.1.0 to 0.2.0", summary: "1 permission more", open: true, facts: [{ label: "Asks for more", value: "A preview of the file, 1024 px at most" }, { label: "Level", value: "Reviewed, 0.2.0" }] },
+  { title: "Rule engine 0.3.2 to 0.4.0", summary: "Nothing new asked", open: false, facts: [{ label: "Level", value: "Reviewed, 0.4.0" }] },
+  { title: "Tag translator 1.1.2 to 1.2.0", summary: "Signed by a new key of Kana Works", open: false, facts: [{ label: "Level", value: "Signed, 1.2.0" }, { label: "Key", value: "Signed by a new key of Kana Works" }] },
 ];
 const listCols = [
   { key: "name", label: "Extension", width: "minmax(0, 1.2fr)" },
@@ -182,7 +184,7 @@ const listCols = [
   { key: "state", label: "State", width: "minmax(0, 1.5fr)" },
 ];
 const listRows = [
-  { key: "l1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), trust("signed", "q3mv 8tza 1kce 77rd"), status("ok", "On")] },
+  { key: "l1", cells: [{ text: named('search', 'Source lookup') }, m("0.1.0"), trust("reviewed", "0.1.0"), status("warn", "Update waiting", "0.2.0, to review")], tone: "warn" },
   { key: "l2", cells: [{ text: named('external', 'Dead link checker') }, m("0.2.0"), trust("signed", "k7qx 2mfa 9d3b 41pt"), status("ok", "On")] },
   { key: "l3", cells: [{ text: named('bookmark', 'Wayback') }, m("1.1.0"), trust("revoked", "1.1.0"), status("danger", "Revoked, switched off")], tone: "danger" },
 ];
@@ -193,23 +195,24 @@ const keys = [
   "An extension updated since drops out of the table at once; the empty state follows the last.",
 ];
 const goCalls = [
-  { label: "Updates", value: "MarketService.Updates() MarketUpdates: every source an installed extension came from read once, and for each extension with a source the newest later version of its list it can run: id, name, source, installed, version, level, title; with the read's sources and their states" },
+  { label: "Updates", value: "MarketService.Updates() MarketUpdates: every source an installed extension came from read once, and for each extension with a source the newest later version of its list: id, name, source, installed, version, level, title; waits (app, level) and requires when it is not offered; asksMore and newKey, what changes, from the index; with the read's sources and their states" },
   { label: "Review", value: "MarketService.Review(source, name, version) as on board 209; an update gets the update review of board 192, and goes into the versions' flow (Go back keeps the one before)" },
-  { label: "Daily", value: "Not built yet: MarketService.SetDailyCheck(on), setting market.dailyCheck (off); the shell's scheduler reads the sources once a day while the app runs, then one Toast if something new" },
+  { label: "Review all", value: "The UI calls MarketService.Review for each offered update in turn, then installs those that passed; Cancel drops the downloads kept" },
+  { label: "Daily", value: "MarketService.SetDailyCheck(on), off by default; once a day while the app runs and the marketplace is on, never at the start, the sources are read as Updates does, then one event (EvMarketChecked) with how many are new since the last check: one Toast" },
 ];
 const rules = [
   { n: "1", text: "Updates are worked out on this computer from the lists; no request says what is installed." },
   { n: "2", text: "Each installed extension is looked for in the source it came from; one from a file is not looked for until the owner installs a listed version of the same key." },
-  { n: "3", text: "An update is the same key (a new key of the same publisher that the smidja marketplace's list endorses: not built yet); anything else is refused." },
+  { n: "3", text: "An update is the same key, or a new key the source's signed list gives for the same item and publisher, said in What changes and the review; anything else is refused." },
   { n: "4", text: "Every update goes through board 192's review; Review all is one review, never an update without one." },
-  { n: "5", text: "Updates reads the sources only when opened or on Check now (the daily check, off by default: not built yet)." },
-  { n: "6", text: "Below the least level, an update is not offered; the installed one keeps running (not built yet, board 211)." },
+  { n: "5", text: "Updates reads the sources only when opened, on Check now, or by the daily check, off by default." },
+  { n: "6", text: "Below the least level, an update is not offered (Update not offered, board 211); the installed one keeps running." },
 ];
 const questions = [
   { n: "U1", text: "An extension installed from a file, later listed by a source with the same key: look for its updates there? Recommended: yes, once the owner has opened its page or Browse shows it, with the source named on Installed." },
   { n: "U2", text: "Update all without a review for updates that ask nothing new? Recommended: no; Review all is one dialog with everything folded, so it is one press more, and nothing changes unseen." },
 ];
-return { yes: true, no: false, w640: 640, sections, segments, headEnd, updCols, updRows, updColsAll, updRowsAll, all, listCols, listRows, toastActions, keys, goCalls, rules, questions };
+return { yes: true, no: false, w640: 640, sections, segments, headEnd, dailySwitch, updCols, updRows, updColsAll, updRowsAll, all, listCols, listRows, toastActions, keys, goCalls, rules, questions };
 }
 }
 </script>

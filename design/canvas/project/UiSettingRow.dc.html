@@ -18,46 +18,61 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: in Settings › Extensions the row Extensions on puts its hint inline after the label ("Extensions onOff stops them…") and squeezes the words into a 360 px column while the row spans the width (Extensions.tsx AllSwitch, style.css .settings__label). The same hand-made row is in ExtensionBackground, ExtensionScope, FileLogSettings, ThumbSettings, BackgroundGpu, SettingsLanguage, LibraryCopies; others use a Switch's own label with a sibling hint (SettingsViewer, Privacy). One component, SettingRow, for all of them. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (new in the design system, 82 components): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Replaces every settings__row with settings__label and every Switch label with a sibling hint. Board 189 shows it on Extensions; board 98's rule 9 changes. To agree" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 215, from the owner's TODO of 2026-12-11: SettingRow (in the design system): the title, the hint under it, one control at the row's right, the words taking the row's width; raised on a section, plain inside a Card. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: every settings__row with settings__label and every Switch with a sibling hint is a SettingRow, the setting-label token is gone; rows space-3 apart (the section's gap); the graphics card's reading card under its row; the status lines (the last copy, the last clean-up, Run now while it runs) as settings__line rows with their buttons at the right; Start with Windows and the Folders boxes stay Checkboxes; the data folder, the export and the file log's where rows are unchanged" style="display: flex">Built</x-import></div>
 
 <!-- 1. Before and after -->
 <div style="flex: 1 1 2900px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Extensions, the first row, at 1440 px: as built, then with SettingRow</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Extensions" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 6px">
-<span style="color: var(--mute)">As built: the hint runs on after the title with no space, both held to 360 px, the switch right after them, the rest of the row empty.</span>
+<span style="color: var(--mute)">Before: the hint ran on after the title with no space, both held to 360 px, the switch right after them, the rest of the row empty.</span>
 <div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--raised); opacity: 0.85">
 <span style="flex: 0 1 360px; min-width: 160px">Extensions on<span style="color: var(--mute)">Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays.</span></span>
 <x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" aria-label="Extensions on"></x-import>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px">
-<span style="color: var(--mute)">SettingRow, raised: the title, the hint under it at up to 820 px, the switch at the row's right end.</span>
+<span style="color: var(--mute)">As built, SettingRow, raised: the title, the hint under it at up to 820 px, the switch at the row's right end.</span>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Extensions on" hint="Off stops them all at once: calls under way are cancelled, their parts and commands go. What they found stays." control="{{allSwitch}}" control-id="ext-all" style="display: flex"></x-import>
 </div>
 </div>
 
-<!-- 2. Sections drawn with it -->
+<!-- 2. Sections drawn with it, as built -->
 <div style="flex: 3 1 1700px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Every hand-made row, as SettingRow: Appearance, Thumbnails, the file log, Background work</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Appearance" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 The sections as built: Appearance, Thumbnails, Copies of the library, Background work, Window and tray, Folders; rows 12 px apart (space-3)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Appearance" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Theme" control="{{theme}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Spacing in the grids" control="{{spacing}}" style="display: flex"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Language of the app" hint="Same as Windows: Čeština." control="{{language}}" style="display: flex"></x-import>
-</div>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Thumbnails" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Thumbnails" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Thumbnail size" hint="Changing it remakes all thumbnails in the background." control="{{thumbSize}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Thumbnail quality" hint="Sharper thumbnails take more room in the data folder." control="{{thumbQuality}}" style="display: flex"></x-import>
-</div>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The file log" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Reads" hint="Looking at your files changes nothing; write it down only to find a fault." control="{{reads}}" style="display: flex"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Background work" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Pause while another program is using the graphics card" hint="Models read your images on the graphics card. They step aside when something else needs it." control="{{gpuSwitch}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="video encoder 0%">Other programs: 12% of the graphics card now</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Clean up thumbnails" hint="Removes the thumbnails of files that are no longer in the library." control="{{cleanup}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 360px; min-width: 0; color: var(--mute)">Last cleaned 9 Dec: 1,204 thumbnails, 38 MB</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Clean up now</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Copies of the library" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Copy the library" hint="Made only when the file passes its quick check, so a sound copy is never pushed out by a damaged one." control="{{copyEvery}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Copies kept" hint="The oldest goes when a new one is made." control="{{copyKeep}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 360px; min-width: 0; color: var(--mute)">Last copy today 09:12, 184 MB. 5 copies take 912 MB beside library.db.</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Make a copy now</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Restore a copy…</x-import></div>
+<span style="color: var(--mute)">A status line (settings__line) is not a setting: the words take the row as a SettingRow's do, its buttons at the right end, no ground.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Pause while a full-screen program is in front" control="{{fullScreen}}" control-id="background-full-screen" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Pause on battery" control="{{battery}}" control-id="background-battery" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The graphics card" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Pause while another program is using the graphics card" hint="Models read your images on the graphics card. They step aside when something else needs it." control="{{gpuSwitch}}" control-id="bg-gpu-pause" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Progress" value="12" label="Other programs: 12% of the graphics card now · video encoder 0%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="5.1" max="12" label="Memory in use: 5.1 GB of 12 GB · 6.9 GB free" style="display: block"></x-import>
+<span style="color: var(--mute)">Read every 2 seconds from NVIDIA's driver. Held at 30% or more over 10 seconds; goes on after 1 minute under 10%.</span>
+</x-import>
+<span style="color: var(--mute)">The reading is a Card of its own under its row, not the row's children.</span>
 <x-import component-from-global-scope="AtelierPaper.SettingRow" title="Also pause while these programs run" hint="For a program that needs the card but is not full screen." control="{{addProgram}}" style="display: flex"></x-import>
-</div>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Run now" hint="Ignores the graphics card, the list and the hours until the queue is empty, for up to 2 hours, the run-now limit. Not a full-screen program or battery." control="{{runNow}}" style="display: flex"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 360px; min-width: 0; color: var(--mute)">While it runs: Running now · 1 h 40 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Window and tray" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="When the window is closed" control="{{closeAction}}" style="display: flex"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Start with Windows, in the tray" default-checked="{{yes}}"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Folders" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show hidden and system files"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="Show this app's metadata files (.reflib.json)"></x-import></div>
+<span style="color: var(--mute)">As built, Start with Windows and the two Folders boxes stay Checkboxes under the section's rows; the data folder, the export and the file log's where (a path, its size and buttons) stay the hand-made row they were.</span>
 </div>
 
 <!-- 3. Plain, inside a Card: an extension's page -->
@@ -84,7 +99,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Rules</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -108,12 +123,19 @@ const A = window.AtelierPaper;
 const mk = (C, p, kid) => (R && A && A[C] ? R.createElement(A[C], p, kid) : null);
 const seg = (label, options, value) => mk('SegmentedControl', { 'aria-label': label, options, value });
 const allSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Extensions on' });
-const theme = seg('Theme', 'Paper,Graphite,Plum', 'Paper');
+const theme = seg('Theme', 'Paper,Graphite,Same as Windows', 'Paper');
 const spacing = seg('Spacing in the grids', 'Comfortable,Compact', 'Comfortable');
 const language = seg('Language of the app', 'Same as Windows,English,Čeština', 'Same as Windows');
 const thumbSize = seg('Thumbnail size', '192 px,256 px,320 px', '256 px');
 const thumbQuality = seg('Thumbnail quality', 'Smaller,Balanced,Sharper', 'Balanced');
 const reads = seg('Reads in the file log', 'Off,Counted,Every read', 'Off');
+const cleanup = seg('Clean up thumbnails', 'Every day,Every week,Every month', 'Every week');
+const copyEvery = seg('Copy the library', 'Every day,Every week,Every month,Off', 'Every day');
+const copyKeep = mk('MenuButton', { label: 'Copies kept', value: '5', items: [{ label: '3' }, { label: '5', checked: true }, { label: '10' }] });
+const fullScreen = mk('Switch', { defaultChecked: true });
+const battery = mk('Switch', { defaultChecked: true });
+const runNow = mk('Button', { size: 'sm' }, 'Run now');
+const closeAction = seg('When the window is closed', 'Keep running in the tray,Quit', 'Keep running in the tray');
 const gpuSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Pause while another program is using the graphics card' });
 const addProgram = mk('Button', { size: 'sm', icon: 'plus' }, 'Add a program');
 const bgSwitch = mk('Switch', { defaultChecked: true, 'aria-label': 'Look for sources in the background' });
@@ -131,25 +153,29 @@ const whereRows = [
   w('7', 'Assistants\' access, copies of the library', 'Assistants.tsx, LibraryCopies.tsx', '105, 122'),
   w('8', 'Switches with their own label and a sibling hint', 'SettingsViewer.tsx, Privacy', '102'),
   w('9', 'Background: pause on full screen, on battery (Checkboxes that apply at once, made Switches)', 'SettingsMore.tsx BackgroundSection', '7'),
+  w('10', 'Not a SettingRow, as built: Start with Windows and the Folders boxes (Checkboxes); the data folder, the export, the file log\'s where (hand-made rows); the status lines (settings__line)', 'SettingsMore.tsx, Settings.tsx, DataFolder.tsx, ExchangeSettings.tsx, FileLogSettings.tsx', '7, 162, 184'),
 ];
 const rules = [
   { n: '1', text: 'One setting, one SettingRow: its title, its hint under it, its one control at the right end.' },
   { n: '2', text: 'The hint is never inline after the title; it stays under it, held to the measure (820 px).' },
   { n: '3', text: 'The words take the row\'s width; the control sits at the row\'s right end, never right after a fixed label column.' },
-  { n: '4', text: 'Raised on a section\'s panel, 8 px apart; plain inside a Card or a panel with its own ground.' },
+  { n: '4', text: 'Raised on a section\'s panel, 12 px apart (space-3, the section\'s gap); plain inside a Card or a panel with its own ground.' },
   { n: '5', text: 'What belongs to the setting alone (a Status, an error, a path) goes under its hint; a second control is a second row.' },
   { n: '6', text: 'The title is the control\'s label: a click on it presses the switch; the hint is its description.' },
+  { n: '7', text: 'A line that says how a setting stands (the last copy, the last clean-up) is a settings__line: its words take the row, its buttons at the right end, no ground.' },
 ];
 const goSide = [
   { label: 'Go', value: 'Nothing: the settings and their calls stay as they are' },
-  { label: 'Design system', value: 'SettingRow (new): title, hint, control, controlId, children, variant raised or plain, disabled; Switch passes id and aria-describedby' },
-  { label: 'Built from', value: 'SettingRow, Switch, SegmentedControl, MenuButton, Button, Status, Card, Heading, Table' },
+  { label: 'Built', value: 'frontend/src/ui/SettingRow.tsx (ap-setrow), used in Settings.tsx, SettingsMore.tsx, SettingsLanguage.tsx, SettingsViewer.tsx, ThumbSettings.tsx, BackgroundGpu.tsx, LibraryCopies.tsx, FileLogSettings.tsx, Assistants.tsx, Privacy.tsx, Extensions.tsx, ExtensionBackground.tsx and ExtensionScope.tsx (plain); .settings__label and the setting-label token removed, .settings__line added' },
+  { label: 'Design system', value: 'SettingRow: title, hint, control, controlId, children, variant raised or plain, disabled; Switch passes id and aria-describedby' },
+  { label: 'Built from', value: 'SettingRow, Switch, SegmentedControl, MenuButton, Button, Checkbox, Progress, Card, Heading, Table' },
 ];
 const decide = [
+  { n: 'Built', text: 'Both answered as recommended.', rec: 'the control at the right end; raised per row on Settings, plain inside Cards.' },
   { n: 'S1', text: 'The control at the row\'s right end, rather than right after a 360 px label as board 98\'s rule 9 asks?', rec: 'the right end, with the words up to the measure, 820 px: the hint is read, the eye finds every control in one column, and nothing is squeezed. Board 98\'s rule 9 is changed to say so.' },
   { n: 'S2', text: 'Raised per row, or one raised block per section with plain rows?', rec: 'raised per row on Settings, as today\'s settings__row; plain inside Cards (an extension\'s page, the models\' cards).' },
 ];
-return { yes: true, allSwitch, theme, spacing, language, thumbSize, thumbQuality, reads, gpuSwitch, addProgram, bgSwitch, scope, offSwitch, whereCols, whereRows, rules, goSide, decide };
+return { yes: true, allSwitch, theme, spacing, language, thumbSize, thumbQuality, reads, cleanup, copyEvery, copyKeep, fullScreen, battery, runNow, closeAction, gpuSwitch, addProgram, bgSwitch, scope, offSwitch, whereCols, whereRows, rules, goSide, decide };
 }
 }
 </script>

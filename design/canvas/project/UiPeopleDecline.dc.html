@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: opened from People, a suggestion can only be confirmed; saying no needs the face's menu. A suggested face's row gets its no beside its yes, with keys, in the viewer's part Faces (board 147) and in the People page's photo pane (board 163, In this photo). -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 213, from the owner's TODO of 2026-12-11: a suggested face's row has Yes and Not {name} side by side (RelationList gains decline), in the viewer opened from People (boards 147, 57) and in the People page's photo pane (board 163); keys Y and R for the face opened, listed in the key help (board 13). Boards to agree" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 213, from the owner's TODO of 2026-12-11: a suggested face's row has Yes and Not {name} side by side (RelationList gains decline), in the viewer opened from People (boards 147, 57) and in the People page's photo pane (board 163); keys Y and R for the face opened, listed in the key help (board 13). Built 2026-12-11 on feat/people-not-a-face and fix/people-board-gaps, drawn as built: the viewer opened from People walks the faces of the set chosen, Tab to the next face, Y and R answer the face opened, then the walk goes on to the next face of the same part; its keys at the panel's foot; the toasts are the undo steps' words; the pane's rows say You said so and Suggested by face" style="display: flex">Built</x-import></div>
 
 <!-- 1. The viewer opened from People -->
 <div style="flex: 2 1 1800px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -37,10 +37,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{viewerKeys}}" aria-label="Keys for the face opened" style="display: block"></x-import>
 </div>
 </div>
-<span style="color: var(--mute)">The part keeps the name Faces: it is the faces drawn on this picture. Yes is the row's button, Not Kei Arima a plain button after it: one press each, never a menu to say no. The face opened is the one under the cursor, drawn strong; Tab moves to the next face and Y and R answer it. After an answer the viewer goes on to the next suggested face of the person, as Review's next file (P1).</span>
+<span style="color: var(--mute)">The part keeps the name Faces: it is the faces drawn on this picture. Yes is the row's button, Not Kei Arima a plain button after it: one press each, never a menu to say no. The viewer walks the faces of the set chosen on People, in its order, as they were when it opened; the face opened is drawn strong. Tab moves to the next face without answering; Y and R answer the face opened, then the walk goes on to the next face of the same part, the person's next suggested face, whichever photo it is on (P1). Stepping to another photo opens its first face. The keys at the panel's foot: Left and Right, Y and R named for the person suggested on the face opened (left out when it is no suggestion), Tab, Esc.</span>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Kei Arima confirmed on this face</x-import></div>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Not Kei Arima. This face is not offered as him again.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Said a face is "Kei Arima"</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Said a face is not "Kei Arima"</x-import></div>
 </div>
 </div>
 
@@ -61,12 +61,12 @@ body{margin:0}
 <div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The key help (board 13): the viewer's group gains two rows, People's is renamed</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 The key help (board 13): the viewer's group gains three rows, People's is renamed</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
-<div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Viewer" style="display: block; margin-left: -8px"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" items="{{helpViewer}}" aria-label="Viewer" style="display: block"></x-import></div>
-<div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="People" style="display: block; margin-left: -8px"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" items="{{helpPeople}}" aria-label="People" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Viewer" style="display: block; margin-left: -8px"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{helpViewer}}" aria-label="Viewer" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="People" style="display: block; margin-left: -8px"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{helpPeople}}" aria-label="People" style="display: block"></x-import></div>
 </div>
-<span style="color: var(--mute)">Rows in KeyHints' table layout, the row the help and Settings › Keyboard share (board 216). Y and R answer the face opened or the one Tab went to; with no face under the cursor they do nothing and the key help says why in its row: "on the face opened".</span>
+<span style="color: var(--mute)">Rows in KeyHints' table layout, the row the help and Settings › Keyboard share (board 216). Y and R answer the face opened or the one Tab went to; with no face under the cursor they do nothing and the key help says why in its row: "on the face opened". Tab is Next face only in the viewer opened from People; elsewhere it moves the focus.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -87,7 +87,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions, decided as recommended</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
@@ -108,30 +108,34 @@ const faces = [
   { name: 'Yuna Sato?', detail: 'Suggested by face, 71%', picture: { tone: '#c9c1b2' }, action: 'Yes', decline: 'Not Yuna Sato' },
 ];
 const viewerKeys = [
+  { keys: ['Left', 'Right'], text: 'Previous and next' },
   { keys: ['Y'], text: 'Yes, Kei Arima' },
   { keys: ['R'], text: 'Not Kei Arima' },
   { keys: ['Tab'], text: 'Next face' },
-  { keys: ['P'], text: 'Show or hide the faces' },
   { keys: ['Esc'], text: 'Back to People' },
 ];
 const inPhoto = [
-  { name: 'Kei Arima?', detail: 'Suggested, 84%', picture: { tone: '#9a8d7b' }, action: 'Yes', decline: 'Not Kei Arima' },
-  { name: 'Mira Hoshi', detail: 'Confirmed by you', picture: { tone: '#b9a48a' } },
-  { name: 'Yuna Sato?', detail: 'Suggested, 71%', picture: { tone: '#c9c1b2' }, action: 'Yes', decline: 'Not Yuna Sato' },
+  { name: 'Kei Arima?', detail: 'Suggested by face, 84%', picture: { tone: '#9a8d7b' }, action: 'Yes', decline: 'Not Kei Arima' },
+  { name: 'Mira Hoshi', detail: 'You said so', picture: { tone: '#b9a48a' } },
+  { name: 'Yuna Sato?', detail: 'Suggested by face, 71%', picture: { tone: '#c9c1b2' }, action: 'Yes', decline: 'Not Yuna Sato' },
 ];
 const helpViewer = [
   { keys: ['P'], text: 'Faces on the picture on, off' },
-  { keys: ['Shift P'], text: 'Draw a face' },
   { keys: ['Y'], text: 'Yes, on the face opened' },
   { keys: ['R'], text: 'Not the person, on the face opened' },
+  { keys: ['Tab'], text: 'Next face, opened from People' },
+  { keys: ['T'], text: 'Add a tag' },
   { keys: ['A'], text: 'Confirm all suggested on the file' },
+  { keys: ['Shift', 'P'], text: 'Draw a face', chord: true },
 ];
 const helpPeople = [
-  { keys: ['K, J'], text: 'Next or previous person or group' },
+  { keys: ['K', 'J'], text: 'Next or previous person or group' },
+  { keys: ['Left', 'Right', 'Up', 'Down', 'Home', 'End'], text: 'Move among the faces' },
   { keys: ['Space'], text: 'Tick or untick' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all', chord: true },
+  { keys: ['T'], text: 'Name the faces ticked' },
   { keys: ['A'], text: 'Confirm ticked' },
   { keys: ['R'], text: 'Reject ticked' },
-  { keys: ['T'], text: 'Name the faces ticked' },
   { keys: ['X'], text: 'Not a face' },
   { keys: ['Enter'], text: 'Open the photo' },
 ];
@@ -146,14 +150,13 @@ const words = [
   { label: 'Not {name}', value: 'Není to {name}' },
   { label: 'Yes, on the face opened', value: 'Ano, u otevřeného obličeje' },
   { label: 'Not the person, on the face opened', value: 'Není to ta osoba, u otevřeného obličeje' },
-  { label: '{name} confirmed on this face', value: 'Potvrzeno: {name} na tomto obličeji' },
-  { label: 'Not {name}. This face is not offered as them again.', value: 'Není to {name}. Tento obličej se jako tato osoba znovu nenabídne.' },
+  { label: 'Next face, opened from People', value: 'Další obličej, při otevření z Lidí' },
+  { label: 'Next face', value: 'Další obličej' },
   { label: 'People (the back button)', value: 'Lidé' },
 ];
 const goSide = [
-  { label: 'Built', value: 'The answers exist: TagService\'s face answers, yes and not (faces.menu.yes, faces.menu.not; board 147), one step of undo each; FacesFace.tsx InPhoto adds Confirm to a suggested row' },
-  { label: 'To add', value: 'Nothing in Go. The viewer\'s keys y and r (commands/viewer.ts faceYes, faceNot) acting on the face opened or the one Tab chose; In this photo passes decline as well as action' },
-  { label: 'Design system', value: 'RelationList: an item\'s decline, a plain small Button after action, and onDecline (this change)' },
+  { label: 'Built', value: 'TagService\'s face answers, yes and not, one step of undo each; the toast is the step\'s words (undo.step.face.yes, undo.step.face.no). Viewer keys y, r and Tab (commands/viewer.ts faceYes, faceNot, nextFace); the walk in facewalk.ts; the panel\'s keys in ViewerInfo.tsx LookKeys; In this photo passes decline (feat/people-not-a-face, fix/people-board-gaps)' },
+  { label: 'Design system', value: 'RelationList: an item\'s decline, a plain small Button after action, and onDecline' },
   { label: 'Built from', value: 'Boards 147 and 57 (the viewer and its part Faces), board 163 (the photo pane), RelationList, FaceBox, KeyHints, Toast' },
 ];
 const decide = [

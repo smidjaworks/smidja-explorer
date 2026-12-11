@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 206 Settings › Extensions › Browse, before the first reach; and Browse › Sources -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; the menu has no Rename; a source that does not answer, or lists for another product, fails when it is read, on its card and as Browse's Banner, not in the dialog; no daily check" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 206, the marketplace's sources and the switch that lets the app reach them (stage 10.2, 10.3; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: Add a source asks for the address and its publisher's public key (Check the key), then the fingerprint to confirm; Rename… on a source the owner added; a source that does not answer, or lists for another product, fails when it is read, on its card and as Browse's Banner, not in the dialog; the sources are also read by the daily check, switched on in Updates (board 210). Not built yet: a check in the dialog; the live check of the marketplace's screens (stage 10.5)" style="display: flex">Built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -51,7 +51,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 12px">
 <sc-for list="{{sources}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Card" title="{{s.name}}" note="{{s.note}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" detail="{{s.detail}}">{{s.state}}</x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{s.on}}" aria-label="{{s.switchLabel}}"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon-only="{{yes}}" icon="chevron-down" aria-label="{{s.menuLabel}}" items="{{s.menu}}"></x-import></div><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{s.facts}}"></x-import></div></x-import></sc-for>
 </div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">Add a source…</x-import><span style="color: var(--mute)">Read when Browse opens or updates are checked, never in the background.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">Add a source…</x-import><span style="color: var(--mute)">Read when Browse opens or updates are checked, and once a day when the daily check is on; never at the start.</span></div>
 </div>
 </div>
 </div>
@@ -108,12 +108,20 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A source's menu</span>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{sourceMenu}}" aria-label="Source"></x-import>
-<span style="color: var(--mute)">On every source, at its Card's end after the switch: Read now (greyed unless the source is on and open), Copy the address, and Remove… only on a source the owner added. A built-in source can be switched off, never removed. No Rename: a source keeps the name from its address.</span>
+<span style="color: var(--mute)">On every source, at its Card's end after the switch: Read now (greyed unless the source is on and open), Copy the address, and Remove… only on a source the owner added. Rename… and Remove… only on a source the owner added. A built-in source can be switched off, never renamed or removed. A new source takes its name from its address; Rename gives it another.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Remove a source</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove tools.kanaworks.jp?" confirm="Remove the source">Extensions installed from it stay and keep working; their updates are no longer looked for.</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rename a source the owner added</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Rename tools.kanaworks.jp" confirm="Rename" cancel="Cancel" width="{{w480}}">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Kana Works tools" spellcheck="{{no}}" style="display: block"></x-import>
+</x-import>
+<span style="color: var(--mute)">The focus starts in Name, the old name in it; Rename stays off while it is empty. Go refuses an empty name under the field: A source needs a name. The new name shows on its card, Browse's cards and filter, Sent and Installed (From Kana Works tools · 1.2.0).</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -124,6 +132,7 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side (built: MarketService)</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="stage 10.5: boards 206 to 211 driven in Windows Sandbox against a static source on loopback (cmd/livecheck)" style="display: flex">Not built yet: the live check</x-import>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -149,12 +158,12 @@ const sections = [
   { title: "App", rows: [{ label: "Window and tray" }, { label: "Appearance" }, { label: "Language" }, { label: "Privacy" }, { label: "Assistants (MCP)" }, { label: "Extensions", current: true, note: "3 on" }, { label: "Keyboard" }, { label: "Updates" }, { label: "About and diagnostics" }] },
 ];
 const whatSent = [
-  { label: "When", value: "Only when you open Browse or Updates, or press Read again or Check now" },
+  { label: "When", value: "Only when you open Browse or Updates, or press Read again or Check now; and once a day if you switch on the daily check in Updates" },
   { label: "What is asked", value: "Each source's whole list and its signature; an extension's package when you install it" },
   { label: "What is never sent", value: "Nothing of your library, nothing of what is installed, no number naming this computer, no account" },
   { label: "Where it shows", value: "Every request in Settings › Privacy › Sent, naming its source" },
 ];
-const menuOf = (owner, readable) => [{ label: "Read now", value: "read", disabled: !readable }, { label: "Copy the address", value: "copy" }].concat(owner ? ["-", { label: "Remove…", value: "remove", danger: true }] : []);
+const menuOf = (owner, readable) => [{ label: "Read now", value: "read", disabled: !readable }, { label: "Copy the address", value: "copy" }].concat(owner ? [{ label: "Rename…", value: "rename" }, "-", { label: "Remove…", value: "remove", danger: true }] : []);
 const src = (name, note, tone, state, detail, on, owner, readable, facts) => ({ name, note, tone, state, detail, on, switchLabel: "Read " + name, menuLabel: "More for " + name, menu: menuOf(owner, readable), facts });
 const sources = [
   src("smidja marketplace", "Built in", "idle", "Not open yet", "", true, false, false, [
@@ -217,12 +226,13 @@ const goCalls = [
   { label: "State", value: "MarketService.State() MarketState: the switch, and each source's id, name, address, fingerprint, kind (marketplace or static), built in or the owner's, on, status (ready, not_open, no_key), last failure code, last read in Unix ms, how many it lists" },
   { label: "Switch", value: "MarketService.SwitchMarket(on) and SwitchSource(id, on)" },
   { label: "Add", value: "MarketService.CheckSource(base, key): the address and the key checked, reading nothing; the fingerprint and a name from the address. Then AddSource(name, base, key, fingerprint) pins it, refusing a key whose fingerprint is not the one confirmed" },
+  { label: "Rename", value: "MarketService.RenameSource(id, name): the owner's sources only; an empty name refused (market_source_name)" },
   { label: "Remove", value: "MarketService.RemoveSource(id): the owner's sources only; installed extensions keep their record of where they came from" },
   { label: "Read", value: "MarketService.Refresh(source), \"\" for every readable source: one read each, verified by internal/extensions/market, reached by market/reach; every request a Sent row with the source's name" },
 ];
 const rules = [
   { n: "1", text: "Off until the owner switches Reach the marketplace on, as the app's own update check." },
-  { n: "2", text: "A source is read only when Browse or Updates opens, or on Read again, Read now or Check now." },
+  { n: "2", text: "A source is read only when Browse or Updates opens, on Read again, Read now or Check now, or by the daily check the owner switched on; never at the start." },
   { n: "3", text: "A request names nothing of the owner: lists are read whole; what is installed is compared on this computer." },
   { n: "4", text: "Each source is pinned to one key: the marketplace's and smidja's are built in; an added one's is typed by the owner as its publisher gives it, and its fingerprint confirmed once." },
   { n: "5", text: "A list must be for explorer, in a format the app reads, unexpired, signed by its key, and not older than the last read (formats §4)." },
@@ -239,7 +249,7 @@ const questions = [
   { n: "M5", text: "How the app knows the marketplace is not open yet: built as a status of the source (not_open) set in the build, so a failure is always a failure." },
   { n: "M6", text: "Fingerprints in lower case and groups of four as the marketplace writes them (formats §2); boards 189 to 192 show upper case. Recommended: lower case everywhere, fixed on those boards when they are next changed." },
 ];
-return { yes: true, no: false, w560: 560, sections, whatSent, sources, probe, states, sentCols, sentRows, sourceMenu, keys, goCalls, rules, questions };
+return { yes: true, no: false, w560: 560, w480: 480, sections, whatSent, sources, probe, states, sentCols, sentRows, sourceMenu, keys, goCalls, rules, questions };
 }
 }
 </script>

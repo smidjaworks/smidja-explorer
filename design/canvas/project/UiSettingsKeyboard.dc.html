@@ -18,16 +18,16 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's TODO, 2026-12-11: Settings › Keyboard shows the ? overlay's KeyGroups narrow: 22 groups (9 everywhere, 13 tools), about 160 rows, as an auto-fill grid of uneven groups whose labels and keys stand far apart: "impossible to navigate". Redrawn as two panes: the groups at the left with their counts, the chosen group's keys as a compact table at the right; the search finds across all groups. The ? overlay (board 13) keeps its layout but shares the row: KeyHints' table layout. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 216, from the owner's TODO of 2026-12-11: Settings › Keyboard as two panes (the groups with counts, the chosen group's keys), a search across every group showing matches grouped; KeyHints gains layout table, the one row of a key in the ? overlay (board 13) and here. To agree" style="display: flex">To agree</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 216, from the owner's TODO of 2026-12-11: Settings › Keyboard as two panes (the groups with counts, the chosen group's keys), a search across every group showing matches grouped; KeyHints gains layout table, the one row of a key in the ? overlay (board 13) and here. Built 2026-12-11 on feat/setting-row-keys-models, drawn as built: the list 240 px (column-sm); below 640 px the list stands over the keys, no Picker; Ctrl F and Ctrl K go to the Settings search over the sections, not to this field; the group chosen is kept only while the app runs; every tool group shares one lead, While this tool's tab is in front" style="display: flex">Built</x-import></div>
 
 <!-- 1. The section, a group chosen -->
 <div style="flex: 1 1 1440px; min-width: 0; box-sizing: border-box; padding: 16px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Keyboard, Viewer chosen</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Keyboard" style="flex: 1 1 300px; display: block">Every key the app answers to. Press ? anywhere to see them over any screen.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a shortcut" key-hint="Ctrl F" style="flex: 0 1 320px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a shortcut" style="flex: 0 1 320px; min-width: 0"></x-import>
 </div>
-<div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start">
 <nav aria-label="Groups of keys" style="position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 12px; border-right: 1px solid var(--raised)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Everywhere" style="display: block"></x-import>
 <sc-for list="{{fixed}}" as="g" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{g.title}}" count="{{g.count}}" current="{{g.current}}" style="display: block"></x-import></sc-for>
@@ -36,7 +36,7 @@ body{margin:0}
 <sc-for list="{{tools}}" as="g" hint-placeholder-count="13"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{g.title}}" count="{{g.count}}" current="{{g.current}}" style="display: block"></x-import></sc-for>
 </nav>
 <div style="display: flex; flex-direction: column; gap: 8px; max-width: 820px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Viewer" count="23" style="display: block">While a picture is open, full screen or in its tab.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Viewer" count="26" style="display: block">While a picture is open, full screen or in its tab.</x-import>
 <x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{viewer}}" aria-label="Viewer" style="display: block"></x-import>
 <span style="color: var(--mute)">The keys are fixed in the first version. Most keys of the files are those of Windows Explorer; Ctrl+E here shows the file in Explorer.</span>
 </div>
@@ -45,22 +45,36 @@ body{margin:0}
 
 <!-- 2. Searching -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 16px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Searching "tick": every group that has a match, its rows only</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Searching "tick": every group that has a match, its rows only; no group marked in the list, a press scrolls to it</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Keyboard" style="flex: 1 1 300px; display: block">Every key the app answers to. Press ? anywhere to see them over any screen.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="tick" focused="{{yes}}" style="flex: 0 1 320px; min-width: 0"></x-import>
 </div>
-<div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start">
 <nav aria-label="Groups with a match" style="display: flex; flex-direction: column; gap: 2px; padding-right: 12px; border-right: 1px solid var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="12 matches in 5 groups" style="display: block"></x-import>
-<sc-for list="{{found}}" as="g" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{g.title}}" count="{{g.count}}" current="{{g.current}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="17 matches in 4 groups" style="display: block"></x-import>
+<sc-for list="{{found}}" as="g" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{g.title}}" count="{{g.count}}" current="{{g.current}}" style="display: block"></x-import></sc-for>
 <span style="font-size: 12px; color: var(--mute); padding: 4px 8px">Groups with no match are left out; a press scrolls to the group.</span>
 </nav>
 <div style="display: flex; flex-direction: column; gap: 16px; max-width: 820px">
-<sc-for list="{{foundGroups}}" as="g" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" count="{{g.count}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{g.rows}}" aria-label="{{g.title}}" style="display: block"></x-import></div></sc-for>
+<sc-for list="{{foundGroups}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" count="{{g.count}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{g.rows}}" aria-label="{{g.title}}" style="display: block"></x-import></div></sc-for>
 </div>
 </div>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="No shortcut matches." action="Clear the find" style="display: block">Try what it does in other words, or the key itself: Ctrl K.</x-import>
+</div>
+
+<!-- 2b. Narrow, as built -->
+<div style="flex: 0 1 600px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2b Under 640 px: the list stands over the keys, not sticky, no rule beside it</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Keyboard" style="display: block">Every key the app answers to. Press ? anywhere to see them over any screen.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a shortcut" style="display: block"></x-import>
+<nav aria-label="Groups of keys" style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Everywhere" style="display: block"></x-import>
+<sc-for list="{{fixedShort}}" as="g" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{g.title}}" count="{{g.count}}" current="{{g.current}}" style="display: block"></x-import></sc-for>
+<span style="color: var(--mute); padding: 0 8px">…</span>
+</nav>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tabs" count="4" style="display: block">In the window, whichever tab is in front.</x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="table" or="or" items="{{tabs}}" aria-label="Tabs" style="display: block"></x-import>
 </div>
 
 <!-- Cards -->
@@ -93,7 +107,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
@@ -103,33 +117,37 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const g = (title, count, current) => ({ title, count: String(count), current: !!current });
-const fixed = [g('Move around', 8), g('Tabs', 4), g('Select in a grid of files', 8), g('Select in a table', 7), g('Tick', 5), g('Files', 13), g('Viewer', 23, true), g('View', 13), g('Mouse', 5)];
+const fixed = [g('Move around', 9), g('Tabs', 4), g('Select in a grid of files', 8), g('Select in a table', 7), g('Tick', 5), g('Files', 13), g('Viewer', 26, true), g('View', 13), g('Mouse', 5)];
+const fixedShort = [g('Move around', 9), g('Tabs', 4, true), g('Select in a grid of files', 8)];
 const tools = [g('Review', 10), g('Images for a tag', 6), g('Tag manager', 2), g('People', 11), g('Duplicates', 15), g('Look-alike groups', 7), g('Find similar', 7), g('Sequences', 7), g('Batches', 6), g('Descriptions', 5), g('History', 1), g('File log', 2), g('Settings', 1)];
 const k = (text, keys, chord) => ({ text, keys, chord: !!chord });
 const viewer = [
-  k('Previous or next image', ['Left', 'Right']), k('First file', ['Home']), k('Last file', ['End']),
-  k('Previous or next step of the sequence', ['Up', 'Down']), k('Fit', ['F', '0']), k('Actual size', ['1']), k('Fill the stage', ['Shift F']),
-  k('Zoom in or out', ['+', '−']), k('Zoom around the pointer', ['Ctrl wheel']), k('Turn right or left', ['.', ',']),
+  k('Previous, next image', ['Left', 'Right']), k('First file', ['Home']), k('Last file', ['End']),
+  k('Previous, next step of the sequence', ['Up', 'Down']), k('Fit', ['F', '0']), k('Actual size', ['1']), k('Fill the stage', ['Shift F']),
+  k('Zoom in, out', ['+', '−']), k('Zoom around the pointer', ['Ctrl wheel']), k('Turn right, left', ['.', ',']),
   k('Flip left to right, top to bottom', ['H', 'V']), k('Greyscale', ['G']), k('Full screen', ['F11', 'Enter']), k('Navigator on, off', ['N']),
-  k('Faces on the picture on, off', ['P']), k('Draw a face', ['Shift P']), k('Yes, on the face opened', ['Y']), k('Not the person, on the face opened', ['R']),
-  k('Add a tag', ['T']), k('Confirm all suggested on the file', ['A']), k('Add to favourites', ['S']), k('Move to the recycle bin', ['Del']), k('Leave full screen, then back to the grid', ['Esc']),
+  k('Faces on the picture on, off', ['P']), k('Yes, on the face opened', ['Y']), k('Not the person, on the face opened', ['R']), k('Next face, opened from People', ['Tab']),
+  k('Add a tag', ['T']), k('Confirm all suggested on the file', ['A']), k('Draw a face', ['Shift P']), k('Add to favourites', ['S']), k('Find similar', ['Shift S']), k('Like this palette', ['Shift C']),
+  k('Move to the recycle bin, or out of the collection shown', ['Delete']), k('Leave full screen, then back to the grid', ['Esc']),
 ];
-const found = [g('Tick', 4, true), g('Review', 2), g('Images for a tag', 2), g('People', 3), g('Duplicates', 1)];
+const found = [g('Tick', 3), g('Review', 5), g('Images for a tag', 4), g('People', 5)];
 const foundGroups = [
-  { title: 'Tick', count: '4', rows: [k('Tick or untick', ['Space']), k('Give the run the anchor\'s tick', ['Shift Arrow']), k('Tick all', ['Ctrl A']), k('Move the cursor', ['Arrow keys'])] },
-  { title: 'Review', count: '2', rows: [k('Tick or untick', ['Space']), k('Confirm ticked', ['A'])] },
-  { title: 'Images for a tag', count: '2', rows: [k('Tick or untick', ['Space']), k('Tick all', ['Ctrl A'])] },
-  { title: 'People', count: '3', rows: [k('Tick or untick', ['Space']), k('Name the faces ticked', ['T']), k('Not a face, the ticked', ['X'])] },
+  { title: 'Tick', count: '3', rows: [k('Tick or untick', ['Space']), k('Give the run the anchor\'s tick', ['Shift Arrow']), k('Tick all', ['Ctrl A'])] },
+  { title: 'Review', count: '5', rows: [k('Tick or untick', ['Space']), k('Confirm ticked', ['A']), k('Reject ticked', ['R']), k('It is the first, for the ticked', ['1']), k('It is the second, for the ticked', ['2'])] },
+  { title: 'Images for a tag', count: '4', rows: [k('Tick or untick', ['Space']), k('Tick all', ['Ctrl A']), k('Confirm ticked', ['A']), k('Reject ticked', ['R'])] },
+  { title: 'People', count: '5', rows: [k('Tick or untick', ['Space']), k('Tick all', ['Ctrl A']), k('Name the faces ticked', ['T']), k('Confirm ticked', ['A']), k('Reject ticked', ['R'])] },
 ];
-const tabs = [k('New tab in this folder', ['Ctrl T']), k('Close the tab', ['Ctrl W']), k('Next or previous tab', ['Ctrl Tab', 'Ctrl Shift Tab']), k('Open a folder in a new tab', ['Middle click'])];
+const tabs = [k('New tab in this folder', ['Ctrl T']), k('Close the tab', ['Ctrl W']), k('Next tab, previous tab', ['Ctrl Tab', 'Ctrl Shift Tab']), k('Open a folder in a new tab', ['Middle click'])];
 const ticks = [k('Move the cursor', ['Arrow keys']), k('Tick or untick', ['Space']), k('Give the run the anchor\'s tick', ['Shift Arrow']), k('Tick all', ['Ctrl A']), k('Open the file', ['Enter'])];
-const people = [k('Next or previous person or group', ['J', 'K']), k('Tick or untick', ['Space']), k('Confirm ticked', ['A']), k('Reject ticked', ['R']), k('Name the faces ticked', ['T']), k('Not a face', ['X'])];
+const people = [k('Next or previous person or group', ['K', 'J']), k('Move among the faces', ['Left', 'Right', 'Up', 'Down', 'Home', 'End']), k('Tick or untick', ['Space']), k('Tick all', ['Ctrl A']), k('Name the faces ticked', ['T']), k('Confirm ticked', ['A']), k('Reject ticked', ['R']), k('Not a face', ['X']), k('Open the photo', ['Enter']), k('Find in the list', ['Ctrl K']), k('This is someone else…', ['T'])];
 const behaves = [
-  { label: 'Opening', value: 'The group last chosen, else Move around; the search empty' },
+  { label: 'Opening', value: 'Move around at first; the group last chosen is kept while the app runs, not across starts; the search empty' },
   { label: 'The list', value: 'Sticky beside the keys; Up and Down choose a group, as every list of places' },
-  { label: 'Search', value: 'Ctrl F or Ctrl K; by what a key does or by the key; matches grouped, in the list\'s order' },
+  { label: 'Search', value: 'By what a key does or by the key; matches grouped, in the list\'s order. Ctrl F and Ctrl K go to the Settings search over the sections, as on every Settings page; this field is reached with Tab or a click' },
   { label: 'A press in the list while searching', value: 'Scrolls to that group\'s matches' },
-  { label: 'Narrow window', value: 'Under 720 px the list becomes a Picker over the keys' },
+  { label: 'Narrow window', value: 'Under 640 px the list stands over the keys, one column, not sticky (2b)' },
+  { label: 'Leads', value: 'Each group Everywhere has its own line of when its keys work; every tool group shares one: While this tool\'s tab is in front.' },
+  { label: 'Chords', value: 'A chord is one Badge (Ctrl T); a row\'s Badges are a choice, "or" between them' },
   { label: 'Counts', value: 'Rows, not keys: Fit F or 0 is one row' },
 ];
 const words = [
@@ -142,14 +160,15 @@ const words = [
 const goSide = [
   { label: 'Go', value: 'Nothing: the keys come from the command registry (keyhelp.ts groups and toolGroups), as the overlay\'s' },
   { label: 'Design system', value: 'KeyHints layout table (this change) with or; SidebarRow with count and current for the groups; Heading, Field, EmptyState' },
-  { label: 'UI', value: 'KeyGroups gains a two-pane form for Settings (KeysHelp.tsx, SettingsMore.tsx); the overlay\'s keys-help__row becomes KeyHints table; help.group.faces reads People' },
+  { label: 'Built', value: 'SettingsKeyboard.tsx (KeyboardSection; .keyboard, .keyboard__groups at column-sm, the 640 px stack); KeysHelp.tsx KeyTable shared with the ? overlay; keyhelp.ts chosen (a signal, Move around at first) and stepGroup; help.group.faces reads People' },
 ];
 const decide = [
+  { n: 'Built', text: 'K1 to K3 answered as recommended.', rec: 'as drawn above.' },
   { n: 'K1', text: 'A list of groups and one group at a time, rather than every group on one long page?', rec: 'one at a time with the list: 160 rows on a page is what the owner could not navigate; the search covers "where was it".' },
   { n: 'K2', text: 'Everywhere and In a tool as the list\'s two headings?', rec: 'yes: it says when a key works; the tools keep the order of the tabs.' },
   { n: 'K3', text: 'Keys of a choice joined by "or" in the table (F or 0), where the overlay used one Badge with commas?', rec: 'yes, in both: one Badge per key, "or" between a choice, a chord\'s keys in one Badge (Ctrl T).' },
 ];
-return { yes: true, fixed, tools, viewer, found, foundGroups, tabs, ticks, people, behaves, words, goSide, decide };
+return { yes: true, fixed, fixedShort, tools, viewer, found, foundGroups, tabs, ticks, people, behaves, words, goSide, decide };
 }
 }
 </script>

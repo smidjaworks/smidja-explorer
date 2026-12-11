@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- 208 Browse › an extension's page -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui, drawn as built: About is the index's about, with no README; no What was checked; Versions lists no revoked version; From shows only when two sources list it; the least level and a new key of the publisher are not built yet" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 208, an extension's page in Browse: what it does, its versions and levels, what it asks, who signed it, where it is listed (stage 10.3, 10.4; from board 200). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: From shows only when two sources list it; Versions lists the revoked ones with the reason; below the least level, a Banner with Open the setting and Install off; an update signed by a new key of the publisher is accepted when the list gives it. Not built yet, needs the marketplace's format (the index lacks the fields): the README (About is the index's about), What was checked, the release notes; and taking over the updates of one installed from a file" style="display: flex">Built in part</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" value="Settings"></x-import>
 </div>
@@ -104,9 +104,9 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Below the least level</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (ExtensionService.SetMinLevel, board 211)" style="display: flex">Not built yet: the least level</x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="r2hd 6yqn" mono="{{yes}}"></x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}" reason="This computer installs only Reviewed extensions">Install 1.4.2…</x-import></div>
-<span style="color: var(--mute)">Install stays in the tab order with its reason (board 211); Settings › Extensions changes the level.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the setting" style="display: block">Similarity map 1.4.2 is Signed. This computer installs only Reviewed extensions.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="r2hd 6yqn" mono="{{yes}}"></x-import><span style="flex: 1"></span><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="download" disabled="{{yes}}">Install 1.4.2…</x-import></div>
+<span style="color: var(--mute)">The Banner over the columns says why; Install is off; Open the setting goes to the least level under Installed (board 211). Not shown when the installed version is this one. A version below it in Versions does not open its review; its level's tooltip says Below the least level this computer installs.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -117,7 +117,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The README, and when it could not be read</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (MarketService reading the README apart, readmeUrl and readmeSha256 in the index)" style="display: flex">Not built yet: the README</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs the marketplace's format (readmeUrl and readmeSha256 in its index; the index lacks them), then MarketService reading the README apart" style="display: flex">Not built yet: the README</x-import>
 <x-import component-from-global-scope="AtelierPaper.Prose" as="p">Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names and aliases, from a dictionary you keep.</x-import>
 <x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again" style="display: block">Its README did not answer; this is the line from the list.</x-import>
 <span style="color: var(--mute)">As designed: About shows the README as Prose, What was checked lists the marketplace's checks of the version (I1, I3). Built today: About is the index's about line, and no What was checked.</span>
@@ -137,16 +137,16 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A version revoked, in Versions</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (the list's revocations with their reason in MarketItemDetails)" style="display: flex">Not built yet: revoked versions in Versions</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Versions of Wayback" columns="{{verCols}}" rows="{{revRows}}" wrap="{{yes}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">A revoked version is left out of the list; the page names it from the list's revocations, with the reason, so an owner who has it knows why it was switched off (board 211).</span>
+<span style="color: var(--mute)">A version the list revokes stays in Versions, from the list's revocations: the danger bar, muted, the date it was revoked, Revoked with the source's reason (its tooltip too), and no size when the list gives none. Enter does not open its review. An owner who has it knows why it was switched off (board 211).</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A new key of the same publisher (Q3)</span>
-<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs Go (an endorsed key in the marketplace's index, accepted for an update)" style="display: flex">Not built yet: a new key</x-import>
+<span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Signed by a new key of Kana Works</x-import></span>
+<span style="color: var(--mute)">Built: when the source's signed list gives a new key for the item, an update signed by it is accepted; Updates says a new key in What changes, and the review's Key line says so (board 210). Who signed it shows the key the list gives.</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="needs the marketplace's format (the earlier key and its endorsement in the index)" style="display: flex">Not built yet: the earlier key and its endorsement on the page</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{newKey}}"></x-import>
-<span style="color: var(--mute)">When the list shows the new key as the publisher's, an update signed by it is accepted, said in the review: Signed by a new key of Kana Works. Only from the smidja marketplace, which checked the key was endorsed.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -229,7 +229,7 @@ const verRows = [
 ];
 const revRows = [
   v("1", "1.1.0", "2 Dec", "signed", "", "1.8 MB"),
-  { key: "2", tone: "danger", cells: [m("1.0.4"), "20 Nov", trust("revoked", "its signing key was stolen, 1 Dec"), m("")] },
+  { key: "2", tone: "danger", muted: true, cells: [m("1.0.4"), "1 Dec", trust("revoked", "Its signing key was stolen"), m("")] },
   v("3", "1.0.3", "1 Nov", "signed", "", "1.7 MB"),
 ];
 const newKey = [
@@ -243,9 +243,9 @@ const keys = [
   "Versions is a Table: Up and Down move the row, Enter on a row that fits opens its review (an older version, said there).",
 ];
 const goCalls = [
-  { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Browse has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from" },
-  { label: "README", value: "Not built yet: MarketService.Readme(name, version, source), the README read apart and checked against its SHA-256 in the list (needs readmeUrl and readmeSha256 in the marketplace's index)" },
-  { label: "Checks", value: "Not built yet: What was checked, from the review the marketplace records for the version (a field to add to the index)" },
+  { label: "Item", value: "MarketService.Item(source, name) MarketItemDetails: from the verified list kept, no request; the item as Browse has it, with its versions (level, published, size, fits), permissions, hosts, runtime, licence, repository, publisher, key, proved identities, the source's name and kind, and the version installed here and where from; the versions the list revokes with the reason and when; belowLevel on the item and each version" },
+  { label: "README", value: "Not built yet, needs the marketplace's format: MarketService.Readme(name, version, source), the README read apart and checked against its SHA-256 in the list (readmeUrl and readmeSha256 in the index); the release notes the same way" },
+  { label: "Checks", value: "Not built yet, needs the marketplace's format: What was checked, from the review the marketplace records for the version (a field to add to the index)" },
 ];
 const rules = [
   { n: "1", text: "The page shows only what the list and the README say, and what Go worked out here: no picture of the extension's views until the package is opened at the review." },
