@@ -84,7 +84,12 @@ type FaceMatch struct {
 	// Models are the face models in their roles now; false while either
 	// is missing, and nothing runs. Set it before the classifier starts.
 	Models func() (FaceModels, bool)
-	clock  func() time.Time
+	// Wrote is told after the match wrote or dropped face_match evidence:
+	// the faces waiting for an answer may have changed (the groups of
+	// faces follow it). nil tells no one. Set it before the classifier
+	// starts.
+	Wrote func()
+	clock func() time.Time
 
 	mu     sync.Mutex
 	queued conv.Queue[c.FileID]
@@ -415,8 +420,14 @@ func (f *FaceMatch) storeRules(ctx context.Context, recogniser string, tags map[
 
 // writeHits rewrites the files' face_match evidence for the tags scored
 // again, classifyWriteBatch files a transaction; the store marks the
-// files for the merge.
+// files for the merge. Wrote is told once something was written.
 func (f *FaceMatch) writeHits(ctx context.Context, m FaceModels, files []c.FileID, hits map[c.FileID][]classify.FaceHit, redone func(c.TagID) bool) error {
+	wrote := false
+	defer func() {
+		if wrote && f.Wrote != nil {
+			f.Wrote()
+		}
+	}()
 	for chunk := range slices.Chunk(files, classifyWriteBatch) {
 		have, err := f.lib.EvidenceOf(ctx, c.ProducerFaceMatch, chunk)
 		if err != nil {
@@ -438,6 +449,7 @@ func (f *FaceMatch) writeHits(ctx context.Context, m FaceModels, files []c.FileI
 		if err := f.lib.RewriteEvidence(ctx, put, drop); err != nil {
 			return err
 		}
+		wrote = wrote || len(put) > 0 || len(drop) > 0
 	}
 	return nil
 }

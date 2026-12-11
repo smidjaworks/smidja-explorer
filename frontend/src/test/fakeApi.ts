@@ -315,8 +315,8 @@ export interface Controls {
   sequences: SequenceData;
   /** Sends sequences.changed for the files, or for all. */
   sequencesChanged: (files: number[], all?: boolean) => void;
-  /** Sends faces.changed: the faces' sets were made again (board 163). */
-  facesChanged: () => void;
+  /** Sends faces.changed: the faces' sets were made again (board 163), saying whether new suggestions wait. */
+  facesChanged: (suggested?: boolean) => void;
   /** Sends lookalikes.changed. */
   lookalikesChanged: () => void;
   /** What the search with an outside image answers (board 72). */

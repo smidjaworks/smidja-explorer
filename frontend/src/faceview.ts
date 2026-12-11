@@ -5,7 +5,8 @@
 // its headers; the set chosen in the middle (faceparts.ts) with its answers
 // (faceanswers.ts); the face under the cursor at the right. The list holds
 // still while the owner works: an answer, another kind or person, or the
-// find reads it again; when faces.changed brought new faces and their count
+// find reads it again; when faces.changed brought new faces, or said new
+// suggestions wait (a person's fit landed after the answer), and the count
 // held still for 5 seconds, a Banner offers them (board 163, section 8).
 // The count of the sidebar's Faces to name follows faces.changed always.
 
@@ -48,6 +49,8 @@ export const groupSort = signal<TableSort<GroupSort>>({ key: "faces", dir: "desc
 export const picked = signal<readonly api.FaceRef[]>([]);
 /** How many new faces came since the list was read, once their count held still; 0 while none shows. */
 export const arrived = signal(0);
+/** New suggestions wait since the list was read, once the count held still; false while none shows. */
+export const suggested = signal(false);
 /** How many groups wait for a name: People's badge in the sidebar's In the pictures (board 153). */
 export const count = signal(0);
 /** Whether faces are in use: a person tag with Recognise by face on, or a face found; People shows in the sidebar while they are. */
@@ -185,6 +188,8 @@ export function load(): Promise<void> {
         loadFailed.value = null;
         tally(o);
         arrived.value = 0;
+        suggested.value = false;
+        suggestionsCame = false;
         picked.value = picked.value.filter((g) => o.groups.some((x) => sameFace(x.group, g)));
         if (first) kind.value = firstKind(o);
         if (aimed) kind.value = kindOf(aimed);
@@ -294,21 +299,33 @@ export function aim(on: api.FaceSet | undefined): void {
 /** How long the count of the faces must hold still before the Banner says how many came. */
 export const ARRIVED_WAIT_MS = 5000;
 let arriving: ReturnType<typeof setTimeout> | undefined;
+/** faces.changed said new suggestions wait since the list was read. */
+let suggestionsCame = false;
 
 /** How many faces came since the list was read, of a count now. */
 const newSince = (now: number): number => Math.max(0, now - (overview.value?.faces ?? now));
 
-/** The faces were made again: once their count held still, the Banner says how many came; while it shows, at once. */
-async function noteArrivals(): Promise<void> {
+/** The Banner says what came: how many faces, and whether new suggestions wait. */
+function offer(now: number): void {
+  batch(() => {
+    arrived.value = newSince(now);
+    suggested.value = suggestionsCame;
+  });
+}
+
+/** The faces were made again: once their count held still, the Banner says how many came and whether new suggestions wait; while it shows, at once. */
+async function noteArrivals(news: boolean): Promise<void> {
   const now = await api.facesFound().catch(() => null);
   if (now === null || !shown || overview.value === null) return;
+  suggestionsCame ||= news;
   clearTimeout(arriving);
-  if (newSince(now) === 0 || arrived.value > 0) {
-    arrived.value = newSince(now);
+  const showing = arrived.value > 0 || suggested.value;
+  if ((newSince(now) === 0 && !suggestionsCame) || showing) {
+    offer(now);
     return;
   }
   arriving = setTimeout(() => {
-    if (shown) arrived.value = newSince(now);
+    if (shown) offer(now);
   }, ARRIVED_WAIT_MS);
 }
 
@@ -351,9 +368,9 @@ export function recount(): Promise<void> {
 }
 
 /** The groups were made again: the sidebar's count follows, and while the tab is shown the Banner counts what came. */
-export function changed(): void {
+export function changed(news = false): void {
   void recount();
-  if (shown) void noteArrivals();
+  if (shown) void noteArrivals(news);
 }
 
 /** An event was missed: the count is read again, and the tab shown reads everything again. */

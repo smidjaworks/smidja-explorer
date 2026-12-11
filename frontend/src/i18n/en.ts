@@ -6978,6 +6978,11 @@ export const en = defineMessages({
     one: "{count} new face since this list was read.",
     other: "{count} new faces since this list was read.",
   },
+  "faceview.arrived.suggested": "New suggestions since this list was read.",
+  "faceview.arrived.both": {
+    one: "{count} new face and new suggestions since this list was read.",
+    other: "{count} new faces and new suggestions since this list was read.",
+  },
   "faceview.head.person": "Person",
   "faceview.head.wait": "Waiting",
   "faceview.head.faces": "Faces",

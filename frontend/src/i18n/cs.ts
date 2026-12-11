@@ -8723,6 +8723,13 @@ export const cs = defineLanguage({
     many: "Od načtení seznamu přibyly obličeje: {count}.",
     other: "Od načtení seznamu přibyly obličeje: {count}.",
   },
+  "faceview.arrived.suggested": "Od načtení seznamu přibyly nové návrhy.",
+  "faceview.arrived.both": {
+    one: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    few: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    many: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+    other: "Od načtení seznamu přibyly obličeje: {count}, a nové návrhy.",
+  },
   "faceview.head.person": "Osoba",
   "faceview.head.wait": "Čekají",
   "faceview.head.faces": "Obličeje",
