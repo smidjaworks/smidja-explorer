@@ -23,7 +23,10 @@ import (
 // read faces, new faces take their place and faces named, waiting or gone
 // leave. The groups are then made from the lists and replaced in the
 // store in one write. An answer of the owner's regroups at once
-// (Regroup), without waiting on the minute.
+// (Regroup), without waiting on the minute. The match by face kicks the
+// job too when it wrote evidence (FaceMatch.Wrote): a person's refit
+// lands after the answer's regroup, and the suggestions it made wait
+// only once the census is read again; faces.changed then says so.
 
 // faceGroupSettle is how long the job waits after the last kick.
 const faceGroupSettle = time.Minute
@@ -58,8 +61,10 @@ type FaceGroups struct {
 	held   func() bool
 	// Settle is how long the job waits after the last kick before it
 	// runs, so a backlog being read is taken in one go.
-	Settle  time.Duration
-	changed event.Change
+	Settle time.Duration
+	// emit sends faces.changed, numbered by revs.
+	emit event.Emit
+	revs event.Sequence
 
 	// mu is one update at a time, by the job or an answer; it guards the
 	// rest.
@@ -75,7 +80,6 @@ type FaceGroups struct {
 func NewFaceGroups(lib faceAnswersReader, vecs c.VectorStore, census func(context.Context) (*faceCensus, error), held func() bool) *FaceGroups {
 	g := &FaceGroups{
 		lib: lib, vecs: vecs, census: census, held: held, Settle: faceGroupSettle,
-		changed: event.Change{Name: api.EvFacesChanged},
 	}
 	g.Loop = job.NewLoop(job.KindFaceGroups, g.loop)
 	return g
@@ -89,8 +93,11 @@ func (k *Core) UseFaceGroups() {
 		return
 	}
 	g := NewFaceGroups(k.Lib, k.Vectors, k.faceCensus, k.Runner.Hold(job.KindFaceGroups, true, nil))
-	g.changed.Emit = k.Send
+	g.emit = k.Send
 	k.FaceGroups = g
+	if k.FaceMatch != nil {
+		k.FaceMatch.Wrote = g.Kick // a refit's suggestions can land after the minute the answer's kick waits
+	}
 	k.Runner.Add(g)
 	k.facesRead.Add(func([]c.FileID) { g.Kick() })
 	k.RolesChanged.Add(func(*models.Registry) { g.Kick() })
@@ -138,7 +145,7 @@ func (g *FaceGroups) settled(ctx context.Context, first bool) bool {
 }
 
 // Refresh brings the lists and the groups up to date with the faces now,
-// and says so when it made them.
+// and says so when it made them, with whether new suggestions wait.
 func (g *FaceGroups) Refresh(ctx context.Context) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -164,9 +171,30 @@ func (g *FaceGroups) Refresh(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	suggested := g.made != nil && newlyWaiting(g.made.census.waiting, cen.waiting)
 	g.made = &facesMade{census: cen, groups: shown, hidden: hidden}
-	g.changed.Send()
+	g.send(suggested)
 	return nil
+}
+
+// send says the sets were made again, and whether faces wait for an
+// answer that did not before.
+func (g *FaceGroups) send(suggested bool) {
+	g.revs.Send(g.emit, api.EvFacesChanged, func(rev api.Rev) (any, bool) {
+		return api.FacesChange{Rev: rev, Suggested: suggested}, true
+	})
+}
+
+// newlyWaiting says whether a face waits now that did not, or under
+// another person: a suggestion the owner has not seen. A face that left
+// is not one.
+func newlyWaiting(was, now map[c.FaceRef]waitingFace) bool {
+	for ref, w := range now {
+		if old, ok := was[ref]; !ok || old.Tag != w.Tag {
+			return true
+		}
+	}
+	return false
 }
 
 // Regroup is Refresh for an answer of the owner's or its undo: at once,

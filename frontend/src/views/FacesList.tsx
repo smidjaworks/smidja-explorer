@@ -54,15 +54,22 @@ export function FacesList({ overview }: FacesListProps): JSX.Element {
   );
 }
 
-/** While the list holds still: how many faces came since it was read, and Show them (board 163, section 8). */
+/** While the list holds still: how many faces came since it was read, whether new suggestions wait, and Show them (board 163, section 8). */
 function Arrived(): JSX.Element | null {
   const count = fv.arrived.value;
-  if (count === 0) return null;
+  const news = fv.suggested.value;
+  if (count === 0 && !news) return null;
   return (
-    <Banner action={t("review.arrived.show", { count })} onAction={() => void fv.showArrived()}>
-      {t("faceview.arrived", { count })}
+    <Banner action={t("review.arrived.show", { count: news ? 2 : count })} onAction={() => void fv.showArrived()}>
+      {arrivedText(count, news)}
     </Banner>
   );
+}
+
+/** What the Banner says came: faces, new suggestions, or both. */
+function arrivedText(count: number, news: boolean): string {
+  if (!news) return t("faceview.arrived", { count });
+  return count === 0 ? t("faceview.arrived.suggested") : t("faceview.arrived.both", { count });
 }
 
 /** The filter Groups: Shown, or Hidden with how many. */

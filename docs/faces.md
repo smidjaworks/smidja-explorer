@@ -75,6 +75,8 @@ The app remembers, for each face model, the steps its stored work was made with 
 | The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
+Naming a person in the **Faces** tab regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
+
 ## What it never does
 
 - Nothing is looked at until a tag asks. Then only photos are looked at, plus every picture the owner confirmed for that tag, so an example is never lost to a wrong guess that it is a drawing.
