@@ -54,6 +54,10 @@ const (
 	// source, or from a file, and is updated only from there; values: id,
 	// source (its own, "" for a file).
 	ReasonMarketOtherSource = "market_other_source"
+	// ReasonMarketTakeOver: TakeOver refused: the extension is not
+	// installed, came from that source already, or its key is not one the
+	// source lists for the item; values: source, name.
+	ReasonMarketTakeOver = "market_take_over"
 	// ReasonMarketNotReviewed: Install without a Review of that item
 	// first, or one since forgotten; values: source, name.
 	ReasonMarketNotReviewed = "market_not_reviewed"
@@ -196,6 +200,10 @@ type MarketItem struct {
 	// InstalledRevoked says a source revoked the version installed, or its
 	// key: it is switched off, and Browse's card says Revoked (board 207).
 	InstalledRevoked bool `json:"installedRevoked"`
+	// TakeOver says the one installed came from a file or another source
+	// and is signed by a key this source lists for the item: TakeOver
+	// may move its updates here, after the owner confirms (board 208).
+	TakeOver bool `json:"takeOver"`
 }
 
 // MarketVersion is one version of an item.
@@ -349,6 +357,11 @@ type ExtensionMarketAPI interface {
 	// Cancel drops what Review read of the item, and the update it held;
 	// a download under way is stopped.
 	Cancel(ctx context.Context, source, name string) error
+	// TakeOver gets the updates of the extension installed from a file or
+	// another source from this one, when the source lists the item signed
+	// by the same key (MarketItem.TakeOver); asks nothing. Its normal
+	// updates follow from here.
+	TakeOver(ctx context.Context, source, name string) (Extension, error)
 	// Updates reads every source an installed extension came from again
 	// and gives the updates each offers for its own extensions.
 	Updates(ctx context.Context) (MarketUpdates, error)

@@ -19,6 +19,7 @@ import {
   permissionSummary,
   permissionWords,
   reviewTitle,
+  underAsks,
 } from "./extensionText";
 import { BelowReview } from "./ExtensionBelow";
 import { Contacts, ExtensionTrust, iconOf, WhatItStarts } from "./ExtensionParts";
@@ -133,7 +134,7 @@ function ReviewDialogView({ d, e }: ReviewDialogViewProps): JSX.Element {
       )}
       <Heading level={3} flush title={t("ext.review.asks")} />
       <PermissionList
-        groups={permissionGroups(e, d.ticked)}
+        groups={underAsks(permissionGroups(e, d.ticked))}
         words={permissionWords()}
         foldAt={FOLD_AT}
         {...permissionSummary(e, d.ticked)}

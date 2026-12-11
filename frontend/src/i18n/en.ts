@@ -7842,6 +7842,13 @@ export const en = defineMessages({
   "market.item.fromHint": "{version} · {level}",
   "market.item.elsewhere":
     "The {name} installed here came from a file or another source. It is updated only from there.",
+  "market.item.takeOver":
+    "The {name} installed here came from a file or another source, and {source} lists it signed by the same key. Its updates can come from {source}.",
+  "market.item.takeOver.action": "Get updates from {source}…",
+  "market.takeOver.title": "Get updates for {name} from {source}?",
+  "market.takeOver.body":
+    "{source} ({address}) lists {name} signed by the same key as the copy installed here, {key}. Its updates will come from {source}, each opened in a review first, and no longer from where it came.",
+  "market.takeOver.confirm": "Get updates",
   "market.item.about": "About",
   "market.item.asks": "What it asks for",
   "market.item.asks.lead": "You choose at the review; this is what it asks.",
@@ -7909,6 +7916,8 @@ export const en = defineMessages({
   "error.market_item_unknown": "The source does not list it",
   "error.market_package": "The download is not the package the source lists: {code}",
   "error.market_other_source": "It was installed from elsewhere, so it is updated only from there",
+  "error.market_take_over":
+    "This source cannot give its updates: it is not signed by the same key, or it comes from here already",
   "error.market_not_reviewed": "Review it first",
   "error.market_source_address": "Only https addresses, or http on this computer",
   "error.market_source_key": "That is not a public key",

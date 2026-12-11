@@ -9755,6 +9755,13 @@ export const cs = defineLanguage({
   "market.item.fromHint": "{version} · {level}",
   "market.item.elsewhere":
     "Rozšíření {name} tady nainstalované pochází ze souboru nebo jiného zdroje. Aktualizuje se jen odtamtud.",
+  "market.item.takeOver":
+    "Rozšíření {name} tady nainstalované pochází ze souboru nebo jiného zdroje a zdroj {source} ho nabízí podepsané stejným klíčem. Jeho aktualizace můžou chodit ze zdroje {source}.",
+  "market.item.takeOver.action": "Brát aktualizace ze zdroje {source}…",
+  "market.takeOver.title": "Brát aktualizace rozšíření {name} ze zdroje {source}?",
+  "market.takeOver.body":
+    "Zdroj {source} ({address}) nabízí rozšíření {name} podepsané stejným klíčem jako kopie tady nainstalovaná, {key}. Jeho aktualizace pak budou chodit ze zdroje {source}, každá nejdřív s kontrolou, a už ne odtamtud, odkud pochází.",
+  "market.takeOver.confirm": "Brát aktualizace",
   "market.item.about": "O rozšíření",
   "market.item.asks": "O co žádá",
   "market.item.asks.lead": "Vybíráte při kontrole; tohle je, o co žádá.",
@@ -9828,6 +9835,8 @@ export const cs = defineLanguage({
   "error.market_item_unknown": "Zdroj ho nenabízí",
   "error.market_package": "Stažený soubor není balíček, který zdroj uvádí: {code}",
   "error.market_other_source": "Bylo nainstalováno odjinud, takže se aktualizuje jen odtamtud",
+  "error.market_take_over":
+    "Tento zdroj mu aktualizace dávat nemůže: není podepsané stejným klíčem, nebo už odsud pochází",
   "error.market_not_reviewed": "Nejdřív ho zkontrolujte",
   "error.market_source_address": "Jen adresy https, nebo http na tomto počítači",
   "error.market_source_key": "Toto není veřejný klíč",

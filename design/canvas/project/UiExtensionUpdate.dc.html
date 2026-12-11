@@ -51,7 +51,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.TrustMark" level="signed" detail="K7QX 2MFA 9D3B 41PT" mono="{{yes}}" title="The same publisher as before; who that is, unknown"></x-import><span>Signed by the same key as before</span></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It asks for one more permission" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="What it asks for" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PermissionList" groups="{{newPerms}}" aria-label="New permissions"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="It says it also contacts" flush="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{newHosts}}"></x-import>
@@ -256,10 +256,10 @@ const rail = [
 const listRows = ext.map(listRow);
 const waitRows = ext.filter((e) => e.key === 'rule-engine').map(listRow);
 const reviewWidth = 820;
-const newPerms = [{ title: 'What it may change', items: [
+const newPerms = [{ title: '', items: [
   { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: true, added: true },
 ] }];
-const newPermsOff = [{ title: 'What it may change', items: [
+const newPermsOff = [{ title: '', items: [
   { id: 'tags.add', label: 'Add tags', line: 'Tags the library has; each call is one step of Undo', kind: 'write', granted: false, added: true },
 ] }];
 const newHosts = [
