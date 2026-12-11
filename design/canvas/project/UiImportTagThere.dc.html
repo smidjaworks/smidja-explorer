@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import from a folder: every file already there, tagged instead</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- Board 219: the owner's idea #7 (2026-12-06), the rest. Every file of From is already in the library folder: the preview says Nothing to import and never starts, so the import's tags cannot reach those files. Changes board 116, item 13 -->
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Board 219, the owner's idea #7: an import whose every file is already in the library folder offers to tag those files with the import's tags, in place of Nothing to import. Changes board 116's item 13 (Nothing to import) and its rule 6; the rest of board 116 stays as built. Drawn 2026-12-11" style="display: flex">To agree, not built yet</x-import></div>
+
+<!-- 1. The preview -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--mute)">1 The preview: nothing to copy, the tags offered for the files already there</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Tag the 212 files already in D:\Refs?" confirm="Tag 212 files" cancel="Back" width="{{w820}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 16px">
+<span>Every file in gallery-dl is already in D:\Refs, so nothing is copied. Your tags for the import can still go on the files that are there.</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{facts}}"></x-import>
+<span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start">
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Tags they get" flush="{{yes}}" style="display: block"></x-import>
+<span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{tags}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Chip" kind="{{t.kind}}" count="{{t.count}}" title="{{t.title}}">{{t.name}}</x-import></sc-for></span>
+<span style="color: var(--mute)">The count is how many get it; the rest have it already. Confirmed, as the import's tags are.</span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The files" count="212" flush="{{yes}}" style="display: block"></x-import>
+<span style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{same}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></span>
+<span style="color: var(--mute)">And 207 more. Each is the file in D:\Refs that has the same content.</span>
+</span>
+</span>
+</span></x-import>
+<span style="align-self: flex-start; color: var(--mute)">In place of Nothing to import, at the import's width (820 px, board 116 D2), since it is a form again: what is tagged and with what. Tag 212 files is the one primary button; Back returns to the first dialog with everything kept.</span>
+</div>
+
+<!-- 2. What happens -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Tag 212 files: what happens</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{toastActions}}" closable="{{yes}}">Tagged 212 files already in the library, from the import of gallery-dl.</x-import>
+<span style="color: var(--mute)">The dialog closes. Nothing is copied or moved: only the tags change, on the files in D:\Refs, as one step of undo with the words undo already has (undo.step.import.tagSkipped). Show them opens a search for those files in a new tab; Undo takes the tags off again.</span>
+</div>
+
+<!-- 3. Already tagged -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Every file has these tags already</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="check" title="Nothing to import or tag">Every file in gallery-dl is already in D:\Refs, with these tags.</x-import>
+<span style="color: var(--mute)">A statement at 440 px with Close and Back, as Nothing to import is today (board 116 D3).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 No tags chosen</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="folder" title="Nothing to import" action="Back">Every file in gallery-dl is already in D:\Refs. Go back and add a tag to put it on them.</x-import>
+<span style="color: var(--mute)">No tags in Tags for every file and none from subfolder names: today's statement, with the way to tag them said, and Back as its action.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Subfolder names still to answer</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" disabled="{{yes}}" reason="Answer the subfolder names first: 2 need your answer">Tag 212 files</x-import>
+<span style="color: var(--mute)">With Also tag each file with the names of its subfolders, the preview shows the names table of board 116 under the tags, and Tag stays off with its reason until every name is answered, as Import does.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Some to copy, some already there</span>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}">Also tag the 212 files already in D:\Refs</x-import>
+<span style="color: var(--mute)">The same rule for a mixed import (D2): under the preview's counts, ticked. Unticked, the result offers Add the tags to these too as today (board 116, item 11).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Words, English and Czech</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide (each with the recommendation)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <strong>Recommended:</strong> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const facts = [
+  { label: 'Found', value: '212', note: 'in 3 folders, 1.4 GB', mono: true },
+  { label: 'Already in D:\\Refs', value: '212', note: 'the same content', mono: true },
+  { label: 'To copy', value: '0', mono: true },
+  { label: 'To tag', value: '196', note: '16 have every tag', mono: true },
+];
+const tags = [
+  { name: 'mori_k', kind: 'artist', count: '196', title: 'artist:mori_k, 196 of 212 get it' },
+  { name: 'armour', kind: 'general', count: '180', title: 'armour, 180 of 212 get it' },
+];
+const sameCols = [{ key: 'from', width: 'minmax(0, 1fr)' }, { key: 'there', width: 'minmax(0, 1fr)' }, { key: 'gets', width: '10ch', align: 'end' }];
+const sameHead = ['In gallery-dl', 'Already in D:\\Refs', 'Gets'];
+const same = [
+  [n('ixy\\0412_p0.png'), n('Artists\\mori_k\\0412_p0.png'), '2 tags'],
+  [n('ixy\\0413_p0.png'), n('Artists\\mori_k\\0413_p0.png'), '2 tags'],
+  [n('ixy\\0415_p1.jpg'), n('Unsorted\\0415_p1.jpg'), '2 tags'],
+  [n('ixy\\0420_p0.png'), n('Artists\\mori_k\\0420_p0.png'), '1 tag'],
+  [n('ixy\\0421_p0.png'), n('Armor\\Gold\\0421_p0.png'), 'None'],
+];
+const toastActions = [{ label: 'Show them' }, { label: 'Undo', keys: ['Ctrl', 'Z'] }];
+const goCalls = [
+  { label: 'Plan', value: 'FolderImportService.Plan as built; FolderImportPlan gains SameTagged, how many of the files already there have every tag the import gives (the chosen tags and the subfolders\' names as answered), and for each tag how many would get it: plain counts' },
+  { label: 'Tag', value: 'Nothing new to call: Start(plan, importSame=false, answers, label) already ends in nothingToCopy with the run kept, and TagSkipped() then tags the files already there as one step of undo (import.tagSkipped). The UI calls the two in turn for Tag 212 files; a later TagThere(plan, answers) joining them is a refactor, not needed for the board' },
+  { label: 'Mixed', value: 'For D2, Start gains tagSame bool: when true the run tags the files skipped in the same step of undo as the copy, so one Undo takes back both' },
+  { label: 'Events', value: 'The import\'s phase goes Done as today; the result carries TaggedSkipped, so the Toast and Show them know the files (Result.Same)' },
+];
+const words = [
+  { label: 'Title', value: 'Tag the {count} files already in {path}? · Označit štítky {count} souborů, které už jsou v {path}?' },
+  { label: 'Lead', value: 'Every file in {name} is already in {path}, so nothing is copied. Your tags for the import can still go on the files that are there. · Všechny soubory z {name} už v {path} jsou, takže se nic nekopíruje. Štítky importu ale můžete dát souborům, které tam jsou.' },
+  { label: 'Button', value: 'Tag {count} files · Označit {count} souborů' },
+  { label: 'One tag', value: 'With one tag the title names it: Tag the 212 files already in D:\\Refs with mori_k? · … štítkem mori_k?' },
+  { label: 'Toast', value: 'Tagged {count} files already in the library, from the import of {from} (as built, undo.step.import.tagSkipped)' },
+];
+const rules = [
+  { n: '1', text: 'When every file of From is already in the library folder (the same content, ADR 0050 §9) and the import gives a tag, the preview offers to tag those files in place of Nothing to import.' },
+  { n: '2', text: 'The tags are exactly the import\'s: the chosen tags and the subfolders\' names as answered, confirmed, on the file already there; nothing is copied, moved or renamed.' },
+  { n: '3', text: 'One step of undo, named as the result\'s Add the tags to these too is named today.' },
+  { n: '4', text: 'A file that has every tag already is counted, not tagged again; when that is every file, the statement says so.' },
+  { n: '5', text: 'Without a tag to give, Nothing to import stays, and says how to tag them.' },
+];
+const questions = [
+  { n: 'D1', text: 'Offer it in the preview, or only after Nothing to import, as a button on the statement?', rec: 'in the preview: it is what the owner came to do, and the preview already holds the tags and the files.' },
+  { n: 'D2', text: 'In a mixed import (some to copy, some already there), tag the ones already there in the same run?', rec: 'yes, a ticked Checkbox in the preview, one step of undo with the copy; the result\'s Add the tags to these too stays for an import that ran unticked.' },
+  { n: 'D3', text: 'Show them opens what?', rec: 'a search tab for those files (the result\'s list as a filter), as the import\'s Show them opens the folder copied into.' },
+  { n: 'D4', text: 'Also when From is itself inside the library folder (the same files, not copies)?', rec: 'no: that folder cannot be chosen (board 116, item 13); tagging a library folder is the tag field\'s work, with Select all.' },
+];
+return { yes: true, w820: 820, facts, tags, sameCols, sameHead, same, toastActions, goCalls, words, rules, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -228,7 +228,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-menu--sub{position:absolute;top:-4px;left:calc(100% + 4px);z-index:$lraised}
 .ap-menu--sub.is-flipped{left:auto;right:calc(100% + 4px)}
 
-.ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ap-tile{display:flex;flex-direction:column;gap:var(--tile-gap, 6px);min-width:0}
 .ap-tile__img{position:relative;display:flex;align-items:center;justify-content:center;border-radius:$rsm;background:$cool;color:$mute;overflow:hidden}
 .ap-tile__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ap-tile__img>img:not(.ap-tile__icon){opacity:0;transition:opacity $mquick}
@@ -255,7 +255,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
 .ap-tile__corner .ap-btn:focus-visible{box-shadow:$ring}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
-.ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:var(--name-leading, 20px)}
 .ap-tile--stack{isolation:isolate}
 .ap-tile--stack .ap-tile__img{overflow:visible}
 .ap-tile--stack .ap-tile__img>img:not(.ap-tile__icon){border-radius:inherit}
@@ -270,7 +270,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--kind .ap-tile__img{background:$raised;color:$mute}
 .ap-tile--kind .ap-tile__img{flex-direction:column;gap:6px}
 .ap-tile__img img.ap-tile__icon{position:static;inset:auto;flex:none;width:clamp(16px, 40%, 96px);height:auto;aspect-ratio:1 / 1;object-fit:contain}
-.ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:var(--name-leading, 20px)}
 
 .ap-folder{display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 12px;border:0;border-radius:$rmd;background:$raised;color:$mute;font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
 .ap-folder.is-cut{opacity:$cut}
@@ -993,6 +993,20 @@ button.ap-facebox{cursor:pointer}
 .ap-setrow__more{display:flex;flex-direction:column;align-items:flex-start;gap:$sone;max-width:$meas;margin-top:$sone}
 .ap-setrow__control{flex:none;display:flex;align-items:center;gap:$stwo;margin-left:auto}
 .ap-setrow.is-disabled .ap-setrow__title{color:$mute}
+
+.ap-spark{display:inline-block;flex:none;vertical-align:middle;color:$text;overflow:visible}
+.ap-spark__line{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.ap-spark__dot,.ap-spark__bar{fill:currentColor}
+.ap-spark__limit{stroke:$mute;stroke-width:1;stroke-dasharray:2 2}
+.ap-spark--warn{color:$warn}
+.ap-spark--danger{color:$danger}
+.ap-spark--empty{box-sizing:border-box;border-bottom:$hair dashed $line}
+
+.ap-layoutmap{display:inline-flex;flex-direction:column;gap:$sone;margin:0;flex:none}
+.ap-layoutmap__grid{display:grid;gap:1px;padding:1px;box-sizing:border-box;background:$line;border-radius:$rsm;overflow:hidden}
+.ap-layoutmap__cell{min-width:0;min-height:0}
+.ap-layoutmap__cell.is-marked{box-shadow:inset 0 0 0 2px $warn}
+.ap-layoutmap__caption{color:$mute;font-size:12px;line-height:16px}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -1877,7 +1891,7 @@ add("InlineError", "Feedback", 130, [
 
 add("KeyHints", "Content", 150, [
     ("items", "{keys: string[], text: string, chord?: boolean}[]", "The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys. `chord`: in `table`, the keys are pressed together (`Ctrl` `A`), so no `or` stands between them."),
-    ("layout", "'row' | 'column' | 'table'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's). `table`: one row per hint, what it does at the left in `text`, its keys at the right, a `raised` hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it."),
+    ("layout", "'row' | 'column' | 'table'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, beside the thing they act on (a face being drawn, the viewer opened from Review); never a list of a whole screen's keys at a panel's foot (board 222): a control's key is in its own tooltip or menu, the rest in the keyboard help. `table`: one row per hint, what it does at the left in `text`, its keys at the right, a `raised` hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it."),
     ("or", "string", "In `table`, the word between two keys that each do it (`or`, from the catalogue): `Left or Right`. A chord's keys stand side by side without it."),
     ("aria-label", "string", "Names the list, such as `Keys`."),
 ], """col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]}),h('div',{style:{width:360}},h(A.KeyHints,{layout:'table',or:'or','aria-label':'Viewer',items:[{keys:['Left','Right'],text:'Previous or next picture'},{keys:['F','0'],text:'Fit'},{keys:['Ctrl','A'],text:'Tick all',chord:true},{keys:['P'],text:'Faces on the picture on, off'}]})))""",
@@ -2497,6 +2511,43 @@ h('div',{style:{width:420,padding:12,borderRadius:8,boxShadow:'inset 0 0 0 1px v
      "The one way a setting is drawn, in Settings and on an extension's page: replaces the hand-made `settings__row` with `settings__label` and an inline `hint` (Extensions on, an extension's background and scope, the file log, thumbnails, background GPU work) and a Switch's own `label` with a sibling hint (the viewer, privacy).",
      "Disabled: the title in `mute`, the control disabled with its reason; the hint stays readable and says what it needs."])
 
+add("Sparkline", "Content", 110, [
+    ("values", "number[]", "The figures, oldest first, at even steps (a snapshot every five minutes over the day). An empty list draws a dashed line: nothing measured yet."),
+    ("kind", "'line' | 'bars'", "`line` (default) for a level over time (the heap, the goroutines); `bars` for a count per step (queries in five minutes)."),
+    ("width", "number", "In px. Default 96."),
+    ("height", "number", "In px. Default 20, one line of a Table."),
+    ("min", "number", "The foot of the scale. Default the least value; give 0 for counts so a flat line is not drawn as a climb."),
+    ("max", "number", "The top of the scale. Default the greatest value."),
+    ("limit", "number", "A dashed line at a figure that matters (the slow-query threshold, a heap the app warns over)."),
+    ("tone", "'warn' | 'danger'", "The line in `warn` or `danger`, when the figure it follows is past its limit; the figure beside it says so in words too."),
+    ("title", "string", "Tooltip: the range in words, `182 to 240 MB since 09:10`."),
+    ("aria-label", "string", "What it follows and its range in words, read in place of the line."),
+], """col(row(h(A.Sparkline,{values:[182,190,188,201,214,209,222,236,231,240],'aria-label':'Heap over the day, 182 to 240 MB'}),h('span',{className:'ap-mono'},'240 MB')),
+row(h(A.Sparkline,{kind:'bars',min:0,values:[3,8,2,14,30,12,6,4,9,22,5,3],'aria-label':'Queries a step'}),h('span',{className:'ap-mono'},'1,204')),
+row(h(A.Sparkline,{tone:'warn',limit:250,values:[120,140,160,210,260,300,280],'aria-label':'Slowest query, past 250 ms'}),h('span',{className:'ap-mono'},'280 ms')),
+row(h(A.Sparkline,{values:[],'aria-label':'Not measured yet'}),h('span',{style:{color:'var(--mute)'}},'Not measured yet')))""",
+    "A small line of figures over time with no axes, beside the figure it follows.",
+    ["One ink (`text`), 1.5px, the last value a dot; no axes, ticks, grid or legend: the figure beside it and its tooltip carry the numbers. A Chart is for a figure read on its own; a Sparkline is a figure's shape inside a row.",
+     "It sits in a Table cell or beside a Facts value, 96 by 20 by default, so a row keeps its height.",
+     "`tone` only when the figure is past its `limit`, and the row says so in words as well; colour never carries it alone.",
+     "Its `aria-label` says what it follows and the range in words; the screen writes it from the catalogue.",
+     "Drawn once from the values given: it never animates or polls. The screen hands it the snapshots it read (board 218)."])
+
+add("LayoutMap", "Content", 150, [
+    ("cells", "number[]", "One value from 0 to 1 per cell, row by row: how much edge the cell holds, 1 the most. Go sends them (16 by 16 from the 32 by 32 greys the perceptual hash reads)."),
+    ("side", "number", "Cells across and down. Default the square root of the count."),
+    ("size", "number", "The map's side in px. Default 96."),
+    ("marked", "number[]", "The cells, by index, two pictures differ in most: outlined in `warn`, at most a handful."),
+    ("caption", "string", "Under the map in `mute`: the file's name or what it is (`The sketch`)."),
+    ("aria-label", "string", "What it shows, in words: `The layout of sketch_04.png`."),
+], """(function(){var a=[],b=[];for(var i=0;i<256;i++){var x=i%16,y=Math.floor(i/16);var e=(Math.abs(x-7.5)<1.2||Math.abs(y-9)<1)?0.85:(x>3&&x<12&&y>3&&y<14?0.3:0.05);a.push(e);b.push(Math.min(1,e*(0.8+((i*37)%7)/20)));}
+return row(h(A.LayoutMap,{cells:a,caption:'The sketch','aria-label':'The layout of the sketch'}),h(A.LayoutMap,{cells:b,marked:[22,23,200],caption:'Its render','aria-label':'The layout of the render'}));})()""",
+    "A picture's layout at a low resolution with its colour left out: where its edges are, darker for more.",
+    ["A square grid of cells, each a mix of `text` into `panel` by its value, 1px `line` between them, `radius-sm`; never a colour of the picture, since colour is what it leaves out.",
+     "Shown in pairs, the file asked about and the one found, beside their thumbnails, so the owner sees why a sketch is found by its render (board 221).",
+     "`marked` outlines in `warn` the few cells the two differ in most; a reason in words goes beside it, never the outline alone.",
+     "Go sends the cells as numbers; the map draws nothing it is not given and works the same on any picture."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -2562,14 +2613,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
 | Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList, SettingRow |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -2588,7 +2639,7 @@ Rules that hold across all of them:
 - The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting. A view never draws its own copy.
+- One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting, one Sparkline for a figure's shape over time, one LayoutMap for a picture's layout. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

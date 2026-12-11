@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The grid's spacing: Comfortable and Compact, one setting for every grid with names</title>
+<title>Spacing: Comfortable and Compact, Compact clearly denser through the density tokens</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -15,44 +15,71 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner's list of 2026-12-06, #1: "can we reduce the gap between images; this should maybe be a setting; the current option is fine, but we should also have an option to look more like the other screens". Answered 2026-12-06: two spacings, one setting for every grid, Comfortable (today's) and Compact. The owner's screenshot of 2026-12-05 is measured in section 1. Boards 66, 115 and 7 -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="The owner agreed on 2026-12-07 to both parts: the chips' lines held only in a section where a file shows one (Q1), and the Spacing setting with the grids at the right; built on feat/grid-spacing" style="display: flex">Agreed</x-import></div>
+<!-- Board 154, redrawn 2026-12-11: the owner found Compact "doesn't work and looks the same as Comfortable". As built (feat/grid-spacing) it took only the space under a tile's last line from 12 to 4 px, and Duplicates' and Sequences' row gap from space-3 to space-2. Now Compact swaps the density tokens of the design system. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Redrawn 2026-12-11 after the owner found Compact looks the same as Comfortable: built 2026-12-07 as 8 px less under a name, too little to see. Compact now sets the density tokens (design system, tokens.json › density) at :root[data-spacing=compact]: the grid's gaps, the tile, the names, every row, the panels" style="display: flex">Not built yet</x-import></div>
 
-<!-- 1. Three grids at one width: the screenshot, Comfortable, Compact -->
-<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
-<sc-for list="{{grids}}" as="g" hint-placeholder-count="3">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" meta="{{g.meta}}" style="display: block">{{g.body}}</x-import>
-<div style="display: grid; grid-template-columns: repeat(4, 160px); column-gap: 8px; row-gap: {{g.under}}px; justify-content: center; align-items: start">
-<sc-for list="{{tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" height="{{pic}}" tone="{{t.bg}}" name="{{t.name}}" style="display: block"></x-import></sc-for>
+<!-- 1. The browser's grid -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{modes}}" as="g" hint-placeholder-count="2">
+<div style="{{g.vars}} box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="{{g.gridTitle}}" meta="{{g.gridMeta}}" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, 160px); column-gap: {{g.gap}}; row-gap: {{g.under}}; align-items: start">
+<sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" height="{{pic}}" tone="{{t.bg}}" name="{{t.name}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for>
 </div>
-<span style="font-size: 12px; color: var(--mute)">{{g.note}}</span>
+<span style="font-size: 12px; color: var(--mute)">{{g.gridNote}}</span>
 </div>
 </sc-for>
 </div>
 
-<!-- 2. The setting -->
-<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. Settings › Appearance: Spacing, under Theme" style="display: block">One setting for every grid that writes names under its pictures. It is kept with the other settings and read at the start, as the tile size is (board 66).</x-import>
-<div style="box-sizing: border-box; padding: 16px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Appearance" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Theme</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Paper,Graphite,Same as Windows" default-value="Paper" aria-label="Theme"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Spacing in the grids</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Comfortable,Compact" default-value="Compact" aria-label="Spacing in the grids"></x-import></div>
+<!-- 2. A table, the sidebar and the tree, the viewer's panel -->
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{modes}}" as="g" hint-placeholder-count="2">
+<div style="{{g.vars}} box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="{{g.restTitle}}" meta="{{g.restMeta}}" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 8px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Folders" style="display: block"></x-import>
+<sc-for list="{{tree}}" as="r" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" level="{{r.level}}" icon="folder" count="{{r.count}}" current="{{r.current}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
+<sc-for list="{{side}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="tag" count="{{r.count}}" style="display: block"></x-import></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 16px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Vzhled" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Motiv</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Papír,Grafit,Podle Windows" default-value="Papír" aria-label="Motiv"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Rozestupy v mřížkách</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Volné,Těsné" default-value="Těsné" aria-label="Rozestupy v mřížkách"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Details" columns="{{cols}}" rows="{{rows}}" focused="d2" style="display: flex"></x-import>
+<div style="box-sizing: border-box; padding: 8px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: {{g.panelGap}}">
+<sc-for list="{{panel}}" as="p" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{p.title}}" summary="{{p.summary}}" default-open="{{p.open}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p.items}}"></x-import></x-import></sc-for>
 </div>
-<span style="color: var(--mute)">Texts: settings.spacing "Spacing in the grids" (cs "Rozestupy v mřížkách"), settings.spacing.comfortable "Comfortable" ("Volné"), settings.spacing.compact "Compact" ("Těsné"). The Czech theme names are as built.</span>
+</div>
+<span style="font-size: 12px; color: var(--mute)">{{g.restNote}}</span>
+</div>
+</sc-for>
 </div>
 
-<!-- 3. Which grids -->
+<!-- 3. The setting -->
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Settings › Appearance: the same setting, the same two choices" style="display: block">Its name and its choices stay. Its hint says what changes now, so the choice is clear before it is made.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Theme" control="{{themeCtl}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Spacing in the grids" hint="Compact fits more on the screen: less space between pictures, one line under each, and lower rows in lists, the sidebar and the panels." control="{{spacingCtl}}" style="display: flex"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Motiv" control="{{themeCtlCs}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Rozestupy v mřížkách" hint="Těsné se vejde víc: menší mezery mezi obrázky, pod každým jeden řádek a nižší řádky v seznamech, postranním panelu a panelech." control="{{spacingCtlCs}}" style="display: flex"></x-import>
+</div>
+</div>
+<span style="color: var(--mute)">Texts: settings.spacing and its two choices as built ("Spacing in the grids", "Comfortable", "Compact"; cs "Rozestupy v mřížkách", "Volné", "Těsné"); new settings.spacing.hint, in both languages above. The name could say more than grids now; recommended to keep it (D5).</span>
+</div>
+
+<!-- 4. The tokens -->
 <div style="flex: 1 1 1700px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Which grids it changes" style="display: block">Compact takes the space under a name from 12px (space-3) to 4px (space-1); a grid laid out by the stylesheet takes its row gap from space-3 to space-2, the gap beside a tile. Grids that write no name under a picture are 8px apart already and do not change.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The grids" columns="{{whereCols}}" rows="{{where}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The density tokens, and who reads them" style="display: block">New in the design system (tokens.json › density). Compact sets them at :root[data-spacing="compact"], as the theme sets the colours: a component or a screen reads the variable and never checks the setting.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The density tokens" columns="{{tokCols}}" rows="{{tokRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 1 1 900px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side: nothing changes</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -66,55 +93,90 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
 class Component extends DCLogic {
 renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, p) => (R && A && A[C] ? R.createElement(A[C], p) : null);
 const pic = 120;
-const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
-const names = ['F4csPPebAAAyNlh.jpg', 'F4NPIN_bOAAsx6L.jpg', 'F4HZ-cmbEAAvot7.jpg', 'F6JH6OXaUAAqf3V.jpg', 'F-PPBoQa4AAyQr3.jpg', 'F_nKB5saMAAOanr.jpg', 'GBIEcFcaAAATLj8.jpg', 'GAAZnypaoAAabLL.jpg'];
-const tiles = names.map((name, i) => ({ bg: tones[i], name }));
-// The grid's rows as the app lays them: columns 4/3 of the picture plus the 8px gap; the row gap is the space under the name.
-const grids = [
-  { title: 'The screenshot of 2026-12-05, measured', meta: '94px under each picture', under: 12 + 56,
-    body: 'At 100% the pictures are 168px tall (the default size) and 94px from one picture to the next, where the grid holds 38 (6 + 20 + 12). 94 is 38 and the 56 of two lines of tag chips (board 59) held empty.',
-    note: 'Drawn here at 120px. The 56px are held for every row while tiles show tags of any kind, whether a file has a tag to show or not. Compact alone takes 8 of these 56 + 12 away: see Q1.' },
-  { title: 'Comfortable', meta: 'today\'s, 12px under a name', under: 12,
-    body: 'The picture, 6px, the name on its 20px line, then 12px before the next picture: about 16px from the letters to the next picture, twice the 8px beside it.',
-    note: 'The default, so nothing changes for anyone who does not choose.' },
-  { title: 'Compact', meta: '4px under a name', under: 4,
-    body: 'The same picture and name, then 4px: about 8px from the letters to the next picture, the gap beside a tile, as Review and Images for a tag are spaced.',
-    note: 'Rows of 168px pictures: 206px a row in Comfortable, 198px in Compact; a 1080p window shows the same rows, and a 1440p one often one row more.' },
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74', '#6b7f93', '#8c7767', '#7d6a85', '#4f5d72'];
+const names = ['F4csPPebAAAyNlh.jpg', 'F4NPIN_bOAAsx6L.jpg', 'F4HZ-cmbEAAvot7.jpg', 'F6JH6OXaUAAqf3V.jpg', 'F-PPBoQa4AAyQr3.jpg', 'F_nKB5saMAAOanr.jpg', 'GBIEcFcaAAATLj8.jpg', 'GAAZnypaoAAabLL.jpg', 'dusk_knight.jpg', 'golden_armour_03.png', 'IMG_2231.jpg', 'study_hands_12.png'];
+const labels = ['2,400 × 1,800', '1,920 × 1,080', '3,000 × 2,000', '1,200 × 1,600', '2,048 × 2,048', '1,080 × 1,350', '4,096 × 2,304', '1,600 × 900', '2,400 × 1,800', '3,840 × 2,880', '6,000 × 4,000', '1,500 × 2,000'];
+const tiles = (two) => names.map((name, i) => ({ bg: tones[i], name, label: two ? labels[i] : undefined, tip: two ? undefined : name + ', ' + labels[i] }));
+const modes = [
+  { vars: '', gap: '12px', under: '12px', panelGap: '16px', tiles: tiles(true),
+    gridTitle: '1. Comfortable: the browser\'s grid', gridMeta: 'today\'s, the default',
+    gridNote: 'grid-gap 12, tile-gap 6, a name and its second line on 20 px lines, 12 under the last line. Three rows of 120 px pictures take 3 × (120 + 6 + 40 + 12) = 534 px.',
+    restTitle: '2. Comfortable: the tree, a table and the viewer\'s panel', restMeta: 'row 32, panel-gap 16',
+    restNote: 'Rows of 32 px in the sidebar, the folder tree, Settings\' sections and every table; 16 px between the parts of a panel.' },
+  { vars: '--row: 26px; --tile-gap: 2px; --name-leading: 16px;', gap: '4px', under: '4px', panelGap: '8px', tiles: tiles(false),
+    gridTitle: '1. Compact: the same grid', gridMeta: 'clearly denser',
+    gridNote: 'grid-gap 4, tile-gap 2, the name alone on a 16 px line (its size and kind in the tooltip), 4 under it. Three rows take 3 × (120 + 2 + 16 + 4) = 426 px: a row more on a 1080p window at the default size, and 8 px less between columns, often a column more.',
+    restTitle: '2. Compact: the same tree, table and panel', restMeta: 'row 26, panel-gap 8',
+    restNote: 'Rows of 26 px: 19 % more rows in a table, the sidebar and the tree; 8 px between the panel\'s parts. Text stays 13 px: Compact takes space, never size of letters.' },
 ];
-const whereCols = [
-  { key: 'grid', label: 'Grid', width: 'minmax(0, 1.2fr)' },
-  { key: 'today', label: 'Today', width: 'minmax(0, 1fr)' },
-  { key: 'compact', label: 'Compact', width: 'minmax(0, 1fr)' },
-  { key: 'where', label: 'Where', width: 'minmax(0, 1.4fr)' },
+const tree = [
+  { label: 'D:\\Refs', level: 0, count: '148,212' }, { label: 'Armor', level: 1, count: '4,210' }, { label: 'Gold', level: 2, count: '812', current: true }, { label: 'Knights', level: 2, count: '1,904' },
+  { label: 'Hands', level: 1, count: '2,330' }, { label: 'Photos', level: 1, count: '9,118' }, { label: 'Museum', level: 2, count: '1,402' }, { label: 'Trees', level: 1, count: '640' },
 ];
-const where = [
-  { key: 'grid', cells: ['The browser\'s grid (Grid view), with its extra lines (where a search matched, the palette, the size, the tags)', '12 under the name', 'Yes: 4', 'GridView.tsx rowOf'] },
-  { key: 'found', cells: ['Find similar, and the results of a search by picture or colour, as tiles', '12 under the caption', 'Yes: 4', 'FoundTiles.tsx captionedRowOf, stripRowOf'] },
-  { key: 'dupes', cells: ['Duplicates\' copies', 'row gap space-3', 'Yes: space-2', 'style.css .dupes__cards'] },
-  { key: 'seqs', cells: ['Sequences\' steps', 'row gap space-3', 'Yes: space-2', 'style.css .seqs__steps'] },
-  { key: 'cards', cells: ['Cards (board 115), in the browser and in Find similar', '8 between cards', { text: 'No: a card is a box of its own, already 8 apart' }, 'FileCard.tsx cardRowHeight'] },
-  { key: 'plain', cells: ['Review, Images for a tag, the found tiles without names', '8, no name', { text: 'No: already compact' }, 'ReviewGroup.tsx, TagMatch.tsx, FoundTiles.tsx rowOf'] },
+const side = [{ label: 'artist:mori_k', count: '312' }, { label: 'armour', count: '1,904' }, { label: 'full body', count: '6,020' }, { label: 'rim light', count: '418' }];
+const cols = [
+  { key: 'name', label: 'Name', width: 'minmax(0, 1.6fr)' },
+  { key: 'px', label: 'Pixels', width: 'minmax(0, 1fr)', mono: true },
+  { key: 'size', label: 'Size', width: '8ch', align: 'end', mono: true },
+  { key: 'added', label: 'Added', width: 'minmax(0, 1fr)' },
+];
+const rows = names.slice(0, 9).map((n, i) => ({ key: 'd' + i, cells: [n, labels[i], (1 + i * 0.7).toFixed(1) + ' MB', (2 + i) + ' Dec 2026'] }));
+const panel = [
+  { title: 'File', summary: 'golden_armour_03.png', open: true, items: [{ label: 'Pixels', value: '3,840 × 2,880' }, { label: 'Size', value: '11.2 MB' }, { label: 'Added', value: '28 Nov 2026' }] },
+  { title: 'Tags', summary: '4 tags', open: true, items: [{ label: 'Artist', value: 'mori_k' }, { label: 'General', value: 'armour, full body, rim light' }] },
+  { title: 'Metadata', summary: 'PNG text, 2 fields', open: false, items: [] },
+  { title: 'Colours', summary: '6 colours', open: false, items: [] },
+];
+const themeCtl = mk('SegmentedControl', { options: ['Paper', 'Graphite', 'Same as Windows'], defaultValue: 'Paper', 'aria-label': 'Theme' });
+const spacingCtl = mk('SegmentedControl', { options: ['Comfortable', 'Compact'], defaultValue: 'Compact', 'aria-label': 'Spacing in the grids' });
+const themeCtlCs = mk('SegmentedControl', { options: ['Papír', 'Grafit', 'Podle Windows'], defaultValue: 'Papír', 'aria-label': 'Motiv' });
+const spacingCtlCs = mk('SegmentedControl', { options: ['Volné', 'Těsné'], defaultValue: 'Těsné', 'aria-label': 'Rozestupy v mřížkách' });
+const tokCols = [
+  { key: 'tok', label: 'Token', width: 'minmax(0, 0.8fr)', mono: true },
+  { key: 'c', label: 'Comfortable', width: '12ch', mono: true },
+  { key: 'k', label: 'Compact', width: '12ch', mono: true },
+  { key: 'what', label: 'What it spaces', width: 'minmax(0, 2fr)' },
+  { key: 'who', label: 'Read by', width: 'minmax(0, 1.6fr)' },
+];
+const tokRows = [
+  { key: 't1', cells: ['grid-gap', '12px', '4px', 'Between the tiles of a grid with names: the browser\'s grid, Find similar and the found tiles, Duplicates\' copies, Sequences\' steps', 'The screens\' grids: GridView.tsx and FoundTiles.tsx through gridspacing.ts; .dupes__cards and .seqs__steps in style.css'] },
+  { key: 't2', cells: ['tile-gap', '6px', '2px', 'Inside a tile, the picture to its name', 'GridTile'] },
+  { key: 't3', cells: ['under-name', '12px', '4px', 'Under a tile\'s last line, before the next row', 'gridspacing.ts (in place of its UNDER numbers)'] },
+  { key: 't4', cells: ['name-leading', '20px', '16px', 'The line height of a tile\'s name and its second line', 'GridTile'] },
+  { key: 't5', cells: ['tile-lines', '2', '1', 'The name and its second line (size, kind), or the name alone with the rest in the tooltip; the extra lines a grid shows (where a search matched, the palette, tags) stay', 'The screens: at 1 they leave GridTile\'s label out'] },
+  { key: 't6', cells: ['row', '32px', '26px', 'Every row: a Table\'s and a ListRow\'s, a SidebarRow (the sidebar, the folder tree, Settings\' sections), a ReorderList\'s, the Chooser\'s list, KeyHints as a table', 'SidebarRow, ListRow and Table, ReorderList, Chooser, KeyHints (they already read --row)'] },
+  { key: 't7', cells: ['panel-gap', '16px', '8px', 'Between the parts of a side panel: the viewer\'s info panel, the inspector', 'ViewerInfo\'s parts, the inspector'] },
+  { key: 't8', cells: ['setting-gap', '12px', '8px', 'Between the SettingRows of a section', 'Settings\' sections'] },
+];
+const goCalls = [
+  { label: 'Setting', value: 'The same: SettingsService keeps "comfortable" or "compact" as built (feat/grid-spacing); no new field' },
+  { label: 'UI', value: 'applySpacing sets data-spacing on the root, as today; tokens.css gains the :root[data-spacing="compact"] block generated from tokens.json › density; gridspacing.ts reads under-name and grid-gap from the variables in place of its numbers' },
 ];
 const rules = [
-  { n: '1', text: 'One setting, Spacing in the grids: Comfortable (the default, today\'s) or Compact. Kept with the settings, the same in every window and tab, read at the start before the first grid is laid out.' },
-  { n: '2', text: 'Compact changes only the space under a tile\'s last line: 4px where Comfortable has 12. The gap beside a tile, the tile size, the picture, the name and the lines under it stay as they are.' },
-  { n: '3', text: 'It applies to every grid that writes a name under its pictures: the browser\'s grid, Find similar and the other found tiles, Duplicates\' copies and Sequences\' steps. Cards and the grids without names do not change.' },
-  { n: '4', text: 'Changing it lays the grid out again at once, keeping the file under the cursor in view, as a change of size does (board 66).' },
-  { n: '5', text: 'The two values are tokens of the design system (space-1 and space-3, space-2 and space-3): no number is typed into a stylesheet; the layout\'s TypeScript reads the same values from one place.' },
-  { n: '6', text: 'No new component. SegmentedControl in Settings, as Theme; GridTile does not change (the space is the grid\'s, not the tile\'s).' },
+  { n: '1', text: 'One setting, Spacing in the grids: Comfortable (the default) or Compact. Kept with the settings, read at the start before the first grid is laid out.' },
+  { n: '2', text: 'Compact is denser everywhere a list or grid is: the gaps between tiles, the tile, the lines under a picture, every row of a table, list, sidebar and tree, and the space between a panel\'s parts.' },
+  { n: '3', text: 'Compact takes space, never the size of things: text stays 13 px, pictures keep the tile size chosen, controls keep their height (32 and 28 px), a click target stays at least 24 px.' },
+  { n: '4', text: 'Every value is a density token with its two values; no number is typed into a stylesheet or a layout. A screen reads the variable, never the setting.' },
+  { n: '5', text: 'Changing it lays everything out again at once, keeping the file under the cursor in view, as a change of size does (board 66).' },
+  { n: '6', text: 'Cards (board 115) keep their padding: a card is a box of its own; only the gap between cards is grid-gap.' },
 ];
 const decide = [
-  { n: 'Q1', text: 'The screenshot\'s tall gap is most likely the two empty lines of tag chips held while tiles show tags (94 = 38 + 56). Should a section hold them only while some file in it has a tag to show, so a folder with no tags shown is laid out as without them?', rec: 'yes, as its own fix, in both spacings: it removes the 56px the screenshot shows, which Compact alone would not. To confirm first: in Settings › Tags, does any kind show its tags on the tiles?' },
-  { n: 'Q2', text: 'Compact also in Duplicates and Sequences?', rec: 'yes: they are grids of tiles with names, and one setting for every such grid is the owner\'s answer.' },
-  { n: 'Q3', text: 'Compact also in Cards?', rec: 'no: each card is a box with its padding and already 8px from the next; nothing in it is the tall gap.' },
-  { n: 'Q4', text: 'Compact as 4px rather than 0?', rec: '4: the letters\' lower half of the line leaves about 4px more, so a name ends about 8px above the next picture, the same as beside it. At 0 the name would touch the picture below.' },
-  { n: 'Q5', text: 'The default stays Comfortable?', rec: 'yes: the owner said the current one is fine; Compact is a choice.' },
+  { n: 'D1', text: 'Compact beyond the grids: rows of tables, lists, the sidebar, the tree and the panels too?', rec: 'yes: the owner looks for a denser app, and the grids alone changed too little to see.' },
+  { n: 'D2', text: 'Rows at 26 or at 24 px in Compact?', rec: '26: 24 is a Chip\'s height (control-xs), so a row holding a chip would touch its edges; 26 still gives about a fifth more rows.' },
+  { n: 'D3', text: 'The name alone under a picture in Compact, its size and kind in the tooltip?', rec: 'yes: a second line costs 20 px a row; the extra lines a grid shows by choice (palette, tags, where a search matched) stay.' },
+  { n: 'D4', text: 'Compact also in Cards?', rec: 'only the gap between cards: a card\'s inside is its own design (board 115).' },
+  { n: 'D5', text: 'Rename the setting, since it is no longer only the grids?', rec: 'no: keep "Spacing in the grids" and its two choices, as the owner knows them; the new hint says what else it changes.' },
 ];
-return { yes: true, pic, tiles, grids, whereCols, where, rules, decide };
+return { yes: true, pic, modes, tree, side, cols, rows, panel, themeCtl, spacingCtl, themeCtlCs, spacingCtlCs, tokCols, tokRows, goCalls, rules, decide };
 }
 }
 </script>
+</body>
+</html>

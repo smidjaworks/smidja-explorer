@@ -1105,7 +1105,7 @@ export declare function InlineError(props: InlineErrorProps): JSX.Element;
 export interface KeyHintsProps {
   /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. chord: in table, the keys are pressed together (Ctrl A), so no or stands between them. */
   items?: {keys: string[], text: string, chord?: boolean}[];
-  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). table: one row per hint, what it does at the left in text, its keys at the right, a raised hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it. */
+  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, beside the thing they act on (a face being drawn, the viewer opened from Review); never a list of a whole screen's keys at a panel's foot (board 222): a control's key is in its own tooltip or menu, the rest in the keyboard help. table: one row per hint, what it does at the left in text, its keys at the right, a raised hair line under each: the keyboard help (board 13) and Settings › Keyboard (board 216) list keys with it. */
   layout?: 'row' | 'column' | 'table';
   /** In table, the word between two keys that each do it (or, from the catalogue): Left or Right. A chord's keys stand side by side without it. */
   or?: string;
@@ -1821,3 +1821,43 @@ export interface SettingRowProps {
   disabled?: boolean;
 }
 export declare function SettingRow(props: SettingRowProps): JSX.Element;
+
+export interface SparklineProps {
+  /** The figures, oldest first, at even steps (a snapshot every five minutes over the day). An empty list draws a dashed line: nothing measured yet. */
+  values?: number[];
+  /** line (default) for a level over time (the heap, the goroutines); bars for a count per step (queries in five minutes). */
+  kind?: 'line' | 'bars';
+  /** In px. Default 96. */
+  width?: number;
+  /** In px. Default 20, one line of a Table. */
+  height?: number;
+  /** The foot of the scale. Default the least value; give 0 for counts so a flat line is not drawn as a climb. */
+  min?: number;
+  /** The top of the scale. Default the greatest value. */
+  max?: number;
+  /** A dashed line at a figure that matters (the slow-query threshold, a heap the app warns over). */
+  limit?: number;
+  /** The line in warn or danger, when the figure it follows is past its limit; the figure beside it says so in words too. */
+  tone?: 'warn' | 'danger';
+  /** Tooltip: the range in words, 182 to 240 MB since 09:10. */
+  title?: string;
+  /** What it follows and its range in words, read in place of the line. */
+  'aria-label'?: string;
+}
+export declare function Sparkline(props: SparklineProps): JSX.Element;
+
+export interface LayoutMapProps {
+  /** One value from 0 to 1 per cell, row by row: how much edge the cell holds, 1 the most. Go sends them (16 by 16 from the 32 by 32 greys the perceptual hash reads). */
+  cells?: number[];
+  /** Cells across and down. Default the square root of the count. */
+  side?: number;
+  /** The map's side in px. Default 96. */
+  size?: number;
+  /** The cells, by index, two pictures differ in most: outlined in warn, at most a handful. */
+  marked?: number[];
+  /** Under the map in mute: the file's name or what it is (The sketch). */
+  caption?: string;
+  /** What it shows, in words: The layout of sketch_04.png. */
+  'aria-label'?: string;
+}
+export declare function LayoutMap(props: LayoutMapProps): JSX.Element;

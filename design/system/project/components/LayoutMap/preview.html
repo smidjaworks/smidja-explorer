@@ -1,0 +1,25 @@
+<!-- @dsCard group="Content" height=150 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render((function(){var a=[],b=[];for(var i=0;i<256;i++){var x=i%16,y=Math.floor(i/16);var e=(Math.abs(x-7.5)<1.2||Math.abs(y-9)<1)?0.85:(x>3&&x<12&&y>3&&y<14?0.3:0.05);a.push(e);b.push(Math.min(1,e*(0.8+((i*37)%7)/20)));}
+return row(h(A.LayoutMap,{cells:a,caption:'The sketch','aria-label':'The layout of the sketch'}),h(A.LayoutMap,{cells:b,marked:[22,23,200],caption:'Its render','aria-label':'The layout of the render'}));})());
+})();
+</script>
+</body>
+</html>
