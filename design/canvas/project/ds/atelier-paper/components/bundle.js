@@ -2207,7 +2207,7 @@
   // An extension's own mark wherever the extension is named: an icon of the system by name, or the picture
   // its package carries (SVG or PNG, checked by the app, served from the app's own route). A picture that does
   // not load falls back to the system's icon. From 24 px up both sit on a tile, so a list of them lines up.
-  var EXT_SIZES = [16, 20, 24, 32, 48];
+  var EXT_SIZES = [16, 20, 24, 32, 48, 64];
   function ExtensionIcon(p) {
     var size = parseFloat(p.size) || 16;
     if (EXT_SIZES.indexOf(size) < 0) size = 16;
@@ -2306,25 +2306,41 @@
       has(p.note) ? h('span', { className: 'ap-chooser__note' }, p.note) : null);
   }
 
-  // An extension as the marketplace lists it (Browse, boards 207 and 208): its mark, the name as the card's one press
-  // (its area covers the card), publisher and source, a line, the level of the version it would install, at most one
-  // Status for how it stands here, and one quiet button that opens the review. Layout card (the grid) or row (one line).
-  var LISTING = { installed: ['ok', null], update: ['idle', 'download'], revoked: ['danger', 'alert'], below: ['warn', null], needs: ['warn', null] };
+  // An extension as the marketplace lists it (Browse, boards 207 and 208) or as it is installed here (board 224): its
+  // mark, the name as the card's one press (its area covers the card), publisher and source, a line, the level of the
+  // version it would install, at most one Status for how it stands here, and one quiet button that opens the review.
+  // Layout card (the grid; size lg for Discover's gallery, with what it asks for), row (one line) or list (Installed:
+  // a row with its switch).
+  var LISTING = { installed: ['ok', null], update: ['idle', 'download'], revoked: ['danger', 'alert'], below: ['warn', null], needs: ['warn', null], off: ['idle', null], failed: ['danger', 'alert'] };
+  function extAsks(asks) {
+    var a = Array.isArray(asks) ? asks : [];
+    if (!a.length) return null;
+    return h('ul', { className: 'ap-extcard__asks' }, a.map(function (x, i) {
+      var it = typeof x === 'string' ? { label: x } : x;
+      return h('li', { key: i }, h(Icon, { name: it.icon || 'shield', size: 12 }), h('span', null, it.label));
+    }));
+  }
+  function extToggle(t) {
+    if (!t) return null;
+    return h('span', { className: 'ap-extcard__toggle' }, h(Switch, { checked: !!t.checked, onChange: t.onChange, disabled: t.disabled, title: t.reason, 'aria-label': t.label }));
+  }
   function ExtensionCard(p) {
-    var row = p.layout === 'row';
+    var layout = p.layout === 'row' || p.layout === 'list' ? p.layout : 'card';
+    var lg = layout === 'card' && p.size === 'lg';
     var st = LISTING[p.state];
-    var by = [p.publisher, p.source].filter(has).join(' \u00b7 ');
+    var by = [p.publisher, p.source, p.version].filter(has).join(' \u00b7 ');
     var head = h('div', { className: 'ap-extcard__head' },
-      h(ExtensionIcon, { name: p.icon, src: p.src, failed: p.failed, size: row ? 32 : 48 }),
+      h(ExtensionIcon, { name: p.icon, src: p.src, failed: p.failed, size: lg ? 64 : layout === 'card' ? 48 : 32 }),
       h('div', { className: 'ap-extcard__names' },
         h('button', { type: 'button', className: 'ap-extcard__open', onClick: p.onOpen }, p.name),
         has(by) ? h('span', { className: 'ap-extcard__by' }, by) : null));
     var foot = h('div', { className: 'ap-extcard__foot' },
       has(p.level) ? h(TrustMark, { level: p.level, label: p.levelLabel, detail: p.levelDetail, title: p.levelTitle, mono: p.level === 'signed' }) : null,
       st ? h('span', { className: 'ap-extcard__state' }, h(Status, { tone: st[0], icon: st[1] || undefined }, p.stateLabel)) : null,
+      layout === 'list' ? extToggle(p.toggle) : null,
       p.action ? h('span', { className: 'ap-extcard__action' }, h(Button, Object.assign({ size: 'sm' }, p.actionState, { onClick: p.onAction }), p.action)) : null);
-    return h('article', { className: cx('ap-extcard', row && 'ap-extcard--row', p.muted && 'is-muted', p.focus && 'is-focus', p.className), 'aria-label': p.name },
-      head, has(p.summary) ? h('span', { className: 'ap-extcard__line' }, p.summary) : null, foot);
+    return h('article', { className: cx('ap-extcard', layout !== 'card' && 'ap-extcard--' + layout, lg && 'ap-extcard--lg', p.muted && 'is-muted', p.focus && 'is-focus', p.className), 'aria-label': p.name },
+      head, has(p.summary) ? h('span', { className: 'ap-extcard__line' }, p.summary) : null, lg ? extAsks(p.asks) : null, foot);
   }
 
   // One setting (board 215): the title with its hint under it, the one control at the row's right end; the words take

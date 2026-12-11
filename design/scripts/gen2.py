@@ -967,7 +967,7 @@ button.ap-facebox{cursor:pointer}
 .ap-extcard{position:relative;display:flex;flex-direction:column;gap:$stwo;min-width:0;box-sizing:border-box;padding:$sthree;border-radius:$rmd;background:$raised;color:$text}
 .ap-extcard:hover{box-shadow:inset 0 0 0 $hair $line}
 .ap-extcard:has(.ap-extcard__open:focus-visible),.ap-extcard.is-focus{box-shadow:$ring}
-.ap-extcard.is-muted .ap-extcard__name,.ap-extcard.is-muted .ap-extcard__line{color:$mute}
+.ap-extcard.is-muted .ap-extcard__open,.ap-extcard.is-muted .ap-extcard__line{color:$mute}
 .ap-extcard__head{display:flex;align-items:center;gap:$sthree;min-width:0}
 .ap-extcard__names{display:flex;flex-direction:column;min-width:0}
 .ap-extcard__open{display:block;min-width:0;max-width:100%;padding:0;border:0;background:transparent;color:$text;font:inherit;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -983,6 +983,18 @@ button.ap-facebox{cursor:pointer}
 .ap-extcard--row .ap-extcard__line{flex:1 1 0;-webkit-line-clamp:1;min-height:0;color:$mute}
 .ap-extcard--row .ap-extcard__foot{flex:none;flex-wrap:nowrap;margin-top:0}
 .ap-extcard--row .ap-extcard__state{flex:none}
+.ap-extcard--lg{gap:$sthree;padding:$sfour}
+.ap-extcard--lg .ap-extcard__head{gap:$sfour}
+.ap-extcard--lg .ap-extcard__open{font-size:15px;line-height:22px}
+.ap-extcard--lg .ap-extcard__by{font-size:13px;line-height:20px}
+.ap-extcard__asks{display:flex;flex-wrap:wrap;gap:$sone $sthree;margin:0;padding:0;list-style:none;color:$mute;font-size:12px;line-height:16px}
+.ap-extcard__asks li{display:inline-flex;align-items:center;gap:$sone;white-space:nowrap}
+.ap-extcard--list{flex-direction:row;align-items:center;gap:$sthree;min-height:56px;padding:$stwo $sthree}
+.ap-extcard--list .ap-extcard__head{flex:0 1 $colmd}
+.ap-extcard--list .ap-extcard__line{flex:1 1 0;-webkit-line-clamp:1;min-height:0;color:$mute}
+.ap-extcard--list .ap-extcard__foot{flex:none;flex-wrap:nowrap;margin-top:0}
+.ap-extcard--list .ap-extcard__state{flex:none}
+.ap-extcard__toggle{position:relative;z-index:$lraised;display:inline-flex}
 
 .ap-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo $sfour;min-width:0;box-sizing:border-box;color:$text}
 .ap-setrow--raised{padding:$stwo $sthree;border-radius:$rmd;background:$raised}
@@ -2395,7 +2407,7 @@ add("Prose", "Content", 200, [
 add("ExtensionIcon", "Content", 170, [
     ("name", "IconName", "An icon of the system, by name, as the manifest's `icon` names it. Default `extension`; also the fallback when `src` fails."),
     ("src", "string", "The extension's own picture, when the manifest's `icon` is `{\"file\"}`: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address."),
-    ("size", "16 | 20 | 24 | 32 | 48", "16 in a row, a menu and a frame's head; 32 on the extension's page and in a review; 48 in the catalogue. Default 16."),
+    ("size", "16 | 20 | 24 | 32 | 48 | 64", "16 in a row, a menu and a frame's head; 32 on the extension's page, in a review and in Installed's list; 48 on a card of the catalogue; 64 on a large card of Discover's gallery (board 225). Default 16."),
     ("failed", "boolean", "For a board: the picture failed the app's check or did not load, so the system's icon is shown."),
     ("label", "string", "Alternative text; without it the mark is decorative, as the name always stands beside it."),
     ("title", "string", "Tooltip, for a board's note."),
@@ -2452,7 +2464,7 @@ row(h('div',{style:{width:300}},h(A.Chooser,{crumbs:['Refs','empty'],rows:3,item
      "States in place of the rows: loading (a Status), only for the first read and only past `wait-slow`: going to another folder or finding keeps the old rows until the new replace them; empty (EmptyState: No folders here, No files here), nothing found, failed (LoadFailed with Try again).",
      "The field it fills is a Field with a fill Picker as its `control`: the path chosen, in mono, or the `placeholder` in `mute`; the dialog opens with the field's folder open and its value picked, and the focus returns to the Picker when it closes. Adding an extension from a file or a folder anywhere on disk is not this: that is the system's dialog (board 205)."])
 
-add("ExtensionCard", "Content", 520, [
+add("ExtensionCard", "Content", 820, [
     ("name", "string", "The extension's title in the app's language, from the index; its press opens the extension's page (`onOpen`), and that press covers the whole card."),
     ("publisher", "string", "The publisher's name, after it in `mute`."),
     ("source", "string", "Where it is listed, after the publisher: `smidja marketplace`, `smidja-explorer-extensions`. Give it while more than one source is switched on."),
@@ -2463,14 +2475,18 @@ add("ExtensionCard", "Content", 520, [
     ("levelLabel", "string", "The level's word in the app's language, as TrustMark `label`; without it the system's English word."),
     ("levelDetail", "string", "After the level: the version reviewed, the publisher verified."),
     ("levelTitle", "string", "What the level means, in one line: the TrustMark's tooltip."),
-    ("state", "'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs'", "How it stands on this computer, as a Status after the level: `installed` (`ok`), `update` (an update to review, the download icon), `revoked` (`danger`: the installed version was revoked), `below` (`warn`: under the least level set), `needs` (`warn`: needs a newer smidja explorer). Default `none`: nothing drawn."),
+    ("state", "'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs' | 'off' | 'failed'", "How it stands on this computer, as a Status after the level: `installed` (`ok`), `update` (an update to review, the download icon), `revoked` (`danger`: the installed version was revoked), `below` (`warn`: under the least level set), `needs` (`warn`: needs a newer smidja explorer), `off` (`idle`: switched off, where no switch is drawn), `failed` (`danger`: stopped after failing, `list`). Default `none`: nothing drawn."),
     ("stateLabel", "string", "The state's words: `Installed`, `0.2.0 to review`, `0.4.1 revoked`, `Below your least level`, `Needs smidja explorer 1.6`."),
     ("action", "string", "One quiet button at the foot: `Install`, `Update`, `Open`. Its press never installs: it opens the review."),
     ("actionState", "{ disabled?: boolean; reason?: string; busy?: boolean }", "As Banner: disabled with its reason (below the least level), or busy while the package downloads."),
     ("onAction", "() => void", ""),
     ("onOpen", "() => void", "The name pressed, or Enter on it: the extension's page."),
-    ("layout", "'card' | 'row'", "`card` (default) in Browse's grid; `row`, one line, in Browse under 720 px and in a list of results."),
-    ("muted", "boolean", "Name and line in `mute`: listed, but cannot be installed here (`needs`)."),
+    ("layout", "'card' | 'row' | 'list'", "`card` (default) in Browse's grid; `row`, one line, in Browse under 720 px and in a list of results; `list`, Installed's row (proposed, board 224): the mark at 32, the name over publisher and version, the line, a Status only when something waits (an update, a failure, a revoked version), the `toggle` and Open."),
+    ("size", "'md' | 'lg'", "Card only. `lg` (proposed, board 225): Discover's gallery: the mark at 64, the name at 15 px, `space-4` inside, and `asks` under the line. Default `md`."),
+    ("asks", "(string | { icon?: IconName; label: string })[]", "`lg` only: what it asks for at a glance, from its manifest's permissions, two or three short items in `mute` with an icon each: `Reads file facts`, `Reaches saucenao.com`, `Adds tags`. The full list stays on its page and in the review."),
+    ("version", "string", "The installed version, after the publisher (`list`)."),
+    ("toggle", "{ checked: boolean; label: string; onChange?: (on: boolean) => void; disabled?: boolean; reason?: string }", "`list` only: the extension's own on and off, a Switch before Open, named by `label` (`Source lookup on`). Off, the row is `muted`."),
+    ("muted", "boolean", "Name and line in `mute`: listed, but cannot be installed here (`needs`); on `list`, an extension switched off."),
     ("focus", "boolean", "For a board: the ring, as when the name has the keyboard's focus."),
     ("failed", "boolean", "For a board: its picture failed the app's check, the system icon is shown."),
 ], """(function(){var dl='data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMxZjVmOGInLz48Y2lyY2xlIGN4PSczMicgY3k9JzM0JyByPScxNycgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzUnLz48cGF0aCBkPSdNMzIgMjR2MTBsNyA1JyBzdHJva2U9JyNmZmIzNDcnIHN0cm9rZS13aWR0aD0nNScgZmlsbD0nbm9uZScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTI3IDEyaDEwJyBzdHJva2U9JyNmZmYnIHN0cm9rZS13aWR0aD0nNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PC9zdmc+';
@@ -2478,12 +2494,15 @@ function grid(){return h.apply(null,['div',{style:{display:'grid',gridTemplateCo
 return col(grid(h(A.ExtensionCard,{name:'Tag translator',publisher:'Kana Works',source:'smidja marketplace',icon:'book',summary:'Turns Japanese, Chinese and Korean raw tags from sidecars into your tag names.',level:'reviewed',levelDetail:'1.2.0',action:'Install',focus:true}),
 h(A.ExtensionCard,{name:'Source lookup',publisher:'smidja',source:'smidja marketplace',icon:'search',summary:'Looks pictures up on SauceNAO and suggests their post and artist.',level:'reviewed',levelDetail:'0.2.0',state:'update',stateLabel:'0.2.0 to review',action:'Update'}),
 h(A.ExtensionCard,{name:'Gesture timer',publisher:'Linework Studio',source:'smidja-explorer-extensions',src:dl,icon:'brush',summary:'Shows pictures one after another for gesture drawing, with a timer you set.',level:'signed',levelDetail:'Q3MV 8TZA',state:'installed',stateLabel:'Installed',action:'Open'})),
+h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2, minmax(0, 1fr))',gap:16,width:'100%'}},h(A.ExtensionCard,{size:'lg',name:'Source lookup',publisher:'smidja',icon:'search',summary:'Finds where a picture came from and suggests its post and artist.',asks:[{icon:'eye',label:'Sends a small copy to saucenao.com'},{icon:'tag',label:'Adds tags'}],level:'reviewed',levelDetail:'0.2.0',action:'Install'}),h(A.ExtensionCard,{size:'lg',name:'Gesture timer',publisher:'Linework Studio',src:dl,icon:'brush',summary:'Shows pictures one after another for gesture drawing.',asks:[{icon:'images',label:'Reads the pictures you pick'}],level:'signed',levelDetail:'Q3MV 8TZA',state:'installed',stateLabel:'Installed',action:'Open'})),
+h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:'100%'}},h(A.ExtensionCard,{layout:'list',name:'Source lookup',publisher:'smidja',version:'0.1.0',icon:'search',summary:'Finds where a picture came from.',state:'update',stateLabel:'0.2.0 waiting',toggle:{checked:true,label:'Source lookup on'},action:'Open'}),h(A.ExtensionCard,{layout:'list',name:'Tag translator',publisher:'Kana Works',version:'1.2.0',icon:'book',summary:'Turns raw tags into your tag names.',muted:true,toggle:{checked:false,label:'Tag translator on'},action:'Open'})),
 grid(h(A.ExtensionCard,{name:'Wayback',publisher:'archive-tools',icon:'bookmark',summary:'Finds archived copies of source pages that are gone.',level:'revoked',levelDetail:'0.4.1',state:'revoked',stateLabel:'0.4.1 revoked, switched off',action:'Open'}),
 h(A.ExtensionCard,{name:'Dead links',publisher:'oddments',icon:'external',summary:'Checks that recorded source links still answer.',level:'signed',levelDetail:'M4TB 9PLV',state:'below',stateLabel:'Below your least level',action:'Install',actionState:{disabled:true,reason:'This computer installs only Reviewed extensions'}}),
 h(A.ExtensionCard,{name:'Palette lab',publisher:'mapmaker',icon:'palette',summary:'Builds a study palette from the pictures you pick.',level:'verified',levelDetail:'mapmaker',state:'needs',stateLabel:'Needs smidja explorer 1.6',muted:true})),
 h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:'100%'}},h(A.ExtensionCard,{layout:'row',name:'Tag translator',publisher:'Kana Works',icon:'book',summary:'Turns Japanese, Chinese and Korean raw tags into your tag names.',level:'reviewed',levelDetail:'1.2.0',action:'Install'}),h(A.ExtensionCard,{layout:'row',name:'Source lookup',publisher:'smidja',icon:'search',summary:'Looks pictures up on SauceNAO and suggests their post and artist.',level:'reviewed',levelDetail:'0.2.0',state:'update',stateLabel:'0.2.0 to review',action:'Update'})));})()""",
     "An extension as the marketplace lists it, in Browse: its mark, name, publisher and source, a line of what it does, the level of the version it would install, and how it stands here.",
     ["The one way an extension of the marketplace is shown in a list: Browse's grid (`card`), Browse narrow and a search's results (`row`). Installed extensions stay rows of the Table on Installed (board 189); updates stay rows of a Table (board 210).",
+     "Proposed with the Extensions redesign (boards 223 to 229, awaiting the owner): `size` `lg` for Discover's gallery, with `asks`, what the extension asks for at a glance; `layout` `list` for Installed, an extension per row with its switch, replacing the Table of board 189. Both are drawn on the boards; nothing is built until the owner chooses a direction.",
      "Card: a `raised` box, `radius-md`, `space-3` inside: the ExtensionIcon at 48 and the name (600) over the publisher and the source in `mute`; the line, two lines at most; at the foot the TrustMark, the state as a Status, and one quiet button. Row: the same in one line, the icon at 32, the line one line in `mute`.",
      "The name is the card's one press: its button's area covers the card, so a click anywhere opens the extension's page, and the focus ring is the card's (`ring`). The action is a second Tab stop above it. Tab order: name, action, then the next card. One primary button per view holds: the card's button is always quiet; it opens the review, never installs by itself.",
      "The level is the version's it would install, never a mark of the extension as a whole; the state wins over nothing: a card shows at most one Status, in the order revoked, below, needs, update, installed.",

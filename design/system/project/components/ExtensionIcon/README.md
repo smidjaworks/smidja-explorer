@@ -8,13 +8,13 @@ An extension's mark wherever the extension is named: an icon of the system, or t
 
 ## Props
 
-| Prop     | Type                         | Notes                                                                                                                                                                                 |
-|----------|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `name`   | `IconName`                   | An icon of the system, by name, as the manifest's `icon` names it. Default `extension`; also the fallback when `src` fails.                                                           |
-| `src`    | `string`                     | The extension's own picture, when the manifest's `icon` is `{"file"}`: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address. |
-| `size`   | `16 \| 20 \| 24 \| 32 \| 48` | 16 in a row, a menu and a frame's head; 32 on the extension's page and in a review; 48 in the catalogue. Default 16.                                                                  |
-| `failed` | `boolean`                    | For a board: the picture failed the app's check or did not load, so the system's icon is shown.                                                                                       |
-| `label`  | `string`                     | Alternative text; without it the mark is decorative, as the name always stands beside it.                                                                                             |
-| `title`  | `string`                     | Tooltip, for a board's note.                                                                                                                                                          |
+| Prop     | Type                               | Notes                                                                                                                                                                                                     |
+|----------|------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`   | `IconName`                         | An icon of the system, by name, as the manifest's `icon` names it. Default `extension`; also the fallback when `src` fails.                                                                               |
+| `src`    | `string`                           | The extension's own picture, when the manifest's `icon` is `{"file"}`: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address.                     |
+| `size`   | `16 \| 20 \| 24 \| 32 \| 48 \| 64` | 16 in a row, a menu and a frame's head; 32 on the extension's page, in a review and in Installed's list; 48 on a card of the catalogue; 64 on a large card of Discover's gallery (board 225). Default 16. |
+| `failed` | `boolean`                          | For a board: the picture failed the app's check or did not load, so the system's icon is shown.                                                                                                           |
+| `label`  | `string`                           | Alternative text; without it the mark is decorative, as the name always stands beside it.                                                                                                                 |
+| `title`  | `string`                           | Tooltip, for a board's note.                                                                                                                                                                              |
 
 Mount it as `AtelierPaper.ExtensionIcon`.

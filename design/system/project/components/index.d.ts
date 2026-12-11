@@ -1698,8 +1698,8 @@ export interface ExtensionIconProps {
   name?: IconName;
   /** The extension's own picture, when the manifest's icon is {"file"}: SVG or PNG from its package, checked by the app and served from the app's own route, never an outside address. */
   src?: string;
-  /** 16 in a row, a menu and a frame's head; 32 on the extension's page and in a review; 48 in the catalogue. Default 16. */
-  size?: 16 | 20 | 24 | 32 | 48;
+  /** 16 in a row, a menu and a frame's head; 32 on the extension's page, in a review and in Installed's list; 48 on a card of the catalogue; 64 on a large card of Discover's gallery (board 225). Default 16. */
+  size?: 16 | 20 | 24 | 32 | 48 | 64;
   /** For a board: the picture failed the app's check or did not load, so the system's icon is shown. */
   failed?: boolean;
   /** Alternative text; without it the mark is decorative, as the name always stands beside it. */
@@ -1786,8 +1786,8 @@ export interface ExtensionCardProps {
   levelDetail?: string;
   /** What the level means, in one line: the TrustMark's tooltip. */
   levelTitle?: string;
-  /** How it stands on this computer, as a Status after the level: installed (ok), update (an update to review, the download icon), revoked (danger: the installed version was revoked), below (warn: under the least level set), needs (warn: needs a newer smidja explorer). Default none: nothing drawn. */
-  state?: 'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs';
+  /** How it stands on this computer, as a Status after the level: installed (ok), update (an update to review, the download icon), revoked (danger: the installed version was revoked), below (warn: under the least level set), needs (warn: needs a newer smidja explorer), off (idle: switched off, where no switch is drawn), failed (danger: stopped after failing, list). Default none: nothing drawn. */
+  state?: 'none' | 'installed' | 'update' | 'revoked' | 'below' | 'needs' | 'off' | 'failed';
   /** The state's words: Installed, 0.2.0 to review, 0.4.1 revoked, Below your least level, Needs smidja explorer 1.6. */
   stateLabel?: string;
   /** One quiet button at the foot: Install, Update, Open. Its press never installs: it opens the review. */
@@ -1797,9 +1797,17 @@ export interface ExtensionCardProps {
   onAction?: () => void;
   /** The name pressed, or Enter on it: the extension's page. */
   onOpen?: () => void;
-  /** card (default) in Browse's grid; row, one line, in Browse under 720 px and in a list of results. */
-  layout?: 'card' | 'row';
-  /** Name and line in mute: listed, but cannot be installed here (needs). */
+  /** card (default) in Browse's grid; row, one line, in Browse under 720 px and in a list of results; list, Installed's row (proposed, board 224): the mark at 32, the name over publisher and version, the line, a Status only when something waits (an update, a failure, a revoked version), the toggle and Open. */
+  layout?: 'card' | 'row' | 'list';
+  /** Card only. lg (proposed, board 225): Discover's gallery: the mark at 64, the name at 15 px, space-4 inside, and asks under the line. Default md. */
+  size?: 'md' | 'lg';
+  /** lg only: what it asks for at a glance, from its manifest's permissions, two or three short items in mute with an icon each: Reads file facts, Reaches saucenao.com, Adds tags. The full list stays on its page and in the review. */
+  asks?: (string | { icon?: IconName; label: string })[];
+  /** The installed version, after the publisher (list). */
+  version?: string;
+  /** list only: the extension's own on and off, a Switch before Open, named by label (Source lookup on). Off, the row is muted. */
+  toggle?: { checked: boolean; label: string; onChange?: (on: boolean) => void; disabled?: boolean; reason?: string };
+  /** Name and line in mute: listed, but cannot be installed here (needs); on list, an extension switched off. */
   muted?: boolean;
   /** For a board: the ring, as when the name has the keyboard's focus. */
   focus?: boolean;
