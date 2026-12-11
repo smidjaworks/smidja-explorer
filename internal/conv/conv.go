@@ -3,11 +3,13 @@
 // mapped or keyed, IDs as plain numbers and back, a set of a slice, a
 // slice without its repeats (Distinct), a page
 // of a slice or a set, the runs of a sorted slice (Runs), a caller's
-// limit bounded (Limit), and a queue taken from the front (Queue). It
-// imports nothing from this module.
+// limit bounded (Limit), a queue taken from the front (Queue), and the n
+// best of a stream kept in order (TopN, topn.go: find similar, the
+// classifier's rankings, the look-alike and face neighbours, find similar
+// by layout). It imports nothing from this module.
 //
-// Map, Keyed, Plain and Typed, Set, Distinct, First and Window, PageOf, Runs, Limit
-// and Queue are the names.
+// Map, Keyed, Plain and Typed, Set, Distinct, First and Window, PageOf, Runs, Limit,
+// Queue and TopN are the names.
 package conv
 
 import (

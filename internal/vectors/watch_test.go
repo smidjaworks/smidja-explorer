@@ -52,7 +52,7 @@ type snapshot struct {
 	views  []c.ViewRef
 	halves []uint16
 	alive  []bool
-	hits   []vectors.Hit
+	hits   []c.Hit
 }
 
 func snap(t *testing.T, l *vectors.Loaded, query []float32) snapshot {

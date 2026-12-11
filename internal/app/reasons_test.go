@@ -21,6 +21,8 @@ import (
 var reasonsSaidApart = map[string]string{
 	"export_newer": "../../frontend/src/exchange.ts", // the import's own refusals
 	"not_export":   "../../frontend/src/exchange.ts",
+	// find similar by layout says it in its own words (similar.layout.notRead)
+	"layout_not_read": "../../frontend/src/api/similar.ts",
 }
 
 // Every reason this package refuses with has its sentence in en.ts.

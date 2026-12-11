@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/vectors"
 )
@@ -58,7 +60,7 @@ func Build(ctx context.Context, p *Points, seed uint64) (Built, error) {
 // file ID; point k itself is passed over.
 func nearest(p *Points, k int, cand []int) []c.Neighbour {
 	q := p.wide(k)
-	top := vectors.NewTopN(K, nearer)
+	top := conv.NewTopN(K, nearer)
 	for _, o := range cand {
 		if o != k {
 			top.Push(c.Neighbour{File: p.files[o], Similarity: vectors.Dot(p.vecs[o], q)})

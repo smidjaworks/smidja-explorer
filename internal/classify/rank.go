@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/vectors"
+	"reflib/internal/conv"
 )
 
 // Background picks up to n of total library vectors as a tag's weak
@@ -73,7 +73,7 @@ func rankBy(ctx context.Context, views Views, n int, least float64, score func(v
 	if n <= 0 {
 		return nil, nil
 	}
-	top := vectors.NewTopN(n, func(a, b Match) int {
+	top := conv.NewTopN(n, func(a, b Match) int {
 		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
 	})
 	seen := 0
