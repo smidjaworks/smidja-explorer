@@ -184,9 +184,16 @@ ROOT = ("--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --
         "--thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: {h}px; box-sizing: border-box; background: var(--bg); color: var(--text); "
         "font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px")
 
-def status_line(detail):
+# Where each board stands: direction A was chosen by the owner on 2026-12-11, B was not.
+CHOSEN = ("ok", "check", "Agreed: A, the owner chose 2026-12-11")
+NOT_CHOSEN = ("idle", "info", "Not chosen")
+STANDING = {"UiExtRedesign": CHOSEN, "UiExtTabInstalled": CHOSEN, "UiExtTabDiscover": CHOSEN, "UiExtTabItem": CHOSEN,
+            "UiExtTabNarrow": CHOSEN, "UiExtInSettings": NOT_CHOSEN, "UiExtInSettingsItem": NOT_CHOSEN}
+
+def status_line(detail, standing):
+    tone, icon, label = standing
     return ('<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0">'
-            + imp("Status", {"tone": "warn", "icon": "info", "detail": detail}, "Proposed — awaiting the owner", style="display: flex") + '</div>')
+            + imp("Status", {"tone": tone, "icon": icon, "detail": detail}, label, style="display: flex") + '</div>')
 
 def note_box(title, body, dashed=False):
     b = "; border: 1px dashed var(--line)" if dashed else ""
@@ -199,7 +206,7 @@ def para(t):
 def items_list(var, n):
     return (f'<sc-for list="{{{{{var}}}}}" as="r" hint-placeholder-count="{n}"><span><span style="font-family: \'Geist Mono\', monospace; font-size: 12px; color: var(--mute)">{{{{r.n}}}}</span> {{{{r.text}}}}</span></sc-for>')
 
-def board(title, h, comment, status, left, right, js_extra, preview_w=2960):
+def board(stem, title, h, comment, status, left, right, js_extra, preview_w=2960):
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -220,7 +227,7 @@ body{{margin:0}}
 <div style="{ROOT.format(h=h)}">
 
 <!-- {comment} -->
-{status_line(status)}
+{status_line(status, STANDING[stem])}
 
 <div style="flex: 0 0 1600px; min-width: 0; display: flex; flex-direction: column; gap: 24px; padding-top: 8px">
 {left}
@@ -336,7 +343,7 @@ right = (note_box("Direction A, the Extensions tab", para("Extensions is a tab o
          + note_box("2 Three installed", para("One ExtensionCard per extension in the new list layout: the mark at 32, the name over its publisher and version, one line of where it shows and what it did last, a Status only when something waits (0.2.0 waiting, Stopped after failing, Revoked), its own switch and Open. Switched off, the row is muted and its line says what is hidden. The whole row opens its page; the switch and Open are their own Tab stops. Under the list, More to discover shows three large cards not installed yet, so a short list never leaves the page empty.") + para("The master switch, Extensions on, is in Extension settings. While it is off a warn Banner leads this list: Extensions are off, with Switch on."))
          + note_box("The short trust line", para("One line with the shield in place of the paragraph: Each extension runs as you, starts switched off, and gets only what you allow at its review. How they are checked opens the guide's article on levels (ADR 0076). The line is the same on Discover, Installed and an extension's page."))
          + note_box("Keys", para("Ctrl Shift X opens the tab. Ctrl 1, 2, 3 go to Discover, Installed, Updates while it is open. In the list: Up and Down move between rows, Enter opens, Space switches the row's extension on or off.")))
-boards["UiExtTabInstalled"] = ("A: Extensions as a tab, Installed (empty and three)", 2200, "Board 224, proposed 2026-12-11: direction A, Installed.", "Direction A, board 224: Installed in the Extensions tab, empty and with three. Drawn 2026-12-11 for the owner's word that the page needs rework; not built", left, right, "const extra = {};")
+boards["UiExtTabInstalled"] = ("A: Extensions as a tab, Installed (empty and three)", 2200, "Board 224, proposed 2026-12-11: direction A, Installed.", "Direction A, board 224: Installed in the Extensions tab, empty and with three. Drawn 2026-12-11 for the owner's word that the page needs rework; the owner chose A the same day; being built", left, right, "const extra = {};")
 
 # 225 A Discover
 a_d8 = a_nav("Discover") + a_content(discover_head(count="8 extensions · 2 sources · read 11:30") + grid(cards("catalogue", 8)))
@@ -354,7 +361,7 @@ right = (note_box("A large card (ExtensionCard size lg, new in the system)", par
          + note_box("One extension", para("A lone card is no longer lost in empty space: beside it a dashed box says that this is all for now and why, with Sources as its button. With two the box takes one column; with three or more it is gone."))
          + nosrc
          + note_box("Why Discover", para("Browse is the name of the app's own page of folders and pictures; Discover cannot be taken for it, and says what the place is for. Updates and Installed keep their names.")))
-boards["UiExtTabDiscover"] = ("A: Discover, one extension and eight", 2200, "Board 225, proposed 2026-12-11: direction A, Discover.", "Direction A, board 225: Discover in the Extensions tab, with one extension, with eight, and with no source readable. Drawn 2026-12-11; not built", left, right, "const extra = {};")
+boards["UiExtTabDiscover"] = ("A: Discover, one extension and eight", 2200, "Board 225, proposed 2026-12-11: direction A, Discover.", "Direction A, board 225: Discover in the Extensions tab, with one extension, with eight, and with no source readable. Drawn 2026-12-11; the owner chose A the same day; being built", left, right, "const extra = {};")
 
 # 226 A item and updates
 a_item = a_nav("Discover") + a_content(item_body("Discover") + "", pad="20px 28px")
@@ -363,7 +370,7 @@ left = window("1 An extension's page, from Discover", "tabsA", a_item) + window(
 right = (note_box("An extension's page", para("A head that reads at a glance: the mark at 64, the name with its publisher and version, the one-line pitch, the level, where it is listed; Install… as the view's one primary button, with its size and opens the review first. Under it two columns: what it does and what it asks for (the PermissionList read only, New on what an update adds) at the left; who made and checked it, what it needs and the versions at the right. Installed, the button is Open, with the switch beside it, and the page gains Activity and Settings as on board 191."))
          + note_box("Updates", para("The same list rows as Installed: the update's row says what it asks for that is new, its Status 0.2.0 waiting and Review… as its button, which opens the update review (board 210). Up to date lists the rest, quietly, so the page is never only a sentence. Check now reads the sources once; the daily look is a switch in Extension settings, named in the last line."))
          + note_box("Kept from boards 208 to 211", para("The review before an install, the download states, levels and revocation are unchanged; only where they are opened from changes. A revoked version shows on its Installed row as a danger Status and leads the Updates list.")))
-boards["UiExtTabItem"] = ("A: An extension's page and Updates", 2200, "Board 226, proposed 2026-12-11: direction A, an extension's page and Updates.", "Direction A, board 226: an extension's page and Updates in the Extensions tab. Drawn 2026-12-11; not built", left, right, "const extra = {};")
+boards["UiExtTabItem"] = ("A: An extension's page and Updates", 2200, "Board 226, proposed 2026-12-11: direction A, an extension's page and Updates.", "Direction A, board 226: an extension's page and Updates in the Extensions tab. Drawn 2026-12-11; the owner chose A the same day; being built", left, right, "const extra = {};")
 
 # 227 A narrow + settings slim
 def a_narrow(which):
@@ -398,7 +405,7 @@ left = narrow_pair + window("3 Settings › Extensions keeps only the switches a
 right = (note_box("Narrow", para("Under 960 px the tab's own column folds into a SegmentedControl across the top (Discover, Installed 3, Updates 1); under 720 px Discover's cards become ExtensionCard rows (as built today, board 207) and Installed's rows drop their line. The sources and Add from a file… move into the Filter menu and the header."))
          + note_box("Settings › Extensions", para("What stays in Settings is what sets the rules for all of them: Extensions on, Reach the marketplace, Least level to install, Look for updates once a day, Developer mode, and the sources with their switches and Add a source…. The heading's line says where the rest went, with Open Extensions as its button. Settings' search still finds each switch, and searching extension names offers the tab."))
          + note_box("What moves out of Settings", para("The list of installed extensions, Discover, Updates, an extension's page and the review: all into the tab. The sidebar row in Settings keeps its note (2 on).")))
-boards["UiExtTabNarrow"] = ("A: Narrow, and Settings with the switches only", 2200, "Board 227, proposed 2026-12-11: direction A, narrow widths and the slim Settings section.", "Direction A, board 227: the Extensions tab at 720 px, and Settings › Extensions with only the switches. Drawn 2026-12-11; not built",
+boards["UiExtTabNarrow"] = ("A: Narrow, and Settings with the switches only", 2200, "Board 227, proposed 2026-12-11: direction A, narrow widths and the slim Settings section.", "Direction A, board 227: the Extensions tab at 720 px, and Settings › Extensions with only the switches. Drawn 2026-12-11; the owner chose A the same day; being built",
                                    left, right, "const extra = { swOn: D.sw(true, 'Extensions on'), swReach: D.sw(true, 'Reach the marketplace'), swDaily: D.sw(false, 'Look for updates once a day'), swDev: D.sw(false, 'Developer mode'), swSrc1: D.sw(true, 'smidja marketplace'), swSrc2: D.sw(true, 'smidja-explorer-extensions'), swSrc3: D.sw(false, '127.0.0.1:8791') };")
 
 # 228 B Installed + Browse
@@ -412,7 +419,7 @@ left = (window("1 Installed, none yet", "tabsB", b_empty) + window("2 Installed 
 right = (note_box("Direction B, inside Settings", para("Extensions stays a section of Settings, with the same new parts as A: the list rows with their switches, the large cards with what they ask for, the empty states, the one Filter menu, the short trust line and the counts with working plurals. The long paragraph goes; the segments stay as the section's way between its three views, named Installed 3, Discover, Updates 1."))
          + note_box("What B cannot fix", para("Settings' own column takes 232 px and its search sits over everything, so the gallery has less room, and Discover still reads as a setting: a place to shop inside a page of switches. Extensions on sits over the list, where it is easy to press by mistake. Notices and the Tools menu still open Settings, so an extension's page shows Settings' column beside it."))
          + note_box("Kept as A", para("The cards, rows, empty states and counts are the same components in both directions, so choosing B now and A later costs only the move.")))
-boards["UiExtInSettings"] = ("B: Inside Settings, Installed and Discover", 4300, "Board 228, proposed 2026-12-11: direction B, Installed and Discover inside Settings.", "Direction B, board 228: Settings › Extensions redesigned in place, Installed (empty, three) and Discover (one, eight). Drawn 2026-12-11; not built",
+boards["UiExtInSettings"] = ("B: Inside Settings, Installed and Discover", 4300, "Board 228, proposed 2026-12-11: direction B, Installed and Discover inside Settings.", "Direction B, board 228: Settings › Extensions redesigned in place, Installed (empty, three) and Discover (one, eight). Drawn 2026-12-11; the owner chose A instead, so B is kept only as the road not taken",
                              left, right, "const extra = { swOn: D.sw(true, 'Extensions on') };")
 
 # 229 B item, updates, narrow
@@ -429,7 +436,7 @@ left = window("1 An extension's page inside Settings", "tabsB", b_item) + window
        window("3 At 720 px: Settings' column gives way to a back button", "tabsB", b_narrow(), w=720)
 right = (note_box("The page in B", para("The same head and columns as A, in Settings' panel: 232 px narrower, so the right column wraps sooner. Back returns to Discover inside Settings."))
          + note_box("Narrow in B", para("Under 960 px Settings' own column folds behind a Settings back button, as it does today; the segments then fill the width.")))
-boards["UiExtInSettingsItem"] = ("B: Inside Settings, the page, Updates and narrow", 3250, "Board 229, proposed 2026-12-11: direction B, an extension's page, Updates and the narrow width inside Settings.", "Direction B, board 229: an extension's page, Updates and 720 px inside Settings. Drawn 2026-12-11; not built",
+boards["UiExtInSettingsItem"] = ("B: Inside Settings, the page, Updates and narrow", 3250, "Board 229, proposed 2026-12-11: direction B, an extension's page, Updates and the narrow width inside Settings.", "Direction B, board 229: an extension's page, Updates and 720 px inside Settings. Drawn 2026-12-11; the owner chose A instead, so B is kept only as the road not taken",
                                left, right, "const extra = {};")
 
 # 223 Overview and recommendation
@@ -441,14 +448,14 @@ def sidebar_inset():
             + imp("SidebarRow", {"label": "Similarity map", "icon": "find-similar", "level": "1"}))
     return f'<div style="width: 240px; {PANEL}; padding: 12px 8px; display: flex; flex-direction: column; gap: 1px">{rows}</div>'
 
-hero = window("Direction A, recommended: Discover in the Extensions tab, eight extensions", "tabsA", a_nav("Discover") + a_content(discover_head(count="8 extensions · 2 sources · read 11:30") + grid(cards("catalogue", 8))))
+hero = window("Direction A, chosen: Discover in the Extensions tab, eight extensions", "tabsA", a_nav("Discover") + a_content(discover_head(count="8 extensions · 2 sources · read 11:30") + grid(cards("catalogue", 8))))
 left = hero
-right = (note_box("Recommendation: A, Extensions as a tab of its own", para("Extensions become a place, not a setting: room for a gallery, a list with switches, an item page with space, and Settings back to switches only. It matches how People, Duplicates and an extension's own tool tab already open (Tools and the sidebar), and it frees the name Browse. B is the smaller change and keeps every part of A's look, but discovery stays a page of Settings with a column of other settings beside it.") + para("Costs of A: a new tool tab (ToolKind extensions, its title and key), the notices that open Settings › Extensions retargeted to the tab, the sidebar row, and Settings' section cut to its switches. The new parts are the same in A and B, so they can be built first."))
+right = (note_box("Chosen: A, Extensions as a tab of its own", para("Extensions become a place, not a setting: room for a gallery, a list with switches, an item page with space, and Settings back to switches only. It matches how People, Duplicates and an extension's own tool tab already open (Tools and the sidebar), and it frees the name Browse. B is the smaller change and keeps every part of A's look, but discovery stays a page of Settings with a column of other settings beside it.") + para("Costs of A: a new tool tab (ToolKind extensions, its title and key), the notices that open Settings › Extensions retargeted to the tab, the sidebar row, and Settings' section cut to its switches. The new parts are the same in A and B, so they can be built first."))
          + note_box("The two directions", imp("Table", {"aria-label": "Direction A and B compared", "columns": "{{cmpCols}}", "rows": "{{cmpRows}}", "wrap": YES}, style="display: flex"))
          + note_box("How A is opened", rowd(sidebar_inset() + col(para("Tools › Extensions (Ctrl Shift X), today's Manage extensions….") + para("The sidebar: a section Extensions, hidden and moved as the others (board 103), with the row Extensions, its count the updates waiting as an alert, and under it each extension's tab place (board 197).") + para("Each notice, toast and the Updates pill opens the tab at its view."), gap=6, extra="; flex: 1 1 300px"), gap=16, extra="; align-items: flex-start"))
          + note_box("Plurals fixed, en and cs", para("Today one string holds two counts and pluralises only the first: 1 extension from 1 sources. Proposed: two plural strings joined by the screen, so each count takes its own form, and no Czech preposition that changes with the number.") + imp("Table", {"aria-label": "The count's strings", "columns": "{{i18nCols}}", "rows": "{{i18nRows}}", "wrap": YES}, style="display: flex"))
          + note_box("New in the design system (published first)", para("ExtensionCard size lg: the mark at 64, the name at 15 px, asks (what it asks for at a glance). ExtensionCard layout list: Installed's row with its switch, replacing the Table of board 189. States off and failed. ExtensionIcon 64. No other new component: EmptyState, TabState, SidebarRow, MenuButton, SettingRow and TrustMark as they are."))
-         + note_box("For the owner to decide", items_list("questions", 5), dashed=True))
+         + note_box("Decided by the owner, 2026-12-11", items_list("questions", 5)))
 js223 = r'''const extra = {
   cmpCols: '160px minmax(0, 1fr) minmax(0, 1fr)',
   cmpRows: [
@@ -468,17 +475,17 @@ js223 = r'''const extra = {
     { cells: ['Shown', '1 extension · 1 source · read 11:30', '1 rozšíření · 1 zdroj · načteno 11:30; 8 rozšíření · 2 zdroje'] },
   ],
   questions: [
-    { n: 'X1', text: 'A or B. Recommended: A, the Extensions tab.' },
-    { n: 'X2', text: 'The name of the gallery: Discover (recommended, as Browse is the app\'s own page) or Browse as today.' },
-    { n: 'X3', text: 'The sidebar: a section Extensions with the row and each extension\'s tab place (recommended), or only Tools.' },
-    { n: 'X4', text: 'Ctrl Shift X for the tab (recommended; free today), or no key.' },
-    { n: 'X5', text: 'Installed\'s rows: the line says where it shows and what it did last (recommended), or the extension\'s own summary.' },
+    { n: 'X1', text: 'A or B. Chosen: A, the Extensions tab.' },
+    { n: 'X2', text: 'The name of the gallery: Discover, as Browse is the app\'s own page. Chosen: Discover.' },
+    { n: 'X3', text: 'The sidebar: a section Extensions with the row and each extension\'s tab place. Chosen: the section.' },
+    { n: 'X4', text: 'Ctrl Shift X for the tab (free today). Chosen: Ctrl Shift X.' },
+    { n: 'X5', text: 'Installed\'s rows: the line says where it shows and what it did last, or the extension\'s own summary. Chosen: where it shows and what it did last.' },
   ],
 };'''
-boards["UiExtRedesign"] = ("The Extensions redesign: two directions and the recommendation", 2000, "Board 223, proposed 2026-12-11: the owner said the extensions page needs rework, it needs to be nicer. Two directions, A (a tab of its own) and B (inside Settings), drawn at 1,600 by 1,000 on boards 224 to 229.", "Board 223: the Extensions redesign. The owner, 2026-12-11: the extensions page needs rework, it needs to be nicer. A recommended; boards 224 to 227 draw A, 228 and 229 draw B. Not built",
+boards["UiExtRedesign"] = ("The Extensions redesign: two directions and the recommendation", 2000, "Board 223, proposed 2026-12-11: the owner said the extensions page needs rework, it needs to be nicer. Two directions, A (a tab of its own) and B (inside Settings), drawn at 1,600 by 1,000 on boards 224 to 229.", "Board 223: the Extensions redesign. The owner, 2026-12-11: the extensions page needs rework, it needs to be nicer. The owner chose A on 2026-12-11, with the recommendations for X2 to X5; boards 224 to 227 draw A, 228 and 229 draw B, not chosen",
                           left, right, js223)
 
 for stem, (title, h, comment, status, l, r, js) in boards.items():
     with open(os.path.join(OUT, stem + ".dc.html"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(board(title, h, comment, status, l, r, js))
+        f.write(board(stem, title, h, comment, status, l, r, js))
     print(stem, h)
