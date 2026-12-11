@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Find similar (ADR 0047 §5): a plain scan over the vectors in memory, no
@@ -67,12 +68,6 @@ func Dot(h []uint16, q []float32) float32 {
 
 // HalvesOf returns vector i as stored, without a copy: nobody changes it.
 func (l *Loaded) HalvesOf(i int) []uint16 { return l.Halves[i*l.Dim : (i+1)*l.Dim] }
-
-// Hit is a file found alike, and the cosine similarity of its best view.
-type Hit struct {
-	File       c.FileID
-	Similarity float32
-}
 
 // Normalised returns vec at length one, in a new slice of float32; ok is
 // false for a vector of length zero or one that is not a number. The length
@@ -160,9 +155,9 @@ func Mean(vecs [][]float32) ([]float32, bool) {
 // files may be found (the scope, the query's own files left out); nil
 // keeps every one. query must have Dim numbers and be of length one, so a
 // dot product is the cosine.
-func (l *Loaded) Similar(ctx context.Context, query []float32, n int, keep func(c.FileID) bool) ([]Hit, error) {
+func (l *Loaded) Similar(ctx context.Context, query []float32, n int, keep func(c.FileID) bool) ([]c.Hit, error) {
 	if l.Len() == 0 || n <= 0 {
-		return []Hit{}, nil
+		return []c.Hit{}, nil
 	}
 	if len(query) != l.Dim {
 		return nil, fmt.Errorf("a query of %d numbers among vectors of %d (model %s)", len(query), l.Dim, l.Model)
@@ -202,7 +197,7 @@ func (l *Loaded) scoreAll(ctx context.Context, query []float32) ([]float32, erro
 
 // best keeps the n best files of the scores: each file's best view, those
 // keep refuses left out.
-func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []Hit {
+func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []c.Hit {
 	idx := l.index()
 	perFile := make([]float32, len(idx.files))
 	for i := range perFile {
@@ -213,19 +208,19 @@ func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []Hit {
 			perFile[p] = s
 		}
 	}
-	top := NewTopN(n, byBest)
+	top := conv.NewTopN(n, byBest)
 	for p, s := range perFile {
 		f := idx.files[p]
 		if keep != nil && !keep(f) {
 			continue
 		}
-		top.Push(Hit{File: f, Similarity: s})
+		top.Push(c.Hit{File: f, Similarity: s})
 	}
 	return top.Sorted()
 }
 
 // byBest orders hits best first, then by file ID.
-func byBest(a, b Hit) int {
+func byBest(a, b c.Hit) int {
 	return cmp.Or(cmp.Compare(b.Similarity, a.Similarity), cmp.Compare(a.File, b.File))
 }
 

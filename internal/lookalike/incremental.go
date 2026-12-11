@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/vectors"
 )
@@ -70,7 +72,7 @@ func (s *State) Add(p *Points, file c.FileID) bool {
 	s.drop(file)
 	cells := nearestCells(p.vecs[k], s.centres, NearCells)
 	q := p.wide(k)
-	top := vectors.NewTopN(K, nearer)
+	top := conv.NewTopN(K, nearer)
 	for _, cell := range cells {
 		for _, f := range s.members[cell] {
 			if o, ok := p.at[f]; ok {
@@ -101,7 +103,7 @@ func (s *State) offer(file c.FileID, n c.Neighbour) {
 	if !ok {
 		return
 	}
-	top := vectors.NewTopN(K, nearer)
+	top := conv.NewTopN(K, nearer)
 	for _, x := range own.List {
 		if x.File != n.File {
 			top.Push(x)

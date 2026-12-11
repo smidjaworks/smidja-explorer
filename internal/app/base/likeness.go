@@ -126,12 +126,12 @@ func (k *Base) ScopeQuery(q api.ScopeQuery) c.Query {
 }
 
 // SimilarRows are the hits' rows, with their similarity beside them.
-func (k *Base) SimilarRows(ctx context.Context, hits []vectors.Hit) (api.SimilarResult, error) {
+func (k *Base) SimilarRows(ctx context.Context, hits []c.Hit) (api.SimilarResult, error) {
 	sims := make(map[c.FileID]float64, len(hits))
 	for _, h := range hits {
 		sims[h.File] = float64(h.Similarity)
 	}
-	rows, similarity, err := RowsWith(ctx, k, conv.Map(hits, func(h vectors.Hit) c.FileID { return h.File }), sims)
+	rows, similarity, err := RowsWith(ctx, k, conv.Map(hits, func(h c.Hit) c.FileID { return h.File }), sims)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
