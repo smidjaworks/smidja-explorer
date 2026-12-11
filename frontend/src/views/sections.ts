@@ -26,7 +26,7 @@ export interface CellProps {
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */
-export type Measure = Pick<GridSection<Item>, "cellWidth" | "fixed" | "rowHeight">;
+export type Measure = Pick<GridSection<Item>, "cellWidth" | "fixed" | "gap" | "rowHeight">;
 
 /** Whether an entry was cut, waiting to be moved where it is pasted. */
 export const isCutItem = (item: Item): boolean => (typeof item === "number" ? isCutFile(item) : isCutDir(item.id));

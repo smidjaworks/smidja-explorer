@@ -17,7 +17,7 @@ import * as s from "../state";
 import * as rows from "../rows";
 import * as sorting from "../sorting";
 import * as tagging from "../tagging";
-import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
+import { densityOf, ListRow, Marked, type GridSection, type ListCell } from "../ui";
 import { shownSize } from "../sizes";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
@@ -46,12 +46,13 @@ function columns(): string {
   if (fitShown()) return BY_SENTENCE;
   return personShown() ? BY_PERSON : PLAIN;
 }
-const ROW = 32 + 2; // the `row` token and the space under it
+/** A row: the `row` token in the density shown (board 154) and the space under it. */
+const rowOf = (): number => densityOf("row") + 2;
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
 
 export function detailsSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
-  return twoSections(dirs, files, { cellWidth: Infinity, rowHeight: ROW }, true);
+  return twoSections(dirs, files, { cellWidth: Infinity, rowHeight: rowOf() }, true);
 }
 
 /** What a header cell says: its name, with its place among several keys and its arrow while the list is in its order. */

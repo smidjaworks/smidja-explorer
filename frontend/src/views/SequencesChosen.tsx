@@ -20,6 +20,7 @@ import * as tiles from "../tilesize";
 import { Button, GridTile, Heading, KeyHints, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
 import { roleText } from "./ViewerSequence";
+import { nameAlone } from "../gridspacing";
 import { takeFocus } from "../ui/focus";
 
 export interface ChosenPanelProps {
@@ -84,6 +85,12 @@ function useFollowedFocus(under: boolean) {
   return box;
 }
 
+/** A step's lines under its picture: the name and its role, or in Compact the name alone with the role in the tooltip (tile-lines, board 154). */
+function stepLines(name: string, role: string): { name: string; label?: string; title: string } {
+  if (role === "") return { name, title: name };
+  return nameAlone() ? { name, title: t("sequence.step.tip", { name, role }) } : { name, label: role, title: name };
+}
+
 /** One step: its picture, name and role; the keys' ring when under them; the × in its corner takes it out. */
 function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
   const id = step.row.id;
@@ -115,9 +122,7 @@ function StepTile({ suggestion, step }: StepTileProps): JSX.Element {
       <GridTile
         height={height}
         {...pictureProps(step.row, tiles.wantsLargeAt(height))}
-        name={step.row.name}
-        {...(sq.roleOf(step.role) === "" ? {} : { label: roleText(step.role) })}
-        title={step.row.name}
+        {...stepLines(step.row.name, sq.roleOf(step.role) === "" ? "" : roleText(step.role))}
         corner={remove}
         cornerShown={under}
         onDblClick={() => void v.openFilm(sl.keyOf(suggestion), id)}

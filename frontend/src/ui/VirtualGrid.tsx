@@ -31,6 +31,8 @@ export interface GridSection<T> {
   cellWidth: number;
   /** Every cell is `cellWidth` wide, with the gap: as many columns as fit, centred, the space left over around them. */
   fixed?: boolean;
+  /** The space between columns in px, part of `cellWidth`; default the `space-2` token. A grid with names gives `grid-gap` (board 154). */
+  gap?: number;
   /** Height of a row in px, with the space under it. */
   rowHeight: number;
   /** Drawn above the rows. A section without items has no heading. */
@@ -220,8 +222,9 @@ function SectionRows<T>({
   const placed: CSSProperties = {
     // On the device's pixel grid: the rows are a layer of their own, drawn soft between pixels at 125% or 150%.
     transform: `translateY(${onDevicePixels(first * box.rowHeight, screenRatio.value)}px)`,
-    gridTemplateColumns: columnsOf(box.cols, section.cellWidth, section.fixed ?? false),
+    gridTemplateColumns: columnsOf(box.cols, section.cellWidth, section.fixed ?? false, section.gap),
     gridAutoRows: `${box.rowHeight}px`,
+    ...(section.gap === undefined ? {} : { columnGap: `${section.gap}px` }),
     ...(section.fixed ? { justifyContent: "center" } : {}),
   };
   // A sticky heading sticks within its section, which is then as tall as all its rows.

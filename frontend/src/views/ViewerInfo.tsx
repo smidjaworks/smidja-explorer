@@ -5,16 +5,17 @@
 // Source, Sequence (a picture in one, board 117), Tags, Collections,
 // Colours (images), Note, or in the order the
 // owner set in Settings › Viewer, without the parts hidden there (board
-// 102); then the extensions' parts (board 196) and Sent; the keys hint at
-// its foot. File, Description and Tags are open at
-// first; the owner's folds are kept.
+// 102); then the extensions' parts (board 196) and Sent; one quiet All keys
+// at its foot, which opens the keyboard help: each key is in its control's
+// tooltip, no list of them here (board 222). File, Description and Tags are
+// open at first; the owner's folds are kept.
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
-import type { CommandId } from "../commands";
-import { hintPartsOf, labelOf } from "../commandtext";
+import { hintPartsOf, titleWith } from "../commandtext";
+import * as keyhelp from "../keyhelp";
 import * as faces from "../faces";
 import * as meta from "../metadata";
 import * as parts from "../panelparts";
@@ -38,7 +39,6 @@ import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { ViewerSent } from "./ViewerSent";
 import { ViewerExtensions } from "./ViewerExtensions";
-import { fromName } from "./ViewerBar";
 import { keysShown as reviewKeysShown, ViewerReview } from "./ViewerReview";
 
 export interface ViewerInfoProps {
@@ -222,7 +222,7 @@ export interface LookInfoProps extends ViewerInfoProps {
 /** The parts the look-only viewer has (board 57). */
 const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "location", "source"];
 
-/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order, and Faces over the Faces view (board 151); from Review, the group's item; the keys, once: Review's part names them while it draws its own. */
+/** The look-only viewer's panel (board 57): File, Metadata, Location and Source as in the full one, in the owner's order, and Faces over the Faces view (board 151); from Review, the group's item; the answering keys, once: Review's part names them while it draws its own; All keys at the foot (board 222). */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
@@ -233,31 +233,20 @@ function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
           <PanelPart key={p} part={p} id={id} row={row} actions={false} />
         ))}
       {from === "review" ? <ViewerReview id={id} /> : null}
-      {from === "review" && reviewKeysShown(id) ? null : <LookKeys from={from} />}
+      {from === "review" && reviewKeysShown(id) ? null : <AnswerKeys />}
+      <AllKeys />
     </aside>
   );
 }
 
-export interface LookKeysProps {
-  from: v.ViewerFrom;
-}
-
-/** The keys of the look-only viewer at the panel's foot, no heading: step, tick in Review, and back to the screen. */
-function LookKeys({ from }: LookKeysProps): JSX.Element {
+/** The look-only viewer's answering keys beside what they answer, no heading: tick in a list that ticks, Yes, Not and Next face from People; none elsewhere. Stepping and going back are in their controls' tooltips (board 222). */
+function AnswerKeys(): JSX.Element | null {
   const items: KeyHint[] = [
-    {
-      keys: [...hintPartsOf("viewer", "previous"), ...hintPartsOf("viewer", "next")],
-      text: t("viewer.look.keys.step"),
-    },
     ...(v.list.value.tick ? [{ keys: [t("key.name.space")], text: t("viewer.look.keys.tick") }] : []),
     ...faceKeys(),
-    { keys: hintPartsOf("viewer", "back"), text: t("viewer.back", { name: fromName(from) }) },
   ];
-  return (
-    <div class="viewer__keys">
-      <KeyHints layout="column" items={items} aria-label={t("viewer.look.keys")} />
-    </div>
-  );
+  if (items.length === 0) return null;
+  return <KeyHints layout="column" items={items} aria-label={t("viewer.look.keys")} />;
 }
 
 /** Y, R and Tab in the viewer opened from People (board 213): the answers named for the person suggested on the face opened, and Next face. */
@@ -275,34 +264,20 @@ function faceKeys(): KeyHint[] {
   ];
 }
 
-/** A row of the viewer's main keys: its commands, one or a pair, and the row's own words for a pair. */
-interface MainKey {
-  ids: readonly [CommandId<"viewer">, ...CommandId<"viewer">[]];
-  text?: "viewer.look.keys.step" | "viewer.keys.turn" | "viewer.keys.flip";
-}
-
-/** The viewer's main keys, as board 3 draws them; every other key is in the keyboard help. */
-const MAIN_KEYS: readonly MainKey[] = [
-  { ids: ["previous", "next"], text: "viewer.look.keys.step" },
-  { ids: ["fit"] },
-  { ids: ["full"] },
-  { ids: ["turnRight", "turnLeft"], text: "viewer.keys.turn" },
-  { ids: ["flipX", "flipY"], text: "viewer.keys.flip" },
-  { ids: ["tag"] },
-  { ids: ["fullScreen"] },
-  { ids: ["back"] },
-];
-
-/** The viewer's main keys at the foot of its panel, in one column, then ? for every key in the keyboard help (board 13). */
-function ViewerKeys(): JSX.Element {
-  const items: KeyHint[] = MAIN_KEYS.map(({ ids, text }) => ({
-    keys: ids.flatMap((id) => hintPartsOf("viewer", id)),
-    text: text === undefined ? labelOf("viewer", ids[0]) : t(text),
-  }));
-  items.push({ keys: hintPartsOf("keysHelp", "toggle"), text: t("viewer.keys.all") });
+/** All keys at the panel's foot: one quiet button that opens the keyboard help, as ? does (board 222). */
+function AllKeys(): JSX.Element {
+  const label = t("viewer.keys.all");
   return (
     <div class="viewer__keys">
-      <KeyHints layout="column" items={items} aria-label={t("viewer.keys.hint")} />
+      <Button
+        size="sm"
+        variant="plain"
+        icon="help"
+        title={titleWith(label, "keysHelp", "toggle")}
+        onClick={keyhelp.show}
+      >
+        {label}
+      </Button>
     </div>
   );
 }
@@ -349,7 +324,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       ))}
       <ViewerExtensions id={id} kind={row?.kind ?? ""} />
       <ViewerSent id={id} />
-      <ViewerKeys />
+      <AllKeys />
     </aside>
   );
 }

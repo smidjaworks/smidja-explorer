@@ -246,8 +246,10 @@ describe("tags on the tiles", () => {
     expect(filesRow([103])).toBe(168 + 6 + 20 + 12 + 56); // dusk shows: two lines of chips held
     expect(filesRow([101])).toBe(168 + 6 + 20 + 12); // no tag to show: no empty lines
     spacing.setSpacing("compact");
-    expect(filesRow([101])).toBe(168 + 6 + 20 + 4);
-    expect(filesRow([101, 103])).toBe(168 + 6 + 20 + 4 + 56);
+    expect(filesRow([101])).toBe(168 + 2 + 16 + 4); // tile-gap, name-leading and under-name of Compact
+    expect(filesRow([101, 103])).toBe(168 + 2 + 16 + 4 + 56);
+    const files = gridSections([], { ids: [101], groups: null }).find((x) => x.key === "files");
+    expect([files?.gap, files?.cellWidth]).toEqual([4, 224 + 4]); // grid-gap of Compact beside a 224 wide tile
     const plain = render(<GridCell item={101} selected={false} editing={false} />);
     expect(plain.container.querySelector(".tile-tags")).toBeNull(); // a tile with nothing to show draws no empty box
   });

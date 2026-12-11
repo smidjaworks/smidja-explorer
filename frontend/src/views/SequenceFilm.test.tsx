@@ -84,6 +84,19 @@ describe("This might be a sequence", () => {
     expect(second.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("writes a step's role under its name, and in Compact puts it in the tooltip (tile-lines, board 154)", async () => {
+    const app = await drawn(["knight"]);
+    const first = app.fake.sequences.sequences[0]?.steps[0];
+    if (first) first.role = "sketch";
+    const spacing = await import("../gridspacing");
+    await openTab(app.work);
+    const list = await screen.findByRole("listbox", { name: "The steps" });
+    await vi.waitFor(() => expect(list.querySelector(".ap-tile__label")?.textContent).toBe("Sketch"));
+    spacing.setSpacing("compact");
+    await vi.waitFor(() => expect(list.querySelector(".ap-tile__label")).toBeNull());
+    expect(list.querySelector("[title$=', Sketch']")).toBeTruthy();
+  });
+
   it("answers with the keys: A confirms", async () => {
     const { api, work } = await drawn(["knight"]);
     await openTab(work);

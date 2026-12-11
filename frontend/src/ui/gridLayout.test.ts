@@ -393,5 +393,6 @@ describe("columnsOf", () => {
 
   it("keeps fixed cells at their width less the gap, never wider than the box", () => {
     expect(columnsOf(3, 232, true)).toBe("repeat(3, min(100%, calc(232px - var(--space-2))))");
+    expect(columnsOf(3, 228, true, 4)).toBe("repeat(3, min(100%, 224px))");
   });
 });
