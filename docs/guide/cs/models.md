@@ -6,7 +6,7 @@ lead: Modely, které hledají podobné obrázky, navrhují štítky, popisují o
 version: 0.1.0
 minutes: 5
 screens: [boards 45, 46, 84, 99]
-translatedFrom: 76546daf6255fb41ec8639babf8e2d06f25aae4cfd3390c8fb33641f6050feba
+translatedFrom: f740a6d2345d931da34a74c440c3ad058f32b9ebe96c8ede52bf42ddc9e60f7e
 ---
 
 # Modely a balíček GPU
