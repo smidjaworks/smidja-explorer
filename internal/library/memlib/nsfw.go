@@ -5,7 +5,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"sort"
 
 	"reflib/internal/tagkey"
 
@@ -109,16 +108,7 @@ func (l *Library) setDirsNsfw(ids []c.DirID, on bool) error {
 }
 
 func (l *Library) NsfwDirs(context.Context) ([]c.Dir, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	out := []c.Dir{}
-	for _, d := range l.dirs {
-		if d.Nsfw {
-			out = append(out, l.view(d))
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
-	return out, nil
+	return l.dirsWhere(func(d *dir) bool { return d.Nsfw }), nil
 }
 
 func (l *Library) NsfwOf(_ context.Context, files []c.FileID) (map[c.FileID]c.FileNsfw, error) {

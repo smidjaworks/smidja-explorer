@@ -61,10 +61,10 @@ func walkLibrary(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["Library.Query"] = each(r.filters(), func(f api.Filter) (api.QueryResult, error) {
 		f.Order = leakOrder
 		res, err := lib.Query(ctx, f)
-		if err != nil || len(res.IDs) == 0 {
-			return api.QueryResult{}, nil // one of nothing hidden is refused or empty
+		if err == nil && len(res.IDs) > 0 {
+			return res, nil
 		}
-		return res, err
+		return api.QueryResult{}, nil // one of nothing hidden is refused or empty
 	})
 	out["Library.Rows"] = func() (any, error) { v, err := lib.Rows(one); return v, err }
 	out["Library.Detail"] = each(one, lib.Detail)
@@ -143,8 +143,10 @@ func walkTags(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["Tag.HowSuggested"] = func() (any, error) { v, err := tags.HowSuggested(bird); return v, err }
 	desc := NewDescriptionsService(r.core)
 	shows := []api.DescriptionQuery{
-		{Sort: api.SortName, State: api.ShowEarlier}, {Sort: api.SortName, State: api.ShowEarlier, Text: "fox"},
-		{Sort: api.SortName, State: api.ShowNone}, {Sort: api.SortName, State: api.ShowEarlier, Dir: r.dir("zzhiddir")},
+		{Sort: api.SortName, State: api.ShowEarlier},
+		{Sort: api.SortName, State: api.ShowEarlier, Text: "fox"},
+		{Sort: api.SortName, State: api.ShowNone},
+		{Sort: api.SortName, State: api.ShowEarlier, Dir: r.dir("zzhiddir")},
 	}
 	out["Descriptions.List"] = each(shows, func(q api.DescriptionQuery) (api.DescriptionPage, error) { return desc.List(ctx, q, 0, 50) })
 	out["Descriptions.Files"] = each(shows, func(q api.DescriptionQuery) ([]int64, error) { return desc.Files(ctx, q) })
@@ -243,8 +245,10 @@ func walkWork(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	}, meta.Plan)
 	desc := NewDescribeService(r.core)
 	out["Describe.Plan"] = each([]api.DescribeScope{
-		{Kind: api.ScopeFiles, Files: r.int64s("a.png", "zzhidfile.png")}, {Kind: api.ScopeDir, Dir: r.dir(""), Below: true},
-		{Kind: api.ScopeDir, Dir: r.dir("zzhiddir")}, {Kind: api.ScopeTag, Tag: int64(r.tags["cat"])},
+		{Kind: api.ScopeFiles, Files: r.int64s("a.png", "zzhidfile.png")},
+		{Kind: api.ScopeDir, Dir: r.dir(""), Below: true},
+		{Kind: api.ScopeDir, Dir: r.dir("zzhiddir")},
+		{Kind: api.ScopeTag, Tag: int64(r.tags["cat"])},
 	}, desc.Plan)
 	sug := NewSuggestService(r.core)
 	out["Suggest.Plan"] = func() (any, error) { v, err := sug.Plan(r.int64s("a.png", "zzhidfile.png")); return v, err }

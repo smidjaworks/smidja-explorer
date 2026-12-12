@@ -45,7 +45,7 @@ func (s *NsfwService) ToggleFiles(ids []int64) (api.NsfwMarked, error) {
 		return api.NsfwMarked{}, storeError(err, errFileUnknown())
 	}
 	out := api.NsfwMarked{On: len(marks) < len(files)}
-	change := files
+	var change []c.FileID
 	if out.On {
 		change = slices.DeleteFunc(slices.Clone(files), func(f c.FileID) bool { return marks[f].Counts() })
 	} else {

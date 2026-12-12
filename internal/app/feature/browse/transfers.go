@@ -147,19 +147,26 @@ func (k *Browser) nsfwPlace(ctx context.Context, r transfer.Request, done []tran
 			logger.Error("the mark of the files moved", "err", err)
 			return out
 		}
-		for _, m := range marks {
-			switch {
-			case m.Own && !to:
-				out.Stay++
-			case !m.Own && to && above[m.By]:
-				out.Began++
-			}
-		}
+		countPlaced(&out, marks, above, to)
 		if !to {
 			out.Ceased += len(files) - len(marks)
 		}
 	}
 	return out
+}
+
+// countPlaced adds the files of one thing moved that are still marked: in
+// a marked folder those that came under it by going there, else those that
+// stay NSFW by their own mark.
+func countPlaced(out *api.NsfwPlace, marks map[c.FileID]c.FileNsfw, above map[c.DirID]bool, to bool) {
+	for _, m := range marks {
+		switch {
+		case m.Own && !to:
+			out.Stay++
+		case !m.Own && to && above[m.By]:
+			out.Began++
+		}
+	}
 }
 
 // filesIn are the files of one thing a transfer copied or moved.
