@@ -208,31 +208,33 @@ func recount(ctx context.Context, tx bun.Tx, ids []int64) error {
 }
 
 // batchOnDisk is the files of batch b that are on disk in a library
-// folder; the query that uses it joins batches as b.
-const batchOnDisk = `FROM batch_files AS bf JOIN files AS f ON f.id = bf.file_id
-	WHERE bf.batch_id = b.id AND ` + countedFile
+// folder, those nsfw takes; the query that uses it joins batches as b.
+func batchOnDisk(nsfw c.NsfwChoice) string {
+	return `FROM batch_files AS bf JOIN files AS f ON f.id = bf.file_id
+	WHERE bf.batch_id = b.id AND ` + countedFile + " AND " + nsfwTest(nsfw)
+}
 
 // libraryBatches selects the batches with the number of their files on
 // disk in a library folder; a batch with none is left out. Each batch is
 // counted on its own, so a page newest first reads the batches it lists
 // and stops: grouping every batch's files first made each page cost as
 // much as the whole library.
-func (l *Library) libraryBatches() *bun.SelectQuery {
+func (l *Library) libraryBatches(nsfw c.NsfwChoice) *bun.SelectQuery {
 	return l.db.NewSelect().TableExpr("batches AS b").
 		ColumnExpr("b.id, b.site, b.dir_id, b.label, b.started_at, b.ended_at").
-		ColumnExpr("(SELECT COUNT(*) " + batchOnDisk + ") AS file_count").
-		Where("EXISTS (SELECT 1 " + batchOnDisk + ")")
+		ColumnExpr("(SELECT COUNT(*) " + batchOnDisk(nsfw) + ") AS file_count").
+		Where("EXISTS (SELECT 1 " + batchOnDisk(nsfw) + ")")
 }
 
-func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, int, error) {
+func (l *Library) BatchPage(ctx context.Context, offset, limit int, nsfw c.NsfwChoice) ([]c.Batch, int, error) {
 	var total int
 	err := l.db.NewSelect().TableExpr("batches AS b").ColumnExpr("COUNT(*)").
-		Where("EXISTS (SELECT 1 "+batchOnDisk+")").Scan(ctx, &total)
+		Where("EXISTS (SELECT 1 "+batchOnDisk(nsfw)+")").Scan(ctx, &total)
 	if err != nil {
 		return nil, 0, err
 	}
 	var rows []batchRow
-	err = l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").
+	err = l.libraryBatches(nsfw).OrderExpr("b.started_at DESC, b.id DESC").
 		Offset(int64(max(offset, 0))).Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	if err != nil {
 		return nil, 0, err
@@ -241,9 +243,9 @@ func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, 
 }
 
 // Batch is one batch, counted as BatchPage counts.
-func (l *Library) Batch(ctx context.Context, id c.BatchID) (c.Batch, bool, error) {
+func (l *Library) Batch(ctx context.Context, id c.BatchID, nsfw c.NsfwChoice) (c.Batch, bool, error) {
 	var rows []batchRow
-	err := l.libraryBatches().Where("b.id = ?", int64(id)).Scan(ctx, &rows)
+	err := l.libraryBatches(nsfw).Where("b.id = ?", int64(id)).Scan(ctx, &rows)
 	if err != nil || len(rows) == 0 {
 		return c.Batch{}, false, err
 	}
@@ -251,9 +253,9 @@ func (l *Library) Batch(ctx context.Context, id c.BatchID) (c.Batch, bool, error
 }
 
 // BatchOf is the batch of a file in a library folder, counted as BatchPage counts.
-func (l *Library) BatchOf(ctx context.Context, file c.FileID) (c.Batch, bool, error) {
+func (l *Library) BatchOf(ctx context.Context, file c.FileID, nsfw c.NsfwChoice) (c.Batch, bool, error) {
 	var rows []batchRow
-	err := l.libraryBatches().
+	err := l.libraryBatches(nsfw).
 		Where("b.id = (SELECT x.batch_id FROM batch_files AS x WHERE x.file_id = ?)", int64(file)).
 		Where("EXISTS (SELECT 1 FROM files AS ff WHERE ff.id = ? AND ff.dir_id IN "+inLibraries+")", int64(file)).
 		Scan(ctx, &rows)
@@ -325,7 +327,7 @@ func (l *Library) BatchList(ctx context.Context, q c.BatchQuery) ([]c.Batch, err
 		limit = -1
 	}
 	var rows []batchRow
-	err := pickBatches(l.libraryBatches(), q).OrderExpr(strings.Join(batchOrder(q.Order, q.Ascending), ", ")).
+	err := pickBatches(l.libraryBatches(q.Nsfw), q).OrderExpr(strings.Join(batchOrder(q.Order, q.Ascending), ", ")).
 		Offset(int64(max(q.Offset, 0))).Limit(limit).Scan(ctx, &rows)
 	return conv.Map(rows, batchRow.batch), err
 }
@@ -336,7 +338,7 @@ func (l *Library) BatchBriefs(ctx context.Context, q c.BatchQuery) ([]c.BatchBri
 		StartedAt int64  `bun:"started_at"`
 	}
 	err := pickBatches(l.db.NewSelect().TableExpr("batches AS b").ColumnExpr("b.site, b.started_at").
-		Where("EXISTS (SELECT 1 "+batchOnDisk+")"), q).Scan(ctx, &rows)
+		Where("EXISTS (SELECT 1 "+batchOnDisk(q.Nsfw)+")"), q).Scan(ctx, &rows)
 	out := make([]c.BatchBrief, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, c.BatchBrief{Site: r.Site, StartedAt: fromNanos(r.StartedAt)})
@@ -350,14 +352,14 @@ type batchPicture struct {
 	File  int64 `bun:"file_id"`
 }
 
-func (l *Library) BatchPictures(ctx context.Context, ids []c.BatchID, per int) (map[c.BatchID][]c.FileID, error) {
+func (l *Library) BatchPictures(ctx context.Context, ids []c.BatchID, per int, nsfw c.NsfwChoice) (map[c.BatchID][]c.FileID, error) {
 	out := map[c.BatchID][]c.FileID{}
 	if per <= 0 {
 		return out, nil
 	}
 	err := eachChunk(ids, func(part []int64) error {
 		var rows []batchPicture
-		if err := batchPicturesQuery(l.db, part, per).Scan(ctx, &rows); err != nil {
+		if err := batchPicturesQuery(l.db, part, per, nsfw).Scan(ctx, &rows); err != nil {
 			return err
 		}
 		for _, r := range rows {
@@ -371,13 +373,14 @@ func (l *Library) BatchPictures(ctx context.Context, ids []c.BatchID, per int) (
 // batchPicturesQuery numbers the pictures of each batch on disk in a
 // library folder by creation time and ID, and keeps the first per of
 // each: the batch's members by its index, each file by its key.
-func batchPicturesQuery(db bun.IDB, batches []int64, per int) *bun.SelectQuery {
+func batchPicturesQuery(db bun.IDB, batches []int64, per int, nsfw c.NsfwChoice) *bun.SelectQuery {
 	ranked := db.NewSelect().TableExpr("batch_files AS bf").Join("JOIN files AS f ON f.id = bf.file_id").
 		ColumnExpr("bf.batch_id, bf.file_id").
 		ColumnExpr("ROW_NUMBER() OVER (PARTITION BY bf.batch_id ORDER BY f.created_at, f.id) AS n").
 		Where("bf.batch_id IN (?)", bun.List(batches)).
 		Where("f.kind = ?", string(c.KindImage)).
 		Where(countedFile)
+	ranked = takesNsfw(ranked, nsfw)
 	return db.NewSelect().TableExpr("(?) AS r", ranked).ColumnExpr("r.batch_id, r.file_id").
 		Where("r.n <= ?", per).OrderExpr("r.batch_id, r.n")
 }

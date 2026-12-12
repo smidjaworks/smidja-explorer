@@ -43,9 +43,21 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 		return api.NameCheck{Problem: nameReason(check.Problem), Chars: check.Chars}, nil
 	}
 	if !strings.EqualFold(name, current) && s.core.Exists(ctx, filepath.Join(d.Path, name)) {
+		if s.core.HidesPath(ctx, filepath.Join(d.Path, name)) {
+			return api.NameCheck{Problem: api.ReasonNameHidden}, nil
+		}
 		return api.NameCheck{Problem: api.ReasonNameTaken}, nil
 	}
 	return api.NameCheck{}, nil
+}
+
+// takenError is renameError, which names the thing in the way as hidden
+// when it is marked NSFW and not shown.
+func (k *Browser) takenError(ctx context.Context, err error, name, to string) error {
+	if (errors.Is(err, c.ErrNameTaken) || errors.Is(err, fs.ErrExist)) && k.HidesPath(ctx, to) {
+		return apierr.New(api.APIInvalid, api.ReasonNameHidden, "Something hidden here has this name", nil)
+	}
+	return renameError(err, name)
 }
 
 func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, error) {
@@ -114,7 +126,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 func (k *Browser) renameFile(ctx context.Context, f c.File, path, name string) error {
 	to := filepath.Join(filepath.Dir(path), name)
 	if err := k.Files.Rename(ctx, path, to); err != nil {
-		return renameError(err, f.Name)
+		return k.takenError(ctx, err, f.Name, to)
 	}
 	logger.Info("renamed", "path", path, "name", name)
 	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
@@ -204,7 +216,7 @@ func (k *Browser) renameDir(ctx context.Context, d c.Dir, name string) error {
 	resume := k.releaseWatches(ctx, d.Path)
 	if err := k.Files.Rename(ctx, d.Path, to); err != nil {
 		resume(d.Path)
-		return renameError(err, d.Name)
+		return k.takenError(ctx, err, d.Name, to)
 	}
 	logger.Info("renamed", "path", d.Path, "name", name)
 	err := k.Lib.MoveDir(ctx, d.ID, d.Parent, name)
@@ -217,20 +229,21 @@ func (k *Browser) renameDir(ctx context.Context, d c.Dir, name string) error {
 }
 
 // RenameRowAt renames the file or folder of a path's row, which must be at
-// from.
+// from. It is for an undo, so a row hidden now is turned as any other.
 func (k *Browser) RenameRowAt(ctx context.Context, p c.PathChange, from, name string) error {
 	if p.Kind == c.PathDir {
-		d, err := k.Dir(ctx, p.ID)
+		d, err := k.Lib.Dir(ctx, c.DirID(p.ID))
 		if err != nil || c.PathKey(d.Path) != c.PathKey(from) {
 			return errors.Join(err, errors.New("the folder's row is elsewhere"))
 		}
 		return k.renameDir(ctx, d, name)
 	}
-	f, path, err := k.fileAndPath(ctx, c.FileID(p.ID))
-	if err != nil || c.PathKey(path) != c.PathKey(from) {
+	files, err := k.Lib.Files(ctx, []c.FileID{c.FileID(p.ID)})
+	path, at := k.Lib.Path(ctx, c.FileID(p.ID))
+	if err = errors.Join(err, at); err != nil || len(files) == 0 || c.PathKey(path) != c.PathKey(from) {
 		return errors.Join(err, errors.New("the file's row is elsewhere"))
 	}
-	return k.renameFile(ctx, f, path, name)
+	return k.renameFile(ctx, files[0], path, name)
 }
 
 // fileAndPath is a file's row and where it is.

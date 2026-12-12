@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -43,13 +45,20 @@ func (k *Importing) walkBelow(ctx context.Context, root string, own bool) (walke
 	inLib := k.inLibraryTree(ctx, root)
 	rules := k.Scan.Rules()
 	hidden := k.ShowsHidden()
+	var marked []c.Dir // not looked into while what is marked NSFW is hidden
+	if k.HidesNsfw() {
+		var err error
+		if marked, err = k.Lib.NsfwDirs(ctx); err != nil {
+			return w, err
+		}
+	}
 	err := k.Files.Walk(ctx, root, func(e c.Entry) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(root, e.Path)
 		switch {
-		case e.Link, e.Hidden && !hidden:
+		case e.Link, e.Hidden && !hidden, e.Dir && c.BelowAny(e.Path, marked):
 			return skipOf(e)
 		case e.Dir && inLib && rules.Folder(ctx, k.Files, e.Path) != "":
 			w.leftOut++
@@ -63,7 +72,8 @@ func (k *Importing) walkBelow(ctx context.Context, root string, own bool) (walke
 		}
 		return nil
 	})
-	w.files = withoutCompanions(w.files)
+	away := k.HiddenPaths(ctx, conv.Map(w.files, func(f found) string { return f.path })...)
+	w.files = slices.DeleteFunc(withoutCompanions(w.files), func(f found) bool { return away[f.path] })
 	sortFound(w.files)
 	return w, err
 }

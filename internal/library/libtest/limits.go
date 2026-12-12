@@ -41,7 +41,7 @@ var limitedMethods = []limited{
 		return len(groups), err
 	}},
 	{"BatchPage", func(l Store, n int) (int, error) {
-		page, _, err := l.BatchPage(ctx, 0, n)
+		page, _, err := l.BatchPage(ctx, 0, n, c.NsfwAll)
 		return len(page), err
 	}},
 	{"Steps", func(l Store, n int) (int, error) { return lengthOf(l.Steps(ctx, n)) }},
@@ -92,7 +92,7 @@ func testAnOffsetWithAnyLimitReads(t *testing.T, l Store) {
 	for limit, want := range map[int]int{0: 0, -1: 2} { // three of each, from the second
 		groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{}, 1, limit)
 		must(t, err)
-		page, _, err := l.BatchPage(ctx, 1, limit)
+		page, _, err := l.BatchPage(ctx, 1, limit, c.NsfwAll)
 		must(t, err)
 		if len(groups) != want || len(page) != want {
 			t.Errorf("from 1, limit %d: %d groups and %d batches, want %d", limit, len(groups), len(page), want)

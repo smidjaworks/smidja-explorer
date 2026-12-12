@@ -42,7 +42,10 @@ func (s *LookalikeService) FindSimilar(ctx context.Context, q api.SimilarQuery) 
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	asked := conv.Typed[c.FileID](q.Files)
+	asked, err := s.l.base.ShownFiles(ctx, conv.Typed[c.FileID](q.Files))
+	if err != nil {
+		return api.SimilarResult{}, apierr.Store(err, apierr.FileUnknown())
+	}
 	query, err := s.l.base.SimilarQuery(ctx, model, asked)
 	if err != nil {
 		return api.SimilarResult{}, err
@@ -89,14 +92,11 @@ func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error)
 // SimilarFolder is the folder the file is in.
 func (s *LookalikeService) SimilarFolder(file int64) (api.SimilarFolder, error) {
 	ctx := context.Background()
-	got, err := s.l.base.Lib.Files(ctx, []c.FileID{c.FileID(file)})
+	f, err := s.l.base.File(ctx, c.FileID(file))
 	if err != nil {
-		return api.SimilarFolder{}, apierr.Store(err, apierr.FileUnknown())
+		return api.SimilarFolder{}, err
 	}
-	if len(got) == 0 {
-		return api.SimilarFolder{}, apierr.FileUnknown()
-	}
-	d, err := s.l.base.Lib.Dir(ctx, got[0].Dir)
+	d, err := s.l.base.Lib.Dir(ctx, f.Dir)
 	if err != nil {
 		return api.SimilarFolder{}, apierr.Store(err, apierr.FolderUnknown())
 	}
@@ -109,7 +109,7 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, of
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
-	all, err := s.l.base.Vectors.Groups(ctx, model, 0, -1)
+	all, err := s.l.shownGroups(ctx, model)
 	if err != nil {
 		return api.LookalikePage{}, apierr.Store(err, apierr.NotBuilt())
 	}
@@ -147,7 +147,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 	others := make(map[c.FileID][]int64, len(page))
 	want := []c.FileID{}
 	for _, g := range page {
-		full, ok, err := s.l.base.Vectors.GroupOf(ctx, model, g.Medoid)
+		full, ok, err := s.l.shownGroupOf(ctx, model, g.Medoid)
 		if err != nil {
 			return nil, apierr.Store(err, apierr.NotBuilt())
 		}
@@ -191,7 +191,7 @@ func (s *LookalikeService) groupOf(ctx context.Context, id int64) (string, c.Loo
 	if err != nil {
 		return "", c.LookalikeGroup{}, err
 	}
-	g, ok, err := s.l.base.Vectors.GroupOf(ctx, model, c.FileID(id))
+	g, ok, err := s.l.shownGroupOf(ctx, model, c.FileID(id))
 	if err != nil {
 		return "", c.LookalikeGroup{}, apierr.Store(err, errLookalikeGroup())
 	}

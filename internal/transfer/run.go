@@ -41,7 +41,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		end = Cancelled
 	}
 	e.landed(ctx, j)
-	e.lib.Finished(context.WithoutCancel(ctx), j.Request, j.done)
+	e.lib.Finished(context.WithoutCancel(ctx), j.ID, j.Request, j.done)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	logger.Info("ended", "op", j.Op, "done", j.Done, "skipped", j.Skipped, "failed", len(j.Failed), "dest", j.Dest, "end", end)
 }
@@ -449,6 +449,7 @@ func (e *Engine) clashOf(ctx context.Context, j *job, st step, here c.Entry) *Cl
 		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
 		Dir:      filepath.Base(filepath.Dir(st.to)),
+		Path:     st.to,
 		Here:     Stat{Size: here.Size, Mod: here.Changed},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
 		KeepName: keep, // none when no name is free

@@ -2,6 +2,7 @@ package browse
 
 import (
 	"context"
+	"sync"
 	"sync/atomic"
 
 	"reflib/internal/api"
@@ -34,6 +35,9 @@ type Browser struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// places is what each transfer of this run did to the mark NSFW of its
+	// files, by the transfer's ID: an api.NsfwPlace.
+	places sync.Map
 	// clip is what the app last put on the system's clipboard.
 	clip ownClip
 

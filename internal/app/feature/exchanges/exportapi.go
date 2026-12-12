@@ -61,7 +61,7 @@ func (k *Exchanges) DefaultFolder() string {
 
 // collectionOf is the collection with the ID.
 func (k *Exchanges) collectionOf(ctx context.Context, id c.CollectionID) (c.Collection, error) {
-	all, err := k.Lib.Collections(ctx)
+	all, err := k.Lib.Collections(ctx, c.NsfwAll)
 	if err != nil {
 		return c.Collection{}, apierr.Store(err, apierr.NotBuilt())
 	}

@@ -28,18 +28,49 @@ func (s *SequenceService) LookHere(dir int64) (api.SequenceLook, error) {
 	if s.core.Sequences == nil {
 		return api.SequenceLook{}, nil
 	}
-	suggested, maybe, err := s.core.Sequences.Look(context.Background(), c.DirID(dir))
+	ctx := context.Background()
+	d, err := s.core.Dir(ctx, dir)
+	if err != nil {
+		return api.SequenceLook{}, err
+	}
+	suggested, maybe, err := s.core.Sequences.Look(ctx, d.ID)
 	if err != nil {
 		return api.SequenceLook{}, apierr.Store(err, apierr.FileUnknown())
 	}
+	if s.core.HidesNsfw() { // the look counts every file's
+		return s.core.lookShown(ctx, d)
+	}
 	return api.SequenceLook{Suggested: suggested, Maybe: maybe}, nil
+}
+
+// lookShown is what a look at a folder left suggested there, without what
+// is hidden now.
+func (k *Sequencing) lookShown(ctx context.Context, d c.Dir) (api.SequenceLook, error) {
+	all, err := k.listedSequences(ctx)
+	if err != nil {
+		return api.SequenceLook{}, sequenceError(err)
+	}
+	var out api.SequenceLook
+	for _, l := range all {
+		switch {
+		case l.folder != d.Path:
+		case l.seq.Maybe:
+			out.Maybe++
+		default:
+			out.Suggested++
+		}
+	}
+	return out, nil
 }
 
 // Explain says what the rules read between each of the pictures and the
 // next, in the order given.
 func (s *SequenceService) Explain(files []int64) (api.SequenceExplain, error) {
 	ctx := context.Background()
-	ids := conv.Typed[c.FileID](files)
+	ids, err := s.core.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return api.SequenceExplain{}, apierr.Store(err, apierr.FileUnknown())
+	}
 	if len(ids) < 2 || len(ids) > explainMost {
 		return api.SequenceExplain{}, apierr.New(api.APIInvalid, api.ReasonSequenceBad, "Choose 2 to 50 pictures", nil)
 	}
@@ -106,11 +137,14 @@ func explainPair(p api.SequencePair, r sequences.PairRecord, w sequences.Weights
 // the maybes are left out, as everywhere but the Sequences tab.
 func (s *SequenceService) InFolder(file int64) ([]api.SequenceBrief, error) {
 	ctx := context.Background()
-	got, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(file)})
-	if err != nil || len(got) == 0 {
-		return nil, apierr.Store(err, apierr.FileUnknown())
+	got, err := s.core.File(ctx, c.FileID(file))
+	if err != nil {
+		return nil, err
 	}
-	seqs, err := s.core.Lib.SequencesIn(ctx, got[0].Dir)
+	seqs, err := s.core.Lib.SequencesIn(ctx, got.Dir)
+	if err == nil {
+		seqs, err = s.core.ShownSequences(ctx, seqs)
+	}
 	if err != nil {
 		return nil, sequenceError(err)
 	}

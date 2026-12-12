@@ -179,7 +179,7 @@ func (l *Library) describedScan(s c.DescriptionScan) []keptFile {
 		if d == nil {
 			d = &described{models: map[string]bool{}}
 		}
-		if l.counted(id) && l.scanKeeps(l.files[id], d, s, dirs) {
+		if l.countedAs(id, s.Nsfw) && l.scanKeeps(l.files[id], d, s, dirs) {
 			out = append(out, keptFile{id: id, name: strings.ToLower(l.files[id].Name), made: d.made})
 		}
 	}
@@ -210,19 +210,22 @@ func (l *Library) orderDescribed(kept []keptFile, s c.DescriptionScan) {
 	})
 }
 
-func (l *Library) CountDescriptions(_ context.Context, model string, exts []string) (c.DescriptionCounts, error) {
+func (l *Library) CountDescriptions(_ context.Context, model string, exts []string, nsfw c.NsfwChoice) (c.DescriptionCounts, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.search.init()
 	out := c.DescriptionCounts{Models: map[string]int{}}
-	count := func(s c.DescriptionScan) int { return len(l.describedScan(s)) }
+	count := func(s c.DescriptionScan) int {
+		s.Nsfw = nsfw
+		return len(l.describedScan(s))
+	}
 	out.Described = count(c.DescriptionScan{State: c.DescribedNow, Model: model})
 	out.Earlier = count(c.DescriptionScan{State: c.DescribedEarlier, Model: model})
 	out.Failed = count(c.DescriptionScan{State: c.DescribedFailed, Model: model})
 	out.None = count(c.DescriptionScan{State: c.DescribedNone, Model: model, Exts: exts})
 	out.Edited = count(c.DescriptionScan{State: c.DescribedNow, Model: model, By: c.ByOwner})
 	for id, d := range l.describedOf(model) {
-		if !l.counted(id) {
+		if !l.countedAs(id, nsfw) {
 			continue
 		}
 		for m := range d.models {
@@ -230,7 +233,7 @@ func (l *Library) CountDescriptions(_ context.Context, model string, exts []stri
 		}
 	}
 	for id, f := range l.files {
-		if l.counted(id) && f.Kind == c.KindImage && slices.Contains(exts, c.FileExt(f.Name)) {
+		if l.countedAs(id, nsfw) && f.Kind == c.KindImage && slices.Contains(exts, c.FileExt(f.Name)) {
 			out.Images++
 		}
 	}

@@ -106,7 +106,7 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 		paths[id] = rel
 		out.Files[rel] = r.fileWork(t, id, names)
 	}
-	cols, err := lib.Collections(ctx)
+	cols, err := lib.Collections(ctx, c.NsfwAll)
 	must(t, err)
 	for _, col := range cols {
 		files, err := lib.CollectionFiles(ctx, col.ID)
@@ -326,7 +326,7 @@ func TestOneCollectionAlone(t *testing.T) {
 	r := newExportRig(t, root)
 	r.work(t, rels)
 	out := filepath.Join(base, "armor.jsonl")
-	cols, err := r.core.Lib.Collections(tctx)
+	cols, err := r.core.Lib.Collections(tctx, c.NsfwAll)
 	must(t, err)
 	must(t, r.core.runExport(tctx, exportJob{in: cols[1].ID, path: out}))
 	body, err := os.ReadFile(out)

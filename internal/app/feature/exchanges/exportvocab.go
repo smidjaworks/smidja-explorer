@@ -86,7 +86,7 @@ func (k *Exchanges) readTagVocab(ctx context.Context, v *exportVocab, in c.Colle
 }
 
 func (k *Exchanges) readCollections(ctx context.Context, v *exportVocab, in c.CollectionID) error {
-	all, err := k.Lib.Collections(ctx)
+	all, err := k.Lib.Collections(ctx, c.NsfwAll)
 	if err != nil {
 		return err
 	}

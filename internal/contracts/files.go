@@ -123,6 +123,8 @@ type Dir struct {
 	Hidden    bool   // hidden or a system folder on disk; it and what is below it are shown only when the setting says so
 	Denied    bool   // could not be read
 	Missing   bool   // listed before, not found by the last listing of its parent
+	Nsfw      bool   // marked NSFW itself (ADR 0079)
+	NsfwBy    DirID  // the nearest folder marked NSFW at or above it, itself when it is marked; 0 for none
 	ListedAt  time.Time
 	VisitedAt time.Time // drives pruning of folders that hold no user data
 	Order     []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)

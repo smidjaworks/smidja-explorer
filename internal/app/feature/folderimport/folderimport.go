@@ -69,6 +69,7 @@ func NewImporting(b *base.Base) *Importing { return &Importing{Base: b} }
 // UseEmit sends the import's progress and the look's through emit.
 func (k *Importing) UseEmit(emit event.Emit) {
 	k.look.emit = emit
+	k.imports.state.Shown = k.shownImport
 	k.imports.state.Use(api.EvFolderImport, emit, importEvery)
 }
 

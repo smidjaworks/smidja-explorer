@@ -99,6 +99,17 @@ func AliasEmpty() error {
 	return New(api.APIInvalid, api.ReasonAliasEmpty, "Another name needs a letter or a digit", nil)
 }
 
+// NsfwHidden refuses what is marked NSFW while the settings do not show
+// it: path is the marked folder's, or the file's.
+func NsfwHidden(path string) error {
+	return New(api.APIDenied, api.ReasonNsfwHidden, "This is marked NSFW and hidden", map[string]string{api.ValuePath: path})
+}
+
+// TagBuiltin refuses a change of a tag that comes with the app.
+func TagBuiltin(name string) error {
+	return New(api.APIInvalid, api.ReasonTagBuiltin, "The app uses this tag", map[string]string{api.ValueName: name})
+}
+
 // FileUnknown is the refusal of a file the library no longer has.
 func FileUnknown() error {
 	return New(api.APINotFound, api.ReasonFileUnknown, "This file is no longer known", nil)

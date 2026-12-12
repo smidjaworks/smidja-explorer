@@ -45,15 +45,18 @@ func missingTwins(q *bun.SelectQuery, row fileRow) *bun.SelectQuery {
 func (l *Library) AttachFile(ctx context.Context, found, missing c.FileID) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		return attachFile(ctx, tx, int64(found), int64(missing))
+		return l.attachFile(ctx, tx, int64(found), int64(missing))
 	})
 }
 
 // attachFile folds the found file's row into the missing one's, which then
 // stands where the found file is.
-func attachFile(ctx context.Context, tx bun.Tx, found, missing int64) error {
+func (l *Library) attachFile(ctx context.Context, tx bun.Tx, found, missing int64) error {
 	from, into, err := attachPair(ctx, tx, found, missing)
 	if err != nil {
+		return err
+	}
+	if err := l.keepNsfwOnAttach(ctx, tx, from, into); err != nil {
 		return err
 	}
 	if err := foldFileRows(ctx, tx, from.ID, into.ID); err != nil {
@@ -306,7 +309,7 @@ func (l *Library) ResolveIdentityChoice(ctx context.Context, found, chosen c.Fil
 		if chosen == 0 {
 			return nil
 		}
-		return attachFile(ctx, tx, int64(found), int64(chosen))
+		return l.attachFile(ctx, tx, int64(found), int64(chosen))
 	})
 }
 

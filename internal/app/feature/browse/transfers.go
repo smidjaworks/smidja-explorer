@@ -42,8 +42,10 @@ func (k *Browser) UseTransfers(emit event.Emit) {
 
 // transferOut is a transfer as the UI shows it.
 func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfer {
+	hides := k.transferHides(ctx, s)
 	t := api.Transfer{
-		ID: s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
+		Nsfw: k.placeOf(s.ID),
+		ID:   s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
 		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
 		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: base.Ms(s.Started),
 		Undoing: s.Undoing, Failed: make([]api.TransferFailure, 0, len(s.Failed)),
@@ -52,7 +54,9 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 	// Only read: a finished transfer stays in the list, and its folder may
 	// be gone or moved since; making a row for it would put back a folder
 	// that is not on disk.
-	if d, err := k.Lib.DirByPath(ctx, s.Dest); err == nil {
+	if hides(s.Dest) {
+		t.DestName = ""
+	} else if d, err := k.Lib.DirByPath(ctx, s.Dest); err == nil {
 		t.Dest, t.DestName = int64(d.ID), d.Name
 	}
 	for _, f := range s.Failed {
@@ -60,12 +64,19 @@ func (k *Browser) transferOut(ctx context.Context, s transfer.State) api.Transfe
 		if s.Kind == transfer.KindWeb && f.To != "" {
 			at = f.To // a browser's picture is named where it was to go, not by its scratch file
 		}
-		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(at), DirPath: filepath.Dir(at), Code: f.Code})
+		failed := api.TransferFailure{Code: f.Code}
+		if !hides(f.Path) && !hides(at) {
+			failed.Name, failed.DirPath = filepath.Base(at), filepath.Dir(at)
+		}
+		t.Failed = append(t.Failed, failed)
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{
 			Seq: cl.Seq, Name: cl.Name, DirName: cl.Dir, HereSize: cl.Here.Size, HereMs: base.Ms(cl.Here.Mod),
 			ArrivingSize: cl.Arriving.Size, ArrivingMs: base.Ms(cl.Arriving.Mod), KeepName: cl.KeepName,
+		}
+		if hides(cl.Path) {
+			t.Clash.Hidden, t.Clash.HereSize, t.Clash.HereMs = true, 0, 0
 		}
 		t.MayReplace = k.DeleteAllowed(ctx)
 	}
@@ -80,6 +91,92 @@ type follower struct {
 	mu      sync.Mutex
 	dirPath string              // the folder whose rows are cached
 	rows    map[string]c.FileID // its files, by lower-case name
+}
+
+// transferHides says which paths of a transfer are of something hidden now,
+// asked about in one read.
+func (k *Browser) transferHides(ctx context.Context, s transfer.State) func(string) bool {
+	at := []string{s.Dest}
+	for _, f := range s.Failed {
+		at = append(at, f.Path, f.To)
+	}
+	if s.Clash != nil {
+		at = append(at, s.Clash.Path)
+	}
+	hidden := k.HiddenPaths(ctx, at...)
+	return func(path string) bool { return hidden[path] }
+}
+
+// placed keeps what a transfer did to the mark NSFW of its files.
+func (f *follower) placed(id int64, p api.NsfwPlace) {
+	if p == (api.NsfwPlace{}) {
+		return
+	}
+	f.k.places.Store(id, p)
+}
+
+// placeOf is what placed kept of a transfer.
+func (k *Browser) placeOf(id int64) api.NsfwPlace {
+	p, _ := k.places.Load(id)
+	out, _ := p.(api.NsfwPlace)
+	return out
+}
+
+// nsfwPlace counts the files a transfer brought into a folder marked NSFW
+// from one that is not, and those it took out of one: they cease to count,
+// or stay NSFW by their own mark (ADR 0079). A folder that has a mark of its
+// own takes it along, and nothing is said of it.
+func (k *Browser) nsfwPlace(ctx context.Context, r transfer.Request, done []transfer.Done) api.NsfwPlace {
+	var out api.NsfwPlace
+	marked, err := k.Lib.NsfwDirs(ctx)
+	if err != nil || len(marked) == 0 || len(done) == 0 {
+		return out
+	}
+	to := c.BelowAny(r.Dest, marked)
+	above := map[c.DirID]bool{} // the marked folders the files came under by going there
+	for _, d := range marked {
+		above[d.ID] = c.Within(r.Dest, d.Path)
+	}
+	for _, d := range done {
+		if d.From == "" || c.BelowAny(filepath.Dir(d.From), marked) == to {
+			continue
+		}
+		files := k.filesIn(ctx, d)
+		marks, err := k.Lib.NsfwOf(ctx, files)
+		if err != nil {
+			logger.Error("the mark of the files moved", "err", err)
+			return out
+		}
+		for _, m := range marks {
+			switch {
+			case m.Own && !to:
+				out.Stay++
+			case !m.Own && to && above[m.By]:
+				out.Began++
+			}
+		}
+		if !to {
+			out.Ceased += len(files) - len(marks)
+		}
+	}
+	return out
+}
+
+// filesIn are the files of one thing a transfer copied or moved.
+func (k *Browser) filesIn(ctx context.Context, d transfer.Done) []c.FileID {
+	if !d.Dir {
+		files, err := k.Lib.FilesAt(ctx, []string{d.To})
+		if err != nil {
+			return nil
+		}
+		return conv.Map(files, func(f c.FileAt) c.FileID { return f.ID })
+	}
+	dir, err := k.Lib.DirByPath(ctx, d.To)
+	if err != nil {
+		return nil
+	}
+	ids, _ := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir.ID}, Recursive: true, ShowHidden: true})
+	return ids
 }
 
 var _ transfer.Library = (*follower)(nil)
@@ -186,7 +283,8 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // Finished records what a transfer the owner started did as one step of
 // undo; a transfer that undid one is not a step. A step that replaced a
 // file cannot be undone: the file replaced is in the recycle bin.
-func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
+func (f *follower) Finished(ctx context.Context, id int64, r transfer.Request, done []transfer.Done) {
+	f.placed(id, f.k.nsfwPlace(ctx, r, done))
 	if r.Kind == transfer.KindWeb {
 		f.k.WebCopied(r)
 	}

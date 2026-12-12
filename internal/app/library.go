@@ -5,10 +5,12 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/app/feature/outside"
 	"reflib/internal/app/feature/thumbwork"
 	"reflib/internal/conv"
@@ -79,6 +81,11 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
 		d.OriginURL = o.HostURL
 	}
+	marks, err := s.core.Lib.NsfwOf(ctx, []c.FileID{f.ID})
+	if err != nil {
+		return api.FileDetail{}, storeError(err, errFileUnknown())
+	}
+	d.Row.Nsfw, d.NsfwBy = base.NsfwOut(marks[f.ID]), s.core.NsfwFolder(ctx, marks[f.ID].By)
 	tags, err := s.tagsOn(ctx, f.ID)
 	if err != nil {
 		return api.FileDetail{}, err
@@ -133,6 +140,7 @@ func (s *LibraryService) SetNote(id int64, note string) error {
 	if path, err := s.core.Lib.Path(ctx, c.FileID(id)); err == nil {
 		info.Args["name"] = filepath.Base(path)
 	}
+	info.Args[base.ArgFiles] = strconv.FormatInt(id, 10)
 	err := s.core.InStep(ctx, info, func(step c.StepID) error {
 		return storeError(s.core.Lib.SetNote(ctx, step, c.FileID(id), note), errFileUnknown())
 	})

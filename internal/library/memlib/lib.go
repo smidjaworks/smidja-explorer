@@ -169,6 +169,7 @@ func New() *Library {
 	l.phase4 = newPhase4()
 	l.seqTables = newSeqTables()
 	l.seedMedia()
+	l.seedNsfw()
 	return l
 }
 
@@ -236,6 +237,7 @@ func (l *Library) heldBelow(id c.DirID, open map[string]bool) bool {
 func (l *Library) view(d *dir) c.Dir {
 	out := d.Dir
 	out.Library = l.isLibrary(d.ID)
+	out.NsfwBy = l.nsfwBy(d.ID)
 	return out
 }
 
@@ -275,7 +277,7 @@ func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 }
 
 // HasChildren finds the folders with a shown subfolder.
-func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool) (map[c.DirID]bool, error) {
+func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.DirID]bool{}
@@ -284,7 +286,7 @@ func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool)
 	}
 	out := map[c.DirID]bool{}
 	for _, d := range l.dirs {
-		if wanted[d.Parent] && !d.Missing && (showHidden || !d.Hidden) {
+		if wanted[d.Parent] && !d.Missing && (showHidden || !d.Hidden) && choice(nsfw, l.nsfwBy(d.ID) != 0) {
 			out[d.Parent] = true
 		}
 	}
@@ -319,6 +321,7 @@ func (l *Library) MarkGone(_ context.Context, dirs []c.DirID, files []c.FileID) 
 			markGone(f, at)
 		}
 	}
+	l.keepNsfwOnGone()
 	return nil
 }
 
@@ -350,7 +353,7 @@ func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
 }
 
 // FileCounts counts the files directly in each folder.
-func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
+func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.DirID]bool{}
@@ -359,7 +362,7 @@ func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool)
 	}
 	out := map[c.DirID]int{}
 	for _, f := range l.files {
-		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) {
+		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) && l.takes(nsfw, f) {
 			out[f.Dir]++
 		}
 	}
@@ -545,7 +548,7 @@ func (l *Library) kept(before time.Time, open []string) map[c.DirID]bool {
 		held[c.PathKey(p)] = true
 	}
 	for _, d := range l.dirs {
-		if l.heldBelow(d.ID, held) || !d.VisitedAt.Before(before) {
+		if l.heldBelow(d.ID, held) || !d.VisitedAt.Before(before) || d.Nsfw {
 			mark(d.ID)
 		}
 	}
@@ -612,6 +615,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 	d := l.ensureDir(dirPath)
 	d.ListedAt = l.Clock()
 	d.Denied, d.Missing = false, false
+	var added []c.FileID
 	for _, e := range entries {
 		k := fileKey{d.ID, c.NameKey(e.Name)}
 		if id, ok := l.fileByKey[k]; ok {
@@ -632,8 +636,10 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e, SeenAt: d.ListedAt}
 		l.fileByKey[k] = l.nextFile
 		l.fresh[l.nextFile] = true
+		added = append(added, l.nextFile)
 		areas = c.AreaFiles
 	}
+	l.keepNsfw(added)
 	return nil
 }
 

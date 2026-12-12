@@ -124,6 +124,9 @@ type FileRow struct {
 	// animated file has the format's badge and plays RouteAnim under the
 	// pointer (ADR 0068).
 	AnimMs int64 `json:"animMs"`
+	// Nsfw is why the file is NSFW: an Nsfw constant, empty for one that is
+	// not (ADR 0079).
+	Nsfw string `json:"nsfw"`
 }
 
 type Source struct {
@@ -157,6 +160,8 @@ type FileDetail struct {
 	// Description is the description model's description of the file and
 	// how far it is (board 83).
 	Description Description `json:"description"`
+	// NsfwBy is the marked folder the file lies in or below; nil for none.
+	NsfwBy *NsfwFolder `json:"nsfwBy"`
 	// StandIn says the viewer shows a stand-in for a format the worker does
 	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
 	StandIn StandIn `json:"standIn"`

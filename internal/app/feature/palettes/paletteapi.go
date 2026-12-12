@@ -29,7 +29,11 @@ func NewPaletteService(b *base.Base, exts []string) *PaletteService {
 
 // Palette is the file's palette, with each colour as a hex code.
 func (s *PaletteService) Palette(file int64) (api.FilePalette, error) {
-	p, made, err := PaletteOf(context.Background(), s.b, c.FileID(file))
+	ctx := context.Background()
+	if _, err := s.b.File(ctx, c.FileID(file)); err != nil {
+		return api.FilePalette{}, err
+	}
+	p, made, err := PaletteOf(ctx, s.b, c.FileID(file))
 	if err != nil {
 		return api.FilePalette{}, err
 	}
@@ -52,8 +56,12 @@ func filePalette(file c.FileID, p c.Palette, made bool, colours []c.ColourTerm) 
 // Palettes are the palettes of the rows on screen, each one's band for
 // the colours the text searches marked.
 func (s *PaletteService) Palettes(files []int64, text string) ([]api.FilePalette, error) {
-	ids := conv.Typed[c.FileID](files)
-	got, err := s.b.Lib.Palettes(context.Background(), ids)
+	ctx := context.Background()
+	ids, err := s.b.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return nil, apierr.Store(err, apierr.FileUnknown())
+	}
+	got, err := s.b.Lib.Palettes(ctx, ids)
 	if err != nil {
 		return nil, apierr.Store(err, apierr.FileUnknown())
 	}

@@ -218,6 +218,7 @@ type ReviewFilter struct {
 	From      []string
 	Models    []string
 	Rules     []RuleKind
+	Nsfw      NsfwChoice // which files count, as in ReviewCounts
 }
 
 // Total is everything that waits.
@@ -326,8 +327,9 @@ type MergeStore interface {
 	// left out.
 	SaveMerges(ctx context.Context, out []MergeOutput) ([]FileID, error)
 
-	// ReviewCounts says how much waits in the review screen.
-	ReviewCounts(ctx context.Context) (ReviewCounts, error)
+	// ReviewCounts says how much waits in the review screen, on the files
+	// nsfw takes.
+	ReviewCounts(ctx context.Context, nsfw NsfwChoice) (ReviewCounts, error)
 	// ReviewGroups lists the groups of one kind, the most files first, then
 	// by key, from offset, at most limit, with how many there are. Only the
 	// library folders' files on disk count, as in ReviewCounts.

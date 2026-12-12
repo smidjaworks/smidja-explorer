@@ -68,6 +68,8 @@ type DescriptionScan struct {
 	// Only keeps, when not nil, only these files: those a search by
 	// meaning found.
 	Only []FileID
+	// Nsfw takes the files that count as NSFW or leaves them out (ADR 0079).
+	Nsfw NsfwChoice
 	// Order is the list's order, then the highest ID first.
 	Order         DescribedOrder
 	Offset, Limit int
@@ -112,8 +114,8 @@ type DescriptionStore interface {
 	Descriptions(ctx context.Context, s DescriptionScan) (DescriptionPage, error)
 	// CountDescriptions counts the library pictures in each state, with
 	// model the description model in use and exts the extensions the
-	// worker decodes.
-	CountDescriptions(ctx context.Context, model string, exts []string) (DescriptionCounts, error)
+	// worker decodes, of the files nsfw takes.
+	CountDescriptions(ctx context.Context, model string, exts []string, nsfw NsfwChoice) (DescriptionCounts, error)
 	// CancelJobs deletes the pending jobs of a kind, producer and model on
 	// these files, never one running or failed, and says how many it
 	// deleted: what an ask that is cancelled had left (board 97).

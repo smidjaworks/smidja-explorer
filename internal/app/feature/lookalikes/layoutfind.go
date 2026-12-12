@@ -28,7 +28,10 @@ func errLayoutNotRead() error {
 // FindSimilarByLayout scans every stored layout for the files most like
 // the query's in layout, in its scope.
 func (s *LookalikeService) FindSimilarByLayout(ctx context.Context, q api.SimilarQuery) (api.SimilarResult, error) {
-	asked := conv.Typed[c.FileID](q.Files)
+	asked, err := s.l.base.ShownFiles(ctx, conv.Typed[c.FileID](q.Files))
+	if err != nil {
+		return api.SimilarResult{}, apierr.Store(err, apierr.FileUnknown())
+	}
 	query, err := s.l.layoutQuery(ctx, asked)
 	if err != nil {
 		return api.SimilarResult{}, err

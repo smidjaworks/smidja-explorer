@@ -251,7 +251,11 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemad
 	}
 	sh.lib, sh.thumbs, sh.vectors, sh.texts = opened.lib, opened.thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
-	return app.NewCore(app.WatchForExtensions(opened.lib), plat, sh.gw.files, sh.gw.run), opened.thumbsRemade, nil
+	core = app.NewCore(app.WatchForExtensions(opened.lib), plat, sh.gw.files, sh.gw.run)
+	if err := core.LoadShowNsfw(context.Background()); err != nil { // before the window asks for a file
+		logger.Error("the switch for files marked NSFW", "err", err)
+	}
+	return core, opened.thumbsRemade, nil
 }
 
 // wireCore hands the core what the shell knows: the WebView, the
@@ -584,6 +588,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(browse.NewNavService(core.Browser)),
 		application.NewService(app.NewLibraryService(core)),
 		application.NewService(app.NewTagService(core)),
+		application.NewService(app.NewNsfwService(core)),
 		application.NewService(app.NewSettingsService(core)),
 		application.NewService(app.NewJobService(core)),
 		application.NewService(browse.NewFileOpsService(core.Browser)),

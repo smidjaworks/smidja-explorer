@@ -39,9 +39,9 @@ func markLibrary(t *testing.T, l Store, path string) c.DirID {
 // libraryView is what the sidebar shows: the site counts and the batches.
 func libraryView(t *testing.T, l Store) ([]c.SiteCount, []c.Batch) {
 	t.Helper()
-	counts, err := l.SiteCounts(ctx)
+	counts, err := l.SiteCounts(ctx, c.NsfwAll)
 	must(t, err)
-	page, total, err := l.BatchPage(ctx, 0, -1)
+	page, total, err := l.BatchPage(ctx, 0, -1, c.NsfwAll)
 	must(t, err)
 	if total != len(page) {
 		t.Errorf("total %d, page %d", total, len(page))
@@ -223,14 +223,14 @@ func testSitesAreCounted(t *testing.T, l Store) {
 	read(t, l, a, "v1", "pixiv", "https://www.pixiv.net/artworks/1")
 	read(t, l, b, "v1", "pixiv", "https://www.pixiv.net/artworks/2")
 	read(t, l, cc, "v1", "", "")
-	counts, err := l.SiteCounts(ctx)
+	counts, err := l.SiteCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if want := []c.SiteCount{{Site: "", Files: 1}, {Site: "pixiv", Files: 2}}; !slices.Equal(counts, want) {
 		t.Errorf("counts %+v", counts)
 	}
 	gone(t, l, b)
 	must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
-	counts, err = l.SiteCounts(ctx)
+	counts, err = l.SiteCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if want := []c.SiteCount{{Site: "pixiv", Files: 1}}; !slices.Equal(counts, want) {
 		t.Errorf("counts without the missing and deleted %+v", counts)
@@ -281,7 +281,7 @@ func group(id c.BatchID, dir c.DirID, files ...c.FileID) c.BatchGroup {
 // batchOf is the batch a file is in, 0 for none.
 func batchOf(t *testing.T, l Store, f c.FileID) c.Batch {
 	t.Helper()
-	b, ok, err := l.BatchOf(ctx, f)
+	b, ok, err := l.BatchOf(ctx, f, c.NsfwAll)
 	must(t, err)
 	if !ok {
 		return c.Batch{}
@@ -293,7 +293,7 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib")
 	f, d := timed(t, l, "pixiv", 0, 1, 30)
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), {Site: "pixiv", Dir: d, StartedAt: t0.Add(30 * time.Minute), Files: []c.FileID{f[2]}}}))
-	page, total, err := l.BatchPage(ctx, 0, 10)
+	page, total, err := l.BatchPage(ctx, 0, 10, c.NsfwAll)
 	must(t, err)
 	if total != 2 || len(page) != 2 || page[0].FileCount != 1 || page[1].FileCount != 2 || page[1].Dir != d || page[1].Site != "pixiv" {
 		t.Fatalf("page %+v, total %d", page, total)
@@ -301,16 +301,16 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 	if !page[1].StartedAt.Equal(t0) || !page[1].EndedAt.Equal(t0.Add(time.Minute)) {
 		t.Errorf("times %+v", page[1])
 	}
-	if part, total, _ := l.BatchPage(ctx, 1, 1); total != 2 || len(part) != 1 || part[0].ID != page[1].ID {
+	if part, total, _ := l.BatchPage(ctx, 1, 1, c.NsfwAll); total != 2 || len(part) != 1 || part[0].ID != page[1].ID {
 		t.Errorf("second page %+v", part)
 	}
 	if b := batchOf(t, l, f[0]); b.ID != page[1].ID {
 		t.Errorf("batch of the first %+v", b)
 	}
-	if b, ok, err := l.Batch(ctx, page[1].ID); err != nil || !ok || b != page[1] {
+	if b, ok, err := l.Batch(ctx, page[1].ID, c.NsfwAll); err != nil || !ok || b != page[1] {
 		t.Errorf("batch by ID %+v, %v, %v; want %+v", b, ok, err, page[1])
 	}
-	if _, ok, err := l.Batch(ctx, 9999); err != nil || ok {
+	if _, ok, err := l.Batch(ctx, 9999, c.NsfwAll); err != nil || ok {
 		t.Errorf("an unknown batch by ID: %v, %v", ok, err)
 	}
 	same(t, "by batch", query(t, l, c.Query{Batch: page[1].ID, Order: oldestFirst}), f[:2])
@@ -339,19 +339,19 @@ func testBatchPagesCountFilesOnDisk(t *testing.T, l Store) {
 	must(t, l.MarkMissing(ctx, f[0:1]))
 	must(t, l.MarkDeleted(ctx, f[2:3], t0))
 	must(t, l.MarkMissing(ctx, f[4:5]))
-	page, total, err := l.BatchPage(ctx, 0, 10)
+	page, total, err := l.BatchPage(ctx, 0, 10, c.NsfwAll)
 	must(t, err)
 	if total != 2 || len(page) != 2 || page[0].FileCount != 1 || page[1].FileCount != 1 || !page[0].StartedAt.Equal(at(3)) || !page[1].StartedAt.Equal(at(1)) {
 		t.Fatalf("page %+v, total %d", page, total)
 	}
-	first, total, err := l.BatchPage(ctx, 0, 1)
+	first, total, err := l.BatchPage(ctx, 0, 1, c.NsfwAll)
 	must(t, err)
-	rest, _, err := l.BatchPage(ctx, 1, 1)
+	rest, _, err := l.BatchPage(ctx, 1, 1, c.NsfwAll)
 	must(t, err)
 	if total != 2 || len(first) != 1 || len(rest) != 1 || first[0] != page[0] || rest[0] != page[1] {
 		t.Errorf("pages of one: %+v, %+v, total %d", first, rest, total)
 	}
-	if b, ok, err := l.Batch(ctx, page[1].ID); err != nil || !ok || b.FileCount != 1 {
+	if b, ok, err := l.Batch(ctx, page[1].ID, c.NsfwAll); err != nil || !ok || b.FileCount != 1 {
 		t.Errorf("batch by ID %+v, %v, %v", b, ok, err)
 	}
 }
@@ -395,7 +395,7 @@ func testLabelledBatchesAreKept(t *testing.T, l Store) {
 	if moved.ID == 0 || moved.ID == one || moved.FileCount != 1 {
 		t.Errorf("the other file %+v", moved)
 	}
-	if _, total, _ := l.BatchPage(ctx, 0, -1); total != 2 {
+	if _, total, _ := l.BatchPage(ctx, 0, -1, c.NsfwAll); total != 2 {
 		t.Errorf("%d batches", total)
 	}
 	// A batch the grouping keeps keeps its ID; one it does not is deleted.
@@ -405,7 +405,7 @@ func testLabelledBatchesAreKept(t *testing.T, l Store) {
 	}
 	must(t, l.LabelBatch(ctx, 0, one, ""))
 	must(t, l.SaveBatches(ctx, []c.BatchID{one, moved.ID}, []c.BatchGroup{group(one, d, f...)}))
-	page, total, _ := l.BatchPage(ctx, 0, -1)
+	page, total, _ := l.BatchPage(ctx, 0, -1, c.NsfwAll)
 	if total != 1 || page[0].ID != one || page[0].FileCount != 3 {
 		t.Errorf("merged once the label went: %+v", page)
 	}

@@ -221,11 +221,12 @@ func (l *Library) LookedAtSequences(_ context.Context, dir c.DirID, with []c.Fin
 	return nil
 }
 
-// onDisk counts each sequence's steps of files on disk. mu is held.
-func (l *Library) onDisk() map[c.SequenceID]int {
+// onDisk counts each sequence's steps of files on disk, those nsfw takes.
+// mu is held.
+func (l *Library) onDisk(nsfw c.NsfwChoice) map[c.SequenceID]int {
 	n := map[c.SequenceID]int{}
 	for f, st := range l.seqSteps {
-		if file := l.files[f]; file != nil && !file.Missing && file.DeletedAt.IsZero() {
+		if file := l.files[f]; file != nil && !file.Missing && file.DeletedAt.IsZero() && l.takes(nsfw, file) {
 			n[st.Seq]++
 		}
 	}
@@ -235,7 +236,7 @@ func (l *Library) onDisk() map[c.SequenceID]int {
 func (l *Library) ConfirmedSequences(_ context.Context) ([]c.Sequence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	n := l.onDisk()
+	n := l.onDisk(c.NsfwAll)
 	out := []c.Sequence{}
 	for _, id := range slices.Sorted(maps.Keys(l.sequences)) {
 		if s, ok := l.readSeq(id); ok && n[id] >= 2 && s.State == c.SequenceConfirmed {
@@ -248,7 +249,7 @@ func (l *Library) ConfirmedSequences(_ context.Context) ([]c.Sequence, error) {
 func (l *Library) SuggestedSequences(_ context.Context) ([]c.Sequence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	n := l.onDisk()
+	n := l.onDisk(c.NsfwAll)
 	out := []c.Sequence{}
 	for _, id := range slices.Sorted(maps.Keys(l.sequences)) {
 		if s, ok := l.readSeq(id); ok && n[id] >= 2 && s.State == c.SequenceSuggested {
@@ -259,10 +260,10 @@ func (l *Library) SuggestedSequences(_ context.Context) ([]c.Sequence, error) {
 	return out, nil
 }
 
-func (l *Library) CountSequences(_ context.Context) (c.SequenceCounts, error) {
+func (l *Library) CountSequences(_ context.Context, nsfw c.NsfwChoice) (c.SequenceCounts, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	n := l.onDisk()
+	n := l.onDisk(nsfw)
 	var out c.SequenceCounts
 	for id, k := range n {
 		if k < 2 {

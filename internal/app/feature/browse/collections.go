@@ -26,7 +26,7 @@ var _ api.CollectionAPI = (*CollectionService)(nil)
 func NewCollectionService(core *Browser) *CollectionService { return &CollectionService{core: core} }
 
 func (s *CollectionService) Collections() ([]api.Collection, error) {
-	all, err := s.core.Lib.Collections(context.Background())
+	all, err := s.core.Lib.Collections(context.Background(), s.core.Nsfw())
 	if err != nil {
 		return nil, collectionError(err)
 	}
@@ -95,6 +95,10 @@ func (s *CollectionService) Remove(id int64, files []int64) (int, error) {
 
 func (s *CollectionService) Reorder(id int64, files []int64, to int) error {
 	return s.change(id, "collection.reorder", len(files), func(ctx context.Context, step c.StepID) error {
+		to, err := s.core.placeIn(ctx, c.CollectionID(id), conv.Typed[c.FileID](files), to)
+		if err != nil {
+			return collectionError(err)
+		}
 		return collectionError(s.core.Lib.ReorderCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files), to))
 	})
 }
@@ -107,8 +111,32 @@ func (s *CollectionService) Files(id int64) ([]int64, error) {
 	if _, err := s.core.collection(ctx, c.CollectionID(id)); err != nil {
 		return nil, err
 	}
-	files, err := s.core.Lib.CollectionFiles(ctx, c.CollectionID(id))
+	files, err := s.core.shownIn(ctx, c.CollectionID(id))
 	return conv.Plain(files), collectionError(err)
+}
+
+// placeIn is the position among a collection's files, those moved left
+// out, of one among those shown.
+func (k *Browser) placeIn(ctx context.Context, id c.CollectionID, moved []c.FileID, to int) (int, error) {
+	if !k.HidesNsfw() {
+		return to, nil
+	}
+	files, err := k.Lib.CollectionFiles(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	files = slices.DeleteFunc(files, func(f c.FileID) bool { return slices.Contains(moved, f) })
+	hidden, err := k.HiddenFiles(ctx, files)
+	return base.ShownPlace(files, func(f c.FileID) bool { return hidden[f] }, to), err
+}
+
+// shownIn are the files of a collection that are not hidden now, in its order.
+func (k *Browser) shownIn(ctx context.Context, id c.CollectionID) ([]c.FileID, error) {
+	files, err := k.Lib.CollectionFiles(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return k.ShownFiles(ctx, files)
 }
 
 func (s *CollectionService) Of(file int64) ([]int64, error) {
@@ -163,7 +191,7 @@ func (s *CollectionService) nameError(err error, name string) error {
 
 // collection is one collection by ID.
 func (k *Browser) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
-	all, err := k.Lib.Collections(ctx)
+	all, err := k.Lib.Collections(ctx, k.Nsfw())
 	if err != nil {
 		return c.Collection{}, collectionError(err)
 	}
@@ -177,7 +205,7 @@ func (k *Browser) collection(ctx context.Context, id c.CollectionID) (c.Collecti
 
 // favourites is the built-in collection.
 func (k *Browser) favourites(ctx context.Context) (c.Collection, error) {
-	all, err := k.Lib.Collections(ctx)
+	all, err := k.Lib.Collections(ctx, k.Nsfw())
 	if err != nil {
 		return c.Collection{}, collectionError(err)
 	}

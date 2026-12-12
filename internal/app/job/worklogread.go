@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -21,6 +22,38 @@ func (w *WorkLog) Now() api.WorkNow {
 	if w == nil {
 		return api.WorkNow{Lanes: []api.Lane{}}
 	}
+	return api.WorkNow{Lanes: w.shown(w.lanesNow())}
+}
+
+// shown are the lanes without the files hidden now.
+func (w *WorkLog) shown(lanes []api.Lane) []api.Lane {
+	if w.Hidden == nil {
+		return lanes
+	}
+	var ids []int64
+	for _, l := range lanes {
+		ids = append(ids, l.Last.File)
+		for _, f := range slices.Concat(l.Files, l.Lost) {
+			ids = append(ids, f.File)
+		}
+	}
+	hidden := w.Hidden(ids)
+	if len(hidden) == 0 {
+		return lanes
+	}
+	is := func(f api.LaneFile) bool { return hidden[f.File] }
+	for i := range lanes {
+		l := &lanes[i]
+		l.Files, l.Lost = slices.DeleteFunc(l.Files, is), slices.DeleteFunc(l.Lost, is)
+		if is(l.Last) {
+			l.Last = api.LaneFile{}
+		}
+	}
+	return lanes
+}
+
+// lanesNow are the lanes with every file in hand.
+func (w *WorkLog) lanesNow() []api.Lane {
 	var roles []models.Role
 	if w.Roles != nil {
 		roles = w.Roles()
@@ -36,7 +69,7 @@ func (w *WorkLog) Now() api.WorkNow {
 		}
 		out = append(out, w.laneOf(lane, now))
 	}
-	return api.WorkNow{Lanes: out}
+	return out
 }
 
 // whereOf is where a role's model runs.
@@ -84,7 +117,7 @@ func (w *WorkLog) Done(q api.WorkQuery, offset, limit int) api.WorkPage {
 	if w == nil {
 		return out
 	}
-	rows := w.rowsOf(q)
+	rows := w.shownRows(w.rowsOf(q))
 	for _, r := range rows {
 		if r.Result == api.WorkFailed {
 			out.Failed++
@@ -102,6 +135,15 @@ func (w *WorkLog) Done(q api.WorkQuery, offset, limit int) api.WorkPage {
 	offset = min(max(offset, 0), len(rows))
 	out.Rows = append(out.Rows, rows[offset:min(offset+max(limit, 0), len(rows))]...)
 	return out
+}
+
+// shownRows are the rows without those of files hidden now.
+func (w *WorkLog) shownRows(rows []api.WorkDone) []api.WorkDone {
+	if w.Hidden == nil {
+		return rows
+	}
+	hidden := w.Hidden(conv.Map(rows, func(r api.WorkDone) int64 { return r.File }))
+	return slices.DeleteFunc(rows, func(r api.WorkDone) bool { return hidden[r.File] })
 }
 
 // rowsOf are the rows of the query's kind, failed or not.

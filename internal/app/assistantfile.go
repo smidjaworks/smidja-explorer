@@ -11,6 +11,7 @@ import (
 	"reflib/internal/facts"
 	"reflib/internal/mcp"
 	"reflib/internal/metadata"
+	"reflib/internal/palette"
 	"reflib/internal/shape"
 
 	c "reflib/internal/contracts"
@@ -65,7 +66,7 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, f facts.File, p
 	case mcp.PartDescription:
 		out.Description, err = a.descriptionOf(ctx, f.ID)
 	case mcp.PartPalette:
-		out.Palette, err = a.paletteOf(f.ID)
+		out.Palette, err = a.paletteOf(ctx, f.ID)
 	case mcp.PartMetadata:
 		out.Metadata, err = a.metadataOf(ctx, f.ID, s.owner)
 	case mcp.PartSources:
@@ -125,14 +126,14 @@ func (a *Assistant) descriptionOf(ctx context.Context, id c.FileID) (*mcp.Descri
 }
 
 // paletteOf is a file's palette, the largest share first.
-func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
-	p, err := palettes.NewPaletteService(a.k.Base, nil).Palette(int64(id))
+func (a *Assistant) paletteOf(ctx context.Context, id c.FileID) ([]mcp.Swatch, error) {
+	p, _, err := palettes.PaletteOf(ctx, a.k.Base, id)
 	if err != nil {
 		return nil, err
 	}
 	out := []mcp.Swatch{}
 	for _, sw := range p.Swatches {
-		out = append(out, mcp.Swatch{Hex: sw.Hex, Share: float64(sw.Share) / 1000})
+		out = append(out, mcp.Swatch{Hex: palette.Hex(sw.Lab), Share: float64(sw.Share) / 1000})
 	}
 	return out, nil
 }

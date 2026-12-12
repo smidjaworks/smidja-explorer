@@ -69,6 +69,9 @@ type JobBoard struct {
 	// Models are the describe lines, one per model in a role, in role
 	// order. nil has none.
 	Models func(ctx context.Context) ([]api.JobStatus, error)
+	// Hides says a path is of something hidden now: a line at work there
+	// says it works, not where. nil hides none.
+	Hides func(path string) bool
 	// Every is the shortest time between two jobs.progress events.
 	Every time.Duration
 
@@ -257,6 +260,11 @@ func (b *JobBoard) Status(ctx context.Context) ([]api.JobStatus, error) {
 			return nil, err
 		}
 		out = append(out, lines...)
+	}
+	for i := range out {
+		if path := out[i].Now.Path; path != "" && b.Hides != nil && b.Hides(path) {
+			out[i].Now = api.JobNow{}
+		}
 	}
 	b.overlay(out, b.background())
 	return out, nil

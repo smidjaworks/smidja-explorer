@@ -40,6 +40,9 @@ type Scans struct {
 	Problems *job.Problems
 	// Line is the scans' line of the Queue. nil reports to no one.
 	Line *job.JobLine
+	// Hides says a folder is marked NSFW and hidden in the window now: its
+	// state is kept and not sent. nil hides none.
+	Hides func(path string) bool
 
 	work sync.Mutex // one walk or one refresh at a time
 
@@ -70,6 +73,7 @@ func NewScans(scan *index.Scanner, watcher index.Watcher, run *c.Run) *Scans {
 // walked is not queued twice.
 func (s *Scans) Queue(paths ...string) {
 	for _, path := range paths {
+		hidden := s.Hides != nil && s.Hides(path) // asked before the lock
 		s.revs.Send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -77,7 +81,7 @@ func (s *Scans) Queue(paths ...string) {
 				return nil, false
 			}
 			s.waiting = append(s.waiting, path)
-			return s.set(path, api.ScanWaiting, index.Progress{}, rev), true
+			return s.set(path, api.ScanWaiting, index.Progress{}, rev), !hidden
 		})
 	}
 	s.mu.Lock()
@@ -243,13 +247,14 @@ func (s *Scans) OnFound(f func(ctx context.Context, root string, dirs []c.DirID)
 
 // progress records and sends a state, unless the folder was dropped meanwhile.
 func (s *Scans) progress(path, state string, p index.Progress) {
+	hidden := s.Hides != nil && s.Hides(path)
 	s.revs.Send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if _, known := s.status[c.PathKey(path)]; !known {
 			return nil, false
 		}
-		return s.set(path, state, p, rev), true
+		return s.set(path, state, p, rev), !hidden
 	})
 }
 

@@ -16,7 +16,7 @@ import (
 // Review is the review counts held, with the names waiting, at once; the
 // first read waits for the first count.
 func (k *Counts) Review(ctx context.Context) (api.ReviewCount, error) {
-	v, asOf, err := k.review.get(ctx, one{})
+	v, asOf, err := k.review.get(ctx, k.Nsfw())
 	if err != nil {
 		return api.ReviewCount{}, err
 	}

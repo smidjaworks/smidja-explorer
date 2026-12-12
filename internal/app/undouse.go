@@ -38,6 +38,7 @@ func (k *Core) useUndo() {
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,
+			stepNsfwDirs: k.nsfwTurned, stepNsfwFiles: k.nsfwTurned,
 		},
 		Tables: []undo.TablesTurn{
 			{Tables: []string{tableTags, "aliases", "ignored_names", "tag_not_duplicates", tableFileTags}, Turned: k.tagsTurned},

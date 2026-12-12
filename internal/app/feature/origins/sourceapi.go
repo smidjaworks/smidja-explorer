@@ -44,7 +44,7 @@ func (s *SourceService) Sites() ([]api.SiteCount, error) {
 
 func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 	ctx := context.Background()
-	page, total, err := s.o.Lib.BatchPage(ctx, offset, conv.Limit(limit, maxBatchPage, maxBatchPage))
+	page, total, err := s.o.Lib.BatchPage(ctx, offset, conv.Limit(limit, maxBatchPage, maxBatchPage), s.o.Nsfw())
 	if err != nil {
 		return api.BatchPage{}, apierr.Store(err, apierr.NotBuilt())
 	}
@@ -55,7 +55,7 @@ func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 // Batch is one batch by its ID; batch_unknown when it is gone.
 func (s *SourceService) Batch(id int64) (api.Batch, error) {
 	ctx := context.Background()
-	b, ok, err := s.o.Lib.Batch(ctx, c.BatchID(id))
+	b, ok, err := s.o.Lib.Batch(ctx, c.BatchID(id), s.o.Nsfw())
 	if err != nil {
 		return api.Batch{}, apierr.Store(err, errBatchUnknown())
 	}
@@ -90,7 +90,7 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 	if err := s.o.fileSite(ctx, f.ID, &out); err != nil {
 		return api.FileSource{}, apierr.Store(err, apierr.FileUnknown())
 	}
-	b, ok, err := s.o.Lib.BatchOf(ctx, f.ID)
+	b, ok, err := s.o.Lib.BatchOf(ctx, f.ID, s.o.Nsfw())
 	if err != nil {
 		return api.FileSource{}, apierr.Store(err, apierr.FileUnknown())
 	}

@@ -182,7 +182,7 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 	}
 	e := &outsideEntry{}
 	for _, p := range clean {
-		if f, ok := o.inLibrary(ctx, p); ok {
+		if f, ok := o.inLibrary(ctx, p); ok && !o.HidesFile(ctx, f) {
 			e.files = append(e.files, f)
 		} else {
 			e.paths = append(e.paths, p)

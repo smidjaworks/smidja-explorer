@@ -30,12 +30,13 @@ func datedOut(dated []c.DatedFile) (ids, times []int64) {
 	return ids, times
 }
 
-// toQuery is Filter with the core's types, showing hidden files when the
-// settings say so. The expanded view is of a library folder, so it leaves
+// toQuery is Filter with the core's types, showing hidden files, and
+// those marked NSFW, when the settings say so. The expanded view is of a library folder, so it leaves
 // out the excluded folders below it, as the library does.
 func (k *Browser) toQuery(f api.Filter) c.Query {
 	return c.Query{
 		ShowHidden:    k.ShowsHidden(),
+		Nsfw:          k.Nsfw(),
 		AppFiles:      k.AppFiles.Load(),
 		FoldSequences: k.FoldSeq.Load() && f.Collection == 0,
 		Missing:       f.Missing,

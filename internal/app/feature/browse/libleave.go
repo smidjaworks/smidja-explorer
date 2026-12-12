@@ -35,7 +35,7 @@ func (k *Browser) FolderFiles(ctx context.Context, path string) (int, error) {
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FolderUnknown())
 	}
-	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true, ShowHidden: k.ShowsHidden()})
+	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true, ShowHidden: k.ShowsHidden(), Nsfw: k.Nsfw()})
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FolderUnknown())
 	}

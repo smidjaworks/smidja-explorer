@@ -49,8 +49,8 @@ var (
 )
 
 // reviewFilter is the store's part of a query.
-func reviewFilter(k c.ReviewKind, q api.ReviewQuery) c.ReviewFilter {
-	f := c.ReviewFilter{FromSites: q.FromSites && k == c.ReviewUnresolved}
+func reviewFilter(k c.ReviewKind, q api.ReviewQuery, nsfw c.NsfwChoice) c.ReviewFilter {
+	f := c.ReviewFilter{FromSites: q.FromSites && k == c.ReviewUnresolved, Nsfw: nsfw}
 	f.From, f.Models, f.Rules = fromFilter(q.From)
 	if k != c.ReviewSuggested {
 		f.Site = q.Site
@@ -85,7 +85,7 @@ func sortsHere(q api.ReviewQuery) bool {
 // reviewGroups is a page of the groups the query keeps, in its order, and
 // how many it keeps.
 func (s *ReviewService) reviewGroups(ctx context.Context, k c.ReviewKind, q api.ReviewQuery, offset, limit int) ([]c.ReviewGroup, int, error) {
-	f := reviewFilter(k, q)
+	f := reviewFilter(k, q, s.core.Nsfw())
 	if !sortsHere(q) {
 		return s.core.Lib.ReviewGroups(ctx, k, f, offset, limit)
 	}

@@ -66,6 +66,9 @@ type Describe struct {
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
+	// Hides says a path is of something hidden in the window now, so an ask
+	// for it is listed without its name (ADR 0079). nil hides none.
+	Hides func(path string) bool
 	// Work is told of each file handed to a model and what came of it
 	// (board 95). nil tells no one.
 	Work *WorkLog

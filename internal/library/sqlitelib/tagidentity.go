@@ -153,12 +153,12 @@ func (l *Library) CheckAlias(ctx context.Context, step c.StepID, text string) er
 
 // Related counts the other tags confirmed on the library files on disk that
 // have tag confirmed: one self-join of file_tags (ADR 0049 §4).
-func (l *Library) Related(ctx context.Context, tag c.TagID) ([]c.TagCooccurrence, error) {
+func (l *Library) Related(ctx context.Context, tag c.TagID, nsfw c.NsfwChoice) ([]c.TagCooccurrence, error) {
 	var rows []tagCount
 	q := l.db.NewSelect().TableExpr("file_tags AS a").
 		Join("JOIN file_tags AS b ON b.file_id = a.file_id AND b.tag_id <> a.tag_id").
 		ColumnExpr("b.tag_id, COUNT(*) AS n")
-	err := onLibraryDisk(q, "a.file_id").
+	err := onLibraryDisk(q, "a.file_id", nsfw).
 		Where("a.tag_id = ?", int64(tag)).Where("a.state = ?", c.TagConfirmed).Where("b.state = ?", c.TagConfirmed).
 		Group("b.tag_id").OrderExpr("n DESC, b.tag_id").Scan(ctx, &rows)
 	return conv.Map(rows, func(r tagCount) c.TagCooccurrence {

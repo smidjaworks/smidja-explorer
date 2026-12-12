@@ -49,6 +49,9 @@ func (l *Library) attach(found, missing c.FileID) error {
 	if !into.Missing || !into.DeletedAt.IsZero() { // a row deleted in the app stays deleted
 		return c.ErrNotMissing
 	}
+	if l.nsfwBy(into.Dir) != 0 && l.dirs[into.Dir].Missing && l.nsfwBy(from.Dir) == 0 {
+		l.giveNsfw(missing)
+	}
 	l.foldOwned(found, missing)
 	l.foldJobs(found, missing)
 	l.moveAnswers(found, missing)

@@ -55,6 +55,7 @@ func (s *TagService) Duplicates() ([]api.TagPair, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
+	tags = s.core.shownTags(tags)
 	aliases, err := s.core.Lib.Aliases(ctx)
 	if err != nil {
 		return nil, tagError(err)

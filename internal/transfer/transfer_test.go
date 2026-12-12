@@ -102,7 +102,7 @@ func (l *fakeLib) Landed(ctx context.Context, dest string, below []string) {
 	l.below = append(l.below, below...)
 }
 
-func (l *fakeLib) Finished(_ context.Context, _ Request, done []Done) {
+func (l *fakeLib) Finished(_ context.Context, _ int64, _ Request, done []Done) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.finished = append(l.finished, done...)

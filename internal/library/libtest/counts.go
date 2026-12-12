@@ -23,7 +23,7 @@ func testFileCountsAreDirect(t *testing.T, l Store) {
 
 	counts := func(showHidden bool) map[c.DirID]int {
 		t.Helper()
-		got, err := l.FileCounts(ctx, all, showHidden)
+		got, err := l.FileCounts(ctx, all, showHidden, c.NsfwAll)
 		must(t, err)
 		return got
 	}
@@ -38,7 +38,7 @@ func testFileCountsAreDirect(t *testing.T, l Store) {
 	if got := counts(false); got[dirA.ID] != 0 || len(got) != 1 {
 		t.Errorf("after a missing and a deleted file: %v", got)
 	}
-	if got, err := l.FileCounts(ctx, nil, false); err != nil || len(got) != 0 {
+	if got, err := l.FileCounts(ctx, nil, false, c.NsfwAll); err != nil || len(got) != 0 {
 		t.Errorf("no folders: %v, %v", got, err)
 	}
 }

@@ -116,6 +116,7 @@ type Clash struct {
 	Seq      int // which clash of the transfer this is; Answer names it
 	Name     string
 	Dir      string // the name of the folder the file lands in: Dest's, or its own To's
+	Path     string // the file that is there
 	Here     Stat
 	Arriving Stat
 	KeepName string // the name Keep both gives the arriving file
@@ -178,8 +179,8 @@ type Library interface {
 	// folder above them would mark them.
 	Tidied(ctx context.Context, removed []string)
 	// Finished is told what a transfer did, once it ended and Landed was
-	// told, in the order done: the step of undo it is.
-	Finished(ctx context.Context, r Request, done []Done)
+	// told, in the order done: the step of undo it is. id is its State's.
+	Finished(ctx context.Context, id int64, r Request, done []Done)
 	// Arrived is told of each file as it lands, in the order done.
 	Arrived(ctx context.Context, r Request, d Done)
 	// Held says why a transfer waits before its next file: the pause and

@@ -207,7 +207,7 @@ func (k *Exchanges) writeChunk(ctx context.Context, w *importWriter) error {
 // of its name here when that holds none but its files, or to "name
 // (imported)" when the name is taken by other content.
 func (k *Exchanges) settleCollections(ctx context.Context, w *importWriter) error {
-	have, err := k.Lib.Collections(ctx)
+	have, err := k.Lib.Collections(ctx, c.NsfwAll)
 	if err != nil {
 		return err
 	}

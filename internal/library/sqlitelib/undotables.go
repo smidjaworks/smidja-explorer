@@ -80,6 +80,7 @@ func init() {
 			cols: []string{"id", "name", "name_key", "query", "position", "created_at", "dir_id", "path"},
 		},
 		{name: "files", keys: []string{"id"}, files: []string{"id"}, cols: []string{"note"}, partial: true},
+		{name: "dirs", keys: []string{"id"}, cols: []string{"nsfw"}, partial: true},
 		{name: "batches", keys: []string{"id"}, cols: []string{"label"}, partial: true},
 		{name: "batch_files", keys: []string{"file_id"}, files: []string{"file_id"}, cols: []string{"file_id", "batch_id"}},
 		{name: "role_rules", keys: []string{"dir_id", "role"}, cols: []string{"dir_id", "role", "mode"}},

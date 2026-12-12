@@ -46,10 +46,13 @@ type Published[T any, P interface {
 	SetRev(rev api.Rev)
 }] struct {
 	Guarded[T]
-	name string
-	emit Emit
-	revs Sequence
-	sent Throttle
+	// Shown is the state as the window may read it, in the event and in
+	// Snapshot; nil is the state as it is. Set it before Use.
+	Shown func(v T) T
+	name  string
+	emit  Emit
+	revs  Sequence
+	sent  Throttle
 }
 
 // Use has the state sent as the event name through emit, at most every
@@ -73,17 +76,25 @@ func (p *Published[T, P]) Send(now bool) {
 		return
 	}
 	p.revs.Send(p.emit, p.name, func(rev api.Rev) (any, bool) {
-		v := p.Get()
+		v := p.shown()
 		P(&v).SetRev(rev)
 		return v, true
 	})
+}
+
+// shown is the state as Shown leaves it.
+func (p *Published[T, P]) shown() T {
+	if p.Shown == nil {
+		return p.Get()
+	}
+	return p.Shown(p.Get())
 }
 
 // Snapshot is the state with the revision of the last event sent, read
 // before it: the state is then at least as new as that event's.
 func (p *Published[T, P]) Snapshot() T {
 	rev := p.revs.Last()
-	v := p.Get()
+	v := p.shown()
 	P(&v).SetRev(rev)
 	return v
 }

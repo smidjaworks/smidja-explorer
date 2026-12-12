@@ -50,6 +50,12 @@ type Tag struct {
 	// switches it off when a tag stops being a person; SetTagByFace
 	// changes it.
 	ByFace bool
+	// Builtin names a tag that comes with the app: TagNsfw, or "" for any
+	// other. It is never renamed, merged into another, given another kind
+	// or deleted (ErrBuiltinTag), and it has its name in every kind: PutTag
+	// and TagNamed give it for that name whatever the type, and no other
+	// tag takes the name or has it as an alias. PutTag never writes it.
+	Builtin string
 }
 
 // Alias maps a raw spelling (another language, a hashtag, a booru tag, a

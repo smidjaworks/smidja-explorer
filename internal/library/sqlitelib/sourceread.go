@@ -201,14 +201,14 @@ func (row sourceReadRow) site() c.FileSite {
 	return c.FileSite{Site: row.Site, Confidence: row.Confidence, Version: row.Version, ReadAt: fromNanos(row.ReadAt)}
 }
 
-func (l *Library) SiteCounts(ctx context.Context) ([]c.SiteCount, error) {
+func (l *Library) SiteCounts(ctx context.Context, nsfw c.NsfwChoice) ([]c.SiteCount, error) {
 	var rows []struct {
 		Site  string `bun:"site"`
 		Files int    `bun:"files"`
 	}
-	err := l.db.NewSelect().Model((*sourceReadRow)(nil)).Column("sr.site").ColumnExpr("COUNT(*) AS files").
-		Join("JOIN files AS f ON f.id = sr.file_id").
-		Where(countedFile).
+	q := l.db.NewSelect().Model((*sourceReadRow)(nil)).Column("sr.site").ColumnExpr("COUNT(*) AS files").
+		Join("JOIN files AS f ON f.id = sr.file_id").Where(countedFile)
+	err := takesNsfw(q, nsfw).
 		Group("sr.site").Order("sr.site").Scan(ctx, &rows)
 	out := make([]c.SiteCount, 0, len(rows))
 	for _, r := range rows {

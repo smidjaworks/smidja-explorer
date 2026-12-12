@@ -100,7 +100,7 @@ func TestAFoldersTagsAreOneStepOfUndo(t *testing.T) {
 	}
 	tags, err := r.lib.Tags(tctx, "meta")
 	must(t, err)
-	if len(tags) != 1 {
+	if len(tags) != 2 { // the built-in NSFW and the one made
 		t.Errorf("meta tags %+v", tags)
 	}
 	_, err = r.lib.UndoStep(tctx, c.StepID(w.Step))

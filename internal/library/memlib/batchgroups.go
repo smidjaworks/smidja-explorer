@@ -96,11 +96,11 @@ func (l *Library) inLibrary(id c.FileID) bool {
 
 // libraryBatch is a batch counted as the UI sees it: its files on disk in
 // a library folder. The caller holds mu.
-func (l *Library) libraryBatch(id c.BatchID) c.Batch {
+func (l *Library) libraryBatch(id c.BatchID, nsfw c.NsfwChoice) c.Batch {
 	b := l.batches[id]
 	b.FileCount = 0
 	for f, in := range l.inBatch {
-		if in == id && l.counted(f) {
+		if in == id && l.countedAs(f, nsfw) {
 			b.FileCount++
 		}
 	}
@@ -141,12 +141,12 @@ func (l *Library) members(id c.BatchID) int {
 	return n
 }
 
-func (l *Library) BatchPage(_ context.Context, offset, limit int) ([]c.Batch, int, error) {
+func (l *Library) BatchPage(_ context.Context, offset, limit int, nsfw c.NsfwChoice) ([]c.Batch, int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	all := []c.Batch{}
 	for id := range l.batches {
-		if b := l.libraryBatch(id); b.FileCount > 0 {
+		if b := l.libraryBatch(id, nsfw); b.FileCount > 0 {
 			all = append(all, b)
 		}
 	}
@@ -159,23 +159,23 @@ func (l *Library) BatchPage(_ context.Context, offset, limit int) ([]c.Batch, in
 	return conv.Window(all, offset, limit), len(all), nil
 }
 
-func (l *Library) Batch(_ context.Context, id c.BatchID) (c.Batch, bool, error) {
+func (l *Library) Batch(_ context.Context, id c.BatchID, nsfw c.NsfwChoice) (c.Batch, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.batches[id]; !ok {
 		return c.Batch{}, false, nil
 	}
-	b := l.libraryBatch(id)
+	b := l.libraryBatch(id, nsfw)
 	return b, b.FileCount > 0, nil
 }
 
-func (l *Library) BatchOf(_ context.Context, file c.FileID) (c.Batch, bool, error) {
+func (l *Library) BatchOf(_ context.Context, file c.FileID, nsfw c.NsfwChoice) (c.Batch, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	id, ok := l.inBatch[file]
 	if !ok || !l.inLibrary(file) {
 		return c.Batch{}, false, nil
 	}
-	b := l.libraryBatch(id)
+	b := l.libraryBatch(id, nsfw)
 	return b, b.FileCount > 0, nil
 }

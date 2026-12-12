@@ -119,7 +119,7 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	must(t, err)
 	s.Batches, err = l.Batches(ctx)
 	must(t, err)
-	s.Collections, err = l.Collections(ctx)
+	s.Collections, err = l.Collections(ctx, c.NsfwAll)
 	must(t, err)
 	s.Views, err = l.Views(ctx)
 	must(t, err)

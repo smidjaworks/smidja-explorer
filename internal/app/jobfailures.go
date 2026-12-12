@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"reflib/internal/conv"
-
 	"reflib/internal/api"
+	"reflib/internal/app/base"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -56,13 +56,22 @@ func failureKind(j c.Job) string {
 }
 
 // failures are the failed jobs the kind names, the latest first, at most
-// limit, with the file and folder of each.
+// limit, with the file and folder of each; those of files hidden now left
+// out.
 func (k *Core) failures(ctx context.Context, kind string, limit int) ([]api.JobFailure, error) {
-	jobs, err := k.failedJobs(ctx, kind, limit)
+	read := limit
+	if k.HidesNsfw() {
+		read = -1 // the limit counts those shown
+	}
+	jobs, err := k.failedJobs(ctx, kind, read)
 	if err != nil {
 		return nil, err
 	}
-	return k.failureRows(ctx, jobs)
+	jobs, err = base.ShownOf(ctx, k.Base, jobs, func(j c.Job) c.FileID { return j.File })
+	if err != nil {
+		return nil, err
+	}
+	return k.failureRows(ctx, conv.First(jobs, limit))
 }
 
 // failedJobs are the failed jobs the kind names, the latest first (by ID),

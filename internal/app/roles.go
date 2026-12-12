@@ -49,10 +49,13 @@ func errNotLibraryFolder(path string) error {
 
 // RoleRules lists every folder's rule, by path, then role.
 func (s *RoleService) RoleRules() ([]api.RoleRule, error) {
-	rules, err := s.core.Lib.RoleRules(context.Background())
+	ctx := context.Background()
+	rules, err := s.core.Lib.RoleRules(ctx)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
+	hidden := s.core.HiddenPaths(ctx, conv.Map(rules, func(r c.RoleRule) string { return r.Path })...)
+	rules = slices.DeleteFunc(rules, func(r c.RoleRule) bool { return hidden[r.Path] })
 	return conv.Map(rules, func(r c.RoleRule) api.RoleRule {
 			return api.RoleRule{Dir: int64(r.Dir), Path: r.Path, Role: string(r.Role), Mode: string(r.Mode)}
 		}),

@@ -76,7 +76,7 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 	}
 	return c.DescriptionScan{
 		State: state, Model: k.captionerID(), Exts: thumbwork.ProbedExts(), By: by,
-		Since: base.TimeOfMs(q.SinceMs), Dir: c.DirID(q.Dir),
+		Since: base.TimeOfMs(q.SinceMs), Dir: c.DirID(q.Dir), Nsfw: k.Nsfw(),
 	}
 }
 
@@ -145,7 +145,12 @@ func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan 
 		return nil, nil, fail(api.APIUnavailable, api.ReasonNoEmbedder, "No model reads a sentence", nil)
 	}
 	sources := conv.Map(srcs, func(s outside.SentenceSource) meaning.Source { return s.Source })
-	found, err := meaning.Search(ctx, sources, strings.TrimSpace(q.Text), nil, api.SentenceLimit)
+	hidden, err := k.WithHidden(ctx, nil)
+	if err != nil {
+		return nil, nil, storeError(err, errNotBuilt())
+	}
+	shown := func(f c.FileID) bool { return !hidden[f] }
+	found, err := meaning.Search(ctx, sources, strings.TrimSpace(q.Text), shown, api.SentenceLimit)
 	if err != nil {
 		return nil, nil, storeError(err, errNotBuilt())
 	}
@@ -289,7 +294,7 @@ func (p *dirPaths) of(ctx context.Context, id c.DirID) (string, error) {
 func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	k := s.core
 	model := k.captionerID()
-	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts(), k.Nsfw())
 	if err != nil {
 		return api.DescriptionCounts{}, storeError(err, errNotBuilt())
 	}
@@ -309,6 +314,9 @@ func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 
 // Of is a file's description, for the side.
 func (s *DescriptionsService) Of(file int64) (api.Description, error) {
+	if _, err := s.core.File(context.Background(), c.FileID(file)); err != nil {
+		return api.Description{}, err
+	}
 	d, err := s.core.description(context.Background(), c.FileID(file))
 	return d, storeError(err, errFileUnknown())
 }
