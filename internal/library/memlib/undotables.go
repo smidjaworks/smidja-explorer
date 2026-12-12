@@ -163,6 +163,10 @@ var undoTables = []undoTable{
 		set:    setIn(func(l *Library) map[labelKey]c.SequenceLabel { return l.seqLabels }),
 		fileOf: func(k labelKey) []c.FileID { return []c.FileID{k.a, k.b} },
 	},
+	table[c.FileID, c.OwnCaption]{
+		tbl: "evidence", rows: ownRows, set: setOwn,
+		fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} },
+	},
 	table[c.FileID, c.BatchID]{
 		tbl: "batch_files", rows: func(l *Library) map[c.FileID]c.BatchID { return maps.Clone(l.inBatch) },
 		set:    setIn(func(l *Library) map[c.FileID]c.BatchID { return l.inBatch }),
@@ -191,6 +195,26 @@ func setAssigned(l *Library, k fileTag, v *c.TagAssignment) {
 		l.assigned[k.file] = map[c.TagID]c.TagAssignment{}
 	}
 	l.assigned[k.file][k.tag] = *v
+}
+
+// ownRows are the owner's own descriptions, the only rows of evidence a
+// step logs.
+func ownRows(l *Library) map[c.FileID]c.OwnCaption {
+	out := map[c.FileID]c.OwnCaption{}
+	for _, e := range l.evidence {
+		if own := c.OwnCaptionOf(e); own.Text != "" {
+			out[e.File] = own
+		}
+	}
+	return out
+}
+
+func setOwn(l *Library, k c.FileID, v *c.OwnCaption) {
+	if v != nil {
+		l.putEvidence([]c.Evidence{c.OwnCaptionEvidence(k, *v)})
+		return
+	}
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool { return e.File == k && c.OwnCaptionOf(e).Text != "" })
 }
 
 func noteRows(l *Library) map[c.FileID]string {

@@ -16,14 +16,16 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	file := File{
 		Type: TypeFile, Root: 1, Path: "Clothing/Coats/coat_folds.jpg", Size: 1884210, MD5: "9b2f", Note: "Fold",
 		Tags: []TagMark{{Tag: 12, State: "confirmed"}, {Tag: 77, State: "rejected"}}, Collections: [][2]int{{1, 0}}, Batch: 214,
-		NotAlike: []Anchor{{Root: 1, Path: "Clothing/Coats/medoid.jpg", MD5: "4c1d"}},
+		NotAlike:    []Anchor{{Root: 1, Path: "Clothing/Coats/medoid.jpg", MD5: "4c1d"}},
+		Description: &Description{Text: "A coat on a stand.", By: "owner", At: 7},
 	}
+	pin := Pin{Type: TypePin, Kind: "dir", Root: 1, Path: "Clothing", Label: "Coats", Icon: "star", Tint: "warm"}
 	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}}
 	rule := RoleRule{Type: TypeRoleRule, Role: "tagger:image:photo", Mode: "always", Root: 1, Path: "Cosplay"}
 	seq := Sequence{Type: TypeSequence, UID: "5f0c", Name: "knight", State: "confirmed", Steps: []SequenceLineStep{
 		{Root: 1, Path: "Armor/knight_01.png", MD5: "1a7c", Role: "sketch"}, {Root: 1, Path: "Armor/knight_02.png", MD5: "9b2f"},
 	}}
-	for _, v := range []any{h, tag, rule, seq, file} {
+	for _, v := range []any{h, tag, rule, seq, pin, file} {
 		if err := w.Write(v); err != nil {
 			t.Fatal(err)
 		}
@@ -49,6 +51,10 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	line, err = r.Next()
 	if err != nil || line.Sequence == nil || !reflect.DeepEqual(*line.Sequence, seq) {
 		t.Fatalf("sequence %+v, %v", line.Sequence, err)
+	}
+	line, err = r.Next()
+	if err != nil || line.Pin == nil || !reflect.DeepEqual(*line.Pin, pin) {
+		t.Fatalf("pin %+v, %v", line.Pin, err)
 	}
 	line, err = r.Next()
 	if err != nil || line.File == nil || !reflect.DeepEqual(*line.File, file) {

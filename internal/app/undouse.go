@@ -45,6 +45,7 @@ func (k *Core) useUndo() {
 			{Tables: []string{"face_marks"}, Turned: func(ctx context.Context, res c.UndoResult, _ map[string]bool) { k.facesMarksTurned(ctx, res) }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
 			{Tables: []string{tableTags, tableFileTags, tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
+			{Tables: []string{"evidence"}, Turned: func(_ context.Context, res c.UndoResult, _ map[string]bool) { k.touched(res.Files...) }},
 			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.IndexChanged() }},
 		},
 	}

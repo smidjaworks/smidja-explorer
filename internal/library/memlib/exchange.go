@@ -61,6 +61,9 @@ func (l *Library) holdsWork(f *c.File) bool {
 	if b, ok := l.inBatch[f.ID]; ok && l.batches[b].Label != "" {
 		return true
 	}
+	if l.ownCaption(f.ID).Text != "" {
+		return true
+	}
 	for m := range l.inColl {
 		if m.file == f.ID {
 			return true
@@ -102,7 +105,7 @@ func (l *Library) exportFile(f *c.File) c.ExportFile {
 	e := c.ExportFile{
 		ID: f.ID, Path: filepath.Join(l.dirs[f.Dir].Path, f.Name), Size: f.Size, MD5: f.MD5,
 		Created: f.CreatedAt, Modified: f.ModifiedAt, Note: f.Note, Turn: f.Turn,
-		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{}, NotAlike: l.anchorsOf(f.ID),
+		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{}, NotAlike: l.anchorsOf(f.ID), Own: l.ownCaption(f.ID),
 	}
 	for _, a := range l.assigned[f.ID] {
 		if a.State != c.TagSuggested {
@@ -187,6 +190,9 @@ func (l *Library) ImportFiles(_ context.Context, step c.StepID, files []c.Import
 			if l.importNote(f, in.Note) {
 				n.NotesKept++
 			}
+			if l.importOwn(in.File, in.Own) {
+				n.DescriptionsKept++
+			}
 			if f.Turn == 0 {
 				f.Turn = c.TurnOf(in.Turn)
 			}
@@ -211,6 +217,29 @@ func (l *Library) importNote(f *c.File, note string) bool {
 		return false
 	case f.Note == "":
 		f.Note = note
+		return false
+	}
+	return true
+}
+
+// ownCaption is the owner's own description of a file. The caller holds mu.
+func (l *Library) ownCaption(id c.FileID) c.OwnCaption {
+	for _, e := range l.evidence {
+		if e.File == id && e.Producer == c.ProducerManual && e.Kind == c.EvidenceOwnCaption {
+			return c.OwnCaptionOf(e)
+		}
+	}
+	return c.OwnCaption{}
+}
+
+// importOwn writes the export's own description where the file has none,
+// and says whether a different one was kept. The caller holds mu.
+func (l *Library) importOwn(id c.FileID, own c.OwnCaption) bool {
+	switch was := l.ownCaption(id).Text; {
+	case own.Text == "" || own.Text == was:
+		return false
+	case was == "":
+		l.putEvidence([]c.Evidence{c.OwnCaptionEvidence(id, own)})
 		return false
 	}
 	return true

@@ -13,6 +13,7 @@ import (
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/exchange"
+	"reflib/internal/facts"
 
 	c "reflib/internal/contracts"
 )
@@ -158,7 +159,11 @@ func (k *Exchanges) writeFiles(ctx context.Context, w *exportWriter, ids []c.Fil
 func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	root, rel := w.vocab.roots.place(f.Path)
 	w.vocab.roots.count(root)
-	line := exchange.FileLineOf(base.FileFacts(f, c.File{}))
+	fact := base.FileFacts(f, c.File{})
+	if f.Own.Text != "" {
+		fact.Description = &facts.Description{Text: f.Own.Text, By: facts.ByOwner, At: f.Own.At}
+	}
+	line := exchange.FileLineOf(fact)
 	line.Root, line.Path = root, rel
 	line.Collections, line.Answers, line.NotAlike = w.vocab.places[f.ID], w.vocab.answers[f.ID], w.vocab.notAlike[f.ID]
 	for _, t := range f.Tags {

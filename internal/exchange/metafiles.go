@@ -76,6 +76,9 @@ type Description struct {
 	Text  string `json:"text"`
 	By    string `json:"by"`
 	Model string `json:"model,omitempty"`
+	// At is when the owner wrote it, in Unix milliseconds: in an export
+	// only, so an import keeps the day.
+	At int64 `json:"at,omitempty"`
 }
 
 // SequencePlace is the picture's place in a sequence: the sequence by its
