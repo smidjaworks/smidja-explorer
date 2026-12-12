@@ -136,7 +136,7 @@ pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, othe
     for (specs, outs) |s, *o| o.* = (try alloc.alloc(u8, pixelBytes(s))).ptr;
     var w: c_int = 0;
     var h: c_int = 0;
-    const rc = shims.rl_prepare(bytes.ptr, bytes.len, specs.ptr, @intCast(specs.len), outs.ptr, &w, &h);
+    const rc = shims.shim_prepare(bytes.ptr, bytes.len, specs.ptr, @intCast(specs.len), outs.ptr, &w, &h);
     if (rc != shims.ok) return image.vipsFailure(rc, path, why);
     const of = cache_mod.Size{ .width = @intCast(w), .height = @intCast(h) };
     for (specs, outs) |s, o| cache.put(path, .{ .stamp = stamp, .prep = s }, o[0..pixelBytes(s)], of, now) catch {};
@@ -147,7 +147,7 @@ pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, othe
 pub const Matrix = [6]f64;
 
 /// The pixels of `path` moved by `matrix` into the square of `want`
-/// (`rl_prepare_warp`), with the upright picture's size. The file is
+/// (`shim_prepare_warp`), with the upright picture's size. The file is
 /// decoded for this one input: the cache keeps resized inputs, never a
 /// decoded original, so a second warp of the same file decodes it again.
 pub fn warped(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, matrix: Matrix, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }!Pixels {
@@ -155,7 +155,7 @@ pub fn warped(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, matr
     const out = try alloc.alloc(u8, pixelBytes(want));
     var w: c_int = 0;
     var h: c_int = 0;
-    const rc = shims.rl_prepare_warp(bytes.ptr, bytes.len, &want, &matrix, out.ptr, &w, &h);
+    const rc = shims.shim_prepare_warp(bytes.ptr, bytes.len, &want, &matrix, out.ptr, &w, &h);
     if (rc != shims.ok) return image.vipsFailure(rc, path, why);
     return .{ .px = out, .of = .{ .width = @intCast(w), .height = @intCast(h) } };
 }
@@ -256,7 +256,7 @@ fn testPixels(file: []const u8, fit: c_int, pad: [3]u8) ![16 * 16 * 3]u8 {
     const outs = [_][*]u8{&out};
     var w: c_int = 0;
     var h: c_int = 0;
-    try t.expectEqual(shims.ok, shims.rl_prepare(file.ptr, file.len, &spec, 1, &outs, &w, &h));
+    try t.expectEqual(shims.ok, shims.shim_prepare(file.ptr, file.len, &spec, 1, &outs, &w, &h));
     return out;
 }
 
@@ -298,11 +298,11 @@ test "bytes that are no image, and an image cut short" {
     const text = "not an image";
     var w: c_int = 0;
     var h: c_int = 0;
-    try t.expectEqual(shims.unsupported, shims.rl_prepare(text.ptr, text.len, &spec, 1, &outs, &w, &h));
+    try t.expectEqual(shims.unsupported, shims.shim_prepare(text.ptr, text.len, &spec, 1, &outs, &w, &h));
     const file = try testpng.png(t.allocator, .{ .width = 4, .height = 4, .colour = 2, .pixels = &(@as([48]u8, @splat(9))) });
     defer t.allocator.free(file);
-    try t.expectEqual(shims.decode_failed, shims.rl_prepare(file.ptr, 40, &spec, 1, &outs, &w, &h));
-    shims.rl_vips_free(shims.rl_vips_error());
+    try t.expectEqual(shims.decode_failed, shims.shim_prepare(file.ptr, 40, &spec, 1, &outs, &w, &h));
+    shims.shim_vips_free(shims.shim_vips_error());
 }
 
 test "a spread of zero is refused, not divided by" {

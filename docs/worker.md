@@ -92,7 +92,7 @@ Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread
 
 GLib's own log writer puts info and debug lines on stdout (with `G_MESSAGES_DEBUG` or `VIPS_INFO` set), which would break the protocol; the shim installs a writer that hands every line of libvips and GLib to the worker's log on stderr, with its level, and keeps GLib's rule of what is dropped.
 
-A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a character, because a replacement character is longer than the byte it replaces. An EXIF field arrives from libvips as "value (libexif's reading, format, counts)"; `rl_exif_value_length` finds where the value ends, also for text that holds " (" itself.
+A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a character, because a replacement character is longer than the byte it replaces. An EXIF field arrives from libvips as "value (libexif's reading, format, counts)"; `shim_exif_value_length` finds where the value ends, also for text that holds " (" itself.
 
 ### 8. Inference (`infer.zig`)
 
@@ -100,7 +100,7 @@ A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a charact
 - One inference thread per model takes the first waiting request, waits up to `batch_wait_ms` for more and runs them as one batch, up to `max_batch` (1 for a model whose batch size is fixed).
 - Each request is read, decoded and turned into its tensor on the decode pool before it is queued; a file that fails is answered alone and never reaches the batch. The resized inputs of every loaded image model are made from one decode and kept 10 seconds, at most 96 MB ([protocol](design/protocol.md#batches)).
 - A detector's pictures run one at a time and each is answered with every output it asked for at load, as the runtime gave it (name, shape, numbers): decoding boxes is Go's work, so the worker has no code per detector.
-- A `warp` input is decoded like an image and resampled by its affine map (`rl_prepare_warp`) instead of fitted; it is not kept in the cache.
+- A `warp` input is decoded like an image and resampled by its affine map (`shim_prepare_warp`) instead of fitted; it is not kept in the cache.
 - The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`; a sticky CUDA error answers `internal` and exits with code 3.
 - `unload_model` stops accepting, finishes the queue, closes the sessions and frees their GPU memory. The CUDA context goes only with the process, so the app restarts the worker without the runtime when the card must be free at once.
 

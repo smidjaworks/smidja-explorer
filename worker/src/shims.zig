@@ -18,9 +18,9 @@ pub const meta_value_max = 65536;
 
 pub const LogFn = *const fn (level: c_int, text: [*:0]const u8) callconv(.c) void;
 
-pub extern fn rl_vips_init(threads: c_int, log: LogFn) c_int;
-pub extern fn rl_vips_formats() ?[*:0]u8;
-pub extern fn rl_thumbnail(
+pub extern fn shim_vips_init(threads: c_int, log: LogFn) c_int;
+pub extern fn shim_vips_formats() ?[*:0]u8;
+pub extern fn shim_thumbnail(
     file: [*]const u8,
     file_len: usize,
     size: c_int,
@@ -37,14 +37,14 @@ pub extern fn rl_thumbnail(
     played: ?*Played,
 ) c_int;
 
-/// rl_played: the frames of an animation and how long they play; 1 frame
+/// shim_played: the frames of an animation and how long they play; 1 frame
 /// and 0 ms for a picture that is none.
 pub const Played = extern struct {
     frames: c_int = 1,
     ms: c_longlong = 0,
 };
 
-/// rl_anim_limits.
+/// shim_anim_limits.
 pub const AnimLimits = extern struct {
     max_frames: c_int,
     max_ms: c_int,
@@ -52,8 +52,8 @@ pub const AnimLimits = extern struct {
     max_bytes: usize,
 };
 
-pub extern fn rl_header(file: [*]const u8, file_len: usize, width: *c_int, height: *c_int, source_format: *[format_name_len]u8, played: *Played) c_int;
-pub extern fn rl_animation(
+pub extern fn shim_header(file: [*]const u8, file_len: usize, width: *c_int, height: *c_int, source_format: *[format_name_len]u8, played: *Played) c_int;
+pub extern fn shim_animation(
     file: [*]const u8,
     file_len: usize,
     size: c_int,
@@ -77,15 +77,15 @@ pub const Prep = extern struct {
     pad_rgb: [3]u8,
 };
 
-pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8, width: *c_int, height: *c_int) c_int;
-pub extern fn rl_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8, width: *c_int, height: *c_int) c_int;
-pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
-pub extern fn rl_vips_error() ?[*:0]u8;
-pub extern fn rl_vips_free(p: ?*anyopaque) void;
+pub extern fn shim_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8, width: *c_int, height: *c_int) c_int;
+pub extern fn shim_prepare_warp(file: [*]const u8, file_len: usize, spec: *const Prep, m: *const [6]f64, out: [*]u8, width: *c_int, height: *c_int) c_int;
+pub extern fn shim_exif_value_length(s: [*:0]const u8) usize;
+pub extern fn shim_vips_error() ?[*:0]u8;
+pub extern fn shim_vips_free(p: ?*anyopaque) void;
 
 /// ort_shim.h.
 pub const ort = struct {
-    /// RL_ORT_VERSION: the release of the header the shim is built with.
+    /// SHIM_ORT_VERSION: the release of the header the shim is built with.
     pub const version = "1.32.0";
 
     pub const ok: c_int = 0;
@@ -111,7 +111,7 @@ pub const ort = struct {
         dims: [max_rank]i64,
     };
 
-    /// One output of a run; `values` is freed with `rl_ort_free`.
+    /// One output of a run; `values` is freed with `shim_ort_free`.
     pub const Out = extern struct {
         values: ?[*]f32,
         rank: c_int,
@@ -124,12 +124,12 @@ pub const ort = struct {
         gpu_mem_limit: usize,
     };
 
-    pub extern fn rl_ort_init(get_api_base: *anyopaque, log: LogFn, verbose: c_int, version: *[32]u8, has_cuda: *c_int, err: [*]u8, err_len: usize) c_int;
-    pub extern fn rl_ort_open(path: [*:0]const u16, opts: *const Options, out: *?*Session, err: [*]u8, err_len: usize) c_int;
-    pub extern fn rl_ort_close(s: *Session) void;
-    pub extern fn rl_ort_inputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
-    pub extern fn rl_ort_outputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
-    pub extern fn rl_ort_run(
+    pub extern fn shim_ort_init(get_api_base: *anyopaque, log: LogFn, verbose: c_int, version: *[32]u8, has_cuda: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn shim_ort_open(path: [*:0]const u16, opts: *const Options, out: *?*Session, err: [*]u8, err_len: usize) c_int;
+    pub extern fn shim_ort_close(s: *Session) void;
+    pub extern fn shim_ort_inputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn shim_ort_outputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn shim_ort_run(
         s: *Session,
         input: [*:0]const u8,
         elem: c_int,
@@ -143,5 +143,5 @@ pub const ort = struct {
         err: [*]u8,
         err_len: usize,
     ) c_int;
-    pub extern fn rl_ort_free(p: ?*anyopaque) void;
+    pub extern fn shim_ort_free(p: ?*anyopaque) void;
 };
