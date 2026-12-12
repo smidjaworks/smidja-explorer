@@ -137,7 +137,7 @@ def body230():
         "A backup has it, as part of library.db. The tags' export leaves it out: a picture in a text file is heavy, and the other library may not hold the file."])
     q = questions([
         ("Keep a copy of the cut, or cut it from the file each time?", "a copy. The picture outlives its file, it loads without the drive, and a picture from outside the library (Q2) then needs nothing more. It costs about 15 KB for each tag that has one."),
-        ("May the picture come from a file outside the library? Asked of the owner.", "yes. Board 231 has its button, From a file on disk…, and what differs either way. Only the copy is kept, so the app never depends on that file."),
+        ("May the picture come from a file outside the library?", "yes, decided by the owner, 2026-12-12: from the library and from a file on disk. Board 231 has its button, From a file on disk…. Only the copy is kept, so the app never depends on that file."),
         ("Rows at 20 px in place of 16?", "yes: at 16 px only a face can be told; a horse or a bouquet cannot. The row's height does not change; SidebarRow already says 20, and ReorderList's 16 follows it in the design system before the build."),
         ("A picture on a chip?", "no: it makes every chip wider, and is too small to tell."),
         ("Should the app offer a picture for a tag that has none?", "not now: every tag would get one nobody chose. The kind's icon says honestly that none was.")])
@@ -193,9 +193,9 @@ def body231():
         col(cropstage("couple", (365, 35, 165), 360) + small("Faces were found: the square is on the largest, a little wider than it. For a tag recognised by face, on the face that is that person."), st="width: 360px")
         + col(cropstage("windmill", (100, 1, 517), 360) + small("No face: the largest square in the middle, the cut a tile has in the grid."), st="width: 360px")
         + col(cropstage("twilight", (135, 1, 448), 360) + small("The square never leaves the picture and is at least 64 px of it a side; a smaller picture is used whole."), st="width: 360px"), "display: flex; gap: 16px; align-items: flex-start"))
-    e = panel(head("4. From a file on disk", "Waits for the owner's answer (board 230, Q2). If it is no, the button goes and nothing else changes.") + grid(
-        col(cap("If it is yes") + text("From a file on disk… opens the app's own chooser on pictures only, then the same square. Only the small copy is kept; the file is not added to the library and can be deleted after."))
-        + col(cap("What differs then") + text("Open the file it is from is greyed for such a picture, and Change the square… asks for the file again when it is no longer there. A picture could also be dropped on the square in the tag's panel, from the app or from Explorer.")), 2, 16))
+    e = panel(head("4. From a file on disk", "Decided by the owner, 2026-12-12: the picture may come from outside the library too. The app keeps its own small copy, never the file.") + grid(
+        col(cap("How it goes") + text("From a file on disk… opens the app's own chooser on pictures only, then the same square. Only the small copy is kept; the file is not added to the library and can be deleted after."))
+        + col(cap("What differs from a file of the library") + text("Open the file it is from is greyed for such a picture, and Change the square… asks for the file again when it is no longer there. A picture could also be dropped on the square in the tag's panel, from the app or from Explorer.")), 2, 16))
     rules = numbered("Rules", [
         "One image at a time. With several picked the line is greyed: Pick one picture.",
         "The dialog remembers the square: Change the square… opens it where it was left.",
@@ -213,7 +213,7 @@ def body231():
 
 
 def write(out):
-    board(out, "UiTagPicture", "A picture for a tag: the tag manager, the menu, where it shows", 1500, OWNER,
-          "2026-12-12: any tag can have a picture of yours; the recognised face stays, and shows when there is none. Continued on board 231", body230)
+    board(out, "UiTagPicture", "A picture for a tag: the tag manager, the menu, where it shows", 1510, OWNER,
+          "2026-12-12: any tag can have a picture of yours; the recognised face stays, and shows when there is none. Continued on board 231", body230, tone="ok", state="Agreed")
     board(out, "UiTagPicturePick", "A picture for a tag: choosing it, the square, changing and removing", 1830, OWNER,
-          "2026-12-12: choosing the picture from an image or from the tag, and the square part of it. Whether it may come from outside the library waits for the owner", body231)
+          "2026-12-12: choosing the picture from an image or from the tag, and the square part of it. It may come from the library or from a file on disk; the app keeps its own small copy", body231, tone="ok", state="Agreed")

@@ -112,8 +112,8 @@ def numbered(title, items, dashed=False):
     return panel(cap(title) + "".join(text(f"{num(i + 1)} {t}") for i, t in enumerate(items)), gap=6, st=b)
 
 
-def questions(items, title="Questions and what is recommended"):
-    return panel(cap(title) + "".join(text(f'{num("Q%d" % (i + 1))} {q} <span style="font-weight: 600">Recommended:</span> {r}')
+def questions(items, title="Questions and what is recommended", word="Recommended:"):
+    return panel(cap(title) + "".join(text(f'{num("Q%d" % (i + 1))} {q} <span style="font-weight: 600">{word}</span> {r}')
                                       for i, (q, r) in enumerate(items)), gap=6, st="border: 1px dashed var(--line)")
 
 
