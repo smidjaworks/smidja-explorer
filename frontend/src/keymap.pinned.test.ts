@@ -95,9 +95,21 @@ function listed(): string {
 }
 
 describe("the bindings of every scope", () => {
-  it("are the Batches tab's in the Descriptions tab", () => {
-    const all = [...letters.flatMap((k) => presses(k, true)), ...named.flatMap((k) => presses(k, false))];
-    for (const press of all) expect(km.commandFor("descriptions", press)).toBe(km.commandFor("batches", press));
+  it("are the same from the list of descriptions and from Reading for what both have (board 239)", () => {
+    const press = (key: string, ctrlKey = false): KeyPress => ({ key, ctrlKey, altKey: false, shiftKey: false });
+    for (const [key, ctrl, id] of [
+      ["F2", false, "rename"],
+      ["f", true, "find"],
+      ["k", true, "find"],
+    ] as const) {
+      expect(km.commandFor("descriptions", press(key, ctrl))).toBe(id);
+      expect(km.commandFor("descriptionsReading", press(key, ctrl))).toBe(id);
+    }
+    expect(km.commandFor("descriptions", press("Enter"))).toBe("read");
+    expect(km.commandFor("descriptionsReading", press("Enter"))).toBe("open");
+    expect(km.commandFor("descriptionsReading", press("Enter", true))).toBe("saveNext");
+    expect(km.commandFor("descriptions", press("1", true))).toBe("lines");
+    expect(km.commandFor("descriptions", press("2", true))).toBe("cards");
   });
 
   it("are those pinned before the registry", async () => {

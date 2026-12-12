@@ -1128,6 +1128,7 @@ function fakeSettings({ act }: Refusals) {
     null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
   let gridSpacing = ""; // the spacing of the grids, once a test has stored one
+  let descriptionsView = ""; // how the Descriptions tab lists, once a test has stored it
   let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   let itemOrders: Record<string, ItemOrder> = {}; // the rows' orders (board 123), once a test has stored one
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
@@ -1153,6 +1154,7 @@ function fakeSettings({ act }: Refusals) {
         | "sidebarTagsFill"
         | "tileSize"
         | "gridSpacing"
+        | "descriptionsView"
         | "recentColours"
         | "itemOrders"
         | BackgroundRuleKey
@@ -1172,6 +1174,7 @@ function fakeSettings({ act }: Refusals) {
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
     ...(gridSpacing ? { gridSpacing } : {}),
+    ...(descriptionsView ? { descriptionsView } : {}),
     ...(recentColours.length > 0 ? { recentColours } : {}),
     ...(Object.keys(itemOrders).length > 0 ? { itemOrders } : {}),
     defaultOrder,
@@ -1241,6 +1244,10 @@ function fakeSettings({ act }: Refusals) {
     saveGridSpacing: vi.fn(async (spacing: string): Promise<void> => {
       await act();
       gridSpacing = spacing;
+    }),
+    saveDescriptionsView: vi.fn(async (view: string): Promise<void> => {
+      await act();
+      descriptionsView = view;
     }),
     saveRecentColour: vi.fn(async (hex: string): Promise<string[]> => {
       await act();
