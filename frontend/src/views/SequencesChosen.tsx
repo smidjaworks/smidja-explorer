@@ -1,8 +1,8 @@
 // The suggestion chosen on the Sequences tab (design board 125): the
 // question as its heading, the facts (the folder, what found it, how sure),
 // the steps as tiles in their order with each one's role, the × in a
-// tile's corner being "Not a step of this", the keys, and the answers:
-// Open as film, Not a sequence, Confirm sequence. A click on a step puts
+// tile's corner being "Not a step of this", and at the foot the answers,
+// Open as film, Not a sequence, Confirm sequence, and the keys. A click on a step puts
 // the keys on it; a double click opens the film there. The steps are a
 // listbox: Tab reaches the step under the keys, the arrows move it, and
 // the focus follows while it is among the steps.
@@ -36,7 +36,7 @@ export function openFilmAt(): void {
   if (g) void v.openFilm(sl.keyOf(g), sl.cursorStep(g));
 }
 
-/** The suggestion chosen: the question, its facts, its steps, the keys and the answers. */
+/** The suggestion chosen: the question, its facts and steps, which alone scroll, and at the foot the answers and the keys. */
 export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
   const seq = suggestion.sequence;
   const title = t("sequences.chosen.title", { name: seq.name });
@@ -47,14 +47,21 @@ export function ChosenPanel({ suggestion }: ChosenPanelProps): JSX.Element {
           count: seq.steps.length,
         })}
       </Heading>
-      <PropertyList items={facts(suggestion)} />
-      <div class="seqs__steps" style={`--tile: ${tiles.size.value}px`} role="listbox" aria-label={t("sequence.steps")}>
-        {seq.steps.map((st) => (
-          <StepTile key={st.row.id} suggestion={suggestion} step={st} />
-        ))}
+      <div class="dupes__scroll">
+        <PropertyList items={facts(suggestion)} />
+        <div
+          class="seqs__steps"
+          style={`--tile: ${tiles.size.value}px`}
+          role="listbox"
+          aria-label={t("sequence.steps")}
+        >
+          {seq.steps.map((st) => (
+            <StepTile key={st.row.id} suggestion={suggestion} step={st} />
+          ))}
+        </div>
       </div>
-      <StepKeys />
       <Answers count={seq.steps.length} files={seq.steps.map((st) => st.row.id)} />
+      <StepKeys />
     </section>
   );
 }

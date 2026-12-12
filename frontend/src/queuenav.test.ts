@@ -50,6 +50,20 @@ describe("the Queue's sections", () => {
     ).toBe("files");
   });
 
+  it("follows the left column once scrolled past its first section, whatever stands beside it", async () => {
+    const { nav } = await started();
+    const at = (scrolled: number): ReturnType<typeof nav.atTop> =>
+      nav.atTop([
+        { section: "activity", top: -scrolled },
+        { section: "processed", top: 400 - scrolled },
+        { section: "worker", top: 800 - scrolled },
+        { section: "failed", top: -scrolled },
+      ]);
+    expect(at(0)).toBe("activity");
+    expect(at(400)).toBe("processed");
+    expect(at(800)).toBe("worker");
+  });
+
   it("folds Upkeep while it is up to date, opens it on the owner's word, and always while a kind works", async () => {
     const { fake, lines, nav } = await started();
     fake.lines(2, [{ kind: "thumbnail" }, { kind: "search", lastMs: 9 }, { kind: "prune", lastMs: 3 }]);
@@ -74,11 +88,13 @@ describe("the Queue's sections", () => {
       "files",
       "upkeep",
       "elsewhere",
-      "failed",
       "activity",
       "processed",
       "worker",
+      "failed",
     ]);
+    nav.stacked.value = true;
+    expect(nav.sections().slice(-4)).toEqual(["failed", "activity", "processed", "worker"]);
   });
 
   it("marks a kind's row with its failures first, else its state", async () => {
@@ -109,7 +125,7 @@ describe("the Queue's sections", () => {
     expect(shown.map((g) => g.id)).toEqual(["files", "elsewhere"]);
     expect(shown[0]?.lines.map((l) => l.kind)).toEqual(["palette", "hash"]);
     expect(nav.sections("ready")).toEqual(["summary", "files", "elsewhere", "failed"]);
-    expect(nav.sections("failed")).toEqual(["summary", "files", "elsewhere", "failed", "worker"]);
+    expect(nav.sections("failed")).toEqual(["summary", "files", "elsewhere", "worker", "failed"]);
     nav.reset();
     expect(nav.onlyNeeds.value).toBe(false);
   });

@@ -44,16 +44,16 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start" aria-label="The steps">
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><div style="flex: 0 0 180px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; box-shadow: {{s.ring}}"><x-import component-from-global-scope="AtelierPaper.GridTile" height="220" tone="{{s.bg}}" state="{{s.state}}" name="{{s.name}}" label="{{s.role}}" title="{{s.name}}" corner="{{s.remove}}" corner-shown="{{s.shown}}" style="display: block"></x-import></div></sc-for>
 </div>
-<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <span style="flex: 1 1 300px; color: var(--mute)">Confirm keeps the 4 as one sequence. Not a sequence: they are not suggested together again. Each answer is one step of undo.</span>
 <x-import component-from-global-scope="AtelierPaper.Button" icon="film">Open as film</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Not a sequence</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Confirm sequence</x-import>
 </div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
 </div>
 </div>
-<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined: the sequence chosen. As Duplicates: the list at the left on the Table, the one chosen at the right. The list is every suggestion in the library folders, the surest first, then by name; each row its name, its folder's name in mono (a column, not group headings, since the surest first mixes the folders; the full path at the right), how many steps and how sure, every header sorting; the Folder picker keeps one folder. The right: the question as its heading, the facts (the folder, what found it, how sure in a word), the steps as tiles in their order with each one's role, the × in a tile's corner (shown on the step under the keys, and on any under the pointer) is Not a step of this. The answers at the bottom, as Duplicates' Keep all and the move.</span>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Outlined: the sequence chosen. As Duplicates: the list at the left on the Table, the one chosen at the right. The list is every suggestion in the library folders, the surest first, then by name; each row its name, its folder's name in mono (a column, not group headings, since the surest first mixes the folders; the full path at the right), how many steps and how sure, every header sorting; the Folder picker keeps one folder. The right: the question as its heading, the facts (the folder, what found it, how sure in a word), the steps as tiles in their order with each one's role, the × in a tile's corner (shown on the step under the keys, and on any under the pointer) is Not a step of this. The answers at the bottom, as Duplicates' Keep all and the move, and the keys under them; only the facts and the steps scroll.</span>
 </div>
 
 <!-- States and rules -->

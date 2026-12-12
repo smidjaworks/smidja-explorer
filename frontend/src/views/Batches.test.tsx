@@ -128,7 +128,11 @@ describe("the Batches tab", () => {
     fireEvent.input(screen.getByRole("textbox", { name: "Find a label, a folder or a site" }), {
       target: { value: "zzz" },
     });
-    expect(await screen.findByText('No batch matches "zzz"')).toBeTruthy();
+    const none = await screen.findByText('No batch matches "zzz"');
+    // The keys stay at the panel's foot: what stands in for the list is in the part that fills it.
+    expect(none.closest(".batches__body")?.nextElementSibling).toBe(
+      document.querySelector(".batches__panel > .ap-keys"),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Clear the find" }));
     await screen.findByRole("grid", { name: "Batches" });
   });

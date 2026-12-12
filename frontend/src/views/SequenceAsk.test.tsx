@@ -34,6 +34,16 @@ async function openTab(work: ReturnType<typeof within>): Promise<void> {
 }
 
 describe("the owner's own questions about sequences", () => {
+  it("keeps the answers and the keys at the panel's foot, outside what scrolls with the steps", async () => {
+    const { work } = await drawn();
+    await openTab(work);
+    const steps = document.querySelector(".seqs__steps");
+    const keys = steps?.closest(".dupes__group")?.lastElementChild;
+    expect(keys?.className).toBe("ap-keys");
+    expect(keys?.previousElementSibling?.className).toBe("dupes__actions");
+    expect(keys?.previousElementSibling?.previousElementSibling?.contains(steps)).toBe(true);
+  });
+
   it("explains a suggestion's clues from Why this?, and closes", async () => {
     const { api, work } = await drawn();
     await openTab(work);

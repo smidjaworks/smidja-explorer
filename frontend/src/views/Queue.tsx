@@ -1,8 +1,9 @@
 // The queue (design boards 6, 61, 94 and 95): the summary strip with the
 // first reason and four facts, the files each process has in hand now, one
-// card per kind of background work, the files that could not be processed,
-// the passes that ended, the files processed, and the worker; Only what
-// needs you leaves what waits on the owner (board 137). A tab of its
+// card per kind of background work, and under them at the left the passes
+// that ended, the files processed and the worker, at the right the files
+// that could not be processed; Only what needs you leaves what waits on the
+// owner (board 137). A tab of its
 // own, opened from the pill. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -20,7 +21,7 @@ import * as lines from "../queuelines";
 import * as boot from "../boot";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
-import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem } from "../ui";
+import { Button, Heading, PropertyList, SegmentedControl, Status, useNarrow, type PropertyItem } from "../ui";
 import { workerTone } from "../workertone";
 import { cardName, lastText, lineName, stateText } from "./linesText";
 import { Problem } from "./Problem";
@@ -88,23 +89,37 @@ function OpenQueue(): JSX.Element {
   );
 }
 
-/** The failed files, and beside them what ended, what was processed and the worker; with Only what needs you, only the failed files and a worker that failed (board 137). */
+/** Under this width the two columns stand one under the other (board 95): the failed files' five columns need theirs. */
+const STACKED_PX = 960;
+
+/** At the left what ended, what was processed and the worker, at the right the failed files; on a narrow page one column, the failed files first. With Only what needs you, only the failed files and a worker that failed (board 137). */
 function QueueBody(): JSX.Element {
-  const worker = boot.worker.value?.state;
-  const all = !nav.onlyNeeds.value;
+  const [body, narrow] = useNarrow<HTMLDivElement>(STACKED_PX);
+  useEffect(() => void (nav.stacked.value = narrow), [narrow]);
+  const side = <QueueSide key="side" />;
+  const failed = nav.partShown("failed", boot.worker.value?.state) ? <Failures key="failed" /> : null;
   return (
-    <div class="queue__body">
-      {nav.partShown("failed", worker) ? <Failures /> : null}
-      <div class="queue__side">
-        {all ? <QueueActivity /> : null}
-        {all ? <QueueProcessed /> : null}
-        {nav.partShown("worker", worker) ? (
-          <div class="queue__part" data-section="worker">
-            <Worker />
-            <QueueServer />
-          </div>
-        ) : null}
-      </div>
+    <div ref={body} class={`queue__body${narrow ? " queue__body--stacked" : ""}`}>
+      {narrow ? [failed, side] : [side, failed]}
+    </div>
+  );
+}
+
+/** The left column: what ended, what was processed and the worker; with Only what needs you only a worker that failed, else no column at all. */
+function QueueSide(): JSX.Element | null {
+  const all = !nav.onlyNeeds.value;
+  const worker = nav.partShown("worker", boot.worker.value?.state);
+  if (!all && !worker) return null;
+  return (
+    <div class="queue__side">
+      {all ? <QueueActivity /> : null}
+      {all ? <QueueProcessed /> : null}
+      {worker ? (
+        <div class="queue__part" data-section="worker">
+          <Worker />
+          <QueueServer />
+        </div>
+      ) : null}
     </div>
   );
 }
