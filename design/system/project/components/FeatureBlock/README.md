@@ -7,17 +7,17 @@ One feature on the site: a few words and their points beside a Figure.
 
 ## Props
 
-| Prop       | Type                  | Notes                                                                                                                                 |
-|------------|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| `title`    | `string`              | What the feature lets you do, in the `display` style (28/34); `hero` 40/48.                                                           |
-| `kicker`   | `string`              | Over the title in `label` type: the feature's name when the title is a sentence.                                                      |
-| `children` | `ReactNode`           | One or two sentences in `reading` type, `mute`.                                                                                       |
-| `points`   | `string[]`            | Up to four short points, each with the check icon.                                                                                    |
-| `figure`   | `ReactNode`           | A Figure of the app doing it.                                                                                                         |
-| `side`     | `'start' \| 'end'`    | Where the figure sits; the site alternates them down a page. Default `end`.                                                           |
-| `level`    | `'section' \| 'hero'` | `hero`: the first block of the home page, the title `h1` in `hero` type and `actions` under the points.                               |
-| `actions`  | `ReactNode`           | Hero only: the DownloadButton and one plain link.                                                                                     |
-| `stacked`  | `boolean`             | The figure under the words whatever the width: a narrow board, or a block in one column.                                              |
-| `lit`      | `number`              | The point the reader is at (a ScrollStory with `lens`): that point in `text`, the others in `mute`. Leave out: every point in `text`. |
+| Prop       | Type                  | Notes                                                                                                                                                                |
+|------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`    | `string`              | What the feature lets you do, in the `display` style (28/34); `hero` 40/48.                                                                                          |
+| `kicker`   | `string`              | Over the title in `label` type: the feature's name when the title is a sentence.                                                                                     |
+| `children` | `ReactNode`           | One or two sentences in `reading` type, `mute`.                                                                                                                      |
+| `points`   | `string[]`            | Up to four short points, each with the check icon.                                                                                                                   |
+| `figure`   | `ReactNode`           | A Figure of the app doing it.                                                                                                                                        |
+| `side`     | `'start' \| 'end'`    | Where the figure sits; the site alternates them down a page. Default `end`.                                                                                          |
+| `level`    | `'section' \| 'hero'` | `hero`: the first block of the home page, the title `h1` in `hero` type and `actions` under the points.                                                              |
+| `actions`  | `ReactNode`           | Hero only: the DownloadButton and one plain link.                                                                                                                    |
+| `stacked`  | `boolean`             | The figure under the words whatever the width: a narrow board, or a block in one column.                                                                             |
+| `lit`      | `number`              | Retired with ScrollStory, which alone sets it (board 203): the point the reader is at, that point in `text`, the others in `mute`. Leave out: every point in `text`. |
 
 Mount it as `AtelierPaper.FeatureBlock`.

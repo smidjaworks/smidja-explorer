@@ -121,83 +121,11 @@ summary.ap-row {
 
 /* The features as four tiles, each playing a scene over its screenshot (board 240). Under reduced motion and without
    script a tile shows its screenshot, cut to the part its words are about; Review's, which has none, its scene still. */
-.site-tiles__grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.site-tile {
-  grid-column: span 7;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-6);
-  min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-}
-
-.site-tile:nth-child(2),
-.site-tile:nth-child(3) {
-  grid-column: span 5;
-}
-
-.site-tile > .ap-feature__words {
-  padding: var(--space-4) var(--space-4) 0;
-}
-
-.site-tile .ap-figure__frame {
-  height: calc(var(--thumb-lg) + var(--space-6) + var(--space-4));
-}
-
-.site-tile .site-tile__shot {
+.ap-ftile .site-tile__shot {
   position: absolute;
   left: calc(var(--site-x) * var(--site-scale) * -0.01px);
   top: calc(var(--site-y) * var(--site-scale) * -0.01px);
   width: calc(var(--site-scale) * 14.4px);
-}
-
-/* The light at a tile's edge: a circle that follows the pointer under the tile's ground, seen in the rim around it. */
-.site-tile__light {
-  display: none;
-}
-
-@media (hover: hover) {
-  .site-moves .site-tile__light {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    display: block;
-    overflow: hidden;
-    border-radius: inherit;
-  }
-
-  .site-tile__light::after {
-    content: "";
-    position: absolute;
-    inset: var(--stroke-strong);
-    border-radius: calc(var(--radius-lg) - var(--stroke-strong));
-    background: var(--panel);
-  }
-
-  .site-tile__light i {
-    position: absolute;
-    left: calc(var(--panel-side) * -1);
-    top: calc(var(--panel-side) * -1);
-    width: calc(var(--panel-side) * 2);
-    height: calc(var(--panel-side) * 2);
-    background: radial-gradient(closest-side, var(--accent), transparent);
-    opacity: 0;
-    transition: opacity var(--motion-reveal);
-  }
-
-  .site-tile:hover .site-tile__light i {
-    opacity: 1;
-  }
 }
 
 /* A scene: only transform and opacity move. Over a screenshot it shows where it can play; Review's always. */
@@ -473,51 +401,6 @@ a.site-shot:has(> .site-scene) {
 
 .site-scene--copies[data-at="3"] .site-scene__copy:last-child {
   transform: scale(0.9);
-}
-
-/* What plays by itself has its button: Pause while it plays, then Play or Play again. The tiles' stays in reach while
-   they are in view; the search's stands at the end of its samples. */
-.site-playing {
-  height: calc(var(--control-sm) + var(--space-4));
-  background: var(--panel);
-  box-shadow: 0 0 0 var(--stroke) var(--line);
-}
-
-.site-playing:focus-visible {
-  outline: 0;
-  box-shadow: var(--ring);
-}
-
-.site-playing.is-idle {
-  visibility: hidden;
-}
-
-.site-playing:not(.is-resting) .ap-icon:nth-child(2),
-.site-playing.is-resting .ap-icon:nth-child(1) {
-  display: none;
-}
-
-.site-tiles__control {
-  position: sticky;
-  bottom: var(--space-3);
-  z-index: var(--layer-raised);
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--space-3);
-  pointer-events: none;
-}
-
-/* Once all have played it stands under them, over nothing. */
-.site-tiles__control:has(> .is-over) {
-  position: static;
-}
-
-.site-tiles__control > .ap-btn {
-  pointer-events: auto;
-}
-
-.ap-trydemo__samples > .site-playing {
-  margin-left: auto;
 }
 
 /* Words at the left, the thing at the right: the search to try (board 185, D5). */
@@ -968,10 +851,6 @@ a.site-shot:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
-
-  .site-tile:nth-child(n) {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Narrow: the header's pages fold into the menu; every band stacks (board 143, D7). */
@@ -1032,17 +911,6 @@ a.site-shot:focus-visible {
 
   .site-scene__status {
     min-height: calc(var(--name-leading) * 3);
-  }
-
-  /* Over a tile's words the button is its icon alone, its name kept for a screen reader. */
-  .site-tiles__control > .site-playing:not(.is-over) {
-    width: calc(var(--control-sm) + var(--space-4));
-    padding: 0;
-  }
-
-  .site-tiles__control > .site-playing:not(.is-over) > span {
-    position: absolute;
-    clip-path: inset(50%);
   }
 
   .site-stage__slides {

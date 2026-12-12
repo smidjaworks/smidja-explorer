@@ -26,7 +26,7 @@ T = {
     "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "mreveal": "var(--motion-reveal, 360ms cubic-bezier(0.2, 0, 0, 1))", "mstagger": "var(--motion-stagger, 60ms)",
     "mcross": "var(--motion-crossfade, 400ms ease-in-out)", "mdrift": "var(--motion-drift, 120s)", "mturn": "var(--motion-turn, 6s)",
-    "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "storyzoom": "var(--story-zoom, 1.8)", "storyblur": "var(--story-blur, 72px)", "storyglow": "var(--opacity-glow, 0.8)", "mlens": "var(--motion-lens, 700ms cubic-bezier(0.2, 0, 0, 1))", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
+    "rise": "var(--reveal-rise, 16px)", "storystep": "var(--story-step, 70vh)", "storytop": "var(--story-top, 96px)", "storyzoom": "var(--story-zoom, 1.8)", "storyblur": "var(--story-blur, 72px)", "storyglow": "var(--opacity-glow, 0.8)", "thumblg": "var(--thumb-lg, 240px)", "pside": "var(--panel-side, 360px)", "mlens": "var(--motion-lens, 700ms cubic-bezier(0.2, 0, 0, 1))", "thumbmd": "var(--thumb-md, 120px)", "sixx": "var(--space-6, 24px)",
     "mtext": "var(--measure-text, 680px)", "meas": "var(--measure, 820px)", "smax": "var(--site-max, 1200px)", "ssix": "var(--space-6, 24px)", "colmd": "var(--column-md, 320px)",
     "capw": "var(--caption-w, 46px)", "caph": "var(--caption-h, 36px)", "capend": "var(--caption-end, 360px)", "capdrag": "var(--caption-drag, 120px)",
     "hair": "var(--stroke, 1px)", "strong": "var(--stroke-strong, 2px)",
@@ -850,8 +850,33 @@ button.ap-facebox{cursor:pointer}
 .ap-story--stacked .ap-story__step .ap-feature__figure{display:block}
 .ap-story--stacked.ap-story--alternate .ap-story__step>*{width:auto;flex:1}
 @media (max-width:900px){.ap-story{grid-template-columns:minmax(0, 1fr)}.ap-story__stage{display:none}.ap-story__count{display:none}.ap-story__step{min-height:0;padding:$sixx 0;color:$text}.ap-story__step .ap-feature__figure{display:block}.ap-story--alternate .ap-story__step>*{width:auto;flex:1}}
+.ap-play{display:inline-flex;flex:none}
+.ap-play>.ap-btn{height:calc($ctlsm + $sfour);background:$panel;box-shadow:0 0 0 $hair $line}
+.ap-play>.ap-btn:focus-visible{box-shadow:$ring}
+.ap-play>.ap-btn.is-idle{visibility:hidden}
+.ap-play>.ap-btn:not(.is-resting) .ap-icon:nth-child(2),.ap-play>.ap-btn.is-resting .ap-icon:nth-child(1){display:none}
+.ap-play--compact>.ap-btn:not(.is-over){width:calc($ctlsm + $sfour);padding:0}
+.ap-play--compact>.ap-btn:not(.is-over)>span{position:absolute;clip-path:inset(50%)}
+.ap-ftiles{min-width:0}
+.ap-ftiles__grid{display:grid;grid-template-columns:repeat(12, minmax(0, 1fr));gap:$sthree}
+.ap-ftile{grid-column:span 7;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:$ssix;min-width:0;padding:$stwo;border-radius:$rlg;background:$panel}
+.ap-ftile:nth-child(4n+2),.ap-ftile:nth-child(4n+3){grid-column:span 5}
+.ap-ftiles--stacked .ap-ftile:nth-child(n){grid-column:1/-1}
+.ap-ftile>.ap-feature__words{padding:$sfour $sfour 0}
+.ap-ftile .ap-figure__frame{height:calc($thumblg + $ssix + $sfour)}
+.ap-ftile__light{display:none}
+@media (hover:hover){.ap-ftiles.has-light .ap-ftile__light{position:absolute;inset:0;z-index:-1;display:block;overflow:hidden;border-radius:inherit}}
+.ap-ftile__light::after{content:'';position:absolute;inset:$strong;border-radius:calc($rlg - $strong);background:$panel}
+.ap-ftile__light i{position:absolute;left:calc($pside * -1);top:calc($pside * -1);width:calc($pside * 2);height:calc($pside * 2);background:radial-gradient(closest-side, $accent, transparent);opacity:0;transition:opacity $mreveal}
+.ap-ftile:hover .ap-ftile__light i{opacity:1}
+.ap-ftiles__control{position:sticky;bottom:$sthree;z-index:$lraised;display:flex;justify-content:flex-end;padding-top:$sthree;pointer-events:none}
+.ap-ftiles__control:has(.is-over){position:static}
+.ap-ftiles__control .ap-btn{pointer-events:auto}
+@media (max-width:900px){.ap-ftile:nth-child(n){grid-column:1/-1}}
+@media (max-width:640px){.ap-ftiles__control .ap-btn:not(.is-over){width:calc($ctlsm + $sfour);padding:0}.ap-ftiles__control .ap-btn:not(.is-over)>span{position:absolute;clip-path:inset(50%)}}
 .ap-trydemo{display:flex;flex-direction:column;gap:$sthree;min-width:0}
 .ap-trydemo__samples{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
+.ap-trydemo__samples>.ap-play{margin-left:auto}
 .ap-trydemo__label{color:$mute}
 .ap-trydemo__grid{display:grid;grid-template-columns:repeat(auto-fill, minmax($thumbmd, 1fr));gap:$stwo}
 .ap-trydemo__cell{min-width:0;transition:opacity $mreveal}
@@ -2107,7 +2132,7 @@ add("FeatureBlock", "Content", 380, [
     ("level", "'section' | 'hero'", "`hero`: the first block of the home page, the title `h1` in `hero` type and `actions` under the points."),
     ("actions", "ReactNode", "Hero only: the DownloadButton and one plain link."),
     ("stacked", "boolean", "The figure under the words whatever the width: a narrow board, or a block in one column."),
-    ("lit", "number", "The point the reader is at (a ScrollStory with `lens`): that point in `text`, the others in `mute`. Leave out: every point in `text`."),
+    ("lit", "number", "Retired with ScrollStory, which alone sets it (board 203): the point the reader is at, that point in `text`, the others in `mute`. Leave out: every point in `text`."),
 ], """h('div',{style:{width:900}},h(A.FeatureBlock,{kicker:'Sequences',title:'See how a drawing was made',points:['Found from names, post pages and likeness','Only the ones the app is almost sure of','Step through them in the viewer'],figure:h(A.Figure,{ratio:'4 / 3',tone:'var(--thumb-warm)',alt:'A sequence of four steps'})},'The app finds the sketch, lines, colour and final of one drawing among your pictures.'))""",
     "One feature on the site: a few words and their points beside a Figure.",
     ["Two columns, at least `column-md` each, 32px apart, centred on each other; where both do not fit the figure goes under the words, so a narrow page needs no rule of its own.",
@@ -2239,7 +2264,7 @@ add("TileWall", "Content", 300, [
     "A wall of the library's pictures drifting slowly sideways: the home page's ground behind the hero (board 185).",
     ["Rows of GridTiles of one height, `space-2` apart, each row drifting the other way to the one above, a whole turn of a row taking `motion-drift` (120 s): slow enough to read as alive, not as a ticker. The edges fade out.",
      "Decoration: hidden from a screen reader, never a link, never in the tab order. The page says in words what it shows.",
-     "It stops under the pointer and with `still`; with reduced motion it never moves.",
+     "It ends by itself: 30 s after it is first seen it stays where it is, so a page left open comes to rest. Before that it stops under the pointer and with `still`; with reduced motion it never moves.",
      "Only pictures of the demo library, whose licences are in the site's credits; never an owner's pictures."])
 
 add("Showcase", "Content", 460, [
@@ -2247,16 +2272,42 @@ add("Showcase", "Content", 460, [
     ("value", "number", "The index shown. Leave out to let it keep its own (`defaultValue`)."),
     ("defaultValue", "number", "The first shown. Default 0."),
     ("onChange", "(index: number) => void", "Called when it moves on or a tab is chosen."),
-    ("auto", "boolean", "Moves on by itself every `motion-turn`. Default `true`; never under reduced motion."),
+    ("auto", "boolean", "Moves on by itself every `motion-turn`, once round and back to the first, then stays. Default `true`; never under reduced motion."),
     ("paused", "boolean", "Draws it waiting, as under the pointer: for a still board."),
     ("progress", "number", "For a still board: how far the current tab's line has filled, 0 to 1; it does not move."),
     ("aria-label", "string", "What the tabs choose between: `What it does`."),
 ], """h('div',{style:{width:640}},h(A.Showcase,{'aria-label':'What it does',items:[{label:'Browse',icon:'folder',figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-cool)',alt:'Browse'})},{label:'Tags and review',icon:'tag',figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-warm)',alt:'Review'})},{label:'Search',icon:'search',figure:h(A.Figure,{ratio:'16 / 10',tone:'#a59a87',alt:'Search'})},{label:'Sorting out',icon:'images',figure:h(A.Figure,{ratio:'16 / 10',tone:'#3f4a55',alt:'Duplicates'})}]}))""",
     "The app's screens in one frame, one per feature, named by tabs over it: the home page's hero figure (board 185).",
-    ["Tabs over one frame; the current tab is the `chip` fill in 600, as a SegmentedControl's choice. Under the current tab a `stroke-strong` line fills over `motion-turn` (6 s); full, the next screen crossfades in (`motion-crossfade`, 400 ms) and the next tab's line starts.",
+    ["Tabs over one frame; the current tab is the `chip` fill in 600, as a SegmentedControl's choice. Under the current tab a `stroke-strong` line fills over `motion-turn` (6 s); full, the next screen crossfades in (`motion-crossfade`, 400 ms) and the next tab's line starts. It goes round once: after the last screen it is back at the first and stays there.",
      "It waits while the pointer is over it or the focus is in it, the line holding where it is. A tab pressed, or Left, Right, Home or End among the tabs, shows that screen and it moves on no more: the visitor chose.",
      "Under reduced motion it never moves on and nothing fades: the tabs change the screen at once.",
      "The tabs are a tab list, the frame its tab panel; each screen is a Figure with its own words for a screen reader. Without script the site draws the first screen alone, with the tabs' names as a list of what follows on the page."])
+
+add("FeatureTiles", "Content", 1070, [
+    ("items", "{ kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[]", "The features in order, as FeatureBlock's words, and the Figure under them; two or four of them."),
+    ("control", "ReactNode", "The PlayButton of what the tiles play. Leave out where nothing plays."),
+    ("stacked", "boolean", "One column whatever the width: a narrow board."),
+], """h('div',{style:{width:1000,padding:16,background:'var(--bg)'}},h(A.FeatureTiles,{control:h(A.PlayButton,{state:'over'}),items:[{kicker:'Browsing',title:'Browse like in File Explorer',text:'Folders, tabs and the sidebar work the way you would expect.',points:['Tabs, pinned folders and favourites','Copy, move and rename, with undo'],figure:h(A.Figure,{tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Suggested tags, your call',text:'Accept or reject each with a key.',points:['A model never touches your own tags'],figure:h(A.Figure,{tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Search by word or colour',points:['Colour, palette or size'],figure:h(A.Figure,{tone:'#a59a87',alt:'Search'})},{kicker:'Sorting out',title:'Duplicates and drawing steps',points:['Exact and near copies, with a suggested keeper'],figure:h(A.Figure,{tone:'#3f4a55',alt:'Duplicates'})}]}))""",
+    "The features of the home page as tiles, each with its words over a picture of the app that may play a small scene (board 240).",
+    ["A grid of twelve columns, `space-3` apart: a wide tile (7) and a narrow one (5), then a narrow and a wide one, so four read as one block. Under the medium breakpoint (900px), or `stacked`, one column.",
+     "A tile is `panel` on the page's `bg`, `radius-lg`: FeatureBlock's words at the top, the Figure at the foot, its frame one height in every tile so a row's pictures line up. Everything can be read at once; nothing waits for the scroll or follows it.",
+     "The figure may hold a scene: a few of the app's own parts (a Field, Chips, GridTiles, a Toast) over the screenshot, going through a few steps. The scenes are the page's content, not the system's. Only transform and opacity move, over `motion-lens`, `motion-reveal` and `motion-quick`. One tile plays at a time, once, while it is in view; the pointer or the keyboard's focus on it plays it again.",
+     "`control` holds the PlayButton: it stays at the foot of the view while the tiles are in it, its icon alone under the narrow breakpoint (640px), and stands under the tiles once all have played.",
+     "Under the pointer a light follows it in the tile's rim (`stroke-strong` of `accent`, faded in over `motion-reveal`): the only movement of the tile itself.",
+     "With reduced motion and without script there is no scene, no light and no button: each tile shows its screenshot, cut to the part its words are about."])
+
+add("PlayButton", "Actions", 110, [
+    ("state", "'playing' | 'paused' | 'over' | 'idle'", "`playing`: Pause. `paused`: Play. `over`: Play again, once all of it has played. `idle`: nothing to say yet, the button gone and its place kept. Default `playing`."),
+    ("pauseText", "string", "`Pause`."),
+    ("playText", "string", "`Play`."),
+    ("againText", "string", "`Play again`."),
+    ("compact", "boolean", "Its icon alone while it plays or is held, its word kept for a screen reader: over a narrow page's words."),
+    ("onClick", "() => void", "A press; what it means is the state's."),
+], """row(h(A.PlayButton,{}),h(A.PlayButton,{state:'paused'}),h(A.PlayButton,{state:'over'}),h(A.PlayButton,{compact:true}))""",
+    "The button of what plays by itself on the site: Pause, then Play or Play again (boards 187 and 240).",
+    ["44px high, `panel` with a `stroke` of `line`, so it is found over a picture and pressed with a finger. One look wherever something plays: at the foot of FeatureTiles, at the end of TryDemo's samples.",
+     "What moves by itself for more than 5 s has one, or ends under the pointer and by itself (TileWall, Showcase). Pause brings what is playing to its end at once, never leaves it half way.",
+     "On the site only: the app plays nothing by itself."])
 
 add("ScrollStory", "Content", 520, [
     ("steps", "{ kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode; spots?: ({x: number; y: number} | null)[]; backdrop?: string }[]", "The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. With `lens`: `spots`, one per point, where in the frame (percent) that point is seen, `null` for a point the screen does not show; `backdrop`, the screenshot's address for the glow behind the frame."),
@@ -2269,31 +2320,36 @@ add("ScrollStory", "Content", 520, [
     ("progress", "number", "For a still board with `lens`: how far the current step is read, 0 to 1 (the counter's line)."),
     ("aria-label", "string", "Names the list of steps."),
 ], """h('div',{style:{width:900}},h(A.ScrollStory,{current:1,lens:true,point:0,progress:0.4,stepHeight:'200px','aria-label':'Features',steps:[{kicker:'Browsing',title:'Browse like File Explorer',points:['Tabs and pinned folders'],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Tags suggested, you decide',points:['Accept with Y, reject with N','Never touches your own tags'],spots:[{x:30,y:45},null],figure:h(A.Figure,{ratio:'16 / 10',tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Find it by words or colour',points:['A sentence, a colour, a size'],figure:h(A.Figure,{ratio:'16 / 10',tone:'#a59a87',alt:'Search'})}]}))""",
-    "Features told down the page: the words scroll by on one side, one frame stays on the other and changes with them (board 185).",
-    ["Two columns, the words 5 parts and the frame 7, 48px apart. Each step is a FeatureBlock's words, as tall as the frame and 48px more (`story-step`, 70vh, until the frame is measured), centred, so the next words come as the frame is passed, with no empty view between. With `side` `alternate` (the site) the frame is two thirds wide and the words a third, the first step's words at the left and each next step's on the other side; each step is then also as tall as the tallest step's words (`--story-text`), so the frame changes sides while no words stand beside it and never slides over the words coming in; the frame glides across to face them over `motion-crossfade`; the step in the middle of the view is in `text`, the others in `mute`, the colour changing over `motion-reveal`.",
+    "Retired, kept for board 203 (Earlier versions): features told down the page, the words scrolling by beside one frame that stays.",
+    ["Retired on 2026-12-12: the site's features are FeatureTiles (board 240), and no movement follows the scroll. Do not use it on a new screen; it and its tokens `story-step`, `story-zoom`, `story-blur` and `opacity-glow` stay only so board 203 can be drawn. `story-top` is still the site's: where its sticky columns stand under the header.",
+     "Two columns, the words 5 parts and the frame 7, 48px apart. Each step is a FeatureBlock's words, as tall as the frame and 48px more (`story-step`, 70vh, until the frame is measured), centred, so the next words come as the frame is passed, with no empty view between. With `side` `alternate` (the site) the frame is two thirds wide and the words a third, the first step's words at the left and each next step's on the other side; each step is then also as tall as the tallest step's words (`--story-text`), so the frame changes sides while no words stand beside it and never slides over the words coming in; the frame glides across to face them over `motion-crossfade`; the step in the middle of the view is in `text`, the others in `mute`, the colour changing over `motion-reveal`.",
      "The frame stays in the middle of the view (sticky; never higher than `story-top`, under the header) and crossfades to the step's Figure (`motion-crossfade`). A Figure's numbered marks point to what the step's words name.",
      "Under the medium breakpoint (900px), or `stacked`, it is a column of FeatureBlocks, each with its figure under its words, and nothing stays or fades: a narrow page has no room for a frame that waits.",
      "With `lens` (version 3, board 203) the scroll each step takes is used: over the words a counter in mono (`01 / 04`) and a 64px line that fills as the step passes the middle line. Between 15% and 85% of the step its points are lit in turn (FeatureBlock `lit`), and the frame moves in on the lit point's spot, `story-zoom` times, the spot staying where it is on the screen and the rest of the frame dimmed round it (`text` at 24%, from 72px to 200px out), so nothing covers the words the point names; a point with no spot, and the step's start and end, show the whole screen, so the frame changes sides whole. Behind the frame the step's screenshot glows, blurred `story-blur` at `opacity-glow`: the only colour is the pictures'.",
      "The frame is a copy of the steps' figures and hidden from a screen reader, which reads each step with its own figure. Without script the site draws the steps as FeatureBlocks, as today; with reduced motion the frame changes at once, never zooms, and the dimming moves at once."])
 
-add("TryDemo", "Inputs", 520, [
+add("TryDemo", "Inputs", 650, [
     ("tiles", "{ id: string; src?: string; tone?: string; ratio?: string; title?: string; words: string[] }[]", "The demo's pictures, each with the words it is found by (its tags and the words of its description); 18 to 24 of the demo library's."),
     ("samples", "{ label: string; query: string; swatch?: string; matches?: string[] }[]", "The searches offered as chips: what the chip says, what it types, a colour's Swatch, and, for a search the page cannot work out (a sentence, a colour), the pictures it finds in their order, as the app found them."),
-    ("autoplay", "boolean", "Runs the samples in turn once it is in view, until the visitor types or picks one. Never under reduced motion."),
+    ("autoplay", "boolean", "Runs the samples once each when it is in view, with a PlayButton at their end. Never under reduced motion."),
     ("placeholder", "string", "As Field: `Try a tag, a word or a sentence`."),
     ("samplesLabel", "string", "Before the chips: `Try`."),
     ("countText", "string", "Under the grid while a search is in the field, `{n}` the pictures found and `{count}` all: `{n} of {count} pictures`."),
     ("allText", "string", "Under the grid with nothing in the field: `24 pictures of the demo library`."),
     ("emptyText", "string", "Under the grid when nothing matches: `No picture here has that word. The app would also search by meaning.`"),
     ("value", "string", "For a still board: the text in the field."),
+    ("pauseText", "string", "The button while the samples run: `Pause`."),
+    ("playText", "string", "The button once held: `Play`."),
+    ("againText", "string", "The button once all have run: `Play again`."),
+    ("playing", "'playing' | 'paused' | 'over' | 'idle'", "For a still board: draws the button in that state, with nothing running."),
     ("sample", "number", "For a still board: the chip pressed, its `matches` the answer."),
     ("aria-label", "string", "Names the field: `Search the demo pictures`."),
-], """h('div',{style:{width:640}},h(A.TryDemo,{placeholder:'Try a tag, a word or a sentence',samplesLabel:'Try',countText:'{n} of {count} pictures',allText:'12 pictures of the demo library',emptyText:'Nothing here has that word.','aria-label':'Search the demo pictures',samples:[{label:'tag:armor',query:'tag:armor'},{label:'knight -sketch',query:'knight -sketch'},{label:'a knight at dusk',query:'a knight on a horse at dusk',matches:['t3','t0','t6']},{label:'Warm',query:'#c9b79c',swatch:'#c9b79c',matches:['t4','t10','t2']}],tiles:['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e'].map(function(t,i){return {id:'t'+i,tone:t,words:[['armor','knight','horse','dusk'],['pose','figure'],['sketch','knight'],['armor','horse','dusk'],['fabric','warm'],['tree','landscape'],['knight','armor','castle'],['sky','landscape'],['portrait','warm'],['armor','night'],['fabric','light'],['sea','landscape']][i]};})}))""",
+], """h('div',{style:{width:640}},h(A.TryDemo,{autoplay:true,placeholder:'Try a tag, a word or a sentence',samplesLabel:'Try',countText:'{n} of {count} pictures',allText:'12 pictures of the demo library',emptyText:'Nothing here has that word.','aria-label':'Search the demo pictures',samples:[{label:'tag:armor',query:'tag:armor'},{label:'knight -sketch',query:'knight -sketch'},{label:'a knight at dusk',query:'a knight on a horse at dusk',matches:['t3','t0','t6']},{label:'Warm',query:'#c9b79c',swatch:'#c9b79c',matches:['t4','t10','t2']}],tiles:['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e'].map(function(t,i){return {id:'t'+i,tone:t,words:[['armor','knight','horse','dusk'],['pose','figure'],['sketch','knight'],['armor','horse','dusk'],['fabric','warm'],['tree','landscape'],['knight','armor','castle'],['sky','landscape'],['portrait','warm'],['armor','night'],['fabric','light'],['sea','landscape']][i]};})}))""",
     "A search to try on the site, over a few pictures of the demo library: samples type themselves in and the grid answers (board 187).",
     ["A large search Field, the samples as Chips under it (the pressed one `filter`, a colour's with its Swatch), and a grid of GridTiles `thumb-md` wide.",
      "A sample types itself into the field, a letter each `motion-type` (40 ms), the field in its focus look while it types; then the grid answers. The pictures found slide to the front in their order (`motion-reveal`), the rest stay, dimmed to `opacity-cut`, so the visitor sees what was left out. The count under it says how many.",
      "What the visitor types is searched at once by words: each word the start of a picture's word, minus leaves out, `tag:` is read past. A sentence or a colour is the app's work, not the page's: a sample carries its answer (`matches`), recorded from the app on the demo library, and the site says so.",
-     "With `autoplay` it runs the samples in turn once in view, 3.6 s apart, and stops for good when the visitor types or presses a chip. Under reduced motion nothing types itself and nothing slides: the field fills and the grid answers at once.",
+     "With `autoplay` it runs the samples once each when it is in view, 3.6 s apart, and then rests. At the end of the samples stands a PlayButton: Pause answers the search being typed at once and holds; Play goes on with the next one, Play again starts over. The visitor's own search, typed or a chip, holds it too. On a page where something else plays by itself (FeatureTiles) the page lets one of them run at a time. Under reduced motion nothing types itself and nothing slides: the field fills and the grid answers at once.",
      "Without script the site draws the grid still, with the samples as words, and links to the guide's article on searching."])
 
 # Extensions (boards 189 to 200)
@@ -2651,14 +2707,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Eighty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Eighty-six coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
-| Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton |
+| Actions | Button, SegmentedControl, Switch, Checkbox, DownloadButton, PlayButton |
 | Inputs | Field, Picker, Chooser, IconPicker, Slider, Chip, PermissionList, SettingRow |
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter |
-| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, ScrollStory, TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
+| Content | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, FeatureTiles, ScrollStory (retired), TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -2674,7 +2730,7 @@ Rules that hold across all of them:
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A grid or list of items that holds the focus itself (the file grid, find similar, the palette and look-alike results) never rings its own box: the item under the cursor takes `ring-inset` inside its cell while the grid has the focus, with Shift held or not. A view never draws its own outline.
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - Motion is a token, and rare in the app: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves on its own; with reduced motion it is 0. An animated file plays on its tile only while the owner points at it or the cursor is on it, one tile at a time (GridTile `animation`, `playing`), and never with reduced motion: the screen leaves `animation` out. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
-- The site moves more, and only through its five components (boards 185 to 188): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`), ScrollStory (the sticky frame of the features) and TryDemo (a search typed by itself, `motion-type` a letter). The pictures move, the chrome does not; whatever moves on its own stops under the pointer or the focus and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
+- The site moves more, and only through its five components (boards 185 to 188 and 240): Reveal (a part rises and fades in once, `motion-reveal`, `motion-stagger` along a row), TileWall (the library's pictures drifting, `motion-drift`, for 30 s), Showcase (the screens crossfading, `motion-crossfade`, moving on every `motion-turn`, once round), FeatureTiles (the features, each tile playing a scene of the page's own once) and TryDemo (a search typed by itself, `motion-type` a letter, each sample once). The pictures move, the chrome does not; nothing follows the scroll; whatever moves on its own ends by itself, and before that waits under the pointer or the focus or has a PlayButton, and stays where the visitor chose; with reduced motion each draws its end, and without script every part is simply there.
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?, keys?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
 - One pattern, one component: one TitleBar for the window's top, one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side, one Article for a long text to read (the guide, the site's pages), one Callout for a note beside it, one Figure for a picture of the app, one Wordmark wherever the product names itself, one DownloadButton, one FaceBox for a mark on a picture, one BlockFrame around an extension's view, one CanvasFrame around its own component, one TrustMark for who made it, one ExtensionIcon for its mark, one ExtensionCard for an extension the marketplace lists, one Chooser for a library folder or file, one SettingRow for a setting, one Sparkline for a figure's shape over time, one LayoutMap for a picture's layout. A view never draws its own copy.
