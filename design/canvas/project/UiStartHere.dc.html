@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3480px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The index of the canvas, 2026-12-05: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -37,7 +37,7 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3480}}'>
 class Component extends DCLogic {
 renderVals() {
 const cols = '40px minmax(0, 1fr)';
@@ -45,7 +45,7 @@ const pages = [
  {
   "title": "Browse",
   "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys and selecting several.",
-  "note": "34",
+  "note": "36",
   "flows": [
    {
     "name": "Folders in the browser",
@@ -472,6 +472,33 @@ const pages = [
       ]
      }
     ]
+   },
+   {
+    "name": "NSFW files",
+    "rows": [
+     {
+      "key": "UiNsfwMark",
+      "cells": [
+       {
+        "text": "232",
+        "mono": true,
+        "align": "end"
+       },
+       "NSFW files and folders: marking, and how a marked one looks"
+      ]
+     },
+     {
+      "key": "UiNsfwHidden",
+      "cells": [
+       {
+        "text": "233",
+        "mono": true,
+        "align": "end"
+       },
+       "NSFW files hidden: the status bar says so, and where they are left out"
+      ]
+     }
+    ]
    }
   ]
  },
@@ -670,7 +697,7 @@ const pages = [
  {
   "title": "Search",
   "lead": "Words, a person and a picture's size, find similar, an outside image, a sentence and meaning, colour, the descriptions.",
-  "note": "14",
+  "note": "19",
   "flows": [
    {
     "name": "Search by words",
@@ -837,6 +864,61 @@ const pages = [
        },
        "One of each: search by meaning, the owner's two texts, the models' pause"
       ]
+     },
+     {
+      "key": "UiDescriptionsRedesign",
+      "cells": [
+       {
+        "text": "235",
+        "mono": true,
+        "align": "end"
+       },
+       "The Descriptions tab looked at again: what is weak, three options, the outcome"
+      ]
+     },
+     {
+      "key": "UiDescriptionsCards",
+      "cells": [
+       {
+        "text": "236",
+        "mono": true,
+        "align": "end"
+       },
+       "Descriptions, option A: Lines and Cards"
+      ]
+     },
+     {
+      "key": "UiDescriptionsReading",
+      "cells": [
+       {
+        "text": "237",
+        "mono": true,
+        "align": "end"
+       },
+       "Descriptions, option B: Reading"
+      ]
+     },
+     {
+      "key": "UiDescriptionsRows",
+      "cells": [
+       {
+        "text": "238",
+        "mono": true,
+        "align": "end"
+       },
+       "Descriptions, option C: Rows, with Lines beside it"
+      ]
+     },
+     {
+      "key": "UiDescriptionsAgreed",
+      "cells": [
+       {
+        "text": "239",
+        "mono": true,
+        "align": "end"
+       },
+       "Descriptions: Lines, Cards and Reading as one flow"
+      ]
      }
     ]
    },
@@ -861,7 +943,7 @@ const pages = [
  {
   "title": "Tags and review",
   "lead": "Review, the tags of a view, tags by hand, the tag manager, the taggers.",
-  "note": "30",
+  "note": "32",
   "flows": [
    {
     "name": "Review",
@@ -1154,6 +1236,28 @@ const pages = [
         "align": "end"
        },
        "People: a person not recognised by face, Turn it on, and new suggestions since the list was read"
+      ]
+     },
+     {
+      "key": "UiTagPicture",
+      "cells": [
+       {
+        "text": "230",
+        "mono": true,
+        "align": "end"
+       },
+       "A picture for a tag: the tag manager, the menu, where it shows"
+      ]
+     },
+     {
+      "key": "UiTagPicturePick",
+      "cells": [
+       {
+        "text": "231",
+        "mono": true,
+        "align": "end"
+       },
+       "A picture for a tag: choosing it, the square, changing and removing"
       ]
      }
     ]
@@ -1755,7 +1859,7 @@ const pages = [
  {
   "title": "Settings",
   "lead": "Every lasting choice, the assistants, the language and copies of the library, the file log's setting and storage.",
-  "note": "15",
+  "note": "16",
   "flows": [
    {
     "name": "Settings",
@@ -1824,6 +1928,17 @@ const pages = [
         "align": "end"
        },
        "Settings › Keyboard: the groups in a list, the chosen group's keys as a table, search across all"
+      ]
+     },
+     {
+      "key": "UiNsfwSettings",
+      "cells": [
+       {
+        "text": "234",
+        "mono": true,
+        "align": "end"
+       },
+       "NSFW files: the switch in the settings, and how the marks are kept"
       ]
      }
     ]

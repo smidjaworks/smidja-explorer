@@ -33,7 +33,7 @@ func TestTheDescriptionsAreInTheCaptionColumn(t *testing.T) {
 	if strings.Join(got, "|") != "A knight at dusk|a ruined castle|oil painting" {
 		t.Errorf("caption parts %q", got)
 	}
-	hit, ok := Where(d, Parse("castle").Words)
+	hit, ok := Where(d, Parse("castle").Words, Line)
 	if !ok || hit.Field != FieldDescribed {
 		t.Errorf("a word of a field is not found: %+v", hit)
 	}

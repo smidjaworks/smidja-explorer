@@ -95,6 +95,7 @@ const (
 	TypeFile       = "file"
 	TypeRoleRule   = "roleRule"
 	TypeSequence   = "sequence"
+	TypePin        = "pin"
 )
 
 // Tag is a tag of the library, numbered inside the file.
@@ -232,24 +233,41 @@ type SequenceLineStep struct {
 	Role string `json:"role,omitempty"`
 }
 
+// Pin is a folder or a file pinned to the sidebar, in the owner's order of
+// the lines: its target as a root and a path below it, or, with Root 0,
+// the path as it was. Added in version 2: a reader that does not know it
+// passes over it.
+type Pin struct {
+	Type  string `json:"type"`
+	Kind  string `json:"kind"` // "dir" or "file"
+	Root  int    `json:"root,omitempty"`
+	Path  string `json:"path"`
+	Label string `json:"label,omitempty"` // the owner's name for it
+	Icon  string `json:"icon,omitempty"`
+	Tint  string `json:"tint,omitempty"`
+}
+
 // File is one file with something of the owner's. Its path is below its
 // root, with / between the parts.
 type File struct {
-	Type        string    `json:"type"`
-	Root        int       `json:"root"`
-	Path        string    `json:"path"`
-	Size        int64     `json:"size"`
-	MD5         string    `json:"md5,omitempty"`
-	Created     int64     `json:"created"`
-	Modified    int64     `json:"modified"`
-	Note        string    `json:"note,omitempty"`
-	Turn        int       `json:"turn,omitempty"`
-	Tags        []TagMark `json:"tags,omitempty"`
-	Collections [][2]int  `json:"collections,omitempty"` // [collection ID, place]
-	Batch       int       `json:"batch,omitempty"`
-	Sources     []Source  `json:"sources,omitempty"`
-	Origin      *Origin   `json:"origin,omitempty"`
-	Answers     []Answer  `json:"answers,omitempty"`
+	Type     string `json:"type"`
+	Root     int    `json:"root"`
+	Path     string `json:"path"`
+	Size     int64  `json:"size"`
+	MD5      string `json:"md5,omitempty"`
+	Created  int64  `json:"created"`
+	Modified int64  `json:"modified"`
+	Note     string `json:"note,omitempty"`
+	// Description is the owner's own, never a model's. Added in version
+	// 2: a reader before it ignores it.
+	Description *Description `json:"description,omitempty"`
+	Turn        int          `json:"turn,omitempty"`
+	Tags        []TagMark    `json:"tags,omitempty"`
+	Collections [][2]int     `json:"collections,omitempty"` // [collection ID, place]
+	Batch       int          `json:"batch,omitempty"`
+	Sources     []Source     `json:"sources,omitempty"`
+	Origin      *Origin      `json:"origin,omitempty"`
+	Answers     []Answer     `json:"answers,omitempty"`
 	// NotAlike are the look-alike groups the file was taken out of, each
 	// by its anchor (ADR 0047 §10).
 	NotAlike []Anchor `json:"notAlike,omitempty"`
@@ -328,6 +346,7 @@ type Line struct {
 	File       *File
 	RoleRule   *RoleRule
 	Sequence   *Sequence
+	Pin        *Pin
 	Unknown    string
 }
 
@@ -468,6 +487,8 @@ func (line *Line) slot(typ string) (any, bool) {
 		return fresh(&line.RoleRule), true
 	case TypeSequence:
 		return fresh(&line.Sequence), true
+	case TypePin:
+		return fresh(&line.Pin), true
 	}
 	return nil, false
 }

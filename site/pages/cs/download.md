@@ -25,9 +25,12 @@ První vydání.
 
 - Procházení libovolné složky; složky knihovny mají náhledy, štítky a hledání.
 - Vlastní štítky i štítky navržené modely, s kontrolou a správcem štítků.
+- Lidé: obličeje z vašich fotografií, seskupené tak, že pojmenujete celou skupinu najednou.
 - Hledání podle slov, štítků, věty, barvy, velikosti nebo obrázku.
+- Hledání podobných podle obsahu obrázku nebo podle rozvržení; porovnání dvou až čtyř obrázků vedle sebe.
 - Duplikáty, skupiny podobných a sekvence.
 - Popisy od modelu na vaší kartě.
 - Import složky se štítky; export a soubory metadat vedle obrázků.
 - Zpět, protokol souborů, mazání jen do koše, plánované kopie knihovny.
+- Rozšíření: vaše vlastní nástroje s příkazy v nabídkách aplikace.
 - smidja, příkazový řádek, a asistenti (MCP). Čeština a angličtina.

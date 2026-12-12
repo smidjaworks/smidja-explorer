@@ -22,6 +22,19 @@ A copy is only made if the file passes a quick check, so a damaged copy never pu
 
 The app also keeps the last 3 copies made before a database update, whatever you choose here.
 
+## Keep the copies on another drive
+
+The copies are kept in the data folder, beside the library, so if that drive fails they go with it. Put them on another drive to be safe.
+
+1. Under **Folder of the copies**, press **Choose the folder…**.
+2. Choose a folder outside the data folder and outside your library folders.
+
+New copies go there from now on. The ones already made stay where they are, and **Restore a copy…** lists both. In the folder you chose, the app only ever removes copies it made itself, so your own files there are safe. Uninstalling the app leaves the folder and its copies alone.
+
+If the drive isn't connected when a copy is due, the settings page says so, and the app makes the copy once the drive is back. Press **Keep them in the data folder** to go back to how it was.
+
+The app remembers the folder even if the library file is lost. If you lose the whole data folder, start the app, choose the same folder again here, and press **Restore a copy…**.
+
 ## Restore a copy
 
 1. Press **Restore a copy…**.

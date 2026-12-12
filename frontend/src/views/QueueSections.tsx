@@ -22,11 +22,7 @@ import { escapeCloses, questionOpen, unpickOrClose } from "./takesKeys";
 import { takeFocus } from "../ui/focus";
 
 /** A part that is always there, not a kind of work. */
-type Part = Extract<nav.Section, "summary" | "now" | "failed" | "activity" | "processed" | "worker">;
-
-/** The parts before the kinds of work, and after them. */
-const PARTS_BEFORE: readonly Part[] = ["summary", "now"];
-const PARTS_AFTER: readonly Part[] = ["failed", "activity", "processed", "worker"];
+type Part = (typeof nav.HEAD)[number] | nav.TailSection;
 
 /** The count beside a part's row: the files in hand now, those that failed. */
 function partCount(section: Part): { count?: string; alert?: boolean } {
@@ -77,7 +73,7 @@ export function QueueSections(): JSX.Element {
         <Checkbox checked={only} label={t("queue.onlyNeeds")} onChange={(on) => (nav.onlyNeeds.value = on)} />
       </div>
       <div class="queue__sections-group">
-        {PARTS_BEFORE.filter((p) => !only || p === "summary").map((p) => (
+        {nav.HEAD.filter((p) => !only || p === "summary").map((p) => (
           <PartRow key={p} section={p} />
         ))}
       </div>
@@ -95,9 +91,12 @@ export function QueueSections(): JSX.Element {
         ))}
       </div>
       <div class="queue__sections-group">
-        {PARTS_AFTER.filter((p) => nav.partShown(p, worker)).map((p) => (
-          <PartRow key={p} section={p} />
-        ))}
+        {nav
+          .tail()
+          .filter((p) => nav.partShown(p, worker))
+          .map((p) => (
+            <PartRow key={p} section={p} />
+          ))}
       </div>
     </nav>
   );

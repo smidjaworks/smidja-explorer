@@ -32,3 +32,7 @@
 {"id":55,"error":{"code":"bad_request","message":"frames is out of range"}}
 {"id":56,"method":"header","params":{}}
 {"id":56,"error":{"code":"bad_request","message":"path is required"}}
+{"id":57,"method":"thumbnail","params":{"path":"D:\\refs\\a81f.jpg","size":256,"quality":85,"cut":{"x":0.25,"y":0.1,"w":0.5}}}
+{"id":57,"error":{"code":"bad_request","message":"cut.h is required"}}
+{"id":58,"method":"thumbnail","params":{"path":"D:\\refs\\a81f.jpg","size":256,"quality":85,"probe":true,"cut":{"x":0.25,"y":0.1,"w":0.5,"h":0.5}}}
+{"id":58,"error":{"code":"bad_request","message":"cut goes without frames and without probe"}}

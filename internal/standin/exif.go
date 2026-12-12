@@ -22,7 +22,7 @@ import (
 const ExifPrefix = "exif."
 
 // maxText is the longest text a field may have, the worker's own bound
-// (RL_META_VALUE_MAX).
+// (SHIM_META_VALUE_MAX).
 const maxText = 1 << 16
 
 // ifd0Fields are read from the first IFD of the file's chain.

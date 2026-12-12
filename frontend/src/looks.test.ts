@@ -83,15 +83,17 @@ describe("a picture opened from Images for a tag", () => {
   });
 });
 
-describe("a picture opened from Descriptions", () => {
+describe("a picture opened from Reading in Descriptions", () => {
   /** The tab over three described pictures. */
   async function listed() {
     const ctx = await started();
     ctx.fake.descriptions.rows = [11, 12, 13].map(described);
     const dv = await import("./descriptionsview");
+    await import("./descriptionstab");
     ctx.tabs.openDescriptions();
     await vi.waitFor(() => expect(dv.rows.value.size).toBe(3));
-    return { ...ctx, dv };
+    const rd = await import("./descriptionsreading");
+    return { ...ctx, dv, rd };
   }
 
   it("is shown look only over the tab, walking the list's order", async () => {
@@ -105,23 +107,28 @@ describe("a picture opened from Descriptions", () => {
     expect(tabs.descriptionsShown()).toBe(true);
   });
 
-  it("closes back on the tab with the row ended on chosen", async () => {
-    const { dv, looks, tabs, v } = await listed();
+  it("closes back in Reading at the picture ended on", async () => {
+    const { dv, looks, rd, tabs, v } = await listed();
+    await rd.openAt(0);
     looks.lookInDescriptions(11);
     v.step(1);
     v.step(1);
     v.run("back");
     expect(v.isOpen()).toBe(false);
     expect(tabs.descriptionsShown()).toBe(true);
+    expect(rd.reading.value).toBe(true);
     expect(dv.chosenRow()?.file).toBe(13);
   });
 
-  it("keeps the picked rows when the viewer closes on the row it opened on", async () => {
-    const { dv, looks, v } = await listed();
+  it("keeps the picked rows, whatever picture the viewer closes on", async () => {
+    const { dv, looks, rd, v } = await listed();
     dv.flip(1);
     const picked = dv.pickedFiles();
-    looks.lookInDescriptions(dv.chosenRow()?.file ?? 0);
+    await rd.openAt(0);
+    looks.lookInDescriptions(11);
+    v.step(1);
     v.close();
+    expect(dv.chosenRow()?.file).toBe(12);
     expect(dv.pickedFiles()).toEqual(picked);
   });
 });

@@ -13,7 +13,7 @@ const shims = @import("shims.zig");
 /// Starts libvips. Each request uses one pool thread, so libvips' own
 /// threading is turned down to one: the two would multiply.
 pub fn init() bool {
-    return shims.rl_vips_init(1, libraryLog) == shims.ok;
+    return shims.shim_vips_init(1, libraryLog) == shims.ok;
 }
 
 /// How many lines libvips and GLib have logged.
@@ -28,8 +28,8 @@ fn libraryLog(level: c_int, text: [*:0]const u8) callconv(.c) void {
 
 /// The formats libvips can load, as a JSON array; `[]` when it cannot say.
 pub fn formats(alloc: std.mem.Allocator) error{OutOfMemory}![]const u8 {
-    const list = shims.rl_vips_formats() orelse return "[]";
-    defer shims.rl_vips_free(list);
+    const list = shims.shim_vips_formats() orelse return "[]";
+    defer shims.shim_vips_free(list);
     return alloc.dupe(u8, std.mem.span(list));
 }
 
@@ -43,6 +43,8 @@ const Params = struct {
     frames: c_int = 0,
     /// The frames that start before this much has played.
     max_ms: c_int = max_ms_limit,
+    /// The part of the picture the still is of; null is the whole.
+    cut: ?shims.Part = null,
 };
 
 /// The most `max_ms` may be, and what it is when not given: ten minutes.
@@ -69,10 +71,24 @@ const Made = struct {
     played: shims.Played = .{},
 
     fn free(self: *const Made) void {
-        shims.rl_vips_free(@constCast(self.data.ptr));
-        if (self.meta.len > 0) shims.rl_vips_free(@constCast(self.meta.ptr));
+        shims.shim_vips_free(@constCast(self.data.ptr));
+        if (self.meta.len > 0) shims.shim_vips_free(@constCast(self.meta.ptr));
     }
 };
+
+/// The part a request asks for, or null for the whole picture.
+fn readCut(f: *protocol.Fields) ?shims.Part {
+    var c = f.nested("cut", false) orelse return null;
+    const part: shims.Part = .{
+        .x = c.number("x", 0, 1),
+        .y = c.number("y", 0, 1),
+        .w = c.number("w", 0.000001, 1),
+        .h = c.number("h", 0.000001, 1),
+        .turn = @intCast(c.int("turn", 0, 3, 0)),
+    };
+    f.adopt(c, "cut");
+    return part;
+}
 
 /// Reads the request's fields; a problem is `bad_request`.
 pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
@@ -84,12 +100,15 @@ pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!
     const probe = f.boolOr("probe", false);
     const frames = f.int("frames", 2, 256, 0);
     const max_ms = f.int("max_ms", 1, max_ms_limit, max_ms_limit);
+    const cut = readCut(&f);
     const jpeg = std.mem.eql(u8, format, "jpeg");
     const known = jpeg or std.mem.eql(u8, format, "webp");
     const problem: ?[]const u8 = f.problem orelse if (!known)
         "format must be webp or jpeg"
     else if (frames > 0 and (jpeg or probe))
         "frames goes with webp and without probe"
+    else if (cut != null and (frames > 0 or probe))
+        "cut goes without frames and without probe"
     else
         null;
     if (problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
@@ -101,6 +120,7 @@ pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!
         .probe = probe,
         .frames = @intCast(frames),
         .max_ms = @intCast(max_ms),
+        .cut = cut,
     };
 }
 
@@ -127,8 +147,8 @@ pub fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Fa
         shims.decode_failed => .decode_failed,
         else => .internal,
     };
-    const text = shims.rl_vips_error();
-    defer shims.rl_vips_free(text);
+    const text = shims.shim_vips_error();
+    defer shims.shim_vips_free(text);
     if (rc == shims.no_animation) return why.fail(code, "{s}: not an animation", .{path});
     if (rc == shims.too_large) return why.fail(code, "{s}: the animation is larger than the limits", .{path});
     const said = if (text) |msg| std.mem.span(msg) else "";
@@ -144,7 +164,18 @@ fn limitsOf(p: Params) shims.AnimLimits {
 fn makeAnimation(bytes: []const u8, p: Params, limits: shims.AnimLimits, made: *Made) c_int {
     var out: ?[*]u8 = null;
     var out_len: usize = 0;
-    const rc = shims.rl_animation(bytes.ptr, bytes.len, p.size, p.quality, &limits, &out, &out_len, &made.width, &made.height);
+    const rc = shims.shim_animation(bytes.ptr, bytes.len, p.size, p.quality, &limits, &out, &out_len, &made.width, &made.height);
+    if (rc != shims.ok) return rc;
+    made.data = out.?[0..out_len];
+    made.meta = "";
+    return rc;
+}
+
+/// A still of one part of the picture.
+fn makeCut(bytes: []const u8, p: Params, part: shims.Part, made: *Made) c_int {
+    var out: ?[*]u8 = null;
+    var out_len: usize = 0;
+    const rc = shims.shim_cut(bytes.ptr, bytes.len, &part, p.size, p.quality, p.format, &out, &out_len, &made.width, &made.height);
     if (rc != shims.ok) return rc;
     made.data = out.?[0..out_len];
     made.meta = "";
@@ -152,12 +183,13 @@ fn makeAnimation(bytes: []const u8, p: Params, limits: shims.AnimLimits, made: *
 }
 
 fn make(bytes: []const u8, p: Params, made: *Made) c_int {
+    if (p.cut) |part| return makeCut(bytes, p, part, made);
     if (p.frames > 0) return makeAnimation(bytes, p, limitsOf(p), made);
     var out: ?[*]u8 = null;
     var out_len: usize = 0;
     var meta: ?[*]u8 = null;
     var meta_len: usize = 0;
-    const rc = shims.rl_thumbnail(
+    const rc = shims.shim_thumbnail(
         bytes.ptr,
         bytes.len,
         p.size,
@@ -178,7 +210,7 @@ fn make(bytes: []const u8, p: Params, made: *Made) c_int {
     made.meta = "";
     if (meta) |m| {
         // An empty list is still memory of libvips' to give back.
-        if (meta_len == 0) shims.rl_vips_free(m) else made.meta = m[0..meta_len];
+        if (meta_len == 0) shims.shim_vips_free(m) else made.meta = m[0..meta_len];
     }
     return rc;
 }
@@ -315,7 +347,7 @@ fn headerInto(b: *protocol.Buf, req: *protocol.Request, max_mb: u32, started: bo
     try writeHeader(b, head.result());
 }
 
-/// What `rl_header` gives of a file.
+/// What `shim_header` gives of a file.
 const Head = struct {
     width: c_int,
     height: c_int,
@@ -335,7 +367,7 @@ const Head = struct {
 
 fn readHead(bytes: []const u8, head: *Head) c_int {
     head.played = .{};
-    return shims.rl_header(bytes.ptr, bytes.len, &head.width, &head.height, &head.source_format, &head.played);
+    return shims.shim_header(bytes.ptr, bytes.len, &head.width, &head.height, &head.source_format, &head.played);
 }
 
 const t = std.testing;
@@ -482,7 +514,34 @@ test "the value of an EXIF field as libvips writes it" {
     for (cases) |c| {
         const z = try t.allocator.dupeSentinel(u8, c[0], 0);
         defer t.allocator.free(z);
-        try t.expectEqualStrings(c[1], c[0][0..shims.rl_exif_value_length(z)]);
+        try t.expectEqualStrings(c[1], c[0][0..shims.shim_exif_value_length(z)]);
+    }
+}
+
+test "a part of a picture: cut from the whole, never enlarged, turned" {
+    // 40 by 20: the left half black, the right half white.
+    const row: [40]u8 = @as([20]u8, @splat(0)) ++ @as([20]u8, @splat(255));
+    const px: [20][40]u8 = @splat(row);
+    const file = try testpng.png(t.allocator, .{ .width = 40, .height = 20, .pixels = std.mem.asBytes(&px) });
+    defer t.allocator.free(file);
+    const cases = [_]struct { part: shims.Part, w: c_int, h: c_int, grey: u8 }{
+        .{ .part = .{ .x = 0.5, .y = 0, .w = 0.5, .h = 1, .turn = 0 }, .w = 20, .h = 20, .grey = 255 },
+        .{ .part = .{ .x = 0, .y = 0.25, .w = 0.25, .h = 0.75, .turn = 1 }, .w = 15, .h = 10, .grey = 0 },
+        // Past the edge by a rounding, and thinner than a pixel.
+        .{ .part = .{ .x = 0.9999, .y = 0.9999, .w = 0.5, .h = 0.00001, .turn = 0 }, .w = 1, .h = 1, .grey = 255 },
+    };
+    for (cases) |c| {
+        var p = testParams(shims.format_webp, false);
+        p.cut = c.part;
+        const made = try testMake(file, p);
+        defer made.free();
+        try t.expectEqual(@as(c_int, 40), made.width);
+        try t.expectEqual(@as(c_int, 20), made.height);
+        const cut = try testMake(made.data, testParams(shims.format_webp, true));
+        defer cut.free();
+        try t.expectEqual(c.w, cut.width);
+        try t.expectEqual(c.h, cut.height);
+        try t.expectApproxEqAbs(@as(f32, @floatFromInt(c.grey)), @as(f32, @floatFromInt(cut.grey[0])), 3);
     }
 }
 
@@ -501,7 +560,7 @@ test "bytes that are no image, and an image cut short, logged as the worker logs
     try t.expectEqual(shims.decode_failed, make(one_pixel_gif[0..20], p, &made));
     // libvips' warning about the cut came through the worker's log.
     try t.expect(library_lines.load(.monotonic) > before);
-    shims.rl_vips_free(shims.rl_vips_error());
+    shims.shim_vips_free(shims.shim_vips_error());
 }
 
 /// The step two threads have reached in the test below.
@@ -519,8 +578,8 @@ fn failThenRead(text: *[]const u8) void {
     std.debug.assert(rc == shims.unsupported);
     error_steps.store(1, .release);
     waitStep(2);
-    const said = shims.rl_vips_error();
-    defer shims.rl_vips_free(said);
+    const said = shims.shim_vips_error();
+    defer shims.shim_vips_free(said);
     text.* = t.allocator.dupe(u8, if (said) |msg| std.mem.span(msg) else "") catch "";
 }
 
@@ -533,8 +592,8 @@ test "a failed call's error text is its own, not another thread's" {
     // This thread fails on another file before the first one reads.
     var made: Made = undefined;
     try t.expectEqual(shims.decode_failed, make(one_pixel_gif[0..20], testParams(shims.format_webp, false), &made));
-    const said = shims.rl_vips_error();
-    defer shims.rl_vips_free(said);
+    const said = shims.shim_vips_error();
+    defer shims.shim_vips_free(said);
     const mine = if (said) |msg| std.mem.span(msg) else "";
     error_steps.store(2, .release);
     other.join();
@@ -543,8 +602,8 @@ test "a failed call's error text is its own, not another thread's" {
     try t.expect(std.mem.indexOf(u8, mine, "known format") == null);
     try t.expect(std.mem.indexOf(u8, theirs, "gif") == null);
     // Read once, the text is given up.
-    const again = shims.rl_vips_error();
-    defer shims.rl_vips_free(again);
+    const again = shims.shim_vips_error();
+    defer shims.shim_vips_free(again);
     try t.expectEqual(@as(usize, 0), std.mem.span(again.?).len);
 }
 
@@ -730,9 +789,9 @@ fn damagedOnce(name: []const u8, bytes: []const u8) !void {
     const outs = [_][*]u8{&out};
     var w: c_int = 0;
     var h: c_int = 0;
-    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs, &w, &h);
-    const warp = shims.rl_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out, &w, &h);
-    shims.rl_vips_free(shims.rl_vips_error());
+    const input = shims.shim_prepare(bytes.ptr, bytes.len, &spec, 1, &outs, &w, &h);
+    const warp = shims.shim_prepare_warp(bytes.ptr, bytes.len, &spec[0], &.{ 0.5, -0.25, 0.25, 0.5, 3, -2 }, &out, &w, &h);
+    shims.shim_vips_free(shims.shim_vips_error());
     const still = moving == shims.no_animation or moving == shims.too_large;
     if (stated(thumb) and stated(input) and stated(warp) and stated(header_rc) and (stated(moving) or still)) return;
     std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}, warped {d}, header {d}, animation {d}\n", .{ name, bytes.len, thumb, input, warp, header_rc, moving });

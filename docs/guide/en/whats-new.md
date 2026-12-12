@@ -18,11 +18,18 @@ The first release.
 
 - Browse any folder; library folders also get thumbnails, tags and search. See [Library folders and other folders](library-folders.md).
 - Add tags yourself or take suggestions from models, with Review and the tag manager. See [Suggested tags and Review](review.md).
+- Give any tag a picture of its own, from your library or from a file on disk. See [Keeping your tags in order](tag-manager.md).
+- People shows every face found in your photos, grouped so you can name a whole group at once. See [Naming the people in your photos](faces-view.md).
 - Search by words, tags, a sentence, a colour, a size or a picture. See [Searching by words and tags](search.md).
+- Find similar goes by what is in a picture or by its layout, so a sketch can find the finished painting. See [Finding similar pictures](find-similar.md).
+- Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
-- Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
-- Import a folder with tags, export, and metadata files saved beside the pictures. See [Importing a folder](import-folder.md).
-- Undo, the file log, deleting only to the recycle bin, and scheduled copies of the library. See [Undo and redo](undo.md).
+- Descriptions written by a model on your graphics card, to browse as lines or cards and to read and correct one after another. See [Descriptions](descriptions.md).
+- Import a folder with tags, and save metadata files beside the pictures. See [Importing a folder](import-folder.md).
+- Export your tags, notes, descriptions, collections and pins to one file, and add them on another computer. See [Export and import](export.md).
+- Undo, the file log and deleting only to the recycle bin. See [Undo and redo](undo.md).
+- Scheduled copies of the library, kept in the data folder or on another drive. See [Copies of the library](library-copies.md).
+- Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
 - smidja, the command line, and Assistants (MCP). In English and Czech. See [smidja, the command line](command-line.md).
 
 ## Related

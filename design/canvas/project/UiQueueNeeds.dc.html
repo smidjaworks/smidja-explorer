@@ -103,9 +103,9 @@ const keep = [
   ['Summary', tone('Always', 'ok')],
   ['Now', tone('Not shown', 'warn')],
   ['A kind of work', 'Only while a card in it has failed files, is held, paused or stopped, or asks a question; only those cards'],
-  ['Could not be processed', 'Only while there are failures'],
   ['Recent activity, Processed', tone('Not shown', 'warn')],
-  ['The image engine', 'Only when it failed'],
+  ['The image engine', 'Only when it failed; else there is no left column'],
+  ['Could not be processed', 'Only while there are failures; the whole width while the image engine is not shown'],
 ];
 const keepRows = keep.map((cells, i) => ({ key: i, cells }));
 const rules = [

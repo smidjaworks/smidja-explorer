@@ -39,6 +39,7 @@ import * as filtering from "./filtering";
 import * as shellcalls from "./shellcalls";
 import * as suggesting from "./suggesting";
 import * as tagging from "./tagging";
+import * as tagpicture from "./tagpictureedit";
 import type { Items } from "./transfers";
 import * as tabs from "./tabs";
 import * as tiles from "./tilesize";
@@ -53,6 +54,8 @@ export interface Held {
 const entryMenu = menuState<{ on: "entry" | "empty" }>();
 /** The context menu that is open: where, and whether on an entry or on the empty part. */
 export const { menu, close: closeMenu } = entryMenu;
+/** Where the context menu last opened: what a line of it opens floats there. */
+let menuAt: Point = { x: 0, y: 0 };
 export { notice, type Notice } from "./notice";
 
 /** Folders and files of the open folder together. */
@@ -284,6 +287,13 @@ export function findSimilar(): void {
   void findSimilarOfFiles(asked.files, asked.rows, dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
+/** "Use as the picture of a tag…" on the one image selected (board 231): asks which tag, where the menu was. */
+export function useAsTagPicture(): void {
+  const files = selectedFiles();
+  const row = files.length === 1 ? rows.row(files[0] ?? 0) : undefined;
+  if (row) tagpicture.ask(row, menuAt);
+}
+
 /** "Move to the start" and "Move to the end" in a collection in your order. */
 export function moveInCollection(to: "start" | "end"): void {
   const id = filtering.filter.value.collection;
@@ -358,6 +368,7 @@ export function editTags(): void {
 }
 
 export function openMenu(index: number, at: Point): void {
+  menuAt = at;
   if (index < 0) clearSelection();
   else if (sel.has(s.selection.value, index)) move(index, false);
   else s.selection.value = sel.only(index);
@@ -467,6 +478,7 @@ handle("browser", {
   similar: findSimilar,
   palette: likePalette,
   compare: { run: () => compare.open(selectedFiles()), enabled: () => compare.takes(selectedFiles().length) },
+  tagPicture: useAsTagPicture,
   open: openTarget,
   showInFolder: () => void showInFolder(),
   toStart: () => moveInCollection("start"),

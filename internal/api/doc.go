@@ -74,6 +74,7 @@ const (
 	ReasonMoveHasLibrary     = "move_has_library"      // values: path; a library is there; the start-up window can use it
 	ReasonMoveNoSpace        = "move_no_space"         // values: path, need, free (bytes)
 	ReasonMoveNotEmpty       = "move_not_empty"        // values: path; the folder holds files or folders not the app's
+	ReasonMoveCopies         = "move_copies"           // values: path; the library's copies go or went there
 	ReasonMoveInLibrary      = "move_in_library"       // values: path, library; the data or models folder moved into a library folder (board 160)
 	ReasonMoveHoldsLibrary   = "move_holds_library"    // values: path, library; the data or models folder moved above a library folder (board 160)
 	ReasonSearchUnavailable  = "search_unavailable"    //
@@ -113,11 +114,17 @@ const (
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
 	ReasonCopySetting        = "copy_setting"          // values: every, keep; an interval or a count of the library's scheduled copies the settings do not offer
-	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db beside it
+	ReasonCopiesInData       = "copies_in_data"        // values: path; the copies' folder inside the data folder
+	ReasonCopiesInLibrary    = "copies_in_library"     // values: path, library; the copies' folder inside a library folder
+	ReasonCopiesUnwritable   = "copies_unwritable"     // values: path; no file can be made in the copies' folder
+	ReasonCopiesNoSpace      = "copies_no_space"       // values: path; no room for a copy
+	ReasonCopiesNotSaved     = "copies_not_saved"      // values: detail; the copies' folder could not be recorded
+	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db
 	ReasonRestoreNotWritten  = "restore_not_written"   // values: detail; the restore for the next start could not be written or cleared
 	ReasonCopiesUnread       = "copies_unread"         // values: detail; the copies beside library.db could not be listed
 	ReasonRestoreNotRemoved  = "restore_not_removed"   // values: detail; the library as it was before a restore could not be removed
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
+	ReasonDescriptionsView   = "descriptions_view"     // values: view; a view the Descriptions tab does not offer (board 239)
 	ReasonGridSpacing        = "grid_spacing"          // values: spacing; a spacing the grids do not offer (board 154)
 	ReasonItemOrder          = "item_order"            // values: list, sort; an order of rows the settings do not keep (board 123)
 	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
@@ -130,6 +137,9 @@ const (
 	ReasonTagFaceNotPerson   = "tag_face_not_person"   // values: name; only a person tag is recognised by face (ADR 0065 §6)
 	ReasonTagFaceOff         = "tag_face_off"          // values: name; an answer for a face of a tag with Recognise by face off (board 147)
 	ReasonTagFaceRefused     = "tag_face_refused"      // a face's box lies in the picture and its answer is yes or no (board 147)
+	ReasonTagPictureRefused  = "tag_picture_refused"   // a tag's picture is cut from one file, by a box in it (board 231)
+	ReasonTagPictureGone     = "tag_picture_gone"      // values: name; the file on disk a tag's picture was cut from is no longer there
+	ReasonTagPictureNotHeld  = "tag_picture_not_held"  // the file chosen on disk is no longer held: choose it again
 	ReasonTagLinkRefused     = "tag_link_refused"      // values: url; a tag's link is an http or https address, at most ten (board 111)
 	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
 	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series

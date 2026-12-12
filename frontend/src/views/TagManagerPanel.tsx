@@ -1,4 +1,5 @@
-// The chosen tag in the tag manager (design boards 32 and 38): its name,
+// The chosen tag in the tag manager (design boards 32 and 38): its picture
+// (board 230) and name,
 // its files and suggested files, kind and series, which files it applies
 // to (board 59), a person's Recognise by face (TagManagerFaces.tsx), its other names and
 // relations (TagManagerIdentity.tsx), its description with the hint of why
@@ -17,14 +18,19 @@ import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
 import { isKind } from "../kinds";
+import { run } from "../commands";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
-import { Button, Field, PropertyList, SegmentedControl, type MenuEntry, MenuButton } from "../ui";
+import * as tp from "../tagpicture";
+import { Button, Field, PropertyList, SegmentedControl, type MenuEntry, MenuButton, pointOf } from "../ui";
 import { kindName } from "./kindText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 import { HowSuggested, TagLinks } from "./TagManagerContext";
 import { ByFace } from "./TagManagerFaces";
+import { TagPicture } from "./TagPicture";
+import { pictureLines } from "./TagPictureMenu";
 import { describes } from "../tagcontext";
 
 export interface TagPanelProps {
@@ -35,7 +41,7 @@ export interface TagPanelProps {
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
     <div class="tagman__tag">
-      <NameField key={tag.name} tag={tag} />
+      <PanelHead tag={tag} />
       <Counts tag={tag} />
       <KindPicker tag={tag} />
       <MediaChoice tag={tag} />
@@ -48,6 +54,31 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       {scoring.shown() ? <Scoring tag={tag} /> : null}
       <HowSuggested tag={tag} />
       <Actions tag={tag} />
+    </div>
+  );
+}
+
+/** The tag's picture at 72 px beside its name, with what can be done with the picture under the name (board 230, 1). */
+function PanelHead({ tag }: TagPanelProps): JSX.Element {
+  const on = (event?: MouseEvent): tagging.TagTarget => ({ tag: tag.id, at: event ? pointOf(event) : { x: 0, y: 0 } });
+  const square = tag.picture !== undefined && tag.picture !== null && !tag.picture.gone;
+  return (
+    <div class="tagman__head">
+      <TagPicture
+        large
+        tag={tag}
+        aria-label={t("tagpic.of", { name: shownTagName(tag) })}
+        onClick={(event) => run("tag", square ? "pictureSquare" : "pictureChoose", on(event))}
+      />
+      <div class="tagman__headwords">
+        <NameField key={tag.name} tag={tag} />
+        <MenuButton
+          size="sm"
+          label={t(tp.shownOf(tag) === "icon" ? "tagpic.choose" : "tagpic.change")}
+          items={pictureLines(tag, on().at)}
+          onSelect={(command) => run("tag", command, on())}
+        />
+      </div>
     </div>
   );
 }

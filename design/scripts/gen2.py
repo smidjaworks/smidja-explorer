@@ -223,6 +223,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-menu button:hover,.ap-menu button.is-active{background:$chip}
 .ap-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-menu button.ap-menu__pictured{justify-content:flex-start;gap:8px}
+.ap-menu button.ap-menu__pictured>span:not(.ap-cutout){flex:1 1 auto}
 .ap-menu kbd{flex:none;white-space:nowrap;font-family:$mono;font-size:11px;font-weight:500;color:$mute}
 .ap-menu .ap-menu__reason{flex:none;white-space:nowrap;color:$mute}
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:$danger}
@@ -740,6 +742,8 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-cutout{position:relative;flex:none;display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden;font:inherit}
 .ap-cutout--round{border-radius:$pill}
 .ap-cutout--waiting{background:$raised;box-shadow:none;border:$hair dashed $mute}
+.ap-cutout--icon{display:flex;align-items:center;justify-content:center;background:$raised;box-shadow:none}
+.ap-cutout--icon.ap-cutout--round{background:transparent}
 .ap-cutout img{position:absolute;display:block;max-width:none}
 .ap-cutout img.ap-cutout__cover{position:static;width:100%;height:100%;object-fit:cover}
 button.ap-cutout{cursor:pointer}
@@ -753,6 +757,7 @@ button.ap-cutout:hover{box-shadow:0 0 0 $hair $text}
 .ap-cutout__over{position:absolute;top:6px;left:6px;z-index:$lraised;display:flex}
 .ap-cutout__badge{position:absolute;left:6px;bottom:6px;z-index:$lraised;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px;pointer-events:none}
 .ap-facebox{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:$strong solid $panel;border-radius:4px;background:transparent;color:$text;font:inherit;text-align:left;box-shadow:0 0 0 $hair color-mix(in srgb,$text 55%,transparent)}
+.ap-facebox--move{cursor:move;touch-action:none}
 button.ap-facebox{cursor:pointer}
 .ap-facebox--suggested{border-style:dashed}
 .ap-facebox--none,.ap-facebox--unread{border-width:$hair;border-color:color-mix(in srgb,$panel 80%,transparent)}

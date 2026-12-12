@@ -64,10 +64,7 @@ func (s *DescriptionsService) Edit(file int64, text string) error {
 		return fail(api.APIInvalid, api.ReasonNameEmpty, "A description needs more than spaces", nil)
 	}
 	k, id := s.core, c.FileID(file)
-	row := c.Evidence{
-		File: id, Producer: c.ProducerManual, Model: c.OwnCaptionModel, Kind: c.EvidenceOwnCaption,
-		Payload: mustJSON(c.Caption{Text: text}), CreatedAt: time.Now(),
-	}
+	row := c.OwnCaptionEvidence(id, c.OwnCaption{Text: text, At: time.Now()})
 	if err := k.Lib.PutEvidence(context.Background(), []c.Evidence{row}); err != nil {
 		return storeError(err, errFileUnknown())
 	}

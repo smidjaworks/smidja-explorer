@@ -52,13 +52,12 @@ body{margin:0}
 </sc-for>
 </div>
 
-<div style="margin-top: auto"><x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import></div>
-
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
 <span style="flex: 1 1 300px; color: var(--mute)">For the whole group: the copies not kept go to the Windows recycle bin, one at a time. Their tags and note go to aemeath_fullbody_03.jpg.</span>
 <x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="trash">Move the other 1 to the recycle bin</x-import>
 </div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 1 copy to the recycle bin; its tags went to aemeath_fullbody_03.jpg</x-import></div>
 </div>
 </div>
@@ -200,7 +199,7 @@ const states = [
   { label: 'refused', value: 'Not moved, and why (board 12\'s codes)' },
 ];
 const rules = [
-  { n: '1', text: 'Each copy has its own Don\'t remove, To the recycle bin and Not a duplicate; Keep all and the whole-group move stay at the foot.' },
+  { n: '1', text: 'Each copy has its own Don\'t remove, To the recycle bin and Not a duplicate; Keep all and the whole-group move stay at the foot, the keys under them; only the copies scroll.' },
   { n: '2', text: 'Don\'t remove: the copy stays beside the one kept, remembered per pair as Keep all is. Pressed, it shows as on; pressing it again takes the answer back.' },
   { n: '3', text: 'To the recycle bin: only the Windows recycle bin, only while "Allow deleting files" is on, asked first; the tags, note and sources go to the one kept (suggested, or chosen with "Keep this one instead"), once the bin has the file (ADR 0033).' },
   { n: '4', text: 'The one kept has To the recycle bin and Not a duplicate greyed, saying it is the one kept and to press Keep this one instead on another copy first: the tags always have a copy to go to.' },

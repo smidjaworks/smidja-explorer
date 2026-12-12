@@ -29,7 +29,8 @@ var CopiesKeep = []int{1, 3, 7, 14, 30}
 // Why the last scheduled copy was not made (LibraryCopies.Failed).
 const (
 	CopyFailedCheck = "check_failed" // library.db failed its quick check: nothing was copied
-	CopyFailedFull  = "disk_full"    // the drive of the data folder is full
+	CopyFailedFull  = "disk_full"    // the drive of the copies has no room for one
+	CopyFailedAway  = "folder_away"  // the folder chosen cannot be reached; tried again at every look
 	CopyFailedWrite = "write_failed" // the copy could not be written
 )
 
@@ -39,7 +40,8 @@ type CopySettings struct {
 	Keep  int    `json:"keep"`
 }
 
-// LibraryCopy is one copy of library.db beside it.
+// LibraryCopy is one copy of library.db, beside it or in a folder the owner
+// chose for them.
 type LibraryCopy struct {
 	Path   string `json:"path"`
 	Kind   string `json:"kind"`   // a Copy constant
@@ -51,8 +53,13 @@ type LibraryCopy struct {
 // thumbnails shows them, and the payload of library.copies.
 type LibraryCopies struct {
 	Rev
-	Every   string `json:"every"`
-	Keep    int    `json:"keep"`
+	Every string `json:"every"`
+	Keep  int    `json:"keep"`
+	// Folder is the folder the owner chose for the scheduled copies, "" for
+	// beside library.db, in Beside; Away says it cannot be reached now.
+	Folder  string `json:"folder"`
+	Beside  string `json:"beside"`
+	Away    bool   `json:"away"`
 	Running bool   `json:"running"`
 	// Done and Total are the bytes written of a copy under way, as far as
 	// they are known; 0 otherwise.
@@ -62,9 +69,11 @@ type LibraryCopies struct {
 	Paused bool `json:"paused"`
 	// Last is the newest scheduled copy; Path "" when there is none.
 	Last LibraryCopy `json:"last"`
-	// Count and Bytes are the scheduled copies kept and what they take.
-	Count int   `json:"count"`
-	Bytes int64 `json:"bytes"`
+	// Count and Bytes are the scheduled copies in the folder in use and what
+	// they take; Elsewhere is how many are in the folders used before it.
+	Count     int   `json:"count"`
+	Bytes     int64 `json:"bytes"`
+	Elsewhere int   `json:"elsewhere"`
 	// Failed says why the last scheduled copy was not made, a CopyFailed
 	// constant, at FailedMs, with Problem as SQLite or the system says it;
 	// "" when the last one was made.
@@ -84,6 +93,11 @@ type CopiesAPI interface {
 	// copies are kept, refusing an interval or a count the setting does not
 	// offer (ReasonCopySetting).
 	SetLibraryCopies(s CopySettings) error
+	// SetCopiesFolder has the scheduled copies go to the folder at path, ""
+	// for beside library.db; those made before stay where they are. It
+	// refuses a folder inside the data folder or a library folder, one that
+	// is not there, takes no file or has no room (the ReasonCopies codes).
+	SetCopiesFolder(path string) error
 	// CopyLibraryNow makes a copy now, in the background, once the file
 	// passes its quick check.
 	CopyLibraryNow() error

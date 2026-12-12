@@ -29,6 +29,8 @@ type Tag struct {
 	// Links are the web pages the owner keeps about the tag, in their
 	// order (board 111); empty for none.
 	Links []TagLink `json:"links"`
+	// Picture is the picture the owner gave it (ADR 0078); nil for none.
+	Picture *TagPicture `json:"picture,omitempty"`
 	// ByFace says the tag, a person, is also matched by face: its switch
 	// Recognise by face (ADR 0065 §6).
 	ByFace bool `json:"byFace"`
@@ -395,6 +397,21 @@ type TagAPI interface {
 	// kept once. Another address is refused with tag_link_refused. One
 	// step of undo.
 	SetLinks(tag int64, links []TagLink) error
+	// SetPicture gives the tag a picture cut from a file of the library or
+	// from the file held, in place of the one it had (board 231). The file
+	// gets no tag and is not changed. One step of undo.
+	SetPicture(tag int64, cut TagPictureCut) error
+	// ClearPicture takes the owner's picture away: the tag shows its face
+	// again, or its kind's icon. One step of undo.
+	ClearPicture(tag int64) error
+	// ChoosePicture asks for a picture on disk with the system's dialog
+	// and holds it to place the square; a file the library has is given by
+	// its ID and not held. One file is held at a time. Nothing is copied
+	// or moved.
+	ChoosePicture(title, filter string) (HeldPicture, error)
+	// HoldPictureOf holds again the file on disk the tag's picture was cut
+	// from, to change its square; tag_picture_gone when it is not there.
+	HoldPictureOf(tag int64) (HeldPicture, error)
 	// HowSuggested says how the tag is suggested from the pictures'
 	// descriptions (board 111): whether the text model read it, and the
 	// phrases matched in a description's words.

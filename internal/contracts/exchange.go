@@ -34,6 +34,16 @@ type ExportFile struct {
 	// NotAlike are the anchors of the look-alike groups the owner took
 	// the file out of (ADR 0047 §10), by ID.
 	NotAlike []FileID
+	// Own is the owner's own description (EvidenceOwnCaption), never a
+	// model's; its zero value when they wrote none.
+	Own OwnCaption
+}
+
+// OwnCaption is a description in the owner's own words and when they wrote
+// it.
+type OwnCaption struct {
+	Text string
+	At   time.Time
 }
 
 // ContentKey is a file's content as matching knows it: its size and MD5.
@@ -63,12 +73,17 @@ type ImportFile struct {
 	// NotAlike are the anchors, found here, the file was taken out of a
 	// look-alike group with.
 	NotAlike []FileID
+	// Own is the owner's own description; an empty text writes none.
+	Own OwnCaption
 }
 
 // ImportCounts is what a chunk of an import did.
 type ImportCounts struct {
 	Files     int // files that took something
 	NotesKept int // files whose note here differed from the export's, and stayed
+	// DescriptionsKept are the files whose own description here differed
+	// from the export's, and stayed.
+	DescriptionsKept int
 }
 
 // HashCount is how far the MD5s of the files below some folders are read:
@@ -83,7 +98,8 @@ type HashCount struct {
 // matched. It never removes or overrides what the library holds.
 type ExchangeStore interface {
 	// ExportIDs lists, by ID, the files not deleted that hold something of
-	// the owner's: a tag confirmed or rejected, a note, a turn, a place in a
+	// the owner's: a tag confirmed or rejected, a note, their own
+	// description, a turn, a place in a
 	// collection, a source, a batch with a label, a recorded origin, a
 	// duplicate answer, a look-alike answer; and the anchors the look-alike
 	// answers of those files name, so the import finds each anchor by its
@@ -107,7 +123,9 @@ type ExchangeStore interface {
 	// import matched to each file: a tag confirmed or rejected here keeps
 	// its state, and any other row of the tag (a suggestion) takes the
 	// export's state, as a confirm by hand does; a note is written where
-	// the file has none, and a different one is kept and counted; a turn
+	// the file has none, and a different one is kept and counted; the
+	// owner's own description the same way, whichever is newer, with the
+	// time it was written; a turn
 	// where the file has none; a batch where the file is in none; each
 	// source, stored as PutSource stores it, is linked; an origin where none
 	// was recorded; each look-alike answer, an unknown anchor left out. The files are marked due for the merge. An unknown file

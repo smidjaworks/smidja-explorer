@@ -187,6 +187,8 @@
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
 .ap-menu button:hover,.ap-menu button.is-active{background:var(--chip, #e6e6e6)}
 .ap-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-menu button.ap-menu__pictured{justify-content:flex-start;gap:8px}
+.ap-menu button.ap-menu__pictured>span:not(.ap-cutout){flex:1 1 auto}
 .ap-menu kbd{flex:none;white-space:nowrap;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;font-weight:500;color:var(--mute, #5a5a5a)}
 .ap-menu .ap-menu__reason{flex:none;white-space:nowrap;color:var(--mute, #5a5a5a)}
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:var(--danger, #b3261e)}
@@ -704,6 +706,8 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:var(--chip
 .ap-cutout{position:relative;flex:none;display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:4px;background:var(--chip, #e6e6e6);box-shadow:0 0 0 var(--stroke, 1px) var(--line, #c4c4c4);overflow:hidden;font:inherit}
 .ap-cutout--round{border-radius:var(--radius-pill, 999px)}
 .ap-cutout--waiting{background:var(--raised, #f2f2f2);box-shadow:none;border:var(--stroke, 1px) dashed var(--mute, #5a5a5a)}
+.ap-cutout--icon{display:flex;align-items:center;justify-content:center;background:var(--raised, #f2f2f2);box-shadow:none}
+.ap-cutout--icon.ap-cutout--round{background:transparent}
 .ap-cutout img{position:absolute;display:block;max-width:none}
 .ap-cutout img.ap-cutout__cover{position:static;width:100%;height:100%;object-fit:cover}
 button.ap-cutout{cursor:pointer}
@@ -717,6 +721,7 @@ button.ap-cutout:hover{box-shadow:0 0 0 var(--stroke, 1px) var(--text, #151515)}
 .ap-cutout__over{position:absolute;top:6px;left:6px;z-index:var(--layer-raised, 1);display:flex}
 .ap-cutout__badge{position:absolute;left:6px;bottom:6px;z-index:var(--layer-raised, 1);padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px;pointer-events:none}
 .ap-facebox{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:var(--stroke-strong, 2px) solid var(--panel, #ffffff);border-radius:4px;background:transparent;color:var(--text, #151515);font:inherit;text-align:left;box-shadow:0 0 0 var(--stroke, 1px) color-mix(in srgb,var(--text, #151515) 55%,transparent)}
+.ap-facebox--move{cursor:move;touch-action:none}
 button.ap-facebox{cursor:pointer}
 .ap-facebox--suggested{border-style:dashed}
 .ap-facebox--none,.ap-facebox--unread{border-width:var(--stroke, 1px);border-color:color-mix(in srgb,var(--panel, #ffffff) 80%,transparent)}

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Descriptions: Lines, Cards and Reading as one flow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2230px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "we should take a deeper look at the descriptions page, it could use an improvement, or add two modes: the current lines mode and maybe a card mode or something; think and come up with options" "Lines + Cards but also the viewing part" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: the switch Lines and Cards, and Reading behind Enter, the owner&#x27;s choice of boards 235 to 238. Build from this board" style="display: flex">Agreed</x-import>
+</div>
+
+<div style="display: flex; gap: 8px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Lines: the dense view. The line has the window&#x27;s width, so two lines hold nearly the whole text</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v33}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v32}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="horse" placeholder="Search the descriptions" style="display: block; flex: 0 1 320px; min-width: 180px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v25}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Best match" items="{{v26}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Lines" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v27}}" remove-label="Clear" style="display: inline-flex; flex: none">The last 7 days</x-import>
+<span style="color: var(--mute); ">7 descriptions with "horse"</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys of the descriptions" items="{{v28}}" style="display: block; flex: none"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{v29}}" rows="{{v30}}" chosen="arabian" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v31}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="flex: 1; align-self: center; display: flex; flex-direction: column; gap: 28px; align-items: center; padding: 0 4px"><div style=""><div style="display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center"><span style="font-weight: 600">⇄</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The switch, or Ctrl 1 and Ctrl 2. The same picture stays chosen and in view</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Cards: how the tab opens the first time. The same cards, keys and size as in Browse</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v40}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v39}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="horse" placeholder="Search the descriptions" style="display: block; flex: 0 1 320px; min-width: 180px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v34}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Best match" items="{{v35}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Cards" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v36}}" remove-label="Clear" style="display: inline-flex; flex: none">The last 7 days</x-import>
+<span style="color: var(--mute); ">7 descriptions with "horse"</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys of the descriptions" items="{{v37}}" style="display: block; flex: none"></x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 3px; overflow: hidden"><div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v2}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">saddled-arabian-horse-in-courtyard_166685.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments." marks="{{v1}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 21:44</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-and-rider_166878.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v4}}" title="horse-and-rider_166878.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-and-rider_166878.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A rider in a top hat sits on a standing horse, both turned to the right. The horse&#x27;s head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice." marks="{{v3}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 21:40</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="return-from-the-horse-fair_166702.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/7aa206f0726bfe5bce15697acdbedd65" height="{{v6}}" title="return-from-the-horse-fair_166702.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">return-from-the-horse-fair_166702.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses&#x27; necks and legs make one rhythm from left to right. Watercolour with fine pen lines." marks="{{v5}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 20:02</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="a-saddled-horse_143651.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/c8f27047ea28f31407d6f186f7847f55" height="{{v8}}" title="a-saddled-horse_143651.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">a-saddled-horse_143651.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge." marks="{{v7}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 10 Dec 18:11</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-standing-on-a-mound_329347.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" height="{{v10}}" title="horse-standing-on-a-mound_329347.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-standing-on-a-mound_329347.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash." marks="{{v9}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 10 Dec 17:30</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="study-of-a-horse_380058.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb87e134fac3dcb1767cbc243367cd2e" height="{{v12}}" title="study-of-a-horse_380058.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">study-of-a-horse_380058.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A horse in profile to the left drawn in a few brown pen lines: the neck arched, the hindquarters cut off by the edge of the idea, the hind legs never drawn. One long line under it stands for the ground." marks="{{v11}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 9 Dec 09:12</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/0720c039ff232668639e105ea2d62ec7" height="{{v14}}" title="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">armor-for-man-and-horse-with-v-ls-colonn_141444.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A full suit of armour for a man and his horse stands on a wooden platform in a museum hall, red plumes on the helmet and the horse&#x27;s head. Two large tapestries and crossed weapons hang on the stone walls; a second, smaller suit stands in a case at the right." marks="{{v13}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Armor · 9 Dec 08:50</span></div>
+</x-import>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v38}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="flex: 1; align-self: center; display: flex; flex-direction: column; gap: 28px; align-items: center; padding: 0 4px"><div style=""><div style="display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center"><span style="font-weight: 600">→</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Enter or a double click, in Lines or in Cards</span>
+</div>
+</div>
+<div style=""><div style="display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center"><span style="font-weight: 600">←</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Esc, or Back to the cards</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Reading: the chosen picture large, its whole text beside it, the next one a key away</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v52}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v51}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left" style="display: inline-flex; flex: none">Back to the cards</x-import>
+<div style="flex: 1"></div>
+<span style="font-weight: 600">1 of 7</span>
+<span style="color: var(--mute); ">with "horse", of the last 7 days, best match first</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys" items="{{v47}}" style="display: block"></x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 24px"><div style="flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--raised); border-radius: 10px; padding: 12px; box-sizing: border-box"><img src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt="" style="display: block; max-width: 100%; max-height: 100%; width: 100%; height: auto; border-radius: 6px"></div>
+<div style="flex: 0 0 520px; display: flex; flex-direction: column; gap: 14px; overflow: hidden"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon="chevron-down" icon-only="{{yes}}" aria-label="More" items="{{v41}}" style="display: inline-flex"></x-import>
+</div>
+<span style="color: var(--mute); ">C:\Refs\Horses</span>
+</div>
+<div style="font-size: 17px; line-height: 28px"><x-import component-from-global-scope="AtelierPaper.Marked" text="A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments." marks="{{v42}}" style="display: inline"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v43}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Tags it suggests</span>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v44}}" style="display: inline-flex">horse</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v45}}" style="display: inline-flex">courtyard</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v46}}" style="display: inline-flex">saddle</x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Made by Qwen3.5-2B · 11 Dec 21:44</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" style="display: inline-flex; flex: none">Edit</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Open in the viewer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Describe again</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Earlier" count="1" style="display: block"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Strip" items="{{v48}}" current="{{v49}}" centred="{{yes}}" aria-label="The descriptions found" style="display: block; flex: none; min-width: 0; "></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v50}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px; justify-content: space-between"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Cards picked with Ctrl, and the states a card can have. No search, so each text starts at its beginning</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v59}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v58}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" placeholder="Search the descriptions" key-hint="Ctrl F" style="display: block; flex: 0 1 320px; min-width: 180px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v53}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Newest" items="{{v54}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Cards" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v55}}" remove-label="Clear" style="display: inline-flex; flex: none">Show: all images</x-import>
+<span style="color: var(--mute); ">110 images, 108 described</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys of the descriptions" items="{{v56}}" style="display: block; flex: none"></x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 3px; overflow: hidden"><div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="portrait-of-dora-wheeler_102578.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" height="{{v15}}" title="portrait-of-dora-wheeler_102578.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">portrait-of-dora-wheeler_102578.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A young woman sits sideways in a dark carved chair before a curtain of yellow silk, her chin on her hand. She wears a long blue dress; a blue vase of flowers stands behind her.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Portraits · 11 Dec 21:47</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="vale-of-kashmir_171296.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" height="{{v16}}" title="vale-of-kashmir_171296.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">vale-of-kashmir_171296.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A wide valley at evening, a lake between dark trees in front and pale mountains behind. Small figures rest on the bank at the left; the light comes from the right.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · 11 Dec 21:46</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="landscape-with-a-windmill_143234.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/0b7fe0321748f2179752f7e099495b30" height="{{v17}}" title="landscape-with-a-windmill_143234.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">landscape-with-a-windmill_143234.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A windmill stands against a cloudy sky on a low hill, with a few houses and trees in shadow below it. The last light is on the clouds.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · Edited by you · 11 Dec 21:45</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v18}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">saddled-arabian-horse-in-courtyard_166685.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 21:44</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="flowers-in-a-glass_136207.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" height="{{v19}}" title="flowers-in-a-glass_136207.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">flowers-in-a-glass_136207.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Not described yet</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="xs" style="display: inline-flex; flex: none">Describe</x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Flowers</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="street-advertising_455642.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" height="{{v20}}" title="street-advertising_455642.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">street-advertising_455642.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Status" tone="danger" style="display: flex">Could not be described</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="xs" style="display: inline-flex; flex: none">Try again</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No answer twice</span>
+</div>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Photos · 11 Dec 21:50</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-and-rider_166878.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v21}}" title="horse-and-rider_166878.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-and-rider_166878.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="color: var(--mute); ">A rider in a top hat sits on a standing horse, both turned to the right. The horse&#x27;s head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · Earlier: Florence-2 · 2 Nov</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="study-of-a-horse_380058.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb87e134fac3dcb1767cbc243367cd2e" height="{{v22}}" title="study-of-a-horse_380058.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">study-of-a-horse_380058.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A horse in profile to the left drawn in a few brown pen lines: the neck arched, the hindquarters cut off by the edge of the idea, the hind legs never drawn. One long line under it stands for the ground.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 9 Dec 09:12</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-standing-on-a-mound_329347.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" height="{{v23}}" title="horse-standing-on-a-mound_329347.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-standing-on-a-mound_329347.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 10 Dec 17:30</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="return-from-the-horse-fair_166702.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/7aa206f0726bfe5bce15697acdbedd65" height="{{v24}}" title="return-from-the-horse-fair_166702.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">return-from-the-horse-fair_166702.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses&#x27; necks and legs make one rhythm from left to right. Watercolour with fine pen lines.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 20:02</span></div>
+</x-import>
+</div>
+</div>
+<div style="flex: none"><x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 110 picked" aria-label="Picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Open as a tab</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Describe again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Copy the descriptions</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Clear</x-import>
+</x-import>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v57}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. F2, from any of the three: your words in place of the model&#x27;s, and on to the next</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v68}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v67}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left" style="display: inline-flex; flex: none">Back to the cards</x-import>
+<div style="flex: 1"></div>
+<span style="font-weight: 600">2 of 7</span>
+<span style="color: var(--mute); ">with "horse", of the last 7 days, best match first</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys" items="{{v63}}" style="display: block"></x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 24px"><div style="flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--raised); border-radius: 10px; padding: 12px; box-sizing: border-box"><img src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" alt="" style="display: block; max-width: 100%; max-height: 100%; height: 100%; width: auto; border-radius: 6px"></div>
+<div style="flex: 0 0 520px; display: flex; flex-direction: column; gap: 14px; overflow: hidden"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="horse-and-rider_166878.jpg" style="display: block; flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon="chevron-down" icon-only="{{yes}}" aria-label="More" items="{{v60}}" style="display: inline-flex"></x-import>
+</div>
+<span style="color: var(--mute); ">C:\Refs\Horses</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" rows="{{v61}}" label="Description" value="A rider in a top hat sits on a standing horse, both turned to the right. The horse&#x27;s head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice." hint="Your words are shown and searched in place of the model&#x27;s. The model&#x27;s stay under Earlier." style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" title="Ctrl Enter" style="display: inline-flex; flex: none">Save and go on</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Save</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Cancel</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v62}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Made by Qwen3.5-2B · 11 Dec 21:40</span>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Strip" items="{{v64}}" current="{{v65}}" centred="{{yes}}" aria-label="The descriptions found" style="display: block; flex: none; min-width: 0; "></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v66}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. The narrowest window, 800 px: Cards</span>
+<div style="position: relative; width: 800px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v83}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v82}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="horse" placeholder="Search the descriptions" style="display: block; flex: 0 1 320px; min-width: 180px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v69}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Best match" items="{{v70}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Cards" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v71}}" remove-label="Clear" style="display: inline-flex; flex: none">The last 7 days</x-import>
+<span style="color: var(--mute); ">7 descriptions with "horse"</span>
+<div style="flex: 1"></div>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 3px; overflow: hidden"><div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v74}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">saddled-arabian-horse-in-courtyard_166685.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments." marks="{{v73}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 21:44</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-and-rider_166878.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v76}}" title="horse-and-rider_166878.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-and-rider_166878.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A rider in a top hat sits on a standing horse, both turned to the right. The horse&#x27;s head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice." marks="{{v75}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 21:40</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="return-from-the-horse-fair_166702.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/7aa206f0726bfe5bce15697acdbedd65" height="{{v78}}" title="return-from-the-horse-fair_166702.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">return-from-the-horse-fair_166702.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses&#x27; necks and legs make one rhythm from left to right. Watercolour with fine pen lines." marks="{{v77}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec 20:02</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="a-saddled-horse_143651.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/c8f27047ea28f31407d6f186f7847f55" height="{{v80}}" title="a-saddled-horse_143651.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">a-saddled-horse_143651.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><x-import component-from-global-scope="AtelierPaper.Marked" text="A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge." marks="{{v79}}" style="display: inline"></x-import>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 10 Dec 18:11</span></div>
+</x-import>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v81}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. And Reading: the text under the picture</span>
+<div style="position: relative; width: 800px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v95}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v94}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="arrow-left" style="display: inline-flex; flex: none">Back to the cards</x-import>
+<div style="flex: 1"></div>
+<span style="font-weight: 600">1 of 7</span>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys" items="{{v90}}" style="display: block"></x-import>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 14px; flex-direction: column"><div style="flex: none; height: 300px; display: flex; align-items: center; justify-content: center; background: var(--raised); border-radius: 10px; padding: 12px; box-sizing: border-box"><img src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt="" style="display: block; max-width: 100%; max-height: 100%; height: 100%; width: auto; border-radius: 6px"></div>
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden"><div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" variant="plain" size="sm" icon="chevron-down" icon-only="{{yes}}" aria-label="More" items="{{v84}}" style="display: inline-flex"></x-import>
+</div>
+<span style="color: var(--mute); ">C:\Refs\Horses</span>
+</div>
+<div style="font-size: 17px; line-height: 28px"><x-import component-from-global-scope="AtelierPaper.Marked" text="A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments." marks="{{v85}}" style="display: inline"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v86}}" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap"><span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Tags it suggests</span>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v87}}" style="display: inline-flex">horse</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v88}}" style="display: inline-flex">courtyard</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" press-icon="check" on-click="{{v89}}" style="display: inline-flex">saddle</x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Made by Qwen3.5-2B · 11 Dec 21:44</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" style="display: inline-flex; flex: none">Edit</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Open in the viewer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Describe again</x-import>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Strip" items="{{v91}}" current="{{v92}}" centred="{{yes}}" aria-label="The descriptions found" style="display: block; flex: none; min-width: 0; "></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v93}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How it goes</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The tab opens in Cards the first time, and in the view you left after that, also after a restart. It never opens in Reading.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The switch keeps the search, Words or Meaning, the filters, the order, the pictures picked and the one chosen, and scrolls it into view. Cards' size is the one size of every grid (Ctrl + and Ctrl −).</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Enter or a double click opens Reading at that picture. Left and Right go through the whole list in its order, past what was on the screen.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Esc, Back, or the mouse's back button returns to the same view. Read on by some pictures, the last one read is the one chosen, and the list scrolls only if it is out of sight. The picked ones stay picked.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Ctrl F in Reading goes back to the list with the cursor in the search.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> F2 in Lines or Cards opens Reading with the field open. Save and go on (Ctrl Enter) saves and opens the next picture's field; on the last one it is Save. Save stays and shows the text. Esc leaves the field as it was, a second Esc goes back.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> While Reading is open the list does not change its order: a text corrected so that it no longer has the word stays in its place until you are back.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">8</span> Enter in Reading opens the viewer, to look closer; Esc there comes back to Reading.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A card, and a line</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> A card: the picture, the name, three lines of text, then one quiet line: the folder and the date, with Edited by you, or Earlier and the model, or how alike (Meaning) before the date.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Three lines, always the same room, so every card is the same height and a long list is drawn row by row as in Browse. The text starts a few words before the first word found, so that the mark is always in sight. Reading has the rest.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Not described yet: the words and Describe. Failed: the reason in short, the whole of it as tooltip, and Try again. Reading shows the same beside the large picture, and F2 writes a text of your own there. An earlier model's text is in mute, as in Lines.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Picking is Browse's: Ctrl and a click, Shift and a click or the arrows, Ctrl A; the ring goes round the whole card. The bar comes from two on, as today.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> A line: the picture at 40 px, two lines of text, the folder and the date; the row is 52 px. The model has its column only when the list has more than one.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Meaning's strip of tags like the sentence stays over both. The empty tab, no match, no model and the list that cannot be read stay as they are.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The side panel goes" style="display: block">Weighed for each view, as Reading now holds the whole text.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The side panel" columns="{{v96}}" rows="{{v97}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">What the panel held is in Reading: the fields, the tags it suggests with their marks in the text, who made it, Earlier, Edit, Describe again, and under More: Copy, Search with the description, Remove your words.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">To build it</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> descriptionsview.ts has it all already: query, rows by place, cursor, picked, side, editing. New: view (lines or cards, kept in the settings) and reading (on or off, not kept). Reading reads the side of the cursor, so flip and next move it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Cards: FileCard with cardRowHeight(size, [the text's 60]) in GridView, which brings the keys, the picking and the windowed rows; the words under the picture are its own. Lines: Table, virtual, rowHeight 52.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Go: DescriptionRow's text is 120 characters today (the excerpt of internal/search/where.go), too short for two lines. This list asks for 320, starting up to 24 before the first word found; both views clamp it. Nothing else changes in Go but the setting.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Reading: the GridTile's full picture as the viewer loads it, with the next one read ahead; Strip, PropertyList, Chip, Field, Disclosure as they are. DescriptionSide becomes its right column. The text column is 520 px; under 1,000 px the text goes below the picture.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> saveEdit reads the list again today; in Reading it changes the row in its place, and the list is read again on the way back.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The commands: view.lines, view.cards, read (Enter), rename (F2), saveNext (Ctrl Enter), back (Esc), previous and next. The keyboard help and the guide's page follow.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> The one row of controls with Filter (board 235) comes first: both views and the narrow window stand on it. No new component in the design system.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The owner chose Lines and Cards with Reading; recommended within that</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Opens in Cards or Lines? <span style="font-weight: 600">Recommended:</span> Cards the first time: the tab is about pictures and what they show, and today's lines hide both. Then the one you left.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> The side panel? <span style="font-weight: 600">Recommended:</span> goes in both views, as weighed here.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Enter, which opens the viewer until now? <span style="font-weight: 600">Recommended:</span> it opens Reading; a second Enter opens the viewer. The same key goes one step closer each time.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> How much text on a card? <span style="font-weight: 600">Recommended:</span> three lines, the same on every card. More makes the card long and narrow to read, and Reading has the whole.</span>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0. The descriptions are written for the boards.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":4520,"height":2230}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"start": 15, "end": 20}, {"start": 192, "end": 197}],
+v2: 168,
+v3: [{"start": 40, "end": 45}, {"start": 77, "end": 82}],
+v4: 168,
+v5: [{"start": 11, "end": 16}, {"start": 161, "end": 166}],
+v6: 168,
+v7: [{"start": 7, "end": 12}],
+v8: 168,
+v9: [{"start": 16, "end": 21}],
+v10: 168,
+v11: [{"start": 2, "end": 7}],
+v12: 168,
+v13: [{"start": 40, "end": 45}, {"start": 125, "end": 130}],
+v14: 168,
+v15: 168,
+v16: 168,
+v17: 168,
+v18: 168,
+v19: 168,
+v20: 168,
+v21: 168,
+v22: 168,
+v23: 168,
+v24: 168,
+v25: ["Model", "Described", "Folder", "Show"],
+v26: ["Best match", "Newest", "Name"],
+v27: () => {},
+v28: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v29: [{"key": "p", "label": "", "width": "56px"}, {"key": "n", "label": "Name", "width": "200px"}, {"key": "d", "label": "Description", "width": "minmax(0, 1fr)"}, {"key": "f", "label": "Folder", "width": "120px"}, {"key": "w", "label": "Described", "width": "100px", "align": "end", "mono": true}],
+v30: [{"key": "arabian", "cells": [{"text": el("GridTile", {"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 40})}, "saddled-arabian-horse-in-courtyard_166685.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.", "marks": [{"start": 15, "end": 20}, {"start": 192, "end": 197}]}))}, "Horses", {"text": "11 Dec 21:44", "mono": true, "align": "end"}]}, {"key": "degas", "cells": [{"text": el("GridTile", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 40})}, "horse-and-rider_166878.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A rider in a top hat sits on a standing horse, both turned to the right. The horse's head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice.", "marks": [{"start": 40, "end": 45}, {"start": 77, "end": 82}]}))}, "Horses", {"text": "11 Dec 21:40", "mono": true, "align": "end"}]}, {"key": "fair", "cells": [{"text": el("GridTile", {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 40})}, "return-from-the-horse-fair_166702.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses' necks and legs make one rhythm from left to right. Watercolour with fine pen lines.", "marks": [{"start": 11, "end": 16}, {"start": 161, "end": 166}]}))}, "Horses", {"text": "11 Dec 20:02", "mono": true, "align": "end"}]}, {"key": "saddled", "cells": [{"text": el("GridTile", {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 40})}, "a-saddled-horse_143651.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge.", "marks": [{"start": 7, "end": 12}]}))}, "Horses", {"text": "10 Dec 18:11", "mono": true, "align": "end"}]}, {"key": "mound", "cells": [{"text": el("GridTile", {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 40})}, "horse-standing-on-a-mound_329347.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash.", "marks": [{"start": 16, "end": 21}]}))}, "Horses", {"text": "10 Dec 17:30", "mono": true, "align": "end"}]}, {"key": "delacroix", "cells": [{"text": el("GridTile", {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 40})}, "study-of-a-horse_380058.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A horse in profile to the left drawn in a few brown pen lines: the neck arched, the hindquarters cut off by the edge of the idea, the hind legs never drawn. One long line under it stands for the ground.", "marks": [{"start": 2, "end": 7}]}))}, "Horses", {"text": "9 Dec 09:12", "mono": true, "align": "end"}]}, {"key": "manhorse", "cells": [{"text": el("GridTile", {"src": "/_blob/0720c039ff232668639e105ea2d62ec7", "height": 40})}, "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}, el("Marked", {"text": "A full suit of armour for a man and his horse stands on a wooden platform in a museum hall, red plumes on the helmet and the horse's head. Two large tapestries and crossed weapons hang on the stone walls; a second, smaller suit stands in a case at the right.", "marks": [{"start": 40, "end": 45}, {"start": 125, "end": 130}]}))}, "Armor", {"text": "9 Dec 08:50", "mono": true, "align": "end"}]}],
+v31: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v32: ["Review", "Queue"],
+v33: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v34: ["Model", "Described", "Folder", "Show"],
+v35: ["Best match", "Newest", "Name"],
+v36: () => {},
+v37: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v38: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v39: ["Review", "Queue"],
+v40: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v41: ["Copy"],
+v42: [{"start": 15, "end": 20}, {"start": 192, "end": 197}],
+v43: [{"label": "Subject", "value": "a saddled horse"}, {"label": "Setting", "value": "a courtyard in a hot country"}, {"label": "Style", "value": "pen, brown wash, white heightening"}, {"label": "People", "value": "0"}],
+v44: () => {},
+v45: () => {},
+v46: () => {},
+v47: [{"keys": ["←", "→"], "text": "Before, next"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Enter"], "text": "Viewer"}, {"keys": ["Esc"], "text": "Back"}],
+v48: [{"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 64, "title": "saddled-arabian-horse-in-courtyard_166685.jpg", "alt": "saddled-arabian-horse-in-courtyard_166685.jpg"}, {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 64, "title": "horse-and-rider_166878.jpg", "alt": "horse-and-rider_166878.jpg"}, {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 64, "title": "return-from-the-horse-fair_166702.jpg", "alt": "return-from-the-horse-fair_166702.jpg"}, {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 64, "title": "a-saddled-horse_143651.jpg", "alt": "a-saddled-horse_143651.jpg"}, {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 64, "title": "horse-standing-on-a-mound_329347.jpg", "alt": "horse-standing-on-a-mound_329347.jpg"}, {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 64, "title": "study-of-a-horse_380058.jpg", "alt": "study-of-a-horse_380058.jpg"}, {"src": "/_blob/0720c039ff232668639e105ea2d62ec7", "height": 64, "title": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg", "alt": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg"}],
+v49: 0,
+v50: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v51: ["Review", "Queue"],
+v52: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v53: ["Model", "Described", "Folder", "Show"],
+v54: ["Best match", "Newest", "Name"],
+v55: () => {},
+v56: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v57: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v58: ["Review", "Queue"],
+v59: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v60: ["Copy"],
+v61: 9,
+v62: [{"label": "Subject", "value": "a horse and its rider"}, {"label": "Setting", "value": "none, bare paper"}, {"label": "Style", "value": "black chalk study"}, {"label": "People", "value": "1"}],
+v63: [{"keys": ["Ctrl", "Enter"], "text": "Save and go on"}, {"keys": ["Esc"], "text": "Cancel"}],
+v64: [{"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 64, "title": "saddled-arabian-horse-in-courtyard_166685.jpg", "alt": "saddled-arabian-horse-in-courtyard_166685.jpg"}, {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 64, "title": "horse-and-rider_166878.jpg", "alt": "horse-and-rider_166878.jpg"}, {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 64, "title": "return-from-the-horse-fair_166702.jpg", "alt": "return-from-the-horse-fair_166702.jpg"}, {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 64, "title": "a-saddled-horse_143651.jpg", "alt": "a-saddled-horse_143651.jpg"}, {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 64, "title": "horse-standing-on-a-mound_329347.jpg", "alt": "horse-standing-on-a-mound_329347.jpg"}, {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 64, "title": "study-of-a-horse_380058.jpg", "alt": "study-of-a-horse_380058.jpg"}, {"src": "/_blob/0720c039ff232668639e105ea2d62ec7", "height": 64, "title": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg", "alt": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg"}],
+v65: 1,
+v66: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v67: ["Review", "Queue"],
+v68: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v69: ["Model", "Described", "Folder", "Show"],
+v70: ["Best match", "Newest", "Name"],
+v71: () => {},
+v72: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v73: [{"start": 15, "end": 20}, {"start": 192, "end": 197}],
+v74: 168,
+v75: [{"start": 40, "end": 45}, {"start": 77, "end": 82}],
+v76: 168,
+v77: [{"start": 11, "end": 16}, {"start": 161, "end": 166}],
+v78: 168,
+v79: [{"start": 7, "end": 12}],
+v80: 168,
+v81: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v82: ["Review", "Queue"],
+v83: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v84: ["Copy"],
+v85: [{"start": 15, "end": 20}, {"start": 192, "end": 197}],
+v86: [{"label": "Subject", "value": "a saddled horse"}, {"label": "Setting", "value": "a courtyard in a hot country"}],
+v87: () => {},
+v88: () => {},
+v89: () => {},
+v90: [{"keys": ["F2"], "text": "Edit"}, {"keys": ["Enter"], "text": "Viewer"}, {"keys": ["Esc"], "text": "Back"}],
+v91: [{"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 64, "title": "saddled-arabian-horse-in-courtyard_166685.jpg", "alt": "saddled-arabian-horse-in-courtyard_166685.jpg"}, {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 64, "title": "horse-and-rider_166878.jpg", "alt": "horse-and-rider_166878.jpg"}, {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 64, "title": "return-from-the-horse-fair_166702.jpg", "alt": "return-from-the-horse-fair_166702.jpg"}, {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 64, "title": "a-saddled-horse_143651.jpg", "alt": "a-saddled-horse_143651.jpg"}, {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 64, "title": "horse-standing-on-a-mound_329347.jpg", "alt": "horse-standing-on-a-mound_329347.jpg"}, {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 64, "title": "study-of-a-horse_380058.jpg", "alt": "study-of-a-horse_380058.jpg"}, {"src": "/_blob/0720c039ff232668639e105ea2d62ec7", "height": 64, "title": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg", "alt": "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg"}],
+v92: 0,
+v93: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v94: ["Review", "Queue"],
+v95: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v96: [{"key": "c0", "label": "", "width": "130px"}, {"key": "c1", "label": "With it (340 px)", "width": "minmax(0, 1fr)"}, {"key": "c2", "label": "Without it (recommended)", "width": "minmax(0, 1fr)"}],
+v97: [{"key": "r0", "cells": ["Cards at 1,440 px", "3 in a row, 6 whole on a screen", "5 in a row, 10 on a screen"]}, {"key": "r1", "cells": ["A line's text", "About 150 of 300 characters", "About 270: nearly the whole"]}, {"key": "r2", "cells": ["The picture", "Drawn twice, in the card and the panel", "Once"]}, {"key": "r3", "cells": ["Reading a text", "Across the window from the card, in a narrow column", "Enter, at the size of a page"]}, {"key": "r4", "cells": ["A window of 800 px", "The panel takes half, or hides", "Nothing to hide"]}, {"key": "r5", "cells": ["What is lost", "", "The whole text at one press, with no change of view. It is Enter and Esc now"]}],
+};
+}
+}
+</script>
+</body>
+</html>

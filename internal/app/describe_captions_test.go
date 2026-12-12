@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -521,5 +522,27 @@ func TestTheDescriptionsFilesAreEveryRowOfTheQuery(t *testing.T) {
 		if files[i] != row.File {
 			t.Errorf("file %d is %d; the list has %d", i, files[i], row.File)
 		}
+	}
+}
+
+// Reading walks the list as it was when it opened (board 239): RowsOf hands
+// back the rows of the files asked for, in that order, as List has them.
+func TestTheDescriptionsRowsOfFilesKeepTheirOrder(t *testing.T) {
+	t.Parallel()
+	r := newModelRig(t, 4)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	svc := NewDescriptionsService(r.core)
+	q := api.DescriptionQuery{State: api.ShowDescribed, Sort: api.SortName}
+	page, err := svc.List(tctx, q, 0, 4)
+	must(t, err)
+	if len(page.Rows) != 4 {
+		t.Fatalf("%d rows; want 4", len(page.Rows))
+	}
+	last, first := page.Rows[3], page.Rows[0]
+	rows, err := svc.RowsOf(tctx, q, []int64{last.File, first.File})
+	must(t, err)
+	if want := []api.DescriptionRow{last, first}; !reflect.DeepEqual(rows, want) {
+		t.Errorf("rows %+v\nwant %+v", rows, want)
 	}
 }

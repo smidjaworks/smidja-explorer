@@ -35,7 +35,7 @@ The owner asked, on 2026-12-08, for extensions that automate the library, add pr
 
 **An extension is not**: code loaded into the app; sandboxed; given the owner's files to change; given a port of the app's to call (it calls back through `smidja --json`); able to draw anything but blocks, an image, a chart, or its own canvas inside the app's frame.
 
-**Out of scope for protocol version 1**: extensions on another machine; extensions that push to the app (no server in the app); writing files; settings, models, roles, library folders; the tag manager's edits; a store or catalogue of extensions (the marketplace, later: stage 10 of [the plan](extensions-implementation.md#stage-10-the-marketplace)).
+**Out of scope for protocol version 1**: extensions on another machine; extensions that push to the app (no server in the app); writing files; settings, models, roles, library folders; the tag manager's edits; a store or catalogue of extensions (that is the marketplace's, stage 10 of [the plan](extensions-implementation.md#stage-10-the-marketplace)).
 
 ## 2. Overview
 
@@ -428,7 +428,7 @@ While an action waits, its control shows the system's busy state; the rest of th
 
 ## 10. Image, chart and canvas
 
-Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. None is built yet (stages 5 and 6 of [the plan](extensions-implementation.md#stages-5-to-10-not-started)): the app checks their blocks in Go and draws them as "needs a newer smidja explorer".
+Three levels of custom visuals, safest first. The frame around each (its title, the loading, the error) is the app's. None is built yet (stages 5 and 6 of [the plan](extensions-implementation.md#stages-5-to-9-not-started)): the app checks their blocks in Go and draws them as "needs a newer smidja explorer".
 
 ### 10.1 `image`
 
@@ -661,7 +661,7 @@ Better built into the app than as extensions: reading AI images' embedded parame
 
 ## 20. Phases and sizes
 
-The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 are built (the foundations, the feature, commands and events, blocks and places); stages 5 to 10 (pictures, the canvas, the kits, `uv`, profile 2, the marketplace) are not started.
+The phases first planned here were replaced by the stages and milestones of [extensions-implementation.md](extensions-implementation.md), which records each step as built and what is left: stages 0 to 4 (the foundations, the feature, commands and events, blocks and places) and stage 10 (the marketplace) are built; stages 5 to 9 (pictures, the canvas, the kits, `uv`, profile 2) are not started.
 
 ## 21. Decisions left to the owner
 

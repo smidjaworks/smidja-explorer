@@ -61,6 +61,7 @@ A fixed decode pool sized to the CPU cores, a queue per loaded model, a count of
 - MD5 over the bytes with `std.crypto` when `probe` is set.
 - The shim gives the thumbnail, the original's size, the 32 by 32 grey image, the detected format, how many frames the file has and how long they play, and the metadata pairs, written as the `metadata` object.
 - With `frames`, the shim gives the animation instead ([ADR 0068](adr/0068-animated-previews-in-the-grid.md)): the first frames of a GIF or WebP within `frames` and `max_ms`, shrunk as one strip and written as an animated WebP with each frame's delay, looping. Two limits of the worker's own bound it: 128 million pixels decoded (fewer frames are taken) and 5 MiB written (the frames are halved until it fits), so its reply line stays under 8 MiB; under two frames it is `unsupported`.
+- With `cut`, the shim decodes the whole picture upright in sRGB, cuts the part out, shrinks it and turns it (the picture of a tag, [ADR 0078](adr/0078-a-picture-for-a-tag.md)).
 - `header` reads the same facts from the header alone: size, format, frames and length; no pixel is decoded.
 - For model methods, the shim decodes to a square RGB buffer of the model's size.
 - Shim failures map to `decode_failed` or `unsupported` with libvips' message. Shim buffers are freed only by the shim's free function.
@@ -92,7 +93,7 @@ Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread
 
 GLib's own log writer puts info and debug lines on stdout (with `G_MESSAGES_DEBUG` or `VIPS_INFO` set), which would break the protocol; the shim installs a writer that hands every line of libvips and GLib to the worker's log on stderr, with its level, and keeps GLib's rule of what is dropped.
 
-A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a character, because a replacement character is longer than the byte it replaces. An EXIF field arrives from libvips as "value (libexif's reading, format, counts)"; `rl_exif_value_length` finds where the value ends, also for text that holds " (" itself.
+A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a character, because a replacement character is longer than the byte it replaces. An EXIF field arrives from libvips as "value (libexif's reading, format, counts)"; `shim_exif_value_length` finds where the value ends, also for text that holds " (" itself.
 
 ### 8. Inference (`infer.zig`)
 
@@ -100,7 +101,7 @@ A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a charact
 - One inference thread per model takes the first waiting request, waits up to `batch_wait_ms` for more and runs them as one batch, up to `max_batch` (1 for a model whose batch size is fixed).
 - Each request is read, decoded and turned into its tensor on the decode pool before it is queued; a file that fails is answered alone and never reaches the batch. The resized inputs of every loaded image model are made from one decode and kept 10 seconds, at most 96 MB ([protocol](design/protocol.md#batches)).
 - A detector's pictures run one at a time and each is answered with every output it asked for at load, as the runtime gave it (name, shape, numbers): decoding boxes is Go's work, so the worker has no code per detector.
-- A `warp` input is decoded like an image and resampled by its affine map (`rl_prepare_warp`) instead of fitted; it is not kept in the cache.
+- A `warp` input is decoded like an image and resampled by its affine map (`shim_prepare_warp`) instead of fitted; it is not kept in the cache.
 - The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`; a sticky CUDA error answers `internal` and exits with code 3.
 - `unload_model` stops accepting, finishes the queue, closes the sessions and frees their GPU memory. The CUDA context goes only with the process, so the app restarts the worker without the runtime when the card must be free at once.
 

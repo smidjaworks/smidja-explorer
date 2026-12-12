@@ -73,7 +73,7 @@ pub fn load(dir: []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory 
     const get_api_base = os.loadOrt(alloc, dir) catch |err| return loadFailure(err, dir, why);
     var err_buf: [512]u8 = @splat(0);
     var cuda: c_int = 0;
-    const rc = api.rl_ort_init(get_api_base, ortLog, @intFromBool(protocol.debugging()), &state.version, &cuda, &err_buf, err_buf.len);
+    const rc = api.shim_ort_init(get_api_base, ortLog, @intFromBool(protocol.debugging()), &state.version, &cuda, &err_buf, err_buf.len);
     const said = std.mem.sliceTo(&err_buf, 0);
     if (rc == api.no_api) return why.fail(.runtime_missing, "{s}; the worker is built for {s}", .{ said, api.version });
     if (rc != api.ok) return why.fail(.internal, "onnxruntime: {s}", .{said});
@@ -181,7 +181,7 @@ pub const Output = struct {
     }
 
     pub fn free(self: Output) void {
-        api.rl_ort_free(self.values.ptr);
+        api.shim_ort_free(self.values.ptr);
     }
 };
 
@@ -210,7 +210,7 @@ pub const Outputs = struct {
     }
 
     pub fn free(self: *const Outputs) void {
-        for (self.raw[0..self.ios.len]) |o| api.rl_ort_free(o.values);
+        for (self.raw[0..self.ios.len]) |o| api.shim_ort_free(o.values);
     }
 };
 
@@ -263,7 +263,7 @@ pub const Head = struct {
         var err_buf: [1024]u8 = @splat(0);
         const o = api.Options{ .cuda = @intFromBool(opts.cuda), .device_id = 0, .gpu_mem_limit = opts.mem_limit };
         var session: ?*api.Session = null;
-        const rc = api.rl_ort_open(wide.ptr, &o, &session, &err_buf, err_buf.len);
+        const rc = api.shim_ort_open(wide.ptr, &o, &session, &err_buf, err_buf.len);
         if (rc != api.ok) return openFailure(rc, file, std.mem.sliceTo(&err_buf, 0), why);
         var head = Head{ .session = session.?, .file = file, .input = undefined, .output = @splat(0), .width = null };
         errdefer head.close();
@@ -273,14 +273,14 @@ pub const Head = struct {
     }
 
     pub fn close(self: *Head) void {
-        api.rl_ort_close(self.session);
+        api.shim_ort_close(self.session);
     }
 
     fn readInput(self: *Head, why: *protocol.Failure) error{Failed}!void {
         var err_buf: [512]u8 = @splat(0);
         var ios: [1]api.Io = undefined;
         var n: c_int = 0;
-        if (api.rl_ort_inputs(self.session, &ios, 1, &n, &err_buf, err_buf.len) != api.ok)
+        if (api.shim_ort_inputs(self.session, &ios, 1, &n, &err_buf, err_buf.len) != api.ok)
             return why.fail(.internal, "{s}: {s}", .{ self.file, std.mem.sliceTo(&err_buf, 0) });
         if (n != 1) return why.fail(.unsupported, "{s}: the model has {d} inputs; the worker feeds one", .{ self.file, n });
         self.input = ios[0];
@@ -294,7 +294,7 @@ pub const Head = struct {
     fn listOutputs(self: *Head, ios: *[api.max_outputs]api.Io, why: *protocol.Failure) error{Failed}!usize {
         var err_buf: [512]u8 = @splat(0);
         var n: c_int = 0;
-        if (api.rl_ort_outputs(self.session, ios, ios.len, &n, &err_buf, err_buf.len) != api.ok)
+        if (api.shim_ort_outputs(self.session, ios, ios.len, &n, &err_buf, err_buf.len) != api.ok)
             return why.fail(.internal, "{s}: {s}", .{ self.file, std.mem.sliceTo(&err_buf, 0) });
         if (n < 1) return why.fail(.unsupported, "{s}: the model has no output", .{self.file});
         return @intCast(n);
@@ -348,7 +348,7 @@ pub const Head = struct {
 
     fn runInto(self: *Head, data: []const u8, dims: []const i64, names: []const [*:0]const u8, outs: []api.Out, why: *protocol.Failure) RunError!void {
         var err_buf: [1024]u8 = @splat(0);
-        const rc = api.rl_ort_run(self.session, @ptrCast(&self.input.name), self.input.elem, data.ptr, data.len, dims.ptr, @intCast(dims.len), names.ptr, @intCast(names.len), outs.ptr, &err_buf, err_buf.len);
+        const rc = api.shim_ort_run(self.session, @ptrCast(&self.input.name), self.input.elem, data.ptr, data.len, dims.ptr, @intCast(dims.len), names.ptr, @intCast(names.len), outs.ptr, &err_buf, err_buf.len);
         if (rc == api.ok) return;
         const msg = std.mem.sliceTo(&err_buf, 0);
         if (isSticky(msg)) {
@@ -372,7 +372,7 @@ fn shaped(values: [*]f32, dims: []const i64, n: usize, why: *protocol.Failure) e
     var count: usize = 1;
     for (dims) |d| count *= @intCast(@max(d, 0));
     if (dims.len < 1 or dims[0] != @as(i64, @intCast(n)) or count == 0) {
-        api.rl_ort_free(values);
+        api.shim_ort_free(values);
         return why.fail(.internal, "onnxruntime: unexpected output shape", .{});
     }
     return .{ .values = values[0..count], .n = n, .width = count / n };

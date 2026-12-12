@@ -132,6 +132,10 @@ describe("the import", () => {
       several: 0,
       leftOut: 0,
       notesKept: 1,
+      descriptionsKept: 1,
+      pinsAdded: 3,
+      pinsAway: 1,
+      pinsLeftOut: 0,
       step: 9,
       aliasesSkipped: 0,
       skippedAliases: [],
@@ -144,15 +148,18 @@ describe("the import", () => {
         reason: "not_found",
         tags: 2,
         note: true,
+        description: true,
         collections: ["favourites"],
       },
     ];
     fake.exchanged(exchangeOf({ kind: "import", rev: 2, state: "done", import: result }));
     await vi.waitFor(() => expect(screen.getByText("140 files matched")).toBeDefined());
     expect(screen.getByText("1 file: the same path with other content; not matched")).toBeDefined();
+    expect(screen.getByText("1 file already had another description of yours here")).toBeDefined();
+    expect(screen.getByText(/^3 pins added to the sidebar\. 1 of them/)).toBeDefined();
     expect(screen.getByText("Added tags and notes to 140 files")).toBeDefined();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Show the files not found" }));
-    await vi.waitFor(() => expect(screen.getByText("2 tags, a note, in Favourites")).toBeDefined());
+    await vi.waitFor(() => expect(screen.getByText("2 tags, a note, a description, in Favourites")).toBeDefined());
     const notFound = screen.getByRole("table", { name: "Not found" });
     expect(within(notFound).getAllByRole("columnheader")[1]?.className).toContain("is-end");
     fireEvent.click(button("Undo"));
@@ -174,6 +181,10 @@ describe("the import", () => {
       several: 0,
       leftOut: 0,
       notesKept: 0,
+      descriptionsKept: 0,
+      pinsAdded: 0,
+      pinsAway: 0,
+      pinsLeftOut: 0,
       step: step.id,
       aliasesSkipped: 0,
       skippedAliases: [],
@@ -187,7 +198,7 @@ describe("the import", () => {
     draw();
     expect(screen.queryByRole("button", { name: "Show the files not found" })).toBeNull();
     fake.exchange.unmatched = [
-      { path: "Refs/a.jpg", size: 10, reason: "not_found", tags: 1, note: false, collections: [] },
+      { path: "Refs/a.jpg", size: 10, reason: "not_found", tags: 1, note: false, description: false, collections: [] },
     ];
     await ex.loadNotFound();
     fireEvent.click(await screen.findByRole("button", { name: "Show the files not found" }));

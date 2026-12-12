@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -19,6 +20,29 @@ const EvidenceOwnCaption EvidenceKind = "owner_caption"
 // row apart from the owner's other evidence, so DeleteEvidence takes it
 // alone.
 const OwnCaptionModel = "own"
+
+// OwnCaptionOf is the owner's words an EvidenceOwnCaption row holds; the
+// zero value for any other row, or one whose payload does not read.
+func OwnCaptionOf(e Evidence) OwnCaption {
+	if e.Producer != ProducerManual || e.Kind != EvidenceOwnCaption {
+		return OwnCaption{}
+	}
+	cp, _ := ReadCaption(e.Payload)
+	if cp.Text == "" {
+		return OwnCaption{}
+	}
+	return OwnCaption{Text: cp.Text, At: e.CreatedAt}
+}
+
+// OwnCaptionEvidence is the row that keeps the owner's words of a file;
+// with no time, the store gives it its own.
+func OwnCaptionEvidence(file FileID, own OwnCaption) Evidence {
+	payload, _ := json.Marshal(Caption{Text: own.Text}) // a struct of plain fields always marshals
+	return Evidence{
+		File: file, Producer: ProducerManual, Model: OwnCaptionModel, Kind: EvidenceOwnCaption,
+		Payload: payload, CreatedAt: own.At,
+	}
+}
 
 // DescribedState is where a library picture stands in the descriptions'
 // list.

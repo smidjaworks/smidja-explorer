@@ -54,6 +54,15 @@ var faceTables = []undoTable{
 	},
 }
 
+// ownCaptionTable is the owner's own descriptions: the triggers log no
+// other row of evidence.
+var ownCaptionTable = undoTable{
+	name: "evidence", keys: []string{"id", "file_id"}, files: []string{"file_id"},
+	cols: []string{
+		"id", "file_id", "view_kind", "view_index", "view_time_ms", "producer", "model", "kind", "source_id", "payload", "created_at",
+	},
+}
+
 func init() {
 	for _, t := range []undoTable{
 		{
@@ -63,6 +72,7 @@ func init() {
 		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media", "by_face"}},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},
+		{name: "tag_pictures", keys: []string{"tag_id"}, cols: []string{"tag_id", "came_from", "file_id", "path", "x", "y", "w", "h", "turn", "set_at", "cut"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},
 		{name: "ignored_names", keys: []string{"key"}, cols: []string{"key", "ignored", "changed_at"}},
 		{
@@ -106,7 +116,7 @@ func init() {
 	} {
 		undoTables[t.name] = t
 	}
-	for _, t := range faceTables {
+	for _, t := range append(faceTables, ownCaptionTable) {
 		undoTables[t.name] = t
 	}
 }

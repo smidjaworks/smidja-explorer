@@ -8,6 +8,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/browse"
+
+	c "reflib/internal/contracts"
 )
 
 // pinRig is the ops rig with the pin service and the events it sent.
@@ -215,5 +217,35 @@ func TestTheClosedNotInLibraryBannersAreRemembered(t *testing.T) {
 	}
 	if got, _ = s.get(); got.NotInLibraryHidden == nil || len(got.NotInLibraryHidden) != 0 {
 		t.Errorf("shown again everywhere: %v", got.NotInLibraryHidden)
+	}
+}
+
+// Imported pins go after the owner's, each target once; one not on this
+// computer is pinned as away, and an icon the sidebar does not offer is a
+// new pin's.
+func TestImportedPinsAreAddedAfterTheOwners(t *testing.T) {
+	t.Parallel()
+	r := newPinRig(t)
+	if _, err := r.pins.PinDir(r.dirID(t, "outside"), 0); err != nil {
+		t.Fatal(err)
+	}
+	before := r.sent()
+	added, away, err := r.core.ImportPins(tctx, []c.Pin{
+		{Kind: c.PinDir, Path: r.path("A/tree"), Label: "Trees", Icon: "star", Tint: api.TintWarm},
+		{Kind: c.PinDir, Path: r.path("outside"), Label: "Theirs", Icon: "star", Tint: api.TintWarm},
+		{Kind: c.PinDir, Path: r.path("not/here"), Icon: "sticker", Tint: "pink"},
+	})
+	if err != nil || added != 2 || away != 1 {
+		t.Fatalf("added %d, away %d, %v; want 2, 1", added, away, err)
+	}
+	got := r.list(t).Pins
+	if len(got) != 3 || got[0].Label != "" || got[1].Label != "Trees" || got[1].Dir == 0 || got[1].Away != "" {
+		t.Fatalf("pins %+v", got)
+	}
+	if last := got[2]; last.Away != api.UnreachableFolder || last.Icon != "folder" || last.Tint != api.TintInk {
+		t.Errorf("a target not here: %+v", last)
+	}
+	if r.sent() != before+1 {
+		t.Errorf("%d pins.changed after the import, want 1", r.sent()-before)
 	}
 }

@@ -42,14 +42,14 @@ func TestWhereFindsTheWordsWithTheSameFolding(t *testing.T) {
 		{Column: ColMeta, Field: FieldTitle, Text: "Golden Ärmor at dusk"},
 		{Column: ColNote, Field: FieldNote, Text: "ＡＲＭＯＲ study"},
 	}
-	hit, ok := Where(d, Parse("armor golden").Words)
+	hit, ok := Where(d, Parse("armor golden").Words, Line)
 	if !ok || hit.Field != FieldTitle {
 		t.Fatalf("hit = %+v, %v", hit, ok)
 	}
 	if got := marked(hit); !reflect.DeepEqual(got, []string{"Golden", "Ärmor"}) {
 		t.Errorf("marked %q", got)
 	}
-	hit, _ = Where(d, Parse("armor stud*").Words)
+	hit, _ = Where(d, Parse("armor stud*").Words, Line)
 	if hit.Field != FieldNote || !reflect.DeepEqual(marked(hit), []string{"ＡＲＭＯＲ", "study"}) {
 		t.Errorf("full-width: %+v %q", hit, marked(hit))
 	}
@@ -63,33 +63,64 @@ func TestWhereMatchesAnyPartOfTheNameOnly(t *testing.T) {
 		{Column: ColName, Field: FieldName, Text: "GoldenArmor_v2.png"},
 		{Column: ColNote, Field: FieldNote, Text: "armory"},
 	}
-	hit, ok := Where(d, Parse("armor").Words)
+	hit, ok := Where(d, Parse("armor").Words, Line)
 	if !ok || hit.Field != FieldName || !reflect.DeepEqual(marked(hit), []string{"Armor"}) {
 		t.Errorf("hit = %+v %q", hit, marked(hit))
 	}
-	if _, ok := Where(d, Parse("-armor").Words); ok {
+	if _, ok := Where(d, Parse("-armor").Words, Line); ok {
 		t.Error("a negated word marks nothing")
 	}
-	if _, ok := Where(d, Parse("dragon").Words); ok {
+	if _, ok := Where(d, Parse("dragon").Words, Line); ok {
 		t.Error("no part matches dragon")
 	}
 }
 
 func TestExcerptIsCutAroundTheFirstMark(t *testing.T) {
 	long := strings.Repeat("lorem ipsum ", 30) + "golden armor" + strings.Repeat(" dolor", 30)
-	hit, ok := Where(Document{{Column: ColNote, Field: FieldNote, Text: long}}, Parse(`"golden armor"`).Words)
+	hit, ok := Where(Document{{Column: ColNote, Field: FieldNote, Text: long}}, Parse(`"golden armor"`).Words, Line)
 	if !ok || !hit.CutStart || !hit.CutEnd {
 		t.Fatalf("hit = %+v", hit)
 	}
 	if got := marked(hit); !reflect.DeepEqual(got, []string{"golden armor"}) {
 		t.Errorf("marked %q in %q", got, hit.Excerpt)
 	}
-	if n := len([]rune(hit.Excerpt)); n > excerptRunes {
+	if n := len([]rune(hit.Excerpt)); n > Line.Runes {
 		t.Errorf("excerpt of %d characters", n)
 	}
-	multi, _ := Where(Document{{Column: ColNote, Field: FieldNote, Text: "a\ngolden armor"}}, Parse("armor").Words)
+	multi, _ := Where(Document{{Column: ColNote, Field: FieldNote, Text: "a\ngolden armor"}}, Parse("armor").Words, Line)
 	if multi.Excerpt != "a golden armor" {
 		t.Errorf("one line: %q", multi.Excerpt)
+	}
+}
+
+// The Descriptions tab's cut (board 239): a text whose first mark stands
+// in its first lines starts at its beginning; one further in starts a few
+// words before it, also when the whole text would fit; 320 characters at
+// most.
+func TestLinesStartAFewWordsBeforeTheFirstMark(t *testing.T) {
+	at := func(text, word string) Hit {
+		t.Helper()
+		hit, ok := Where(Document{{Column: ColCaption, Field: FieldDescribed, Text: text}}, Parse(word).Words, Lines)
+		if !ok || !reflect.DeepEqual(marked(hit), []string{word}) {
+			t.Fatalf("%s in %q: %+v", word, text, hit)
+		}
+		return hit
+	}
+	near := "A rider in a top hat sits on a standing horse."
+	if hit := at(near, "horse"); hit.Excerpt != near || hit.CutStart || hit.CutEnd {
+		t.Errorf("a mark in sight: %+v", hit)
+	}
+	far := "A wide valley at evening, a lake between dark trees in front and a white horse on the bank."
+	if hit := at(far, "horse"); hit.Excerpt != "in front and a white horse on the bank." || !hit.CutStart || hit.CutEnd {
+		t.Errorf("a mark further in: %+v", hit)
+	}
+	long := strings.Repeat("lorem ipsum ", 60) + "horse" + strings.Repeat(" dolor", 90)
+	hit := at(long, "horse")
+	if n := len([]rune(hit.Excerpt)); n != Lines.Runes || !hit.CutStart || !hit.CutEnd || !strings.HasPrefix(hit.Excerpt, "ipsum ") {
+		t.Errorf("a long text, %d characters: %+v", n, hit)
+	}
+	if hit := at(strings.Repeat("天", 60)+" horse", "horse"); !strings.HasPrefix(hit.Excerpt, "horse") {
+		t.Errorf("the only space is before the word: %+v", hit)
 	}
 }
 

@@ -50,14 +50,26 @@ export const batches = table({
   find: { label: "batches.keys.find", keys: ["ctrl+k"] },
 });
 
-/** The Descriptions tab (board 96): the keys of the Batches tab, on its own list. */
+/** The Descriptions tab's list (board 239), in Lines and in Cards: the two views, Enter reads, F2 reads with the field open, Ctrl+F (and Ctrl+K, as in the other tools) finds. Up and Down choose while the keys are not in the list itself. */
 export const descriptions = table({
   previous: { label: "command.list.previous", keys: ["ArrowUp"] },
   next: { label: "command.list.next", keys: ["ArrowDown"] },
-  open: { label: "descriptions.keys.open", keys: ["Enter"] },
-  openTab: { label: "descriptions.keys.open", keys: ["ctrl+Enter"] }, // as Enter: the Batches tab's keys, and a picture has no tab of its own
+  read: { label: "descriptions.keys.read", keys: ["Enter"] },
   rename: { label: "descriptions.keys.edit", keys: ["F2"] },
-  find: { label: "descriptions.keys.find", keys: ["ctrl+k"] },
+  find: { label: "descriptions.keys.find", keys: ["ctrl+f", "ctrl+k"] },
+  lines: { label: "descriptions.keys.lines", keys: ["ctrl+1"] },
+  cards: { label: "descriptions.keys.cards", keys: ["ctrl+2"] },
+});
+
+/** Reading in the Descriptions tab (board 239): Left and Right walk the list, F2 edits, Ctrl+Enter saves and goes on, Enter opens the viewer, Escape goes back. */
+export const descriptionsReading = table({
+  previous: { label: "descriptions.keys.before", keys: ["ArrowLeft"] },
+  next: { label: "descriptions.keys.next", keys: ["ArrowRight"] },
+  rename: { label: "descriptions.keys.edit", keys: ["F2"] },
+  saveNext: { label: "descriptions.keys.saveNext", keys: ["ctrl+Enter"] },
+  open: { label: "descriptions.keys.open", keys: ["Enter"] },
+  find: { label: "descriptions.keys.find", keys: ["ctrl+f", "ctrl+k"] },
+  back: { label: "descriptions.keys.back", keys: ["Escape"] },
 });
 
 /** The History tab (board 62): Enter, with whatever held, shows the result of the import chosen; the rest of the chosen step's menu (boards 42 and 63) has no key. */

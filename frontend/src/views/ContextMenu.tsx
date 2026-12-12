@@ -33,6 +33,7 @@ import {
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { similarOffer } from "./pictureLines";
 import { paletteOffered } from "../palettelike";
+import { canGive } from "../tagpictureedit";
 import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
 
@@ -105,9 +106,17 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     compareItem(),
     line("favourite"),
     collectionSubmenu(false),
+    ...tagPictureItems(),
     ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
     line("metadataFiles"),
   ];
+}
+
+/** "Use as the picture of a tag…" (board 231): on one image; greyed with its reason on several, none on a file that is no picture the app can draw. */
+function tagPictureItems(): MenuEntry<MenuCommand>[] {
+  const asked = act.similarAsked(act.selectedFiles());
+  if (!asked.rows.some(canGive)) return [];
+  return [line("tagPicture", asked.files.length === 1 ? {} : { reason: t("tagpic.use.one"), disabled: true })];
 }
 
 /** "Compare the picked" (board 220): greyed with its reason outside 2 to 4 files picked. */
@@ -130,6 +139,7 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
     "-",
     line("favourite"),
     collectionSubmenu(false),
+    ...tagPictureItems(),
     "-",
     ...order,
     line("delete", { active: true }),

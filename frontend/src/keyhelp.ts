@@ -206,6 +206,7 @@ const tools = {
   sequences: "help.group.sequences",
   batches: "help.group.batches",
   descriptions: "help.group.descriptions",
+  descriptionsReading: "help.group.descriptionsReading",
   history: "help.group.history",
   fileLog: "help.group.fileLog",
   extensions: "help.group.extensions",

@@ -2,8 +2,10 @@ import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { takeFocus, useTakeFocus } from "./focus";
+import { FaceCutout } from "./FaceCutout";
 import { Icon } from "./Icon";
 import { keepKeys, moveFocus, wrapping } from "./keys";
+import type { RelationPicture } from "./RelationList";
 import { Swatch } from "./Swatch";
 
 export interface MenuItem<V extends string | number> {
@@ -28,6 +30,8 @@ export interface MenuItem<V extends string | number> {
   toggle?: boolean;
   /** A colour as `#rrggbb`, drawn as a small Swatch before the label: a colour offered for the search (board 78). */
   swatch?: string;
+  /** A small round picture before the label, such as a tag's in the tag field's list; with only an `icon`, that icon in the same 20 px. */
+  picture?: RelationPicture;
   /** The item's tooltip, such as a tag's description's first sentence in the tag field's list (board 111); the label without one, whole where it is cut short. */
   title?: string;
 }
@@ -142,13 +146,17 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       aria-checked={item.checked}
       aria-label={item.label}
       aria-description={item.reason ?? item.hint}
-      class={cx(highlighted(item) && "is-active", item.danger && "is-danger") || undefined}
+      class={
+        cx(highlighted(item) && "is-active", item.danger && "is-danger", item.picture && "ap-menu__pictured") ||
+        undefined
+      }
       disabled={item.disabled}
       title={item.title ?? item.label}
       tabIndex={reachable ? 0 : -1}
       onClick={onSelect}
       onMouseEnter={onHover}
     >
+      {item.picture ? <FaceCutout size={20} shape="round" {...item.picture} /> : null}
       {item.swatch ? <Swatch color={item.swatch} size="sm" label={item.label} /> : <span>{item.label}</span>}
       {item.reason ? (
         <span class="ap-menu__reason" aria-hidden="true">

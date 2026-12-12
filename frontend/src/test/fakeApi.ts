@@ -61,6 +61,7 @@ import type {
   Removed,
   Roots,
   ScanStatus,
+  HeldPicture,
   ItemOrder,
   Settings,
   SortBy,
@@ -70,6 +71,7 @@ import type {
   TagKind,
   TagMedia,
   TagLink,
+  TagPictureCut,
   TagSuggestedBy,
   TagCount,
   TagInView,
@@ -901,6 +903,10 @@ function fakeCreateTag(store: TagStore, act: () => Promise<void>) {
   });
 }
 
+/** The system's dialog cancelled: nothing held. */
+const NOT_HELD: HeldPicture = { id: 0, file: 0, name: "", width: 0, height: 0 };
+let pictures = 0; // a tag's picture set, for its version
+
 /** Renaming, kinds, series and aliases, as the tag manager changes them. */
 function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
   const { vocabulary, known } = store;
@@ -940,6 +946,21 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
       if (links.length > 10 || links.some((l) => !web(l.url))) throw rejection("invalid", "tag_link_refused");
       vocabulary.set(tag, { ...known(tag), links: links.map((l) => ({ url: l.url.trim(), title: l.title.trim() })) });
     }),
+    /** Go's step: the cut is of the file named, its version another each time. */
+    setTagPicture: vi.fn(async (tag: number, cut: TagPictureCut): Promise<void> => {
+      await act();
+      const picture = { version: `v${++pictures}`, file: cut.file, gone: false, box: cut.box };
+      vocabulary.set(tag, { ...known(tag), picture });
+    }),
+    clearTagPicture: vi.fn(async (tag: number): Promise<void> => {
+      await act();
+      vocabulary.set(tag, { ...known(tag), picture: null });
+    }),
+    chooseTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    holdTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    heldPictureUrl: vi.fn((id: number): string => `/heldpicture/${id}`),
+    imagesWithTag: vi.fn(async (tag: number): Promise<number[]> => [...(store.carried.get(tag) ?? [])]),
+    imagesFound: vi.fn(async (): Promise<number[]> => []),
     /** No text model: a describing kind is matched by its name and other names only. */
     howSuggested: vi.fn(async (tag: number): Promise<TagSuggestedBy> => {
       await act();
@@ -1128,6 +1149,7 @@ function fakeSettings({ act }: Refusals) {
     null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
   let gridSpacing = ""; // the spacing of the grids, once a test has stored one
+  let descriptionsView = ""; // how the Descriptions tab lists, once a test has stored it
   let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   let itemOrders: Record<string, ItemOrder> = {}; // the rows' orders (board 123), once a test has stored one
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
@@ -1153,6 +1175,7 @@ function fakeSettings({ act }: Refusals) {
         | "sidebarTagsFill"
         | "tileSize"
         | "gridSpacing"
+        | "descriptionsView"
         | "recentColours"
         | "itemOrders"
         | BackgroundRuleKey
@@ -1172,6 +1195,7 @@ function fakeSettings({ act }: Refusals) {
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
     ...(gridSpacing ? { gridSpacing } : {}),
+    ...(descriptionsView ? { descriptionsView } : {}),
     ...(recentColours.length > 0 ? { recentColours } : {}),
     ...(Object.keys(itemOrders).length > 0 ? { itemOrders } : {}),
     defaultOrder,
@@ -1241,6 +1265,10 @@ function fakeSettings({ act }: Refusals) {
     saveGridSpacing: vi.fn(async (spacing: string): Promise<void> => {
       await act();
       gridSpacing = spacing;
+    }),
+    saveDescriptionsView: vi.fn(async (view: string): Promise<void> => {
+      await act();
+      descriptionsView = view;
     }),
     saveRecentColour: vi.fn(async (hex: string): Promise<string[]> => {
       await act();

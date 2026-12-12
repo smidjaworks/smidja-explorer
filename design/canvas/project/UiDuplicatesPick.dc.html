@@ -50,15 +50,14 @@ body{margin:0}
 </sc-for>
 </div>
 
-<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
-
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" detail="1.6 MB" aria-label="Copies picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash">Move these 3 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 6 copies picked" detail="1.6 MB" aria-label="Copies picked" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Don't remove these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep only these 3</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="trash">Move these 3 to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
 <span style="flex: 1 1 300px; color: var(--mute)">For the whole group: the copies not kept go to the Windows recycle bin, one at a time. Their tags and note go to aemeath_fullbody_03.jpg.</span>
 <x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="trash">Move the other 4 to the recycle bin</x-import>
 </div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
 </div>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -240,7 +239,7 @@ const changes = [
   { n: '1', text: 'The ring on a copy\'s tile means picked, as in every grid. As built the copy marked to keep has the ring (GridTile selected); it loses it, its mark is its Status in ok and its place first (D2).' },
   { n: '2', text: 'A click picks the copy alone; the keys move and pick as in the browse grid. As built Left and Right only move a cursor; Up and Down step to another group. Up and Down now move across the rows of cards; in the list of groups they still choose a group.' },
   { n: '3', text: 'D, Del and N act on every picked copy, one or many (D8). Each card keeps its own buttons, which act on that card alone.' },
-  { n: '4', text: 'The SelectionBar under the cards from two copies picked (D3). The foot with Keep all and the whole-group move stays (D9).' },
+  { n: '4', text: 'The SelectionBar under the cards from two copies picked (D3). The foot with Keep all and the whole-group move stays (D9), the keys under it as the panel\'s last line; only the copies scroll, so the foot is there however few or many they are.' },
 ];
 const rules = [
   { n: '1', text: 'The picks are positions in the group\'s copies in the order of the cards (selection.ts); only copies still there can be picked: a gone tile is skipped by the keys and Ctrl+A.' },

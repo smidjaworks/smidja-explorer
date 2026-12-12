@@ -14,11 +14,23 @@ import (
 // words searched with the same folding, and gives the part that matched
 // with an excerpt and the words marked in it.
 
-// excerptRunes is the most characters an excerpt holds; excerptBefore is
-// how many of them come before the first word marked.
-const (
-	excerptRunes  = 120
-	excerptBefore = 40
+// Cut is how much of a text an excerpt takes.
+type Cut struct {
+	// Runes is the most characters it holds, Before how many of them come
+	// before the first word marked.
+	Runes, Before int
+	// Lead, when not 0, is how far from the excerpt's start the first word
+	// marked may stand: a word further in has the excerpt start Before it, at
+	// the start of a word, also in a text short enough to take whole.
+	Lead int
+}
+
+// The cuts of the app: Line is a tile's caption, on one line; Lines is the
+// Descriptions tab's two or three lines (board 239), which starts a few
+// words before the first word found when that stands past the first lines.
+var (
+	Line  = Cut{Runes: 120, Before: 40}
+	Lines = Cut{Runes: 320, Before: 24, Lead: 48}
 )
 
 // Span is a piece of text by its offsets, Start included, End not.
@@ -40,9 +52,9 @@ type Hit struct {
 // Where finds the part of a document the words that are not negated match
 // best: the one with the most of them, then the first, the name last. A
 // name matches a word as any part of it, as the search does; other text
-// matches whole words, the last one of a prefix as its start. ok is false
-// when no part matches.
-func Where(d Document, words []c.SearchWord) (hit Hit, ok bool) {
+// matches whole words, the last one of a prefix as its start. The excerpt
+// is cut as cut says. ok is false when no part matches.
+func Where(d Document, words []c.SearchWord, cut Cut) (hit Hit, ok bool) {
 	best, bestCount := -1, 0
 	var bestSpans []Span
 	for i, p := range ordered(d) {
@@ -55,7 +67,7 @@ func Where(d Document, words []c.SearchWord) (hit Hit, ok bool) {
 		return Hit{}, false
 	}
 	p := ordered(d)[best]
-	return excerpt(p.Field, p.Text, bestSpans), true
+	return excerpt(p.Field, p.Text, bestSpans, cut), true
 }
 
 // ordered is the document with the name last: it is shown on the tile
@@ -190,16 +202,16 @@ func joinSpans(spans []Span) []Span {
 	return out
 }
 
-// excerpt cuts the text around its first mark to at most excerptRunes
-// characters, on one line, and moves the marks into it.
-func excerpt(field, text string, marks []Span) Hit {
+// excerpt cuts the text around its first mark, on one line, and moves the
+// marks into it.
+func excerpt(field, text string, marks []Span, cut Cut) Hit {
 	text = strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\r' || r == '\t' {
 			return ' ' // one byte for one byte: the offsets stay
 		}
 		return r
 	}, text)
-	from, to := window(text, marks)
+	from, to := cut.window(text, marks)
 	h := Hit{Field: field, Excerpt: text[from:to], CutStart: from > 0, CutEnd: to < len(text)}
 	for _, m := range marks {
 		if m.End <= from || m.Start >= to {
@@ -211,20 +223,35 @@ func excerpt(field, text string, marks []Span) Hit {
 }
 
 // window is the bytes of text an excerpt takes: from a little before the
-// first mark, excerptRunes characters at most.
-func window(text string, marks []Span) (from, to int) {
-	if utf8.RuneCountInString(text) <= excerptRunes {
-		return 0, len(text)
-	}
+// first mark, cut.Runes characters at most.
+func (cut Cut) window(text string, marks []Span) (from, to int) {
 	if len(marks) > 0 {
-		from = backRunes(text, marks[0].Start, excerptBefore)
+		from = cut.start(text, marks[0].Start)
 	}
 	to = from
-	for n := 0; n < excerptRunes && to < len(text); n++ {
+	for n := 0; n < cut.Runes && to < len(text); n++ {
 		_, size := utf8.DecodeRuneInString(text[to:])
 		to += size
 	}
 	return from, to
+}
+
+// start is where the excerpt of a text starts whose first mark is at mark.
+func (cut Cut) start(text string, mark int) int {
+	if cut.Lead == 0 {
+		if utf8.RuneCountInString(text) <= cut.Runes {
+			return 0
+		}
+		return backRunes(text, mark, cut.Before)
+	}
+	if utf8.RuneCountInString(text[:mark]) <= cut.Lead {
+		return 0
+	}
+	from := backRunes(text, mark, cut.Before)
+	if i := strings.IndexByte(text[from:mark], ' '); i >= 0 {
+		return from + i + 1
+	}
+	return from // no space before the word, as in Chinese or Japanese
 }
 
 // backRunes is the offset n characters before at, or 0.

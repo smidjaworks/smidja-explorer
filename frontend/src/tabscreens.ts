@@ -6,7 +6,7 @@
 // here; tabs.test.ts fails when a kind of tab has no screen.
 
 import "./batchlist";
-import "./descriptionsview";
+import "./descriptionstab";
 import "./duplicates";
 import "./extensionsview";
 import "./faceview";

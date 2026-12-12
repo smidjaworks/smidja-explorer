@@ -18,6 +18,7 @@ var exchangeTests = map[string]func(*testing.T, Store){
 	"HashCountsBelowFolders":               testHashCountsBelowFolders,
 	"ImportNeverOverrides":                 testImportNeverOverrides,
 	"ImportIsOneStepOfManyChunks":          testImportIsOneStepOfManyChunks,
+	"OwnDescriptionsGoOutAndComeIn":        testOwnDescriptionsGoOutAndComeIn,
 }
 
 // stateOfTag is a file's state of one tag; "" when it has no row.
@@ -259,4 +260,66 @@ func testImportIsOneStepOfManyChunks(t *testing.T, l Store) {
 		}
 		return nil
 	})
+}
+
+// The owner's own description makes a file one of the export's and is read
+// with it; a model's is neither. An import writes one where the file has
+// none, keeps and counts a different one, however old, and is undone and
+// done again with its step.
+func testOwnDescriptionsGoOutAndComeIn(t *testing.T, l Store) {
+	libraryDir(t, l, "E:/Refs")
+	mine := scanOne(t, l, "E:/Refs", "a.jpg", 10, "aaaa")
+	empty := scanOne(t, l, "E:/Refs", "b.jpg", 10, "bbbb")
+	same := scanOne(t, l, "E:/Refs", "c.jpg", 10, "cccc")
+	own := func(text string, at time.Time) c.OwnCaption { return c.OwnCaption{Text: text, At: at} }
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		c.OwnCaptionEvidence(mine, own("my words", t0)),
+		c.OwnCaptionEvidence(same, own("a knight", t0)),
+		{File: empty, Producer: c.ProducerCaptioner, Model: "qwen", Kind: c.EvidenceCaption, Payload: []byte(`{"text":"a model's"}`)},
+	}))
+	ids, err := l.ExportIDs(ctx, 0)
+	must(t, err)
+	want2 := []c.FileID{mine, same}
+	if !reflect.DeepEqual(ids, want2) {
+		t.Errorf("exported %v, want %v: a model's description is not the owner's work", ids, want2)
+	}
+	later := t0.Add(48 * time.Hour)
+	step := newStep(t, l, "import")
+	n, err := l.ImportFiles(ctx, step, []c.ImportFile{
+		{File: mine, Own: own("their words", later)},
+		{File: empty, Own: own("their words", later)},
+		{File: same, Own: own("a knight", later)},
+	})
+	must(t, err)
+	if n != (c.ImportCounts{Files: 3, DescriptionsKept: 1}) {
+		t.Errorf("counts %+v, want 3 files, 1 description kept", n)
+	}
+	want := []c.OwnCaption{own("my words", t0), own("their words", later), own("a knight", t0)}
+	files := []c.FileID{mine, empty, same}
+	wantOwn(t, l, "imported", files, want)
+	turn := func(what string, res c.UndoResult, err error, state c.StepState) {
+		t.Helper()
+		must(t, err)
+		if res.State != state {
+			t.Fatalf("%s: %+v", what, res)
+		}
+	}
+	res, err := l.UndoStep(ctx, step)
+	turn("undo", res, err, c.StepUndone)
+	wantOwn(t, l, "undone", files, []c.OwnCaption{want[0], {}, want[2]})
+	res, err = l.RedoStep(ctx, step)
+	turn("redo", res, err, c.StepDone)
+	wantOwn(t, l, "done again", files, want)
+}
+
+// wantOwn checks the files' own descriptions as the export reads them.
+func wantOwn(t *testing.T, l Store, what string, files []c.FileID, want []c.OwnCaption) {
+	t.Helper()
+	got, err := l.ExportFiles(ctx, files)
+	must(t, err)
+	for i, f := range got {
+		if f.Own.Text != want[i].Text || !f.Own.At.Equal(want[i].At) {
+			t.Errorf("%s: file %d has %+v, want %+v", what, f.ID, f.Own, want[i])
+		}
+	}
 }

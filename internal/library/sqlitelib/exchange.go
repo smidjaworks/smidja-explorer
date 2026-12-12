@@ -32,6 +32,7 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_a = f.id)
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id)
+	OR EXISTS (SELECT 1 FROM evidence AS oc WHERE oc.file_id = f.id AND oc.producer = 'manual' AND oc.kind = 'owner_caption')
 	OR EXISTS (SELECT 1 FROM tag_faces AS tf WHERE tf.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM face_apart AS fa WHERE fa.file_a = f.id OR fa.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM face_hidden AS fh WHERE fh.file_id = f.id)
@@ -110,10 +111,11 @@ func (l *Library) ExportFiles(ctx context.Context, ids []c.FileID) ([]c.ExportFi
 	return out, nil
 }
 
-// exportParts reads the tags, batches, sources and origins of the files.
+// exportParts reads the tags, batches, sources, origins, look-alike
+// answers and own descriptions of the files.
 func (l *Library) exportParts(ctx context.Context, part []int64, byID map[c.FileID]*c.ExportFile) error {
 	for _, read := range []func(context.Context, []int64, map[c.FileID]*c.ExportFile) error{
-		l.exportTags, l.exportBatches, l.exportSources, l.exportOrigins, l.exportLookalikes,
+		l.exportTags, l.exportBatches, l.exportSources, l.exportOrigins, l.exportLookalikes, l.exportOwn,
 	} {
 		if err := read(ctx, part, byID); err != nil {
 			return err
@@ -144,6 +146,25 @@ func (l *Library) exportLookalikes(ctx context.Context, part []int64, byID map[c
 		}
 	}
 	return err
+}
+
+// exportOwn reads the owner's own descriptions, never a model's.
+func (l *Library) exportOwn(ctx context.Context, part []int64, byID map[c.FileID]*c.ExportFile) error {
+	rows, err := ownCaptions(ctx, l.db, part)
+	for _, r := range rows {
+		if f := byID[c.FileID(r.FileID)]; f != nil {
+			f.Own = c.OwnCaptionOf(r.evidence())
+		}
+	}
+	return err
+}
+
+// ownCaptions are the rows of the owner's own descriptions of the files.
+func ownCaptions(ctx context.Context, db bun.IDB, files []int64) ([]evidenceRow, error) {
+	var rows []evidenceRow
+	err := db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(files)).
+		Where("producer = ?", c.ProducerManual).Where("kind = ?", string(c.EvidenceOwnCaption)).Order("id").Scan(ctx)
+	return rows, err
 }
 
 func (l *Library) exportBatches(ctx context.Context, part []int64, byID map[c.FileID]*c.ExportFile) error {
@@ -303,6 +324,9 @@ func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.Impo
 		if n.NotesKept, err = importNotes(ctx, tx, known, rows); err != nil {
 			return err
 		}
+		if n.DescriptionsKept, err = l.importOwn(ctx, tx, known); err != nil {
+			return err
+		}
 		return l.importRest(ctx, tx, known)
 	})
 	return n, err
@@ -380,6 +404,35 @@ func importNotes(ctx context.Context, tx bun.Tx, files []c.ImportFile, rows map[
 		}
 	}
 	return kept, nil
+}
+
+// importOwn writes each own description where the file has none, as the
+// owner's words of the time they wrote them; it counts the different ones
+// kept.
+func (l *Library) importOwn(ctx context.Context, tx bun.Tx, files []c.ImportFile) (int, error) {
+	files = slices.DeleteFunc(slices.Clone(files), func(f c.ImportFile) bool { return f.Own.Text == "" })
+	here := map[c.FileID]string{}
+	err := eachChunk(conv.Map(files, func(f c.ImportFile) c.FileID { return f.File }), func(part []int64) error {
+		rows, err := ownCaptions(ctx, tx, part)
+		for _, r := range rows {
+			here[c.FileID(r.FileID)] = c.OwnCaptionOf(r.evidence()).Text
+		}
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	kept, put := 0, []c.Evidence{}
+	for _, in := range files {
+		switch was := here[in.File]; was {
+		case "":
+			put = append(put, c.OwnCaptionEvidence(in.File, in.Own))
+		case in.Own.Text:
+		default:
+			kept++
+		}
+	}
+	return kept, l.putEvidence(ctx, tx, put)
 }
 
 // importTags writes the owner's states a file does not have yet: over no

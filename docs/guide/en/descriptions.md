@@ -5,7 +5,7 @@ chapter: Models and descriptions
 lead: A description model writes a few sentences about each picture you ask it to. You can read and edit them, search them by their words or their meaning, and take the tags they suggest.
 version: 0.1.0
 minutes: 4
-screens: [boards 83, 85, 96, 97]
+screens: [boards 83, 85, 96, 97, 239]
 ---
 
 # Descriptions
@@ -37,7 +37,7 @@ In the viewer, the **Description** part of the panel shows the open picture's de
 1. Choose **Edit**.
 2. Change the text and press **Save**.
 
-From then on, search and tag suggestions use your version. The model's description is kept under **Earlier**. If the picture is described again, your version stays on show. To go back to the model's, choose **Remove your words** in the description's menu in **Descriptions**.
+From then on, search and tag suggestions use your version. The model's description is kept under **Earlier**. If the picture is described again, your version stays on show. To go back to the model's, open the picture in **Descriptions** and choose **Remove your words** in its menu.
 
 ## Search the descriptions
 
@@ -45,17 +45,33 @@ From then on, search and tag suggestions use your version. The model's descripti
 2. Type in the search field above the list.
 3. Next to it, choose **Words** to match the exact words, or **Meaning** to search with a sentence. **Meaning** needs the text model.
 
-The list shows each picture with its description. You can narrow it by **Model**, **Described**, **Folder** and **Show**, for example to only the ones that **Could not be described**. The selected description appears on the right, with **Open**, **Edit** and **Describe again**.
+The results are **Cards** or **Lines**, whichever you prefer; the app remembers your choice. **Filter** narrows them by **Model**, **Described**, **Folder** and **Show**, for example to only the ones that **Could not be described**.
 
 ```keys
-Up Down: Choose a description
-Enter: Open it in the viewer
-Ctrl K: Search
+Ctrl 1: Show as lines
+Ctrl 2: Show as cards
+Enter: Read the chosen description
+F2: Edit it
+Ctrl F: Search
+```
+
+## Read and correct them one after another
+
+Double-click a picture in **Descriptions**, or press <kbd>Enter</kbd>. It opens large, with the whole description beside it. The arrow keys take you through everything you found, and <kbd>Esc</kbd> brings the list back where you left it.
+
+To correct several in a row, press <kbd>F2</kbd>, change the text and choose **Save and go on**. The next description opens, ready to edit. If you leave a text you haven't saved, the app asks what to do with it.
+
+```keys
+Left Right: The one before, the next one
+F2: Edit
+Ctrl Enter: Save and go on
+Enter: Open in the viewer
+Esc: Back to the list
 ```
 
 ## Tags suggested from descriptions
 
-When you select a picture in **Descriptions**, **Tags it suggests** lists the tags its description points to, and the matching words are highlighted in the text. Press a tag to confirm it on the picture, or its × to reject it. While you search by **Meaning**, **Tags like this sentence** shows the tags whose own descriptions are closest to what you typed.
+When you open a picture in **Descriptions**, **Tags it suggests** lists the tags its description points to, and the matching words are highlighted in the text. Press a tag to confirm it on the picture, or its × to reject it. While you search by **Meaning**, **Tags like this sentence** shows the tags whose own descriptions are closest to what you typed.
 
 If a tag has a description of its own, the description model can check it against each picture. Turn on **Suggest tags for the whole library in the background** under **Tags with a description** in **Settings** › **Tags**. The suggestions wait for you in **Review**.
 

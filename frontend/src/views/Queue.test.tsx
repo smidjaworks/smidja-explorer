@@ -2,9 +2,10 @@
 // heading in each state, the worker, and the files that could not be
 // processed.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { activityOf, controlsOf, pathOf } from "../test/fakeApi";
+import { fakeLayout } from "../test/layout";
 import { rejection } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -64,6 +65,48 @@ describe("the queue", () => {
     expect(screen.queryByText("Thumbnails and embedded metadata")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show all of it" }));
     expect(screen.getByText("Thumbnails and embedded metadata")).toBeTruthy();
+  });
+
+  /** The sections under the kinds of work, as the page draws them and as the list at the left names them. */
+  const order = (): { page: (string | undefined)[]; list: (string | null)[] } => ({
+    page: [...document.querySelectorAll<HTMLElement>(".queue__body [data-section]")].map((s) => s.dataset["section"]),
+    list: [...document.querySelectorAll(".queue__sections-group:last-child .ap-row__label")].map((r) => r.textContent),
+  });
+
+  it("puts what ended, what was processed and the worker at the left, the failed files at the right, read last, the list in the same order (board 95)", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    expect(order()).toEqual({
+      page: ["activity", "processed", "worker", "failed"],
+      list: ["Recent activity", "Processed files", "Image engine and model server", "Could not be processed"],
+    });
+    expect(document.querySelector(".queue__body")?.lastElementChild?.getAttribute("data-section")).toBe("failed");
+  });
+
+  it("stacks the columns on a narrow page with the failed files first, in the list too", async () => {
+    const layout = fakeLayout({ width: 900, height: 800 });
+    try {
+      const { fake } = await drawn();
+      await openFromPill(fake);
+      await vi.waitFor(() => expect(order().page).toEqual(["failed", "activity", "processed", "worker"]));
+      await vi.waitFor(() => expect(order().list[0]).toBe("Could not be processed"));
+      act(() => layout.resize({ width: 1400, height: 800 }));
+      await vi.waitFor(() => expect(order().page).toEqual(["activity", "processed", "worker", "failed"]));
+      await vi.waitFor(() => expect(order().list.at(-1)).toBe("Could not be processed"));
+    } finally {
+      layout.restore();
+    }
+  });
+
+  it("leaves no empty left column with Only what needs you, and the worker there once it failed (board 137)", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    fake.lines(2, [{ kind: "thumbnail", state: "working", failed: 2 }]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Only what needs you" }));
+    await vi.waitFor(() => expect(order().page).toEqual(["failed"]));
+    expect(document.querySelector(".queue__side")).toBeNull();
+    fake.workerState("failed");
+    await vi.waitFor(() => expect(order().page).toEqual(["worker", "failed"]));
   });
 
   it("pauses and resumes from its heading", async () => {

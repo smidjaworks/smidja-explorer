@@ -51,6 +51,8 @@ import { TagManager } from "./TagManager";
 import { TagMatch } from "./TagMatch";
 import { DescribeTag, MediaQuestion, TagMenu } from "./TagMenu";
 import { TagAbout } from "./TagAbout";
+import { TagPictureAsk } from "./TagPictureAsk";
+import { TagPictureDialog } from "./TagPictureDialog";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
@@ -85,6 +87,8 @@ function Overlays(): JSX.Element {
       <TagMenu />
       <TagAbout />
       <PictureMenu />
+      <TagPictureAsk />
+      <TagPictureDialog />
       <DescribeTag />
       <DescribeAsk />
       <MetadataDialog />

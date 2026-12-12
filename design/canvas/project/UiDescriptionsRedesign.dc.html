@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Descriptions tab looked at again: what is weak, three options, the outcome</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1410px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "we should take a deeper look at the descriptions page, it could use an improvement, or add two modes: the current lines mode and maybe a card mode or something; think and come up with options" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: today&#x27;s tab, what is weak in it, and three options on boards 236 to 238. Decided: A and B together, drawn as one flow on board 239" style="display: flex">Agreed: board 239</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: 1448px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today, at 1,440 px</span>
+<div style="position: relative; width: 1440px; height: 900px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v13}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v12}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" count="110" style="display: block">What the description model wrote of each picture: 110 of the 110 images. Search the words, or a sentence by its meaning.</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the descriptions" value="horse" key-hint="Ctrl F" style="display: block; flex: 0 1 560px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Newest,Name" value="Best match" aria-label="Sort by" style="display: inline-flex"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Model" value="All models" items="{{v3}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Described" value="The last 7 days" items="{{v4}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Folder" value="All library folders" items="{{v5}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Show" value="Described" items="{{v6}}" style="display: flex"></x-import>
+<div style="flex: 1"></div>
+<span style="color: var(--mute); ">7 descriptions with "horse"</span>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 12px; align-items: flex-start"><div style="flex: 1; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{v7}}" rows="{{v8}}" chosen="arabian" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; flex: 0 0 340px; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" ratio="4 / 3" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="saddled-arabian-horse-in-courtyard_166685.jpg" meta="C:\Refs\Horses" style="display: block"></x-import>
+<div style=""><x-import component-from-global-scope="AtelierPaper.Marked" text="A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments." marks="{{v9}}" style="display: inline"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v10}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Made by Qwen3.5-2B · 11 Dec 21:44</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" style="display: inline-flex; flex: none">Open</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Edit</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Describe again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Copy</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v11}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">What is weak today</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The pictures are 24 px high. A list of what pictures show hides the pictures.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> A description is about 300 characters; a line has room for some 65 of them. Four fifths is cut, and the word you searched for is often in the cut part, so the line does not show why it was found.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Reading means looking away: the list at the left, the text at the far right, one at a time. The eye goes across the window for each.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Four rows of heading and controls come before the first picture: about 190 px, a fifth of the window. The four menus are set rarely, and take the widest row.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Name, Folder, Model and Described take more than half of the line's width, though the same model wrote nearly all of them, and names like IMG_2231 say nothing.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> What works and stays: the words marked, Words and Meaning, picking many rows, Edit in place, the tags a sentence suggests, the ways in.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The three options" style="display: block">Each drawn at 1,440 by 900 with the same search.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The options compared" columns="{{v1}}" rows="{{v2}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; border: 2px solid var(--accent)"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The outcome: A and B together, on board 239" style="display: block">The owner, 2026-12-12: Lines and Cards, and the viewing part too. What was recommended before that is kept below.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Recommended before: C, with today&#x27;s lines kept beside it, and B behind Enter" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style=""><span style="font-weight: 600">C is the tab as it opens.</span> The tab is there to read what was written and to find by it. Its row is the only one that shows the picture and nearly the whole text together, in lines long enough to read (about 100 characters).</span>
+<span style=""><span style="font-weight: 600">Lines stays as the second view.</span> It is the owner's first idea of two modes: dense, sorted by name or date, for thousands at once. It gains 40 px pictures and the place in the text where the word was found.</span>
+<span style=""><span style="font-weight: 600">B comes second, as what Enter does</span> in either view, in place of the look-only viewer: the large picture with the whole text, walked by the arrow keys, for correcting a model's work. It can be built later; C is whole without it.</span>
+<span style=""><span style="font-weight: 600">Not Cards here.</span> In Browse a card has three short facts. Here it has a paragraph, and a paragraph in a 300 px column is slow to read and makes cards of uneven worth. Who wants large pictures first has Browse's Cards, or B.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Which one? <span style="font-weight: 600">Recommended:</span> C was recommended; the owner chose A and B together (board 239).</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> One row of controls in all of them? <span style="font-weight: 600">Recommended:</span> yes: it can be built first, by itself, and helps today's lines as much.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> The side panel? <span style="font-weight: 600">Recommended:</span> it goes, now that Reading is behind Enter: weighed on board 239.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Is the view kept? <span style="font-weight: 600">Recommended:</span> yes, for the tab, as the search's own choices are.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q5</span> The same rows elsewhere? <span style="font-weight: 600">Recommended:</span> later, if they prove good: search results with text, and Review of descriptions, would take the same row.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In every option</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> One row of controls in place of three: the name of the tab, the search, Words or Meaning, Filter, the order, the view. The first picture starts 100 px higher.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Filter holds Model, Described, Folder and Show, each with its choice; a filter that is set shows as a chip under the search, with a cross. The count stands beside it, and the sentence of introduction goes to the empty tab.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The text shown starts where it helps: with words searched, the lines around the first match, with … before them; else the beginning.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Folder, model and date are one quiet line; the model is named only when the list has more than one.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Meaning keeps its strip of tags like the sentence, and shows how alike each one is on the picture, as Find similar does.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The states (not described yet, could not be described, earlier model), picking many, the menu and the ways in stay as boards 96 and 135 have them.</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0. The descriptions are written for the boards.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1410}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"key": "c0", "label": "", "width": "150px"}, {"key": "c1", "label": "Today", "width": "minmax(0, 0.8fr)"}, {"key": "c2", "label": "A. Lines and Cards (236)", "width": "minmax(0, 1fr)"}, {"key": "c3", "label": "B. Reading (237)", "width": "minmax(0, 1fr)"}, {"key": "c4", "label": "C. Rows (238)", "width": "minmax(0, 1fr)"}],
+v2: [{"key": "r0", "cells": ["Pictures on a screen", "About 17, at 24 px", "3 cards whole and 3 in part, at 300 px", "1 large, the next in a strip", "6, at 144 × 108; 4 with one opened"]}, {"key": "r1", "cells": ["Text you can read without a press", "A fifth of each", "Three quarters of each", "The whole of one", "Nearly all of each, the chosen one whole"]}, {"key": "r2", "cells": ["Good for", "Finding a file by name or date", "Recognising a picture, then its text", "Reading, correcting, one after another", "Comparing what was written; checking a model's work"]}, {"key": "r3", "cells": ["Weak at", "Reading", "Text in a narrow column, 45 characters a line", "Overview: which is next?", "Fewer on a screen than lines"]}, {"key": "r4", "cells": ["Like what is there", "Table", "Browse's Cards (board 115)", "The viewer and its strip", "Nothing yet: a new row"]}, {"key": "r5", "cells": ["Work", "", "Medium: the cards, in a window of rows as in Browse", "Medium: one new screen of known parts", "Small to medium: one row, the side panel goes"]}],
+v3: ["All models"],
+v4: ["The last 7 days"],
+v5: ["All library folders"],
+v6: ["Described"],
+v7: [{"key": "p", "label": "", "width": "40px"}, {"key": "n", "label": "Name", "width": "minmax(0, 1fr)"}, {"key": "d", "label": "Description", "width": "minmax(0, 2.6fr)"}, {"key": "f", "label": "Folder", "width": "minmax(0, 0.9fr)"}, {"key": "m", "label": "Model", "width": "110px"}, {"key": "w", "label": "Described", "width": "110px", "align": "end", "mono": true}],
+v8: [{"key": "arabian", "cells": [{"text": el("GridTile", {"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 24})}, "saddled-arabian-horse-in-courtyard_166685.jpg", {"text": el("Marked", {"text": "A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.", "marks": [{"start": 15, "end": 20}, {"start": 192, "end": 197}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "11 Dec 21:44", "mono": true, "align": "end"}]}, {"key": "degas", "cells": [{"text": el("GridTile", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 24})}, "horse-and-rider_166878.jpg", {"text": el("Marked", {"text": "A rider in a top hat sits on a standing horse, both turned to the right. The horse's head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice.", "marks": [{"start": 40, "end": 45}, {"start": 77, "end": 82}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "11 Dec 21:40", "mono": true, "align": "end"}]}, {"key": "fair", "cells": [{"text": el("GridTile", {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 24})}, "return-from-the-horse-fair_166702.jpg", {"text": el("Marked", {"text": "A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses' necks and legs make one rhythm from left to right. Watercolour with fine pen lines.", "marks": [{"start": 11, "end": 16}, {"start": 161, "end": 166}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "11 Dec 20:02", "mono": true, "align": "end"}]}, {"key": "saddled", "cells": [{"text": el("GridTile", {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 24})}, "a-saddled-horse_143651.jpg", {"text": el("Marked", {"text": "A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge.", "marks": [{"start": 7, "end": 12}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "10 Dec 18:11", "mono": true, "align": "end"}]}, {"key": "mound", "cells": [{"text": el("GridTile", {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 24})}, "horse-standing-on-a-mound_329347.jpg", {"text": el("Marked", {"text": "A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash.", "marks": [{"start": 16, "end": 21}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "10 Dec 17:30", "mono": true, "align": "end"}]}, {"key": "delacroix", "cells": [{"text": el("GridTile", {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 24})}, "study-of-a-horse_380058.jpg", {"text": el("Marked", {"text": "A horse in profile to the left drawn in a few brown pen lines: the neck arched, the hindquarters cut off by the edge of the idea, the hind legs never drawn. One long line under it stands for the ground.", "marks": [{"start": 2, "end": 7}]})}, "C:\\Refs\\Horses", "Qwen3.5-2B", {"text": "9 Dec 09:12", "mono": true, "align": "end"}]}, {"key": "manhorse", "cells": [{"text": el("GridTile", {"src": "/_blob/0720c039ff232668639e105ea2d62ec7", "height": 24})}, "armor-for-man-and-horse-with-v-ls-colonn_141444.jpg", {"text": el("Marked", {"text": "A full suit of armour for a man and his horse stands on a wooden platform in a museum hall, red plumes on the helmet and the horse's head. Two large tapestries and crossed weapons hang on the stone walls; a second, smaller suit stands in a case at the right.", "marks": [{"start": 40, "end": 45}, {"start": 125, "end": 130}]})}, "C:\\Refs\\Armor", "Qwen3.5-2B", {"text": "9 Dec 08:50", "mono": true, "align": "end"}]}],
+v9: [{"start": 15, "end": 20}, {"start": 192, "end": 197}],
+v10: [{"label": "Subject", "value": "a saddled horse"}, {"label": "Setting", "value": "a courtyard in a hot country"}, {"label": "Style", "value": "pen, brown wash, white heightening"}, {"label": "People", "value": "0"}],
+v11: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v12: ["Review", "Queue"],
+v13: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+};
+}
+}
+</script>
+</body>
+</html>

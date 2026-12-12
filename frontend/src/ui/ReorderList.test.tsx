@@ -55,7 +55,7 @@ describe("ReorderList", () => {
     expect(press("zeronis").getAttribute("aria-describedby")).toBe(hint.id);
   });
 
-  it("draws a person's face in place of the icon, round at the icon's size", () => {
+  it("draws a person's face in place of the icon, round at 20 px", () => {
     const people: readonly ReorderItem<string>[] = [
       {
         key: "mira",
@@ -68,7 +68,7 @@ describe("ReorderList", () => {
     const { container } = render(<ReorderList items={people} aria-label="People" />);
     const rows = container.querySelectorAll(".ap-reorder__press");
     const cut = rows[0]?.querySelector<HTMLElement>(".ap-cutout--round");
-    expect(cut?.style.width).toBe("16px");
+    expect(cut?.style.width).toBe("20px");
     expect(cut?.querySelector("img")?.getAttribute("src")).toBe("/thumb/7?v=1");
     expect(rows[0]?.querySelector(".ap-icon")).toBeNull();
     expect(rows[1]?.querySelector(".ap-cutout")).toBeNull();

@@ -7,6 +7,7 @@ A mark on a picture: a box round a face, with the person's name when there is on
 - `active` is the strong state, for the face whose row is under the pointer (RelationList `onActive`): the full strong line with a hairline on both sides. A pressable box takes it under the pointer too.
 - With `onClick` it is a button, named by `aria-label` or its label, and opens the face's menu; keyboard focus is the `ring`. Without, it is a picture's mark (`role="img"`).
 - The boxes are drawn on request (board 147): the screen decides when; in look-only mode none is drawn.
+- With `move` it is a box the owner places, the square of a tag's picture (board 231): it takes the focus and the ring, the pointer drags it, the wheel over it and Ctrl+ and Ctrl− size it, the arrows move it; to a screen reader it is a slider whose value is its place and size in words. The screen does the arithmetic and draws the shade outside it.
 
 ## Props
 
@@ -20,6 +21,7 @@ A mark on a picture: a box round a face, with the person's name when there is on
 | `label`      | `string`                                       | The name (`Mira Hoshi`), for a suggestion with its score (`Kei Arima? 84%`), on a small plate under the lower left corner, on one line. Shown for `yours` and `suggested` only.                                                                                                                                                              |
 | `active`     | `boolean`                                      | The strong state: the face whose row is under the pointer, or the box under it.                                                                                                                                                                                                                                                              |
 | `onClick`    | `() => void`                                   | Makes it a button: opens the face's menu. Not for `unread`.                                                                                                                                                                                                                                                                                  |
+| `move` | `{value, valueText, describedBy?, onPointerDown, onPointerMove, onPointerUp, onWheel, onKeyDown}` | A box the owner drags and sizes, in place of `onClick`: a slider to a screen reader, its place and size read out as `valueText`. |
 | `aria-label` | `string`                                       | Names it: `Mira Hoshi`, `A face, no one named`. Default the label.                                                                                                                                                                                                                                                                           |
 
 Mount it as `AtelierPaper.FaceBox`.

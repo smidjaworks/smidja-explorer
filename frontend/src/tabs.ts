@@ -81,6 +81,8 @@ export interface TabScreen {
   /** What it keeps of its choices between runs, and how it takes them back at the start. */
   kept?: () => string;
   restore?: (list: string) => void;
+  /** Asked before its tab closes: true keeps it open while a question is asked of something not saved; `then` closes it after the answer. */
+  holds?: (then: () => void) => boolean;
   /** A tab of it was closed. */
   closed?: (tab: number) => void;
 }
@@ -725,6 +727,13 @@ function leaveTool(kind: ToolKind): void {
 /** Tells a closed tab's screen, which lets go of what it holds beyond what shows it again at once. */
 const closedTab = (t: Tab): void => screenOf(t.kind)?.closed?.(t.id);
 
+/** Whether a tab's screen keeps it open to ask about something not saved: the tab is shown, with its question, and closes after the answer. */
+function heldOpen(t: Tab): boolean {
+  if (screenOf(t.kind)?.holds?.(() => close(t.id)) !== true) return false;
+  void activate(t.id);
+  return true;
+}
+
 /** Whether a tab is pinned. */
 export const isPinned = (id: number): boolean => tabs.value.find((t) => t.id === id)?.pinned === true;
 
@@ -739,8 +748,9 @@ export const closesAny = (id: number, side: CloseSide): boolean => closedBy(tabs
 /** Closes the tabs on a side of a tab, or all the others, but the pinned ones; when the tab shown is among them, this one is shown. */
 export function closeSide(id: number, side: CloseSide): void {
   const gone = new Set(closedBy(tabs.value, id, side));
-  if (gone.size === 0) return;
   if (gone.has(active.value)) void activate(id);
+  for (const t of tabs.value) if (gone.has(t.id) && heldOpen(t)) gone.delete(t.id);
+  if (gone.size === 0) return;
   for (const t of tabs.value) if (gone.has(t.id)) closedTab(t);
   if (gone.has(previous)) previous = 0;
   tabs.value = tabs.value.filter((t) => !gone.has(t.id));
@@ -749,10 +759,10 @@ export function closeSide(id: number, side: CloseSide): void {
 /** Closes a tab, unless it is pinned. Closing the last one opens a new tab at the start folder; the window stays. */
 export function close(id: number): void {
   const at = tabs.value.findIndex((t) => t.id === id);
-  if (at < 0 || tabs.value[at]?.pinned === true) return;
-  const rest = tabs.value.filter((t) => t.id !== id);
   const closing = tabs.value[at];
-  if (closing) closedTab(closing);
+  if (!closing || closing.pinned === true || heldOpen(closing)) return;
+  const rest = tabs.value.filter((t) => t.id !== id);
+  closedTab(closing);
   if (id !== active.value) {
     tabs.value = rest;
     return;

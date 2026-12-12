@@ -1,6 +1,6 @@
 // The tags beside the descriptions (board 111): "Tags like this sentence"
 // over the list while a sentence is searched by meaning, a press opening
-// the tag manager on one (D12); and "Tags it suggests" at the side, as on
+// the tag manager on one (D12); and "Tags it suggests" in Reading, as on
 // the viewer's Tags: a click on the name confirms it, the cross rejects it,
 // Not sure (one signal of the two) in the lighter style (D7, D8). The only
 // markup written here is layout.
@@ -72,7 +72,7 @@ export function SuggestedTags({ file }: SuggestedTagsProps): JSX.Element | null 
   if (now?.file !== file || now.tags.tags.length === 0) return null;
   return (
     <>
-      <Heading level={3} title={t("descriptions.suggests")} />
+      <Heading level={3} flush title={t("descriptions.suggests")} />
       <div class="tag-list">
         {now.tags.tags.map((l) => (
           <SuggestedChip key={l.tag} file={file} like={l} />
