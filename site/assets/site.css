@@ -955,3 +955,10 @@ a.site-shot:focus-visible {
     transition: none;
   }
 }
+
+/* Without script nothing stops the wall after its 30 seconds, so it stands still (ADR 0064). */
+@media (scripting: none) {
+  .ap-tilewall__row {
+    animation: none;
+  }
+}
