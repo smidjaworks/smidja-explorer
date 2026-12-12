@@ -23,11 +23,10 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
 
-### Agreed on boards 230 to 239 (2026-12-12), to build
+### Agreed on boards 230 to 234 (2026-12-12), to build
 
 - **A picture for any tag**, from the library or from a file on disk, kept as the app's own small copy (boards 230 and 231, canvas page Tags and review).
 - **Files and folders marked NSFW** by hand and hidden by one switch everywhere in the window; the status bar says they are hidden (boards 232 and 233, page Browse; 234, page Settings, has the store and the app's part).
-- **The Descriptions tab**: Lines and Cards, with Reading behind Enter, no side panel (board 239, page Search; 235 to 238 are the options it came from).
 
 ### From the reviews of 2026-12-08
 
@@ -117,7 +116,7 @@ Each line names the decisions that describe what was built.
 - **Phase 4c, hardening:** [0050](adr/0050-one-gateway-for-file-operations.md), [0051](adr/0051-keep-the-last-count-recount-in-the-background.md), [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md), [0053](adr/0053-a-tag-says-which-files-it-is-for.md), [0054](adr/0054-which-tags-show-where.md); [failure-paths.md](failure-paths.md), the [slow paths](measured-targets.md#still-slow-and-what-would-make-it-cheaper).
 - **Phase 4d, find similar everywhere, search by a sentence, merging tags:** [0055](adr/0055-find-similar-from-anywhere.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md) §4; boards 71 to 74.
 - **Phase 4e, more formats and colour:** [0056](adr/0056-stand-in-images-for-more-formats.md), [0057](adr/0057-colour-palette-and-search-by-colour.md), [0045](adr/0045-phase-3-merge-review-and-search.md) §8; boards 78 to 82.
-- **Phase 5, descriptions:** [0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md), [0036](adr/0036-tags-with-a-description-matched-on-demand.md); the spike's figures in [measured-targets.md](measured-targets.md#models-on-the-card); boards 83 to 93.
+- **Phase 5, descriptions:** [0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md), [0036](adr/0036-tags-with-a-description-matched-on-demand.md); the spike's figures in [measured-targets.md](measured-targets.md#models-on-the-card); boards 83 to 93; the Descriptions tab as Lines, Cards and Reading (239).
 - **The code review of 2026-12-02:** rounds 1 to 5, in git.
 - **The review of 2026-12-04:** every item but C18 (above), in git: the data's safety (`fix/data-safety`), the bugs (`fix/review-bugs`, `feat/sequence-sure`), one model of a file's facts ([0066](adr/0066-one-model-of-a-files-facts.md)), one path per job (boards 134, 135), the dead ends (boards 129 to 131, 160), the words and the window's settings (boards 161, 162), the design and documents caught up.
 - **The structure work of 2026-12-05 and the owner's ideas of 2026-12-06:** the fakes out of the app, the worker protocol checked on both sides, one `Job` and `JobRunner`, Windows under `internal/platform/windows`, one command registry, the jobs on narrow stores, `internal/app` divided by feature ([0069](adr/0069-internal-app-divided-by-feature.md)), `internal/models` divided ([0071](adr/0071-internal-models-divided.md)); the ideas' boards 152 to 159.

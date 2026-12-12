@@ -23,7 +23,7 @@ The first release.
 - Find similar goes by what is in a picture or by its layout, so a sketch can find the finished painting. See [Finding similar pictures](find-similar.md).
 - Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
-- Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
+- Descriptions written by a model on your graphics card, to browse as lines or cards and to read and correct one after another. See [Descriptions](descriptions.md).
 - Import a folder with tags, export, and metadata files saved beside the pictures. See [Importing a folder](import-folder.md).
 - Undo, the file log, deleting only to the recycle bin, and scheduled copies of the library. See [Undo and redo](undo.md).
 - Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
