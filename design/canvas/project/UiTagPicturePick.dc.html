@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1830px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "add option to add tag image for a tag; currently some tags have the picture of the found person, this is great, keep it, but also add option to add custom image" -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-12: choosing the picture from an image or from the tag, and the square part of it. Whether it may come from outside the library waits for the owner" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: choosing the picture from an image or from the tag, and the square part of it. It may come from the library or from a file on disk; the app keeps its own small copy" style="display: flex">Agreed</x-import>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. From an image" style="display: block">In the menu of one picked image, in the browser and the viewer. The picture is chosen already, so only the tag is asked, then the square.</x-import>
@@ -137,11 +137,11 @@ body{margin:0}
 </div>
 </div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. From a file on disk" style="display: block">Waits for the owner&#x27;s answer (board 230, Q2). If it is no, the button goes and nothing else changes.</x-import>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">If it is yes</span>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. From a file on disk" style="display: block">Decided by the owner, 2026-12-12: the picture may come from outside the library too. The app keeps its own small copy, never the file.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How it goes</span>
 <span style="">From a file on disk… opens the app's own chooser on pictures only, then the same square. Only the small copy is kept; the file is not added to the library and can be deleted after.</span>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">What differs then</span>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">What differs from a file of the library</span>
 <span style="">Open the file it is from is greyed for such a picture, and Change the square… asks for the file again when it is no longer there. A picture could also be dropped on the square in the tag's panel, from the app or from Explorer.</span>
 </div>
 </div>

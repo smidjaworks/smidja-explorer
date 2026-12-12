@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1510px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "add option to add tag image for a tag; currently some tags have the picture of the found person, this is great, keep it, but also add option to add custom image" -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-12: any tag can have a picture of yours; the recognised face stays, and shows when there is none. Continued on board 231" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: any tag can have a picture of yours; the recognised face stays, and shows when there is none. Continued on board 231" style="display: flex">Agreed</x-import>
 </div>
 
 <div style="display: grid; grid-template-columns: 1464px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. The tag manager" style="display: block">Every tag of every kind can have a picture: a person, a subject, an artist, a medium. The panel begins with it; the rows show it in the place of the kind&#x27;s icon, as a recognised face is shown today.</x-import>
@@ -143,7 +143,7 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Keep a copy of the cut, or cut it from the file each time? <span style="font-weight: 600">Recommended:</span> a copy. The picture outlives its file, it loads without the drive, and a picture from outside the library (Q2) then needs nothing more. It costs about 15 KB for each tag that has one.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> May the picture come from a file outside the library? Asked of the owner. <span style="font-weight: 600">Recommended:</span> yes. Board 231 has its button, From a file on disk…, and what differs either way. Only the copy is kept, so the app never depends on that file.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> May the picture come from a file outside the library? <span style="font-weight: 600">Recommended:</span> yes, decided by the owner, 2026-12-12: from the library and from a file on disk. Board 231 has its button, From a file on disk…. Only the copy is kept, so the app never depends on that file.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Rows at 20 px in place of 16? <span style="font-weight: 600">Recommended:</span> yes: at 16 px only a face can be told; a horse or a bouquet cannot. The row's height does not change; SidebarRow already says 20, and ReorderList's 16 follows it in the design system before the build.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> A picture on a chip? <span style="font-weight: 600">Recommended:</span> no: it makes every chip wider, and is too small to tell.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q5</span> Should the app offer a picture for a tag that has none? <span style="font-weight: 600">Recommended:</span> not now: every tag would get one nobody chose. The kind's icon says honestly that none was.</span>
@@ -170,7 +170,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1510}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
