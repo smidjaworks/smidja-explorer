@@ -1,6 +1,6 @@
 # 0076: The marketplace's sources
 
-Status: Proposed (2026-12-10). The Go side is built (stage 10.1, 10.2 and the Go parts of 10.3 and 10.4 of [extensions-implementation.md](../design/extensions-implementation.md#stage-10-the-marketplace)); so are the screens (boards 206 to 211), but for the minimum level setting. The open questions are at the end.
+Status: Accepted (the owner decided on the two sources on 2026-12-10 and chose the screens' design on 2026-12-11). Built ([stage 10](../design/extensions-implementation.md#stage-10-the-marketplace)): the Go side, the screens (boards 206 to 211 and 223 to 227) and the live check, which passes in Windows Sandbox. Neither built-in source can be read yet: the marketplace is not hosted and the static source is not published. What is open is at the end.
 
 ## Context
 
@@ -71,7 +71,7 @@ The owner accepted the marketplace's Q1 to Q6 (its `docs/plan.md`). The formats 
 - A static source whose scheduled rebuild stops is refused once it expires, as it should be.
 - The scratch files are removed after Install or Cancel, and at the next start if the app ended first.
 
-## Open questions
+## Open
 
 1. **The static source's key**: made 2026-12-11 and pinned in `sources.json`. The source can be read once it is published to GitHub Pages (`task publish`, `task pages`, then the push).
 2. **The marketplace's key**: made when it is hosted (its phase 5); then `closed` is dropped from `sources.json`.

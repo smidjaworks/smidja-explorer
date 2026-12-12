@@ -18,11 +18,15 @@ The first release.
 
 - Browse any folder; library folders also get thumbnails, tags and search. See [Library folders and other folders](library-folders.md).
 - Add tags yourself or take suggestions from models, with Review and the tag manager. See [Suggested tags and Review](review.md).
+- People shows every face found in your photos, grouped so you can name a whole group at once. See [Naming the people in your photos](faces-view.md).
 - Search by words, tags, a sentence, a colour, a size or a picture. See [Searching by words and tags](search.md).
+- Find similar goes by what is in a picture or by its layout, so a sketch can find the finished painting. See [Finding similar pictures](find-similar.md).
+- Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
 - Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
 - Import a folder with tags, export, and metadata files saved beside the pictures. See [Importing a folder](import-folder.md).
 - Undo, the file log, deleting only to the recycle bin, and scheduled copies of the library. See [Undo and redo](undo.md).
+- Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
 - smidja, the command line, and Assistants (MCP). In English and Czech. See [smidja, the command line](command-line.md).
 
 ## Related
