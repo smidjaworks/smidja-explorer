@@ -29,8 +29,8 @@ var sameShown = map[string]string{
 var leftOut = map[string]string{
 	"about the app, its data folder, its window or its tray": `
 		App.AnswerClose App.CheckLibrary App.ChooseDataFolder App.DataFolder App.FileDragTaken App.HideKeptCopy
-		App.LibraryHealth App.Licences App.Metrics App.MoveDataFolder App.OpenDataFolder App.OpenKeptCopy App.QueueSeen App.Quit
-		App.QuitNow App.SetTray App.ShowLog Settings.BackgroundLimits Settings.ResetBackgroundLimits Settings.SetBackgroundLimits
+		App.LeaveNow App.LibraryHealth App.Licences App.Metrics App.MoveDataFolder App.OpenDataFolder App.OpenKeptCopy App.QueueSeen App.Quit
+		App.QuitNow App.SetTray App.SetUnsaved App.ShowLog Settings.BackgroundLimits Settings.ResetBackgroundLimits Settings.SetBackgroundLimits
 		Settings.SetStartWithWindows Storage.RemoveBeforeRestore`,
 	"the diagnostics the owner copies for a report: totals of the whole library, as the Queue counts them, and no name": `
 		App.Diagnostics`,
