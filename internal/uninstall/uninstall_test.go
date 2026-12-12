@@ -46,7 +46,7 @@ var ownData = []string{
 	"library.db.failed-update-20261201T100000Z", "window.json", "window.json.new", "session.json",
 	"data-folder.json", "reflib-export-123.scratch", "reflib-pasted-9.png", "installer-result.json",
 	"library.db.scheduled-20261201T100000.000Z.bak", "library.db.before-restore-20261201T100000.000Z.bak",
-	"library.db.before-restore-20261201T100000.000Z.bak-wal", "library.db.restoring", "restore.json",
+	"library.db.before-restore-20261201T100000.000Z.bak-wal", "library.db.restoring", "restore.json", "copies-folder.json",
 	"language.json", "import-20261204-101500-unmatched.jsonl", "library.db-wal.failed-copy",
 	"updates/smidja-explorer-1.2.0-amd64-installer.exe.part",
 	"logs/reflib.log", "logs/reflib.old.log", "logs/files.jsonl", "logs/files.3.jsonl", "logs/mcp.12.jsonl",

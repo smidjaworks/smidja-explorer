@@ -18,7 +18,7 @@ func TestOfNamesTheAppsFiles(t *testing.T) {
 		"thumbs.db.damaged-20261201T100000Z-wal":                 SetAside,
 		"library.db.failed-update-20261201T100000Z":              SetAside,
 		"library.db-wal.failed-copy":                             SetAside,
-		"window.json":                                            Record, "window.json.new": Record, "restore.json": Record, "restore.json.new": Record,
+		"window.json":                                            Record, "window.json.new": Record, "restore.json": Record, "restore.json.new": Record, "copies-folder.json": Record,
 		"language.json": Record, "data-folder.json": Record, "update.json": Record, "installer-result.json": Record,
 		"import-20261204-101500-unmatched.jsonl": Record,
 		"reflib-export-123.scratch":              Scratch, "reflib-pasted-4567.png": Scratch,
