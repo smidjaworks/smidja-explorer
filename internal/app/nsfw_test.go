@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -112,6 +113,12 @@ func TestAHiddenFolderIsRefused(t *testing.T) {
 	}
 	if _, err := nav.OpenDir(tctx, r.dir("zzhiddir")); reason(err) != api.ReasonNsfwHidden || apiValue(err, api.ValuePath) != "" {
 		t.Errorf("by its ID: %v, want it refused without a name", err)
+	}
+	open := filepath.Join(r.root, "open")
+	got, err := NewNsfwService(r.core).ShownAbove([]string{open, filepath.Join(marked, "zzhidsub"), marked})
+	must(t, err)
+	if !slices.Equal(got, []string{open, r.root, r.root}) {
+		t.Errorf("the tabs go to %v", got)
 	}
 	r.core.ShowNsfw(true)
 	if _, err := nav.Open(tctx, marked); err != nil {

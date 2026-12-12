@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"strconv"
 
@@ -123,6 +124,27 @@ func (s *NsfwService) SetDirs(ids []int64, on bool) (api.NsfwMarked, error) {
 	}
 	out.Files = len(in)
 	return out, k.markDirs(ctx, dirs, on, len(in))
+}
+
+// ShownAbove climbs from each folder to one not hidden. A drive takes no
+// mark, so the way up ends there.
+func (s *NsfwService) ShownAbove(paths []string) ([]string, error) {
+	var all []string
+	for _, p := range paths {
+		for at := p; ; at = filepath.Dir(at) {
+			all = append(all, at)
+			if filepath.Dir(at) == at {
+				break
+			}
+		}
+	}
+	hidden := s.core.HiddenPaths(context.Background(), all...)
+	return conv.Map(paths, func(p string) string {
+		for hidden[p] && filepath.Dir(p) != p {
+			p = filepath.Dir(p)
+		}
+		return p
+	}), nil
 }
 
 // markDirs writes the folders' marks as one step.

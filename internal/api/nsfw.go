@@ -66,4 +66,7 @@ type NsfwAPI interface {
 	// SetDirs marks the folders with everything in them, or takes their own
 	// marks off. A drive is refused (ReasonNsfwDrive).
 	SetDirs(ids []int64, on bool) (NsfwMarked, error)
+	// ShownAbove is, for each folder's path, the nearest folder at or above
+	// it that is not hidden now: where the window's tabs go.
+	ShownAbove(paths []string) ([]string, error)
 }

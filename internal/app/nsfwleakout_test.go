@@ -102,6 +102,8 @@ var leftOut = map[string]string{
 		Tag.Merge Tag.MergeMany Tag.NotDuplicates Tag.NotFace Tag.RemoveAlias Tag.RemoveFace Tag.Rename Tag.RenameKeeping
 		Tag.SetByFace Tag.SetDescription Tag.SetFace Tag.SetKind Tag.SetLinks Tag.SetMedia Tag.SetMedium Tag.SetSeries Tag.SplitAlias
 		Tag.TakeOff View.Delete View.Move View.Save View.Update`,
+	"the paths of the window's own tabs, each climbed to a folder that shows: TestAHiddenFolderIsRefused": `
+		Nsfw.ShownAbove`,
 	"names of tags and of sources alone": `
 		Review.Sources
 		Tag.AliasesToCheck Tag.Duplicates Descriptions.LikeTags Review.Ignored Review.Seq`,
