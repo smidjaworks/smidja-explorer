@@ -63,6 +63,7 @@ func init() {
 		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media", "by_face"}},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},
+		{name: "tag_pictures", keys: []string{"tag_id"}, cols: []string{"tag_id", "came_from", "file_id", "path", "x", "y", "w", "h", "turn", "set_at", "cut"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},
 		{name: "ignored_names", keys: []string{"key"}, cols: []string{"key", "ignored", "changed_at"}},
 		{
