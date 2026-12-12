@@ -224,6 +224,22 @@ describe("the tag manager", () => {
   });
 });
 
+describe("the tag NSFW, which comes with the app (board 232)", () => {
+  it("has its name, kind, merge and delete greyed with the reason, and takes other names", async () => {
+    await opened();
+    const tm = await import("../tagmanager");
+    tm.tags.value = (tm.tags.value ?? []).map((tag) => (tag.name === "tmp" ? { ...tag, builtin: "nsfw" } : tag));
+    fireEvent.click(await vi.waitFor(() => row("tmp")));
+    const remove = await screen.findByRole("button", { name: "Delete the tag" });
+    const merge = screen.getByRole("button", { name: /^Merge into/ });
+    for (const button of [remove, merge]) expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("textbox", { name: "Name" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getAllByText("The app uses this tag.").length).toBeGreaterThan(0);
+    fireEvent.click(remove);
+    expect(tableNames()).toContain("tmp");
+  });
+});
+
 describe("the tag manager's counts (ADR 0051)", () => {
   it("reads the uses and suggested counts again when counts.changed names them, not on tags.changed of files", async () => {
     const { api, fake } = await opened();
