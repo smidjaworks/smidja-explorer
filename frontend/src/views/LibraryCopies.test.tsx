@@ -35,6 +35,46 @@ describe("Settings, copies of the library", () => {
     await screen.findByText(/^Last copy .*1 copy takes/);
   });
 
+  it("has the copies go to a folder chosen, and beside the library again", async () => {
+    const { api, fake } = await opened();
+    fake.copies({ count: 7, bytes: 7 });
+    expect(screen.getByText("D:/data")).toBeTruthy();
+    vi.spyOn(api, "pickFolder").mockResolvedValueOnce("E:/Backup");
+    fireEvent.click(screen.getByRole("button", { name: "Choose the folder…" }));
+    await vi.waitFor(() => expect(api.setCopiesFolder).toHaveBeenCalledWith("E:/Backup"));
+    await screen.findByText("E:/Backup");
+    expect(screen.getByText(/^7 copies made before are still in the folder used then/)).toBeTruthy();
+    expect(screen.queryByText("The export is the only copy of your work outside the data folder.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Keep them in the data folder" }));
+    await vi.waitFor(() => expect(api.setCopiesFolder).toHaveBeenLastCalledWith(""));
+  });
+
+  it("says once that the folder of the copies is away", async () => {
+    const { fake } = await opened();
+    fake.copies({ folder: "E:/Backup", away: true });
+    await screen.findByText("This folder cannot be reached now.");
+    fake.copies({ failed: "folder_away", failedMs: Date.UTC(2026, 11, 4, 9) });
+    await screen.findByText(/the folder of the copies cannot be reached/);
+    expect(screen.queryByText("This folder cannot be reached now.")).toBeNull();
+  });
+
+  it("says why a folder cannot take the copies", async () => {
+    const { api } = await opened();
+    vi.spyOn(api, "pickFolder").mockResolvedValueOnce("E:/Refs/sub");
+    api.setCopiesFolder.mockRejectedValueOnce(
+      new Error("refused", {
+        cause: {
+          code: "invalid",
+          reason: "copies_in_library",
+          message: "",
+          values: { path: "E:/Refs/sub", library: "E:/Refs" },
+        },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose the folder…" }));
+    await screen.findByText(/E:\/Refs\/sub is inside the library folder E:\/Refs/);
+  });
+
   it("says why the last copy was not made", async () => {
     const { fake } = await opened();
     fake.copies({ failed: "check_failed", failedMs: Date.UTC(2026, 11, 4, 9) });

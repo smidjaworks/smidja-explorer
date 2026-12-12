@@ -6,7 +6,7 @@ lead: Vaše štítky, odpovědi, kolekce a poznámky jsou uložené v jednom sou
 version: 0.1.0
 minutes: 4
 screens: [board 122]
-translatedFrom: dad252890e99775608213badf50a59775cf83c3bcaa5438a3fb23a05d06411f5
+translatedFrom: aaacb39fdc5ec7d9ded17b674e5e3095095ed1c563b10189ddecab32e1053d94
 ---
 
 # Kopie knihovny
@@ -22,6 +22,19 @@ Vše, co aplikaci řeknete, tedy štítky, odpovědi na návrhy, kolekce a pozn�
 Kopie se vytvoří, jen když soubor projde rychlou kontrolou, takže poškozená kopie nikdy nevytlačí zdravou. Pokud byl počítač v době kopie vypnutý, aplikace ji dožene pár minut po dalším spuštění. Dokud je práce na pozadí pozastavena, kopie čeká. Před velkou změnou, třeba rozsáhlým importem, stiskněte **Vytvořit kopii hned**.
 
 Bez ohledu na toto nastavení si aplikace ponechává i poslední 3 kopie vytvořené před aktualizací databáze.
+
+## Uchovávejte kopie na jiném disku
+
+Kopie jsou v datové složce vedle knihovny, takže když tento disk selže, přijdete i o ně. Bezpečnější je mít je na jiném disku.
+
+1. U položky **Složka kopií** stiskněte **Zvolit složku…**.
+2. Vyberte složku mimo datovou složku a mimo složky knihovny.
+
+Nové kopie se od té chvíle ukládají tam. Už vytvořené zůstanou, kde jsou, a **Obnovit z kopie…** nabízí obojí. Ve složce, kterou jste zvolili, aplikace odstraňuje jen kopie, které sama vytvořila, takže vaše vlastní soubory jsou tam v bezpečí. Odinstalace aplikace nechá složku i kopie v ní na místě.
+
+Pokud disk ve chvíli, kdy je kopie na řadě, není připojený, stránka nastavení to řekne a aplikace kopii vytvoří, jakmile bude disk zpět. Tlačítkem **Nechávat je v datové složce** se vrátíte k původnímu stavu.
+
+Aplikace si složku pamatuje, i když se soubor knihovny ztratí. Když přijdete o celou datovou složku, spusťte aplikaci, zvolte zde znovu stejnou složku a stiskněte **Obnovit z kopie…**.
 
 ## Obnovte knihovnu z kopie
 

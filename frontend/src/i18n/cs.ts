@@ -3050,6 +3050,19 @@ export const cs = defineLanguage({
   "copies.every.off": "Vypnuto",
   "copies.keep": "Ponechané kopie",
   "copies.keepHint": "Při vytvoření nové se nejstarší odstraní.",
+  "copies.folder": "Složka kopií",
+  "copies.folderHint":
+    "Na jiné jednotce zůstanou k dispozici, i když tato selže. Už vytvořené kopie zůstanou, kde jsou, a „Obnovit z kopie…“ je nabízí také.",
+  "copies.folder.choose": "Zvolit složku…",
+  "copies.folder.pick": "Zvolte složku pro kopie knihovny",
+  "copies.folder.beside": "Nechávat je v datové složce",
+  "copies.folder.away": "Tato složka teď není dostupná.",
+  "copies.folder.elsewhere": {
+    one: "{count} dřívější kopie zůstává ve složce, která se používala předtím.",
+    few: "{count} dřívější kopie zůstávají ve složce, která se používala předtím.",
+    many: "{count} dřívější kopie zůstává ve složce, která se používala předtím.",
+    other: "{count} dřívějších kopií zůstává ve složce, která se používala předtím.",
+  },
   "copies.now": "Vytvořit kopii hned",
   "copies.restore": "Obnovit z kopie…",
   "copies.hint":
@@ -3065,9 +3078,18 @@ export const cs = defineLanguage({
     many: "Poslední kopie: {date}, {size}. {count} kopie zabírá vedle souboru library.db {total}.",
     other: "Poslední kopie: {date}, {size}. {count} kopií zabírá vedle souboru library.db {total}.",
   },
+  "copies.line.lastThere": {
+    one: "Poslední kopie: {date}, {size}. {count} kopie zabírá ve složce kopií {total}.",
+    few: "Poslední kopie: {date}, {size}. {count} kopie zabírají ve složce kopií {total}.",
+    many: "Poslední kopie: {date}, {size}. {count} kopie zabírá ve složce kopií {total}.",
+    other: "Poslední kopie: {date}, {size}. {count} kopií zabírá ve složce kopií {total}.",
+  },
   "copies.failed.check_failed":
     "Nezkopírováno ({date}): soubor library.db neprošel rychlou kontrolou. Kopie zůstaly beze změny.",
-  "copies.failed.disk_full": "Poslední kopie selhala ({date}): disk datové složky je plný. Starší kopie zůstaly.",
+  "copies.failed.disk_full":
+    "Poslední kopie selhala ({date}): na jednotce s kopiemi pro ni není místo. Starší kopie zůstaly.",
+  "copies.failed.folder_away":
+    "Nekopíruje se od {date}: složka kopií není dostupná. Aplikace ji hledá každou hodinu a kopii vytvoří, jakmile bude zpět.",
   "copies.failed.write_failed": "Poslední kopie selhala ({date}): nedala se zapsat. Starší kopie zůstaly.",
   "copies.waiting.title": "Kopie ze dne {date} se použije při příštím spuštění.",
   "copies.waiting.body": "Do té doby pracujete v knihovně v současném stavu a tato práce v kopii nebude.",
@@ -4396,6 +4418,7 @@ export const cs = defineLanguage({
   "error.move_has_library": "Složka {path} už obsahuje knihovnu. Vyberte prázdnou složku.",
   "error.move_no_space": "Na jednotce se složkou {path} není dost volného místa.",
   "error.move_not_empty": "Složka {path} není prázdná. Vyberte prázdnou složku, nebo v dialogu složek vytvořte novou.",
+  "error.move_copies": "Ve složce {path} jsou kopie knihovny. Vyberte pro datovou složku jinou.",
   "error.move_in_library": "Složka {path} je uvnitř složky knihovny {library}. Vyberte složku mimo knihovnu.",
   "error.move_holds_library":
     "Složka {path} obsahuje složku knihovny {library}. Vyberte složku, která žádnou složku knihovny neobsahuje.",
@@ -4436,6 +4459,12 @@ export const cs = defineLanguage({
   "error.import_unanswered": "Název podsložky čeká na vaši odpověď: {name}.",
   "error.cleanup_setting": "Nastavení nenabízí čištění náhledů v tomto intervalu.",
   "error.copy_setting": "Nastavení nenabízí kopie knihovny v tomto intervalu nebo počtu.",
+  "error.copies_in_data":
+    "Složka {path} je uvnitř datové složky. Vyberte složku mimo ni, nebo nechte kopie v datové složce.",
+  "error.copies_in_library": "Složka {path} je uvnitř složky knihovny {library}. Vyberte složku mimo knihovnu.",
+  "error.copies_unwritable": "Ve složce {path} nelze vytvořit soubor. Vyberte jinou složku.",
+  "error.copies_no_space": "Na jednotce se složkou {path} není dost volného místa pro kopii knihovny.",
+  "error.copies_not_saved": "Složku kopií se nepodařilo zaznamenat: {detail}",
   "error.no_such_copy": "Soubor {path} není kopie knihovny.",
   "error.restore_not_written": "Obnovení se nepodařilo zapsat: {detail}",
   "error.copies_unread": "Kopie knihovny se nepodařilo vypsat: {detail}",
@@ -5563,7 +5592,7 @@ export const cs = defineLanguage({
   },
   "exchange.settings.export.title": "Export knihovny",
   "exchange.settings.export.text":
-    "Vaše štítky, poznámky, kolekce a zobrazení v jednom souboru, abyste mohli knihovnu přenést do jiného počítače.",
+    "Vaše štítky, poznámky, popisy, kolekce, zobrazení a připnutí v jednom souboru, abyste mohli knihovnu přenést do jiného počítače.",
   "exchange.settings.last": "Naposledy: {date} · {path}",
   "exchange.settings.export": "Exportovat…",
   "exchange.settings.import.title": "Přidat z exportu",
@@ -5584,14 +5613,14 @@ export const cs = defineLanguage({
   "exchange.export.cancel": "Zrušit",
   "exchange.export.in": "Obsahuje",
   "exchange.export.inValue":
-    "Potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, otočení, kolekce a oblíbené, uložená zobrazení, popisky dávek, zdroje a záznamy o stažení, odpovědi k duplikátům",
+    "Potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a záznamy o stažení, odpovědi k duplikátům a podobným obrázkům",
   "exchange.export.inCollection":
-    "Soubory kolekce s potvrzenými a odmítnutými štítky, poznámkami, otočeními, popisky dávek, zdroji a záznamy o stažení",
+    "Soubory kolekce s potvrzenými a odmítnutými štítky, poznámkami, popisy, které jste napsali, otočeními, popisky dávek, zdroji a záznamy o stažení",
   "exchange.export.files": "Soubory",
   "exchange.export.filesValue": "{files} s něčím vaším, z celkem {all}",
   "exchange.export.notIn": "Neobsahuje",
   "exchange.export.notInValue":
-    "Návrhy, náhledy a výsledky modelů: vytvoří se znovu z obrázků. Nastavení a připnutí zůstávají v tomto počítači",
+    "Návrhy, náhledy a výsledky modelů: vytvoří se znovu z obrázků. Vaše odpovědi k obličejům a sekvence, o kterých jste řekli, že sekvencemi nejsou. Nastavení zůstává v tomto počítači",
   "exchange.export.size": "Velikost",
   "exchange.export.sizeValue": "Přibližně {size}",
   "exchange.export.saveIn": "Uložit do",
@@ -5750,6 +5779,33 @@ export const cs = defineLanguage({
     many: "{count} souboru už zde mělo jinou poznámku",
     other: "{count} souborů už zde mělo jinou poznámku",
   },
+  "exchange.result.descriptionsKept": "Popisy zachovány",
+  "exchange.result.descriptionsKeptValue": {
+    one: "{count} soubor už zde měl jiný váš popis",
+    few: "{count} soubory už zde měly jiný váš popis",
+    many: "{count} souboru už zde mělo jiný váš popis",
+    other: "{count} souborů už zde mělo jiný váš popis",
+  },
+  "exchange.result.pins": "Připnutí",
+  "exchange.result.pinsValue": {
+    one: "Do postranního panelu přibylo {count} připnutí.",
+    few: "Do postranního panelu přibyla {count} připnutí.",
+    many: "Do postranního panelu přibylo {count} připnutí.",
+    other: "Do postranního panelu přibylo {count} připnutí.",
+  },
+  "exchange.result.pinsAway": {
+    one: "Z toho {count} teď v tomto počítači není.",
+    few: "Z toho {count} teď v tomto počítači nejsou.",
+    many: "Z toho {count} teď v tomto počítači není.",
+    other: "Z toho {count} teď v tomto počítači není.",
+  },
+  "exchange.result.pinsLeftOut": "Vynechaná připnutí",
+  "exchange.result.pinsLeftOutValue": {
+    one: "{count} připnutí ve vynechané složce",
+    few: "{count} připnutí ve vynechaných složkách",
+    many: "{count} připnutí ve vynechaných složkách",
+    other: "{count} připnutí ve vynechaných složkách",
+  },
   "exchange.result.done": "Hotovo",
   "exchange.result.showNotFound": "Zobrazit nenalezené soubory",
   "exchange.imported": {
@@ -5779,6 +5835,7 @@ export const cs = defineLanguage({
     other: "{count} štítků",
   },
   "exchange.carried.note": "poznámka",
+  "exchange.carried.description": "popis",
   "exchange.carried.in": "kolekce: {names}",
   "exchange.carried.nothing": "Nic dalšího",
   "exchange.favourites": "Oblíbené",

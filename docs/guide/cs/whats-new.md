@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: f8df11dff738f6c1ed24f985bc4fc8c765f6da8cab3a5480205ef9d36ee14742
+translatedFrom: f13c7e3edc4e6ddc3f93a1c12e8db4cfcd9f5995f12fe3b7ea49041d2ab5ae1c
 ---
 
 # Co je nového
@@ -25,8 +25,10 @@ První vydání.
 - Porovnání dvou až čtyř obrázků vedle sebe, se společným přibližováním a posouváním. Viz [Složky, karty a postranní panel](browsing.md).
 - Duplikáty, skupiny podobných obrázků a sekvence. Viz [Duplikáty](duplicates.md).
 - Popisy, které píše model na vaší grafické kartě. Viz [Popisy](descriptions.md).
-- Import složky se štítky, export a soubory metadat uložené vedle obrázků. Viz [Import složky](import-folder.md).
-- Vrácení zpět, protokol souborů, mazání jen do koše a plánované kopie knihovny. Viz [Vrátit zpět a znovu](undo.md).
+- Import složky se štítky a soubory metadat uložené vedle obrázků. Viz [Import složky](import-folder.md).
+- Export štítků, poznámek, popisů, kolekcí a připnutí do jednoho souboru a jejich přidání na jiném počítači. Viz [Export a import](export.md).
+- Vrácení zpět, protokol souborů a mazání jen do koše. Viz [Vrátit zpět a znovu](undo.md).
+- Plánované kopie knihovny v datové složce nebo na jiném disku. Viz [Kopie knihovny](library-copies.md).
 - Rozšíření: přidejte si vlastní nástroje a spouštějte jejich příkazy z nabídek aplikace. Viz [Přidání rozšíření](extensions.md).
 - smidja, příkazový řádek, a Asistenti (MCP). V angličtině a češtině. Viz [Příkazový řádek smidja](command-line.md).
 

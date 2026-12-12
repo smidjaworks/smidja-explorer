@@ -39,6 +39,7 @@ export const findable: readonly Findable[] = [
   { section: "background", label: "settings.background.fullScreen", hint: "settings.background.hint" },
   { section: "background", label: "settings.background.battery" },
   { section: "data", label: "copies.title", hint: "copies.intro" },
+  { section: "data", label: "copies.folder", hint: "copies.folderHint" },
   { section: "data", label: "copies.restore", hint: "copies.hint" },
   { section: "data", label: "exchange.settings.export.title", hint: "exchange.settings.export.text" },
   { section: "data", label: "exchange.settings.import.title", hint: "exchange.settings.import.text" },

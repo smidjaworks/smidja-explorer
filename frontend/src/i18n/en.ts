@@ -2557,6 +2557,17 @@ export const en = defineMessages({
   "copies.every.off": "Off",
   "copies.keep": "Copies kept",
   "copies.keepHint": "The oldest goes when a new one is made.",
+  "copies.folder": "Folder of the copies",
+  "copies.folderHint":
+    "On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too.",
+  "copies.folder.choose": "Choose the folder…",
+  "copies.folder.pick": "Choose the folder of the library's copies",
+  "copies.folder.beside": "Keep them in the data folder",
+  "copies.folder.away": "This folder cannot be reached now.",
+  "copies.folder.elsewhere": {
+    one: "{count} copy made before is still in the folder used then.",
+    other: "{count} copies made before are still in the folder used then.",
+  },
   "copies.now": "Make a copy now",
   "copies.restore": "Restore a copy…",
   "copies.hint":
@@ -2570,10 +2581,16 @@ export const en = defineMessages({
     one: "Last copy {date}, {size}. {count} copy takes {total} beside library.db.",
     other: "Last copy {date}, {size}. {count} copies take {total} beside library.db.",
   },
+  "copies.line.lastThere": {
+    one: "Last copy {date}, {size}. {count} copy takes {total} in the folder of the copies.",
+    other: "Last copy {date}, {size}. {count} copies take {total} in the folder of the copies.",
+  },
   "copies.failed.check_failed":
     "Not copied {date}: library.db failed its quick check. The copies are kept as they were.",
   "copies.failed.disk_full":
-    "The last copy failed {date}: the drive of the data folder is full. The older copies are kept.",
+    "The last copy failed {date}: there is no room for it on the drive of the copies. The older copies are kept.",
+  "copies.failed.folder_away":
+    "Not copied since {date}: the folder of the copies cannot be reached. The app looks for it every hour and makes the copy once it is back.",
   "copies.failed.write_failed": "The last copy failed {date}: it could not be written. The older copies are kept.",
   "copies.waiting.title": "The copy of {date} is used at the next start.",
   "copies.waiting.body":
@@ -3563,6 +3580,7 @@ export const en = defineMessages({
   "error.move_has_library": "{path} already holds a library. Choose an empty folder.",
   "error.move_no_space": "There is not enough free space on the drive of {path}.",
   "error.move_not_empty": "{path} is not empty. Choose an empty folder, or make a new one in the folder dialog.",
+  "error.move_copies": "The copies of the library are kept in {path}. Choose another folder for the data folder.",
   "error.move_in_library": "{path} is inside the library folder {library}. Choose a folder outside the library.",
   "error.move_holds_library":
     "{path} holds the library folder {library}. Choose a folder that holds no library folder.",
@@ -3603,6 +3621,12 @@ export const en = defineMessages({
   "error.import_unanswered": "A subfolder name waits for your answer: {name}.",
   "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
   "error.copy_setting": "The settings do not offer copies of the library at this interval or count.",
+  "error.copies_in_data":
+    "{path} is inside the data folder. Choose a folder outside it, or keep the copies in the data folder.",
+  "error.copies_in_library": "{path} is inside the library folder {library}. Choose a folder outside the library.",
+  "error.copies_unwritable": "No file can be made in {path}. Choose another folder.",
+  "error.copies_no_space": "There is not enough free space for a copy of the library on the drive of {path}.",
+  "error.copies_not_saved": "The folder of the copies could not be recorded: {detail}",
   "error.no_such_copy": "{path} is no copy of the library.",
   "error.restore_not_written": "The restore could not be written: {detail}",
   "error.copies_unread": "The copies of the library could not be listed: {detail}",
@@ -4480,7 +4504,7 @@ export const en = defineMessages({
   // The export and the import (board 43, ADR 0046 §4, §5)
   "exchange.settings.export.title": "Export the library",
   "exchange.settings.export.text":
-    "Your tags, notes, collections and views in one file, to bring the library to another computer.",
+    "Your tags, notes, descriptions, collections, views and pins in one file, to bring the library to another computer.",
   "exchange.settings.last": "Last: {date} · {path}",
   "exchange.settings.export": "Export…",
   "exchange.settings.import.title": "Add from an export",
@@ -4500,14 +4524,14 @@ export const en = defineMessages({
   "exchange.export.cancel": "Cancel",
   "exchange.export.in": "In it",
   "exchange.export.inValue":
-    "Confirmed and rejected tags with their kinds and aliases, notes, turns, collections and favourites, saved views, batch labels, sources and download records, duplicate answers",
+    "Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates and look-alikes",
   "exchange.export.inCollection":
-    "The collection's files with their confirmed and rejected tags, notes, turns, batch labels, sources and download records",
+    "The collection's files with their confirmed and rejected tags, notes, the descriptions you wrote, turns, batch labels, sources and download records",
   "exchange.export.files": "Files",
   "exchange.export.filesValue": "{files} with something of yours, of {all}",
   "exchange.export.notIn": "Not in it",
   "exchange.export.notInValue":
-    "Suggestions, thumbnails and model results: made again from the pictures. Settings and pins stay on this computer",
+    "Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces and the sequences you said are none. Settings stay on this computer",
   "exchange.export.size": "Size",
   "exchange.export.sizeValue": "About {size}",
   "exchange.export.saveIn": "Save in",
@@ -4596,6 +4620,25 @@ export const en = defineMessages({
     one: "{count} file already had another note here",
     other: "{count} files already had another note here",
   },
+  "exchange.result.descriptionsKept": "Descriptions kept",
+  "exchange.result.descriptionsKeptValue": {
+    one: "{count} file already had another description of yours here",
+    other: "{count} files already had another description of yours here",
+  },
+  "exchange.result.pins": "Pins",
+  "exchange.result.pinsValue": {
+    one: "{count} pin added to the sidebar.",
+    other: "{count} pins added to the sidebar.",
+  },
+  "exchange.result.pinsAway": {
+    one: "{count} of them is not on this computer now.",
+    other: "{count} of them are not on this computer now.",
+  },
+  "exchange.result.pinsLeftOut": "Pins left out",
+  "exchange.result.pinsLeftOutValue": {
+    one: "{count} pin in a folder left out",
+    other: "{count} pins in folders left out",
+  },
   "exchange.result.done": "Done",
   "exchange.result.showNotFound": "Show the files not found",
   "exchange.imported": { one: "Added tags and notes to {count} file", other: "Added tags and notes to {count} files" },
@@ -4615,6 +4658,7 @@ export const en = defineMessages({
   "exchange.notFound.several": "Identical copies here",
   "exchange.carried.tags": { one: "{count} tag", other: "{count} tags" },
   "exchange.carried.note": "a note",
+  "exchange.carried.description": "a description",
   "exchange.carried.in": "in {names}",
   "exchange.carried.nothing": "Nothing else",
   "exchange.favourites": "Favourites",

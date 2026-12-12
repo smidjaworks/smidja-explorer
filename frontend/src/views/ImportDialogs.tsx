@@ -187,9 +187,19 @@ export function resultItems(r: Result): PropertyItem[] {
   add(r.several, t("exchange.result.several"), t("exchange.result.severalValue", { count: r.several }));
   add(r.leftOut, t("exchange.result.leftOut"), t("exchange.result.leftOutValue", { count: r.leftOut }));
   add(r.notesKept, t("exchange.result.notesKept"), t("exchange.result.notesKeptValue", { count: r.notesKept }));
+  const kept = r.descriptionsKept;
+  add(kept, t("exchange.result.descriptionsKept"), t("exchange.result.descriptionsKeptValue", { count: kept }));
+  add(r.pinsAdded, t("exchange.result.pins"), pinsText(r));
+  add(r.pinsLeftOut, t("exchange.result.pinsLeftOut"), t("exchange.result.pinsLeftOutValue", { count: r.pinsLeftOut }));
   const skipped = r.aliasesSkipped;
   add(skipped, t("exchange.result.aliasesSkipped"), t("exchange.result.aliasesSkippedValue", { count: skipped }));
   return items;
+}
+
+/** The pins added, and how many of them cannot be reached here now. */
+function pinsText(r: Result): string {
+  const added = t("exchange.result.pinsValue", { count: r.pinsAdded });
+  return r.pinsAway > 0 ? `${added} ${t("exchange.result.pinsAway", { count: r.pinsAway })}` : added;
 }
 
 export interface ImportResultProps {
@@ -249,11 +259,12 @@ function skippedCells(a: SkippedAlias): string[] {
   return [a.text, t("exchange.skipped.tag", { name, kind: kindName(a.kind) }), why];
 }
 
-/** What a file not found carried: its tags, a note, its collections. */
+/** What a file not found carried: its tags, a note, a description, its collections. */
 export function carried(f: UnmatchedFile): string {
   const parts: string[] = [];
   if (f.tags > 0) parts.push(t("exchange.carried.tags", { count: f.tags }));
   if (f.note) parts.push(t("exchange.carried.note"));
+  if (f.description) parts.push(t("exchange.carried.description"));
   const names = f.collections.map((c) => (c === "favourites" ? t("exchange.favourites") : c));
   if (names.length > 0) parts.push(t("exchange.carried.in", { names: formatList(names) }));
   return parts.length > 0 ? formatList(parts) : t("exchange.carried.nothing");
