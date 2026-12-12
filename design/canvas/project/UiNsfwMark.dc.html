@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NSFW files: marking one or many, how a marked file looks</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1830px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "we should have a category NSFW and have option to tag files/images as NSFW (we will skip the specific tagger for now), and in settings an option to toggle it on/off; if off, we won't see nsfw stuff when browsing" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-12: you mark files NSFW by hand, and one switch hides them; nothing is found by a model. Drawn with hidden everywhere in the window, and files only. Continued on boards 233 and 234" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. One file or many" style="display: block">In the menu of the files picked, with its key. The line is a switch: pressed in when every file picked is marked, so the same press takes the mark off.</x-import>
+<div style="display: flex; gap: 24px; align-items: flex-start"><div style="width: 560px; flex: none"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" name="cuirassier-s-armor_170162.jpg" title="cuirassier-s-armor_170162.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" name="vale-of-kashmir_171296.jpg" title="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" name="horse-and-rider_166878.jpg" title="horse-and-rider_166878.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/02a86c2310752ce041b5f372b34c97cd" name="helmet_95817.jpg" title="helmet_95817.jpg" state="selected" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" name="flowers-in-a-glass_136207.jpg" title="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+<div style="width: 250px; flex: none; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Two picked, none marked</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="The files" items="{{v1}}" style="display: block"></x-import>
+</div>
+<div style="width: 250px; flex: none; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Two picked, both marked</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" aria-label="The files" items="{{v2}}" style="display: block"></x-import>
+</div>
+</div>
+<div style="max-width: 900px"><x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 of 110 selected" detail="4.2 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Tags</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Compare</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="More" size="sm" items="{{v3}}" style="display: inline-flex"></x-import>
+</x-import>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The selection bar has it under More, with the same key. Some marked and some not: the press marks them all; a second press takes the mark off all. It is also in the keyboard help and can be given another key.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. While NSFW files are shown" style="display: block">The word at the bottom left, where GIF and a video&#x27;s length stand. No blur: who shows them wants to see them, and a blurred picture asks to be opened.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" name="cuirassier-s-armor_170162.jpg" title="cuirassier-s-armor_170162.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" name="vale-of-kashmir_171296.jpg" title="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/02a86c2310752ce041b5f372b34c97cd" name="helmet_95817.jpg" title="helmet_95817.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" name="flowers-in-a-glass_136207.jpg" title="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" name="horse-and-rider_166878.jpg" title="horse-and-rider_166878.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/5c4a9805ad2a1e516506ff03cb61267a" name="savoyard-helmet-todenkopf_171077.jpg" title="savoyard-helmet-todenkopf_171077.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" name="landscape-with-a-windmill_143234.jpg" title="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0; "></x-import>
+</div>
+<div style=""><div style="display: flex; align-items: center; gap: 12px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/41bb3342bb09e3331a0fe91034c781d1" height="{{v4}}" badge="GIF · NSFW" style="display: block; width: 150px; flex: none"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">An animated file, a video or a comic keeps its own word first: GIF · NSFW, 0:42 · NSFW. Cards say it on the picture; List and Details have the tag in the Tags column.</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. The details panel" style="display: block">NSFW is a tag among the file&#x27;s tags, always first. Its cross takes it off; typing nsfw in the field puts it on, as any tag.</x-import>
+<div style="display: flex; gap: 20px; align-items: flex-start"><div style="box-sizing: border-box; width: 300px; padding: 12px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/02a86c2310752ce041b5f372b34c97cd" ratio="4 / 3" badge="NSFW" title="helmet_95817.jpg" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="helmet_95817.jpg" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v5}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags" count="4" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v6}}" remove-label="Take NSFW off" title="Hidden when NSFW files are not shown" style="display: inline-flex">NSFW</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v7}}" style="display: inline-flex">armor</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v8}}" style="display: inline-flex">helmet</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v9}}" style="display: inline-flex">steel</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Add a tag" placeholder="Add a tag" style="display: block"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The toasts, switch on</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v10}}" style="display: block">2 files are marked NSFW.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v11}}" style="display: block">The mark is off 2 files.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The toast, switch off: they leave the view at once</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v12}}" style="display: block">2 files are marked NSFW and hidden.</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The second button turns the switch on: the only place where the app offers it unasked, right after your own press. The cursor goes to the next file, as after a delete.</span>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. The viewer" style="display: block">Shift N, or NSFW in its menu. With the switch off, the picture marked is left and the next one shows; the toast of section 3 says why.</x-import>
+<div style="display: flex; gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg); height: 440px; box-sizing: border-box"><div style="flex: 1; display: flex; padding: 16px; min-width: 0"><div style="flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="" style="display: block; height: 400px"></div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 250px; padding: 12px; display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="cuirassier-s-armor_170162.jpg" style="display: block"></x-import>
+<span style="color: var(--mute); font-size: 12px">530 × 720 · JPEG · 64 KB</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags" count="3" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v13}}" style="display: inline-flex">NSFW</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v14}}" style="display: inline-flex">armor</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" on-remove="{{v15}}" style="display: inline-flex">steel</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. How the mark is kept: a tag of the app&#x27;s own, or a mark apart" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="A tag or a mark" columns="{{v16}}" rows="{{v17}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Read for this: internal/contracts/tags.go, internal/search (tag: and -tag:, and the names that ship with the app), internal/exchange, contracts.Query. The tag is one the app ships, as the medium tags are, of the kind Meta, found by its number and not by its name.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> NSFW is a tag that comes with the app. It can be given other names, and its Czech name is NSFW too. Rename, merge, change of kind and delete are greyed on it, with the reason: The app uses this tag.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> A library that already has a tag nsfw: that tag becomes it, with its files. A tag named explicit or r18 is left alone; it can be made another name of NSFW.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Only a confirmed tag counts. A suggested one hides nothing and gives no badge.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> The app never decides it. A mark comes from you, or with the tags of a metadata file or an import you ran. A tagger for it is left for later.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Files only. A folder is marked by picking what is in it: Ctrl A, Shift N, with its subfolders shown.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> No new component: GridTile's badge, Menu, Chip, Toast, SelectionBar.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A built-in tag, or a mark of its own? <span style="font-weight: 600">Recommended:</span> the built-in tag: search, marking in bulk, undo, exports, metadata files and the rules for assistants work the day it ships. The price is one tag to guard and to hide with its files.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Shift N for the key? <span style="font-weight: 600">Recommended:</span> yes: free everywhere; N alone shows the navigator in the viewer.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Blur them while shown? <span style="font-weight: 600">Recommended:</span> no: the switch is the way to hide. A blur is a third state to explain.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Does a marked file in a group of copies mark the others? <span style="font-weight: 600">Recommended:</span> no: the mark is for the file you press it on. Copies are found by Duplicates, where all can be picked at once.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q5</span> Folders too? Asked of the owner. <span style="font-weight: 600">Recommended:</span> files only for now. A folder marked NSFW would need a rule for every file that enters or leaves it, and the folder itself hidden from the tree; board 234 has what would differ.</span>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0. The pictures marked NSFW here are stand-ins: armour from the same museum.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "NSFW", "hint": "Shift N", "toggle": true, "checked": false}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
+v2: [{"label": "Open", "hint": "Enter"}, {"label": "Find similar"}, {"label": "Show in Explorer"}, "-", {"label": "Tags", "hint": "T"}, {"label": "Compare", "hint": "C"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Add to a collection", "items": ["New collection…"]}, {"label": "NSFW", "hint": "Shift N", "toggle": true, "checked": true}, "-", {"label": "Rename", "hint": "F2"}, {"label": "Move to the recycle bin", "hint": "Delete", "danger": true}],
+v3: [{"label": "NSFW", "hint": "Shift N", "toggle": true}, {"label": "Suggest tags"}, {"label": "Metadata files…"}],
+v4: 96,
+v5: [{"label": "Pixels", "value": "2,310 × 3,400", "mono": true}, {"label": "Size", "value": "3.1 MB", "mono": true}, {"label": "Folder", "value": "C:\\Refs\\Armor", "mono": true}],
+v6: () => {},
+v7: () => {},
+v8: () => {},
+v9: () => {},
+v10: [{"label": "Undo"}],
+v11: [{"label": "Undo"}],
+v12: [{"label": "Undo"}, {"label": "Show NSFW files"}],
+v13: () => {},
+v14: () => {},
+v15: () => {},
+v16: [{"key": "c0", "label": "", "width": "190px"}, {"key": "c1", "label": "A built-in tag NSFW (recommended)", "width": "minmax(0, 1fr)"}, {"key": "c2", "label": "A mark of its own on the file", "width": "minmax(0, 1fr)"}],
+v17: [{"key": "r0", "cells": ["Search, leaving out", "Works today: nsfw, -nsfw, with every other word", "A new word of the search, and its index"]}, {"key": "r1", "cells": ["Marking thousands, undo", "Works today: the tag panel, Review, Tag match, undo", "To build, with its own undo"]}, {"key": "r2", "cells": ["Metadata files, XMP, exports", "Goes along today; another program reads a word it knows", "New fields that only this app reads"]}, {"key": "r3", "cells": ["Imports (a site's own tags)", "A sidecar's nsfw tag marks the file by itself", "A rule to write"]}, {"key": "r4", "cells": ["Never send to an assistant", "Works today: Settings › Privacy leaves out files by a tag", "To build"]}, {"key": "r5", "cells": ["A later tagger", "Suggests it like any tag; you confirm", "A second kind of suggestion"]}, {"key": "r6", "cells": ["Leaving them out of a view", "Query.NoTags, in both stores today", "A new column and filter in every query"]}, {"key": "r7", "cells": ["What it costs", "It must not be renamed, merged or deleted by mistake, and it hides with its files", "Cleaner: no tag to guard"]}],
+};
+}
+}
+</script>
+</body>
+</html>

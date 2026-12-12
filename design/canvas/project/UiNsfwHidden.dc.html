@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NSFW files hidden: the window says nothing, and where they are left out</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1810px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "we should have a category NSFW and have option to tag files/images as NSFW (we will skip the specific tagger for now), and in settings an option to toggle it on/off; if off, we won't see nsfw stuff when browsing" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-12: what the window looks like with the switch off, and when it says so" style="display: flex">Proposed</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Shown: the four marked files among the rest</span>
+<div style="position: relative; width: 1440px; height: 760px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v13}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v12}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; flex-direction: column; gap: 8px; margin-top: 0"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="display: flex; align-items: center; gap: 2px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" title="Back" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward" title="Forward" muted="{{yes}}" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder" title="Up one folder" style="display: inline-flex; flex: none"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Refs" style="display: block; flex: 1 1 200px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="display: block; flex: 2 1 320px"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="With subfolders" items="{{v1}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" items="{{v2}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by" style="display: inline-flex"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" items="{{v3}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" style="display: inline-flex; flex: none">More</x-import>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 220px; padding: 8px; display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To sort out" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Review" icon="eye" count="38" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Duplicates" icon="images" count="12" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="110" current="{{yes}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Armor" count="22" level="{{v4}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Flowers" count="13" level="{{v5}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Horses" count="15" level="{{v6}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Landscapes" count="18" level="{{v7}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Photos" count="12" level="{{v8}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Portraits" count="17" level="{{v9}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Studies" count="13" level="{{v10}}" icon="folder" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style=""><div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" name="cuirassier-s-armor_170162.jpg" title="cuirassier-s-armor_170162.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" name="vale-of-kashmir_171296.jpg" title="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" name="horse-and-rider_166878.jpg" title="horse-and-rider_166878.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/02a86c2310752ce041b5f372b34c97cd" name="helmet_95817.jpg" title="helmet_95817.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" name="flowers-in-a-glass_136207.jpg" title="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/5c4a9805ad2a1e516506ff03cb61267a" name="savoyard-helmet-todenkopf_171077.jpg" title="savoyard-helmet-todenkopf_171077.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" name="street-advertising_455642.jpg" title="street-advertising_455642.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" name="landscape-with-a-windmill_143234.jpg" title="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4fb538e521762809a1a6d966518e861e" name="portrait-of-a-couple_97155.jpg" title="portrait-of-a-couple_97155.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/41bb3342bb09e3331a0fe91034c781d1" name="half-suit-of-armor-for-the-field_96076.jpg" title="half-suit-of-armor-for-the-field_96076.jpg" badge="NSFW" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/6118ddfd764b24907749ea2f49df5229" name="spring-flowers_130391.jpg" title="spring-flowers_130391.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="twilight-in-the-wilderness_141639.jpg" title="twilight-in-the-wilderness_141639.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" name="horse-standing-on-a-mound_329347.jpg" title="horse-standing-on-a-mound_329347.jpg" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" start="7 folders, 110 files" items="{{v11}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Hidden: the same folder. Nothing in the window says that something is missing</span>
+<div style="position: relative; width: 1440px; height: 760px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v26}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v25}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px; display: flex; flex-direction: column; gap: 8px; margin-top: 0"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="display: flex; align-items: center; gap: 2px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" title="Back" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward" title="Forward" muted="{{yes}}" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder" title="Up one folder" style="display: inline-flex; flex: none"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Refs" style="display: block; flex: 1 1 200px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="display: block; flex: 2 1 320px"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.MenuButton" label="With subfolders" items="{{v14}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter: All" icon="layers" items="{{v15}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by" style="display: inline-flex"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,Cards,List,Details" value="Grid" aria-label="View" style="display: inline-flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="View options" items="{{v16}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" style="display: inline-flex; flex: none">More</x-import>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 220px; padding: 8px; display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="To sort out" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Review" icon="eye" count="38" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Duplicates" icon="images" count="12" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="102" current="{{yes}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Armor" count="14" level="{{v17}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Flowers" count="13" level="{{v18}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Horses" count="15" level="{{v19}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Landscapes" count="18" level="{{v20}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Photos" count="12" level="{{v21}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Portraits" count="17" level="{{v22}}" icon="folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Studies" count="13" level="{{v23}}" icon="folder" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style=""><div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; align-items: start"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" name="vale-of-kashmir_171296.jpg" title="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" name="horse-and-rider_166878.jpg" title="horse-and-rider_166878.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" name="flowers-in-a-glass_136207.jpg" title="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" name="portrait-of-tieleman-roosterman_160885.jpg" title="portrait-of-tieleman-roosterman_160885.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" name="saddled-arabian-horse-in-courtyard_166685.jpg" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" name="street-advertising_455642.jpg" title="street-advertising_455642.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/0b7fe0321748f2179752f7e099495b30" name="landscape-with-a-windmill_143234.jpg" title="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" name="head-of-a-boy-singing-study-for-music_166681.jpg" title="head-of-a-boy-singing-study-for-music_166681.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/4fb538e521762809a1a6d966518e861e" name="portrait-of-a-couple_97155.jpg" title="portrait-of-a-couple_97155.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/6118ddfd764b24907749ea2f49df5229" name="spring-flowers_130391.jpg" title="spring-flowers_130391.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" name="twilight-in-the-wilderness_141639.jpg" title="twilight-in-the-wilderness_141639.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" name="portrait-of-lisa-colt-curtis_160289.jpg" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0; "></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" name="horse-standing-on-a-mound_329347.jpg" title="horse-standing-on-a-mound_329347.jpg" style="display: block; min-width: 0; "></x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" start="7 folders, 102 files" items="{{v24}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. Turning it, and the key" style="display: block">Show NSFW files is always in View options, marked files or none, so the line itself tells nothing. Ctrl Shift H turns it from any tab, for when someone walks in.</x-import>
+<div style="display: flex; gap: 20px; align-items: flex-start"><div style="width: 320px; flex: none"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="View options" items="{{v27}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v28}}" style="display: block">NSFW files are hidden.</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Only after the key or the menu, for five seconds, and never when the app starts.</span>
+<span style="">Hiding is at once: the pictures go before anything is read again. An open viewer on a marked picture closes to the grid; a tab that shows nothing else (the search nsfw) stays and says No files.</span>
+<span style="">Showing brings back what was there, in its place, with the scroll kept.</span>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. When the app does say it" style="display: block">Only when you ask for them by name, or when an action would reach them.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The search nsfw, while they are hidden</span>
+<div style="display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="nsfw" style="display: block; width: 360px"></x-import>
+<span style="">8 files found are hidden: NSFW files are not shown.</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Show NSFW files</x-import>
+</div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting a folder that holds some; moving, copying and renaming a folder say nothing, as nothing is lost</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move the folder Armor to the recycle bin?" confirm="Move 22 files" cancel="Cancel" width="{{v29}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px"><span style="">Armor and everything in it: 22 files. 8 of them are hidden: NSFW files are not shown.</span>
+<span style="color: var(--mute); ">You can put them back from the Windows recycle bin. Their tags and notes are kept.</span>
+</div>
+</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">A delete that takes files you cannot see must say so: this is the one place where being safe comes before being quiet.</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Should the window say that something is hidden?" style="display: block">Weighed, as asked.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What the window says" columns="{{v30}}" rows="{{v31}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The risk of saying nothing is a file you believe lost. Three things answer it: the search names the reason when you search for nsfw; the file's own address opens its folder and says it is hidden; and the default is shown, so nobody's files vanish by themselves.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Say that something is hidden? <span style="font-weight: 600">Recommended:</span> no. Only when asked by name, and before a delete that takes hidden files.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Ctrl Shift H for the key? <span style="font-weight: 600">Recommended:</span> yes: free, and beside Ctrl H, the history. It can be changed, as every key.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Ask for a password to show them? <span style="font-weight: 600">Recommended:</span> no: the files lie open in their folder, so a password would promise what the app cannot keep. The setting's hint says it plainly.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Hidden again at each start? <span style="font-weight: 600">Recommended:</span> no: the switch stays as you left it. A switch that moves by itself is trusted by nobody.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q5</span> A folder with only hidden files: shown with 0, or left out? <span style="font-weight: 600">Recommended:</span> shown: the tree is the disk's, and a missing folder looks like a fault.</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. Hidden everywhere in the window" style="display: block">Drawn so; the owner is asked whether browsing alone is enough.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where they are hidden" columns="{{v32}}" rows="{{v33}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0. The pictures marked NSFW here are stand-ins: armour from the same museum.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1810}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: ["This folder"],
+v2: ["All"],
+v3: ["Group by date"],
+v4: 1,
+v5: 1,
+v6: 1,
+v7: 1,
+v8: 1,
+v9: 1,
+v10: 1,
+v11: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v12: ["Review", "Queue"],
+v13: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Refs", "aria-label": "Open tabs"}),
+v14: ["This folder"],
+v15: ["All"],
+v16: ["Group by date"],
+v17: 1,
+v18: 1,
+v19: 1,
+v20: 1,
+v21: 1,
+v22: 1,
+v23: 1,
+v24: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v25: ["Review", "Queue"],
+v26: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Refs", "aria-label": "Open tabs"}),
+v27: [{"label": "Group by date", "toggle": true, "checked": false}, "-", {"label": "Show suggested sequences", "toggle": true, "checked": true}, {"label": "Sequences as one tile", "toggle": true, "checked": true}, "-", {"label": "Show NSFW files", "hint": "Ctrl Shift H", "toggle": true, "checked": false, "active": true}],
+v28: [{"label": "Undo"}],
+v29: 520,
+v30: [{"key": "c0", "label": "", "width": "minmax(0, 1fr)"}, {"key": "c1", "label": "What you gain", "width": "minmax(0, 1.3fr)"}, {"key": "c2", "label": "What an onlooker learns", "width": "minmax(0, 1.3fr)"}],
+v31: [{"key": "r0", "cells": ["Nothing at all (recommended)", "A window that is the same for a library with such files and without. You know your own switch; View options shows it.", "Nothing"]}, {"key": "r1", "cells": ["A count in the status bar: 8 hidden", "You notice at once why a file is missing", "That there are such files, how many, and in which folder: the very thing hidden"]}, {"key": "r2", "cells": ["A quiet mark: an icon with no number", "A reminder of the switch", "That there is something to ask about"]}, {"key": "r3", "cells": ["A count that is there for every reason: 8 not shown, with hidden and system files", "A reminder that does not name the reason", "Less, yet it changes from folder to folder; and the press that explains it names it"]}],
+v32: [{"key": "c0", "label": "Where", "width": "minmax(0, 1fr)"}, {"key": "c1", "label": "While hidden", "width": "minmax(0, 1.5fr)"}],
+v33: [{"key": "r0", "cells": ["Browse, searches, collections, favourites, views", "Not listed, not counted"]}, {"key": "r1", "cells": ["The sidebar's counts, the dates, the tags in this view", "Counted without them. A folder that holds only marked files stays in the tree with 0"]}, {"key": "r2", "cells": ["The tag NSFW itself", "Not in the sidebar, the tag manager or the suggestions under a field. Typed whole, it is found (section 2)"]}, {"key": "r3", "cells": ["Duplicates, look-alikes, similar, sequences, people", "The marked file is left out; a group of one that remains is not shown. Nothing is decided about it meanwhile"]}, {"key": "r4", "cells": ["Review, Descriptions, Tag match, the Queue's names", "Left out; background work still does them, counted without a name"]}, {"key": "r5", "cells": ["A tag's picture cut from one (board 230)", "The face or the icon shows"]}, {"key": "r6", "cells": ["The story of a folder, the slideshow, comics", "Left out; a comic is one file, hidden or not as a whole"]}, {"key": "r7", "cells": ["An assistant (MCP)", "Follows the switch: what the window hides, an assistant is not given"]}, {"key": "r8", "cells": ["The command line smidja, exports, backups, metadata files", "Everything: they are yours, and a backup that leaves out files in silence is a fault"]}, {"key": "r9", "cells": ["Windows Explorer, the files on disk", "Not touched. The switch hides in this app only; it is no lock"]}],
+};
+}
+}
+</script>
+</body>
+</html>
