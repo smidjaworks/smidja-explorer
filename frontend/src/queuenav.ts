@@ -25,9 +25,20 @@ export type Section =
   | "processed"
   | "worker";
 
-/** The sections before and after the kinds of work, which are always there. */
-const HEAD: readonly Section[] = ["summary", "now"];
-const TAIL: readonly Section[] = ["failed", "activity", "processed", "worker"];
+/** The sections before the kinds of work, which are always there. */
+export const HEAD = ["summary", "now"] as const satisfies readonly Section[];
+
+/** The sections after the kinds of work, but the failed files: one column of the page, in this order. */
+const SIDE = ["activity", "processed", "worker"] as const satisfies readonly Section[];
+
+/** A section after the kinds of work. */
+export type TailSection = "failed" | (typeof SIDE)[number];
+
+/** Whether the page is too narrow for two columns under the kinds of work: they stand one under the other. */
+export const stacked = signal(false);
+
+/** The sections after the kinds of work, as the page draws them: the failed files are the right column, read last; stacked they come first, not buried under the rest. */
+export const tail = (): readonly TailSection[] => (stacked.value ? ["failed", ...SIDE] : [...SIDE, "failed"]);
 
 /** The section the page shows at its top: its row in the list is current. */
 export const current = signal<Section>("summary");
@@ -66,8 +77,8 @@ export function partShown(section: Section, workerState: string | undefined): bo
 /** The sections on the page now: a group's only while it is shown. */
 export function sections(workerState?: string): Section[] {
   const head = onlyNeeds.value ? HEAD.filter((x) => x === "summary") : HEAD;
-  const tail = TAIL.filter((x) => partShown(x, workerState));
-  return [...head, ...shownGroups(workerState).map((g) => g.id), ...tail];
+  const after = tail().filter((x) => partShown(x, workerState));
+  return [...head, ...shownGroups(workerState).map((g) => g.id), ...after];
 }
 
 /** Shows a section: the page scrolls to its top. */
@@ -95,11 +106,11 @@ export interface SectionTop {
 /** How far under the page's top a section's heading may be and still count as shown. */
 const NEAR = 24;
 
-/** The section at the page's top: the last whose top is at or above it; the first when none is. */
+/** The section at the page's top: the lowest of those whose top is at or above it, of two side by side the first; the first of all when none is. */
 export function atTop(tops: readonly SectionTop[]): Section | null {
-  let found: Section | null = tops[0]?.section ?? null;
-  for (const t of tops) if (t.top <= NEAR) found = t.section;
-  return found;
+  let found: SectionTop | undefined;
+  for (const t of tops) if (t.top <= NEAR && (found === undefined || t.top > found.top)) found = t;
+  return (found ?? tops[0])?.section ?? null;
 }
 
 /** Whether a group has nothing to say: every kind of upkeep up to date, nothing started elsewhere. */
@@ -140,6 +151,7 @@ export const inHand = (lanes: readonly api.Lane[]): number => lanes.reduce((n, l
 /** Back to the top and nothing opened: for tests. */
 export function reset(): void {
   onlyNeeds.value = false;
+  stacked.value = false;
   current.value = "summary";
   wanted.value = null;
   opened.value = new Set();

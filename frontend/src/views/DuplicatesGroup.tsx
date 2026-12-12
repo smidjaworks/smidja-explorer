@@ -53,30 +53,32 @@ export interface GroupPanelProps {
   group: DuplicateGroup;
 }
 
-/** The group chosen: what it is, its copies, what the kept one gets, and what to do. */
+/** The group chosen: what it is, its copies and what the kept one gets, which alone scroll, and at the foot what to do and the keys. */
 export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const kept = dupes.keptOf(group);
   return (
     <section class="panel tool__main dupes__group" aria-label={heading(group)}>
       <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
-      <span class="hint">{t("dupes.copy.about")}</span>
-      {allowDelete() ? null : <DeletingOff exact={group.exact} />}
-      <Results />
-      <div
-        class="dupes__cards"
-        style={`--tile: ${tiles.size.value}px`}
-        role="listbox"
-        aria-multiselectable
-        aria-label={t("dupes.copies")}
-      >
-        {dupes.cards(group).map((c) => (
-          <CopyCard key={c.id} group={group} copy={c} kept={kept} />
-        ))}
+      <div class="dupes__scroll">
+        <span class="hint">{t("dupes.copy.about")}</span>
+        {allowDelete() ? null : <DeletingOff exact={group.exact} />}
+        <Results />
+        <div
+          class="dupes__cards"
+          style={`--tile: ${tiles.size.value}px`}
+          role="listbox"
+          aria-multiselectable
+          aria-label={t("dupes.copies")}
+        >
+          {dupes.cards(group).map((c) => (
+            <CopyCard key={c.id} group={group} copy={c} kept={kept} />
+          ))}
+        </div>
+        <Gets group={group} />
       </div>
-      <CopyKeys />
       <PickedBar group={group} />
-      <Gets group={group} />
       <Actions group={group} />
+      <CopyKeys />
     </section>
   );
 }

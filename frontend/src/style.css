@@ -1576,11 +1576,16 @@ textarea {
   color: var(--mute);
 }
 
+/* Under the kinds of work: what ended, what was processed and the worker at the left, the failed files
+   at the right, the wider for their five columns; stacked (the view's, on a narrow page) one under the other. */
 .queue__body {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.queue__body--stacked {
+  flex-direction: column;
 }
 
 .queue__failures,
@@ -1644,6 +1649,12 @@ textarea {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+}
+
+/* Stacked, each is as tall as what it holds. */
+.queue__body--stacked > .queue__failures,
+.queue__body--stacked > .queue__side {
+  flex: none;
 }
 
 /* The cards of board 61: a group under its level 4 heading, three cards to a row on a wide window. */
@@ -2365,6 +2376,17 @@ textarea {
   overflow: auto;
 }
 
+/* Only what is between the heading and the foot scrolls: the answers and the keys stay at the panel's foot,
+   however few or many the copies; a panel too short for both scrolls whole. Sequences' too. */
+.dupes__scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: var(--tile);
+  overflow: auto;
+}
+
 .dupes__gets,
 .dupes__results {
   display: flex;
@@ -2373,11 +2395,11 @@ textarea {
 }
 
 /* A card is as wide as a tile of the one size (board 66), four thirds of it, or the panel when that is narrower;
-   as many as fit, centred. */
+   as many as fit, from the left edge, under the heading. */
 .dupes__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, calc(var(--tile) * 4 / 3)));
-  justify-content: center;
+  justify-content: start;
   gap: var(--grid-gap);
 }
 
@@ -2459,7 +2481,6 @@ textarea {
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: auto;
 }
 
 .dupes__footer {
@@ -3292,6 +3313,15 @@ textarea {
   min-height: 0;
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
+}
+
+/* The list, or what stands in for it, fills the panel: the keys stay at its foot. */
+.batches__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* The batch's first pictures at the end of its row, 28 pixels tall, as board 57 draws them. */

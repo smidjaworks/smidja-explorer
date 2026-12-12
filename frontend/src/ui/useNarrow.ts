@@ -1,11 +1,11 @@
 import type { RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-/** A ref for an element and whether it is narrower than `width` px, measured whenever it resizes; false until it is measured. */
+/** A ref for an element and whether it is narrower than `width` px, measured before the first paint and whenever it resizes; false until it is measured. */
 export function useNarrow<T extends HTMLElement>(width: number): [RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const measure = (): void => {

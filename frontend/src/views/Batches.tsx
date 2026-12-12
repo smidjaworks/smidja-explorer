@@ -95,7 +95,9 @@ function OpenBatches(): JSX.Element {
       <LoadFailed />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
-        <BatchesBody />
+        <div class="batches__body">
+          <BatchesBody />
+        </div>
         <KeyHints />
       </section>
       <ListMenu />

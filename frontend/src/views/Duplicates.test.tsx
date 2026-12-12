@@ -123,6 +123,16 @@ describe("the duplicates", () => {
     expect(screen.queryByRole("button", { name: "Not a duplicate" })).toBeNull();
   });
 
+  it("keep the answers and the keys at the panel's foot, outside what scrolls with the copies", async () => {
+    await started([exact()]);
+    await open();
+    const panel = card("hands.png").closest<HTMLElement>(".dupes__group");
+    const parts = [...(panel?.children ?? [])];
+    expect(parts.at(-1)).toBe(screen.getByRole("list", { name: "Keys" }));
+    expect(parts.at(-2)).toBe(screen.getByRole("button", { name: "Keep all" }).parentElement);
+    expect(parts.at(-3)?.contains(card("hands copy.png"))).toBe(true);
+  });
+
   it("remember a copy's picture that failed, so it is not asked for again", async () => {
     await started([exact()]);
     await open();
