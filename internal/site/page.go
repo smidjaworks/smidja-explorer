@@ -115,6 +115,7 @@ func (b *builder) script(lang string) template.JS {
 	t := b.text[lang]
 	data, _ := json.Marshal(map[string]any{
 		"matches": t.Guide.Matches, "nothing": t.Guide.Nothing, "of": t.Nav.Of,
+		"pause": t.Nav.Pause, "play": t.Nav.Play, "playAgain": t.Nav.PlayAgain,
 		"book": string(Icon("book", 16)),
 	})
 	// Inside a <script> element only "</" could end it early.

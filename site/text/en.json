@@ -21,6 +21,9 @@
     "close": "Close",
     "of": "{n} of {count}",
     "skip": "Skip to the content",
+    "pause": "Pause",
+    "play": "Play",
+    "playAgain": "Play again",
     "forVersion": "For version {version}",
     "minutes": { "one": "{n} minute", "other": "{n} minutes" },
     "note": "Note",
@@ -49,18 +52,16 @@
         "points": ["Tabs, pinned folders, favourites and collections", "Grid, cards, list or details, sorted by up to three columns", "Copy, move and rename, with undo"],
         "shot": "cards.jpg",
         "alt": "Portraits as cards, each with its size, format and date",
-        "mark": [18, 9],
-        "spots": [[8, 4], [8, 20], [51, 47]]
+        "crop": [368, 324, 80],
+        "scene": "browse"
       },
       {
         "kicker": "Tags and review",
         "title": "Suggested tags, your call",
         "text": "Models trained on illustrations and photos suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.",
         "points": ["Characters, series, artists, subjects and more", "A model never touches the tags you added yourself", "Suggestions need an NVIDIA graphics card"],
-        "shot": "tags-popover.jpg",
-        "alt": "The tags of one picture in a small window over the grid",
-        "mark": [31, 48],
-        "spots": [[37, 50], [50, 41], [90, 98]]
+        "alt": "Four files suggested as armor in Review, the wrong one unticked",
+        "scene": "review"
       },
       {
         "kicker": "Search",
@@ -69,8 +70,8 @@
         "points": ["tag:, site: and plain words; a minus sign leaves things out", "Whole sentences, like “a knight on a horse at dusk”", "Colour, palette, size, or pictures like this one"],
         "shot": "search.jpg",
         "alt": "A search for tag:horse and the pictures it finds",
-        "mark": [52, 7],
-        "spots": [[59, 9], [62, 20], [94, 9]]
+        "crop": [640, 44, 64],
+        "scene": "search"
       },
       {
         "kicker": "Sorting out",
@@ -79,8 +80,8 @@
         "points": ["Exact and near duplicates, with a suggested keeper", "Look-alike groups across all your folders", "Sequences from sketch to final, stepped through in the viewer"],
         "shot": "sequences.jpg",
         "alt": "The Sequences tab: a suggested sequence and its four steps",
-        "mark": [40, 30],
-        "spots": [[], [], [57, 47]]
+        "crop": [526, 196, 80],
+        "scene": "copies"
       }
     ],
     "privacyTitle": "Your pictures stay with you",
@@ -103,7 +104,38 @@
       { "label": "Sequences", "icon": "film", "shot": "sequences.jpg", "alt": "A suggested sequence and its four steps" }
     ],
     "picturesCredit": "The pictures are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0).",
-    "storyLabel": "What it does, step by step",
+    "scenes": {
+      "browse": { "files": "Files", "size": "Tile size" },
+      "review": {
+        "tag": "armor",
+        "suggested": "Suggested for 4 files, 61% to 96%.",
+        "left": "Suggested for 1 file, 61%.",
+        "confirm": "Confirm",
+        "reject": "Reject",
+        "done": "armor confirmed on 3 files",
+        "undo": "Undo",
+        "files": [
+          { "picture": 0, "sure": "96%" },
+          { "picture": 1, "sure": "94%" },
+          { "picture": 3, "sure": "88%" },
+          { "picture": 11, "sure": "61%" }
+        ]
+      },
+      "search": {
+        "queries": ["horse", "horse -race"],
+        "found": { "one": "{n} file matches in the library", "other": "{n} files match in the library" }
+      },
+      "copies": {
+        "title": "2 copies of the same picture",
+        "picture": 14,
+        "kept": "The one kept · suggested: the largest file",
+        "goes": "Goes to the recycle bin",
+        "files": [
+          { "name": "prater.png", "size": "8.2 MB · 3,400 × 2,747" },
+          { "name": "prater (1).jpg", "size": "96 kB · 800 × 646" }
+        ]
+      }
+    },
     "demoTitle": "Try the search",
     "demoLead": "Twenty-four pictures from the demo library. Type a tag or a word, or pick one of the searches. The colour search gives the same results the app would on these pictures.",
     "demoLabel": "Search the demo pictures",

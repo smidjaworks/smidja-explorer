@@ -206,7 +206,7 @@ site/img/<lang>/          the screenshots, the English one where a language has 
 site/credits.json         the demo library's pictures, shown on Picture credits
 site/demo.json            the home page's wall and search to try: 24 pictures of the demo library, their words and palettes (cmd/sitedemo), and the searches offered (by hand)
 site/img/demo/            their thumbnails, 240 pixels high (cmd/sitedemo)
-site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, v2's movements: boards 185 to 188, and the Features page's filter: board 202)
+site/assets/              site.css (the layout, tokens only) and site.js (menu, a picture seen whole, On this page, search, v2's movements: boards 185 to 188, the features' tiles: board 240, and the Features page's filter: board 202)
 design/extensions-page/   blocks.js, page.js, use-cases.js, page.css: copied to assets/extensions/ for the guide's articles for authors (board 204)
 docs/guide/               the articles; only those written in both languages are published
 ```

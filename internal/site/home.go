@@ -1,19 +1,19 @@
 package site
 
 import (
-	"encoding/json"
 	"fmt"
 	"html/template"
 	"strconv"
 )
 
 // HomeData is the home page's own part (board 185): the hero's showcase, the wall of the demo library, the
-// cards, the story of the features, the search to try.
+// cards, the features as tiles that each play a scene, the search to try.
 type HomeData struct {
 	Show        []Slide
 	Wall        [][]WallTile
 	Cards       []Card
 	Features    []Feature
+	Scenes      Scenes
 	Demo        []DemoCell
 	Samples     []DemoSample
 	DemoScript  template.JS
@@ -49,12 +49,35 @@ type Card struct {
 	Lead  string
 }
 
-// Feature is one step of the ScrollStory.
+// Feature is one tile of the features: its words, its screenshot and the scene over it. Without a screenshot the
+// scene is its picture, and the tile opens nothing.
 type Feature struct {
 	FeatureText
-	Shot Shot
-	// SpotsJSON is Spots for the story's script: [[x, y], [], ...] (board 203).
-	SpotsJSON string
+	Shot *Shot
+}
+
+// Scenes are what the tiles play, on the demo library's pictures: the words of each and what its script needs.
+type Scenes struct {
+	ScenesText
+	Pictures []string
+	// Reviewed are the files of the suggested tag, Copied the picture there are two of.
+	Reviewed []ReviewedFile
+	Copied   string
+	// Steps are what is typed into the search in turn and the pictures each finds, by their places.
+	Steps []SearchStep
+}
+
+// ReviewedFile is a file in Review: its picture and how sure the app is.
+type ReviewedFile struct {
+	Src  string
+	Sure string
+}
+
+// SearchStep is a search typed: the pictures it finds, by their places in site/demo.json, and how many in words.
+type SearchStep struct {
+	Query string
+	Finds []int
+	Found string
 }
 
 // WallTile is a picture of the TileWall, its width a share of the row's height.
@@ -99,42 +122,70 @@ func (b *builder) home(lang string) error {
 		d.Show = append(d.Show, Slide{Label: s.Label, Icon: s.Icon, Shot: shot})
 	}
 	for _, f := range t.Features {
-		shot, err := b.shot(p, f.Shot, f.Alt, "")
+		one, err := b.feature(p, f)
 		if err != nil {
 			return err
 		}
-		if len(f.Mark) == 2 {
-			shot.Marks = []Mark{{X: f.Mark[0], Y: f.Mark[1], N: 1}}
-		}
-		spots, err := spotsJSON(f)
-		if err != nil {
-			return err
-		}
-		d.Features = append(d.Features, Feature{FeatureText: f, Shot: shot, SpotsJSON: spots})
+		d.Features = append(d.Features, one)
+	}
+	if d.Scenes, err = b.scenes(p); err != nil {
+		return err
 	}
 	p.Data = d
 	return b.write("home", p)
 }
 
-// spotsJSON is a feature's spots for the story's script; a feature has at most one spot a point, each across and
-// down or empty.
-func spotsJSON(f FeatureText) (string, error) {
-	if len(f.Spots) > len(f.Points) {
-		return "", fmt.Errorf("feature %q: %d spots for %d points", f.Title, len(f.Spots), len(f.Points))
+// feature is a tile: its screenshot, cut to the part its words are about, or none.
+func (b *builder) feature(p *Page, f FeatureText) (Feature, error) {
+	if f.Shot == "" {
+		return Feature{FeatureText: f}, nil
 	}
-	for i, sp := range f.Spots {
-		if len(sp) != 0 && len(sp) != 2 {
-			return "", fmt.Errorf("feature %q: spot %d is not [across, down]", f.Title, i+1)
-		}
+	if len(f.Crop) != 3 || f.Crop[2] <= 0 {
+		return Feature{}, fmt.Errorf("feature %q: crop is not [across, down, percent]", f.Title)
 	}
-	if len(f.Spots) == 0 {
-		return "[]", nil
-	}
-	out, err := json.Marshal(f.Spots)
+	shot, err := b.shot(p, f.Shot, f.Alt, "")
 	if err != nil {
-		return "", err
+		return Feature{}, err
 	}
-	return string(out), nil
+	return Feature{FeatureText: f, Shot: &shot}, nil
+}
+
+// scenes fills the tiles' scenes from the demo library; the search's answers are found as the search to try finds them.
+func (b *builder) scenes(p *Page) (Scenes, error) {
+	t := p.T.Home.Scenes
+	out := Scenes{ScenesText: t}
+	for _, tile := range b.demo.Tiles {
+		out.Pictures = append(out.Pictures, p.Asset(tile.File))
+	}
+	picture := func(i int) (string, error) {
+		if i < 0 || i >= len(out.Pictures) {
+			return "", fmt.Errorf("home: scenes: picture %d, the demo has %d", i, len(out.Pictures))
+		}
+		return out.Pictures[i], nil
+	}
+	for _, f := range t.Review.Files {
+		src, err := picture(f.Picture)
+		if err != nil {
+			return out, err
+		}
+		out.Reviewed = append(out.Reviewed, ReviewedFile{Src: src, Sure: f.Sure})
+	}
+	src, err := picture(t.Copies.Picture)
+	if err != nil {
+		return out, err
+	}
+	out.Copied = src
+	for _, q := range t.Search.Queries {
+		step := SearchStep{Query: q}
+		for i, tile := range b.demo.Tiles {
+			if demoFinds(tile.Words, q) {
+				step.Finds = append(step.Finds, i)
+			}
+		}
+		step.Found = plural(t.Search.Found, p.Lang, len(step.Finds))
+		out.Steps = append(out.Steps, step)
+	}
+	return out, nil
 }
 
 // wall is the demo's pictures in the wall's rows, each row its pictures twice over, so it drifts without a seam.

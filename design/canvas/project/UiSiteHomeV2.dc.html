@@ -13,6 +13,345 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
+.site-tiles__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.site-tile {
+  grid-column: span 7;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.site-tile:nth-child(2),
+.site-tile:nth-child(3) {
+  grid-column: span 5;
+}
+.site-tile > .ap-feature__words {
+  padding: var(--space-4) var(--space-4) 0;
+}
+.site-tile .ap-figure__frame {
+  height: calc(var(--thumb-lg) + var(--space-6) + var(--space-4));
+}
+.site-tile .site-tile__shot {
+  position: absolute;
+  left: calc(var(--site-x) * var(--site-scale) * -0.01px);
+  top: calc(var(--site-y) * var(--site-scale) * -0.01px);
+  width: calc(var(--site-scale) * 14.4px);
+}
+.site-tile__light {
+  display: none;
+}
+@media (hover: hover) {
+  .st .site-tile__light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .site-tile__light::after {
+    content: "";
+    position: absolute;
+    inset: var(--stroke-strong);
+    border-radius: calc(var(--radius-lg) - var(--stroke-strong));
+    background: var(--panel);
+  }
+  .site-tile__light i {
+    position: absolute;
+    left: calc(var(--panel-side) * -1);
+    top: calc(var(--panel-side) * -1);
+    width: calc(var(--panel-side) * 2);
+    height: calc(var(--panel-side) * 2);
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity var(--motion-reveal);
+  }
+  .site-tile:hover .site-tile__light i {
+    opacity: 1;
+  }
+}
+.site-scene {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--type-body);
+  text-align: left;
+}
+.st .site-scene,
+.site-scene--review {
+  display: flex;
+}
+a.site-shot:has(> .site-scene) {
+  text-decoration: none;
+}
+.site-scene .ap-tile__img img,
+.site-scene__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.site-scene__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+}
+.site-scene__turns {
+  display: inline-grid;
+}
+.site-scene__turns > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--motion-reveal);
+}
+.site-scene[data-at="0"] [data-on~="0"],
+.site-scene[data-at="1"] [data-on~="1"],
+.site-scene[data-at="2"] [data-on~="2"],
+.site-scene[data-at="3"] [data-on~="3"] {
+  opacity: 1;
+}
+.site-scene__area {
+  position: relative;
+  flex: 1;
+  column-gap: var(--space-2);
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+  overflow: hidden;
+}
+.site-scene__thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--thumb-md);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  transform-origin: 0 0;
+  transition:
+    transform var(--motion-lens),
+    opacity var(--motion-reveal);
+}
+.site-scene__thumb.is-out {
+  opacity: 0;
+}
+.site-scene.is-placed .site-scene__thumb {
+  transition: none;
+}
+.site-scene__slider {
+  position: relative;
+  width: var(--column-short);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+.site-scene__slider i {
+  position: absolute;
+  left: 0;
+  top: calc((var(--space-1) - var(--space-4)) / 2);
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: transform var(--motion-lens);
+}
+.site-scene--browse:not([data-at="0"]) .site-scene__slider i {
+  transform: translateX(calc((var(--column-short) - var(--space-4)) * 0.4));
+}
+.site-scene__answers {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.site-scene__answers .ap-btn {
+  cursor: inherit;
+  transition:
+    transform var(--motion-quick),
+    opacity var(--motion-reveal);
+}
+.site-scene--review[data-at="2"] .site-scene__confirm {
+  transform: scale(0.93);
+}
+.site-scene__files {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 0;
+}
+.site-scene__file {
+  min-height: 0;
+  transition: opacity var(--motion-reveal);
+}
+.site-scene__file > .ap-tile__img {
+  flex: 1;
+}
+.site-scene--review[data-at="3"] .site-scene__file:not(:last-child) {
+  opacity: 0;
+}
+.site-scene--review[data-at="3"] .site-scene__answers .ap-btn {
+  opacity: var(--opacity-cut);
+}
+.site-scene--review[data-at="3"] .site-scene__file:last-child {
+  transition: transform var(--motion-reveal) var(--wait-slow);
+  transform: translateX(calc(-300% - var(--space-2) * 3));
+}
+.site-scene__tick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: opacity var(--motion-reveal);
+}
+.site-scene--review:not([data-at="0"]) .site-scene__file:last-child .site-scene__tick {
+  opacity: 0;
+}
+.site-scene__toast {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, var(--reveal-rise));
+  transition:
+    transform var(--motion-reveal),
+    opacity var(--motion-reveal);
+}
+.site-scene--review[data-at="3"] .site-scene__toast {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.site-scene__field {
+  flex: none;
+  gap: var(--space-2);
+  color: var(--text);
+}
+.site-scene__typed {
+  white-space: pre;
+}
+.site-scene__field > i {
+  width: var(--stroke-strong);
+  height: var(--space-4);
+  margin-left: calc(var(--space-2) * -1);
+  background: var(--text);
+}
+.site-scene__found {
+  min-height: var(--space-4);
+  color: var(--mute);
+}
+.site-scene__pair {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, var(--column-md)));
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 0;
+}
+.site-scene__copy {
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-2);
+  background: var(--panel);
+  transition: transform var(--motion-lens);
+}
+.site-scene__copy > .ap-tile {
+  flex: 1;
+  min-height: 0;
+}
+.site-scene__copy .ap-tile__img {
+  flex: 1;
+  min-height: 0;
+}
+.site-scene__status {
+  align-items: baseline;
+  transition: opacity var(--motion-reveal);
+}
+.site-scene__status i {
+  flex: none;
+}
+.site-scene__size {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-scene--copies:is([data-at="0"], [data-at="1"]) .site-scene__status {
+  opacity: 0;
+}
+.site-scene--copies[data-at="0"] .site-scene__copy:first-child {
+  transform: translateX(-5%) rotate(-2deg);
+}
+.site-scene--copies[data-at="0"] .site-scene__copy:last-child {
+  transform: translateX(5%) rotate(2deg);
+}
+.site-scene--copies[data-at="3"] .site-scene__copy:last-child {
+  transform: scale(0.9);
+}
+.site-playing {
+  height: calc(var(--control-sm) + var(--space-4));
+  background: var(--panel);
+  box-shadow: 0 0 0 var(--stroke) var(--line);
+}
+.site-playing:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+.site-playing.is-idle {
+  visibility: hidden;
+}
+.site-playing:not(.is-resting) .ap-icon:nth-child(2),
+.site-playing.is-resting .ap-icon:nth-child(1) {
+  display: none;
+}
+.site-tiles__control {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: var(--layer-raised);
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-3);
+  pointer-events: none;
+}
+.site-tiles__control:has(> .is-over) {
+  position: static;
+}
+.site-tiles__control > .ap-btn {
+  pointer-events: auto;
+}
+.ap-trydemo__samples > .site-playing {
+  margin-left: auto;
+}
+.st{--column-md: 320px; --column-short: 96px; --control-sm: 28px; --font-sans: Geist, system-ui, "Segoe UI", sans-serif; --layer-raised: 1; --motion-lens: 700ms cubic-bezier(0.2, 0, 0, 1); --motion-quick: 120ms ease-out; --motion-reveal: 360ms cubic-bezier(0.2, 0, 0, 1); --opacity-cut: 0.45; --panel-side: 360px; --radius-lg: 10px; --radius-pill: 999px; --radius-sm: 6px; --reveal-rise: 16px; --ring: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --stroke: 1px; --stroke-strong: 2px; --thumb-lg: 240px; --thumb-md: 120px; --type-body: 400 13px/20px var(--font-sans); --wait-slow: 150ms}
+.st img{display:block}
+.st a{color:inherit}
+.st--still .site-scene{display:none}
+.st--still .site-scene--review{display:flex}
+.st--still .site-tile__light{display:none}
+.st .site-scene *{transition:none}
+.st--frame{position:relative;height:280px;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.st--phone .site-tile:nth-child(n){grid-column:1/-1}
+.st--phone .site-scene{padding:12px}
+.st--phone .site-scene__area{margin:0 -12px -12px 0}
+.st--phone .site-scene__reject{display:none}
+.st--phone .site-scene__status{min-height:60px}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 5800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
@@ -27,19 +366,19 @@ body{margin:0}
 <div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import></x-import><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{why}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Reveal" index="{{c.i}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex; height: 100%"></x-import></x-import></sc-for>
 </div></div></div>
-<div style="padding: 32px 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{story}}" side="alternate" step-height="520px" aria-label="What it does" style="display: grid"></x-import></div></div>
+<div style="padding: 32px 24px"><div style="max-width: 1200px; margin: 0 auto"><div class="st"><div class="site-tiles__grid"><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Browsing</span><h2 class="ap-feature__title">Browse like in File Explorer</h2><div class="ap-feature__text"><p>Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly, PSD, Clip Studio and camera raw files included.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Tabs, pinned folders, favourites and collections</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Grid, cards, list or details, sorted by up to three columns</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Copy, move and rename, with undo</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 368; --site-y: 324; --site-scale: 80"><img class="site-tile__shot" src="/_blob/2690af6fe200fe4a472c815f92197208" alt="Portraits as cards, each with its size, format and date"><span class="site-scene site-scene--browse" data-scene="browse" data-at="3" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading__line"><span class="ap-heading__title">Files</span><span class="ap-heading__count">24</span></span><span class="ap-slider">Tile size<span class="site-scene__slider"><i></i></span></span></span><span class="site-scene__area"><span class="site-scene__thumb" style="transform: translate(0px, -100.25px) scale(1.025);"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt=""></span><span class="site-scene__thumb" style="transform: translate(131px, -100.25px) scale(1.025);"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt=""></span><span class="site-scene__thumb" style="transform: translate(262px, -100.25px) scale(1.025);"><img src="/_blob/5c4a9805ad2a1e516506ff03cb61267a" alt=""></span><span class="site-scene__thumb" style="transform: translate(393px, -100.25px) scale(1.025);"><img src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt=""></span><span class="site-scene__thumb" style="transform: translate(524px, -100.25px) scale(1.025);"><img src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" alt=""></span><span class="site-scene__thumb" style="transform: translate(655px, -100.25px) scale(1.025);"><img src="/_blob/7aa206f0726bfe5bce15697acdbedd65" alt=""></span><span class="site-scene__thumb" style="transform: translate(786px, -100.25px) scale(1.025);"><img src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt=""></span><span class="site-scene__thumb" style="transform: translate(917px, -100.25px) scale(1.025);"><img src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt=""></span><span class="site-scene__thumb" style="transform: translate(0px, 0px) scale(1.025);"><img src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" alt=""></span><span class="site-scene__thumb" style="transform: translate(131px, 0px) scale(1.025);"><img src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" alt=""></span><span class="site-scene__thumb" style="transform: translate(262px, 0px) scale(1.025);"><img src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt=""></span><span class="site-scene__thumb" style="transform: translate(393px, 0px) scale(1.025);"><img src="/_blob/4fb538e521762809a1a6d966518e861e" alt=""></span><span class="site-scene__thumb" style="transform: translate(524px, 0px) scale(1.025);"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt=""></span><span class="site-scene__thumb" style="transform: translate(655px, 0px) scale(1.025);"><img src="/_blob/0b7fe0321748f2179752f7e099495b30" alt=""></span><span class="site-scene__thumb" style="transform: translate(786px, 0px) scale(1.025);"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt=""></span><span class="site-scene__thumb" style="transform: translate(917px, 0px) scale(1.025);"><img src="/_blob/528d271cb707e523c5a9f423e2c99d5d" alt=""></span><span class="site-scene__thumb" style="transform: translate(0px, 100.25px) scale(1.025);"><img src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" alt=""></span><span class="site-scene__thumb" style="transform: translate(131px, 100.25px) scale(1.025);"><img src="/_blob/d2de091e112621e6369ef5af6828590a" alt=""></span><span class="site-scene__thumb" style="transform: translate(262px, 100.25px) scale(1.025);"><img src="/_blob/1c5f06d770c4ce8658bf8fd2b83a3ed9" alt=""></span><span class="site-scene__thumb" style="transform: translate(393px, 100.25px) scale(1.025);"><img src="/_blob/49b6bd7847e28e7c0a2961069fdba297" alt=""></span><span class="site-scene__thumb" style="transform: translate(524px, 100.25px) scale(1.025);"><img src="/_blob/6118ddfd764b24907749ea2f49df5229" alt=""></span><span class="site-scene__thumb" style="transform: translate(655px, 100.25px) scale(1.025);"><img src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" alt=""></span><span class="site-scene__thumb" style="transform: translate(786px, 100.25px) scale(1.025);"><img src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" alt=""></span><span class="site-scene__thumb" style="transform: translate(917px, 100.25px) scale(1.025);"><img src="/_blob/b43adc62a1f43e374bbef1ca661a2d6a" alt=""></span></span></span></a></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Tags and review</span><h2 class="ap-feature__title">Suggested tags, your call</h2><div class="ap-feature__text"><p>Models trained on illustrations and photos suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Characters, series, artists, subjects and more</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>A model never touches the tags you added yourself</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Suggestions need an NVIDIA graphics card</span></li></ul></div><figure class="ap-figure"><div class="ap-figure__frame" role="img" aria-label="Four files suggested as armor in Review, the wrong one unticked"><span class="site-scene site-scene--review" data-scene="review" data-at="1" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading"><span class="ap-heading__title">armor</span><span class="ap-heading__body site-scene__turns"><span data-on="0 1 2">Suggested for 4 files, 61% to 96%.</span><span data-on="3">Suggested for 1 file, 61%.</span></span></span><span class="site-scene__answers"><span class="ap-btn ap-btn--sm ap-btn--primary site-scene__confirm"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Confirm <span class="site-scene__turns"><span data-on="0">4</span><span data-on="1 2">3</span><span data-on="3">0</span></span></span></span><span class="ap-btn ap-btn--sm site-scene__reject"><span>Reject <span class="site-scene__turns"><span data-on="0">4</span><span data-on="1 2">3</span><span data-on="3">0</span></span></span></span></span></span><span class="site-scene__files"><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">96%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">94%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">88%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/4fb538e521762809a1a6d966518e861e" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">61%</span></span></span></span><span class="ap-toast site-scene__toast"><span class="ap-toast__text">armor confirmed on 3 files</span><span class="ap-toast__action">Undo</span></span></span></div></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Search</span><h2 class="ap-feature__title">Search by word, colour, meaning or size</h2><div class="ap-feature__text"><p>Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture and look for ones like it.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>tag:, site: and plain words; a minus sign leaves things out</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Whole sentences, like “a knight on a horse at dusk”</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Colour, palette, size, or pictures like this one</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 640; --site-y: 44; --site-scale: 64"><img class="site-tile__shot" src="/_blob/f4715f413fa2d579bda04918ebc68f53" alt="A search for tag:horse and the pictures it finds"><span class="site-scene site-scene--search" data-scene="search" data-at="2" aria-hidden="true"><span class="ap-field__well ap-field__well--search ap-field__well--panel site-scene__field"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span class="site-scene__typed">horse -race</span><i></i></span><span class="site-scene__found site-scene__turns"><span data-on="1" data-query="horse" data-finds="0 4 5 6 7">5 files match in the library</span><span data-on="2" data-query="horse -race" data-finds="0 5 6">3 files match in the library</span></span><span class="site-scene__area"><span class="site-scene__thumb" style="transform: translate(0px, 0px) scale(0.877083);"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt=""></span><span class="site-scene__thumb" style="transform: translate(113.25px, 0px) scale(0.877083);"><img src="/_blob/7aa206f0726bfe5bce15697acdbedd65" alt=""></span><span class="site-scene__thumb" style="transform: translate(226.5px, 0px) scale(0.877083);"><img src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt=""></span></span></span></a></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Sorting out</span><h2 class="ap-feature__title">Duplicates, look-alikes and drawing steps</h2><div class="ap-feature__text"><p>It finds exact and near copies and suggests which one to keep. It groups pictures that look alike, and puts the sketch, line art and final version of a drawing in order.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Exact and near duplicates, with a suggested keeper</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Look-alike groups across all your folders</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Sequences from sketch to final, stepped through in the viewer</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 526; --site-y: 196; --site-scale: 80"><img class="site-tile__shot" src="/_blob/49e255309caabf2c3502b2b0abfded93" alt="The Sequences tab: a suggested sequence and its four steps"><span class="site-scene site-scene--copies" data-scene="copies" data-at="3" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading__title">2 copies of the same picture</span></span><span class="site-scene__pair"><span class="ap-card site-scene__copy"><span class="ap-tile"><span class="ap-tile__img"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt="" data-loaded></span><span class="ap-tile__name">prater.png</span></span><span class="ap-status ap-status--ok site-scene__status"><i></i><span>The one kept · suggested: the largest file</span></span><span class="ap-status__detail site-scene__size">8.2 MB · 3,400 × 2,747</span></span><span class="ap-card site-scene__copy"><span class="ap-tile"><span class="ap-tile__img"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt="" data-loaded></span><span class="ap-tile__name">prater (1).jpg</span></span><span class="ap-status ap-status--danger site-scene__status"><i></i><span>Goes to the recycle bin</span></span><span class="ap-status__detail site-scene__size">96 kB · 800 × 646</span></span></span></span></a></figure></section></div></div><div style="display: flex; justify-content: flex-end; padding-top: 12px"><span class="ap-btn" style="height: 44px; background: var(--panel); box-shadow: 0 0 0 1px var(--line)"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5v9L12 8z"/></svg>Play again</span></div></div></div>
 <div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try the search" style="display: block">Twenty-four pictures of the demo library. Type a tag or a word, or press one of the searches; the colour shows what the app's colour search finds on these pictures.</x-import></x-import><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{demoTiles}}" samples="{{demoSamples}}" autoplay="{{yes}}" placeholder="Try a tag or a word" samples-label="Try" count-text="{n} of {count} pictures" all-text="24 pictures of the demo library" empty-text="None of these pictures matches that. The app also searches by meaning." aria-label="Search the demo pictures" style="display: flex"></x-import></div><div style="max-width: 1200px; margin: 12px auto 0; display: flex; justify-content: flex-end"><span style="color: var(--mute)">Pictures: The Cleveland Museum of Art, Open Access (CC0). <a href="#">Picture credits</a></span></div></div>
 <div style="padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: block"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Your pictures stay with you" style="display: block">What the app does with your pictures, and what it doesn't.</x-import></x-import><x-import component-from-global-scope="AtelierPaper.Reveal" index="1" style="display: block"><x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{privacy}}" style="display: block"></x-import></x-import></div></div>
 <div style="background: var(--panel); padding: 64px 24px"><div style="max-width: 1200px; margin: 0 auto"><x-import component-from-global-scope="AtelierPaper.Reveal" style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">It's free. You need 64-bit Windows 11, and an NVIDIA graphics card for the features that use models.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">System requirements and release notes</x-import></x-import></div></div>
 <x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
 </div></div>
 
-<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Home v2, at 390 px: the story is a column of blocks, the wall one row, the demo under its words (D8)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
+<div style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Home v2, at 390 px: the tiles are a column, the wall one row, the demo under its words (D8)</span><div lang="en" style="width: 390px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
 <x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" narrow="{{yes}}" menu-label="Pages" style="display: block"></x-import>
 <div style="padding: 24px 16px"><x-import component-from-global-scope="AtelierPaper.FeatureBlock" level="hero" kicker="For artists who collect references" title="Find the reference you saved years ago" points="{{heroPoints}}" actions="{{heroActions}}" figure="{{heroShowcaseN}}" stacked="{{yes}}" style="display: block">A file explorer for Windows, built for large picture collections. It all runs on your own computer.</x-import></div>
 <div style="padding: 0 16px 24px; display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="1" height="72" style="display: flex; margin: 0 -16px"></x-import><span style="color: var(--mute)">The pictures are public-domain works from The Cleveland Museum of Art's Open Access collection (CC0). <a href="#">Picture credits</a></span></div>
 <div style="background: var(--panel); padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why it exists" style="display: block"></x-import><sc-for list="{{why}}" as="c" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Reveal" index="{{c.i}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{c.title}}" lead="{{c.lead}}" style="display: flex"></x-import></x-import></sc-for></div>
-<div style="padding: 0 16px"><x-import component-from-global-scope="AtelierPaper.ScrollStory" steps="{{storyN}}" stacked="{{yes}}" aria-label="What it does" style="display: grid"></x-import></div>
+<div style="padding: 0 16px"><div class="st st--phone"><div class="site-tiles__grid"><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Browsing</span><h2 class="ap-feature__title">Browse like in File Explorer</h2><div class="ap-feature__text"><p>Folders, tabs and the sidebar work the way you'd expect. Thumbnails load quickly, PSD, Clip Studio and camera raw files included.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Tabs, pinned folders, favourites and collections</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Grid, cards, list or details, sorted by up to three columns</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Copy, move and rename, with undo</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 368; --site-y: 324; --site-scale: 80"><img class="site-tile__shot" src="/_blob/2690af6fe200fe4a472c815f92197208" alt="Portraits as cards, each with its size, format and date"><span class="site-scene site-scene--browse" data-scene="browse" data-at="3" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading__line"><span class="ap-heading__title">Files</span><span class="ap-heading__count">24</span></span><span class="ap-slider">Tile size<span class="site-scene__slider"><i></i></span></span></span><span class="site-scene__area"><span class="site-scene__thumb" style="transform: translate(0px, -83.5px) scale(0.838889);"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt=""></span><span class="site-scene__thumb" style="transform: translate(108.667px, -83.5px) scale(0.838889);"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt=""></span><span class="site-scene__thumb" style="transform: translate(217.333px, -83.5px) scale(0.838889);"><img src="/_blob/5c4a9805ad2a1e516506ff03cb61267a" alt=""></span><span class="site-scene__thumb" style="transform: translate(326px, -83.5px) scale(0.838889);"><img src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt=""></span><span class="site-scene__thumb" style="transform: translate(434.667px, -83.5px) scale(0.838889);"><img src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" alt=""></span><span class="site-scene__thumb" style="transform: translate(543.333px, -83.5px) scale(0.838889);"><img src="/_blob/7aa206f0726bfe5bce15697acdbedd65" alt=""></span><span class="site-scene__thumb" style="transform: translate(0px, 0px) scale(0.838889);"><img src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt=""></span><span class="site-scene__thumb" style="transform: translate(108.667px, 0px) scale(0.838889);"><img src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt=""></span><span class="site-scene__thumb" style="transform: translate(217.333px, 0px) scale(0.838889);"><img src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" alt=""></span><span class="site-scene__thumb" style="transform: translate(326px, 0px) scale(0.838889);"><img src="/_blob/4dd36cda58aba45ef79d9f4756a0566f" alt=""></span><span class="site-scene__thumb" style="transform: translate(434.667px, 0px) scale(0.838889);"><img src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt=""></span><span class="site-scene__thumb" style="transform: translate(543.333px, 0px) scale(0.838889);"><img src="/_blob/4fb538e521762809a1a6d966518e861e" alt=""></span><span class="site-scene__thumb" style="transform: translate(0px, 83.5px) scale(0.838889);"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt=""></span><span class="site-scene__thumb" style="transform: translate(108.667px, 83.5px) scale(0.838889);"><img src="/_blob/0b7fe0321748f2179752f7e099495b30" alt=""></span><span class="site-scene__thumb" style="transform: translate(217.333px, 83.5px) scale(0.838889);"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt=""></span><span class="site-scene__thumb" style="transform: translate(326px, 83.5px) scale(0.838889);"><img src="/_blob/528d271cb707e523c5a9f423e2c99d5d" alt=""></span><span class="site-scene__thumb" style="transform: translate(434.667px, 83.5px) scale(0.838889);"><img src="/_blob/93fdd3e2fe0bbb95d03872888cd5c3b0" alt=""></span><span class="site-scene__thumb" style="transform: translate(543.333px, 83.5px) scale(0.838889);"><img src="/_blob/d2de091e112621e6369ef5af6828590a" alt=""></span><span class="site-scene__thumb" style="transform: translate(0px, 167px) scale(0.838889);"><img src="/_blob/1c5f06d770c4ce8658bf8fd2b83a3ed9" alt=""></span><span class="site-scene__thumb" style="transform: translate(108.667px, 167px) scale(0.838889);"><img src="/_blob/49b6bd7847e28e7c0a2961069fdba297" alt=""></span><span class="site-scene__thumb" style="transform: translate(217.333px, 167px) scale(0.838889);"><img src="/_blob/6118ddfd764b24907749ea2f49df5229" alt=""></span><span class="site-scene__thumb" style="transform: translate(326px, 167px) scale(0.838889);"><img src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" alt=""></span><span class="site-scene__thumb" style="transform: translate(434.667px, 167px) scale(0.838889);"><img src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" alt=""></span><span class="site-scene__thumb" style="transform: translate(543.333px, 167px) scale(0.838889);"><img src="/_blob/b43adc62a1f43e374bbef1ca661a2d6a" alt=""></span></span></span></a></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Tags and review</span><h2 class="ap-feature__title">Suggested tags, your call</h2><div class="ap-feature__text"><p>Models trained on illustrations and photos suggest tags. In Review you go through them a screen at a time and accept or reject each with a key.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Characters, series, artists, subjects and more</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>A model never touches the tags you added yourself</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Suggestions need an NVIDIA graphics card</span></li></ul></div><figure class="ap-figure"><div class="ap-figure__frame" role="img" aria-label="Four files suggested as armor in Review, the wrong one unticked"><span class="site-scene site-scene--review" data-scene="review" data-at="1" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading"><span class="ap-heading__title">armor</span><span class="ap-heading__body site-scene__turns"><span data-on="0 1 2">Suggested for 4 files, 61% to 96%.</span><span data-on="3">Suggested for 1 file, 61%.</span></span></span><span class="site-scene__answers"><span class="ap-btn ap-btn--sm ap-btn--primary site-scene__confirm"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Confirm <span class="site-scene__turns"><span data-on="0">4</span><span data-on="1 2">3</span><span data-on="3">0</span></span></span></span><span class="ap-btn ap-btn--sm site-scene__reject"><span>Reject <span class="site-scene__turns"><span data-on="0">4</span><span data-on="1 2">3</span><span data-on="3">0</span></span></span></span></span></span><span class="site-scene__files"><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">96%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">94%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">88%</span></span></span><span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="/_blob/4fb538e521762809a1a6d966518e861e" alt="" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick"><svg class="ap-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg></span></span></span><span class="ap-tile__badge">61%</span></span></span></span><span class="ap-toast site-scene__toast"><span class="ap-toast__text">armor confirmed on 3 files</span><span class="ap-toast__action">Undo</span></span></span></div></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Search</span><h2 class="ap-feature__title">Search by word, colour, meaning or size</h2><div class="ap-feature__text"><p>Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture and look for ones like it.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>tag:, site: and plain words; a minus sign leaves things out</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Whole sentences, like “a knight on a horse at dusk”</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Colour, palette, size, or pictures like this one</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 640; --site-y: 44; --site-scale: 64"><img class="site-tile__shot" src="/_blob/f4715f413fa2d579bda04918ebc68f53" alt="A search for tag:horse and the pictures it finds"><span class="site-scene site-scene--search" data-scene="search" data-at="2" aria-hidden="true"><span class="ap-field__well ap-field__well--search ap-field__well--panel site-scene__field"><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span class="site-scene__typed">horse -race</span><i></i></span><span class="site-scene__found site-scene__turns"><span data-on="1" data-query="horse" data-finds="0 4 5 6 7">5 files match in the library</span><span data-on="2" data-query="horse -race" data-finds="0 5 6">3 files match in the library</span></span><span class="site-scene__area"><span class="site-scene__thumb" style="transform: translate(0px, 0px) scale(0.6125);"><img src="/_blob/0720c039ff232668639e105ea2d62ec7" alt=""></span><span class="site-scene__thumb" style="transform: translate(81.5px, 0px) scale(0.6125);"><img src="/_blob/7aa206f0726bfe5bce15697acdbedd65" alt=""></span><span class="site-scene__thumb" style="transform: translate(163px, 0px) scale(0.6125);"><img src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt=""></span></span></span></a></figure></section><section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span><div class="ap-feature__words"><span class="ap-feature__kicker">Sorting out</span><h2 class="ap-feature__title">Duplicates, look-alikes and drawing steps</h2><div class="ap-feature__text"><p>It finds exact and near copies and suggests which one to keep. It groups pictures that look alike, and puts the sketch, line art and final version of a drawing in order.</p></div><ul class="ap-feature__points"><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Exact and near duplicates, with a suggested keeper</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Look-alike groups across all your folders</span></li><li><svg class="ap-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"></path></svg><span>Sequences from sketch to final, stepped through in the viewer</span></li></ul></div><figure class="ap-figure"><a class="ap-figure__frame site-shot" style="--site-x: 526; --site-y: 196; --site-scale: 80"><img class="site-tile__shot" src="/_blob/49e255309caabf2c3502b2b0abfded93" alt="The Sequences tab: a suggested sequence and its four steps"><span class="site-scene site-scene--copies" data-scene="copies" data-at="3" aria-hidden="true"><span class="site-scene__bar"><span class="ap-heading__title">2 copies of the same picture</span></span><span class="site-scene__pair"><span class="ap-card site-scene__copy"><span class="ap-tile"><span class="ap-tile__img"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt="" data-loaded></span><span class="ap-tile__name">prater.png</span></span><span class="ap-status ap-status--ok site-scene__status"><i></i><span>The one kept · suggested: the largest file</span></span><span class="ap-status__detail site-scene__size">8.2 MB · 3,400 × 2,747</span></span><span class="ap-card site-scene__copy"><span class="ap-tile"><span class="ap-tile__img"><img src="/_blob/6afd3b897af186d6fc4bbea3183686be" alt="" data-loaded></span><span class="ap-tile__name">prater (1).jpg</span></span><span class="ap-status ap-status--danger site-scene__status"><i></i><span>Goes to the recycle bin</span></span><span class="ap-status__detail site-scene__size">96 kB · 800 × 646</span></span></span></span></a></figure></section></div></div></div>
 <div style="background: var(--panel); padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try the search" style="display: block">Twenty-four pictures of the demo library; twelve shown, those that match first. Type a word, or press a search.</x-import><x-import component-from-global-scope="AtelierPaper.TryDemo" tiles="{{demoTilesN}}" samples="{{demoSamplesN}}" placeholder="Try a tag or a word" samples-label="Try" count-text="{n} of {count} pictures" all-text="12 pictures of the demo library" empty-text="None of these pictures matches that." aria-label="Search the demo pictures" style="display: flex"></x-import></div>
 <div style="padding: 24px 16px; display: flex; flex-direction: column; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Try it on your own folders" style="display: block">Free. Windows 11, 64-bit.</x-import><x-import component-from-global-scope="AtelierPaper.DownloadButton" label="Download for Windows" detail="Version 0.1.0 · installer" style="display: inline-flex"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SiteFooter" wordmark="{{wordmark}}" about="{{footAbout}}" columns="{{footCols}}" note="{{footNote}}" style="display: block"></x-import>
@@ -48,7 +387,6 @@ body{margin:0}
 <div style="flex: 1 1 900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. What changed from v1 (board 143), band by band</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="What changed" columns="{{diffCols}}" rows="{{diffRows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The hero's showcase held, for a still look: the second screen, its line two thirds full, waiting under the pointer</span><div style="max-width: 760px"><x-import component-from-global-scope="AtelierPaper.Showcase" items="{{showItems}}" value="1" paused="{{yes}}" progress="0.66" aria-label="What it does" style="display: flex"></x-import></div></div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The story held on its third step, for a still look: Search in text, the others in mute, the frame on the search</span><x-import component-from-global-scope="AtelierPaper.ScrollStory" side="alternate" steps="{{story}}" current="2" step-height="260px" aria-label="What it does" style="display: grid"></x-import></div>
 </div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -106,14 +444,6 @@ const why = [
   { i: 2, title: 'Your folders stay as they are', lead: 'It works with the folders you already have. You can undo any change, and deleted files go to the recycle bin.' },
 ];
 
-const story = [
-  { kicker: 'Browsing', title: 'Browse like in File Explorer', text: 'Folders, tabs and the sidebar work the way you\'d expect. Thumbnails load quickly, PSD, Clip Studio and camera raw files included.', points: ['Tabs, pinned folders, favourites and collections', 'Grid, cards, list and details', 'Copy, move and rename, with undo'], figure: fig(shot.cards, 'Portraits as cards, each with its size, format and date', [{ x: 18, y: 9, n: 1 }]) },
-  { kicker: 'Tags', title: 'Tags you keep, the way you name them', text: 'Characters, series, artists, subjects and more, each with its kind, other names and a description. Tag one picture or many at once.', points: ['A model never touches the tags you added yourself', 'Suggested tags need an NVIDIA graphics card'], figure: fig(shot.tags, 'The tag manager with the tags, their kinds and counts', [{ x: 30, y: 20, n: 1 }]) },
-  { kicker: 'Search', title: 'Search by word, colour, meaning or size', text: 'Type a tag, a word or a whole sentence. Pick a colour. Or start from a picture and look for ones like it.', points: ['tag:, site: and plain words; a minus sign leaves things out', 'Colour, palette, size, or pictures like this one'], figure: fig(shot.search, 'A search for tag:horse and the pictures it finds', [{ x: 52, y: 7, n: 1 }]) },
-  { kicker: 'Sorting out', title: 'Duplicates, look-alikes and drawing steps', text: 'Exact and near copies with the one to keep suggested, groups that look alike, and the sketch, lines and final of one drawing put in order.', points: ['Sequences from sketch to final, stepped through in the viewer'], figure: fig(shot.sequences, 'A suggested sequence and its four steps', [{ x: 40, y: 30, n: 1 }]) },
-];
-const storyN = story.slice(0, 2);
-
 // The demo: on the site the demo library's thumbnails and their words from the app's export; here their colours.
 const words = [
   ['armor', 'knight', 'horse', 'dusk', 'painting'], ['portrait', 'woman', 'oil'], ['sketch', 'knight', 'pencil'], ['horse', 'landscape', 'dusk'],
@@ -146,24 +476,24 @@ const diffRows = [
   ['Hero', 'One drawn screen, still', 'Showcase: the real screens of board 164, four tabs, moving on every 6 s'],
   ['Under the hero', 'Nothing', 'TileWall: two rows of the demo library drifting the other ways'],
   ['Why it exists', 'Three cards', 'The same, rising in one after another'],
-  ['Features', 'Four FeatureBlocks, figure changing side', 'ScrollStory: the words scroll, one frame stays and changes with them'],
+  ['Features', 'Four FeatureBlocks, figure changing side', 'Four tiles in a grid, each playing a scene over its screenshot once (board 240)'],
   ['Try it', 'Nothing', 'TryDemo: a search to try on 24 pictures (board 187)'],
   ['Privacy, download, footer', 'Still', 'The same words, rising in; Picture credits in the footer'],
 ].map((c, i) => ({ key: 'r' + i, cells: c }));
 
 const decide = [
-  { n: 'D1', text: 'What moves?', rec: 'the pictures, never the chrome: the screens in the showcase and the story, the wall of the demo library, the demo\'s tiles. Words, buttons and the header stay where they are, so the site still reads as the app\'s first screen (board 143, D1).' },
-  { n: 'D2', text: 'The hero\'s figure?', rec: 'a Showcase of four real screens (Browse, Search, Colour, Sequences) in place of one drawn screen; it moves on every motion-turn (6 s) with a line filling under the tab, waits under the pointer and stops for good when a tab is pressed. Only screens the version offered has, so Review waits for its screenshot (board 164, D2).' },
-  { n: 'D3', text: 'The wall of pictures?', rec: 'two rows under the hero, full width, drifting the other ways in 120 s a turn, the edges fading; not behind the words, where it would fight the title. It says, without words, that the app is about many pictures.' },
-  { n: 'D4', text: 'The features?', rec: '(since v3, board 203: each step lights its points and the frame moves in on each, the screenshot glowing behind) one ScrollStory in place of four blocks: one sticky frame, two thirds of the width, crossfades to the screen of the step in the middle of the view, and the words change sides with each step, the frame gliding across to face them, a numbered mark on what the words name. Four steps, each as tall as the frame and 48px more, the frame in the middle of the view: no empty view between the words.' },
-  { n: 'D5', text: 'Something to try?', rec: 'a TryDemo between the story and privacy, on 24 pictures of the demo library: words and tag: work as in the app, and a colour is answered by the app\'s own colour test on the pictures\' palettes, made by its own code (board 187). A sentence needs the model, which a page cannot run, so the demo offers none. It runs its searches by itself once in view, until the visitor types.' },
+  { n: 'D1', text: 'What moves?', rec: 'the pictures, never the chrome: the screens in the showcase, the tiles\' scenes, the wall of the demo library, the demo\'s tiles. Words, buttons and the header stay where they are, so the site still reads as the app\'s first screen (board 143, D1).' },
+  { n: 'D2', text: 'The hero\'s figure?', rec: 'a Showcase of four real screens (Browse, Search, Colour, Sequences) in place of one drawn screen; it moves on every motion-turn (6 s) with a line filling under the tab, once round and back to the first, waits under the pointer and stops for good when a tab is pressed. Only screens the version offered has, so Review waits for its screenshot (board 164, D2).' },
+  { n: 'D3', text: 'The wall of pictures?', rec: 'two rows under the hero, full width, drifting the other ways in 120 s a turn for 30 s from when they are first seen, the edges fading; not behind the words, where it would fight the title. It says, without words, that the app is about many pictures.' },
+  { n: 'D4', text: 'The features?', rec: 'four tiles that can be read at once, each with a small scene of the app over its screenshot that plays once while it is in view (board 240; before it the ScrollStory, board 203).' },
+  { n: 'D5', text: 'Something to try?', rec: 'a TryDemo between the tiles and privacy, on 24 pictures of the demo library: words and tag: work as in the app, and a colour is answered by the app\'s own colour test on the pictures\' palettes, made by its own code (board 187). A sentence needs the model, which a page cannot run, so the demo offers none. It runs its searches by itself once each while in view, when no tile plays, with a Pause (board 187).' },
   { n: 'D6', text: 'The rest?', rec: 'the same words as v1; each heading, card and fact rises in once (Reveal), a row 60 ms apart. Nothing rises twice, nothing on the guide.' },
-  { n: 'D7', text: 'Reduced motion and no script?', rec: 'with reduced motion everything is in its place at once: the showcase stays on its first screen, the wall is still, the demo fills at once. Without script the page is v1\'s: the first screen, the steps as FeatureBlocks, the demo\'s grid still.' },
+  { n: 'D7', text: 'Reduced motion and no script?', rec: 'with reduced motion everything is in its place at once: the showcase stays on its first screen, the wall is still, the demo fills at once. Without script the page is v1\'s: the first screen, the tiles with their screenshots, the demo\'s grid still.' },
   { n: 'D9', text: 'Credit for the pictures?', rec: 'every picture on the site is a CC0 work of The Cleveland Museum of Art\'s Open Access collection, the demo library; CC0 asks for no credit, and we give it anyway: a line under the wall, one under the search to try, one in the footer of every page, and the Picture credits page with each picture\'s title, maker, date and source (site/credits.json).' },
-  { n: 'D8', text: 'The narrow page?', rec: 'the showcase\'s tabs wrap over the frame, without icons; the wall is one row of 72 px; the story is a column of blocks, each with its own screen, two of them as v1 had; the demo shows the first twelve pictures of its answer and its four searches.' },
+  { n: 'D8', text: 'The narrow page?', rec: 'the showcase\'s tabs wrap over the frame, without icons; the wall is one row of 72 px; the tiles are one column; the demo shows the first twelve pictures of its answer and its four searches.' },
 ];
 
-return { yes: true, wordmark, links, footAbout, footCols, footNote, heroShowcase, heroShowcaseN, heroPoints, heroActions, wall, why, story, storyN, showItems, demoTiles, demoSamples, demoTilesN, demoSamplesN, privacy, diffCols, diffRows, decide };
+return { yes: true, wordmark, links, footAbout, footCols, footNote, heroShowcase, heroShowcaseN, heroPoints, heroActions, wall, why, showItems, demoTiles, demoSamples, demoTilesN, demoSamplesN, privacy, diffCols, diffRows, decide };
 }
 }
 </script>

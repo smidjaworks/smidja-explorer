@@ -17,21 +17,19 @@
 <div class="site-cards">{{range $i, $c := $d.Cards}}<div class="ap-reveal" style="--reveal-i: {{$i}}"><section class="ap-card ap-card--l2"><div class="ap-heading ap-heading--l2"><div class="ap-heading__line"><h3 class="ap-heading__title">{{$c.Title}}</h3></div><p class="ap-heading__body">{{$c.Lead}}</p></div></section></div>{{end}}</div>
 <div class="ap-reveal"><a class="ap-btn ap-btn--plain" href="{{$d.FeaturesPage}}">{{$.Icon "layers"}}{{.T.Features.More}}</a></div>
 </div></div>
-<div class="site-band"><div class="site-band__inner">
-<div class="ap-story ap-story--alternate ap-story--lens ap-story--stacked" data-story>
-<ol class="ap-story__steps" aria-label="{{$t.StoryLabel}}">{{$n := len $d.Features}}{{range $i, $f := $d.Features}}<li class="ap-story__step{{if eq $i 0}} is-current{{end}}" data-step="{{$i}}" data-spots="{{$f.SpotsJSON}}"><div class="ap-story__words"><span class="ap-story__count" aria-hidden="true"><b>{{pad2 (inc $i)}}</b> / {{pad2 $n}}<span class="ap-story__bar"></span></span><section class="ap-feature ap-feature--stacked">
-<div class="ap-feature__words"><span class="ap-feature__kicker">{{$f.Kicker}}</span><h2 class="ap-feature__title">{{$f.Title}}</h2><div class="ap-feature__text"><p>{{$f.Text}}</p></div>
-<ul class="ap-feature__points">{{range $f.Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul></div>
-<div class="ap-feature__figure">{{template "figure" $f.Shot}}</div>
-</section></div></li>{{end}}</ol>
-<div class="ap-story__stage" aria-hidden="true"><div class="ap-story__glow">{{range $i, $f := $d.Features}}<span{{if eq $i 0}} class="is-current"{{end}} style="background-image: url('{{$f.Shot.Src}}')"></span>{{end}}</div>{{range $i, $f := $d.Features}}<div class="ap-story__slide{{if eq $i 0}} is-current{{end}}">{{template "stillfigure" $f.Shot}}<span class="ap-story__spot"></span></div>{{end}}</div>
-</div>
-</div></div>
+<div class="site-band"><div class="site-band__inner"><div class="site-tiles" data-tiles>
+<div class="site-tiles__grid">{{range $d.Features}}<section class="site-tile"><span class="site-tile__light" aria-hidden="true"><i></i></span>
+<div class="ap-feature__words"><span class="ap-feature__kicker">{{.Kicker}}</span><h2 class="ap-feature__title">{{.Title}}</h2><div class="ap-feature__text"><p>{{.Text}}</p></div>
+<ul class="ap-feature__points">{{range .Points}}<li>{{$.Icon "check"}}<span>{{.}}</span></li>{{end}}</ul></div>
+<figure class="ap-figure">{{if .Shot}}<a class="ap-figure__frame site-shot" href="{{.Shot.Src}}" data-caption="{{.Alt}}" style="--site-x: {{index .Crop 0}}; --site-y: {{index .Crop 1}}; --site-scale: {{index .Crop 2}}"><img class="site-tile__shot" src="{{.Shot.Src}}" alt="{{.Alt}}" width="{{.Shot.Width}}" height="{{.Shot.Height}}" loading="lazy">{{template "scene" (dict "Name" .Scene "S" $d.Scenes "Page" $)}}</a>{{else}}<div class="ap-figure__frame" role="img" aria-label="{{.Alt}}">{{template "scene" (dict "Name" .Scene "S" $d.Scenes "Page" $)}}</div>{{end}}</figure>
+</section>{{end}}</div>
+<div class="site-tiles__control">{{template "playing" $}}</div>
+</div></div></div>
 <div class="site-band site-band--panel"><div class="site-band__inner"><div class="site-split">
 <div class="ap-reveal">{{template "heading2" (dict "Title" $t.DemoTitle "Body" $t.DemoLead)}}</div>
 <div class="site-demo"><div class="ap-trydemo" data-demo data-count="{{$t.DemoCount}}" data-all="{{$t.DemoAll}}" data-empty="{{$t.DemoEmpty}}">
 <form class="ap-field" role="search" hidden><label class="ap-field__main"><span class="ap-field__well ap-field__well--search ap-field__well--lg">{{$.Icon "search"}}<input class="ap-field__input" type="search" placeholder="{{$t.DemoPlaceholder}}" aria-label="{{$t.DemoLabel}}" autocomplete="off"></span></label></form>
-<div class="ap-trydemo__samples" hidden><span class="ap-trydemo__label">{{$t.DemoSamples}}</span>{{range $i, $s := $d.Samples}}<span class="ap-chip ap-chip--tag is-pressable"><button type="button" class="ap-chip__press" data-sample="{{$i}}">{{if $s.Swatch}}<span class="ap-swatch ap-swatch--xs"><span class="ap-swatch__colour" aria-hidden="true" style="background: {{$s.Swatch}}"></span></span>{{end}}{{$s.Query}}<span class="ap-chip__act" aria-hidden="true">{{$.SmallIcon "search"}}</span></button></span>{{end}}</div>
+<div class="ap-trydemo__samples" hidden><span class="ap-trydemo__label">{{$t.DemoSamples}}</span>{{range $i, $s := $d.Samples}}<span class="ap-chip ap-chip--tag is-pressable"><button type="button" class="ap-chip__press" data-sample="{{$i}}">{{if $s.Swatch}}<span class="ap-swatch ap-swatch--xs"><span class="ap-swatch__colour" aria-hidden="true" style="background: {{$s.Swatch}}"></span></span>{{end}}{{$s.Query}}<span class="ap-chip__act" aria-hidden="true">{{$.SmallIcon "search"}}</span></button></span>{{end}}{{template "playing" $}}</div>
 <div class="ap-trydemo__grid">{{range $d.Demo}}<div class="ap-trydemo__cell" data-tile="{{.ID}}"><div class="ap-tile ap-tile--default" title="{{.Title}}"><div class="ap-tile__img" style="aspect-ratio: 3 / 4"><img src="{{.Src}}" alt="{{.Title}}" loading="lazy" data-loaded></div></div></div>{{end}}</div>
 <span class="ap-trydemo__count" aria-live="polite">{{$t.DemoAll}}</span>
 </div>
@@ -64,3 +62,28 @@
 <a class="ap-btn ap-btn--plain ap-btn--sm" href="{{$d.Requirement}}">{{$t.TryMore}}</a>
 </div></div></div>
 {{end}}
+
+{{/* The button of what plays by itself: Pause, then Play or Play again; the script shows it and writes its word. */}}
+{{define "playing"}}<button type="button" class="ap-btn site-playing" hidden>{{.Icon "pause"}}{{.Icon "play"}}<span></span></button>{{end}}
+
+{{/* What a tile plays over its screenshot, drawn with the app's own parts; site.js goes through its steps (data-at) and
+site.css draws them. Nothing in it can be pressed. */}}
+{{define "scene"}}<span class="site-scene site-scene--{{.Name}}" data-scene="{{.Name}}" data-at="1" aria-hidden="true">
+{{if eq .Name "browse"}}{{template "scene-browse" .}}{{else if eq .Name "review"}}{{template "scene-review" .}}{{else if eq .Name "search"}}{{template "scene-search" .}}{{else if eq .Name "copies"}}{{template "scene-copies" .}}{{end}}</span>{{end}}
+
+{{define "scene-thumbs"}}<span class="site-scene__area">{{range .S.Pictures}}<span class="site-scene__thumb"><img src="{{.}}" alt="" loading="lazy"></span>{{end}}</span>{{end}}
+
+{{define "scene-browse"}}<span class="site-scene__bar"><span class="ap-heading__line"><span class="ap-heading__title">{{.S.Browse.Files}}</span><span class="ap-heading__count">{{len .S.Pictures}}</span></span><span class="ap-slider">{{.S.Browse.Size}}<span class="site-scene__slider"><i></i></span></span></span>{{template "scene-thumbs" .}}{{end}}
+
+{{define "scene-review"}}{{$r := .S.Review}}<span class="site-scene__bar"><span class="ap-heading"><span class="ap-heading__title">{{$r.Tag}}</span><span class="ap-heading__body site-scene__turns"><span data-on="0 1 2">{{$r.Suggested}}</span><span data-on="3">{{$r.Left}}</span></span></span>
+<span class="site-scene__answers"><span class="ap-btn ap-btn--sm ap-btn--primary site-scene__confirm">{{.Page.Icon "check"}}<span>{{$r.Confirm}} {{template "scene-ticked"}}</span></span><span class="ap-btn ap-btn--sm site-scene__reject"><span>{{$r.Reject}} {{template "scene-ticked"}}</span></span></span></span>
+<span class="site-scene__files">{{range .S.Reviewed}}<span class="ap-tile site-scene__file"><span class="ap-tile__img"><img src="{{.Src}}" alt="" loading="lazy" data-loaded><span class="ap-tile__tick ap-check--picture"><span class="ap-check__box"><span class="site-scene__tick">{{$.Page.SmallIcon "check"}}</span></span></span><span class="ap-tile__badge">{{.Sure}}</span></span></span>{{end}}</span>
+<span class="ap-toast site-scene__toast"><span class="ap-toast__text">{{$r.Done}}</span><span class="ap-toast__action">{{$r.Undo}}</span></span>{{end}}
+
+{{define "scene-ticked"}}<span class="site-scene__turns"><span data-on="0">4</span><span data-on="1 2">3</span><span data-on="3">0</span></span>{{end}}
+
+{{define "scene-search"}}<span class="ap-field__well ap-field__well--search ap-field__well--panel site-scene__field">{{.Page.Icon "search"}}<span class="site-scene__typed"></span><i></i></span>
+<span class="site-scene__found site-scene__turns">{{range $i, $s := .S.Steps}}<span data-on="{{if $i}}2{{else}}1{{end}}" data-query="{{$s.Query}}" data-finds="{{range $k, $n := $s.Finds}}{{if $k}} {{end}}{{$n}}{{end}}">{{$s.Found}}</span>{{end}}</span>{{template "scene-thumbs" .}}{{end}}
+
+{{define "scene-copies"}}{{$c := .S.Copies}}<span class="site-scene__bar"><span class="ap-heading__title">{{$c.Title}}</span></span>
+<span class="site-scene__pair">{{range $i, $f := $c.Files}}<span class="ap-card site-scene__copy"><span class="ap-tile"><span class="ap-tile__img"><img src="{{$.S.Copied}}" alt="" loading="lazy" data-loaded></span><span class="ap-tile__name">{{$f.Name}}</span></span><span class="ap-status ap-status--{{if $i}}danger{{else}}ok{{end}} site-scene__status"><i></i><span>{{if $i}}{{$c.Goes}}{{else}}{{$c.Kept}}{{end}}</span></span><span class="ap-status__detail site-scene__size">{{$f.Size}}</span></span>{{end}}</span>{{end}}

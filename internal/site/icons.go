@@ -11,6 +11,8 @@ import (
 var icons = map[string][]string{
 	"search":        {`<circle cx="7" cy="7" r="4.5"/>`, `<path d="M10.5 10.5 14 14"/>`},
 	"close":         {`<path d="M4 4l8 8M12 4l-8 8"/>`},
+	"pause":         {`<path d="M5.5 3.5v9M10.5 3.5v9"/>`},
+	"play":          {`<path d="M5.5 3.5v9L12 8z"/>`},
 	"check":         {`<path d="M3.5 8.5 6.5 11.5 12.5 4.5"/>`},
 	"chevron-down":  {`<path d="M4 6l4 4 4-4"/>`},
 	"chevron-right": {`<path d="M6 4l4 4-4 4"/>`},
