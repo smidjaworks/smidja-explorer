@@ -4,37 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story section options</title>
-<meta name="claude:search" content="A comparison page for one section of a product's home page: the scrolling feature story as it is now beside five working alternatives (plain rows, a list with one picture, a calm sticky column, a grid of close crops, a sideways row of cards). A switcher changes the section in place, between the sections that stand before and after it, with what each does well and what it costs. In the site's own light and dark look; a design review or layout prototype page.">
+<meta name="claude:search" content="A comparison page for one section of a product's home page: a grid of four feature tiles with three kinds of movement (small scenes that play, crops that open under the pointer, pictures that settle into place), beside the still grid and the earlier layouts. A switcher changes the section in place, between the sections that stand before and after it, with what each does well and what it costs. In the site's own light and dark look; a design review or motion prototype page.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/ui/fonts.css">
 <link rel="stylesheet" href="assets/ui/tokens.css">
 <link rel="stylesheet" href="assets/ui/components.css">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="motion.css">
 <script src="page.js"></script>
+<script src="motion.js"></script>
 <script src="assets/site.js" defer></script>
 </head>
 <body>
 <header class="rv-top" data-theme="graphite"><div class="rv-inner rv-intro">
 <div class="rv-say">
-<h1>The story section: now and five other ways</h1>
-<p><b>I recommend Rows.</b> Each text stands beside its own whole screenshot, so nothing has to be timed with the scroll, and one simple layout serves a phone, the keyboard and a page without script. If that feels too quiet, take Sticky: it keeps the changing picture without today's faults.</p>
-<p>What goes wrong now: the frame still shows one step while the words of the next arrive, the zoom cuts the app down to a patch of it, the dimming looks like a fault, and four short texts take almost four screens.</p>
+<h1>The Grid, with movement</h1>
+<p><b>I recommend Grid live.</b> Each tile shows its feature being used, one tile after another, and then rests; pointing at a tile plays it again. It says more than the screenshot it stands on, and it gives the tags tile the screen its words are about.</p>
+<p>Nothing follows the scroll and no words wait. With reduced motion or without script, all three are the still Grid.</p>
 </div>
-<div class="rv-lengths">
-<p class="rv-label">Height of the section, in screens of 1440 × 900</p>
-<ul>
-{{lengths}}
-</ul>
-</div>
+<dl class="rv-three">
+<div><dt>Grid live</dt><dd>What happens in the app moves, by itself, once.</dd></div>
+<div><dt>Grid open</dt><dd>Your pointer moves it: the crop opens to the whole app.</dd></div>
+<div><dt>Grid settle</dt><dd>It moves once on arrival: from the whole app into the crop.</dd></div>
+</dl>
 </div></header>
 
 <fieldset class="rv-pick"><legend>Show the section as</legend><div class="rv-pick__row">
+<label><input type="radio" name="v" id="v-grid" value="grid">Grid</label>
+<label><input type="radio" name="v" id="v-grid-live" value="grid-live" checked>Grid live</label>
+<label><input type="radio" name="v" id="v-grid-open" value="grid-open">Grid open</label>
+<label><input type="radio" name="v" id="v-grid-settle" value="grid-settle">Grid settle</label>
+<span class="rv-pick__then">Earlier</span>
 <label><input type="radio" name="v" id="v-now" value="now">Now</label>
-<label><input type="radio" name="v" id="v-rows" value="rows" checked>Rows</label>
+<label><input type="radio" name="v" id="v-rows" value="rows">Rows</label>
 <label><input type="radio" name="v" id="v-list" value="list">List</label>
 <label><input type="radio" name="v" id="v-sticky" value="sticky">Sticky</label>
-<label><input type="radio" name="v" id="v-grid" value="grid">Grid</label>
 <label><input type="radio" name="v" id="v-cards" value="cards">Cards</label>
 </div></fieldset>
 
@@ -45,6 +50,9 @@
 <dl data-v="list"><dt>Does well</dt><dd>All four names seen at once beside one large picture, in little more than half a screen. The reader chooses, and it works without script as folding sections.</dd><dt>Costs</dt><dd>Anyone who only scrolls sees one feature of the four. The top of the page already has a picture with four tabs, two of them with the same screenshots, so it repeats itself.</dd></dl>
 <dl data-v="sticky"><dt>Does well</dt><dd>Keeps the feeling of one window that changes as you read. The words stay on one side, each step is as tall as the picture, and the picture is whole and only fades.</dd><dt>Costs</dt><dd>Still tied to the scroll: between two steps the picture belongs to only one of them. On a phone and without script it becomes plain rows, so there are two layouts to keep.</dd></dl>
 <dl data-v="grid"><dt>Does well</dt><dd>Everything at a glance, and the close crops are, on a desktop, the only pictures whose text can be read without pressing them.</dd><dt>Costs</dt><dd>The whole app is never seen here. Each crop is set by hand, and set again whenever a screenshot is taken anew.</dd></dl>
+<dl data-v="grid-live"><dt>Does well</dt><dd>Shows what each feature does: pictures grow with the size slider, a wrong suggestion is unticked and the rest confirmed, a search narrows as it is typed, the better of two copies is kept. One tile at a time, only in view, with a Pause button in reach.</dd><dt>Costs</dt><dd>The four scenes are drawn, not filmed: when those screens of the app change, they have to follow, and their words need Czech too. On a phone there is no pointing; Play again repeats them.</dd></dl>
+<dl data-v="grid-open"><dt>Does well</dt><dd>Answers the Grid's weak spot: point at a tile, or reach it by keyboard, and its crop opens to the whole app. A thin light follows the pointer along the tile's edge. Always the real screenshots.</dd><dt>Costs</dt><dd>It is still until someone points at it, so many will never see it move. A phone gets only the mark in the corner and the press that opens the picture.</dd></dl>
+<dl data-v="grid-settle"><dt>Does well</dt><dd>Each picture starts as the whole app and moves into its crop, so you see where the crop comes from. Over in two seconds, the same on a phone, and the least to build. Press Grid settle again to see it again.</dd><dt>Costs</dt><dd>It happens once, and anyone scrolling quickly misses it. Afterwards it is the still Grid.</dd></dl>
 <dl data-v="cards"><dt>Does well</dt><dd>Short, with large pictures, and a swipe is natural on a phone. Arrows, keys and the scrollbar move it; scrolling down is left alone.</dd><dt>Costs</dt><dd>Features two to four are out of sight until someone moves the row, and many won't. With a plain mouse it is the least comfortable of the five.</dd></dl>
 </div></div>
 
@@ -55,12 +63,15 @@
 <div class="site-band" data-v="list"><div class="site-band__inner">{{list}}</div></div>
 <div class="site-band" data-v="sticky"><div class="site-band__inner">{{sticky}}</div></div>
 <div class="site-band" data-v="grid"><div class="site-band__inner">{{grid}}</div></div>
+<div class="site-band" data-v="grid-live"><div class="site-band__inner">{{grid-live}}</div></div>
+<div class="site-band" data-v="grid-open"><div class="site-band__inner">{{grid-open}}</div></div>
+<div class="site-band" data-v="grid-settle"><div class="site-band__inner">{{grid-settle}}</div></div>
 <div class="site-band" data-v="cards"><div class="site-band__inner">{{cards}}</div></div>
 {{after}}
 </div>
 </main>
 <footer class="rv-foot"><div class="rv-inner">
-<p>The home page goes on from here with privacy, extensions and the download.</p>
+<p>The home page goes on from here with privacy, extensions and the download. In Grid live, the file names, sizes and scores are made up; the results of the search are the demo library's own.</p>
 <p>Every picture is a CC0 work of the Cleveland Museum of Art's Open Access collection.</p>
 </div></footer>
 {{lightbox}}

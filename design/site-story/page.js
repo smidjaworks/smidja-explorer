@@ -33,9 +33,13 @@ function switcher() {
       history.replaceState(null, "", "#" + p.value);
       toNotes();
     });
+    p.addEventListener("click", () => dispatchEvent(new CustomEvent("pick", { detail: p.value })));
   }
   addEventListener("hashchange", fromAddress);
   fromAddress();
+  const row = document.querySelector(".rv-pick__row");
+  const chosen = picks.find((p) => p.checked).parentElement;
+  row.scrollLeft = chosen.offsetLeft + chosen.offsetWidth / 2 - row.clientWidth / 2;
 }
 
 // List: beside the picture one of the four is always open; on a phone they fold freely.

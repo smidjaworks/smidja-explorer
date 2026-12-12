@@ -1,0 +1,460 @@
+/* The Grid with movement: Live, Open and Settle (mv-). Everything here counts only under .mv-on, which motion.js sets
+   on the root unless reduced motion is asked for: otherwise each is the still Grid. Only transform and opacity move. */
+
+.mv-scene,
+.mv-light,
+.mv-expand,
+.mv-control {
+  display: none;
+}
+
+.mv-on {
+  --mv-move: 700ms cubic-bezier(0.2, 0, 0, 1);
+  --mv-fade: 300ms ease-out;
+}
+
+/* The light at the tile's edge: a circle that follows the pointer under the tile's ground, seen in the gap around it. */
+.mv-on .mv-grid .opt-tile {
+  position: relative;
+  isolation: isolate;
+}
+
+@media (hover: hover) {
+  .mv-on .mv-light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .mv-on .mv-light::after {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    border-radius: calc(var(--radius-lg) - 1.5px);
+    background: var(--panel);
+  }
+
+  .mv-on .mv-light i {
+    position: absolute;
+    left: -360px;
+    top: -360px;
+    width: 720px;
+    height: 720px;
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity var(--mv-fade);
+  }
+
+  .mv-on .opt-tile:hover .mv-light i {
+    opacity: 1;
+  }
+}
+
+/* Open and Settle: the screenshot between its crop and the whole app. motion.js measures the whole's place. */
+.mv-on :is([data-open], [data-settle]) .ap-figure__frame img {
+  transform-origin: 0 0;
+  transition: transform var(--mv-move);
+}
+
+.mv-on [data-settle] .ap-figure__frame img {
+  transition-duration: 1100ms;
+  transition-delay: var(--mv-wait, 0ms);
+}
+
+.mv-on :is([data-open], [data-settle]) .is-whole .ap-figure__frame img {
+  transform: var(--mv-whole);
+}
+
+.mv-on [data-settle].is-reset .ap-figure__frame img {
+  transition: none;
+}
+
+.mv-on .mv-expand {
+  position: absolute;
+  right: var(--space-2);
+  top: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* Live: the scene stands over its tile's screenshot; a press still opens the screenshot. */
+.mv-on .mv-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: hidden;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--type-body);
+  text-align: left;
+}
+
+.mv-on [data-live] a.site-shot {
+  text-decoration: none;
+}
+
+.opt-shot--tile .ap-figure__frame .mv-scene img {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+}
+
+.mv-bar b {
+  display: block;
+  font: var(--type-title);
+}
+
+.mv-bar small,
+.mv-size,
+.mv-found,
+.mv-facts {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.mv-area {
+  position: relative;
+  flex: 1;
+  margin: 0 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+  overflow: hidden;
+}
+
+.mv-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--mv-cell, 100px);
+  height: var(--mv-cell, 100px);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  transform-origin: 0 0;
+  transition:
+    transform var(--mv-move),
+    opacity var(--mv-fade);
+}
+
+.mv-scene.is-reset :is(.mv-thumb, .mv-slider i) {
+  transition: none;
+}
+
+.mv-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mv-slider {
+  position: relative;
+  width: 96px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.mv-slider i {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  transition: transform var(--mv-move);
+}
+
+[data-scene="browse"]:not([data-s="0"]) .mv-slider i {
+  transform: translateX(60px);
+}
+
+/* Review: four files ticked, the wrong one unticked, the rest confirmed. */
+.mv-answers {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.mv-on .mv-answers .ap-btn {
+  transition: transform 120ms ease-out;
+}
+
+[data-scene="review"][data-s="2"] .mv-confirm {
+  transform: scale(0.93);
+}
+
+.mv-count {
+  display: inline-grid;
+}
+
+.mv-count i {
+  grid-area: 1 / 1;
+  font-style: normal;
+  transition: opacity var(--mv-fade);
+}
+
+[data-scene="review"][data-s="0"] .mv-count i:last-child,
+[data-scene="review"]:not([data-s="0"]) .mv-count i:first-child {
+  opacity: 0;
+}
+
+.mv-files {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.mv-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.mv-pic {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.mv-box {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+
+.mv-tick {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition:
+    transform var(--mv-fade),
+    opacity var(--mv-fade);
+}
+
+.mv-tick .ap-icon {
+  width: 14px;
+  height: 14px;
+}
+
+[data-scene="review"]:not([data-s="0"]) .mv-file:last-child .mv-tick {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.mv-tag {
+  display: grid;
+  justify-items: start;
+}
+
+.mv-tag .ap-chip {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--mv-fade),
+    transform var(--mv-fade);
+}
+
+.mv-tag .ap-chip:last-child {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+[data-scene="review"]:is([data-s="3"], [data-s="4"]) .mv-file:not(:last-child) .ap-chip:first-child {
+  opacity: 0;
+}
+
+[data-scene="review"]:is([data-s="3"], [data-s="4"]) .mv-file:not(:last-child) .ap-chip:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.mv-file:nth-child(2) .ap-chip {
+  transition-delay: 80ms;
+}
+
+.mv-file:nth-child(3) .ap-chip {
+  transition-delay: 160ms;
+}
+
+/* Search: the words typed, the pictures that match gathered. */
+.mv-on .mv-field {
+  flex: none;
+  background: var(--panel);
+}
+
+.mv-field {
+  display: flex;
+  align-items: center;
+}
+
+.mv-typed {
+  white-space: pre;
+}
+
+.mv-caret {
+  width: 1.5px;
+  height: 18px;
+  margin-left: calc(var(--space-2) * -1 + 1px);
+  background: var(--text);
+}
+
+.mv-found {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Copies: two of one picture come together, the larger is ticked, the other steps aside. */
+.mv-pair {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.mv-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  transition: transform var(--mv-move);
+}
+
+.mv-copy .mv-pic {
+  margin-bottom: var(--space-2);
+}
+
+.mv-name,
+.mv-facts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mv-name {
+  font-weight: 600;
+}
+
+.mv-status {
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  transition: opacity var(--mv-fade);
+}
+
+.mv-copy .mv-box {
+  transition: opacity var(--mv-fade);
+}
+
+.mv-copy:last-child .mv-box,
+[data-scene="copies"]:is([data-s="0"], [data-s="1"]) .mv-box,
+[data-scene="copies"]:is([data-s="0"], [data-s="1"]) .mv-status {
+  opacity: 0;
+}
+
+[data-scene="copies"]:is([data-s="0"], [data-s="1"]) .mv-tick {
+  transform: scale(0.4);
+}
+
+[data-scene="copies"][data-s="0"] .mv-copy:first-child {
+  transform: translateX(-18%) rotate(-2deg);
+}
+
+[data-scene="copies"][data-s="0"] .mv-copy:last-child {
+  transform: translateX(18%) rotate(2deg);
+}
+
+[data-scene="copies"]:is([data-s="3"], [data-s="4"]) .mv-copy:last-child {
+  transform: translate(6%, 5%) scale(0.88);
+}
+
+/* Pause while something plays, in reach wherever the grid is; once all four have played, Play again under the grid. */
+.mv-on .mv-control {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: var(--layer-raised);
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--space-3) * -1);
+  pointer-events: none;
+}
+
+.mv-on .mv-control .ap-btn {
+  height: 44px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  pointer-events: auto;
+}
+
+.mv-on .mv-control .ap-btn:focus-visible {
+  box-shadow: var(--ring);
+}
+
+.mv-control .is-idle {
+  visibility: hidden;
+}
+
+.mv-toggle:not(.is-resting) .ap-icon:nth-child(2),
+.mv-toggle.is-resting .ap-icon:nth-child(1) {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .mv-on .mv-scene {
+    padding: var(--space-3);
+  }
+
+  .mv-area {
+    margin: 0 0 calc(var(--space-3) * -1) calc(var(--space-3) * -1);
+  }
+
+  /* Over the next tile's words the button is its icon alone, its name kept for a screen reader. */
+  .mv-on .mv-toggle:not(.is-resting) {
+    width: 44px;
+    padding: 0;
+  }
+
+  .mv-toggle:not(.is-resting) span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .mv-reject,
+  .mv-file .ap-chip__conf {
+    display: none;
+  }
+}
