@@ -156,7 +156,8 @@ func (k *Exchanges) unmatched(limit int) ([]api.UnmatchedFile, error) {
 
 func unmatchedOf(f *exchange.File, names map[int]string) api.UnmatchedFile {
 	u := api.UnmatchedFile{
-		Path: f.Path, Size: f.Size, Reason: f.Unmatched, Tags: len(f.Tags), Note: f.Note != "", Collections: []string{},
+		Path: f.Path, Size: f.Size, Reason: f.Unmatched, Tags: len(f.Tags), Note: f.Note != "",
+		Description: ownWords(f.Description).Text != "", Collections: []string{},
 	}
 	if u.Reason == "" {
 		u.Reason = api.UnmatchedNotFound

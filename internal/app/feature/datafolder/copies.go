@@ -1,8 +1,10 @@
 package datafolder
 
 import (
+	"cmp"
 	"context"
-	"fmt"
+	"errors"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,8 +25,8 @@ import (
 )
 
 // The scheduled copies of library.db (ADR 0058, board 122): while the app
-// runs, a whole copy of the file is written beside it, every day until the
-// owner changes it, and the last few are kept. The app looks a while after
+// runs, a whole copy of the file is written beside it, or in a folder the
+// owner chose (copiesfolder.go), every day until the owner changes it, and the last few are kept. The app looks a while after
 // the first screen is ready and then every hour; a copy is due when the
 // last one is older than the interval, so a machine that was off catches
 // up at its next start. A copy is made only of a file that passes the
@@ -97,6 +99,8 @@ type Copies struct {
 	Line *job.JobLine
 	// Emit sends library.copies. nil sends nothing.
 	Emit event.Emit
+	// Free is the bytes free on the drive of a path; nil is not asked.
+	Free func(path string) (int64, error)
 
 	force atomic.Bool // the owner asked for a copy
 	// periodic is the schedule: the job starts once the first screen is
@@ -126,6 +130,7 @@ func NewCopies(store c.SettingsStore, path string, makeCopy func(ctx context.Con
 func (d *Data) UseCopies(u *Copies) {
 	d.Copies = u
 	u.Emit = d.Send
+	u.Free = d.Plat.FreeSpace
 	u.Line = d.Jobs.Line(api.JobCopy, "")
 	d.Runner.Add(u)
 }
@@ -139,7 +144,8 @@ func (u *Copies) RunNow() {
 // look makes a copy when the owner asked for one or when one is due.
 func (u *Copies) look(ctx context.Context) {
 	defer u.copyNext(ctx)
-	if !u.force.Swap(false) {
+	asked := u.force.Swap(false)
+	if !asked {
 		due, err := u.due(ctx, time.Now())
 		if err != nil {
 			logger.Error("library copy failed", "err", err)
@@ -148,7 +154,7 @@ func (u *Copies) look(ctx context.Context) {
 			return
 		}
 	}
-	u.run(ctx)
+	u.run(ctx, asked)
 }
 
 // due says whether the last copy is older than the interval; never when
@@ -169,8 +175,9 @@ func (u *Copies) due(ctx context.Context, now time.Time) (bool, error) {
 	return job.Due(last.At, now, every), nil
 }
 
-// run makes one copy, once the owner's pause has ended.
-func (u *Copies) run(ctx context.Context) {
+// run makes one copy, once the owner's pause has ended and its folder can
+// take it; asked says the owner asked for it.
+func (u *Copies) run(ctx context.Context, asked bool) {
 	if u.held != nil && u.held() {
 		u.set(func() { u.paused = true })
 		err := job.WaitWhile(ctx, u.held)
@@ -179,6 +186,10 @@ func (u *Copies) run(ctx context.Context) {
 			return
 		}
 	}
+	if err := u.ready(); err != nil {
+		u.failed(ctx, err, asked)
+		return
+	}
 	u.set(func() { u.running, u.done, u.total = true, 0, fileBytes(u.path) })
 	defer u.set(func() { u.running, u.done, u.total = false, 0, 0 })
 	u.Line.Start(0)
@@ -186,7 +197,7 @@ func (u *Copies) run(ctx context.Context) {
 	err := u.copyOnce(ctx)
 	stop()
 	if err != nil && ctx.Err() == nil {
-		logger.Error("library copy failed", "err", err)
+		u.failed(ctx, err, asked)
 	}
 	u.Line.End(err)
 }
@@ -227,8 +238,7 @@ func every(d time.Duration, f func()) func() {
 // was made. A failed check copies nothing and keeps every older copy.
 func (u *Copies) copyOnce(ctx context.Context) error {
 	if err := u.check(ctx); err != nil {
-		u.recordFailure(ctx, api.CopyFailedCheck, err)
-		return fmt.Errorf("the file did not pass its check; no copy made: %w", err)
+		return &copyError{api.CopyFailedCheck, err}
 	}
 	s, err := storedCopySettings(ctx, u.store)
 	if err != nil {
@@ -236,9 +246,6 @@ func (u *Copies) copyOnce(ctx context.Context) error {
 	}
 	name, err := u.makeCopy(ctx, s.Keep)
 	if err != nil {
-		if ctx.Err() == nil {
-			u.recordFailure(ctx, copyFailure(err), err)
-		}
 		return err
 	}
 	logger.Info("library copy made", "file", name)
@@ -246,17 +253,17 @@ func (u *Copies) copyOnce(ctx context.Context) error {
 	return setting.Write(ctx, u.store, keyCopyLast, CopyRun{At: time.Now(), Path: name})
 }
 
-// recordFailure keeps why the last copy was not made, for the settings.
-func (u *Copies) recordFailure(ctx context.Context, why string, err error) {
-	run := CopyRun{At: time.Now(), Failed: why, Problem: sqlitedb.FirstProblem(err)}
-	if werr := setting.Write(ctx, u.store, keyCopyFailed, run); werr != nil {
-		logger.Error("record the library copy failure", "err", werr)
-	}
+// newFailure is the record of a copy not made now.
+func newFailure(err error) CopyRun {
+	return CopyRun{At: time.Now(), Failed: copyFailure(err), Problem: sqlitedb.FirstProblem(err)}
 }
 
-// copyFailure is why a copy could not be written: the drive is full, or
-// another failure.
+// copyFailure is why a copy could not be made: what a copyError says, the
+// drive is full, or another failure.
 func copyFailure(err error) string {
+	if known := (*copyError)(nil); errors.As(err, &known) {
+		return known.why
+	}
 	text := strings.ToLower(err.Error())
 	if strings.Contains(text, "disk is full") || strings.Contains(text, "not enough space") {
 		return api.CopyFailedFull
@@ -333,14 +340,25 @@ func (u *Copies) status(ctx context.Context, rev api.Rev) (api.LibraryCopies, er
 	return st, nil
 }
 
-// fillKept fills in the scheduled copies kept, the newest, and the restore
-// that waits.
+// fillKept fills in the folder of the copies, the scheduled copies kept
+// there and elsewhere, the newest, and the restore that waits.
 func (u *Copies) fillKept(st *api.LibraryCopies) error {
+	beside := filepath.Dir(u.path)
+	places, err := dbcopy.ReadPlaces(beside)
+	if err != nil {
+		logger.Warn("read the folder of the copies", "err", err)
+	}
+	st.Beside, st.Folder = beside, places.Folder
+	st.Away = st.Folder != "" && dbcopy.Reachable(st.Folder) != nil
 	kept, err := dbcopy.List(u.path, dbcopy.Scheduled)
 	if err != nil {
 		return err
 	}
 	for _, k := range kept {
+		if c.PathKey(filepath.Dir(k.Path)) != c.PathKey(cmp.Or(st.Folder, beside)) {
+			st.Elsewhere++
+			continue
+		}
 		st.Count++
 		st.Bytes += k.Bytes
 	}

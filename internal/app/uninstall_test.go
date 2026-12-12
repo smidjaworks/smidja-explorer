@@ -55,7 +55,7 @@ func appDataNames(lib string) []string {
 		sqlitelib.FileName, sqlitelib.FileName + "-wal", sqlitethumbs.FileName, sqlitevec.FileName + "-shm", sqlitevec.TextFileName,
 		filepath.Base(sqlitedb.BackupName(lib, at)), filepath.Base(sqlitedb.DamagedName(lib, at)),
 		sqlitelib.FileName + sqlitedb.FailedInfix + "20261204T100000Z", sqlitelib.FileName + datafiles.FailedCopySuffix, sqlitelib.FileName + "-wal" + datafiles.FailedCopySuffix,
-		sqlitelib.FileName + datafiles.RestoringSuffix, dbcopy.PendingFile, dbcopy.PendingFile + ".new",
+		sqlitelib.FileName + datafiles.RestoringSuffix, dbcopy.PendingFile, dbcopy.PendingFile + ".new", dbcopy.PlacesFile,
 		WindowPlaceName, WindowPlaceName + ".new", datafolder.SessionFile, exchanges.LastExportFile, ComparisonFile,
 		datafolder.BootstrapName, datafolder.CrashName, datafolder.LanguageName, datafolder.LanguageName + ".new", exchanges.RestName(at), datafiles.CatalogueName,
 		strings.Replace(scratchPattern, "*", "1", 1), strings.Replace(pastedPattern, "*", "2", 1),

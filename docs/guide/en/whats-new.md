@@ -24,8 +24,10 @@ The first release.
 - Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
 - Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
-- Import a folder with tags, export, and metadata files saved beside the pictures. See [Importing a folder](import-folder.md).
-- Undo, the file log, deleting only to the recycle bin, and scheduled copies of the library. See [Undo and redo](undo.md).
+- Import a folder with tags, and save metadata files beside the pictures. See [Importing a folder](import-folder.md).
+- Export your tags, notes, descriptions, collections and pins to one file, and add them on another computer. See [Export and import](export.md).
+- Undo, the file log and deleting only to the recycle bin. See [Undo and redo](undo.md).
+- Scheduled copies of the library, kept in the data folder or on another drive. See [Copies of the library](library-copies.md).
 - Extensions: add your own tools and run their commands from the app's menus. See [Adding an extension](extensions.md).
 - smidja, the command line, and Assistants (MCP). In English and Czech. See [smidja, the command line](command-line.md).
 

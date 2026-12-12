@@ -14,12 +14,14 @@ export type { CopySettings, LibraryCopies, LibraryCopy };
 /** The kinds of copy: made on the schedule, before a database update, or the library as it was before a restore. */
 export type CopyKind = "scheduled" | "update" | "before_restore";
 /** Why the last scheduled copy was not made. */
-export type CopyFailed = "check_failed" | "disk_full" | "write_failed";
+export type CopyFailed = "check_failed" | "disk_full" | "folder_away" | "write_failed";
 
 /** The copies as Settings › Backup and transfer shows them. */
 export const libraryCopies = (): Promise<LibraryCopies> => SettingsService.LibraryCopies();
 /** Stores how often the library is copied and how many copies are kept; Go refuses what the setting does not offer. */
 export const setLibraryCopies = (s: CopySettings): Promise<void> => SettingsService.SetLibraryCopies(s);
+/** Has the copies go to a folder, "" for beside the library; those made before stay where they are. */
+export const setCopiesFolder = (path: string): Promise<void> => SettingsService.SetCopiesFolder(path);
 /** Makes a copy now, in the background, once the library passes its quick check. */
 export const copyLibraryNow = (): Promise<void> => SettingsService.CopyLibraryNow();
 /** Every copy of the library, of every kind, newest first. */

@@ -74,6 +74,7 @@ const (
 	ReasonMoveHasLibrary     = "move_has_library"      // values: path; a library is there; the start-up window can use it
 	ReasonMoveNoSpace        = "move_no_space"         // values: path, need, free (bytes)
 	ReasonMoveNotEmpty       = "move_not_empty"        // values: path; the folder holds files or folders not the app's
+	ReasonMoveCopies         = "move_copies"           // values: path; the library's copies go or went there
 	ReasonMoveInLibrary      = "move_in_library"       // values: path, library; the data or models folder moved into a library folder (board 160)
 	ReasonMoveHoldsLibrary   = "move_holds_library"    // values: path, library; the data or models folder moved above a library folder (board 160)
 	ReasonSearchUnavailable  = "search_unavailable"    //
@@ -113,7 +114,12 @@ const (
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
 	ReasonCopySetting        = "copy_setting"          // values: every, keep; an interval or a count of the library's scheduled copies the settings do not offer
-	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db beside it
+	ReasonCopiesInData       = "copies_in_data"        // values: path; the copies' folder inside the data folder
+	ReasonCopiesInLibrary    = "copies_in_library"     // values: path, library; the copies' folder inside a library folder
+	ReasonCopiesUnwritable   = "copies_unwritable"     // values: path; no file can be made in the copies' folder
+	ReasonCopiesNoSpace      = "copies_no_space"       // values: path; no room for a copy
+	ReasonCopiesNotSaved     = "copies_not_saved"      // values: detail; the copies' folder could not be recorded
+	ReasonNoSuchCopy         = "no_such_copy"          // values: path; a restore of a file that is no copy of library.db
 	ReasonRestoreNotWritten  = "restore_not_written"   // values: detail; the restore for the next start could not be written or cleared
 	ReasonCopiesUnread       = "copies_unread"         // values: detail; the copies beside library.db could not be listed
 	ReasonRestoreNotRemoved  = "restore_not_removed"   // values: detail; the library as it was before a restore could not be removed

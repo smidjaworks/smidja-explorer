@@ -21,7 +21,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Settings › Data: export, and add from an export</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Export the library</span>
-<span style="color: var(--mute)">Your tags, notes, collections and views in one file, to bring the library to another computer.</span>
+<span style="color: var(--mute)">Your tags, notes, descriptions, collections, views and pins in one file, to bring the library to another computer.</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Last: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Export…</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Add from an export</span>
@@ -30,6 +30,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags from an export…</x-import></div>
 <span style="color: var(--mute)">Show the files not found is there while an earlier addition left files not found, so the list is found again after its dialog closed.</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="The export is the only copy of your work outside the data folder." style="display: block">The last one is 18 days old. The copies of the library below stay in the data folder.</x-import>
+<span style="font-size: 12px; color: var(--mute)">Not shown once the copies go to a folder of the owner's (board 122, D16).</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show history</x-import></div>
 </div>
 
@@ -121,9 +122,9 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const exportWhat = [
-  { label: 'In it', value: 'Confirmed and rejected tags with their kinds and aliases, notes, turns, collections and favourites, saved views, batch labels, sources and download records, duplicate answers' },
+  { label: 'In it', value: 'Confirmed and rejected tags with their kinds and aliases, notes, the descriptions you wrote, turns, collections and favourites, saved views, pins, batch labels, sources and download records, answers about duplicates and look-alikes' },
   { label: 'Files', value: '148,210 with something of yours, of 154,246' },
-  { label: 'Not in it', value: 'Suggestions, thumbnails and model results: made again from the pictures. Settings and pins stay on this computer' },
+  { label: 'Not in it', value: 'Suggestions, thumbnails and model results: made again from the pictures. Your answers about faces and the sequences you said are none. Settings stay on this computer' },
   { label: 'Size', value: 'About 45 MB' },
 ];
 const exported = [
@@ -149,6 +150,8 @@ const result = [
   { label: 'Changed', value: '4 files: the same path with other content; not matched' },
   { label: 'Several copies', value: '2 files: identical copies here, none at their paths; not matched' },
   { label: 'Notes kept', value: '3 files already had another note here' },
+  { label: 'Descriptions kept', value: '2 files already had another description of yours here' },
+  { label: 'Pins', value: '5 pins added to the sidebar. 1 of them is not on this computer now.' },
   { label: 'Other names skipped', value: '12: of another kind here than in the export' },
 ];
 const ncols = 'minmax(0, 1fr) 90px minmax(0, 1fr)';
@@ -156,7 +159,7 @@ const nh = ['In the export', 'Size', 'It carried'];
 const notFound = [
   [n('Refs/Armor/1081123_p2.png'), n('3.2 MB'), '6 tags, in Armor sheets'],
   [n('Refs/Armor/1081123_p3.png'), n('3.1 MB'), '6 tags'],
-  [n('Refs/Hands/warm_light_04.jpg'), n('880 KB'), '2 tags, a note, in Favourites'],
+  [n('Refs/Hands/warm_light_04.jpg'), n('880 KB'), '2 tags, a note, a description, in Favourites'],
   [n('Refs/Poses/standing_17.jpg'), n('1.4 MB'), '4 tags'],
   [n('Screenshots/2026-10-02 214412.png'), n('2.0 MB'), '1 tag'],
   [n('Screenshots/2026-10-02 214519.png'), n('2.0 MB'), '1 tag'],
@@ -168,7 +171,7 @@ const rules = [
   { n: '4', text: 'Export and import are jobs in the queue: the pill and the dialog show the progress; the pause and the governor hold them; Stop leaves no half file.' },
   { n: '5', text: 'Import asks where each exported folder is now; the same path is offered when it exists. Folders not in the library are added; their files are read first. In the app this is "Add tags from an export…", "Adding from an export" and "Add": the word Import is kept for the import from a folder.' },
   { n: '6', text: 'A file is matched by its content (size and hash); among identical copies, by its path below the folder, then its name. Without a hash in the export (over 1 GiB), by path, size and time. The same path with other content is "Changed".' },
-  { n: '7', text: 'Import adds, never removes or overrides: a tag you set here keeps its state, a note here is kept, a collection or view of the same name with other content comes in as "(imported)". Replacing a library is the backup\'s restore, later.' },
+  { n: '7', text: 'Import adds, never removes or overrides: a tag you set here keeps its state, a note or a description of yours here is kept, a pin goes after the pins here, a collection or view of the same name with other content comes in as "(imported)". Replacing a library is the backup\'s restore, later.' },
   { n: '8', text: 'The result counts matched, not found, changed and several copies; the files not found are kept and listed, with Look again and a text file of the list.' },
   { n: '9', text: 'An import is one step of undo, however many files.' },
   { n: '10', text: 'The format has a version. Unknown fields are ignored; a newer version is refused and named. One collection can be exported alone from its menu, in the same format.' },

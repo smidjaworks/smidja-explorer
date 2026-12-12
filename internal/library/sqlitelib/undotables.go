@@ -54,6 +54,15 @@ var faceTables = []undoTable{
 	},
 }
 
+// ownCaptionTable is the owner's own descriptions: the triggers log no
+// other row of evidence.
+var ownCaptionTable = undoTable{
+	name: "evidence", keys: []string{"id", "file_id"}, files: []string{"file_id"},
+	cols: []string{
+		"id", "file_id", "view_kind", "view_index", "view_time_ms", "producer", "model", "kind", "source_id", "payload", "created_at",
+	},
+}
+
 func init() {
 	for _, t := range []undoTable{
 		{
@@ -106,7 +115,7 @@ func init() {
 	} {
 		undoTables[t.name] = t
 	}
-	for _, t := range faceTables {
+	for _, t := range append(faceTables, ownCaptionTable) {
 		undoTables[t.name] = t
 	}
 }

@@ -99,7 +99,10 @@ func (k *Exchanges) writeImport(ctx context.Context, run *importRun) error {
 	if err := k.settleNotAlike(ctx, w); err != nil {
 		return err
 	}
-	return k.settleSequences(ctx, w)
+	if err := k.settleSequences(ctx, w); err != nil {
+		return err
+	}
+	return k.settlePins(ctx, w)
 }
 
 // countMissed counts a line not matched.
@@ -164,6 +167,7 @@ func (w *importWriter) take(line *exchange.File, id c.FileID) {
 			in.Tags = append(in.Tags, c.FileTag{Tag: tag, State: c.TagState(t.State)})
 		}
 	}
+	in.Own = ownWords(line.Description)
 	for _, s := range line.Sources {
 		in.Sources = append(in.Sources, c.Source{
 			Site: s.Site, PostURL: s.PostURL, MediaURL: s.MediaURL, Author: s.Author, AuthorHandle: s.AuthorHandle,
@@ -196,6 +200,8 @@ func (k *Exchanges) writeChunk(ctx context.Context, w *importWriter) error {
 		return err
 	}
 	w.result.NotesKept += n.NotesKept
+	w.result.DescriptionsKept += n.DescriptionsKept
+	k.describedIn(w.chunk)
 	written := len(w.chunk)
 	w.chunk = w.chunk[:0]
 	k.Set(false, func(x *api.Exchange) { x.Done += written })

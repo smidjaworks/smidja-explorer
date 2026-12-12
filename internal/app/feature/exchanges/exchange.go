@@ -10,6 +10,8 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/event"
 	"reflib/internal/app/job"
+
+	c "reflib/internal/contracts"
 )
 
 // The export and the import (ADR 0046 §4, §5) run as jobs of the app, one
@@ -42,6 +44,14 @@ type Exchanges struct {
 	// VocabularyChanged tells the merge that the tags, aliases and ignored
 	// names changed and has it run (review's); nil tells no one.
 	VocabularyChanged func()
+	// Described tells the descriptions' tab, the viewer and the text model
+	// that the owner's own descriptions of the files were written (the
+	// assembly's); nil tells no one.
+	Described func(files ...c.FileID)
+	// AddPins pins the targets the sidebar has no pin for yet, after those it
+	// has, and says how many it added and how many of those cannot be
+	// reached now (browse's).
+	AddPins func(ctx context.Context, pins []c.Pin) (added, away int, err error)
 	// HashLimit is the largest file the hasher reads ahead of a move (the
 	// thumbnails' work's); the import waits for the MD5s of those.
 	HashLimit int64
