@@ -276,7 +276,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
-	scan.Seen = k.Saw
+	scan.Seen, scan.Marked = k.Saw, func() { k.NsfwChanged.Send() }
 	return k
 }
 

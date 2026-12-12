@@ -1,6 +1,7 @@
 // Package index keeps the library in step with the disk: it lists one
 // folder on demand, walks a library folder with everything below it,
 // forgets the files gone from a folder outside every library (forget.go),
+// carries the mark NSFW to a folder renamed outside the app (nsfw.go),
 // tells the changes a listing saw (seen.go), and gathers what a watch
 // reports (watch.go).
 package index
@@ -24,9 +25,15 @@ import (
 // variable only so a test can make a long folder of a few dozen files.
 var listChunk = 2000
 
-// Scanner lists folders into a FileStore.
+// Store is what the listings are written to.
+type Store interface {
+	c.FileStore
+	c.NsfwStore
+}
+
+// Scanner lists folders into a Store.
 type Scanner struct {
-	Store c.FileStore
+	Store Store
 	// Files is the owner's files the folders are read from (ADR 0050).
 	Files c.Files
 	// Listed is told, after each part of a ScanDir listing longer than
@@ -37,6 +44,10 @@ type Scanner struct {
 	// the app did not make (ADR 0050 §12): files that appeared, changed,
 	// went or came back. nil tells no one. Set it before the first listing.
 	Seen func(ctx context.Context, seen []c.Seen)
+
+	// Marked is told when a listing gave a folder the mark NSFW another had
+	// (nsfw.go). nil tells no one.
+	Marked func()
 
 	box        ruleBox     // what is left out of the library; see SetRules
 	showHidden atomic.Bool // walks go into hidden folders; see SetShowHidden
@@ -91,7 +102,10 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 		return listed{}, err
 	}
 	files, subdirs, onDisk := sortListing(listing)
-	walk, err := s.subfolders(ctx, dir, path, subdirs, skip)
+	if err := s.carryMark(ctx, dir, files); err != nil {
+		return listed{}, err
+	}
+	walk, err := s.subfolders(ctx, dir, path, subdirs, skip, onDisk)
 	if err != nil {
 		return listed{}, err
 	}
@@ -215,7 +229,7 @@ type subfolder struct {
 // the rules. It returns the subfolders a walk goes into: not a hidden one
 // unless the scanner shows hidden folders, in a library folder not an
 // excluded one, and not one that skip, when not nil, names.
-func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder, skip func(c.Dir) bool) ([]string, error) {
+func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder, skip func(c.Dir) bool, onDisk map[string]bool) ([]string, error) {
 	rules, shown := s.Rules(), s.ShowsHidden()
 	paths := make([]string, len(subs))
 	for i, sub := range subs {
@@ -223,6 +237,9 @@ func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs [
 	}
 	rows, err := s.Store.EnsureDirs(ctx, paths)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.carryToNew(ctx, dir, rows, onDisk); err != nil {
 		return nil, err
 	}
 	walk := make([]string, 0, len(subs))
