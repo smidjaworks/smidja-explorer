@@ -12,6 +12,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { live } from "./live";
 import { say } from "./notice";
 import { given, run } from "./reviewTicks";
 import { toggled } from "./sets";
@@ -195,6 +196,16 @@ export function withoutFiles(m: api.TagMatches, gone: ReadonlySet<number>): api.
   const keep = m.files.map((f, i) => ({ f, sim: m.similarity[i] ?? 0 })).filter(({ f }) => !gone.has(f.id));
   return { ...m, files: keep.map((k) => k.f), similarity: keep.map((k) => k.sim) };
 }
+
+/** Files are hidden this moment: they leave what was found. */
+function hide(gone: (row: api.FileRow) => boolean): void {
+  const now = found.value;
+  const out = new Set((now?.files ?? []).filter(gone).map((f) => f.id));
+  if (now && out.size > 0) found.value = withoutFiles(now, out);
+}
+
+// Kept up to date with Go (live.ts).
+live("tagmatch", { onHiding: hide, onNsfw: () => void again() });
 
 // The tab of the images for a tag (board 27): it looks afresh for the tag it is opened on.
 screen("tagmatch", { aim: (id) => void find(id) });

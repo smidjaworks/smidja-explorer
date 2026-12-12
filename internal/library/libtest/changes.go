@@ -43,8 +43,9 @@ var writeAreas = map[string]c.Area{
 	"UpsertScan": aF, "MarkMissing": aF, "RemoveMissing": aF, "MarkDeleted": aF, "MoveFile": aF,
 	"SetFileAside": aF, "MoveDir": aF, "SetLibrary": aF, "SetExcluded": aF, "SetDirHidden": aF,
 	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF,
-	"PurgeDeleted": aF,
-	// tags, suggestions, review
+	"PurgeDeleted": aF, "SetDirsNsfw": aF,
+	// tags, suggestions, review; the four that can put the tag NSFW on a file
+	// or take it off mark the files too when they do (ADR 0079)
 	"SetState": aT | aS, "TakeOff": aT | aS, "SettleTags": aT | aS | aR, "MergeTags": aT | aS | aR,
 	"DeleteTag": aT | aS | aR, "DeleteEmptyTags": aT,
 	"SaveMerges": aS | aR, "ResolveReview": aR, "PutRecheck": aR,
@@ -111,7 +112,7 @@ var reads = []string{
 	"UnhashedTwins", "Views", "Palettes", "CountPalettesIn", "Unpaletted", "CountUnpaletted", "PalettesLike",
 	"Sequence", "SequenceOf", "SequenceMarks", "SequencesIn", "SequenceNots", "SequenceInputs", "SequenceDirs", "SequenceDirsDue", "CountSequences", "SuggestedSequences", "ConfirmedSequences", "SequenceLabels",
 	"WrittenFiles", "WrittenOf", "WrittenSequencesOf", "TagsByFace", "TagsSaidByFace", "TagFaces", "FileTagFaces", "FacesApart", "FacesHidden", "FaceMarks", "FaceMarkFiles", "CountDescribeLeft", "EvidenceFiles",
-	"Extension", "Extensions", "ExtensionResultsFor",
+	"Extension", "Extensions", "ExtensionResultsFor", "NsfwTag", "NsfwDirs", "NsfwOf", "NsfwAt", "NsfwTwins",
 }
 
 // A new method of the Library is a write in the table or a read, so a new
@@ -239,6 +240,18 @@ type markedWrite struct {
 	call func(t *testing.T, l Store, s *marksSeed) error
 }
 
+// marksFiles fails unless the write just made, which changed the tag NSFW
+// on a file, told the files area (ADR 0079).
+func marksFiles(t *testing.T, s *marksSeed, err error) error {
+	t.Helper()
+	s.told.mu.Lock()
+	defer s.told.mu.Unlock()
+	if s.told.areas&aF == 0 {
+		t.Errorf("a change of the tag NSFW told %v, want the files too", s.told.areas)
+	}
+	return err
+}
+
 // one is a file ID as a list.
 func one(id c.FileID) []c.FileID { return []c.FileID{id} }
 
@@ -312,6 +325,33 @@ var fileWrites = []markedWrite{
 		d, _ := s.dir(t, l)
 		s.start()
 		return l.SetDirHidden(ctx, d, true)
+	}},
+	{"SetDirsNsfw", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		s.start()
+		return l.SetDirsNsfw(ctx, 0, []c.DirID{d}, true)
+	}},
+	{"SetState", func(t *testing.T, l Store, s *marksSeed) error {
+		id, tag := s.file(t, l), nsfwTag(t, l)
+		s.start()
+		return marksFiles(t, s, l.SetState(ctx, 0, one(id), tag, c.TagConfirmed))
+	}},
+	{"TakeOff", func(t *testing.T, l Store, s *marksSeed) error {
+		id, tag := s.file(t, l), nsfwTag(t, l)
+		markFiles(t, l, id)
+		s.start()
+		return marksFiles(t, s, l.TakeOff(ctx, 0, one(id), tag))
+	}},
+	{"SettleTags", func(t *testing.T, l Store, s *marksSeed) error {
+		id, tag := s.file(t, l), nsfwTag(t, l)
+		s.start()
+		return marksFiles(t, s, l.SettleTags(ctx, 0, one(id), []c.TagDecision{{Tag: tag, State: c.TagConfirmed}}))
+	}},
+	{"MergeTags", func(t *testing.T, l Store, s *marksSeed) error {
+		id, tag, from := s.file(t, l), nsfwTag(t, l), makeTags(t, l, "adult")[0]
+		must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
+		s.start()
+		return marksFiles(t, s, l.MergeTags(ctx, 0, from, tag))
 	}},
 	{"ClaimNew", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
@@ -656,21 +696,25 @@ func heldCounts(t *testing.T, l Store, s *marksSeed) map[string]heldCount {
 		must(t, err)
 		out[name] = heldCount{areas: areas, value: v}
 	}
-	review, err := l.ReviewCounts(ctx)
-	put("review", c.ReviewCountAreas, review, err)
-	sites, err := l.SiteCounts(ctx)
-	put("sites", c.SiteCountAreas, sites, err)
-	for _, hidden := range []bool{false, true} {
-		uses, err := l.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
-		put(fmt.Sprintf("tag uses (hidden %v)", hidden), c.TagUseAreas, uses, err)
-	}
-	suggested, err := l.SuggestedCounts(ctx)
-	put("suggested", c.SuggestedAreas, suggested, err)
-	sequences, err := l.CountSequences(ctx)
-	put("sequences", c.SequenceCountAreas, sequences, err)
-	for i, q := range heldViews(s) {
-		uses, err := l.CountTagUsesIn(ctx, q)
-		put(fmt.Sprintf("in view %d", i), c.InViewAreas(q), uses, err)
+	for _, nsfw := range []c.NsfwChoice{c.NsfwAll, c.NsfwHide} {
+		as := " nsfw " + string(nsfw)
+		review, err := l.ReviewCounts(ctx, nsfw)
+		put("review"+as, c.ReviewCountAreas, review, err)
+		sites, err := l.SiteCounts(ctx, nsfw)
+		put("sites"+as, c.SiteCountAreas, sites, err)
+		for _, hidden := range []bool{false, true} {
+			uses, err := l.CountTagsIn(ctx, c.Query{ShowHidden: hidden, Nsfw: nsfw})
+			put(fmt.Sprintf("tag uses (hidden %v)%s", hidden, as), c.TagUseAreas, uses, err)
+		}
+		suggested, err := l.SuggestedCounts(ctx, nsfw)
+		put("suggested"+as, c.SuggestedAreas, suggested, err)
+		sequences, err := l.CountSequences(ctx, nsfw)
+		put("sequences"+as, c.SequenceCountAreas, sequences, err)
+		for i, q := range heldViews(s) {
+			q.Nsfw = nsfw
+			uses, err := l.CountTagUsesIn(ctx, q)
+			put(fmt.Sprintf("in view %d%s", i, as), c.InViewAreas(q), uses, err)
+		}
 	}
 	return out
 }

@@ -143,7 +143,10 @@ type Query struct {
 	// below them, hidden and excluded ones too: the folders an assistant
 	// is never sent (ADR 0028).
 	NotUnder []DirID
-	Order    []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+	// Nsfw leaves out the files that count as NSFW, or keeps them alone
+	// (ADR 0079).
+	Nsfw  NsfwChoice
+	Order []SortBy // the keys in turn, then the ID; empty = DefaultOrder
 }
 
 // Sorts reports whether a key of the order is this one.
@@ -236,6 +239,7 @@ type FileLookup interface {
 // FileStore is the file index.
 type FileStore interface {
 	FileLookup
+	NsfwStore
 
 	// UpsertScan writes a scan batch in one transaction. It touches only the
 	// ScanEntry columns, except for a file whose size or modified time
@@ -315,12 +319,14 @@ type FileStore interface {
 	ScanState(ctx context.Context, dir DirID) ([]ScanKnown, error)
 	// HasChildren says which of the folders have a subfolder the UI shows:
 	// one not missing, and not hidden unless showHidden. A folder with none
-	// is left out of the map. It is one read for all of them.
-	HasChildren(ctx context.Context, ids []DirID, showHidden bool) (map[DirID]bool, error)
+	// is left out of the map. It is one read for all of them. A folder that
+	// counts as NSFW is taken as nsfw says.
+	HasChildren(ctx context.Context, ids []DirID, showHidden bool, nsfw NsfwChoice) (map[DirID]bool, error)
 	// FileCounts says how many files each folder holds directly, in one
 	// read for all of them: files on disk and not deleted, hidden ones only
-	// with showHidden. A folder with none is left out of the map.
-	FileCounts(ctx context.Context, dirs []DirID, showHidden bool) (map[DirID]int, error)
+	// with showHidden, and those that count as NSFW as nsfw says. A folder
+	// with none is left out of the map.
+	FileCounts(ctx context.Context, dirs []DirID, showHidden bool, nsfw NsfwChoice) (map[DirID]int, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
 	// SetExcluded sets why a folder is left out of the library, an Excluded
 	// constant, or clears it with "". The folder and everything below it are
@@ -357,7 +363,8 @@ type FileStore interface {
 	// them; a folder that holds a file with tags, notes or a source, or the
 	// file a tag's picture was cut from (ADR 0078);
 	// a folder with a pin or holding a pinned file (ADR 0041) or a file in
-	// a collection (ADR 0046); and every folder above a kept one. Nothing
+	// a collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
+	// folder above a kept one. Nothing
 	// on disk is touched. It deletes in short parts, deepest folders first,
 	// and stops between two parts when ctx ends: removed then holds what
 	// went before, with ctx's error.
@@ -519,8 +526,9 @@ type TagStore interface {
 	Characters(ctx context.Context, series TagID) ([]TagID, error)
 	// Related lists the other tags confirmed on the files that have tag
 	// confirmed, with the count of those files, the most first and then by
-	// ID (ADR 0049 §4). Only files on disk in a library folder count.
-	Related(ctx context.Context, tag TagID) ([]TagCooccurrence, error)
+	// ID (ADR 0049 §4). Only files on disk in a library folder count, of
+	// those the ones nsfw takes.
+	Related(ctx context.Context, tag TagID, nsfw NsfwChoice) ([]TagCooccurrence, error)
 	// PutNameKinds stores a new name census of stated kinds, replacing the
 	// whole of it (ADR 0049 §11). A row with no files is left out.
 	PutNameKinds(ctx context.Context, kinds []NameKind) error
@@ -545,7 +553,7 @@ type TagStore interface {
 	// SuggestedCounts says, for each tag, how many files have it suggested;
 	// only the library folders' files on disk count, as in ReviewCounts. A
 	// tag suggested on none is left out.
-	SuggestedCounts(ctx context.Context) (map[TagID]int, error)
+	SuggestedCounts(ctx context.Context, nsfw NsfwChoice) (map[TagID]int, error)
 	// NotDuplicates lists the pairs the owner answered "Not the same", by A
 	// then B. A pair goes when either tag is deleted, or merged (MergeTags
 	// drops the pairs of both tags).
@@ -747,6 +755,9 @@ type VectorStore interface {
 	// GroupOf returns the group a file is in with its members by ID; ok is
 	// false when it is in none.
 	GroupOf(ctx context.Context, model string, file FileID) (g LookalikeGroup, ok bool, err error)
+	// GroupFiles returns the files of every group of a model, by ID, under
+	// the group's medoid: what counts the groups without some files.
+	GroupFiles(ctx context.Context, model string) (map[FileID][]FileID, error)
 
 	// The tags' vectors (board 111): a text model's vector of each tag's
 	// passage, with the passage's hash, to know when it is read again.
@@ -921,7 +932,7 @@ type SpaceStore interface {
 	// their names (FileExt), largest first and then by extension: the files
 	// in the library, on disk and not deleted, hidden ones too. One read;
 	// no file on disk is looked at.
-	ExtSpace(ctx context.Context, dir DirID) ([]ExtSpace, error)
+	ExtSpace(ctx context.Context, dir DirID, nsfw NsfwChoice) ([]ExtSpace, error)
 	// TableSpace is what each table of the store takes, its indexes in,
 	// largest first. It reads every page of the file, so it is called in
 	// the background; a store without a file lists none.

@@ -10,7 +10,7 @@
 // The parts run in the order they registered, except where one names the
 // parts it comes `after`: those listen to the same event and are told first.
 
-import type { BootInfo, CountsChange } from "./api";
+import type { BootInfo, CountsChange, FileRow } from "./api";
 
 /** The events of Go that several parts follow, each with what it carries. */
 export interface Topics {
@@ -22,6 +22,12 @@ export interface Topics {
   onCounts: [change: CountsChange];
   /** sources.changed: where files came from changed. */
   onSources: [];
+  /** Files are hidden this moment (nsfw.ts): what is drawn of those the test names goes before anything is read again. `all` says it is every one marked, not the few just marked: what cannot say which of its files are goes whole. */
+  onHiding: [gone: (row: Pick<FileRow, "id" | "nsfw">) => boolean, all: boolean];
+  /** nsfw.changed: what is marked NSFW, or whether it is shown, changed (nsfwhiding.ts): what readAgain does not read is read again, and what is kept for a screen not shown goes. */
+  onNsfw: [];
+  /** The marks changed while such files are shown: the rows a screen holds of its own are read again, for their badges. */
+  onMarked: [];
 }
 
 /** What a part does on each topic it follows. */

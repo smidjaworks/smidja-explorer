@@ -16,6 +16,7 @@ import { closeSequences, sequencesShown } from "../tabs";
 import { Heading, Status, Table, type TableColumn, type TableEmpty, type TableRow } from "../ui";
 import * as v from "../viewer";
 import { ListFind, type FindFilter } from "./ListFind";
+import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { ChosenPanel, openFilmAt, sureText } from "./SequencesChosen";
 import { ShowMore } from "./ShowMore";
@@ -135,6 +136,7 @@ function NoneYet(): JSX.Element {
   }
   return (
     <ToolState state="empty" icon="film" title={t("sequences.none")}>
+      <NsfwHidden />
       {t("sequences.noneBody")}
     </ToolState>
   );

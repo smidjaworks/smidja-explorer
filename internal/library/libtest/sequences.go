@@ -63,7 +63,7 @@ func seqOf(t *testing.T, l Store, file c.FileID) (c.Sequence, bool) {
 
 func counts(t *testing.T, l Store) c.SequenceCounts {
 	t.Helper()
-	n, err := l.CountSequences(ctx)
+	n, err := l.CountSequences(ctx, c.NsfwAll)
 	must(t, err)
 	return n
 }

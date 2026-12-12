@@ -8,6 +8,7 @@ import * as api from "./api";
 import { subfoldersOf } from "./copyup";
 import { t } from "./i18n";
 import { say } from "./notice";
+import { named } from "./nsfwshown";
 import * as s from "./state";
 import * as problem from "./problem";
 import { live } from "./live";
@@ -73,8 +74,12 @@ function letGo(id: number): void {
   }
 }
 
+/** A transfer with a folder Go left unnamed, as it is hidden, said in words. */
+const inWords = (tr: api.Transfer): api.Transfer => ({ ...tr, destName: named(tr.destName, "folder") });
+
 /** One change of a transfer. */
-export function take(next: api.Transfer): void {
+export function take(sent: api.Transfer): void {
+  const next = inWords(sent);
   if (gone.has(next.id)) return; // a late event of a transfer that ended
   const before = all.value.find((tr) => tr.id === next.id);
   if (before && before.rev > next.rev) return; // an older event, late
@@ -136,7 +141,8 @@ function sayDone(tr: api.Transfer): void {
     say({ kind: "copiedUp", count: tr.done, dest: tr.destName, subfolders });
     return;
   }
-  say({ kind: tr.op === "move" ? "movedTo" : "copiedTo", count: tr.done, dest: tr.destName, dir: tr.dest });
+  const kind = tr.op === "move" ? "movedTo" : "copiedTo";
+  say({ kind, count: tr.done, dest: tr.destName, dir: tr.dest, nsfw: tr.nsfw });
 }
 
 /** What a transfer takes: files and folders, by ID, and the folder they are in. */

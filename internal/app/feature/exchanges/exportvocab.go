@@ -38,6 +38,7 @@ type exportVocab struct {
 	sequences   []c.Sequence                           // the confirmed ones (ADR 0061 §3)
 	stepPlaces  map[c.FileID]exchange.SequenceLineStep // each step's file, by root and path
 	pins        []c.Pin                                // of the library, in the owner's order
+	nsfw        []string                               // the folders marked NSFW
 }
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
@@ -49,7 +50,7 @@ func (k *Exchanges) readVocab(ctx context.Context, in c.CollectionID) (*exportVo
 		return nil, err
 	}
 	for _, read := range []func(context.Context, *exportVocab, c.CollectionID) error{
-		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences, k.readPins,
+		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences, k.readPins, k.readNsfw,
 	} {
 		if err := read(ctx, v, in); err != nil {
 			return nil, err
@@ -87,7 +88,7 @@ func (k *Exchanges) readTagVocab(ctx context.Context, v *exportVocab, in c.Colle
 }
 
 func (k *Exchanges) readCollections(ctx context.Context, v *exportVocab, in c.CollectionID) error {
-	all, err := k.Lib.Collections(ctx)
+	all, err := k.Lib.Collections(ctx, c.NsfwAll)
 	if err != nil {
 		return err
 	}

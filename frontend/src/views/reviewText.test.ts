@@ -98,6 +98,7 @@ describe("a conflict on a file", () => {
       media: "any",
       byFace: false,
       foundByFace: 0,
+      builtin: "",
       links: [],
     });
     vocabulary.value = [tag(5, "alpha"), tag(6, "beta")];

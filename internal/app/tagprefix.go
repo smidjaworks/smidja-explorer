@@ -27,6 +27,7 @@ func (s *TagService) Complete(text string) (api.TagCompletion, error) {
 	if err != nil {
 		return api.TagCompletion{}, err
 	}
+	l.tags = s.core.shownTags(l.tags) // the tag NSFW is not offered while hidden; typed whole, AddNew finds it
 	match, choose := l.match(kind, name)
 	return api.TagCompletion{
 		Kind: string(kind), Name: name,

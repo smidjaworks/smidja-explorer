@@ -65,6 +65,10 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 		if !ok {
 			return 0, c.ErrNoRow
 		}
+		if old.Builtin != "" {
+			return 0, c.ErrBuiltinTag
+		}
+		t.Builtin = ""
 		if other, found := l.named(t.Type, t.Name); found && other != t.ID {
 			return 0, c.ErrTagTaken
 		}
@@ -81,13 +85,17 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 	}
 	l.nextTag++
 	t.ID, t.Series, t.ByFace = l.nextTag, nil, false
-	t.Media = t.Media.Or()
+	t.Media, t.Builtin = t.Media.Or(), ""
 	l.tags[t.ID] = t
 	return t.ID, nil
 }
 
-// named finds the tag of a type with a name, in any case. The lock is held.
+// named finds the tag of a type with a name, in any case; the name of a tag
+// that comes with the app is that tag whatever the type. The lock is held.
 func (l *Library) named(t c.TagType, name string) (c.TagID, bool) {
+	if id, ok := l.builtinNamed(tagkey.Fold(name)); ok {
+		return id, true
+	}
 	for id, old := range l.tags {
 		if old.Type == t && tagkey.Fold(old.Name) == tagkey.Fold(name) {
 			return id, true
@@ -102,6 +110,9 @@ func (l *Library) putAlias(a c.Alias) error {
 	defer l.mu.Unlock()
 	if _, ok := l.tags[a.Tag]; !ok {
 		return c.ErrNoRow
+	}
+	if id, ok := l.builtinNamed(a.Text); ok && id != a.Tag {
+		return &c.AliasTakenError{Tag: id}
 	}
 	if old, ok := l.aliases[a.Text]; ok {
 		if old.Tag != a.Tag {

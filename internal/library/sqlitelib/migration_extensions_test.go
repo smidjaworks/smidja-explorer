@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/uptrace/bun"
@@ -28,7 +29,8 @@ func TestExtensionSourceMigratesUpAndDown(t *testing.T) {
 }
 
 // columnMigration is a migration adding one column: the row written before
-// it, and what a query reads after it ran and after it was rolled back.
+// it, and what a query reads after it ran and after it was rolled back, the
+// rows joined by ";".
 type columnMigration struct {
 	version, row, after, want, before, was string
 }
@@ -50,13 +52,13 @@ func migratesUpAndDown(t *testing.T, m columnMigration) {
 	if err != nil || len(ran) != 1 {
 		t.Fatalf("ran %v, %v; want the one migration", ran, err)
 	}
-	wantRows(t, db, m.after, m.want)
+	wantRows(t, db, m.after, strings.Split(m.want, ";")...)
 
 	undone, err := through.Rollback(ctx, db, path)
 	if err != nil || len(undone) != 1 {
 		t.Fatalf("rolled back %v, %v; want the one migration", undone, err)
 	}
-	wantRows(t, db, m.before, m.was)
+	wantRows(t, db, m.before, strings.Split(m.was, ";")...)
 	if _, err := through.Migrate(ctx, db, path); err != nil {
 		t.Errorf("up again: %v", err)
 	}

@@ -115,15 +115,15 @@ func (d *Describe) captionerNow(st *api.JobStatus) {
 // resolveScope is the files of a scope and its name: the picked files;
 // a library folder's images, with its subfolders when asked; or the
 // images a tag is on, by the owner or confirmed, with its suggestions
-// when asked.
+// when asked. Files hidden now are left out: the owner asks for what is seen.
 func (k *Core) resolveScope(ctx context.Context, scope api.DescribeScope) ([]c.FileID, string, error) {
 	switch scope.Kind {
 	case api.ScopeDir:
-		d, err := k.Lib.Dir(ctx, c.DirID(scope.Dir))
+		d, err := k.Dir(ctx, scope.Dir)
 		if err != nil {
 			return nil, "", err
 		}
-		q := c.Query{Dirs: []c.DirID{d.ID}, Recursive: scope.Below, InLibrary: true, Kinds: []c.MediaKind{c.KindImage}}
+		q := c.Query{Dirs: []c.DirID{d.ID}, Recursive: scope.Below, InLibrary: true, Kinds: []c.MediaKind{c.KindImage}, Nsfw: k.Nsfw()}
 		files, err := k.Lib.QueryIDs(ctx, q)
 		return files, d.Path, err
 	case api.ScopeTag:
@@ -131,11 +131,12 @@ func (k *Core) resolveScope(ctx context.Context, scope api.DescribeScope) ([]c.F
 		if scope.Suggested {
 			states = append(states, c.TagSuggested)
 		}
-		q := c.Query{WholeLibrary: true, AnyTags: []c.TagID{c.TagID(scope.Tag)}, TagStates: states, Kinds: []c.MediaKind{c.KindImage}}
+		q := c.Query{WholeLibrary: true, AnyTags: []c.TagID{c.TagID(scope.Tag)}, TagStates: states, Kinds: []c.MediaKind{c.KindImage}, Nsfw: k.Nsfw()}
 		files, err := k.Lib.QueryIDs(ctx, q)
 		return files, k.tagNameOf(ctx, c.TagID(scope.Tag)), err
 	}
-	return conv.Typed[c.FileID](scope.Files), "", nil
+	files, err := k.ShownFiles(ctx, conv.Typed[c.FileID](scope.Files))
+	return files, "", err
 }
 
 // Plan says what Ask would do with a scope.
@@ -240,7 +241,7 @@ func (s *DescribeService) Library() (api.DescribeLibrary, error) {
 		out.Reason = api.ReasonNoDescriptionModel
 		return out, nil
 	}
-	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts())
+	got, err := k.Lib.CountDescriptions(context.Background(), model, thumbwork.ProbedExts(), c.NsfwAll) // the work left, hidden files too
 	if err != nil {
 		return out, storeError(err, errNotBuilt())
 	}

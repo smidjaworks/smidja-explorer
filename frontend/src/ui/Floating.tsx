@@ -8,6 +8,8 @@ export interface FloatingProps {
   at: Point;
   /** Which edge lines up with at: its start (default) or its end, such as a menu under a button at the right. */
   align?: "start" | "end";
+  /** It opens above at, its foot on it: over a control at the window's foot, such as the status bar's. */
+  above?: boolean;
   /** A press, or a right click, outside it; the parent takes it away. */
   onClose: () => void;
   /** No layer over the window: a press outside also reaches what it was on, and one on what holds it (the field a list floats under) does not close it. */
@@ -20,19 +22,20 @@ export interface FloatingProps {
 export interface PlacedProps {
   at: Point;
   align: "start" | "end";
+  above: boolean;
   width: number | undefined;
   children: ComponentChildren;
 }
 
 /** Puts its children at a point, moved as far as needed to be on screen whole; again whenever they grow or shrink, such as a list found as one types. */
-function Placed({ at, align, width, children }: PlacedProps): JSX.Element {
+function Placed({ at, align, above, width, children }: PlacedProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<Point>(at);
   useLayoutEffect(() => {
     const el = box.current!;
     const place = (): void => {
       const size = el.getBoundingClientRect();
-      const start = align === "end" ? { x: at.x - size.width, y: at.y } : at;
+      const start = { x: align === "end" ? at.x - size.width : at.x, y: above ? at.y - size.height : at.y };
       setCorner(placeInside(start, size, { width: window.innerWidth, height: window.innerHeight }));
     };
     place();
@@ -40,7 +43,7 @@ function Placed({ at, align, width, children }: PlacedProps): JSX.Element {
     const watch = new ResizeObserver(place);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [at.x, at.y, align, width]);
+  }, [at.x, at.y, align, above, width]);
   const wide = width === undefined ? {} : { width: `${width}px` };
   return (
     <div
@@ -67,6 +70,7 @@ const holdKey = (event: KeyboardEvent): void => event.stopPropagation();
 export function Floating({
   at,
   align = "start",
+  above = false,
   onClose,
   passThrough = false,
   width,
@@ -87,7 +91,7 @@ export function Floating({
       onContextMenu={outside}
       onKeyDown={holdKey}
     >
-      <Placed at={at} align={align} width={width}>
+      <Placed at={at} align={align} above={above} width={width}>
         {children}
       </Placed>
     </div>

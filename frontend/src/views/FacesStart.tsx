@@ -10,6 +10,7 @@ import { t } from "../i18n";
 import { openTags } from "../tabs";
 import * as tm from "../tagmanager";
 import { Button, Checkbox, Field, Popover } from "../ui";
+import { NsfwHidden } from "./NsfwHidden";
 import { ToolState } from "./ToolTab";
 
 /** Opens the tag manager on the person tags. */
@@ -29,6 +30,7 @@ export function FacesStart(): JSX.Element {
         action={t("faceview.namePerson")}
         onAction={() => (fv.naming.value = true)}
       >
+        <NsfwHidden />
         {t("faceview.offBody")}
       </ToolState>
       <span>

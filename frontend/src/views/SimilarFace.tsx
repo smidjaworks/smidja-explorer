@@ -13,6 +13,7 @@ import { Banner, TabState } from "../ui";
 import { FaceCut } from "./FaceCut";
 import { FoundBar } from "./FoundBar";
 import { FoundTiles, type TileCaption } from "./FoundTiles";
+import { NsfwHidden } from "./NsfwHidden";
 import { alikeText } from "./similarText";
 import { NeedsModel, TabFailed } from "./ToolTab";
 
@@ -94,6 +95,7 @@ export function FaceBody({ tab, search, look, folder }: FaceBodyProps): JSX.Elem
       ) : null}
       {found.files.length === 0 ? (
         <TabState state="empty" icon="images" title={t("similar.face.none")}>
+          <NsfwHidden />
           {t("similar.face.noneBody")}
         </TabState>
       ) : (

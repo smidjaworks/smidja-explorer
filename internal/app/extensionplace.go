@@ -20,6 +20,9 @@ import (
 // (shown) and which of those lie in the extension's scope.
 func (k *Core) extensionRefs(ctx context.Context, scope []c.DirID, refs []c.FileID) (shown, inScope map[c.FileID]bool, err error) {
 	s, err := k.scope(ctx, true)
+	if err == nil && k.HidesNsfw() {
+		err = s.withoutNsfw(ctx) // its view is drawn in the window
+	}
 	if err != nil || len(refs) == 0 {
 		return map[c.FileID]bool{}, map[c.FileID]bool{}, err
 	}

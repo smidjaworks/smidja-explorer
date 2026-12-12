@@ -203,13 +203,20 @@ export interface MergeButtonProps {
 function MergeButton({ list, oneKind }: MergeButtonProps): JSX.Element {
   const count = list.length;
   const blocked = !oneKind || picks.takenBy(list) !== undefined;
+  const builtin = list.some((tag) => tag.builtin !== ""); // the app's own tag merges into none (board 232)
   const label = oneKind
     ? t("tagman.mergePicked", { count, name: picks.finalName(list) })
     : t("tagman.mergePicked.plain", { count });
   return (
     <div class="tagman__merge">
       <span class={BUTTON}>
-        <Button size="sm" variant="primary" disabled={blocked} onClick={() => void picks.mergePicked()}>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={blocked || builtin}
+          {...(builtin ? { reason: t("nsfw.appTag") } : {})}
+          onClick={() => void picks.mergePicked()}
+        >
           {label}
         </Button>
       </span>

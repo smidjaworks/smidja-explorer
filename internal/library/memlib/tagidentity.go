@@ -95,12 +95,12 @@ func (l *Library) checkAlias(text string) error {
 
 // Related counts the other tags confirmed on the library files on disk that
 // have tag confirmed.
-func (l *Library) Related(_ context.Context, tag c.TagID) ([]c.TagCooccurrence, error) {
+func (l *Library) Related(_ context.Context, tag c.TagID, nsfw c.NsfwChoice) ([]c.TagCooccurrence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	counts := map[c.TagID]int{}
 	for f, on := range l.assigned {
-		if a, ok := on[tag]; !ok || a.State != c.TagConfirmed || !l.counted(f) {
+		if a, ok := on[tag]; !ok || a.State != c.TagConfirmed || !l.countedAs(f, nsfw) {
 			continue
 		}
 		for id, b := range on {

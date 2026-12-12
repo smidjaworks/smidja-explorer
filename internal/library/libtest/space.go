@@ -31,7 +31,7 @@ func testExtSpaceSumsTheLibraryFolder(t *testing.T, l Store) {
 	}
 	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(time.Hour)))
 
-	got, err := l.ExtSpace(ctx, root.ID)
+	got, err := l.ExtSpace(ctx, root.ID, c.NsfwAll)
 	must(t, err)
 	want := []c.ExtSpace{{Ext: "jpg", Files: 1, Bytes: 100}, {Ext: "png", Files: 3, Bytes: 35}, {Ext: "", Files: 1, Bytes: 3}}
 	if !slices.Equal(got, want) {

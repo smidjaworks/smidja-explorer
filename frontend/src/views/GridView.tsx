@@ -45,6 +45,7 @@ import { animatedTile, plainTitle, standInTile, tileType } from "./kind";
 import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
+import { nsfwBadge } from "./nsfwLines";
 import { roleText } from "./ViewerSequence";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item, type Measure } from "./sections";
@@ -301,7 +302,7 @@ export function GridCell({
     ) : (
       <FolderTile
         name={editing ? "" : item.name}
-        title={item.path}
+        title={folderTitle(item)}
         selected={selected}
         cut={cut}
         {...folderCount(item)}
@@ -321,10 +322,16 @@ export function GridCell({
   );
 }
 
-/** What a folder tile says it holds: the files directly in it, once its folder has been listed; nothing before. */
+/** What a folder tile says it holds: the files directly in it, once its folder has been listed; nothing before. NSFW first on a marked folder and on one inside it (board 232). */
 function folderCount(dir: DirNode): { count?: string } {
-  return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
+  const files = dir.counted ? t("folder.tile.files", { count: dir.files }) : undefined;
+  if (dir.nsfwBy === null) return files === undefined ? {} : { count: files };
+  return { count: files === undefined ? t("nsfw.files") : t("nsfw.tile", { files }) };
 }
+
+/** A folder tile's tooltip: its path; on a marked one, or one inside it, whose mark it is. */
+const folderTitle = (dir: DirNode): string =>
+  dir.nsfwBy === null ? dir.path : t("nsfw.tile.title", { folder: dir.nsfwBy.name });
 
 /** The heart in a tile's corner: hidden unless the file is a favourite, outlined under the pointer or the focus; Find similar left of it (board 71). */
 export interface Heart {
@@ -472,6 +479,14 @@ function PictureTile({
   cursor,
 }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
+  // One badge: the last of these that has one says it, and NSFW follows it (board 232)
+  const said: { badge?: string; title?: string } = {
+    ...animatedTile(r),
+    ...standInTile(r),
+    ...turnBadge(turn),
+    ...sequenceBadge(r),
+    ...fitBadge(r.id),
+  };
   return (
     <GridTile
       src={src}
@@ -481,13 +496,10 @@ function PictureTile({
       title={r.name}
       onPictureError={() => pictureFailed(src)}
       {...heart}
-      {...animatedTile(r)}
       {...animationProps(r, cursor)}
-      {...standInTile(r)}
-      {...turnBadge(turn)}
-      {...sequenceBadge(r)}
+      {...said}
+      {...nsfwBadge(r, said.badge)}
       {...sequenceStack(r)}
-      {...fitBadge(r.id)}
       {...badgeProps(r)}
       {...(named ? { name: r.name } : {})}
       {...(label ? { label } : {})}
@@ -543,6 +555,7 @@ export function FileTile({
       state={state}
       height={height}
       title={plainTitle(r)}
+      {...nsfwBadge(r, undefined)}
       {...why}
       {...iconed}
       {...named}

@@ -32,6 +32,7 @@ const tag = (id: number, name: string): Tag => ({
   media: "any",
   byFace: false,
   foundByFace: 0,
+  builtin: "",
   links: [],
   aliases: [],
 });

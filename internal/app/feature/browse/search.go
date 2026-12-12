@@ -20,20 +20,22 @@ import (
 // the library does not have, or a sentence no model can read: the search
 // then finds nothing.
 func (k *Browser) FilterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
-	return k.filterQuery(ctx, f, k.faceSearch())
+	return k.filterQuery(ctx, f, k.faceSearch(), k.Nsfw())
 }
 
 // TagFilterQuery is FilterQuery for the assistants and smidja: a person is
 // found by the tag alone, as tag: finds it; no face match leaves the
-// window (ADR 0065 §1, board 159).
+// window (ADR 0065 §1, board 159). It leaves no file marked NSFW out: their
+// own scope does, or does not (ADR 0079).
 func (k *Browser) TagFilterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
-	return k.filterQuery(ctx, f, facesNever)
+	return k.filterQuery(ctx, f, facesNever, c.NsfwAll)
 }
 
 // filterQuery is FilterQuery with people found by face as far as faces
-// says.
-func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearch) (q c.Query, state api.SearchState, found bool, err error) {
+// says, over the files nsfw takes.
+func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearch, nsfw c.NsfwChoice) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
+	q.Nsfw = nsfw
 	state = api.SearchState{
 		UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{},
 		UnknownSizes: []api.BadSize{}, People: []api.PersonSearch{}, UnknownPeople: []string{},
@@ -53,15 +55,20 @@ func (k *Browser) filterQuery(ctx context.Context, f api.Filter, faces faceSearc
 	k.ApplySentence(ctx, p.Like, &state.Sentence)
 	state.Active, state.Words, state.Colours, state.Size.Asked = true, q.Ranked(), q.Coloured(), q.Sized()
 	state.Scope = withScope(&q, f.Scope)
+	hidden := nsfw == c.NsfwHide && q.Nsfw == c.NsfwOnly // asked for what is hidden: nothing, without a read
+	if hidden {
+		q.Nsfw = c.NsfwHide
+	}
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours) +
 		len(state.UnknownSizes) + len(state.UnknownPeople)
-	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
+	return q, state, unknown == 0 && !hidden && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
 func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, faces faceSearch, state *api.SearchState) error {
-	q.Words, q.Colours, q.Sizes, q.Sequences = p.Words, p.Colours, p.Sizes, p.Sequences
+	q.Words = wordsBesideNsfw(q, p.Words)
+	q.Colours, q.Sizes, q.Sequences = p.Colours, p.Sizes, p.Sequences
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
 	for _, bad := range p.BadSizes {
 		state.UnknownSizes = append(state.UnknownSizes, api.BadSize{Code: bad.Code, Value: bad.Value})
@@ -88,6 +95,30 @@ func (k *Browser) applySearch(ctx context.Context, q *c.Query, p search.Parsed, 
 	}
 	q.Batch = batch
 	return err
+}
+
+// asksNsfw has the query take the files that count as NSFW alone, or leave
+// them out: the word nsfw and the tag of that name mean the files of a
+// marked folder too, which do not have the tag (ADR 0079).
+func asksNsfw(q *c.Query, negated bool) {
+	q.Nsfw = c.NsfwOnly
+	if negated {
+		q.Nsfw = c.NsfwHide
+	}
+}
+
+// wordsBesideNsfw are the words searched, without the word nsfw, which
+// asksNsfw takes.
+func wordsBesideNsfw(q *c.Query, words []c.SearchWord) []c.SearchWord {
+	var out []c.SearchWord
+	for _, w := range words {
+		if tagKey(w.Text) == c.NsfwKey && !w.Prefix {
+			asksNsfw(q, w.Negated)
+			continue
+		}
+		out = append(out, w)
+	}
+	return out
 }
 
 // kindsWithin is the kinds the text names, within those the filter shows
@@ -123,9 +154,15 @@ func (k *Browser) applyTags(ctx context.Context, q *c.Query, terms []search.TagT
 	if err != nil {
 		return err
 	}
+	nsfw, err := k.Lib.NsfwTag(ctx)
+	if err != nil {
+		return err
+	}
 	for _, term := range terms {
 		ids := named.find(term)
 		switch {
+		case slices.Contains(ids, nsfw):
+			asksNsfw(q, term.Negated)
 		case len(ids) == 0 && isPersonTerm(term) && faces != facesNever:
 			state.UnknownPeople = append(state.UnknownPeople, term.Name)
 		case len(ids) == 0:

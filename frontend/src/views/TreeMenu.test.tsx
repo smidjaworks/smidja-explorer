@@ -21,6 +21,8 @@ const node = (over: Partial<DirNode>): DirNode => ({
   unreachable: "",
   files: 0,
   counted: false,
+  nsfw: false,
+  nsfwBy: null,
   ...over,
 });
 

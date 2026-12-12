@@ -2,6 +2,7 @@ package libtest
 
 import (
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -67,11 +68,19 @@ func testAliasesAreAddedAndRemoved(t *testing.T, l Store) {
 }
 
 // noSeeds deletes the medium tags a new library is seeded with, for a
-// test that counts every tag.
+// test that counts every tag (ownTags).
 func noSeeds(t *testing.T, l Store) {
 	t.Helper()
 	_, err := l.DeleteEmptyTags(ctx, 0)
 	must(t, err)
+}
+
+// ownTags is tagByID without the tags that come with the app.
+func ownTags(t *testing.T, l Store) map[c.TagID]c.Tag {
+	t.Helper()
+	out := tagByID(t, l)
+	maps.DeleteFunc(out, func(_ c.TagID, x c.Tag) bool { return x.Builtin != "" })
+	return out
 }
 
 func testDeletingATag(t *testing.T, l Store) {
@@ -87,7 +96,7 @@ func testDeletingATag(t *testing.T, l Store) {
 
 	must(t, l.DeleteTag(ctx, 0, wip))
 	must(t, l.DeleteTag(ctx, 0, series))
-	tags := tagByID(t, l)
+	tags := ownTags(t, l)
 	if _, ok := tags[wip]; ok || len(tags) != 1 || tags[hero].Series != nil {
 		t.Errorf("after deleting: %v; the character keeps no series", tags)
 	}
@@ -119,7 +128,7 @@ func testDeletingTheEmptyTags(t *testing.T, l Store) {
 	if want := []c.TagID{tmp, off}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v", gone, want)
 	}
-	if tags := tagByID(t, l); len(tags) != 1 || tags[used].Name != "used" {
+	if tags := ownTags(t, l); len(tags) != 1 || tags[used].Name != "used" {
 		t.Errorf("left: %v", tags)
 	}
 	if gone, err := l.DeleteEmptyTags(ctx, 0); err != nil || len(gone) != 0 {

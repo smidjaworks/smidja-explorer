@@ -34,6 +34,9 @@ func NewFacesService(core *Core) *FacesService { return &FacesService{core: core
 // faceSets is a census and its groups by the set each face is in.
 type faceSets struct {
 	*facesMade
+	// whole is what was made, the files hidden now among it: what an
+	// answer for a group writes.
+	whole    *facesMade
 	inGroup  map[c.FaceRef]c.FaceRef // a face to its group's representative
 	inHidden map[c.FaceRef]c.FaceRef // a face to its hidden group's representative
 }
@@ -48,7 +51,11 @@ func (k *Core) faceSets(ctx context.Context) (*faceSets, FaceModels, error) {
 	if err != nil || made == nil {
 		return nil, m, storeError(err, errNotBuilt())
 	}
-	s := &faceSets{facesMade: made, inGroup: membersOf(made.groups), inHidden: membersOf(conv.Map(made.hidden, func(h hiddenGroup) c.FaceGroup { return h.FaceGroup }))}
+	whole := made
+	if made, err = k.shownMade(ctx, made); err != nil {
+		return nil, m, storeError(err, errNotBuilt())
+	}
+	s := &faceSets{facesMade: made, whole: whole, inGroup: membersOf(made.groups), inHidden: membersOf(conv.Map(made.hidden, func(h hiddenGroup) c.FaceGroup { return h.FaceGroup }))}
 	return s, m, nil
 }
 

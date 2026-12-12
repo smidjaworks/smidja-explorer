@@ -88,6 +88,8 @@ key.newTab	cs	Ctrl T
 key.newTab	en	Ctrl T
 key.nextFace	cs	Tab
 key.nextFace	en	Tab
+key.nsfw	cs	Shift N
+key.nsfw	en	Shift N
 key.open	cs	Enter
 key.open	en	Enter
 key.openPin	cs	Alt 1…9
@@ -152,6 +154,8 @@ key.tableSpace	cs	Mezerník
 key.tableSpace	en	Space
 key.tableToggle	cs	Ctrl Mezerník
 key.tableToggle	en	Ctrl Space
+key.tabs.nsfw.show	cs	Ctrl Shift H
+key.tabs.nsfw.show	en	Ctrl Shift H
 key.tag	cs	T
 key.tag	en	T
 key.tags	cs	Ctrl Shift T
@@ -184,6 +188,8 @@ key.viewer.first	cs	Home
 key.viewer.first	en	Home
 key.viewer.last	cs	End
 key.viewer.last	en	End
+key.viewer.nsfw	cs	Shift N
+key.viewer.nsfw	en	Shift N
 key.viewer.palette	cs	Shift C
 key.viewer.palette	en	Shift C
 key.viewer.similar	cs	Shift S

@@ -17,7 +17,8 @@ import (
 // the file log records it. Nothing at or below a library folder is ever
 // forgotten (review 2026-12-11): a library folder renamed, or on a drive
 // briefly away, whose parent is browsed, keeps its rows, marked missing,
-// and so does an excluded folder inside a library.
+// and so does an excluded folder inside a library. So does a file that
+// counts as NSFW, wherever it is (nsfw.go).
 
 // forget drops the rows of the files gone from the folder at path, those
 // marked missing before among them, and of every file below the
@@ -39,11 +40,37 @@ func (s *Scanner) forget(ctx context.Context, path string, roots, dirs []c.Dir, 
 		return nil, err
 	}
 	ids = append(ids, conv.Map(below, func(f c.File) c.FileID { return f.ID })...)
-	gone, err := s.Store.RemoveMissing(ctx, ids)
+	kept, err := s.Store.NsfwOf(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	return append(seen, s.forgottenBelow(ctx, below, gone)...), nil
+	drop, told := dropped(ids, seen, kept)
+	gone, err := s.Store.RemoveMissing(ctx, drop)
+	if err != nil {
+		return nil, err
+	}
+	return append(told, s.forgottenBelow(ctx, below, gone)...), nil
+}
+
+// dropped are the files to forget, with the changes seen of the folder's
+// own, which are the first of ids: those that count as NSFW stay, marked
+// missing, to be known again wherever they turn up (nsfw.go).
+func dropped(ids []c.FileID, seen []c.Seen, kept map[c.FileID]c.FileNsfw) ([]c.FileID, []c.Seen) {
+	if len(kept) == 0 {
+		return ids, seen
+	}
+	var drop []c.FileID
+	var told []c.Seen
+	for i, id := range ids {
+		if kept[id].Counts() {
+			continue
+		}
+		drop = append(drop, id)
+		if i < len(seen) {
+			told = append(told, seen[i])
+		}
+	}
+	return drop, told
 }
 
 // forgettable are the folder's rows the disk no longer has, but for those

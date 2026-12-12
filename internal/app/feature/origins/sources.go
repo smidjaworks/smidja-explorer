@@ -124,7 +124,7 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 	rest := laterLabel{label: l.label}
 	done := map[c.BatchID]bool{}
 	for _, f := range l.files {
-		b, ok, err := s.lib.BatchOf(ctx, f)
+		b, ok, err := s.lib.BatchOf(ctx, f, c.NsfwAll)
 		switch {
 		case err != nil:
 			return rest, err

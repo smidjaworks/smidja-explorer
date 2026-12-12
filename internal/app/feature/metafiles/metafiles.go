@@ -91,6 +91,9 @@ func (k *Metafiles) TargetsOf(ctx context.Context, scope api.MetadataScope) (Tar
 	case scope.Sequence != 0:
 		t, err = k.metaOfSequence(ctx, c.SequenceID(scope.Sequence))
 	case scope.Dir != 0:
+		if _, err := k.Dir(ctx, scope.Dir); err != nil {
+			return t, err
+		}
 		t.pictures, err = k.Lib.QueryIDs(ctx, c.Query{
 			Dirs: []c.DirID{c.DirID(scope.Dir)}, Recursive: scope.Below, InLibrary: scope.Below,
 			Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.ShowsHidden(),

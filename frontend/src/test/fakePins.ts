@@ -20,6 +20,8 @@ const fresh = (pin: Pick<Pin, "kind" | "dir" | "file" | "path" | "name">, id: nu
   icon: pin.kind === "dir" ? "folder" : "image",
   tint: "ink",
   away: "",
+  nsfw: false,
+  nsfwBy: null,
 });
 
 export function fakePins({ dir, file, act, reject }: PinTargets) {

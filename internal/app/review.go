@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/app/base"
 	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagkey"
@@ -140,7 +141,11 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFile, error) {
 	if !slices.Contains(reviewKinds, k) {
 		return nil, errReviewKind(kind)
 	}
-	entries, err := s.core.Lib.ReviewGroupFiles(context.Background(), k, key)
+	ctx := context.Background()
+	entries, err := s.core.Lib.ReviewGroupFiles(ctx, k, key)
+	if err == nil {
+		entries, err = s.core.shownEntries(ctx, entries)
+	}
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
@@ -151,6 +156,11 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFile, error) {
 		}),
 
 		nil
+}
+
+// shownEntries are the entries of files not hidden.
+func (k *Core) shownEntries(ctx context.Context, entries []c.ReviewEntry) ([]c.ReviewEntry, error) {
+	return base.ShownOf(ctx, k.Base, entries, func(e c.ReviewEntry) c.FileID { return e.File })
 }
 
 // share is a confidence as the UI gets it: to three places.
@@ -220,6 +230,7 @@ func (k *Core) settle(ctx context.Context, info c.StepInfo, files []int64, decis
 		return err
 	}
 	k.TagsChanged.Add(files...)
+	k.nsfwTagged(ctx, conv.Map(decisions, func(d c.TagDecision) c.TagID { return d.Tag })...)
 	k.MergeDue()
 	return nil
 }
@@ -563,6 +574,9 @@ func (k *Core) vocabularyChanged(ctx context.Context, tags []c.TagID, keys []str
 func (s *ReviewService) FileReview(file int64) (api.FileReview, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
+	if _, err := s.core.File(ctx, id); err != nil {
+		return api.FileReview{}, err
+	}
 	assigned, err := s.core.Lib.Assignments(ctx, id)
 	if err != nil {
 		return api.FileReview{}, storeError(err, errFileUnknown())

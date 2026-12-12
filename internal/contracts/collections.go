@@ -30,8 +30,9 @@ type Collection struct {
 // always 0 to n-1; the files in each keep their order, numbered with gaps
 // where files left.
 type CollectionStore interface {
-	// Collections lists every collection by position, with its counts.
-	Collections(ctx context.Context) ([]Collection, error)
+	// Collections lists every collection by position, with its counts of
+	// the files nsfw takes.
+	Collections(ctx context.Context, nsfw NsfwChoice) ([]Collection, error)
 	// CreateCollection makes a collection at the end. ErrNameTaken when
 	// another has the name in any case; an empty name is ErrNoRow.
 	CreateCollection(ctx context.Context, step StepID, name string) (Collection, error)

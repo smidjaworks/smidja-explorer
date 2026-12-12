@@ -94,6 +94,9 @@ func (k *Core) takeBackYes(ctx context.Context, step c.StepID, spots []c.FaceSpo
 // marked not a face, by picture and number, with the pictures' faces.
 func (k *Core) notFaceRefs(ctx context.Context, m FaceModels) ([]c.FaceRef, map[c.FileID]c.FileFaces, error) {
 	files, err := k.Lib.FaceMarkFiles(ctx, c.FaceNotFace)
+	if err == nil {
+		files, err = k.ShownFiles(ctx, files)
+	}
 	if err != nil || len(files) == 0 || m.Detector == "" {
 		return nil, nil, err
 	}

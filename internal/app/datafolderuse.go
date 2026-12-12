@@ -41,7 +41,7 @@ func (k *Core) useData() {
 		}
 		return k.Texts.ModelBytes(ctx)
 	}
-	k.DuplicateGroups = k.Duplicates.Groups
+	k.DuplicateGroups = k.Duplicates.ShownGroups
 }
 
 // DataFolder says where the data folder is and how much its databases hold,

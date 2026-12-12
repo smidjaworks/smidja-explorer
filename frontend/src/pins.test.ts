@@ -16,6 +16,8 @@ const pin = (over: Partial<Pin>): Pin => ({
   icon: "folder",
   tint: "ink",
   away: "",
+  nsfw: false,
+  nsfwBy: null,
   ...over,
 });
 
@@ -53,6 +55,8 @@ describe("what a pin shows", () => {
       unreachable: "",
       files: 0,
       counted: false,
+      nsfw: false,
+      nsfwBy: null,
     };
     const here: Location = { dir, crumbs: [], dirs: [], order: [], shows: "", mayAdd: false };
     expect(pins.isHere(pin({}), here)).toBe(true);

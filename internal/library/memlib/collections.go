@@ -44,7 +44,7 @@ type memView struct {
 // favourites is the collection the app makes, which New puts first.
 var favourites = memCollection{ID: 1, NameKey: "\x01favourites", Builtin: c.BuiltinFavourites}
 
-func (l *Library) Collections(_ context.Context) ([]c.Collection, error) {
+func (l *Library) Collections(_ context.Context, nsfw c.NsfwChoice) ([]c.Collection, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := make([]c.Collection, 0, len(l.collections))
@@ -53,7 +53,7 @@ func (l *Library) Collections(_ context.Context) ([]c.Collection, error) {
 	}
 	for k := range l.inColl {
 		f := l.files[k.file]
-		if f == nil || !f.DeletedAt.IsZero() {
+		if f == nil || !f.DeletedAt.IsZero() || !l.takes(nsfw, f) {
 			continue
 		}
 		at := slices.IndexFunc(out, func(x c.Collection) bool { return x.ID == k.coll })

@@ -10,7 +10,8 @@
 // the app's scratch files (scratch.go); the data folder's small files
 // written whole (datafolder.go: WriteReplace); Privacy › Sent's list of the requests to
 // the internet (sentlist.go); the rows of files as the UI gets them and the
-// reads of a file and a folder (rows.go); the trip to the recycle bin
+// reads of a file and a folder (rows.go); what is marked NSFW and the
+// switch that hides it (nsfw.go); the trip to the recycle bin
 // (delete.go; LibraryService.Delete stays in internal/app, libdelete.go);
 // Put, Embedder, Vocabulary and MergeDue (reads.go); and the reads by
 // likeness over Held, the embeddings in memory (likeness.go).
@@ -18,6 +19,7 @@ package base
 
 import (
 	"context"
+	"sync/atomic"
 
 	"reflib/internal/app/counts"
 	"reflib/internal/app/event"
@@ -106,6 +108,8 @@ type Base struct {
 	Undo  event.Change
 	Views event.Change
 	Colls event.Change
+	// NsfwChanged says the marks NSFW or their switch changed (nsfw.changed).
+	NsfwChanged event.Change
 	// Embedded is told the files an embedder wrote vectors for by the
 	// scheduler (Describe), and RolesChanged the registry when the models
 	// in their roles change. The base carries them, so a job follows them
@@ -134,6 +138,10 @@ type Base struct {
 	// Counts holds the counts and recounts them in the background (ADR
 	// 0051); it sends counts.changed once UseEvents gives it the emitter.
 	Counts *counts.Counts
+
+	// hideNsfw says the window does not show files marked NSFW (ADR 0079);
+	// read it by Nsfw and HidesNsfw. False until the settings are read.
+	hideNsfw atomic.Bool
 }
 
 // Send sends an event through the emitter as it is now: one set after a

@@ -86,8 +86,13 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	if err != nil {
 		return api.PinList{}, apierr.Store(err, apierr.NotBuilt())
 	}
-	return api.PinList{Rev: s.core.pins.revs.Last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
+	hidden := s.core.HiddenPaths(ctx, conv.Map(pins, pinPath)...)
+	shown := slices.DeleteFunc(slices.Clone(pins), func(p c.Pin) bool { return hidden[p.Path] })
+	return api.PinList{Rev: s.core.pins.revs.Last(), Pins: conv.Map(shown, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
+
+// pinPath is a pin's path.
+func pinPath(p c.Pin) string { return p.Path }
 
 func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
 	ctx := s.core.Browse()
@@ -133,8 +138,29 @@ func (s *PinService) SetIcon(pin int64, icon, tint string) error {
 	})
 }
 
+// Move puts a pin at a position among the pins shown.
 func (s *PinService) Move(pin int64, to int) error {
-	return s.core.changePins(s.core.Lib.MovePin(context.Background(), c.PinID(pin), to))
+	ctx := context.Background()
+	to, err := s.core.pinPlace(ctx, c.PinID(pin), to)
+	if err != nil {
+		return err
+	}
+	return s.core.changePins(s.core.Lib.MovePin(ctx, c.PinID(pin), to))
+}
+
+// pinPlace is the position among all pins of one among those shown, the
+// pin moved left out.
+func (k *Browser) pinPlace(ctx context.Context, moved c.PinID, to int) (int, error) {
+	if !k.HidesNsfw() {
+		return to, nil
+	}
+	pins, err := k.Lib.Pins(ctx)
+	if err != nil {
+		return 0, apierr.Store(err, apierr.NotBuilt())
+	}
+	pins = slices.DeleteFunc(pins, func(p c.Pin) bool { return p.ID == moved })
+	hidden := k.HiddenPaths(ctx, conv.Map(pins, pinPath)...)
+	return base.ShownPlace(pins, func(p c.Pin) bool { return hidden[p.Path] }, to), nil
 }
 
 // LookAgain gives a target that is back a row, if it has none, and links
@@ -180,10 +206,17 @@ func errPinUnknown() error {
 
 // pinOut is a pin as the sidebar draws it.
 func (k *Browser) pinOut(ctx context.Context, p c.Pin) api.Pin {
-	return api.Pin{
+	out := api.Pin{
 		ID: int64(p.ID), Kind: string(p.Kind), Dir: int64(p.Dir), File: int64(p.File), Path: p.Path,
 		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: base.Reach(ctx, k.Files, p.Path),
 	}
+	if p.Kind != c.PinDir || p.Dir == 0 {
+		return out
+	}
+	if d, err := k.Lib.Dir(ctx, p.Dir); err == nil { // one that cannot be read has no mark to show
+		out.Nsfw, out.NsfwBy = d.Nsfw, k.NsfwFolder(ctx, d.NsfwBy)
+	}
+	return out
 }
 
 // pinName is the name of a pin's target: its last element, or a drive's path.
@@ -200,6 +233,9 @@ func (k *Browser) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	pins, err := k.Lib.Pins(ctx)
 	if err != nil {
 		return api.Pin{}, apierr.Store(err, apierr.NotBuilt())
+	}
+	if at, err = k.pinPlace(ctx, 0, at); err != nil {
+		return api.Pin{}, err
 	}
 	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
 		return k.pinOut(ctx, pins[had]), nil
@@ -278,10 +314,10 @@ func samePin(a, b c.Pin) bool {
 	return c.PathKey(a.Path) == c.PathKey(b.Path)
 }
 
-// pinPath pins a folder or a file dragged in from Explorer at a position.
+// pinAt pins a folder or a file dragged in from Explorer at a position.
 // A folder gets a row first; a file's folder is listed first when the file
 // has none, so the pin follows its row.
-func (k *Browser) pinPath(ctx context.Context, path string, at int) error {
+func (k *Browser) pinAt(ctx context.Context, path string, at int) error {
 	e, err := k.Files.Stat(ctx, path)
 	if err != nil {
 		return apierr.Disk(path, err)
@@ -379,7 +415,7 @@ func (k *Browser) pinDropped(ctx context.Context, paths []string, at int) error 
 		if !filepath.IsAbs(path) {
 			continue
 		}
-		if err := k.pinPath(ctx, path, at+pinned); err != nil {
+		if err := k.pinAt(ctx, path, at+pinned); err != nil {
 			logger.Warn("pin a folder", "path", path, "err", err)
 			continue
 		}

@@ -16,8 +16,8 @@ export interface StatusBarItem {
   readonly detail?: string;
   /** The tooltip: the facts the section's heading gives, a line each. */
   readonly title?: string;
-  /** Makes the segment a button: a click, Enter or Space opens the place that says the rest. */
-  readonly onOpen?: () => void;
+  /** Makes the segment a button: a click, Enter or Space opens the place that says the rest, or a Popover over the button it is handed. */
+  readonly onOpen?: (button: HTMLElement) => void;
 }
 
 export interface StatusBarProps {
@@ -47,7 +47,8 @@ function StatusBarSegment({ item }: StatusBarSegmentProps): JSX.Element {
     </Status>
   );
   const title = has(item.title) ? item.title : undefined;
-  if (!item.onOpen) {
+  const { onOpen } = item;
+  if (!onOpen) {
     return (
       <span class="ap-statusbar__seg" title={title}>
         {status}
@@ -55,7 +56,7 @@ function StatusBarSegment({ item }: StatusBarSegmentProps): JSX.Element {
     );
   }
   return (
-    <button type="button" class="ap-statusbar__seg" title={title} onClick={item.onOpen}>
+    <button type="button" class="ap-statusbar__seg" title={title} onClick={(e) => onOpen(e.currentTarget)}>
       {status}
     </button>
   );

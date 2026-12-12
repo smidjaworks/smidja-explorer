@@ -26,6 +26,7 @@ import { closeTagMatch, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
+import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
@@ -127,6 +128,7 @@ function Body(): JSX.Element {
       ) : null}
       {found.files.length === 0 ? (
         <TabState state="empty" icon="search" title={t("tagmatch.none")}>
+          <NsfwHidden />
           {t("tagmatch.noneBody")}
         </TabState>
       ) : (

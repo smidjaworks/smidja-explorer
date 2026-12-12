@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -30,6 +31,7 @@ func TestTagsAddedByHandAreConfirmedAndCounted(t *testing.T) {
 		t.Errorf("counts: got %v, want %v", counts, want)
 	}
 	list, _ := tags.Tags()
+	list = slices.DeleteFunc(list, func(t api.Tag) bool { return t.Builtin != "" }) // NSFW, in every library
 	if len(list) != 2 || list[0].ID != red.ID || list[1].ID != blue.ID {
 		t.Errorf("most used first: %+v", list)
 	}

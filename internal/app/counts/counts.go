@@ -44,8 +44,11 @@ type counter interface {
 	recount(ctx context.Context, asOf uint64)
 }
 
-// one is the key of a count held once.
-type one struct{}
+// shown is which files a count takes: those the settings show.
+type shown struct {
+	hidden bool // hidden and system files too
+	nsfw   c.NsfwChoice
+}
 
 // countStores are the stores the counts read, and the one that tells
 // them what changed.
@@ -68,13 +71,14 @@ type Counts struct {
 	first, last time.Time // the first and last mark of the burst; zero when none waits
 	promised    uint64    // an answer's sequence the review screen holds its own number for
 	sent        *api.ReviewCount
-	review      *heldCount[one, c.ReviewCounts]
-	sites       *heldCount[one, []c.SiteCount]
-	tagUses     *heldCount[bool, map[c.TagID]int] // by "show hidden"
+	review      *heldCount[c.NsfwChoice, c.ReviewCounts]
+	sites       *heldCount[c.NsfwChoice, []c.SiteCount]
+	tagUses     *heldCount[shown, map[c.TagID]int]
 	inView      *heldCount[viewKey, map[c.TagID]c.TagUse]
-	suggested   *heldCount[one, map[c.TagID]int]
-	Hidden      func() bool // whether hidden files are shown: the tag uses the start counts
-	order       []counter   // in the order of §5
+	suggested   *heldCount[c.NsfwChoice, map[c.TagID]int]
+	Hidden      func() bool         // whether hidden files are shown: the tag uses the start counts
+	Nsfw        func() c.NsfwChoice // whether files marked NSFW are counted (ADR 0079), asked at each read
+	order       []counter           // in the order of §5
 
 	job.Loop
 	stopped chan struct{}
@@ -94,18 +98,16 @@ func NewCounts(lib countStores) *Counts {
 
 // hold makes the held counts, in the order of §5.
 func (k *Counts) hold(lib countStores) {
-	k.review = newHeldCount(k, "the review", 1, func(one) c.Area { return c.ReviewCountAreas },
-		func(ctx context.Context, _ one) (c.ReviewCounts, error) { return lib.ReviewCounts(ctx) })
-	k.sites = newHeldCount(k, "the sites", 1, func(one) c.Area { return c.SiteCountAreas },
-		func(ctx context.Context, _ one) ([]c.SiteCount, error) { return lib.SiteCounts(ctx) })
-	k.tagUses = newHeldCount(k, "the tag uses", 2, func(bool) c.Area { return c.TagUseAreas },
-		func(ctx context.Context, hidden bool) (map[c.TagID]int, error) {
-			return lib.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
+	k.review = newHeldCount(k, "the review", 1, func(c.NsfwChoice) c.Area { return c.ReviewCountAreas }, lib.ReviewCounts)
+	k.sites = newHeldCount(k, "the sites", 1, func(c.NsfwChoice) c.Area { return c.SiteCountAreas }, lib.SiteCounts)
+	k.tagUses = newHeldCount(k, "the tag uses", 2, func(shown) c.Area { return c.TagUseAreas },
+		func(ctx context.Context, key shown) (map[c.TagID]int, error) {
+			return lib.CountTagsIn(ctx, c.Query{ShowHidden: key.hidden, Nsfw: key.nsfw})
 		})
 	k.inView = newHeldCount(k, "the tags in view", 4, func(v viewKey) c.Area { return v.areas }, countView(lib))
-	k.suggested = newHeldCount(k, "the suggested uses", 1, func(one) c.Area { return c.SuggestedAreas },
-		func(ctx context.Context, _ one) (map[c.TagID]int, error) { return lib.SuggestedCounts(ctx) })
+	k.suggested = newHeldCount(k, "the suggested uses", 1, func(c.NsfwChoice) c.Area { return c.SuggestedAreas }, lib.SuggestedCounts)
 	k.Hidden = func() bool { return false }
+	k.Nsfw = func() c.NsfwChoice { return c.NsfwAll }
 	k.order = []counter{k.review, k.sites, k.tagUses, k.inView, k.suggested}
 }
 
@@ -115,20 +117,27 @@ func (k *Counts) hold(lib countStores) {
 // answers under its own lock, and it writes, which tells the counts, under
 // it too.
 func (k *Counts) Start() {
-	hidden := k.Hidden()
-	k.mu.Lock()
-	k.wantAll(hidden)
-	k.mu.Unlock()
+	k.wantShown()
 	k.run()
 }
 
-// wantAll has every held count counted at once, the tag uses over the
-// files shown or, with hidden, over every file. The caller holds the lock.
-func (k *Counts) wantAll(hidden bool) {
-	k.review.want(one{})
-	k.sites.want(one{})
-	k.tagUses.want(hidden)
-	k.suggested.want(one{})
+// Switched counts every held count again at once, for the files the
+// settings show now: files marked NSFW were shown or hidden. A count is
+// held by what it was counted for, so none of before is ever read after.
+func (k *Counts) Switched() {
+	k.wantShown()
+	k.Kick()
+}
+
+// wantShown has every held count counted at once over the files shown.
+func (k *Counts) wantShown() {
+	hidden, nsfw := k.Hidden(), k.Nsfw()
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.review.want(nsfw)
+	k.sites.want(nsfw)
+	k.tagUses.want(shown{hidden, nsfw})
+	k.suggested.want(nsfw)
 }
 
 // run starts the loop, once, and wakes it.
@@ -292,14 +301,14 @@ func (k *Counts) send(ctx context.Context, asOf uint64) {
 // Sites is the files of each site held, at once; the first read waits for
 // the first count.
 func (k *Counts) Sites(ctx context.Context) ([]c.SiteCount, error) {
-	v, _, err := k.sites.get(ctx, one{})
+	v, _, err := k.sites.get(ctx, k.Nsfw())
 	return v, err
 }
 
-// TagUses is the uses of each tag over the files shown, or over every file
-// with hidden, held, at once. The map is shared: it is not to be changed.
+// TagUses is the uses of each tag over the files shown, with hidden the
+// hidden and system files too, held, at once. The map is shared: it is not to be changed.
 func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, error) {
-	v, _, err := k.tagUses.get(ctx, hidden)
+	v, _, err := k.tagUses.get(ctx, shown{hidden, k.Nsfw()})
 	return v, err
 }
 

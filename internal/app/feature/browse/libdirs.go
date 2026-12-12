@@ -132,13 +132,13 @@ func (k *Browser) unmark(ctx context.Context, marked []c.Dir, chosen func(c.Dir)
 // LibraryDirs lists the library folders with their file counts and how far
 // their walks are.
 func (k *Browser) LibraryDirs(ctx context.Context) ([]api.LibraryDir, error) {
-	marked, err := k.Lib.LibraryDirs(ctx)
+	marked, err := k.ShownLibraryDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]api.LibraryDir, 0, len(marked))
 	for _, m := range marked {
-		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true, ShowHidden: k.ShowsHidden()})
+		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true, ShowHidden: k.ShowsHidden(), Nsfw: k.Nsfw()})
 		if err != nil {
 			return nil, err
 		}

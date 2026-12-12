@@ -14,6 +14,7 @@ import { enabled, handle, run } from "../commands";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
 import { commandFor } from "../keymap";
+import { named } from "../nsfwshown";
 import { closeHistory, historyShown, openFileLog } from "../tabs";
 import { Banner, Button, Dialog, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
@@ -146,7 +147,7 @@ function Left(): JSX.Element | null {
       <ul class="history__left">
         {left.files.map((f) => (
           <li key={f.path}>
-            <span class="ap-mono">{f.path}</span> · {leftText(f.reason)}
+            <span class="ap-mono">{named(f.path)}</span> · {leftText(f.reason)}
           </li>
         ))}
       </ul>

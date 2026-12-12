@@ -35,6 +35,7 @@ type importVocab struct {
 	roleRules   []exchange.RoleRule
 	sequences   []exchange.Sequence
 	pins        []exchange.Pin
+	nsfw        []exchange.NsfwFolder
 
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
@@ -64,13 +65,15 @@ func (v *importVocab) keep(line exchange.Line) {
 		v.sequences = append(v.sequences, *line.Sequence)
 	case line.Pin != nil:
 		v.pins = append(v.pins, *line.Pin)
+	case line.NsfwFolder != nil:
+		v.nsfw = append(v.nsfw, *line.NsfwFolder)
 	}
 }
 
 // settleVocab writes the vocabulary in the step.
 func (k *Exchanges) settleVocab(ctx context.Context, step c.StepID, run *importRun) error {
 	for _, settle := range []func(context.Context, c.StepID, *importRun) error{
-		k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches, k.settleRoleRules,
+		k.settleNsfw, k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches, k.settleRoleRules,
 	} {
 		if err := settle(ctx, step, run); err != nil {
 			return err

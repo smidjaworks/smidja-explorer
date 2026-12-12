@@ -111,6 +111,19 @@ func (s *Memory) Groups(_ context.Context, model string, offset, limit int) ([]c
 	return conv.Window(out, offset, limit), nil
 }
 
+func (s *Memory) GroupFiles(_ context.Context, model string) (map[c.FileID][]c.FileID, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := map[c.FileID][]c.FileID{}
+	for f, medoid := range s.groups[model] {
+		out[medoid] = append(out[medoid], f)
+	}
+	for _, files := range out {
+		slices.Sort(files)
+	}
+	return out, nil
+}
+
 func (s *Memory) GroupOf(_ context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

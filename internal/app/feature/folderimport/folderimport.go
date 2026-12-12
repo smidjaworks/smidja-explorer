@@ -64,7 +64,11 @@ type Importing struct {
 }
 
 // NewImporting makes the import from a folder over b.
-func NewImporting(b *base.Base) *Importing { return &Importing{Base: b} }
+func NewImporting(b *base.Base) *Importing {
+	k := &Importing{Base: b}
+	k.imports.state.Shown = k.shownImport
+	return k
+}
 
 // UseEmit sends the import's progress and the look's through emit.
 func (k *Importing) UseEmit(emit event.Emit) {

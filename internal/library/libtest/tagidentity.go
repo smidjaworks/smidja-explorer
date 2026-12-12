@@ -160,13 +160,13 @@ func testRelatedCountsConfirmedLibraryTags(t *testing.T, l Store) {
 	must(t, l.SetState(ctx, 0, []c.FileID{ids[3]}, ganyu, c.TagConfirmed)) // not with Shenhe
 	must(t, saveMerge(l, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
 
-	got, err := l.Related(ctx, shenhe)
+	got, err := l.Related(ctx, shenhe, c.NsfwAll)
 	must(t, err)
 	want := []c.TagCooccurrence{{Tag: xyz, Files: 2}, {Tag: abc, Files: 1}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("related to Shenhe %+v, want %+v: confirmed on both, library files only", got, want)
 	}
-	if got, err := l.Related(ctx, 999); err != nil || len(got) != 0 {
+	if got, err := l.Related(ctx, 999, c.NsfwAll); err != nil || len(got) != 0 {
 		t.Errorf("an unknown tag: %+v, %v", got, err)
 	}
 }
@@ -233,7 +233,7 @@ func testCheckAgainOutlivesTheMerge(t *testing.T, l Store) {
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[1]}})
 	must(t, err)
 
-	counts, err := l.ReviewCounts(ctx)
+	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if want := (c.ReviewCounts{Recheck: 2, Files: 2}); counts != want {
 		t.Errorf("counts %+v, want %+v: the merge keeps Check again", counts, want)

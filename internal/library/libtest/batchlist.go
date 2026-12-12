@@ -138,7 +138,7 @@ func testBatchPicturesAreTheFirstFour(t *testing.T, l Store) {
 		t.Fatalf("batches %+v", all)
 	}
 	must(t, l.MarkDeleted(ctx, []c.FileID{ids[2]}, t0))
-	got, err := l.BatchPictures(ctx, []c.BatchID{b[0], b[1], 999}, 4)
+	got, err := l.BatchPictures(ctx, []c.BatchID{b[0], b[1], 999}, 4, c.NsfwAll)
 	must(t, err)
 	if want := []c.FileID{ids[1], ids[3], ids[4], ids[5]}; !slices.Equal(got[b[0]], want) || len(got[b[1]]) != 1 {
 		t.Errorf("pictures %v, want %v first and one of the second", got, want)
@@ -146,7 +146,7 @@ func testBatchPicturesAreTheFirstFour(t *testing.T, l Store) {
 	if _, ok := got[999]; ok || len(got) != 2 {
 		t.Errorf("a batch with none: %v", got)
 	}
-	if none, err := l.BatchPictures(ctx, nil, 4); err != nil || len(none) != 0 {
+	if none, err := l.BatchPictures(ctx, nil, 4, c.NsfwAll); err != nil || len(none) != 0 {
 		t.Errorf("no batches: %v %v", none, err)
 	}
 }

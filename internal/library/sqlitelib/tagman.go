@@ -25,12 +25,15 @@ func (l *Library) DeleteAlias(ctx context.Context, step c.StepID, text string) e
 func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) (err error) {
 	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		if err := notBuiltin(ctx, tx, tag); err != nil {
+			return err
+		}
 		return changed(tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
 	})
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or
-// suggested.
+// suggested, but for one that comes with the app.
 func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.TagID, err error) {
 	defer l.changes.Told(c.AreaTags, &err)
 	var ids []int64
@@ -38,7 +41,7 @@ func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.Tag
 		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").
 			Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested}))
 		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
-			Where("t.id NOT IN (?)", used).Order("t.id").Scan(ctx, &ids); err != nil {
+			Where("t.id NOT IN (?)", used).Where("t.builtin = ''").Order("t.id").Scan(ctx, &ids); err != nil {
 			return err
 		}
 		if len(ids) == 0 {
@@ -58,11 +61,15 @@ func stateRank(alias string) string {
 
 // MergeTags folds from into into, in one transaction.
 func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.TagID) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
+	areas := c.AreaTags | c.AreaSuggestions | c.AreaReview
+	defer l.changes.ToldAs(&areas, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		src, dst, err := mergePair(ctx, tx, from, into)
 		if err != nil {
 			return err
+		}
+		if dst.Builtin == c.TagNsfw {
+			areas |= c.AreaFiles // the files of from count as NSFW now
 		}
 		if err := mergeAssignments(ctx, tx, src.ID, dst.ID); err != nil {
 			return err
@@ -96,9 +103,9 @@ func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.Tag
 // ---- the counts and pairs of the tag manager's second half (ADR 0045 §9) ----
 
 // SuggestedCounts counts, per tag, the library files on disk that have it suggested.
-func (l *Library) SuggestedCounts(ctx context.Context) (map[c.TagID]int, error) {
+func (l *Library) SuggestedCounts(ctx context.Context, nsfw c.NsfwChoice) (map[c.TagID]int, error) {
 	var rows []tagCount
-	err := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.tag_id, COUNT(*) AS n"), "a.file_id").
+	err := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.tag_id, COUNT(*) AS n"), "a.file_id", nsfw).
 		Where("a.state = ?", c.TagSuggested).Group("a.tag_id").Scan(ctx, &rows)
 	out := make(map[c.TagID]int, len(rows))
 	for _, r := range rows {
@@ -162,6 +169,9 @@ func mergePair(ctx context.Context, tx bun.Tx, from, into c.TagID) (src, dst tag
 	if rows[0].ID == int64(into) {
 		rows[0], rows[1] = rows[1], rows[0]
 	}
+	if rows[0].Builtin != "" {
+		return src, dst, c.ErrBuiltinTag
+	}
 	return rows[0], rows[1], nil
 }
 
@@ -189,7 +199,7 @@ func mergeAliases(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
 		return err
 	}
 	text := tagkey.Alias(src.Name)
-	if text == "" || text == tagkey.Alias(dst.Name) {
+	if text == "" || text == tagkey.Alias(dst.Name) || text == c.NsfwKey {
 		return nil
 	}
 	row := aliasRow{Text: text, TagID: dst.ID, Origin: string(c.AliasMerge)}

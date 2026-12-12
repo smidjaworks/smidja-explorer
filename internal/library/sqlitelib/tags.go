@@ -46,10 +46,17 @@ func (l *Library) TagsByID(ctx context.Context, ids []c.TagID) (map[c.TagID]c.Ta
 
 // TagNamed finds the tag of a type by its name's key, as PutTag does.
 func (l *Library) TagNamed(ctx context.Context, t c.TagType, name string) (c.TagID, error) {
-	var id int64
-	err := l.db.NewSelect().Model((*tagRow)(nil)).Column("id").
-		Where("type = ?", string(t)).Where("name_key = ?", tagkey.Fold(name)).Scan(ctx, &id)
+	id, err := tagNamed(ctx, l.db, string(t), tagkey.Fold(name))
 	return c.TagID(id), found(err)
+}
+
+// tagNamed is the tag of a type with a name key; the name of a tag that
+// comes with the app is that tag whatever the type. sql.ErrNoRows for none.
+func tagNamed(ctx context.Context, db bun.IDB, t, key string) (int64, error) {
+	var id int64
+	err := db.NewSelect().Model((*tagRow)(nil)).Column("id").Where("name_key = ?", key).
+		Where("type = ? OR builtin <> ''", t).OrderExpr("builtin = ''").Limit(1).Scan(ctx, &id)
+	return id, err
 }
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
@@ -60,9 +67,9 @@ func (l *Library) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, 
 		return t.ID, l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error { return changeTag(ctx, tx, row) })
 	}
 	err := l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
-		err := tx.NewSelect().Model((*tagRow)(nil)).Column("id").
-			Where("type = ?", row.Type).Where("name_key = ?", row.NameKey).Scan(ctx, &row.ID)
+		id, err := tagNamed(ctx, tx, row.Type, row.NameKey)
 		if !errors.Is(err, sql.ErrNoRows) {
+			row.ID = id
 			return err // found, or failed
 		}
 		_, err = tx.NewInsert().Model(&row).Exec(ctx)
@@ -72,9 +79,13 @@ func (l *Library) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, 
 }
 
 // changeTag writes the type and name of a tag, unless another tag of that
-// type has the name; the series rows its new type cannot have go.
+// type, or one that comes with the app, has the name; the series rows its
+// new type cannot have go.
 func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
-	taken, err := tx.NewSelect().Model((*tagRow)(nil)).Where("type = ?", row.Type).
+	if err := notBuiltin(ctx, tx, c.TagID(row.ID)); err != nil {
+		return err
+	}
+	taken, err := tx.NewSelect().Model((*tagRow)(nil)).Where("type = ? OR builtin <> ''", row.Type).
 		Where("name_key = ?", row.NameKey).Where("id <> ?", row.ID).Exists(ctx)
 	if err != nil {
 		return err
@@ -98,8 +109,7 @@ func (l *Library) PutAlias(ctx context.Context, step c.StepID, a c.Alias) error 
 		if err := mustExist(ctx, tx, "tags", int64(a.Tag)); err != nil {
 			return err
 		}
-		var owner int64
-		err := tx.NewSelect().Model((*aliasRow)(nil)).Column("tag_id").Where("text = ?", a.Text).Scan(ctx, &owner)
+		owner, err := aliasOwner(ctx, tx, a.Text)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			row := newAliasRow(a)
@@ -112,6 +122,18 @@ func (l *Library) PutAlias(ctx context.Context, step c.StepID, a c.Alias) error 
 		}
 		return nil
 	})
+}
+
+// aliasOwner is the tag that has the text as another name, or as its own
+// when it comes with the app; sql.ErrNoRows for none.
+func aliasOwner(ctx context.Context, tx bun.Tx, text string) (int64, error) {
+	var owner int64
+	err := tx.NewSelect().Model((*tagRow)(nil)).Column("id").Where("builtin <> ''").Where("name_key = ?", text).Scan(ctx, &owner)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return owner, err
+	}
+	err = tx.NewSelect().Model((*aliasRow)(nil)).Column("tag_id").Where("text = ?", text).Scan(ctx, &owner)
+	return owner, err
 }
 
 // Assignments returns a file's tags in every state, ordered by tag ID.
@@ -142,11 +164,17 @@ func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, propose
 // one with ProducerManual beside them (c.Answered); a new one is the owner's
 // own.
 func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
+	areas := c.AreaTags | c.AreaSuggestions
+	defer l.changes.ToldAs(&areas, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
 		}
+		marks, err := nsfwArea(ctx, tx, int64(tag))
+		if err != nil {
+			return err
+		}
+		areas |= marks
 		known, err := storedFiles(ctx, tx, files)
 		if err != nil || len(known) == 0 {
 			return err
@@ -237,11 +265,17 @@ func (l *Library) ResolveRecheck(ctx context.Context, files []c.FileID, tag c.Ta
 // the owner supported goes; any other is rejected, so it is not suggested
 // again. A file without the tag is left as it is.
 func (l *Library) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
+	areas := c.AreaTags | c.AreaSuggestions
+	defer l.changes.ToldAs(&areas, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
 		}
+		marks, err := nsfwArea(ctx, tx, int64(tag))
+		if err != nil {
+			return err
+		}
+		areas |= marks
 		if len(files) == 0 {
 			return nil
 		}
@@ -333,12 +367,12 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 }
 
 // broad says whether a query keeps all files, or all of the library's, but
-// for their state: none deleted, missing or hidden. Its counts are read as
+// for their state: none deleted, missing, hidden or, left out, NSFW. Its counts are read as
 // those of every file less those of the few files it leaves out (leftOut),
 // from the index of the tags alone; read file by file they are 0.2 to 0.6 s
 // at 150,000 files. Either way gives the same counts for any query.
 func broad(q c.Query) bool {
-	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && len(q.Kinds) == 0 && len(q.Only) == 0 &&
+	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && q.Nsfw != c.NsfwOnly && len(q.Kinds) == 0 && len(q.Only) == 0 &&
 		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview && len(q.Sequences) == 0 && !q.FoldSequences &&
 		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.Media)+len(q.NoMedia)+
 			len(q.People)+len(q.NoPeople)+len(q.FaceUnsure) == 0

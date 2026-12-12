@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
 )
 
 // The never-send list names each rule with the files it covers and how
@@ -17,7 +19,8 @@ func TestTheNeverSendRulesAreListedAndTakenOff(t *testing.T) {
 	s := NewPrivacyService(r.k)
 	got, err := s.NeverSend()
 	must(t, err)
-	if len(got.Folders) != 1 || got.Folders[0].Files != 1 || len(got.Tags) != 1 || got.Tags[0].Name != "secret" || got.Tags[0].Files != 1 {
+	if len(got.Folders) != 1 || got.Folders[0].Files != 1 || len(got.Tags) != 2 ||
+		got.Tags[0].Name != c.NsfwName || got.Tags[1].Name != "secret" || got.Tags[1].Files != 1 {
 		t.Fatalf("the rules: %+v", got)
 	}
 	if got.Files != 2 {
@@ -26,6 +29,7 @@ func TestTheNeverSendRulesAreListedAndTakenOff(t *testing.T) {
 	// The path as the owner might type it again: another case.
 	must(t, s.RemoveNeverSendFolder(strings.ToUpper(filepath.Join(r.root, "private"))))
 	must(t, s.RemoveNeverSendTag(int64(r.tag(t, "secret"))))
+	must(t, s.RemoveNeverSendTag(int64(r.tag(t, c.NsfwName)))) // on the list from the start (ADR 0079)
 	got, err = s.NeverSend()
 	must(t, err)
 	if len(got.Folders) != 0 || len(got.Tags) != 0 || got.Files != 0 {

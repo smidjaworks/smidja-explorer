@@ -28,6 +28,10 @@ type DirNode struct {
 	// folder that was never listed is not.
 	Files   int  `json:"files"`
 	Counted bool `json:"counted"`
+	// Nsfw says the folder is marked NSFW itself, and NsfwBy is the nearest
+	// marked folder at or above it, itself when Nsfw; nil for none (ADR 0079).
+	Nsfw   bool        `json:"nsfw"`
+	NsfwBy *NsfwFolder `json:"nsfwBy"`
 }
 
 // Why a library folder cannot be reached (DirNode.Unreachable).
@@ -242,6 +246,10 @@ type Transfer struct {
 	Renamed int `json:"renamed"`
 	// Held is why it waits: a BackgroundState reason; empty while it runs.
 	Held string `json:"held"`
+	// Nsfw is how many of its files began or ceased to count as NSFW where
+	// they are now (ADR 0079), once it ended. A folder hidden now has Dest 0
+	// and no DestName.
+	Nsfw NsfwPlace `json:"nsfw"`
 }
 
 // TransferClash is a file arriving where one of the same name is.
@@ -254,6 +262,9 @@ type TransferClash struct {
 	ArrivingSize int64  `json:"arrivingSize"`
 	ArrivingMs   int64  `json:"arrivingMs"`
 	KeepName     string `json:"keepName"` // what Keep both names the arriving file
+	// Hidden says the file that is there is hidden now: its size and time
+	// are left out.
+	Hidden bool `json:"hidden"`
 }
 
 // TransferFailure is a file that was not copied or moved, and why: one of

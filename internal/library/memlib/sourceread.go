@@ -136,12 +136,12 @@ func (l *Library) SitesOf(_ context.Context, files []c.FileID) (map[c.FileID]c.F
 	return out, nil
 }
 
-func (l *Library) SiteCounts(context.Context) ([]c.SiteCount, error) {
+func (l *Library) SiteCounts(_ context.Context, nsfw c.NsfwChoice) ([]c.SiteCount, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	counts := map[string]int{}
 	for id, r := range l.reads {
-		if l.counted(id) {
+		if l.countedAs(id, nsfw) {
 			counts[r.Site]++
 		}
 	}

@@ -113,8 +113,9 @@ type BatchQuery struct {
 	// of one of FindSites matches too.
 	Find      string
 	FindSites []string
-	Site      string    // "" any; SiteUnknown: the batches with no site
-	From, To  time.Time // the start is From or later and before To; zero: no bound
+	Site      string     // "" any; SiteUnknown: the batches with no site
+	From, To  time.Time  // the start is From or later and before To; zero: no bound
+	Nsfw      NsfwChoice // which files count: a batch with none of them is left out
 	Order     BatchOrder
 	Ascending bool
 	Offset    int
@@ -144,8 +145,9 @@ type SourceReadStore interface {
 	// or unknown, is not in the map.
 	SitesOf(ctx context.Context, files []FileID) (map[FileID]FileSite, error)
 	// SiteCounts says how many files of each site there are, among the
-	// files read that are neither missing nor deleted, by site.
-	SiteCounts(ctx context.Context) ([]SiteCount, error)
+	// files read that are neither missing nor deleted, by site, of those
+	// nsfw takes.
+	SiteCounts(ctx context.Context, nsfw NsfwChoice) ([]SiteCount, error)
 
 	// BatchItems lists the files read, not deleted, created from from to
 	// to, with every other file of the batches they are in, by creation
@@ -159,8 +161,9 @@ type SourceReadStore interface {
 	// a file in one moved.
 	SaveBatches(ctx context.Context, scope []BatchID, groups []BatchGroup) error
 	// BatchPage returns batches newest first, from offset, at most limit,
-	// with how many there are in all.
-	BatchPage(ctx context.Context, offset, limit int) (page []Batch, total int, err error)
+	// with how many there are in all. The batches count the files nsfw
+	// takes, here and below; one with none of them is left out.
+	BatchPage(ctx context.Context, offset, limit int, nsfw NsfwChoice) (page []Batch, total int, err error)
 	// BatchList returns the batches the query picks, counted as BatchPage
 	// counts, in its order, from Offset, at most Limit (all for 0 or less).
 	BatchList(ctx context.Context, q BatchQuery) ([]Batch, error)
@@ -172,10 +175,10 @@ type SourceReadStore interface {
 	// pictures on disk in a library folder, by creation time and then ID: the
 	// small pictures of a row of the Batches tab (design board 57). A batch
 	// with none is left out.
-	BatchPictures(ctx context.Context, ids []BatchID, per int) (map[BatchID][]FileID, error)
+	BatchPictures(ctx context.Context, ids []BatchID, per int, nsfw NsfwChoice) (map[BatchID][]FileID, error)
 	// BatchOf is the batch a file is in; ok is false when it is in none.
-	BatchOf(ctx context.Context, file FileID) (b Batch, ok bool, err error)
+	BatchOf(ctx context.Context, file FileID, nsfw NsfwChoice) (b Batch, ok bool, err error)
 	// Batch is one batch, counted as BatchPage counts; ok is false when a
 	// grouping replaced it or none of its files is in a library folder.
-	Batch(ctx context.Context, id BatchID) (b Batch, ok bool, err error)
+	Batch(ctx context.Context, id BatchID, nsfw NsfwChoice) (b Batch, ok bool, err error)
 }

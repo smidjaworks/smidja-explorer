@@ -68,20 +68,27 @@ type dirRow struct {
 	VisitedAt  int64  `bun:"visited_at"`
 	SortOrder  string `bun:"sort_order"` // JSON of []contracts.SortBy; empty = the default
 	Shows      string `bun:"shows"`      // the kind filter picked in the folder; empty = every kind
+	Nsfw       bool   `bun:"nsfw"`
 }
 
-// dir converts the row; inherited says whether a folder above is a library.
-func (r dirRow) dir(inherited bool) c.Dir {
+// dir converts the row; has is what it or a folder above gives it.
+func (r dirRow) dir(has inherited) c.Dir {
+	by := has.Nsfw
+	if r.Nsfw {
+		by = r.ID
+	}
 	return c.Dir{
 		ID:        c.DirID(r.ID),
 		Parent:    c.DirID(r.ParentID),
 		Name:      r.Name,
 		Path:      r.Path,
-		Library:   r.OwnLibrary || (inherited && r.Excluded == ""),
+		Library:   r.OwnLibrary || (has.Library && r.Excluded == ""),
 		Excluded:  r.Excluded,
 		Hidden:    r.Hidden,
 		Denied:    r.Denied,
 		Missing:   r.Missing,
+		Nsfw:      r.Nsfw,
+		NsfwBy:    c.DirID(by),
 		ListedAt:  fromNanos(r.ListedAt),
 		VisitedAt: fromNanos(r.VisitedAt),
 		Order:     orderFrom(r.SortOrder),
@@ -362,6 +369,7 @@ type tagRow struct {
 	Description string `bun:"description"`
 	Media       string `bun:"media"`
 	ByFace      bool   `bun:"by_face"`
+	Builtin     string `bun:"builtin"`
 	// parent_id is left unused and empty (ADR 0049 §11): character_series
 	// holds a character's series.
 }
@@ -369,12 +377,12 @@ type tagRow struct {
 func (r tagRow) tag() c.Tag {
 	return c.Tag{
 		ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Description: r.Description,
-		Media: c.TagMedia(r.Media).Or(), ByFace: r.ByFace,
+		Media: c.TagMedia(r.Media).Or(), ByFace: r.ByFace, Builtin: r.Builtin,
 	}
 }
 
-// newTagRow is the row of a tag as PutTag writes it: by_face is never
-// written from it.
+// newTagRow is the row of a tag as PutTag writes it: by_face and builtin
+// are never written from it.
 func newTagRow(t c.Tag) tagRow {
 	return tagRow{
 		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: tagkey.Fold(t.Name),

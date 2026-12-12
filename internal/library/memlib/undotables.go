@@ -135,6 +135,7 @@ var undoTables = []undoTable{
 	},
 	table[c.ViewID, memView]{tbl: "saved_views", rows: func(l *Library) map[c.ViewID]memView { return maps.Clone(l.views) }, set: setIn(func(l *Library) map[c.ViewID]memView { return l.views })},
 	table[c.FileID, string]{tbl: "files", rows: noteRows, set: setNote, fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} }},
+	table[c.DirID, bool]{tbl: "dirs", rows: dirMarks, set: setDirMark},
 	table[c.BatchID, string]{tbl: "batches", rows: labelRows, set: setLabel},
 	table[roleKey, c.RoleMode]{
 		tbl: "role_rules", rows: func(l *Library) map[roleKey]c.RoleMode { return maps.Clone(l.roleRules) },
@@ -230,6 +231,23 @@ func noteRows(l *Library) map[c.FileID]string {
 func setNote(l *Library, k c.FileID, v *string) {
 	if f := l.files[k]; f != nil && v != nil {
 		f.Note = *v
+	}
+}
+
+// dirMarks are the folders' marks NSFW (ADR 0079).
+func dirMarks(l *Library) map[c.DirID]bool {
+	out := make(map[c.DirID]bool, len(l.dirs))
+	for id, d := range l.dirs {
+		out[id] = d.Nsfw
+	}
+	return out
+}
+
+// setDirMark writes a mark back; a folder's row is never added or removed
+// here.
+func setDirMark(l *Library, k c.DirID, v *bool) {
+	if d := l.dirs[k]; d != nil && v != nil {
+		d.Nsfw = *v
 	}
 }
 

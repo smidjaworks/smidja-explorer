@@ -112,7 +112,7 @@ func (k *Core) hideOrShow(group api.FaceRef, hide bool) (int, error) {
 	if !ok {
 		return 0, errGroupGone()
 	}
-	spots, err := sets.census.spots(conv.Map(g.Members, faceRefDTO))
+	spots, err := sets.whole.census.spots(conv.Map(sets.wholeGroup(g).Members, faceRefDTO))
 	if err != nil {
 		return 0, err
 	}
@@ -120,14 +120,14 @@ func (k *Core) hideOrShow(group api.FaceRef, hide bool) (int, error) {
 	if hide {
 		action, write = "faces.hide", k.Lib.SetFacesHidden
 	}
-	err = k.InStep(ctx, stepOf(action, len(spots)), func(step c.StepID) error {
+	err = k.InStep(ctx, stepOf(action, g.Size), func(step c.StepID) error {
 		return faceError(write(ctx, step, spots), c.Tag{})
 	})
 	if err != nil {
 		return 0, err
 	}
 	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
-	return len(spots), nil
+	return g.Size, nil
 }
 
 // unhide takes the faces named out of the faces hidden, in the step of

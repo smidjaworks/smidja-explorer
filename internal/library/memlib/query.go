@@ -144,7 +144,7 @@ func (m *matcher) place(f *c.File) bool {
 	switch {
 	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
-	case !m.inFolders(f.Dir):
+	case !m.inFolders(f.Dir), !m.l.takes(m.q.Nsfw, f):
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:

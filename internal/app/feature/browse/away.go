@@ -24,6 +24,9 @@ import (
 func (k *Browser) UseListing(emit event.Emit) {
 	var revs event.Sequence
 	k.Scan.Listed = func(path string, files int) {
+		if k.HidesPath(context.Background(), path) {
+			return
+		}
 		revs.Send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
 			st := api.ListingStatus{Rev: rev, Path: path, Files: files}
 			if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {

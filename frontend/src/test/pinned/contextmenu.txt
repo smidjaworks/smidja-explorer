@@ -14,6 +14,7 @@ on a file
   Compare the picked	Compare takes 2 to 4 files: 1 is picked	(off)
   Add to favourites	S
   Add to a collection	
+  NSFW	Shift N
   Add to a sequence…
   Write metadata files…
   -
@@ -35,6 +36,7 @@ on two files
   Compare the picked	C
   Add to favourites	S
   Add to a collection	
+  NSFW	Shift N
   Make a sequence of 2
   Add to a sequence…
   Why isn't this a sequence?
@@ -47,6 +49,8 @@ on a folder
   Show in Explorer
   Copy path	Ctrl Shift C
   Pin to sidebar	Ctrl D
+  -
+  NSFW, with everything in it	Shift N
   -
   Cut	Ctrl X
   Copy	Ctrl C

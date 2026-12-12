@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"reflib/internal/api"
-	"reflib/internal/app/feature/undo"
 
 	c "reflib/internal/contracts"
 )
@@ -41,7 +40,7 @@ func (k *Core) turnFolder(ctx context.Context, st c.Step, back bool, do func(pat
 		err = do(path)
 	}
 	if err != nil {
-		return api.UndoResult{Step: undo.StepOut(st), State: string(st.State), Left: []api.UndoLeft{}}, err
+		return api.UndoResult{Step: k.StepOut(ctx, st), State: string(st.State), Left: []api.UndoLeft{}}, err
 	}
 	r, err := k.TurnRows(ctx, st, back)
 	r.Done = st.Files

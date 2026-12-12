@@ -6,7 +6,10 @@ type Settings struct {
 	ShowHidden bool `json:"showHidden"` // list hidden and system files
 	// ShowAppFiles lists the app's own metadata files (*.reflib.json), off
 	// until the owner turns it on (ADR 0061 §5.2).
-	ShowAppFiles bool     `json:"showAppFiles"`
+	ShowAppFiles bool `json:"showAppFiles"`
+	// ShowNsfw lists the files and folders marked NSFW, on until the owner
+	// turns it off (ADR 0079).
+	ShowNsfw     bool     `json:"showNsfw"`
 	LibraryDirs  []string `json:"libraryDirs"`
 	DataDir      string   `json:"dataDir"`
 	ThumbSize    int      `json:"thumbSize"` // the normal size; the large size is twice this (ADR 0026)

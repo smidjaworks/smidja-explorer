@@ -40,15 +40,17 @@ const inLibrarySubtree = `(
 )`
 
 // libraryAt answers whether a folder is in a library: it or a folder above
-// it is marked, and no excluded folder comes first on the way up. Its one
-// argument is the folder's ID.
+// it is marked, and no excluded folder comes first on the way up; and which
+// folder marked NSFW is the nearest, itself or above it (ADR 0079), 0 for
+// none. Its one argument is the folder's ID.
 const libraryAt = `
-	WITH RECURSIVE up (parent_id, own, excl, depth) AS (
-		SELECT parent_id, own_library, excluded <> '', 0 FROM dirs WHERE id = ?
+	WITH RECURSIVE up (id, parent_id, own, excl, nsfw, depth) AS (
+		SELECT id, parent_id, own_library, excluded <> '', nsfw, 0 FROM dirs WHERE id = ?
 		UNION ALL
-		SELECT d.parent_id, d.own_library, d.excluded <> '', up.depth + 1 FROM dirs AS d JOIN up ON d.id = up.parent_id
+		SELECT d.id, d.parent_id, d.own_library, d.excluded <> '', d.nsfw, up.depth + 1 FROM dirs AS d JOIN up ON d.id = up.parent_id
 	)
-	SELECT COALESCE((SELECT MIN(depth) FROM up WHERE own) <= COALESCE((SELECT MIN(depth) FROM up WHERE excl AND NOT own), 1 << 30), 0)`
+	SELECT COALESCE((SELECT MIN(depth) FROM up WHERE own) <= COALESCE((SELECT MIN(depth) FROM up WHERE excl AND NOT own), 1 << 30), 0) AS library,
+	COALESCE((SELECT id FROM up WHERE nsfw = 1 ORDER BY depth LIMIT 1), 0) AS nsfw`
 
 // keptDirs is the head of a query: the folders PruneVisited leaves alone.
 // A folder stays if it is a library folder or below one (excluded or not),
@@ -56,7 +58,8 @@ const libraryAt = `
 // of path keys), was visited since the cutoff (its second argument), holds
 // a file with something that cannot be made again, has a pin or holds a
 // pinned file (ADR 0041), a file of a collection (ADR 0046) or the file a
-// tag's picture was cut from (ADR 0078), or has such a folder below it. Each part chunk
+// tag's picture was cut from (ADR 0078), is marked NSFW (ADR 0079), or has
+// such a folder below it. Each part chunk
 // runs it again, so the files with something to keep are found from the
 // rows that make them so (the partial indexes of notes and turns, the
 // sources, the owner's tags, the pins), never by reading every file; CROSS
@@ -82,6 +85,8 @@ const keptDirs = `
 		SELECT f.dir_id FROM file_tags AS a CROSS JOIN files AS f ON f.id = a.file_id WHERE a.state <> 'suggested'
 		UNION
 		SELECT dir_id FROM pins WHERE dir_id IS NOT NULL
+		UNION
+		SELECT id FROM dirs WHERE nsfw = 1
 		UNION
 		SELECT f.dir_id FROM pins AS p CROSS JOIN files AS f ON f.id = p.file_id
 		UNION
@@ -113,17 +118,38 @@ func ensureDir(ctx context.Context, db bun.IDB, path string, now int64) (dirRow,
 	return row, err
 }
 
-// isLibrary reports whether the folder or any folder above it is marked.
-func isLibrary(ctx context.Context, db bun.IDB, id int64) (bool, error) {
-	var on bool
-	err := db.NewRaw(libraryAt, id).Scan(ctx, &on)
-	return on, err
+// inherited is what a folder has from itself and those above it, as
+// libraryAt reads it: whether it is in a library, and the nearest folder
+// marked NSFW.
+type inherited struct {
+	Library bool  `bun:"library"`
+	Nsfw    int64 `bun:"nsfw"`
 }
 
-// view is a folder as the contracts describe it, with the inherited flag.
+// inheritedAt reads what a folder has.
+func inheritedAt(ctx context.Context, db bun.IDB, id int64) (inherited, error) {
+	var out inherited
+	err := db.NewRaw(libraryAt, id).Scan(ctx, &out)
+	return out, err
+}
+
+// view is a folder as the contracts describe it, with what it inherits.
 func view(ctx context.Context, db bun.IDB, row dirRow) (c.Dir, error) {
-	inherited, err := isLibrary(ctx, db, row.ID)
-	return row.dir(inherited), err
+	has, err := inheritedAt(ctx, db, row.ID)
+	return row.dir(has), err
+}
+
+// views is view of each row.
+func (l *Library) views(ctx context.Context, rows []dirRow) ([]c.Dir, error) {
+	out := make([]c.Dir, 0, len(rows))
+	for _, r := range rows {
+		d, err := view(ctx, l.db, r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }
 
 // EnsureDir writes only a row it creates and a missing mark it clears: it
@@ -142,23 +168,24 @@ func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 }
 
 // EnsureDirs is EnsureDir for many folders in one transaction. Whether a
-// folder above is a library folder is worked out once for each parent.
+// folder above is a library folder, or marked NSFW, is worked out once for
+// each parent.
 func (l *Library) EnsureDirs(ctx context.Context, paths []string) ([]c.Dir, error) {
 	var out []c.Dir
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		out = make([]c.Dir, 0, len(paths))
 		now := nanos(l.clock())
-		above := map[int64]bool{} // parent -> it is in a library
+		above := map[int64]inherited{} // by parent
 		for _, path := range paths {
 			row, err := ensureFound(ctx, tx, path, now)
 			if err != nil {
 				return err
 			}
-			inherited, err := parentInLibrary(ctx, tx, row.ParentID, above)
+			has, err := parentHas(ctx, tx, row.ParentID, above)
 			if err != nil {
 				return err
 			}
-			out = append(out, row.dir(inherited))
+			out = append(out, row.dir(has))
 		}
 		return nil
 	})
@@ -176,18 +203,18 @@ func ensureFound(ctx context.Context, db bun.IDB, path string, now int64) (dirRo
 	return row, err
 }
 
-// parentInLibrary is isLibrary of a parent, remembered in known; a drive
-// root has none.
-func parentInLibrary(ctx context.Context, db bun.IDB, parent int64, known map[int64]bool) (bool, error) {
+// parentHas is inheritedAt of a parent, remembered in known; a drive root
+// has none.
+func parentHas(ctx context.Context, db bun.IDB, parent int64, known map[int64]inherited) (inherited, error) {
 	if parent == 0 {
-		return false, nil
+		return inherited{}, nil
 	}
-	if on, ok := known[parent]; ok {
-		return on, nil
+	if has, ok := known[parent]; ok {
+		return has, nil
 	}
-	on, err := isLibrary(ctx, db, parent)
-	known[parent] = on
-	return on, err
+	has, err := inheritedAt(ctx, db, parent)
+	known[parent] = has
+	return has, err
 }
 
 func (l *Library) VisitDir(ctx context.Context, id c.DirID, below bool) error {
@@ -201,7 +228,7 @@ func (l *Library) VisitDir(ctx context.Context, id c.DirID, below bool) error {
 }
 
 // HasChildren finds the folders with a shown subfolder in one grouped read.
-func (l *Library) HasChildren(ctx context.Context, ids []c.DirID, showHidden bool) (map[c.DirID]bool, error) {
+func (l *Library) HasChildren(ctx context.Context, ids []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]bool, error) {
 	out := map[c.DirID]bool{}
 	if len(ids) == 0 {
 		return out, nil
@@ -211,6 +238,7 @@ func (l *Library) HasChildren(ctx context.Context, ids []c.DirID, showHidden boo
 	if !showHidden {
 		q = q.Where("NOT d.hidden")
 	}
+	q = takesNsfwDirs(q, nsfw, "d.id")
 	var parents []int64
 	if err := q.Scan(ctx, &parents); err != nil {
 		return nil, err
@@ -238,7 +266,7 @@ func (l *Library) DirByPath(ctx context.Context, path string) (c.Dir, error) {
 }
 
 // FileCounts counts the files directly in each folder with one grouped read.
-func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
+func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
 	out := map[c.DirID]int{}
 	if len(dirs) == 0 {
 		return out, nil
@@ -253,6 +281,7 @@ func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden boo
 	if !showHidden {
 		q = q.Where("NOT f.hidden")
 	}
+	q = takesNsfw(q, nsfw)
 	if err := q.Scan(ctx, &rows); err != nil {
 		return nil, err
 	}
@@ -265,12 +294,12 @@ func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden boo
 // ChildDirs returns the subfolders sorted by name. Parent 0 lists the roots.
 func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error) {
 	q := l.db.NewSelect().Model((*dirRow)(nil)).Order("path_key")
-	inherited := false
+	has := inherited{}
 	if parent == 0 {
 		q = q.Where("parent_id IS NULL")
 	} else {
 		var err error
-		if inherited, err = isLibrary(ctx, l.db, int64(parent)); err != nil {
+		if has, err = inheritedAt(ctx, l.db, int64(parent)); err != nil {
 			return nil, err
 		}
 		q = q.Where("parent_id = ?", int64(parent))
@@ -279,7 +308,7 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 	if err := q.Scan(ctx, &rows); err != nil {
 		return nil, err
 	}
-	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
+	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(has) }), nil
 }
 
 func (l *Library) FileNames(ctx context.Context, dir c.DirID) ([]c.FileName, error) {
@@ -351,15 +380,7 @@ func (l *Library) ExcludedDirs(ctx context.Context) ([]c.Dir, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.Dir, 0, len(rows))
-	for _, r := range rows {
-		d, err := view(ctx, l.db, r)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, d)
-	}
-	return out, nil
+	return l.views(ctx, rows)
 }
 
 func (l *Library) SetDirOrder(ctx context.Context, id c.DirID, order []c.SortBy) error {
@@ -383,7 +404,7 @@ func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
 	if err := l.db.NewSelect().Model(&rows).Where("own_library = 1").Order("path_key").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(true) }), nil
+	return l.views(ctx, rows)
 }
 
 func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {

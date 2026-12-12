@@ -20,11 +20,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 ### The owner's ideas of 2026-12-06
 
-The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
-
-### Agreed on boards 232 to 234 (2026-12-12), to build
-
-- **Files and folders marked NSFW** by hand and hidden by one switch everywhere in the window; the status bar says they are hidden (boards 232 and 233, page Browse; 234, page Settings, has the store and the app's part).
+The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220), files and folders marked NSFW by hand and hidden by one switch (#5, [0079](adr/0079-files-and-folders-marked-nsfw.md), boards 232 to 234).
 
 ### From the reviews of 2026-12-08
 
@@ -136,7 +132,7 @@ Agreed with the owner; no work planned.
 
 - **Later, not designed:** video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 - **Linux, later** ([0011](adr/0011-windows-first-portable.md)): the estimate is on the branch `docs/linux-port-plan`.
-- **Not doing:** NSFW pictures found by a model (the owner's #5, dropped 2026-12-07; marking them by hand and hiding them is agreed, boards 232 to 234); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
+- **Not doing:** NSFW pictures found by a model (dropped 2026-12-07; they are marked by hand, [0079](adr/0079-files-and-folders-marked-nsfw.md)); renaming several files at once; gallery-dl or any downloader; reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS; telemetry (the log and the metrics stay on the machine, [0075](adr/0075-a-structured-log-and-local-metrics.md)); reusing results across identical files; a Dialog with three actions; video thumbnails and stepping through an animation's frames ([0068](adr/0068-animated-previews-in-the-grid.md)); several separate libraries; library folders on network or removable drives; dragging files out to other programs; a separate catalogue repository the app checks while running ([build.md](build.md#the-catalogues-address)).
 
 ## Risks
 

@@ -273,12 +273,13 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files, run *c.Run) *Core {
 	k.Origins.Reclaimed = k.FolderDue
 	k.useExchanges()
 	k.ThumbVersion = func(f c.File) string { return k.Thumbs.Version(f) }
-	k.Counts.Hidden = k.ShowsHidden
+	k.Counts.Hidden, k.Counts.Nsfw = k.ShowsHidden, k.Nsfw
+	k.Jobs.Hides, k.Work.Hidden, scans.Hides = k.hidesPath, k.hiddenIDs, k.hidesPath
 	k.Runner = newJobRunner(k.Jobs, k.holds)
 	k.Runner.Add(k.Counts)
 	k.Runner.Add(newOwnerRuns(jobOwnerRuns, &k.Life, nil))
 	scans.Line = k.Jobs.Line(api.JobScan, "")
-	scan.Seen = k.Saw
+	scan.Seen, scan.Marked = k.Saw, func() { k.NsfwChanged.Send() }
 	return k
 }
 
@@ -299,6 +300,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.Undo = changeEvent{Name: api.EvUndoChanged, Emit: emit}
 	k.Views = changeEvent{Name: api.EvViewsChanged, Emit: emit}
 	k.Colls = changeEvent{Name: api.EvCollectionsChanged, Emit: emit}
+	k.NsfwChanged = changeEvent{Name: api.EvNsfwChanged, Emit: emit}
 	k.UseEmit(emit)
 	k.Exchanges.UseEvents(emit)
 	k.Importing.UseEmit(emit)

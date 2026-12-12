@@ -10,9 +10,10 @@ import (
 )
 
 // ExtSpace sums the files below a library folder by extension: those in
-// the library, on disk and not deleted, hidden ones too.
-func (l *Library) ExtSpace(ctx context.Context, dir c.DirID) ([]c.ExtSpace, error) {
-	ids, err := l.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, Recursive: true, InLibrary: true, ShowHidden: true})
+// the library, on disk and not deleted, hidden ones too;
+// nsfw says whether those that count as NSFW.
+func (l *Library) ExtSpace(ctx context.Context, dir c.DirID, nsfw c.NsfwChoice) ([]c.ExtSpace, error) {
+	ids, err := l.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, Recursive: true, InLibrary: true, ShowHidden: true, Nsfw: nsfw})
 	if err != nil {
 		return nil, err
 	}

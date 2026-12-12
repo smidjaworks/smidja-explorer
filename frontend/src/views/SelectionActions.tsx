@@ -27,6 +27,7 @@ import { enabled, run } from "../commands";
 import { transferTo } from "../transferto";
 import { Button, SelectionBar } from "../ui";
 import { PickerButton } from "./CollectionPicker";
+import { filesLook } from "./nsfwLines";
 import { similarOffer } from "./pictureLines";
 
 export interface FileButtonsProps {
@@ -105,6 +106,23 @@ function SequenceButtons({ files, onMakeSequence }: SequenceButtonsProps): JSX.E
   );
 }
 
+/** NSFW (board 232): pressed in when every file picked is marked, greyed with its reason when only their folder is. */
+function NsfwButton({ files, rows }: Pick<FileButtonsProps, "files" | "rows">): JSX.Element {
+  const look = filesLook(rows);
+  return (
+    <Button
+      size="sm"
+      pressed={look.checked ?? false}
+      {...(look.reason === undefined
+        ? { title: titleWith(t("nsfw.files"), "browser", "nsfw") }
+        : { disabled: true, reason: look.reason })}
+      onClick={() => picked.toggleNsfw(files)}
+    >
+      {t("nsfw.files")}
+    </Button>
+  );
+}
+
 /** Tags, Find similar, Add to favourites (or take out, when every one is in), Add to a collection, Make a sequence of {count}, Suggest tags (boards 27, 91), Describe now (board 83) and Write metadata files… (board 118), as the menu offers them. */
 function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: FileButtonsProps): JSX.Element {
   const every = picked.allFavourite(files);
@@ -120,6 +138,7 @@ function FileButtons({ files, rows, onFindSimilar, onMakeSequence, onCompare }: 
       </Button>
       <PickerButton label={t("action.addToCollection")} files={() => files} />
       {onMakeSequence ? <SequenceButtons files={files} onMakeSequence={onMakeSequence} /> : null}
+      <NsfwButton files={files} rows={rows} />
       {suggesting.offered() ? (
         <Button size="sm" onClick={() => void suggesting.suggestTags(files)}>
           {t("action.suggestTags")}

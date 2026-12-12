@@ -70,6 +70,9 @@ func (o *Outside) landed(ctx context.Context, dir, path string) (folder, file in
 		logger.Warn("the saved image has no row", "err", err)
 		return folder, 0
 	}
+	if o.HidesFile(ctx, at[0].ID) { // saved into a folder hidden now: the tab stays with the image
+		return 0, 0
+	}
 	return folder, int64(at[0].ID)
 }
 

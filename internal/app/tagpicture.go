@@ -5,11 +5,13 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
 	"reflib/internal/app/feature/outside"
 	"reflib/internal/conv"
@@ -141,8 +143,12 @@ func (s *TagService) HoldPictureOf(tag int64) (api.HeldPicture, error) {
 	return s.core.holdPicture(ctx, p.Path)
 }
 
-// holdPicture has the worker draw the file at path small and holds it.
+// holdPicture has the worker draw the file at path small and holds it. One
+// that is hidden is refused.
 func (k *Core) holdPicture(ctx context.Context, path string) (api.HeldPicture, error) {
+	if k.HidesPath(ctx, path) {
+		return api.HeldPicture{}, apierr.NsfwHidden("")
+	}
 	if k.Thumbs == nil {
 		return api.HeldPicture{}, errNotBuilt()
 	}
@@ -205,6 +211,9 @@ func (k *Core) withPictures(ctx context.Context, tags []api.Tag) error {
 	for _, f := range files {
 		there[f.ID] = !f.Missing && f.DeletedAt.IsZero()
 	}
+	if list, err = k.shownPictures(ctx, list); err != nil {
+		return err
+	}
 	byTag := map[int64]*api.TagPicture{}
 	for _, p := range list {
 		byTag[int64(p.Tag)] = &api.TagPicture{
@@ -215,6 +224,17 @@ func (k *Core) withPictures(ctx context.Context, tags []api.Tag) error {
 		tags[i].Picture = byTag[tags[i].ID]
 	}
 	return nil
+}
+
+// shownPictures are the pictures not cut from something hidden now: such a
+// tag shows its face or its icon, and the app keeps the picture (ADR 0079).
+func (k *Core) shownPictures(ctx context.Context, list []c.TagPicture) ([]c.TagPicture, error) {
+	list, err := base.ShownOf(ctx, k.Base, list, func(p c.TagPicture) c.FileID { return p.File })
+	if err != nil {
+		return nil, err
+	}
+	hidden := k.HiddenPaths(ctx, conv.Map(list, func(p c.TagPicture) string { return p.Path })...)
+	return slices.DeleteFunc(slices.Clone(list), func(p c.TagPicture) bool { return hidden[p.Path] }), nil
 }
 
 // pictureVersion names the copy of a tag's picture: when it was set. As a
@@ -229,6 +249,12 @@ func (k *Core) serveTagPicture(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := k.Lib.TagPicture(r.Context(), c.TagID(tag))
+	if err == nil {
+		shown, hidesErr := k.shownPictures(r.Context(), []c.TagPicture{p})
+		if err = hidesErr; len(shown) == 0 {
+			err = c.ErrNoRow
+		}
+	}
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -242,8 +268,8 @@ func (k *Core) serveHeldPicture(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	_, look, ok := k.heldPicture.get(id)
-	if !ok {
+	path, look, ok := k.heldPicture.get(id)
+	if !ok || k.HidesPath(r.Context(), path) {
 		http.NotFound(w, r)
 		return
 	}

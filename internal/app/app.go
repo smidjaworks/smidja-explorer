@@ -52,13 +52,17 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 	if err != nil {
 		return api.BootInfo{}, storeError(err, errNotBuilt())
 	}
+	libraries, err := s.core.LibraryPaths(ctx) // one hidden now is there: no first start
+	if err != nil {
+		return api.BootInfo{}, storeError(err, errNotBuilt())
+	}
 	jobs, err := s.core.JobStatus(ctx)
 	if err != nil {
 		return api.BootInfo{}, err
 	}
 	return api.BootInfo{
 		AppVersion: s.version,
-		FirstRun:   len(settings.LibraryDirs) == 0,
+		FirstRun:   len(libraries) == 0,
 		Settings:   settings,
 		DataDrive:  filepath.VolumeName(s.core.DataDir),
 		Worker:     s.worker.State(),

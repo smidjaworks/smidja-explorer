@@ -63,7 +63,8 @@ func (k *Origins) sawMoved(ctx context.Context, got index.Matched) {
 }
 
 // IdentityChoices are the files that came back matching several missing
-// files, each with its candidates (board 36).
+// files, each with its candidates (board 36). A candidate hidden now is
+// left out, and so is a choice with none left or whose file is hidden.
 func (k *Origins) IdentityChoices(ctx context.Context) ([]api.IdentityChoice, error) {
 	choices, err := k.Lib.IdentityChoices(ctx)
 	if err != nil {
@@ -72,7 +73,11 @@ func (k *Origins) IdentityChoices(ctx context.Context) ([]api.IdentityChoice, er
 	folders := map[c.DirID]string{}
 	out := make([]api.IdentityChoice, 0, len(choices))
 	for _, ch := range choices {
-		files, err := k.Lib.Files(ctx, append([]c.FileID{ch.File}, ch.Candidates...))
+		shown, err := k.ShownFiles(ctx, append([]c.FileID{ch.File}, ch.Candidates...))
+		if err != nil {
+			return nil, apierr.Store(err, apierr.FileUnknown())
+		}
+		files, err := k.Lib.Files(ctx, shown)
 		if err != nil {
 			return nil, apierr.Store(err, apierr.FileUnknown())
 		}

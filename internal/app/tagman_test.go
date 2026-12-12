@@ -207,7 +207,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 		t.Errorf("deleted %d empty tags, %v; want 1", n, err)
 	}
 	list := managed(t, tags)
-	if len(list) != 1 || list[keep.ID].Count != 1 {
+	if len(list) != 2 || list[keep.ID].Count != 1 { // and the built-in tag NSFW, which stays
 		t.Errorf("left: %v", list)
 	}
 	if rows, _ := o.lib.Rows([]int64{a}); len(rows) != 1 || !reflect.DeepEqual(rows[0].Tags, []int64{keep.ID}) {

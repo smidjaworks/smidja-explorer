@@ -117,7 +117,8 @@ func tagMatchError(err error, tag c.TagID) error {
 	return storeError(err, errTagUnknown())
 }
 
-// answeredFiles are the files where the tag is confirmed or rejected.
+// answeredFiles are the files a tag's matches leave out: those where it is
+// confirmed or rejected, and those hidden now.
 func (k *Core) answeredFiles(ctx context.Context, tag c.TagID) (map[c.FileID]bool, error) {
 	files, err := k.Lib.QueryIDs(ctx, c.Query{
 		AllTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagRejected}, ShowHidden: true,
@@ -126,7 +127,10 @@ func (k *Core) answeredFiles(ctx context.Context, tag c.TagID) (map[c.FileID]boo
 	for _, f := range files {
 		out[f] = true
 	}
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	return k.WithHidden(ctx, out)
 }
 
 // tagMatches are the rows of the matches not answered, at most limit, with

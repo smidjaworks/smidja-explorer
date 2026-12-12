@@ -9,9 +9,11 @@ import type { JSX } from "preact";
 import type { TagOnFile } from "../api";
 import { t } from "../i18n";
 import * as meta from "../metadata";
+import * as nsfw from "../nsfw";
 import * as sugg from "../suggestions";
 import { Chip, Disclosure } from "../ui";
 import { shownTagName } from "../shipped";
+import * as tagging from "../tagging";
 import * as v from "../viewer";
 import { KindRows } from "./KindRows";
 import { TagField } from "./TagField";
@@ -28,11 +30,11 @@ export interface FileTagProps {
   tag: TagOnFile;
 }
 
-/** A tag on the file shown, with the cross that takes it off. */
+/** A tag on the file shown, with the cross that takes it off; NSFW says what it does (board 232). */
 function FileTag({ tag }: FileTagProps): JSX.Element {
   return (
     <Chip
-      {...tipOf(tag.tag)}
+      {...(isNsfw(tag) ? { title: t("nsfw.tag.title") } : tipOf(tag.tag))}
       onRemove={() => void v.untag(tag.tag)}
       removeLabel={t("tags.takeOff", { name: shownTagName(tag) })}
       onContextMenu={onTagContextMenu(tag.tag)}
@@ -55,14 +57,24 @@ export function tagsSummary(id: number): string {
   return meta.joined(pieces);
 }
 
-/** The tags of the file grouped by kind, the field that adds one, and the line under it. */
+/** Whether a tag on the file is the app's own NSFW. */
+const isNsfw = (tag: TagOnFile): boolean => nsfw.isTag(tagging.tagById(tag.tag));
+
+/** The tags of the file grouped by kind, NSFW before them all, the field that adds one, and the line under it. */
 function FileTags(): JSX.Element {
   const tags = v.fileTags.value?.tags ?? [];
+  const mark = tags.find(isNsfw);
+  const others = tags.filter((x) => x !== mark);
   return (
     <div class="viewer__tags">
-      {tags.length > 0 ? (
+      {mark ? (
+        <div class="tag-list">
+          <FileTag tag={mark} />
+        </div>
+      ) : null}
+      {others.length > 0 ? (
         <KindRows
-          items={tags}
+          items={others}
           typeOf={(x) => x.type}
           nameOf={(x) => x.name}
           keyOf={(x) => x.tag}

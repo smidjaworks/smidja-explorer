@@ -4,6 +4,7 @@ import (
 	"context"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The store methods that are a step of undo: each runs its change through
@@ -11,6 +12,11 @@ import (
 
 func (l *Library) SetNote(_ context.Context, step c.StepID, id c.FileID, note string) error {
 	return l.inStep(step, func() error { return l.setNote(id, note) })
+}
+
+func (l *Library) SetDirsNsfw(_ context.Context, step c.StepID, ids []c.DirID, on bool) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
+	return l.inStep(step, func() error { return l.setDirsNsfw(ids, on) })
 }
 
 func (l *Library) LabelBatch(_ context.Context, step c.StepID, id c.BatchID, label string) (err error) {
@@ -39,7 +45,7 @@ func (l *Library) DeleteAlias(_ context.Context, step c.StepID, text string) err
 }
 
 func (l *Library) MergeTags(_ context.Context, step c.StepID, from, into c.TagID) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview|l.nsfwArea(into), &err)
 	return l.inStep(step, func() error { return l.mergeTags(from, into) })
 }
 
@@ -58,12 +64,12 @@ func (l *Library) SetNotDuplicate(_ context.Context, step c.StepID, p c.TagPair)
 }
 
 func (l *Library) SetState(_ context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|l.nsfwArea(tag), &err)
 	return l.inStep(step, func() error { return l.setState(files, tag, s) })
 }
 
 func (l *Library) TakeOff(_ context.Context, step c.StepID, files []c.FileID, tag c.TagID) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|l.nsfwArea(tag), &err)
 	return l.inStep(step, func() error { return l.takeOff(files, tag) })
 }
 
@@ -80,7 +86,7 @@ func (l *Library) SetTagMedia(_ context.Context, step c.StepID, tag c.TagID, med
 }
 
 func (l *Library) SettleTags(_ context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview|l.nsfwArea(tagsOf(decisions)...), &err)
 	return l.inStep(step, func() error { return l.settleTags(files, decisions) })
 }
 
@@ -99,4 +105,9 @@ func (l *Library) AnswerCopy(_ context.Context, step c.StepID, file c.FileID, ot
 func (l *Library) MergeDuplicate(_ context.Context, step c.StepID, removed, kept c.FileID) (err error) {
 	defer l.changes.Told(c.AreaAll, &err)
 	return l.inStep(step, func() error { return l.mergeDuplicate(removed, kept) })
+}
+
+// tagsOf are the tags the decisions are about.
+func tagsOf(decisions []c.TagDecision) []c.TagID {
+	return conv.Map(decisions, func(d c.TagDecision) c.TagID { return d.Tag })
 }

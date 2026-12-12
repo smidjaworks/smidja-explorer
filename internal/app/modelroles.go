@@ -214,6 +214,7 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 // wireDescribe gives the scheduler its events, its hold, its lines of the
 // Queue (one per model in a role), the stand-ins and the governor.
 func (k *Core) wireDescribe(d *Describe) {
+	d.Hides = k.hidesPath
 	d.Emit = k.Send
 	d.embedded.Add(k.Embedded.Call)
 	d.textsRead.Add(k.textsRead.Call)

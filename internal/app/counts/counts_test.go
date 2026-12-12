@@ -50,7 +50,7 @@ type reviewSpy struct {
 	cancels int           // reads that ended by their context
 }
 
-func (l *reviewSpy) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
+func (l *reviewSpy) ReviewCounts(ctx context.Context, nsfw c.NsfwChoice) (c.ReviewCounts, error) {
 	l.mu.Lock()
 	l.calls++
 	hold, entered := l.hold, l.entered
@@ -68,7 +68,7 @@ func (l *reviewSpy) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 			return c.ReviewCounts{}, ctx.Err()
 		}
 	}
-	return l.Library.ReviewCounts(ctx)
+	return l.Library.ReviewCounts(ctx, nsfw)
 }
 
 func (l *reviewSpy) count() int {
@@ -99,10 +99,7 @@ func newCountRig(t *testing.T) *countRig {
 // first counts every count once, as the start does, by hand.
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
-	hidden := r.k.Hidden()
-	r.k.mu.Lock()
-	r.k.wantAll(hidden)
-	r.k.mu.Unlock()
+	r.k.wantShown()
 	r.k.tick(tctx)
 	if n := r.lib.count(); n != 1 {
 		t.Fatalf("%d reads at the start", n)
@@ -243,7 +240,7 @@ func TestACountIsNeverStaleAfterItsRecount(t *testing.T) {
 		}
 		got, err := r.k.Review(tctx)
 		must(t, err)
-		want, err := r.mem.ReviewCounts(tctx)
+		want, err := r.mem.ReviewCounts(tctx, c.NsfwAll)
 		must(t, err)
 		if uint64(got.AsOf) < seq || !sameCounts(got, withWaiting(reviewCount(want), got.Waiting)) {
 			t.Fatalf("after write %d (seq %d): %+v, the store says %+v", i, seq, got, want)

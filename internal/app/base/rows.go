@@ -78,14 +78,17 @@ func animMs(f c.File) int64 {
 }
 
 // Dir is the folder the UI names by its ID; one the library no longer
-// knows is apierr.FolderUnknown.
+// knows is apierr.FolderUnknown, and one hidden now apierr.NsfwHidden.
 func (k *Base) Dir(ctx context.Context, id int64) (c.Dir, error) {
 	d, err := k.Lib.Dir(ctx, c.DirID(id))
-	return d, apierr.Store(err, apierr.FolderUnknown())
+	if err != nil {
+		return d, apierr.Store(err, apierr.FolderUnknown())
+	}
+	return d, k.ShownDir(d)
 }
 
 // File is the row of a file the UI names; one the library no longer knows
-// is apierr.FileUnknown.
+// is apierr.FileUnknown, and one hidden now apierr.NsfwHidden.
 func (k *Base) File(ctx context.Context, id c.FileID) (c.File, error) {
 	files, err := k.Lib.Files(ctx, []c.FileID{id})
 	if err == nil && len(files) == 0 {
@@ -94,6 +97,9 @@ func (k *Base) File(ctx context.Context, id c.FileID) (c.File, error) {
 	if err != nil {
 		return c.File{}, apierr.Store(err, apierr.FileUnknown())
 	}
+	if k.HidesFile(ctx, id) {
+		return c.File{}, apierr.NsfwHidden("")
+	}
 	return files[0], nil
 }
 
@@ -101,13 +107,16 @@ func (k *Base) File(ctx context.Context, id c.FileID) (c.File, error) {
 func (k *Base) ShowsHidden() bool { return k.Scan.ShowsHidden() }
 
 // Rows are the rows of the files, in the order of ids. An unknown ID is
-// skipped.
+// skipped, and so is a file hidden now (HidesNsfw).
 func (k *Base) Rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) {
 	files, err := k.Lib.Files(ctx, ids)
 	if err != nil {
 		return nil, apierr.Store(err, apierr.FileUnknown())
 	}
-	rows := conv.Map(files, k.FileRow)
+	rows, err := k.withNsfw(ctx, conv.Map(files, k.FileRow))
+	if err != nil {
+		return nil, err
+	}
 	if err := k.withFailures(ctx, rows); err != nil {
 		return nil, err
 	}
@@ -166,6 +175,9 @@ func (k *Base) withTags(ctx context.Context, rows []api.FileRow) error {
 // withSequences puts each row's step of a sequence on it.
 func (k *Base) withSequences(ctx context.Context, rows []api.FileRow) error {
 	marks, err := k.Lib.SequenceMarks(ctx, RowFiles(rows))
+	if err == nil {
+		marks, err = k.shownMarks(ctx, marks)
+	}
 	if err != nil {
 		return apierr.Store(err, apierr.FileUnknown())
 	}

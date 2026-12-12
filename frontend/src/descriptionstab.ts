@@ -86,6 +86,13 @@ export function listen(isOpen: () => boolean): void {
   stops = [api.onDescriptionsChanged(() => changed(isOpen))];
 }
 
+/** What is marked NSFW, or whether it is shown, changed: the counts, and the list or what Reading walks. */
+async function marksChanged(): Promise<void> {
+  if (!descriptionsShown()) await recount();
+  else if (rd.reading.value) await Promise.all([dv.readCounts(), rd.askAgain()]);
+  else await open();
+}
+
 /** Takes back the choices kept with the tab. */
 function restore(text: string): void {
   dv.query.value = queryFrom(text) ?? dv.query.value;
@@ -110,4 +117,9 @@ unsavedText("descriptions", {
 });
 
 // Kept up to date with Go (live.ts).
-live("descriptionstab", { listen: () => listen(descriptionsShown), after: ["describing"] });
+live("descriptionstab", {
+  listen: () => listen(descriptionsShown),
+  after: ["describing"],
+  onHiding: (gone) => rd.without(dv.goneBy(gone)),
+  onNsfw: () => void marksChanged(),
+});

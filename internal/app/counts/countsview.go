@@ -74,6 +74,6 @@ func (k *Counts) InView(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, e
 // Suggested is how many library files have each tag only suggested, held,
 // at once. The map is shared: it is not to be changed.
 func (k *Counts) Suggested(ctx context.Context) (map[c.TagID]int, error) {
-	v, _, err := k.suggested.get(ctx, one{})
+	v, _, err := k.suggested.get(ctx, k.Nsfw())
 	return v, err
 }

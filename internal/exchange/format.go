@@ -96,6 +96,7 @@ const (
 	TypeRoleRule   = "roleRule"
 	TypeSequence   = "sequence"
 	TypePin        = "pin"
+	TypeNsfwFolder = "nsfwFolder"
 )
 
 // Tag is a tag of the library, numbered inside the file.
@@ -247,6 +248,16 @@ type Pin struct {
 	Tint  string `json:"tint,omitempty"`
 }
 
+// NsfwFolder is a folder the owner marked NSFW, with everything in it (ADR
+// 0079): a root and a path below it, or, with Root 0, the path as it was.
+// A file marked itself has the tag NSFW. Added in version 2: a reader that
+// does not know it passes over it.
+type NsfwFolder struct {
+	Type string `json:"type"`
+	Root int    `json:"root,omitempty"`
+	Path string `json:"path"`
+}
+
 // File is one file with something of the owner's. Its path is below its
 // root, with / between the parts.
 type File struct {
@@ -347,6 +358,7 @@ type Line struct {
 	RoleRule   *RoleRule
 	Sequence   *Sequence
 	Pin        *Pin
+	NsfwFolder *NsfwFolder
 	Unknown    string
 }
 
@@ -489,6 +501,8 @@ func (line *Line) slot(typ string) (any, bool) {
 		return fresh(&line.Sequence), true
 	case TypePin:
 		return fresh(&line.Pin), true
+	case TypeNsfwFolder:
+		return fresh(&line.NsfwFolder), true
 	}
 	return nil, false
 }

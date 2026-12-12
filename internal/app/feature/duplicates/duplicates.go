@@ -3,6 +3,7 @@ package duplicates
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -28,6 +29,9 @@ import (
 type Duplicates struct {
 	*base.Base
 	finder dupeFinder
+	// shown are the groups of the files shown alone, while files marked
+	// NSFW are hidden.
+	shown dupeFinder
 	// Reread has the sources of the files read again at once (the
 	// origins'); nil reads none.
 	Reread func(ctx context.Context, files []c.FileID)
@@ -64,7 +68,7 @@ func (k *Duplicates) DuplicateGroups(ctx context.Context, q api.DuplicateQuery, 
 
 // DuplicateCount is how many groups there are.
 func (k *Duplicates) DuplicateCount() (int, error) {
-	groups, err := k.Groups(context.Background())
+	groups, err := k.ShownGroups(context.Background())
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FileUnknown())
 	}
@@ -74,17 +78,39 @@ func (k *Duplicates) DuplicateCount() (int, error) {
 // Groups finds the groups of the library's files, leaving out the pairs
 // the owner answered.
 func (k *Duplicates) Groups(ctx context.Context) ([]dupes.Group, error) {
+	return k.groupsWithout(ctx, &k.finder, nil)
+}
+
+// ShownGroups are the groups as the window shows them: while files marked
+// NSFW are hidden, found among the others alone, so no group holds one and
+// none is linked through one (ADR 0079).
+func (k *Duplicates) ShownGroups(ctx context.Context) ([]dupes.Group, error) {
+	hidden, err := k.WithHidden(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(hidden) == 0 {
+		return k.Groups(ctx)
+	}
+	return k.groupsWithout(ctx, &k.shown, hidden)
+}
+
+// groupsWithout finds the groups of the files not left out.
+func (k *Duplicates) groupsWithout(ctx context.Context, finder *dupeFinder, out map[c.FileID]bool) ([]dupes.Group, error) {
 	hashes, err := k.Lib.DuplicateHashes(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if len(out) > 0 {
+		hashes = slices.DeleteFunc(hashes, func(h c.FileHash) bool { return out[h.ID] })
 	}
 	answered, err := k.Lib.DuplicateAnswers(ctx)
 	if err != nil {
 		return nil, err
 	}
-	k.finder.mu.Lock()
-	defer k.finder.mu.Unlock()
-	return k.finder.find.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
+	finder.mu.Lock()
+	defer finder.mu.Unlock()
+	return finder.find.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
 }
 
 // dupeFinder is the groups kept between calls, one call at a time.
@@ -222,7 +248,7 @@ func (k *Duplicates) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDup
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, apierr.Store(err, apierr.FileUnknown())
 	}
-	step, err := k.Lib.NewStep(ctx, base.StepOf(StepRemove, len(remove), "name", kept.Name))
+	step, err := k.Lib.NewStep(ctx, base.StepOf(StepRemove, len(remove), append(base.FilesArg(kept.ID), "name", kept.Name)...))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, apierr.Store(err, apierr.NotBuilt())
 	}
@@ -263,7 +289,7 @@ func (k *Duplicates) removed(ctx context.Context, rm *removal) {
 // duplicateGroupOf is the group a file is in now; an empty group when it
 // is in none.
 func (k *Duplicates) duplicateGroupOf(ctx context.Context, id c.FileID) (dupes.Group, error) {
-	groups, err := k.Groups(ctx)
+	groups, err := k.ShownGroups(ctx)
 	if err != nil {
 		return dupes.Group{}, err
 	}

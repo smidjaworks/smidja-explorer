@@ -20,6 +20,8 @@ export interface LineLook {
   active?: boolean;
   /** For a line that destroys something. */
   danger?: boolean;
+  /** An on/off line: pressed in while true (Menu's `toggle`). Left out for a plain command. */
+  checked?: boolean;
   /** Greyed whatever the registry says: the menu knows more of what it is on. */
   disabled?: boolean;
 }
@@ -39,6 +41,7 @@ function drawn<S extends Scope>(
     ...(look.reason === undefined ? {} : { reason: look.reason }),
     ...(look.active ? { active: true } : {}),
     ...(look.danger ? { danger: true } : {}),
+    ...(look.checked === undefined ? {} : { toggle: true, checked: look.checked }),
     ...(off ? { disabled: true } : {}),
   };
 }
@@ -63,6 +66,7 @@ export function tableItem<S extends Scope>(scope: S, id: CommandId<S>, look: Lin
     ...(look.reason === undefined ? {} : { reason: look.reason }),
     ...(look.active ? { active: true } : {}),
     ...(look.danger ? { danger: true } : {}),
+    ...(look.checked === undefined ? {} : { toggle: true, checked: look.checked }),
     ...(look.disabled ? { disabled: true } : {}),
   };
 }

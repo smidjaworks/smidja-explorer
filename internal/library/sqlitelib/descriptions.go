@@ -69,7 +69,7 @@ func (l *Library) Descriptions(ctx context.Context, s c.DescriptionScan) (c.Desc
 // describedQuery is the files of the scan, unordered; nil when no file can
 // match: words with nothing to search.
 func (l *Library) describedQuery(s c.DescriptionScan) *bun.SelectQuery {
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile)
+	q := takesNsfw(l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile), s.Nsfw)
 	q = byState(q, s)
 	if s.By == c.ByOwner {
 		q = q.Where(hasOwn)
@@ -170,7 +170,7 @@ func describedOrder(q *bun.SelectQuery, s c.DescriptionScan) *bun.SelectQuery {
 	return q.OrderExpr("f.id DESC")
 }
 
-func (l *Library) CountDescriptions(ctx context.Context, model string, exts []string) (c.DescriptionCounts, error) {
+func (l *Library) CountDescriptions(ctx context.Context, model string, exts []string, nsfw c.NsfwChoice) (c.DescriptionCounts, error) {
 	out := c.DescriptionCounts{Models: map[string]int{}}
 	counts := []struct {
 		to   *int
@@ -183,30 +183,33 @@ func (l *Library) CountDescriptions(ctx context.Context, model string, exts []st
 		{&out.Edited, c.DescriptionScan{State: c.DescribedNow, Model: model, By: c.ByOwner}},
 	}
 	for _, n := range counts {
+		n.scan.Nsfw = nsfw
 		total, err := l.describedQuery(n.scan).Count(ctx)
 		if err != nil {
 			return out, err
 		}
 		*n.to = int(total)
 	}
-	err := decodedImages(l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile), exts).
+	images := takesNsfw(l.db.NewSelect().Model((*fileRow)(nil)).Where(countedFile), nsfw)
+	err := decodedImages(images, exts).
 		ColumnExpr("COUNT(*)").Scan(ctx, &out.Images)
 	if err != nil {
 		return out, err
 	}
-	return out, l.countByModel(ctx, out.Models)
+	return out, l.countByModel(ctx, nsfw, out.Models)
 }
 
 // countByModel counts the library files each captioner described.
-func (l *Library) countByModel(ctx context.Context, into map[string]int) error {
+func (l *Library) countByModel(ctx context.Context, nsfw c.NsfwChoice, into map[string]int) error {
 	var rows []struct {
 		Model string `bun:"model"`
 		N     int    `bun:"n"`
 	}
-	err := l.db.NewSelect().TableExpr("evidence AS e").Join("JOIN files AS f ON f.id = e.file_id").
+	q := l.db.NewSelect().TableExpr("evidence AS e").Join("JOIN files AS f ON f.id = e.file_id").
 		ColumnExpr("e.model AS model, COUNT(DISTINCT e.file_id) AS n").
 		Where("e.kind = ?", c.EvidenceCaption).Where("e.producer = ?", c.ProducerCaptioner).
-		Where(countedFile).Group("e.model").Scan(ctx, &rows)
+		Where(countedFile)
+	err := takesNsfw(q, nsfw).Group("e.model").Scan(ctx, &rows)
 	for _, r := range rows {
 		into[r.Model] = r.N
 	}

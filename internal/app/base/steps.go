@@ -2,9 +2,12 @@ package base
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -14,6 +17,17 @@ import (
 // action code and the names its label needs, and hands its ID to each
 // store call of the action; the store writes the rows before and after in
 // the change's transaction.
+
+// ArgFiles is the arg of a step of library rows whose label names a file,
+// or something called after files: their IDs, parted by commas, so the
+// history can leave the name out while they are hidden (ADR 0079). The UI
+// does not read it.
+const ArgFiles = "fileIds"
+
+// FilesArg is the pair of args that names the files of a step.
+func FilesArg(files ...c.FileID) []string {
+	return []string{ArgFiles, strings.Join(conv.Map(files, func(f c.FileID) string { return strconv.FormatInt(int64(f), 10) }), ",")}
+}
 
 // StepOf is a step's info: its action, how many files it touches, and the
 // names and values of its label, in pairs.

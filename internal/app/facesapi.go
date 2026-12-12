@@ -29,6 +29,9 @@ func (s *TagService) FileFaces(file int64) (api.FileFaces, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
 	out := api.FileFaces{State: api.FacesOff, Faces: []api.FileFace{}, NotFaces: []api.FaceBox{}, NotFacesMs: []int64{}}
+	if _, err := s.core.File(ctx, id); err != nil {
+		return out, err
+	}
 	asked, err := s.core.Lib.TagsByFace(ctx)
 	if err != nil || len(asked) == 0 {
 		return out, storeError(err, errFileUnknown())
@@ -269,9 +272,14 @@ func (s *TagService) FacesUsed(tag int64, offset, limit int) (api.FacesUsed, err
 	if err != nil {
 		return out, storeError(err, errTagUnknown())
 	}
-	g.leftOut(&out)
-	out.Pictures, out.Total = len(g.confirmed), len(g.picked.Examples)
-	page := conv.Window(g.picked.Examples, max(offset, 0), pageLimit(limit, facesUsedLimit, facesUsedMax))
+	hidden, err := s.core.HiddenFiles(ctx, g.confirmed)
+	if err != nil {
+		return out, storeError(err, errTagUnknown())
+	}
+	g.leftOut(&out, hidden)
+	examples := slices.DeleteFunc(slices.Clone(g.picked.Examples), func(t faces.Taken) bool { return hidden[g.confirmed[t.Picture]] })
+	out.Pictures, out.Total = len(g.confirmed)-len(hidden), len(examples)
+	page := conv.Window(examples, max(offset, 0), pageLimit(limit, facesUsedLimit, facesUsedMax))
 	rows, err := s.core.Rows(ctx, conv.Map(page, func(t faces.Taken) c.FileID { return g.confirmed[t.Picture] }))
 	if err != nil {
 		return out, err
@@ -297,11 +305,12 @@ func saidYes(p faces.Picture, face int) bool {
 	return slices.ContainsFunc(p.Yes, func(b c.Face) bool { return b.Box().SameFace(p.Faces[face].Box()) })
 }
 
-// leftOut lists the confirmed pictures that gave no face, by why.
-func (g gathered) leftOut(out *api.FacesUsed) {
+// leftOut lists the confirmed pictures that gave no face, by why, without
+// those hidden now.
+func (g gathered) leftOut(out *api.FacesUsed, hidden map[c.FileID]bool) {
 	lists := map[gave]*[]int64{gaveSeveral: &out.Several, gaveUnclear: &out.Unclear, gavePending: &out.Pending, gaveNone: &out.NoFace}
 	g.eachGave(func(i int, what gave) {
-		if list, ok := lists[what]; ok {
+		if list, ok := lists[what]; ok && !hidden[g.confirmed[i]] {
 			*list = append(*list, int64(g.confirmed[i]))
 		}
 	})
@@ -317,6 +326,9 @@ func (k *Core) findSimilarFace(ctx context.Context, q api.FaceQuery) (api.FaceMa
 		return api.FaceMatches{}, errNoFaceModels()
 	}
 	file := c.FileID(q.File)
+	if _, err := k.File(ctx, file); err != nil {
+		return api.FaceMatches{}, err
+	}
 	own, err := k.Vectors.GetVectors(ctx, m.Recogniser, []c.FileID{file})
 	if err != nil {
 		return api.FaceMatches{}, storeError(err, errFileUnknown())

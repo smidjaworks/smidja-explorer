@@ -61,6 +61,9 @@ type fileFacts struct {
 
 // readFileFacts reads a file's facts; an unknown file is refused.
 func (k *Core) readFileFacts(ctx context.Context, f *fileFacts) error {
+	if _, err := k.File(ctx, f.id); err != nil {
+		return err
+	}
 	path, err := k.Lib.Path(ctx, f.id)
 	if err != nil {
 		return storeError(err, errFileUnknown())

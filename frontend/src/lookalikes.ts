@@ -479,5 +479,25 @@ export function listen(): void {
 // The look-alike groups' tab (board 11): it reads when it comes on screen and lets go when another does.
 screen("lookalikes", { shown: () => void open(), hidden: hide, closed });
 
+/** Files are hidden this moment: the groups and the files of the one shown go until they are read again. */
+function forgetGroups(): void {
+  batch(() => {
+    paged.forget();
+    files.value = null;
+    everyFile.value = null;
+    members.value = null;
+    allMembers.value = new Map();
+  });
+}
+
 // Kept up to date with Go (live.ts).
-live("lookalikes", { listen, readAgain: changed });
+live("lookalikes", {
+  onMarked: () => {
+    if (shown) void load();
+  },
+  onHiding: (_gone, all) => {
+    if (all) forgetGroups();
+  },
+  listen,
+  readAgain: changed,
+});

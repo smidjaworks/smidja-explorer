@@ -35,6 +35,9 @@ type WorkLog struct {
 	lib c.FileLookup // where the files' names and folders are read
 	// Roles are the models in their roles now; nil has none.
 	Roles func() []models.Role
+	// Hidden says which files are hidden now: neither in hand nor among
+	// those processed is one named. nil hides none.
+	Hidden func(files []int64) map[int64]bool
 
 	revs event.Sequence // of work.now
 

@@ -14,13 +14,13 @@ import (
 
 // pictureSums is each library folder's files by extension, from library.db.
 func (d *Data) pictureSums(ctx context.Context) ([]api.StorageFolder, error) {
-	marked, err := d.Lib.LibraryDirs(ctx)
+	marked, err := d.ShownLibraryDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]api.StorageFolder, 0, len(marked))
 	for _, dir := range marked {
-		exts, err := d.Lib.ExtSpace(ctx, dir.ID)
+		exts, err := d.Lib.ExtSpace(ctx, dir.ID, d.Nsfw())
 		if err != nil {
 			return nil, err
 		}

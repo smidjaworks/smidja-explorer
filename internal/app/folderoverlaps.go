@@ -22,15 +22,15 @@ func (s *SettingsService) FolderOverlaps() ([]api.FolderOverlap, error) {
 // folderOverlaps is every library folder that meets the data or the
 // models folder, the data folder's first.
 func (k *Core) folderOverlaps(ctx context.Context) ([]api.FolderOverlap, error) {
-	libraries, err := k.LibraryPaths(ctx)
+	libraries, err := k.ShownLibraryDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := []api.FolderOverlap{}
 	for _, own := range k.appFolders() {
 		for _, library := range libraries {
-			if how := c.OverlapOf(own.Folder, library); how != c.Apart {
-				own.Library, own.Inside = library, how == c.Inside
+			if how := c.OverlapOf(own.Folder, library.Path); how != c.Apart {
+				own.Library, own.Inside = library.Path, how == c.Inside
 				out = append(out, own)
 			}
 		}

@@ -44,6 +44,7 @@ type exportWriter struct {
 	tags    map[c.TagID]bool
 	batches map[c.BatchID]bool
 	written map[c.FileID]bool // the files of the file lines
+	nsfw    map[string]bool   // the marked folders they lie in
 	files   int
 }
 
@@ -107,7 +108,7 @@ func (k *Exchanges) runExport(ctx context.Context, job exportJob) error {
 	defer base.DropScratch(scratch)
 	w := &exportWriter{
 		vocab: vocab, body: exchange.NewWriter(scratch), tags: map[c.TagID]bool{}, batches: map[c.BatchID]bool{},
-		written: map[c.FileID]bool{},
+		written: map[c.FileID]bool{}, nsfw: map[string]bool{},
 	}
 	if err := k.writeFiles(ctx, w, ids); err != nil {
 		part.Abandon()
@@ -169,6 +170,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	for _, t := range f.Tags {
 		w.tags[t.Tag] = true
 	}
+	w.noteNsfw(f.Path)
 	if f.Batch != 0 {
 		w.batches[f.Batch] = true
 	}
@@ -178,13 +180,14 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 // finishExport writes the header and the vocabulary, then the file lines,
 // and gives the file its name. A failure drops the part.
 func (k *Exchanges) finishExport(job exportJob, part c.NewFile, scratch *os.File, w *exportWriter) (api.ExportResult, error) {
-	tags := w.tags
+	tags, marked := w.tags, w.nsfw
 	if job.in == 0 {
-		tags = nil // every tag of the library
+		tags, marked = nil, nil // every tag and marked folder of the library
 	} else {
 		w.vocab.withSeries(tags)
 	}
 	lines := append(w.vocab.vocabLines(tags, w.batches), w.vocab.sequenceLines(w.written)...)
+	lines = append(lines, w.vocab.nsfwLines(marked)...)
 	header := k.exportHeader(job, w, lines)
 	counted := &countingWriter{w: part}
 	if err := writeExport(counted, scratch, append([]any{header}, lines...)); err != nil {

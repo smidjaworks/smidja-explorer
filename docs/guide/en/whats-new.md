@@ -23,6 +23,7 @@ The first release.
 - Search by words, tags, a sentence, a colour, a size or a picture. See [Searching by words and tags](search.md).
 - Find similar goes by what is in a picture or by its layout, so a sketch can find the finished painting. See [Finding similar pictures](find-similar.md).
 - Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
+- Mark files and folders as NSFW and hide them all with one switch. See [Hiding NSFW files](nsfw.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
 - Descriptions written by a model on your graphics card, to browse as lines or cards and to read and correct one after another. See [Descriptions](descriptions.md).
 - Import a folder with tags, and save metadata files beside the pictures. See [Importing a folder](import-folder.md).

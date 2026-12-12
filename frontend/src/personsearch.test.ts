@@ -56,7 +56,7 @@ describe("a person searched (board 159)", () => {
   });
 
   it("says in the list how many are tagged and how many more by face", () => {
-    const tag = { type: "person", count: 31, byFace: true, foundByFace: 17 } as const;
+    const tag = { type: "person", count: 31, byFace: true, foundByFace: 17, builtin: "" } as const;
     const full: Tag = {
       ...tag,
       id: 7,

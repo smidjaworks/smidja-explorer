@@ -57,7 +57,7 @@ const read: Readonly<Partial<Record<Scope, Rules>>> = {
   dupes: { match: "exact", noWindows: "all" },
   sequences: { match: "exact", noWindows: "all" },
   faces: { match: "exact", noWindows: "all" },
-  lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite"] },
+  lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite", "nsfw"] },
 };
 
 /** How a scope reads a press: exactly, the Windows key no matter, unless it says otherwise. */
