@@ -273,6 +273,19 @@
           "cs": { "name": "Najít podobné", "what": "Z kteréhokoli obrázku, i z takového, který přetáhnete zvenku" }
         },
         {
+          "status": "now",
+          "card": "works",
+          "article": "find-similar",
+          "en": {
+            "name": "Alike by layout",
+            "what": "Pictures with the same lines and shapes, whatever the colours: a sketch finds its finished picture"
+          },
+          "cs": {
+            "name": "Podobné podle rozvržení",
+            "what": "Obrázky se stejnými liniemi a tvary, bez ohledu na barvy: skica najde hotový obrázek"
+          }
+        },
+        {
           "status": "planned",
           "plan": "find similar by the descriptions' vectors",
           "en": {
@@ -533,11 +546,11 @@
     },
     {
       "chapter": "Extensions",
-      "note": { "en": "Being built now", "cs": "Právě vzniká" },
       "rows": [
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "now",
+          "card": "works",
+          "article": "extensions",
           "en": {
             "name": "Adding from a file, a folder or an address",
             "what": "You see what each one asks for before it can run"
@@ -548,8 +561,9 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "now",
+          "card": "works",
+          "article": "extensions-in-use",
           "en": {
             "name": "Your own tools, called by the app",
             "what": "At the moments they're made for, such as a command you pick"
@@ -560,20 +574,22 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "now",
+          "card": "works",
+          "article": "extensions",
           "en": {
-            "name": "Permissions you grant, and the Sent list",
-            "what": "It's given only what you tick, and what went to it is recorded"
+            "name": "Permissions you grant, and a record of what was sent",
+            "what": "It's given only what you tick, and each picture shows what an extension got of it"
           },
           "cs": {
-            "name": "Oprávnění, která udělíte, a seznam odeslaného",
-            "what": "Dostane jen to, co zaškrtnete, a co mu odešlo, se zaznamená"
+            "name": "Oprávnění, která udělíte, a přehled odeslaného",
+            "what": "Dostane jen to, co zaškrtnete, a u každého obrázku vidíte, co z něj rozšíření dostalo"
           }
         },
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "now",
+          "card": "works",
+          "article": "extensions",
           "en": {
             "name": "Docker, Node, Python or its own program",
             "what": "The app checks what it runs on and starts it; it never installs anything"
@@ -584,8 +600,10 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "trying",
+          "card": "works",
+          "article": "extensions-in-use",
+          "plan": "The M2 and M3 live checks",
           "en": {
             "name": "Panels and commands drawn by the app",
             "what": "Its lists, tables and buttons look and behave like the rest of the app"
@@ -596,8 +614,9 @@
           }
         },
         {
-          "status": "planned",
-          "plan": "Built through milestone M3",
+          "status": "now",
+          "card": "works",
+          "article": "writing-extensions",
           "en": {
             "name": "smidja extension check, for authors",
             "what": "Checks an extension the way the app does, without the app"
@@ -609,7 +628,7 @@
         },
         {
           "status": "planned",
-          "plan": "Built through milestone M3",
+          "plan": "The dead-link checker published",
           "en": {
             "name": "The dead-link checker",
             "what": "The first example: finds pictures whose page has gone and tags them"

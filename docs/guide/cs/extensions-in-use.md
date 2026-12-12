@@ -6,7 +6,7 @@ lead: Spusťte příkaz rozšíření, s kontrolou mrtvých odkazů jako příkl
 version: 0.1.0
 minutes: 5
 screens: [boards 189, 191, 193, 195]
-translatedFrom: 6f38c1d648717e7c118b438670596c9610b504deeb436526b1d1ba9796d52a03
+translatedFrom: e964afcad3d406fe0777ef96b788e7d395c462167e0e08cee597690fe1cbb6e0
 ---
 
 # Používání rozšíření
@@ -16,7 +16,7 @@ Když je rozšíření přidané a zapnuté, jeho příkazy najdete ve svých na
 ## Zkontrolujte odkazy ve složce
 
 > **Note**
-> Příkazy rozšíření ve vašich nabídkách jsou další část, která se staví, a kontrola mrtvých odkazů přijde s nimi. Tato část popisuje, jak bude fungovat, až budou hotové.
+> Kontrola mrtvých odkazů zatím nevyšla. Tato část popisuje, jak bude fungovat; příkazy ostatních rozšíření, která přidáte, najdete ve svých nabídkách na stejném místě.
 
 Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a u každého webu se zeptá, jestli stránka pořád existuje. Žádá o údaje o souborech a jejich zdroje, o přidávání štítků a o příkaz. Běží v Dockeru, takže nejdřív spusťte Docker Desktop.
 
@@ -24,7 +24,7 @@ Kontrola mrtvých odkazů projde adresy, odkud jsou vaše obrázky uložené, a 
 2. Zvolte **Rozšíření › Kontrola mrtvých odkazů › Zkontrolovat odkazy**.
 3. Až skončí, oznámení řekne, kolik obrázků označila štítkem **mrtvý odkaz**.
 
-Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Seznam mrtvých odkazů, každý s jeho obrázkem, ve kterém zvolíte, co označit, přijde až po samotném příkazu. Štítky jsou jeden krok, takže je <kbd>Ctrl</kbd>+<kbd>Z</kbd> všechny zase odebere. Web, který neodpovídá nebo je pomalý, se za nefunkční nepočítá; jen ten, který řekne, že stránka zmizela.
+Během práce ukazuje fronta, kolik odkazů už zkontrolovala. Štítky jsou jeden krok, takže je <kbd>Ctrl</kbd>+<kbd>Z</kbd> všechny zase odebere. Web, který neodpovídá nebo je pomalý, se za nefunkční nepočítá; jen ten, který řekne, že stránka zmizela.
 
 ## Vypněte jedno rozšíření, nebo všechna
 
@@ -55,7 +55,7 @@ Stránka každého rozšíření má také **Kontrolu**: zavolá rozšíření t
 Aplikace s rozšířeními mluví jen uvnitř tohoto počítače a při každém volání ověřuje, že adresa je místní. Zaznamenává, co předala:
 
 - Stránka rozšíření vypisuje v části **Činnost** jeho posledních 20 volání. Každé volání je řádek v `logs\extensions.jsonl` v datové složce a co píše jeho program, je v `logs\extensions\<id>.log`.
-- **Seznam odeslaného** v části **Soukromí** bude ukazovat, kolik souborů odešlo kterému rozšíření, až budou hotové jejich příkazy.
+- V panelu informací prohlížeče ukazuje **Odesláno**, co rozšíření z daného obrázku dostalo a kdy.
 
 > **Caution: co rozšíření dělá na internetu, je jeho věc**
 > Rozšíření může samo používat internet, jako se kontrola mrtvých odkazů ptá každého webu na jeho stránku. Aplikace to nevidí. Služby, které uvádí v přehledu, jsou podle jeho vlastních slov.

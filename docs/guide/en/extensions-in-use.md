@@ -15,7 +15,7 @@ Once an extension is added and on, its commands are in your menus and its work s
 ## Check a folder's links
 
 > **Note**
-> Extensions' commands in your menus are the part being built next, and the dead-link checker comes with them. This section says how it works once they're in.
+> The dead-link checker isn't out yet. This section says how it will work; the commands of any other extension you add are in the same place in your menus.
 
 The dead-link checker looks at the addresses your pictures were saved from and asks each site whether the page is still there. It asks for the files' facts and sources, to add tags, and for a command. It runs in Docker, so start Docker Desktop first.
 
@@ -23,7 +23,7 @@ The dead-link checker looks at the addresses your pictures were saved from and a
 2. Choose **Extensions › Dead link checker › Check links**.
 3. When it's done, a toast says how many pictures it tagged **dead link**.
 
-While it works, the Queue shows how many links it has checked. A list of the dead links, each with its picture, so you choose which to tag, comes after the command itself. The tags are one step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them all off again. A site that's down or slow isn't counted as dead, only one that says the page is gone.
+While it works, the Queue shows how many links it has checked. The tags are one step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes them all off again. A site that's down or slow isn't counted as dead, only one that says the page is gone.
 
 ## Switch one off, or all of them
 
@@ -54,7 +54,7 @@ Each extension's page also has **Check**: it calls the extension as the app woul
 The app talks to extensions only on this computer, and checks that the address is local on every call. It records what it gave:
 
 - The extension's page lists its latest 20 calls under **Activity**. Every call is a line of `logs\extensions.jsonl` in the data folder, and what its program writes is in `logs\extensions\<id>.log`.
-- **Sent list**, in **Privacy**, is to show how many files went to each extension once their commands are in.
+- In the viewer's info panel, **Sent** shows what an extension was given of that picture, and when.
 
 > **Caution: what an extension does online is its own**
 > An extension may use the internet itself, as the dead-link checker asks each site about its page. The app can't see that. The services it names in the review are as the extension says.

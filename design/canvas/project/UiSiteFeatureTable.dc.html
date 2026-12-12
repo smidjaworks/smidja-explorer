@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 4400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The owner's ask of 2026-12-09: one table of the features, what is in the version now, what is being tried out and what is planned, to compare at a glance. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site from site/features.json (both languages) and site/text: the page Features, the filter in site/assets/site.js, Facts rows under 640 px; the groups are the guide's chapters, Extensions among them as Planned while it is being built" style="display: flex">Agreed by recommendation, built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built by cmd/site from site/features.json (both languages) and site/text: the page Features, the filter in site/assets/site.js, Facts rows under 640 px; the groups are the guide's chapters, Extensions among them" style="display: flex">Agreed by recommendation, built</x-import></div>
 
 <div style="flex: 0 0 1440px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Features, at 1,440 px: every feature in one table, grouped as the guide's chapters; its status, and whether it works without an NVIDIA card (D1 to D5)</span>
 <div lang="en" style="width: 1440px; box-sizing: border-box; background: var(--bg); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
@@ -86,7 +86,7 @@ const data = [
     ['Where a photo was taken', 'Shown in the viewer when the file says so', 'now', 'Works'],
     ['Animated pictures in the grid', 'They play where you browse, or stay still if you choose', 'now', 'Works'],
     ['Photoshop, Clip Studio Paint and camera raw', 'Their previews, without opening the program; some kinds of file not checked yet', 'trying', 'Works'],
-    ['Compare picked pictures side by side', 'Two or more next to each other', 'planned', '—'],
+    ['Compare picked pictures side by side', 'Two to four, zoomed and moved together, with their facts', 'now', 'Works'],
     ['Video and more animated formats', 'Video, APNG, animated AVIF and JPEG XL', 'planned', '—'],
   ]],
   ['Tags and review', [
@@ -104,6 +104,7 @@ const data = [
     ['Size', 'At least so big; portrait, landscape or square', 'now', 'Works'],
     ['A whole sentence', '"a knight on a horse at dusk" finds pictures by what they show', 'now', 'Needs the card'],
     ['Find similar', 'From any picture, or one dropped in from outside the library', 'now', 'Needs the card'],
+    ['Alike by layout', 'Pictures with the same lines and shapes, whatever the colours: a sketch finds its finished picture', 'now', 'Works'],
     ['Find similar by descriptions too', 'Pictures alike in what they show, not only in how they look', 'planned', '—'],
     ['Search by place, a map of the library', 'For photos whose files say where they were taken', 'planned', '—'],
   ]],
@@ -145,13 +146,13 @@ const data = [
     ['A signed installer', 'No SmartScreen warning when you install', 'planned', '—'],
     ['Linux', 'Later; Windows comes first', 'planned', '—'],
   ]],
-  ['Extensions · Being built now', [
-    ['Adding from a file, a folder or an address', 'You see what each one asks for before it can run', 'planned', '—'],
-    ['Your own tools, called by the app', 'At the moments they\'re made for, such as a command you pick', 'planned', '—'],
-    ['Permissions you grant, and the Sent list', 'It\'s given only what you tick, and what went to it is recorded', 'planned', '—'],
-    ['Docker, Node, Python or its own program', 'The app checks what it runs on and starts it; it never installs anything', 'planned', '—'],
-    ['Panels and commands drawn by the app', 'Its lists, tables and buttons look and behave like the rest of the app', 'planned', '—'],
-    ['smidja extension check, for authors', 'Checks an extension the way the app does, without the app', 'planned', '—'],
+  ['Extensions', [
+    ['Adding from a file, a folder or an address', 'You see what each one asks for before it can run', 'now', 'Works'],
+    ['Your own tools, called by the app', 'At the moments they\'re made for, such as a command you pick', 'now', 'Works'],
+    ['Permissions you grant, and a record of what was sent', 'It\'s given only what you tick, and each picture shows what an extension got of it', 'now', 'Works'],
+    ['Docker, Node, Python or its own program', 'The app checks what it runs on and starts it; it never installs anything', 'now', 'Works'],
+    ['Panels and commands drawn by the app', 'Its lists, tables and buttons look and behave like the rest of the app', 'trying', 'Works'],
+    ['smidja extension check, for authors', 'Checks an extension the way the app does, without the app', 'now', 'Works'],
     ['The dead-link checker', 'The first example: finds pictures whose page has gone and tags them', 'planned', '—'],
   ]],
 ];

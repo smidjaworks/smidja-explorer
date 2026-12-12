@@ -22,13 +22,13 @@ The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` re
 | Description                 | not yet (the owner's decision on C18)            | the owner's, or the model's when ticked, with `by` | `dc:description` (x-default), `reflib:descriptionBy`, `reflib:descriptionModel` | the description part, with its state           |
 | Note                        | `note`                                           | `note`                                           | `reflib:note`                                                      | `note`                                         |
 | Sources, origin             | `sources`, `origin`                              | `sources`, `origin`                              | `dc:source` (the first post's address, else the page it was saved from) | `sources` (posts, origin, batch)               |
-| Sequence                    | the export's `sequence` line when built (plan)   | `sequence` (uid, name, state, step, steps, role, previous, next) | `dc:relation` (the other steps' names), `reflib:sequence`, `sequenceName`, `step`, `steps`, `role` | `sequence` (name, step, of, role, others; only the steps an assistant may see) |
+| Sequence                    | a `sequence` line for each confirmed sequence    | `sequence` (uid, name, state, step, steps, role, previous, next) | `dc:relation` (the other steps' names), `reflib:sequence`, `sequenceName`, `step`, `steps`, `role` | `sequence` (name, step, of, role, others; only the steps an assistant may see) |
 | Collections, answers, look-alike groups | from the vocabulary's reads          | no                                               | no                                                                 | no                                             |
 
 - The views: `exchange.FileLineOf` (the export's file line, without its place and the vocabulary's parts) and `exchange.SidecarOf`, `xmp.Of`, and `facts.ShapeTags`, `ShapeSources`, `ShapeSequence` for the public shape. The metadata files keep only what the dialog ticked (`metaContent.ticked`).
 - **A fact added to the model is added to every view whose format carries its kind**, in the same change, by each format's versioning rule: a field added keeps the version, a change of meaning raises it ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0062](0062-the-public-json-shape.md)). The golden files hold each format: `internal/exchange/testdata`, `internal/xmp/testdata`, `internal/shape/testdata/v1`.
 - `FileDetail` gained `sequence` (shape 1, optional) and MCP's `get_file` the part `sequence`; `smidja info` prints it.
-- What the export does not carry yet (the owner's descriptions, pins, Duplicates answers) waits for the owner's decision on C18; once decided, it is a field of the model and a field of the export's line.
+- What the export does not carry yet (the owner's descriptions, what the owner said of faces, the pictures said not to be a sequence, pins) waits for the owner's decision on C18; once decided, what is a fact of one file is a field of the model and a field of the export's line.
 
 ### The XMP view
 
