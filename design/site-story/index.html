@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story section options</title>
+<meta name="claude:search" content="A comparison page for one section of a product's home page: the scrolling feature story as it is now beside five working alternatives (plain rows, a list with one picture, a calm sticky column, a grid of close crops, a sideways row of cards). A switcher changes the section in place, between the sections that stand before and after it, with what each does well and what it costs. In the site's own light and dark look; a design review or layout prototype page.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ui/fonts.css">
+<link rel="stylesheet" href="assets/ui/tokens.css">
+<link rel="stylesheet" href="assets/ui/components.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="page.css">
+<script src="page.js"></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<header class="rv-top" data-theme="graphite"><div class="rv-inner rv-intro">
+<div class="rv-say">
+<h1>The story section: now and five other ways</h1>
+<p><b>I recommend Rows.</b> Each text stands beside its own whole screenshot, so nothing has to be timed with the scroll, and one simple layout serves a phone, the keyboard and a page without script. If that feels too quiet, take Sticky: it keeps the changing picture without today's faults.</p>
+<p>What goes wrong now: the frame still shows one step while the words of the next arrive, the zoom cuts the app down to a patch of it, the dimming looks like a fault, and four short texts take almost four screens.</p>
+</div>
+<div class="rv-lengths">
+<p class="rv-label">Height of the section, in screens of 1440 × 900</p>
+<ul>
+{{lengths}}
+</ul>
+</div>
+</div></header>
+
+<fieldset class="rv-pick"><legend>Show the section as</legend><div class="rv-pick__row">
+<label><input type="radio" name="v" id="v-now" value="now">Now</label>
+<label><input type="radio" name="v" id="v-rows" value="rows" checked>Rows</label>
+<label><input type="radio" name="v" id="v-list" value="list">List</label>
+<label><input type="radio" name="v" id="v-sticky" value="sticky">Sticky</label>
+<label><input type="radio" name="v" id="v-grid" value="grid">Grid</label>
+<label><input type="radio" name="v" id="v-cards" value="cards">Cards</label>
+</div></fieldset>
+
+<main id="main">
+<div class="rv-notes"><div class="rv-inner">
+<dl data-v="now"><dt>Does well</dt><dd>It moves, and it points at the place in the app each line is about.</dd><dt>Costs</dt><dd>Reading is tied to the scroll, words and picture are often out of step, and the app is rarely seen whole.</dd></dl>
+<dl data-v="rows"><dt>Does well</dt><dd>Words and picture always together, the app always whole; press a picture to see it full size. Nothing moves, so nothing can be out of step. On a phone the picture is cut to the part the words are about. The story's script goes away.</dd><dt>Costs</dt><dd>A familiar layout with no surprise: the pictures have to carry it. Still over two screens of page.</dd></dl>
+<dl data-v="list"><dt>Does well</dt><dd>All four names seen at once beside one large picture, in little more than half a screen. The reader chooses, and it works without script as folding sections.</dd><dt>Costs</dt><dd>Anyone who only scrolls sees one feature of the four. The top of the page already has a picture with four tabs, two of them with the same screenshots, so it repeats itself.</dd></dl>
+<dl data-v="sticky"><dt>Does well</dt><dd>Keeps the feeling of one window that changes as you read. The words stay on one side, each step is as tall as the picture, and the picture is whole and only fades.</dd><dt>Costs</dt><dd>Still tied to the scroll: between two steps the picture belongs to only one of them. On a phone and without script it becomes plain rows, so there are two layouts to keep.</dd></dl>
+<dl data-v="grid"><dt>Does well</dt><dd>Everything at a glance, and the close crops are, on a desktop, the only pictures whose text can be read without pressing them.</dd><dt>Costs</dt><dd>The whole app is never seen here. Each crop is set by hand, and set again whenever a screenshot is taken anew.</dd></dl>
+<dl data-v="cards"><dt>Does well</dt><dd>Short, with large pictures, and a swipe is natural on a phone. Arrows, keys and the scrollbar move it; scrolling down is left alone.</dd><dt>Costs</dt><dd>Features two to four are out of sight until someone moves the row, and many won't. With a plain mouse it is the least comfortable of the five.</dd></dl>
+</div></div>
+
+<div class="rv-page">
+{{before}}
+<div data-v="now">{{now}}</div>
+<div class="site-band" data-v="rows"><div class="site-band__inner">{{rows}}</div></div>
+<div class="site-band" data-v="list"><div class="site-band__inner">{{list}}</div></div>
+<div class="site-band" data-v="sticky"><div class="site-band__inner">{{sticky}}</div></div>
+<div class="site-band" data-v="grid"><div class="site-band__inner">{{grid}}</div></div>
+<div class="site-band" data-v="cards"><div class="site-band__inner">{{cards}}</div></div>
+{{after}}
+</div>
+</main>
+<footer class="rv-foot"><div class="rv-inner">
+<p>The home page goes on from here with privacy, extensions and the download.</p>
+<p>Every picture is a CC0 work of the Cleveland Museum of Art's Open Access collection.</p>
+</div></footer>
+{{lightbox}}
+{{text}}
+</body>
+</html>
