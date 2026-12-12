@@ -6,14 +6,29 @@
 import type { Step, UndoHistory, UndoLeft } from "../api";
 import { dayFrom } from "../days";
 import { formatDayMonth, formatTime, inside, t, textFor } from "../i18n";
+import { named } from "../nsfwshown";
 
 /** A menu entry names the step cut at this many characters. */
 export const MENU_CHARS = 48;
 
+/** The actions whose names are files' and folders': Go leaves out those of what is hidden (ADR 0079). */
+const ofFiles = (action: string): boolean => /^(files?|library|nsfw)\./.test(action);
+
+/** The actions whose name is a folder's. */
+const FOLDERS: ReadonlySet<string> = new Set(["library.remove", "library.exclude", "file.newFolder", "nsfw.dirs"]);
+
+/** A name of a step, or "an NSFW file" for one hidden. */
+function nameOf(action: string, name: string, value: string): string {
+  if (name === "dest" || name === "from" || name === "path" || name === "folder") return named(value, "folder");
+  if (name !== "name" && name !== "newName") return value;
+  return named(value, FOLDERS.has(action) ? "folder" : "file");
+}
+
 /** The values a step's label reads: the names Go kept, and how many files. */
 export function valuesOf(step: Step): Record<string, string | number> {
   const out: Record<string, string | number> = {};
-  for (const [name, value] of Object.entries(step.args)) if (value !== undefined) out[name] = value;
+  for (const [name, value] of Object.entries(step.args))
+    if (value !== undefined) out[name] = ofFiles(step.action) ? nameOf(step.action, name, value) : value;
   const kind = step.args["tagKind"];
   if (kind !== undefined) out["tagKindWord"] = textFor(`tags.kindWord.${kind}`) ?? kind;
   const groups = Number(step.args["groups"]);
@@ -30,13 +45,14 @@ const TWO: Readonly<Record<string, string>> = { "tags.addMany": "tags.addTwo", "
 export function labelKey(step: Step): string {
   if (step.args["builtin"] === "favourites") return `undo.step.${step.action}.favourites`;
   const two = TWO[step.action];
-  const action = two !== undefined && step.args["tags"] === "2" && step.args["second"] ? two : step.action;
+  let action = two !== undefined && step.args["tags"] === "2" && step.args["second"] ? two : step.action;
+  if (action === "nsfw.dirs" && Number(step.args["count"]) > 1) action = "nsfw.dirsMany"; // one folder by its name
   return step.args["by"] === "mcp" ? `undo.step.mcp.${action}` : `undo.step.${action}`;
 }
 
 /** A step's label in its own words for the state it left, when the catalogue has them: "Recognise by face is on for …" (board 214). */
 function labelOfState(step: Step, values: Record<string, string | number>): string | undefined {
-  const state = step.args["state"];
+  const state = step.args["state"] ?? step.args["on"]; // a mark put on or taken off (nsfw.files, nsfw.dirs)
   return state === undefined ? undefined : textFor(`${labelKey(step)}.${state}`, values);
 }
 

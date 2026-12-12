@@ -11,6 +11,7 @@ import { t } from "./i18n";
 import { isKind } from "./kinds";
 import { latest } from "./latest";
 import { say } from "./notice";
+import { named } from "./nsfwshown";
 import * as s from "./state";
 import * as problem from "./problem";
 import { live } from "./live";
@@ -385,7 +386,8 @@ export async function start(label: string): Promise<void> {
 let watching: (transfer: number) => boolean = () => false;
 
 /** Takes one change of the import. */
-export function take(next: api.FolderImport): void {
+export function take(sent: api.FolderImport): void {
+  const next = inWords(sent);
   const before = now.value;
   if (before && before.id === next.id && before.rev > next.rev) return;
   now.value = next;
@@ -448,12 +450,29 @@ export function listen(watched: (transfer: number) => boolean): () => void {
   watching = watched;
   void api.folderImportState().then((f) => {
     if (f.id === 0 || now.value) return;
-    now.value = f;
+    now.value = inWords(f);
     planOpen.value = f.phase === "ready";
   }, problem.complain);
   const stops = [api.onFolderImport(take), api.onFolderImportDropped((d) => void dropped(d))];
   return () => stops.forEach((stop) => stop());
 }
 
+/** An import whose folders Go left unnamed, as they are hidden, said in words. */
+const inWords = (f: api.FolderImport): api.FolderImport =>
+  f.id === 0 ? f : { ...f, fromName: named(f.fromName, "folder"), intoName: named(f.intoName, "folder") };
+
+/** Reads the import shown again: the names it may say changed (NSFW files hidden or shown). */
+async function readNames(): Promise<void> {
+  if (!now.value) return;
+  await problem.attempt(async () => {
+    const f = await api.folderImportState();
+    if (f.id === now.value?.id) now.value = inWords(f);
+  });
+}
+
 // Kept up to date with Go (live.ts).
-live("folderimport", { listen: () => listen(wasWatched) });
+live("folderimport", {
+  listen: () => listen(wasWatched),
+  onHiding: () => void (resultPictures.value = null),
+  onNsfw: () => void readNames(),
+});

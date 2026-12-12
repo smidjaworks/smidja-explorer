@@ -18,6 +18,7 @@ import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { closeReview, openModels, reviewShown } from "../tabs";
 import { Banner, Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
+import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
@@ -169,6 +170,7 @@ function Nothing(): JSX.Element {
   const open = noModel ? { action: t("review.openModels"), onAction: openModels } : {};
   return (
     <ToolState state="empty" icon="tag" title={all ? t("review.none") : t("review.none.kind")} {...open}>
+      <NsfwHidden />
       {all ? t(noModel ? "review.noneBody.noModel" : "review.noneBody") : null}
     </ToolState>
   );

@@ -17,6 +17,7 @@ import * as s from "../state";
 import { EmptyState, Field, Heading, MenuButton, SegmentedControl, type MenuEntry, type SegmentOption } from "../ui";
 import { FilterChips, FilterMenu } from "./DescriptionsFilter";
 import { useFocusOn } from "./focusOn";
+import { NsfwHidden } from "./NsfwHidden";
 import { TextModelHint } from "./TextModelHint";
 
 /** The heading, the search, the choices and the view; under them the filters that are on and the count. */
@@ -139,6 +140,7 @@ export function DescriptionsEmpty({ none }: DescriptionsEmptyProps): JSX.Element
         title={t("descriptions.empty.title")}
         {...(here?.library ? { action: t("descriptions.empty.folder"), onAction: () => ask.askFolder(here.id) } : {})}
       >
+        <NsfwHidden />
         {t("descriptions.empty.body")}
       </EmptyState>
     );
@@ -152,6 +154,7 @@ export function DescriptionsEmpty({ none }: DescriptionsEmptyProps): JSX.Element
       action={t(text !== "" ? "descriptions.nomatch.clearText" : "descriptions.nomatch.clearFilters")}
       onAction={() => void (text !== "" ? dv.setText("") : dv.clearAll())}
     >
+      <NsfwHidden />
       {t(dv.query.value.by === "meaning" ? "descriptions.nomatch.bodyMeaning" : "descriptions.nomatch.body")}
     </EmptyState>
   );

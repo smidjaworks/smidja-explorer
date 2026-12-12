@@ -200,4 +200,10 @@ export function countLibrary(dir: number, listing: api.Listing, search: api.Sear
 }
 
 // Kept up to date with Go (live.ts).
-live("searching", { listen });
+live("searching", {
+  listen,
+  onNsfw: () => {
+    const { dir, listing, search } = s.searched.value;
+    if (listing) countLibrary(dir, listing, search);
+  },
+});

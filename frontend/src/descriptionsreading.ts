@@ -7,6 +7,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { DEFAULT, toApi } from "./descriptionsquery";
 import * as dv from "./descriptionsview";
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
@@ -204,6 +205,34 @@ export function dropAndLeave(): void {
 
 /** Escape in the question: back in the field. */
 export const stay = (): void => void (leaving.value = null);
+
+/** Files are hidden this moment: the one read gives way to the next, or to the list when none is left; a text not saved is asked about first. */
+export function without(gone: (file: number) => boolean): void {
+  const file = dv.fileAt(dv.cursor.value);
+  if (!reading.value || file === undefined || !gone(file)) {
+    dv.without(gone);
+    return;
+  }
+  leave(() => {
+    dv.without(gone);
+    shown.value = null;
+    if (dv.fileAt(dv.cursor.value) !== undefined) {
+      void show(false);
+      return;
+    }
+    close();
+    void dv.letGo();
+  });
+}
+
+/** What is marked NSFW, or whether it is shown, changed while Reading walks the list it holds: those no longer listed leave it. */
+export async function askAgain(): Promise<void> {
+  dv.touch();
+  await problem.attempt(async () => {
+    const listed = new Set(await api.descriptionFiles(toApi(DEFAULT)));
+    if (reading.value) without((file) => !listed.has(file));
+  });
+}
 
 /** Descriptions were written meanwhile: the one read again, unless its text is being edited. */
 export async function changed(): Promise<void> {

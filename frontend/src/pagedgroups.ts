@@ -100,6 +100,8 @@ export interface PagedGroups<G> {
    * group shown. The first page stays, so the tab opened again shows it at once and reads it afresh as before.
    */
   trim(through: number): void;
+  /** Lets the groups go until the next read: files in them are hidden this moment. */
+  forget(): void;
 }
 
 /** A new list of groups, not read yet. */
@@ -150,5 +152,6 @@ export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptio
       const keep = Math.max(o.page, through + 1);
       if (held && held.length > keep) groups.value = held.slice(0, keep);
     },
+    forget: () => void (groups.value = null),
   };
 }

@@ -20,6 +20,7 @@ export interface Findable {
 export const findable: readonly Findable[] = [
   { section: "folders", label: "settings.library.title", hint: "settings.library.hint" },
   { section: "folders", label: "settings.showHidden" },
+  { section: "folders", label: "settings.showNsfw", hint: "settings.showNsfw.hint" },
   { section: "folders", label: "settings.showAppFiles" },
   { section: "folders", label: "settings.excluded.title", hint: "settings.excluded.hint" },
   { section: "folders", label: "settings.excluded.names", hint: "settings.excluded.namesHint" },

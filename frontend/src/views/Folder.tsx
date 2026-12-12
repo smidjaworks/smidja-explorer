@@ -99,11 +99,18 @@ function Content(): JSX.Element | null {
   return s.searched.value.search.active && inLibrary() ? <SearchEmpty /> : <NoMatch />;
 }
 
-/** Every part but the last opens its folder; the last is the folder on screen. */
+/** Every part but the last opens its folder; the last is the folder on screen. NSFW after them in a marked folder and below it (board 232). */
 function Crumbs({ crumbs }: CrumbsProps): JSX.Element {
   const open = (index: number): void => {
     const dir = crumbs[index];
     if (dir && index < crumbs.length - 1) void s.openDir(dir.id);
   };
-  return <Breadcrumbs aria-label={t("folder.path.label")} items={crumbs.map((c) => c.name)} onNavigate={open} />;
+  return (
+    <Breadcrumbs
+      aria-label={t("folder.path.label")}
+      items={crumbs.map((c) => c.name)}
+      onNavigate={open}
+      {...(s.location.value?.dir.nsfwBy ? { badge: t("nsfw.files") } : {})}
+    />
+  );
 }

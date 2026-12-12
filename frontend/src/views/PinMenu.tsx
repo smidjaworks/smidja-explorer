@@ -9,12 +9,14 @@ import * as pins from "../pins";
 import { Floating, IconPicker, type MenuEntry, type TintOption } from "../ui";
 import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
+import { dirsLook } from "./nsfwLines";
 
 /** One command of the menu, with its key; the first is the one Enter would run. A middle click is no key: its words are the catalogue's. */
 function item(on: pm.OnPin, command: pm.PinCommand, first: boolean): MenuEntry<pm.PinCommand> {
   const look: LineLook = {
     ...(command === "newTab" ? { hint: t("key.middleClick") } : {}),
     ...(first ? { active: true } : {}),
+    ...(command === "nsfw" ? dirsLook([pm.markable(on.pin)]) : {}),
   };
   return commandItem("pin", command, look, on);
 }

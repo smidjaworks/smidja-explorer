@@ -31,6 +31,8 @@ import {
   type Sentence,
   type Written,
 } from "../noticetext";
+import * as nsfw from "../nsfw";
+import * as hiding from "../nsfwhiding";
 import * as outside from "../outside";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
@@ -89,6 +91,7 @@ const plain: Readonly<Record<PlainAct, () => void>> = {
   switchOffExtensions: () => void extensions.fromToast.switchAll(false),
   keepExtensionsOn: () => void extensions.fromToast.keepOn(),
   openExtensionUpdates,
+  showNsfw: hiding.show,
 };
 
 /** Does what a button of a toast does. */
@@ -112,6 +115,8 @@ export function run(act: Act): void {
       return void extensions.fromToast.switchOne(act.extension, true);
     case "openExtension":
       return openExtensionPage(act.extension);
+    case "nsfwOff":
+      return void nsfw.setDirs([{ id: act.dir, name: act.name }], false);
     case "putBackDefaults":
       return void (act.what === "limits" ? limits.putBack() : tagDisplay.putBack());
     default:

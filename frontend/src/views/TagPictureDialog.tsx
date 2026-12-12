@@ -28,6 +28,7 @@ import {
   type FaceBoxMove,
 } from "../ui";
 import type { Size } from "../zoom";
+import { NsfwHidden } from "./NsfwHidden";
 import { RowPicture } from "./SequenceStrip";
 
 /** The most the stage takes, a side, in CSS px. */
@@ -144,6 +145,7 @@ function Unsized({ source, none }: UnsizedProps): JSX.Element {
     <div class="tag-picture__empty">
       {none ? (
         <EmptyState plain icon="image" title={t("tagpic.noFiles.title")}>
+          <NsfwHidden />
           {t("tagpic.noFiles")}
         </EmptyState>
       ) : null}

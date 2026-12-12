@@ -257,6 +257,9 @@ screen("sequences", { shown: () => void open(), closed });
 
 // Kept up to date with Go (live.ts).
 live("seqlist", {
+  onHiding: (_gone, all) => {
+    if (all) paged.forget();
+  },
   listen: () => listen(sequencesShown),
   readAgain: () => {
     void recount();

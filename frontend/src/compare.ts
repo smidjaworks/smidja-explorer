@@ -11,6 +11,7 @@ import * as api from "./api";
 import { handle } from "./commands";
 import { findSimilarOf } from "./findsimilar";
 import { t } from "./i18n";
+import { live } from "./live";
 import { say } from "./notice";
 import * as rows from "./rows";
 import * as sel from "./selection";
@@ -85,6 +86,33 @@ export function open(ids: readonly number[]): void {
   rows.need(ids);
   readDetails(ids);
 }
+
+/** Files are hidden this moment, or were since: those compared go, and with fewer than two left Compare closes. */
+function without(gone: (id: number) => boolean): void {
+  const kept = files.value.filter((id) => !gone(id));
+  if (kept.length === files.value.length) return;
+  batch(() => {
+    files.value = kept.length < FEWEST ? [] : kept;
+    active.value = 0;
+  });
+}
+
+/** Asks which of the files compared may still be shown. */
+async function askAgain(): Promise<void> {
+  if (!isOpen()) return;
+  try {
+    const still = new Set((await api.rows([...files.value])).map((r) => r.id));
+    without((id) => !still.has(id));
+  } catch {
+    close();
+  }
+}
+
+// Kept up to date with Go (live.ts).
+live("compare", {
+  onHiding: (gone) => without((id) => gone({ id, nsfw: rowOf(id)?.nsfw ?? "" })),
+  onNsfw: () => void askAgain(),
+});
 
 /** Back to the grid, the picked as they were. */
 export function close(): void {

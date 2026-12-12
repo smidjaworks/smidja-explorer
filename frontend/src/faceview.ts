@@ -402,5 +402,20 @@ export function listen(): void {
 // The Faces tab: it reads when it comes on screen and lets go when another does; closed, its set keeps its first pages.
 screen("faces", { shown: () => void open(), hidden: hide, aim, closed: parts.trim });
 
+/** Files are hidden this moment: the people, the groups and the faces shown go until they are read again. */
+function forgetFaces(): void {
+  batch(() => {
+    overview.value = null;
+    parts.parts.value = null;
+    parts.photo.value = null;
+  });
+}
+
 // Kept up to date with Go (live.ts).
-live("faceview", { listen, readAgain });
+live("faceview", {
+  onHiding: (_gone, all) => {
+    if (all) forgetFaces();
+  },
+  listen,
+  readAgain,
+});

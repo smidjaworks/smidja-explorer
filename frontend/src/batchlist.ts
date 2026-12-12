@@ -241,4 +241,8 @@ const loadShown = (): void => {
   if (batchesShown()) void load();
 };
 
-live("batchlist", { readAgain: loadShown, onSources: loadShown });
+live("batchlist", {
+  readAgain: loadShown,
+  onSources: loadShown,
+  onHiding: (gone) => void (pictures.value = new Map([...pictures.value].filter(([, r]) => !gone(r)))),
+});

@@ -47,6 +47,8 @@ const saidByCaller: ReadonlySet<string> = new Set([
   "review.confirm",
   "review.reject",
   "review.stopIgnoring",
+  "nsfw.files", // the toast also offers to show what it hid, or names the folder (board 232)
+  "nsfw.dirs",
   "extension.command", // the run's toast says it with the tool's own words and Undo (board 195, 5)
 ]);
 

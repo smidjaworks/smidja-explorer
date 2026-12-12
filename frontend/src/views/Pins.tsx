@@ -136,13 +136,14 @@ function withPin(id: number, act: (pin: Pin) => void): void {
 function onPinKey(event: KeyboardEvent, pin: Pin): void {
   const key = pins.pinKeyFor(event);
   if (key === undefined || key === "up" || key === "down") return;
+  if (key === "nsfw" && !pm.canMark(pin)) return;
   event.preventDefault();
   run("pin", key, { pin, row: event.currentTarget });
 }
 
-/** What the row of a pin whose target is gone says at its right: not connected, or not found. */
+/** What a pin's row says at its right: a target that is gone, not connected or not found; NSFW on a folder that has the mark. */
 function awayNote(pin: Pin): Pick<ReorderItem<number>, "note"> {
-  if (!pm.isAway(pin)) return {};
+  if (!pm.isAway(pin)) return pin.nsfw ? { note: t("nsfw.files") } : {};
   return { note: textFor(`tree.away.${pin.away}`) ?? t("tree.away.folder") };
 }
 

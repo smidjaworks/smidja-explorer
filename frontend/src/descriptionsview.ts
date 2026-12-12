@@ -324,6 +324,30 @@ export async function refresh(file: number): Promise<void> {
   await problem.attempt(() => readFiles([file]));
 }
 
+/** Files leave the list this moment, held or not, as they are hidden: the rows after them move up, and the chosen one's place is taken by the next. */
+export function without(gone: (file: number) => boolean): void {
+  const out = fileOrder().filter(gone);
+  if (out.length === 0) return;
+  const places = out.map(placeOf);
+  const moved = (place: number): number => place - places.filter((p) => p < place).length;
+  const next = new Map([...rows.value].filter(([, r]) => !gone(r.file)).map(([place, r]) => [moved(place), r]));
+  const at = moved(cursor.value);
+  if (held) held = orderOf(held.files.filter((f) => !gone(f)));
+  stale = true;
+  batch(() => {
+    total.value = Math.max(0, (total.value ?? 0) - out.length);
+    rows.value = next;
+    cursor.value = within(at);
+    picked.value = new Set([...picked.value].filter((f) => !gone(f)));
+  });
+}
+
+/** Files are hidden this moment, as their pictures' rows say: which of the list they are. */
+export const goneBy =
+  (gone: (row: Pick<api.FileRow, "id" | "nsfw">) => boolean) =>
+  (file: number): boolean =>
+    gone({ id: file, nsfw: pictures.value.get(file)?.nsfw ?? "" });
+
 /** The list changed while it is held: read again once it is let go. */
 export const touch = (): void => void (stale = true);
 

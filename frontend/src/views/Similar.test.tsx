@@ -127,6 +127,7 @@ describe("the files found", () => {
       "Find similar",
       "Add to favourites",
       "Add to a collection",
+      "NSFW",
       "Write metadata files…",
       "Copy path",
       "Show in Explorer",

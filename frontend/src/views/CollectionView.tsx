@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import * as sorting from "../sorting";
 import { EmptyState, Heading } from "../ui";
 import { nameOf } from "./Collections";
+import { NsfwHidden } from "./NsfwHidden";
 
 /** "64 files · 2 missing", or "64 files". */
 export function countText(files: number, missing: number): string {
@@ -46,6 +47,7 @@ export function CollectionEmpty(): JSX.Element | null {
         icon={favourites ? "heart" : "images"}
         title={favourites ? t("collection.empty.favourites") : t("collection.empty.title", { name: shown.name })}
       >
+        <NsfwHidden />
         {favourites ? t("collection.empty.favourites.hint") : t("collection.empty.hint")}
       </EmptyState>
     </div>

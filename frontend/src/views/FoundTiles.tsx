@@ -21,6 +21,7 @@ import * as sel from "../selection";
 import { cellWidth, size, tileWidth, wantsLargeAt } from "../tilesize";
 import { GridTile, middleOf, pointOf, SegmentedControl, VirtualGrid, type GridSection } from "../ui";
 import { CardWords, cardCellWidth, cardRowHeight, FileCard } from "./FileCard";
+import { nsfwBadge } from "./nsfwLines";
 import { segments } from "./segments";
 import { tileAction } from "./TileFind";
 
@@ -218,7 +219,7 @@ function FoundPicture({ row, height, badge, caption, folder, picked, named, onOp
       alt={row.name}
       {...(caption && named ? { name: row.name, label: caption.label } : {})}
       onDblClick={onOpen}
-      {...(badge === "" ? {} : { badge })}
+      {...nsfwBadge(row, badge)}
       {...tileAction(row, folder)}
       {...picture}
     />

@@ -7,6 +7,7 @@ import type * as api from "./api";
 import { handle, type CommandId } from "./commands";
 import * as pins from "./pins";
 import { menuState } from "./menus";
+import * as nsfw from "./nsfw";
 import type { Point } from "./ui";
 import { takeFocus } from "./ui/focus";
 
@@ -40,8 +41,22 @@ export const isAway = (pin: api.Pin): boolean => pin.away !== "";
 /** The commands of the menu on a pin, in the order of the board; "-" divides. */
 export function commandsFor(pin: api.Pin): readonly (PinCommand | "-")[] {
   if (isAway(pin)) return ["lookAgain", "pointAt", "-", "icon", "rename", "-", "unpin"];
-  return ["open", "newTab", "reveal", "copyPath", "-", "icon", "rename", "up", "down", "-", "unpin"];
+  const marks = pin.kind === "dir" && pin.dir !== 0 ? (["nsfw", "-"] as const) : [];
+  return ["open", "newTab", "reveal", "copyPath", "-", "icon", "rename", "up", "down", "-", ...marks, "unpin"];
 }
+
+/** Whether a pin can be marked NSFW: a folder that is there, not a drive. */
+export const canMark = (pin: api.Pin): boolean =>
+  pin.kind === "dir" && pin.dir !== 0 && !isAway(pin) && !/^[A-Za-z]:\\?$/.test(pin.path);
+
+/** A pinned folder as its NSFW mark is drawn and changed. */
+export const markable = (pin: api.Pin): nsfw.Markable & { parent?: number } => ({
+  id: pin.dir,
+  name: pin.name,
+  nsfw: pin.nsfw,
+  nsfwBy: pin.nsfwBy,
+  ...(canMark(pin) ? {} : { parent: 0 }),
+});
 
 /** Whether a command does nothing for this pin now: Move up on the first, Move down on the last. */
 export function isIdle(pin: api.Pin, command: PinCommand): boolean {
@@ -68,6 +83,10 @@ handle("pin", {
   unpin: ({ pin }) => void pins.unpin(pin),
   up: { run: ({ pin }) => void pins.moveBy(pin, -1), enabled: ({ pin }) => !isIdle(pin, "up") },
   down: { run: ({ pin }) => void pins.moveBy(pin, 1), enabled: ({ pin }) => !isIdle(pin, "down") },
+  nsfw: {
+    run: ({ pin }) => void nsfw.toggleDirs([markable(pin)]),
+    enabled: ({ pin }) => canMark(pin) && nsfw.above(markable(pin)) === null,
+  },
   previous: ({ row }) => focusBeside(row, -1),
   next: ({ row }) => focusBeside(row, 1),
   open: ({ pin }) => void pins.open(pin),

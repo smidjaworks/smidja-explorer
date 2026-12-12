@@ -23,6 +23,8 @@ import * as ex from "../exclusions";
 import * as leaving from "../leaving";
 import * as lib from "../library";
 import { sortRows, type Columns } from "../listview";
+import { setShown } from "../nsfwhiding";
+import { shown } from "../nsfwshown";
 import * as set from "../settings";
 import { handle, run } from "../commands";
 import * as sf from "../settingsfind";
@@ -237,6 +239,12 @@ function Folders(): JSX.Element {
         title={t("settings.showHidden")}
         controlId="folders-show-hidden"
         control={<Switch checked={set.showHidden()} onChange={(on) => void set.setShowHidden(on)} />}
+      />
+      <SettingRow
+        title={t("settings.showNsfw")}
+        hint={t("settings.showNsfw.hint")}
+        controlId="folders-show-nsfw"
+        control={<Switch checked={shown()} onChange={(on) => void setShown(on)} />}
       />
       <SettingRow
         title={t("settings.showAppFiles")}

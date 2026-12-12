@@ -148,6 +148,7 @@ function NameField({ tag }: TagPanelProps): JSX.Element {
         label={t("tagman.name")}
         spellcheck={false}
         value={text}
+        {...(tag.builtin === "" ? {} : { disabled: true, hint: t("nsfw.appTag") })}
         {...(taken ? { error: t("tagman.nameTaken", { kind: kindName(taken.type), name: taken.name }) } : {})}
         onChange={setText}
       />
@@ -166,15 +167,23 @@ export interface ChoiceProps<V extends string | number> {
   label: string;
   value: string;
   items: MenuEntry<V>[];
+  /** Why it cannot be chosen now; none while it can. */
+  reason?: string | undefined;
   onSelect: (value: V) => void;
 }
 
 /** A label over a picker whose list opens under it. */
-function Choice<V extends string | number>({ label, value, items, onSelect }: ChoiceProps<V>): JSX.Element {
+function Choice<V extends string | number>({ label, value, items, reason, onSelect }: ChoiceProps<V>): JSX.Element {
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{label}</span>
-      <MenuButton value={value} menuLabel={label} items={items} onSelect={onSelect} />
+      <MenuButton
+        value={value}
+        menuLabel={label}
+        items={items}
+        onSelect={onSelect}
+        {...(reason === undefined ? {} : { disabled: true, title: reason })}
+      />
     </div>
   );
 }
@@ -187,7 +196,13 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
     checked: kind === tag.type,
   }));
   return (
-    <Choice label={t("tagman.kind")} value={kindName(tag.type)} items={items} onSelect={(k) => void tm.setKind(k)} />
+    <Choice
+      label={t("tagman.kind")}
+      value={kindName(tag.type)}
+      items={items}
+      reason={tag.builtin === "" ? undefined : t("nsfw.appTag")}
+      onSelect={(k) => void tm.setKind(k)}
+    />
   );
 }
 
@@ -233,10 +248,12 @@ const renameRow =
 function Actions({ tag }: TagPanelProps): JSX.Element {
   const into = (target: Tag | string): void =>
     void (typeof target === "string" ? tm.renameKeeping(target) : tm.merge(target));
+  // A tag that comes with the app (NSFW) stays as it is (board 232)
+  const kept = tag.builtin === "" ? {} : { disabled: true, reason: t("nsfw.appTag") };
   return (
     <div class="tagman__tag-actions">
       <div class="tagman__row-actions">
-        <Button size="sm" onClick={() => (tm.choosingTarget.value = !tm.choosingTarget.value)}>
+        <Button size="sm" {...kept} onClick={() => (tm.choosingTarget.value = !tm.choosingTarget.value)}>
           {t("tagman.merge")}
         </Button>
         <Button size="sm" variant="quiet" onClick={() => void showTagged(tag.id)}>
@@ -244,7 +261,7 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         </Button>
       </div>
       <div class="tagman__danger">
-        <Button size="sm" variant="danger" icon="trash" onClick={() => void tm.remove(tag)}>
+        <Button size="sm" variant="danger" icon="trash" {...kept} onClick={() => void tm.remove(tag)}>
           {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
         </Button>
       </div>

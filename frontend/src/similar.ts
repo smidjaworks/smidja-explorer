@@ -15,6 +15,7 @@ import type { Point } from "./ui";
 import * as api from "./api";
 import { formatPercent } from "./i18n";
 import { latest, type Latest } from "./latest";
+import { live } from "./live";
 import * as sel from "./selection";
 import { screen, type SimilarOn } from "./tabs";
 
@@ -535,6 +536,83 @@ function aim(on: SimilarOn, tab: number): void {
   else if (on.how === "outside") void beginOutside(tab, on.img, on.from);
   else showGroup(tab, on.rows, on.view);
 }
+
+/** A search without the files the test names: among those found, with what is kept beside each, those asked about and their rows. */
+function withoutFiles(now: SimilarSearch, gone: (row: api.FileRow) => boolean): SimilarSearch {
+  const found = now.found;
+  const keep = found ? found.files.map((f) => !gone(f)) : [];
+  const kept = <T>(list: readonly T[]): T[] => list.filter((_, i) => keep[i] !== false);
+  const { palette, face } = now;
+  return {
+    ...now,
+    rows: now.rows.filter((r) => !gone(r)),
+    found: found && { ...found, files: kept(found.files), similarity: kept(found.similarity) },
+    ...(palette
+      ? { palette: { ...palette, closeness: kept(palette.closeness), palettes: kept(palette.palettes) } }
+      : {}),
+    ...(face ? { face: { ...face, boxes: kept(face.boxes) } } : {}),
+    selection: sel.none,
+  };
+}
+
+/** Files are hidden this moment: they leave every tab at once. */
+function hide(gone: (row: api.FileRow) => boolean): void {
+  for (const tab of searches.value.keys()) change(tab, (now) => withoutFiles(now, gone));
+}
+
+/** The files of a group opened as a view, as they may be shown now: those hidden go, those shown again come back. */
+async function readGroup(tab: number, files: readonly number[]): Promise<void> {
+  try {
+    const rows = await api.rows([...files]);
+    change(tab, (now) => ({
+      ...now,
+      found: { files: rows, similarity: [], inScope: rows.length, read: rows.length },
+      selection: sel.none,
+    }));
+  } catch (err: unknown) {
+    failed(tab, err);
+  }
+}
+
+/** The marks changed: the rows of the files found are read again, each in its place. */
+function readRows(): void {
+  for (const [tab, { found }] of searches.value) if (found) void readMarks(tab, found.files);
+}
+
+/** Reads the rows of a tab's files again, for their badges. */
+async function readMarks(tab: number, files: readonly api.FileRow[]): Promise<void> {
+  if (files.length === 0) return;
+  try {
+    const now = new Map((await api.rows(files.map((f) => f.id))).map((r) => [r.id, r]));
+    change(tab, (was) =>
+      was.found ? { ...was, found: { ...was.found, files: was.found.files.map((f) => now.get(f.id) ?? f) } } : was,
+    );
+  } catch {
+    // the badges stay as they were
+  }
+}
+
+/** What is marked NSFW, or whether it is shown, changed: every tab looks again. */
+function lookAgain(): void {
+  for (const [tab, search] of searches.value) {
+    if (search.group) void readGroup(tab, search.files);
+    else void Promise.all([readHeading(tab, search), look(tab)]);
+  }
+}
+
+/** The pictures over a tab's files, those asked about, as they may be shown now; the name of a file hidden goes with it. */
+async function readHeading(tab: number, search: SimilarSearch): Promise<void> {
+  if (search.files.length === 0 || search.outside) return;
+  try {
+    const rows = await api.rows(search.files.slice(0, SHOWN_ASKED));
+    change(tab, (now) => ({ ...now, rows, name: now.files.length === 1 ? (rows[0]?.name ?? "") : "" }));
+  } catch {
+    change(tab, (now) => ({ ...now, rows: [], name: "" }));
+  }
+}
+
+// Kept up to date with Go (live.ts).
+live("similar", { onHiding: hide, onNsfw: lookAgain, onMarked: readRows });
 
 // Find similar's tabs (board 25): each starts what it is opened on, and its search goes with it when it closes.
 screen("similar", { aim, closed: forget });

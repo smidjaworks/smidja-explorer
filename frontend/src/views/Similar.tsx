@@ -25,6 +25,7 @@ import { closeActive, similarShown } from "../tabs";
 import { Banner, GridTile, Heading, TabState, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { MenuAt } from "./MenuAt";
+import { NsfwHidden } from "./NsfwHidden";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
 import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
@@ -91,6 +92,7 @@ handle("similar", {
   why: { run: onShown(whyCursor), enabled: () => whyShown() },
   tags: onShown((tab) => picked.editTags(targetIds(tab))),
   favourite: onShown((tab) => picked.toggleFavourite(targetIds(tab))),
+  nsfw: onShown((tab) => picked.toggleNsfw(targetIds(tab))),
 });
 
 /** A key of the tab on screen. Space on a button is the button's. */
@@ -292,6 +294,7 @@ function Nothing({ tab, search }: BodyProps): JSX.Element {
       title={t("similar.none")}
       {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
     >
+      <NsfwHidden />
       {t("similar.noneBody")}
     </TabState>
   );
@@ -311,7 +314,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
     <MenuAt
       at={open.at}
       label={t("similar.menu.label")}
-      items={pictureItems("similar", similar.targets(tab), fileLines("similar", targetIds(tab)))}
+      items={pictureItems("similar", similar.targets(tab), fileLines("similar", similar.targets(tab)))}
       onSelect={(c) => runFile(tab, c)}
       onClose={similar.closeMenu}
     />

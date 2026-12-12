@@ -1,7 +1,7 @@
 // The commands of the menus that are on one thing: a folder of the tree
 // (design board 26), and what every menu of a folder has for its subfolders
 // and for importing (boards 54, 55, 90, 97 and 118). No key of a map asks
-// for them.
+// for them, but for Shift N on a folder of the tree (board 232).
 
 import { table } from "./define";
 
@@ -11,6 +11,7 @@ export const tree = table({
   reveal: { label: "action.reveal" },
   copyPath: { label: "action.copyPath" },
   pin: { label: "pins.menu.pin" },
+  nsfw: { label: "nsfw.dir", keys: ["shift+n"] }, // on the row that has the focus (board 232)
   exclude: { label: "tree.exclude" },
   remove: { label: "tree.remove" },
   lookAgain: { label: "tree.lookAgain" },

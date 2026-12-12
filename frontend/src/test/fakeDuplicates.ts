@@ -45,6 +45,7 @@ export const dupRow = (id: number, name: string, size = 1000): FileRow => ({
   tags: [],
   suggested: [],
   turn: 0,
+  nsfw: "",
 });
 
 /** A copy of a group: its row, every other file of the group as its pair unless `pairs` says otherwise. */

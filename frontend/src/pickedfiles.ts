@@ -8,6 +8,7 @@
 import * as coll from "./collections";
 import * as describing from "./describing";
 import { say } from "./notice";
+import * as nsfw from "./nsfw";
 import * as shellcalls from "./shellcalls";
 import * as tagging from "./tagging";
 
@@ -16,6 +17,9 @@ export const editTags = (files: readonly number[]): void => tagging.openEditor(f
 
 /** S, the bar's heart and the menu's: the files go into favourites, or out when all are in. */
 export const toggleFavourite = (files: readonly number[]): void => void coll.toggleFavourite(files);
+
+/** NSFW and Shift N (board 232): the files are marked, or with every one marked the marks go. */
+export const toggleNsfw = (files: readonly number[]): void => void nsfw.toggleFiles(files);
 
 /** Whether every one of the files is in favourites: the heart offers to take them out. */
 export const allFavourite = (files: readonly number[]): boolean => coll.allFavourite(files, coll.favourites.value);

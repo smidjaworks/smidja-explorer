@@ -30,6 +30,7 @@ import {
   type TableColumn,
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
+import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
@@ -69,6 +70,7 @@ handle("lookalikes", {
   toggle: lk.toggleCursor,
   tags: onTargets(picked.editTags),
   favourite: onTargets(picked.toggleFavourite),
+  nsfw: onTargets(picked.toggleNsfw),
   open: { run: openCursor, enabled: onFile },
   similar: { run: findFromCursor, enabled: () => similarRows().length > 0 },
   why: { run: whyCursor, enabled: onFile },
@@ -152,6 +154,7 @@ function Body(): JSX.Element | null {
   if (!group) {
     return (
       <ToolState state="empty" icon="layers" title={t("lookalikes.none")}>
+        <NsfwHidden />
         {t("lookalikes.noneBody")}
       </ToolState>
     );

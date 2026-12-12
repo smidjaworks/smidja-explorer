@@ -9,6 +9,7 @@ import type * as api from "../api";
 import { formatNumber, t } from "../i18n";
 import * as seq from "../sequences";
 import { Dialog, EmptyState, Status, Table, type TableColumn, type TableRow } from "../ui";
+import { NsfwHidden } from "./NsfwHidden";
 
 type AddColumn = "name" | "state" | "steps";
 
@@ -39,6 +40,7 @@ function AddToBody({ list, chosen, onChoose }: AddToBodyProps): JSX.Element {
   if (list.length === 0) {
     return (
       <EmptyState icon="image" title={t("sequences.addTo.none")} plain>
+        <NsfwHidden />
         {t("sequences.addTo.noneBody")}
       </EmptyState>
     );

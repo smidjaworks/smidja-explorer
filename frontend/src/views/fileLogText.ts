@@ -17,6 +17,7 @@ import {
 } from "../i18n";
 import type { ListCell, PropertyItem } from "../ui";
 import { lastPart } from "../folderpath";
+import { named, shown } from "../nsfwshown";
 
 /** The ops of a read: what a reads line counts as looking at, apart from reading a file. */
 const READ_OPS: ReadonlySet<string> = new Set(["list", "stat", "walk", "open", "icon", "hand-over", "watch"]);
@@ -55,8 +56,18 @@ function changedText(e: FileLogEntry): string {
     : t("filelog.file.newDate", { path: e.path });
 }
 
-/** The file: full paths; a move or copy says from and to its folder, a rename the new name, a trash of several how many more. */
+/** Whether Go left the paths of an entry out: what it was about is hidden (ADR 0079). The counted reads of a whole run have none of their own. */
+const isHidden = (e: FileLogEntry): boolean =>
+  !shown() &&
+  e.op !== "reads" &&
+  e.path === "" &&
+  e.from === "" &&
+  e.to === "" &&
+  (e.paths ?? []).every((p) => p === "");
+
+/** The file: full paths; "an NSFW file" for one hidden; a move or copy says from and to its folder, a rename the new name, a trash of several how many more. */
 export function fileText(e: FileLogEntry): string {
+  if (isHidden(e)) return named("");
   if (e.op === "outside.changed") return changedText(e);
   if (e.op === "reads") {
     if (e.path === "") return "";
@@ -148,6 +159,7 @@ export function daysText(d: Days, now: number): string {
 
 /** The paths of an entry: from and to, or the file, or the files. */
 export function pathFields(e: FileLogEntry): PropertyItem[] {
+  if (isHidden(e)) return [{ label: t("filelog.entry.path"), value: named("") }];
   if (e.from !== "" || e.to !== "") {
     return [
       { label: t("filelog.entry.from"), value: e.from, mono: true },

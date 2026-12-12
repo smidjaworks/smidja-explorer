@@ -199,6 +199,7 @@ export function fakeReview(act: () => Promise<void>) {
         media: "any",
         byFace: false,
         foundByFace: 0,
+        builtin: "",
         links: [],
       }));
     }),
@@ -220,6 +221,7 @@ export function fakeReview(act: () => Promise<void>) {
         media: "any",
         byFace: false,
         foundByFace: 0,
+        builtin: "",
         links: [],
       };
     }),

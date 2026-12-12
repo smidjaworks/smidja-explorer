@@ -158,6 +158,7 @@ export const lookalikes = table({
   why: { label: "lookalikes.whyHere", keys: ["i", "shift+i"] },
   tags: { label: "tags.title", keys: ["t"] },
   favourite: { label: "action.favourite", keys: ["s"] },
+  nsfw: { label: "nsfw.files", keys: ["shift+n"] },
 });
 
 /**
@@ -210,6 +211,7 @@ export const similar = table({
   why: { label: "similar.layout.whyHere", keys: ["i", "shift+i"] },
   tags: { label: "tags.title", keys: ["t"] },
   favourite: { label: "action.favourite", keys: ["s"] },
+  nsfw: { label: "nsfw.files", keys: ["shift+n"] },
 });
 
 /** The settings (board 176): Ctrl+F, or Ctrl+K as in every tool, into the search over the sections. */

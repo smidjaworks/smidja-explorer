@@ -6,18 +6,20 @@
 // (board 2).
 
 import type { JSX } from "preact";
-import type { ApiError, DirNode } from "../api";
+import { NSFW_HIDDEN, type ApiError, type DirNode } from "../api";
 import * as firstStart from "../firststart";
 import * as fi from "../folderimport";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
 import * as notInLibrary from "../notinlibrary";
+import { shown } from "../nsfwshown";
 import * as s from "../state";
 import * as problem from "../problem";
 import * as filtering from "../filtering";
 import * as walking from "../walking";
 import { Banner, Button, EmptyState, GridTile, Status, type EmptyStateProps } from "../ui";
 import { FirstStartCard } from "./FirstStart";
+import { NsfwHidden } from "./NsfwHidden";
 
 export interface FolderProblemProps {
   error: ApiError;
@@ -168,7 +170,8 @@ export function EmptyFolder(): JSX.Element {
     : {};
   return (
     <div class="state">
-      <EmptyState plain title={t("folder.empty.title")} {...importing}>
+      <EmptyState plain title={t(shown() ? "folder.empty.title" : "nsfw.empty.title")} {...importing}>
+        <NsfwHidden />
         {t(importing.action ? "folder.empty.libraryText" : "folder.empty.text")}
       </EmptyState>
     </div>
@@ -184,7 +187,26 @@ export function NoMatch(): JSX.Element {
         title={t("folder.nomatch.title")}
         action={t("folder.nomatch.clear")}
         onAction={filtering.clearFilter}
-      />
+      >
+        <NsfwHidden />
+      </EmptyState>
+    </div>
+  );
+}
+
+export interface FolderHiddenProps {
+  /** The marked folder, where its path was typed; a folder asked for otherwise is not named. */
+  path: string | undefined;
+}
+
+/** A marked folder, or one inside it, opened by its path while NSFW files are hidden (board 233): why nothing shows, and the way to show it. */
+function FolderHidden({ path }: FolderHiddenProps): JSX.Element {
+  return (
+    <div class="state">
+      <EmptyState plain title={t("nsfw.folder.title")}>
+        <NsfwHidden />
+        {path === undefined || path === "" ? null : t("nsfw.folder.text", { path })}
+      </EmptyState>
     </div>
   );
 }
@@ -194,6 +216,7 @@ export function NoMatch(): JSX.Element {
  * dialog. One that Windows refuses is marked with a lock.
  */
 export function FolderProblem({ error }: FolderProblemProps): JSX.Element {
+  if (error.reason === NSFW_HIDDEN) return <FolderHidden path={error.values?.["path"]?.toString()} />;
   const title = textFor(`folder.problem.${error.reason ?? ""}`) ?? errorText(error);
   const lock: Pick<EmptyStateProps, "icon"> = error.reason === "folder_unreadable" ? { icon: "lock" } : {};
   return (

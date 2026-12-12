@@ -3,26 +3,36 @@
 // tag…", which the bar does not have. Its lines are commands of the viewer.
 
 import type { JSX } from "preact";
+import type { FileRow } from "../api";
 import type { CommandId } from "../commands";
 import { t } from "../i18n";
 import { paletteOffered } from "../palettelike";
 import { canGive } from "../tagpictureedit";
 import type { MenuEntry } from "../ui";
 import * as v from "../viewer";
-import { commandItem } from "./commandLines";
+import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
+import { becauseOf, filesLook } from "./nsfwLines";
+
+/** NSFW on the picture shown (board 232): pressed in when marked, greyed with the folder's name when only its folder is. */
+function nsfwLook(row: FileRow): LineLook {
+  const look = filesLook([row]);
+  return look.reason === undefined ? look : { ...look, reason: becauseOf(v.nsfwBy.value?.name) };
+}
 
 /** The lines on a file: a picture's are left out on a file that is none. */
 function items(id: number): MenuEntry<CommandId<"viewer">>[] {
   const row = v.row(id);
   if (!row) return [];
-  const line = (command: CommandId<"viewer">): MenuEntry<CommandId<"viewer">> => commandItem("viewer", command);
+  const line = (command: CommandId<"viewer">, look?: LineLook): MenuEntry<CommandId<"viewer">> =>
+    commandItem("viewer", command, look);
   return [
     ...(row.kind === "image" ? [line("similar")] : []),
     ...(paletteOffered(row) ? [line("palette")] : []),
     ...(row.kind === "image" ? (["-"] as const) : []),
     line("tag"),
     line("favourite"),
+    line("nsfw", nsfwLook(row)),
     ...(canGive(row) ? [line("tagPicture")] : []),
   ];
 }

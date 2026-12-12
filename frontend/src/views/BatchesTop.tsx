@@ -10,6 +10,7 @@ import { hintOf } from "../commandtext";
 import * as src from "../sources";
 import { Chip, EmptyState, Field, Heading, type MenuEntry, MenuButton } from "../ui";
 import { useFocusOn } from "./focusOn";
+import { NsfwHidden } from "./NsfwHidden";
 
 /** The name of a When choice. */
 const whenName = (when: BatchWhen): string => t(`batches.when.${when}`);
@@ -144,6 +145,7 @@ export function BatchesEmpty({ none }: BatchesEmptyProps): JSX.Element {
   if (none) {
     return (
       <EmptyState plain icon="download" title={t("batches.none.title")}>
+        <NsfwHidden />
         {t("batches.none.body")}
       </EmptyState>
     );
@@ -159,6 +161,7 @@ export function BatchesEmpty({ none }: BatchesEmptyProps): JSX.Element {
       action={find !== "" ? t("batches.nomatch.clearFind") : t("batches.nomatch.clearFilters")}
       onAction={clear}
     >
+      <NsfwHidden />
       <span class="batches__line">{t("batches.nomatch.body")}</span>
       {on.length > 0 ? <span class="batches__line">{t("batches.nomatch.on", { filters: formatList(on) })}</span> : null}
     </EmptyState>

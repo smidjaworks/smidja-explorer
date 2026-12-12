@@ -20,6 +20,7 @@ import { t } from "./i18n";
 import { canGoBack, canGoForward } from "./history";
 import * as meta from "./metafiles";
 import { say } from "./notice";
+import * as nsfw from "./nsfw";
 import * as outside from "./outside";
 import * as pins from "./pins";
 import { menuState } from "./menus";
@@ -421,6 +422,23 @@ export function likePalette(): void {
   void likePaletteOf(held, dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
+/** What Shift N marks: the files picked, and the folders picked as the list holds them. */
+export const nsfwTargets = (): { files: number[]; dirs: DirNode[] } => {
+  const p = picked();
+  const chosen = new Set(p.dirs);
+  return { files: p.files, dirs: s.dirs().filter((d) => chosen.has(d.id)) };
+};
+
+/** Shift N and the menu's NSFW (board 232): the files and the folders picked are marked; with every one marked, the marks go. */
+async function toggleNsfw(): Promise<void> {
+  const { files, dirs } = nsfwTargets();
+  const filesOn = nsfw.allMarked(files.map(rows.row));
+  const dirsOn = dirs.length > 0 && dirs.every((d) => d.nsfwBy !== null);
+  const both = files.length > 0 && dirs.length > 0;
+  if (files.length > 0 && !(both && filesOn && !dirsOn)) await nsfw.toggleFiles(files);
+  if (dirs.length > 0 && !(both && dirsOn && !filesOn)) await nsfw.toggleDirs(dirs);
+}
+
 // ---- commands: what the key map, the menus and the toolbar name (commands.ts) ----
 
 /** F6 or Shift+F6: the focus to the next part; landing on the files with no cursor, the cursor goes to the first, so its ring shows where the keys are. */
@@ -474,6 +492,7 @@ handle("browser", {
     label: () => t(pinnedAlready() ? "pins.menu.unpinSelected" : "pins.menu.pin"),
   },
   favourite: { run: toggleFavourite, label: () => t(allFavourite() ? "action.unfavourite" : "action.favourite") },
+  nsfw: { run: () => void toggleNsfw(), enabled: () => nsfwTargets().files.length + nsfwTargets().dirs.length > 0 },
   saveView: views.askSave,
   similar: findSimilar,
   palette: likePalette,
