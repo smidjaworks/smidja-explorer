@@ -295,7 +295,7 @@ def wrapcards(inner):
 
 
 def top239(view, value="horse", narrow=False):
-    search = c("Field", st="display: block; flex: 0 1 320px; min-width: 180px", search=True, aria_label="Search the descriptions", value=value or None, placeholder="Search the descriptions", key_hint=None if value else "Ctrl F")
+    search = c("Field", st="display: block; flex: 0 1 320px; min-width: 180px", search=True, aria_label="Search the descriptions", value=value or None, placeholder="Words in the descriptions", key_hint=None if value else "Ctrl F")
     by = c("SegmentedControl", st="display: inline-flex; flex: none", options="Words,Meaning", value="Words", aria_label="Search by")
     flt = c("MenuButton", st="display: flex; flex: none", label="Filter", icon="layers", items=["Model", "Described", "Folder", "Show"])
     order = c("MenuButton", st="display: flex; flex: none", label="Best match" if value else "Newest", items=["Best match", "Newest", "Name"], aria_label="Sort by")
@@ -305,10 +305,17 @@ def top239(view, value="horse", narrow=False):
         one = row(name + search + by) + row(flt + order + div("", "flex: 1") + sw)
     else:
         one = row(name + search + by + flt + order + div("", "flex: 1") + sw)
-    chip = c("Chip", "The last 7 days" if value else "Show: all images", st="display: inline-flex; flex: none", variant="filter", on_remove=J("() => {}"), remove_label="Clear")
-    keys = c("KeyHints", st="display: block; flex: none", aria_label="Keys of the descriptions", items=[{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}])
-    two = row(chip + mute('7 descriptions with "horse"' if value else "110 images, 108 described") + div("", "flex: 1") + ("" if narrow else keys), st="min-height: 24px")
+    chip = ("" if not value else c("Chip", "The last 7 days", st="display: inline-flex; flex: none", variant="filter", on_remove=J("() => {}"), remove_label="Clear"))
+    two = row(chip + mute('7 descriptions with "horse"' if value else "104 of 110 images described"), st="min-height: 24px")
     return one + two
+
+
+def keys239(items):
+    """The keys, at the foot of the panel."""
+    return c("KeyHints", st="display: block; flex: none", aria_label="Keys of the descriptions", items=[{"keys": k.split(), "text": t} for k, t in items])
+
+
+LISTKEYS = [("Enter", "Read"), ("F2", "Edit"), ("Ctrl F", "Find")]
 
 
 def lines239(keys):
@@ -318,7 +325,7 @@ def lines239(keys):
     for k in keys:
         t, d = from_word(k)
         rows.append({"key": k, "cells": [{"text": el("GridTile", src=src(k), height=40)}, fname(k),
-                    {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal'}}, {el('Marked', text=t, marks=d)})")},
+                    {"text": J(f"h('span', {{display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}}, {el('Marked', text=t, marks=d)})")},
                     PICS[k][3].split("/")[0], {"text": DESC[k][5], "mono": True, "align": "end"}]})
     return c("Table", st="display: flex", aria_label="Descriptions", columns=cols, rows=rows, chosen="arabian", wrap=True)
 
@@ -336,21 +343,23 @@ def read239(k, edit=False, narrow=False):
     more = c("MenuButton", st="display: inline-flex", variant="plain", size="sm", icon="chevron-down", icon_only=True, aria_label="More", items=["Copy"])
     title = col(row(c("Heading", st="display: block; flex: 1; min-width: 0", level="2", title=fname(k)) + more) + mute(folder(k)), gap=2)
     if edit:
-        body = (c("Field", multiline=True, rows=9, label="Description", value=DESC[k][0], hint="Your words are shown and searched in place of the model's. The model's stay under Earlier.")
+        body = (c("Field", multiline=True, rows=9, label="Description", value=DESC[k][0], hint="Your words are what search by meaning and the tags from descriptions read, in place of the model's; the model's stays under Earlier.")
                 + row(btn("Save and go on", size="sm", variant="primary", title="Ctrl Enter") + btn("Save", size="sm") + btn("Cancel", size="sm", variant="plain")) + fields(k) + made(k))
     else:
-        body = (div(mk(k), "font-size: 17px; line-height: 28px") + fields(k, 2 if narrow else 4) + suggests(["horse", "courtyard", "saddle"]) + made(k)
+        body = (div(mk(k), "font-size: 15px; line-height: 24px") + fields(k, 2 if narrow else 4) + suggests(["horse", "courtyard", "saddle"]) + made(k)
                 + row(btn("Edit", size="sm", variant="primary") + btn("Open in the viewer", size="sm") + btn("Describe again", size="sm", variant="plain"), st="flex-wrap: wrap")
                 + ("" if narrow else c("Disclosure", st="display: block", title="Earlier", count="1")))
-    txt = div(title + body, ("flex: 1; min-height: 0; " if narrow else "flex: 0 0 520px; ") + "display: flex; flex-direction: column; gap: 14px; overflow: hidden")
-    keys = [{"keys": ["Ctrl", "Enter"], "text": "Save and go on"}, {"keys": ["Esc"], "text": "Cancel"}] if edit else [{"keys": ["←", "→"], "text": "Before, next"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Enter"], "text": "Viewer"}, {"keys": ["Esc"], "text": "Back"}]
-    top = row(btn("Back to the cards", variant="plain", size="sm", icon="arrow-left") + div("", "flex: 1") + text(f"{KEYS.index(k) + 1} of 7", "font-weight: 600") + ("" if narrow else mute('with "horse", of the last 7 days, best match first')) + div("", "flex: 1")
-              + c("KeyHints", st="display: block", aria_label="Keys", items=keys[1:] if narrow else keys))
-    return top + div(pic + txt, "flex: 1; min-height: 0; display: flex; gap: " + ("14px; flex-direction: column" if narrow else "24px")) + strip239(k)
+    txt = div(title + body, ("flex: 1; min-height: 0; " if narrow else "flex: 0 0 560px; ") + "display: flex; flex-direction: column; gap: 14px; overflow: hidden")
+    keys = [("Ctrl Enter", "Save and go on"), ("Esc", "Cancel")] if edit else [("← →", "Before, next"), ("F2", "Edit"), ("Enter", "Viewer"), ("Esc", "Back")]
+    top = row(btn("Back to the cards", variant="plain", size="sm", icon="arrow-left") + div(text(f"{KEYS.index(k) + 1} of 7", "font-weight: 600") + mute('with "horse", of the last 7 days, best match first'), "flex: 1; display: flex; gap: 8px; justify-content: center"))
+    return top + div(pic + txt, "flex: 1; min-height: 0; display: flex; gap: " + ("14px; flex-direction: column" if narrow else "24px")) + strip239(k) + keys239(keys)
 
 
-def win(label, body, w=1440, h=820):
-    return window(label, ["Refs", "Descriptions"], "Descriptions", div(body, f"{PANEL}; flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"), w=w, h=h)
+def win(label, *panels, w=1440, h=820):
+    """A window with the tab in it: the list under its search, two panels; Reading is one."""
+    last = len(panels) - 1
+    body = "".join(div(x, f"{PANEL}; {'flex: 1; min-height: 0' if i == last else 'flex: none'}; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden") for i, x in enumerate(panels))
+    return window(label, ["Refs", "Descriptions"], "Descriptions", body, w=w, h=h)
 
 
 def arrow(lines_):
@@ -367,25 +376,25 @@ def body239():
                      + dcard("windmill", True, plain("windmill"), f"Landscapes · Edited by you · {MORE['windmill'][1]}") + dcard("arabian", True, clamp(text(esc(DESC["arabian"][0])), 3)) + dcard("glass", False, none, "Flowers")
                      + dcard("street", False, bad, "Photos · 11 Dec 21:50") + dcard("degas", False, clamp(mute(esc(DESC["degas"][0])), 3), "Horses · Earlier: Florence-2 · 2 Nov")
                      + dcard("delacroix", False, clamp(text(esc(DESC["delacroix"][0])), 3)) + dcard("mound", False, clamp(text(esc(DESC["mound"][0])), 3)) + dcard("fair", False, clamp(text(esc(DESC["fair"][0])), 3)))
-    bar = div(c("SelectionBar", btn("Open as a tab", size="sm") + btn("Describe again", size="sm") + btn("Copy the descriptions", size="sm") + btn("Clear", size="sm"), summary="3 of 110 picked", aria_label="Picked"), "flex: none")
-    flow = div(win("1. Lines: the dense view. The line has the window's width, so two lines hold nearly the whole text", top239("Lines") + lines239(KEYS))
+    bar = div(c("SelectionBar", btn("Open as a tab", size="sm") + btn("Describe again", size="sm") + btn("Copy the descriptions", size="sm") + btn("Clear", size="sm", variant="primary"), summary="3 of 104 selected", aria_label="The descriptions selected"), "flex: none")
+    flow = div(win("1. Lines: the dense view. The line has the window's width, so two lines hold nearly the whole text", top239("Lines"), div(lines239(KEYS), "flex: 1; min-height: 0; overflow: hidden") + keys239(LISTKEYS))
                + arrow([("⇄", "The switch, or Ctrl 1 and Ctrl 2. The same picture stays chosen and in view")])
-               + win("2. Cards: how the tab opens the first time. The same cards, keys and size as in Browse", top239("Cards") + found)
+               + win("2. Cards: how the tab opens the first time. The same cards, keys and size as in Browse", top239("Cards"), found + keys239(LISTKEYS))
                + arrow([("→", "Enter or a double click, in Lines or in Cards"), ("←", "Esc, or Back to the cards")])
                + win("3. Reading: the chosen picture large, its whole text beside it, the next one a key away", read239("arabian")), "display: flex; gap: 8px")
-    second = div(win("4. Cards picked with Ctrl, and the states a card can have. No search, so each text starts at its beginning", top239("Cards", "") + allc + bar)
+    second = div(win("4. Cards picked with Ctrl, and every state a card can have, put together here (in the app Show lists them apart). No search, so each text starts at its beginning", top239("Cards", ""), allc + bar + keys239(LISTKEYS))
                  + win("5. F2, from any of the three: your words in place of the model's, and on to the next", read239("degas", True))
-                 + win("6. The narrowest window, 800 px: Cards", top239("Cards", narrow=True) + wrapcards("".join(dcard(k, k == "arabian") for k in KEYS[:4])), w=800)
+                 + win("6. The narrowest window, 800 px: Cards", top239("Cards", narrow=True), wrapcards("".join(dcard(k, k == "arabian") for k in KEYS[:4])) + keys239(LISTKEYS), w=800)
                  + win("7. And Reading: the text under the picture", read239("arabian", narrow=True), w=800), "display: flex; gap: 8px; justify-content: space-between")
     how = numbered("How it goes", [
         "The tab opens in Cards the first time, and in the view you left after that, also after a restart. It never opens in Reading.",
         "The switch keeps the search, Words or Meaning, the filters, the order, the pictures picked and the one chosen, and scrolls it into view. Cards' size is the one size of every grid (Ctrl + and Ctrl −).",
         "Enter or a double click opens Reading at that picture. Left and Right go through the whole list in its order, past what was on the screen.",
         "Esc, Back, or the mouse's back button returns to the same view. Read on by some pictures, the last one read is the one chosen, and the list scrolls only if it is out of sight. The picked ones stay picked.",
-        "Ctrl F in Reading goes back to the list with the cursor in the search.",
-        "F2 in Lines or Cards opens Reading with the field open. Save and go on (Ctrl Enter) saves and opens the next picture's field; on the last one it is Save. Save stays and shows the text. Esc leaves the field as it was, a second Esc goes back.",
+        "Ctrl F, or Ctrl K as in the other tools, puts the cursor in the search; from Reading it goes back to the list first.",
+        "F2 in Lines or Cards opens Reading with the field open. Save and go on (Ctrl Enter) saves and opens the next picture's field; on the last one it is Save. Save stays and shows the text. Esc leaves the field, a second Esc goes back. With words not saved, Esc, the arrows, Back and closing the tab ask first: Save what you wrote?",
         "While Reading is open the list does not change its order: a text corrected so that it no longer has the word stays in its place until you are back.",
-        "Enter in Reading opens the viewer, to look closer; Esc there comes back to Reading."])
+        "Enter in Reading, or a double click on the picture, opens the viewer, to look closer; Esc there comes back to Reading, at the picture you ended on."])
     cardr = numbered("A card, and a line", [
         "A card: the picture, the name, three lines of text, then one quiet line: the folder and the date, with Edited by you, or Earlier and the model, or how alike (Meaning) before the date.",
         "Three lines, always the same room, so every card is the same height and a long list is drawn row by row as in Browse. The text starts a few words before the first word found, so that the mark is always in sight. Reading has the rest.",
@@ -393,29 +402,26 @@ def body239():
         "Picking is Browse's: Ctrl and a click, Shift and a click or the arrows, Ctrl A; the ring goes round the whole card. The bar comes from two on, as today.",
         "A line: the picture at 40 px, two lines of text, the folder and the date; the row is 52 px. The model has its column only when the list has more than one.",
         "Meaning's strip of tags like the sentence stays over both. The empty tab, no match, no model and the list that cannot be read stay as they are."])
-    side = panel(head("The side panel goes", "Weighed for each view, as Reading now holds the whole text.") + table(["", "With it (340 px)", "Without it (recommended)"], [
-        ["Cards at 1,440 px", "3 in a row, 6 whole on a screen", "5 in a row, 10 on a screen"],
-        ["A line's text", "About 150 of 300 characters", "About 270: nearly the whole"],
-        ["The picture", "Drawn twice, in the card and the panel", "Once"],
-        ["Reading a text", "Across the window from the card, in a narrow column", "Enter, at the size of a page"],
-        ["A window of 800 px", "The panel takes half, or hides", "Nothing to hide"],
-        ["What is lost", "", "The whole text at one press, with no change of view. It is Enter and Esc now"]],
-        "The side panel", ["130px", "minmax(0, 1fr)", "minmax(0, 1fr)"])
-        + small("What the panel held is in Reading: the fields, the tags it suggests with their marks in the text, who made it, Earlier, Edit, Describe again, and under More: Copy, Search with the description, Remove your words."))
-    build = numbered("To build it", [
-        "descriptionsview.ts has it all already: query, rows by place, cursor, picked, side, editing. New: view (lines or cards, kept in the settings) and reading (on or off, not kept). Reading reads the side of the cursor, so flip and next move it.",
-        "Cards: FileCard with cardRowHeight(size, [the text's 60]) in GridView, which brings the keys, the picking and the windowed rows; the words under the picture are its own. Lines: Table, virtual, rowHeight 52.",
-        "Go: DescriptionRow's text is 120 characters today (the excerpt of internal/search/where.go), too short for two lines. This list asks for 320, starting up to 24 before the first word found; both views clamp it. Nothing else changes in Go but the setting.",
-        "Reading: the GridTile's full picture as the viewer loads it, with the next one read ahead; Strip, PropertyList, Chip, Field, Disclosure as they are. DescriptionSide becomes its right column. The text column is 520 px; under 1,000 px the text goes below the picture.",
-        "saveEdit reads the list again today; in Reading it changes the row in its place, and the list is read again on the way back.",
-        "The commands: view.lines, view.cards, read (Enter), rename (F2), saveNext (Ctrl Enter), back (Esc), previous and next. The keyboard help and the guide's page follow.",
-        "The one row of controls with Filter (board 235) comes first: both views and the narrow window stand on it. No new component in the design system."])
+    flt = panel(head("The Filter menu", "Model, Described, Folder and Show, each with its choices; Model's and Show's say how many each lists. What is on is a chip beside the count, with its cross.")
+                + div(c("Menu", aria_label="Filter", items=[
+                    {"label": "Model", "items": ["All models"]}, {"label": "Described", "items": ["Any time"]}, {"label": "Folder", "items": ["All library folders"]},
+                    {"label": "Show", "active": True, "open": True, "items": [
+                        {"label": "Described", "hint": "104", "checked": True}, {"label": "By an earlier model", "hint": "4", "checked": False},
+                        {"label": "Could not be described", "hint": "1", "checked": False}, {"label": "Not described yet", "hint": "1", "checked": False}]}]), "height: 240px")
+                + small("Show is one of four, Described at first: by the model in use, or in your words. Not described yet and Could not be described count images, as they have no text."))
+    leave = panel(head("Words not saved", "Asked before they are left. Esc stays in the field.")
+                  + c("Dialog", text("The description was changed and is not saved yet."), title="Save what you wrote?", confirm="Save", cancel="Don't save", width=420))
+    build = numbered("As built", [
+        "One panel for the search and the filters, one for the list; Reading is one panel in place of both. The keys stand at the panel's foot, under the list or the strip.",
+        "Reading's text is in the design system's reading type (Prose, 15/24) in a column of 560 px; under 1,000 px it goes below the picture. The strip's pictures are 64 px high.",
+        "The list's text is 320 characters, starting up to 24 before the first word found; a card clamps it to three lines, a line to two.",
+        "The view, Lines or Cards, is kept in the settings; Reading is not. No new component in the design system."])
     q = questions([
-        ("Opens in Cards or Lines?", "Cards the first time: the tab is about pictures and what they show, and today's lines hide both. Then the one you left."),
-        ("The side panel?", "goes in both views, as weighed here."),
-        ("Enter, which opens the viewer until now?", "it opens Reading; a second Enter opens the viewer. The same key goes one step closer each time."),
-        ("How much text on a card?", "three lines, the same on every card. More makes the card long and narrow to read, and Reading has the whole.")], title="The owner chose Lines and Cards with Reading; recommended within that")
-    return flow + second + grid(how + cardr + side + col(build + q), "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr)") + small(CREDIT + " The descriptions are written for the boards.", "padding: 0 4px")
+        ("Opens in Cards or Lines?", "Cards the first time: the tab is about pictures and what they show. Then the one you left."),
+        ("The side panel?", "goes in both views. Without it 5 cards stand in a row in place of 3, and a line shows nearly its whole text. What it held is in Reading: the fields, the tags it suggests, who made it, Earlier, Edit, Describe again, and under More: Copy, Search with the description, Remove your words."),
+        ("Enter, which opened the viewer before?", "it opens Reading; a second Enter opens the viewer. The same key goes one step closer each time."),
+        ("How much text on a card?", "three lines, the same on every card. Reading has the whole.")], title="Decided with the owner, 2026-12-12", word="Decided:")
+    return flow + second + grid(how + cardr + div(flt + leave, "display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 8px; align-items: start") + col(build + q), "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr)") + small(CREDIT + " The descriptions are written for the boards.", "padding: 0 4px")
 
 
 def write(out):
@@ -425,4 +431,4 @@ def write(out):
     board(out, "UiDescriptionsReading", "Descriptions, option B: Reading", 1210, OWNER, "2026-12-12: option B of three (board 235), one text at a time. Agreed, opened by Enter from Lines and Cards; build from board 239", body237, tone="ok", state="Agreed: board 239")
     board(out, "UiDescriptionsRows", "Descriptions, option C: Rows, with Lines beside it", 1550, OWNER, "2026-12-12: option C of three (board 235). The owner took A and B together, board 239", body238, tone="idle", state="Not chosen")
     board(out, "UiDescriptionsAgreed", "Descriptions: Lines, Cards and Reading as one flow", 2230, OWNER + ' "Lines + Cards but also the viewing part"',
-          "2026-12-12: the switch Lines and Cards, and Reading behind Enter, the owner's choice of boards 235 to 238. Build from this board", body239, w=4520, tone="ok", state="Agreed")
+          "2026-12-12: the switch Lines and Cards, and Reading behind Enter, the owner's choice of boards 235 to 238; drawn as built", body239, w=4520, tone="ok", state="Agreed and built")

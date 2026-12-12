@@ -22,7 +22,7 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
 
-### Agreed on boards 230 to 234 (2026-12-12), to build
+### Agreed on boards 232 to 234 (2026-12-12), to build
 
 - **Files and folders marked NSFW** by hand and hidden by one switch everywhere in the window; the status bar says they are hidden (boards 232 and 233, page Browse; 234, page Settings, has the store and the app's part).
 

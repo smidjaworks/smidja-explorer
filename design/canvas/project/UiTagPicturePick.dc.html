@@ -15,18 +15,24 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1830px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1840px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "add option to add tag image for a tag; currently some tags have the picture of the found person, this is great, keep it, but also add option to add custom image" -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: choosing the picture from an image or from the tag, and the square part of it. It may come from the library or from a file on disk; the app keeps its own small copy" style="display: flex">Agreed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: choosing the picture from an image or from the tag, and the square part of it. It may come from the library or from a file on disk; the app keeps its own small copy. Drawn as built" style="display: flex">Agreed and built</x-import>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. From an image" style="display: block">In the menu of one picked image, in the browser and the viewer. The picture is chosen already, so only the tag is asked, then the square.</x-import>
-<div style="display: flex; gap: 16px; align-items: flex-start"><div style="width: 300px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" name="portrait-of-dora-wheeler_102578.jpg" title="portrait-of-dora-wheeler_102578.jpg" height="{{v6}}" state="selected" style="display: block; min-width: 0; "></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. From an image" style="display: block">In the menu of one picked image in the browser, and in the full viewer&#x27;s own small menu on a right click. The picture is chosen already, so only the tag is asked, then the square.</x-import>
+<div style="display: flex; gap: 24px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the browser</span>
+<div style="width: 300px"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="The file" items="{{v1}}" style="display: block"></x-import>
 </div>
-<div style="width: 300px; flex: none"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="The file" items="{{v1}}" style="display: block"></x-import>
 </div>
-<div style="width: 320px; flex: none"><x-import component-from-global-scope="AtelierPaper.Popover" title="The picture of a tag" width="{{v5}}" closable="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Which tag" placeholder="Which tag" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the full viewer: what the bar does with the picture, and this</span>
+<div style="position: relative; width: 420px; height: 330px; border-radius: 8px; overflow: hidden; background: #151515"><img src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt="" style="display: block; height: 100%; width: 100%; object-fit: cover"><div style="position: absolute; left: 40px; top: 56px; width: 280px"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="The picture in the viewer" items="{{v6}}" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Which tag, where the menu was</span>
+<div style="width: 320px"><x-import component-from-global-scope="AtelierPaper.Popover" title="The picture of a tag" width="{{v5}}" closable="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Which tag" placeholder="Which tag" style="display: block"></x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On this file</span>
 <div style=""><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Dora Wheeler" lead="{{v2}}" note="its face" current="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="portrait" lead="{{v3}}" style="display: block"></x-import>
@@ -37,29 +43,30 @@ body{margin:0}
 </x-import>
 </div>
 </div>
+</div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Then the square, in the dialog of both ways</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of Dora Wheeler" confirm="Use this picture" cancel="Cancel" width="{{v19}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; gap: 20px; align-items: flex-start"><div style="position: relative; flex: none; width: 440px; height: 419px; border-radius: 6px; overflow: hidden"><img src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 259.7px; top: 47.7px; width: 100.8px; height: 100.8px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
-<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v15}}" y="{{v16}}" width="{{v17}}" height="{{v18}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v14}}" y="{{v15}}" width="{{v16}}" height="{{v17}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">As it will look</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v8}}" size="{{v9}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v7}}" size="{{v8}}" shape="square" style="display: inline-flex; flex: none"></x-import>
 <div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">Dora Wheeler</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the panel and in About this tag</span>
 </div>
 </div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v10}}" size="{{v11}}" shape="round" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" place="{{v9}}" size="{{v10}}" shape="round" style="display: inline-flex; flex: none"></x-import>
 <span style="">Dora Wheeler</span>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the sidebar and lists</span>
 </div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="{{v12}}" min="{{v13}}" max="{{v14}}" value-text="The square is 24% of the picture" fill="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="{{v11}}" min="{{v12}}" max="{{v13}}" value-text="The square is 24% of the picture" fill="{{yes}}" style="display: block"></x-import>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Drag the square, or move it with the arrow keys. The wheel over it, or Ctrl+ and Ctrl−, size it.</span>
 </div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">3: this one is the most recent</span>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><div style="display: flex; align-items: center; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1</span>
 </div>
-<div style="display: flex; gap: 8px; padding: 4px; overflow: hidden"><div style="width: 67px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" height="{{v7}}" title="portrait-of-dora-wheeler_102578.jpg" state="selected" style="display: block"></x-import>
+<div style="display: flex; gap: 8px; padding: 4px; overflow: hidden"><div style="width: 67px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" height="{{v18}}" title="portrait-of-dora-wheeler_102578.jpg" state="selected" style="display: block"></x-import>
 </div>
 </div>
 </div>
@@ -69,106 +76,174 @@ body{margin:0}
 </div>
 </x-import>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. From the tag" style="display: block">Choose a picture… in the tag&#x27;s menu or its panel offers the tag&#x27;s own files, the most recent first. Another file of the library… opens the app&#x27;s own chooser (board 205).</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of horse" confirm="Use this picture" cancel="Cancel" width="{{v38}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; gap: 20px; align-items: flex-start"><div style="position: relative; flex: none; width: 440px; height: 551px; border-radius: 6px; overflow: hidden"><img src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 206.6px; top: 38.3px; width: 221.9px; height: 221.9px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
-<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v34}}" y="{{v35}}" width="{{v36}}" height="{{v37}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
-</div>
-<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">As it will look</span>
-<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v27}}" size="{{v28}}" shape="square" style="display: inline-flex; flex: none"></x-import>
-<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">horse</span>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the panel and in About this tag</span>
-</div>
-</div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v29}}" size="{{v30}}" shape="round" style="display: inline-flex; flex: none"></x-import>
-<span style="">horse</span>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the sidebar and lists</span>
-</div>
-</div>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="{{v31}}" min="{{v32}}" max="{{v33}}" value-text="The square is 50% of the picture" fill="{{yes}}" style="display: block"></x-import>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Drag the square, or move it with the arrow keys. The wheel over it, or Ctrl+ and Ctrl−, size it.</span>
-</div>
-</div>
-<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">19</span>
-</div>
-<div style="display: flex; gap: 8px; padding: 4px; overflow: hidden"><div style="width: 51px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v20}}" title="horse-and-rider_166878.jpg" state="selected" style="display: block"></x-import>
-</div>
-<div style="width: 88px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v21}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
-</div>
-<div style="width: 58px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/c8f27047ea28f31407d6f186f7847f55" height="{{v22}}" title="a-saddled-horse_143651.jpg" style="display: block"></x-import>
-</div>
-<div style="width: 76px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" height="{{v23}}" title="horse-standing-on-a-mound_329347.jpg" style="display: block"></x-import>
-</div>
-<div style="width: 90px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb87e134fac3dcb1767cbc243367cd2e" height="{{v24}}" title="study-of-a-horse_380058.jpg" style="display: block"></x-import>
-</div>
-<div style="width: 96px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/7aa206f0726bfe5bce15697acdbedd65" height="{{v25}}" title="return-from-the-horse-fair_166702.jpg" style="display: block"></x-import>
-</div>
-<div style="width: 48px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/0720c039ff232668639e105ea2d62ec7" height="{{v26}}" title="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block"></x-import>
-</div>
-</div>
-</div>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Another file of the library…</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
-</div>
-</div>
-</x-import>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After it, and after Back to the face</span>
-<div style="width: 420px"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v39}}" style="display: block">horse has a new picture.</x-import>
-</div>
-<div style="width: 420px"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v40}}" style="display: block">Dora Wheeler shows its face again.</x-import>
-</div>
-</div>
-</div>
-<div style="display: grid; grid-template-columns: 1144px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Where the square starts" style="display: block">So that most pictures need no touch.</x-import>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Where the square starts" style="display: block">So that most pictures need no touch.</x-import>
 <div style="display: flex; gap: 16px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 360px"><div style="position: relative; flex: none; width: 360px; height: 256px; border-radius: 6px; overflow: hidden"><img src="/_blob/4fb538e521762809a1a6d966518e861e" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 182.5px; top: 17.5px; width: 82.5px; height: 82.5px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
-<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v41}}" y="{{v42}}" width="{{v43}}" height="{{v44}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v54}}" y="{{v55}}" width="{{v56}}" height="{{v57}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Faces were found: the square is on the largest, a little wider than it. For a tag recognised by face, on the face that is that person.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 360px"><div style="position: relative; flex: none; width: 360px; height: 260px; border-radius: 6px; overflow: hidden"><img src="/_blob/0b7fe0321748f2179752f7e099495b30" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 50.0px; top: 0.5px; width: 258.5px; height: 258.5px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
-<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v45}}" y="{{v46}}" width="{{v47}}" height="{{v48}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v58}}" y="{{v59}}" width="{{v60}}" height="{{v61}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No face: the largest square in the middle, the cut a tile has in the grid.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 360px"><div style="position: relative; flex: none; width: 360px; height: 225px; border-radius: 6px; overflow: hidden"><img src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 67.5px; top: 0.5px; width: 224.0px; height: 224.0px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
-<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v49}}" y="{{v50}}" width="{{v51}}" height="{{v52}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v62}}" y="{{v63}}" width="{{v64}}" height="{{v65}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The square never leaves the picture and is at least 64 px of it a side; a smaller picture is used whole.</span>
 </div>
 </div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. From a file on disk" style="display: block">Decided by the owner, 2026-12-12: the picture may come from outside the library too. The app keeps its own small copy, never the file.</x-import>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How it goes</span>
-<span style="">From a file on disk… opens the app's own chooser on pictures only, then the same square. Only the small copy is kept; the file is not added to the library and can be deleted after.</span>
-</div>
-<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">What differs from a file of the library</span>
-<span style="">Open the file it is from is greyed for such a picture, and Change the square… asks for the file again when it is no longer there. A picture could also be dropped on the square in the tag's panel, from the app or from Explorer.</span>
-</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided with the owner, 2026-12-12</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A square, or any rectangle? <span style="font-weight: 600">Decided:</span> a square: every place that shows it is square or round, and one shape keeps the lists even.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Handles on the square's corners? <span style="font-weight: 600">Decided:</span> no: the slider, the wheel and two keys size it, as they size the viewer's picture.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> One picture for several tags at once? <span style="font-weight: 600">Decided:</span> no: a picture that stands for two tags tells neither apart.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Where in the image's menu? <span style="font-weight: 600">Decided:</span> after Add to a collection, in the viewer last: it is one more thing the picture is used for. No key: it is done rarely.</span>
 </div>
 </div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="2. From the tag" style="display: block">Choose a picture… in the tag&#x27;s menu or its panel offers the tag&#x27;s own files, the most recent first. The strip has up to 40 of them, the count says how many there are.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of horse" confirm="Use this picture" cancel="Cancel" width="{{v38}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; gap: 20px; align-items: flex-start"><div style="position: relative; flex: none; width: 351px; height: 440px; border-radius: 6px; overflow: hidden"><img src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 165.0px; top: 30.6px; width: 177.2px; height: 177.2px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v27}}" y="{{v28}}" width="{{v29}}" height="{{v30}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">As it will look</span>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v20}}" size="{{v21}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">horse</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the panel and in About this tag</span>
 </div>
 </div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" place="{{v22}}" size="{{v23}}" shape="round" style="display: inline-flex; flex: none"></x-import>
+<span style="">horse</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the sidebar and lists</span>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="{{v24}}" min="{{v25}}" max="{{v26}}" value-text="The square is 50% of the picture" fill="{{yes}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Drag the square, or move it with the arrow keys. The wheel over it, or Ctrl+ and Ctrl−, size it.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><div style="display: flex; align-items: center; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">19</span>
+</div>
+<div style="display: flex; gap: 8px; padding: 4px; overflow: hidden"><div style="width: 51px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v31}}" title="horse-and-rider_166878.jpg" state="selected" style="display: block"></x-import>
+</div>
+<div style="width: 88px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v32}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+</div>
+<div style="width: 58px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/c8f27047ea28f31407d6f186f7847f55" height="{{v33}}" title="a-saddled-horse_143651.jpg" style="display: block"></x-import>
+</div>
+<div style="width: 76px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" height="{{v34}}" title="horse-standing-on-a-mound_329347.jpg" style="display: block"></x-import>
+</div>
+<div style="width: 90px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb87e134fac3dcb1767cbc243367cd2e" height="{{v35}}" title="study-of-a-horse_380058.jpg" style="display: block"></x-import>
+</div>
+<div style="width: 96px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/7aa206f0726bfe5bce15697acdbedd65" height="{{v36}}" title="return-from-the-horse-fair_166702.jpg" style="display: block"></x-import>
+</div>
+<div style="width: 48px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/0720c039ff232668639e105ea2d62ec7" height="{{v37}}" title="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Another file of the library…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
+</div>
+</div>
+</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another file of the library… turns the strip into a search of the library; the button then leads back</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of still life" confirm="Use this picture" cancel="Cancel" width="{{v51}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; gap: 20px; align-items: flex-start"><div style="position: relative; flex: none; width: 368px; height: 440px; border-radius: 6px; overflow: hidden"><img src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" alt="" style="display: block; width: 100%; height: 100%"><div style="position: absolute; left: 55.0px; top: 42.8px; width: 256.7px; height: 256.7px; border-radius: 4px; box-shadow: 0 0 0 2000px rgba(21, 21, 21, 0.45)"></div>
+<x-import component-from-global-scope="AtelierPaper.FaceBox" x="{{v46}}" y="{{v47}}" width="{{v48}}" height="{{v49}}" look="none" active="{{yes}}" aria-label="The square" style="display: contents"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1"><div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">As it will look</span>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" place="{{v39}}" size="{{v40}}" shape="square" style="display: inline-flex; flex: none"></x-import>
+<div style="display: flex; flex-direction: column; gap: 0px; min-width: 0; "><span style="font-weight: 600">still life</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the panel and in About this tag</span>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.FaceCutout" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" place="{{v41}}" size="{{v42}}" shape="round" style="display: inline-flex; flex: none"></x-import>
+<span style="">still life</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">In the sidebar and lists</span>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="{{v43}}" min="{{v44}}" max="{{v45}}" value-text="The square is 70% of the picture" fill="{{yes}}" style="display: block"></x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Drag the square, or move it with the arrow keys. The wheel over it, or Ctrl+ and Ctrl−, size it.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find in the library" placeholder="Find in the library" value="flowers" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found in the library</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">1</span>
+</div>
+<div style="display: flex; gap: 8px; padding: 4px; overflow: hidden"><div style="width: 54px; flex: none"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" height="{{v50}}" title="flowers-in-a-glass_136207.jpg" state="selected" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Files with this tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
+</div>
+</div>
+</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After it, and after Back to the face</span>
+<div style="width: 420px"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v52}}" style="display: block">horse has a new picture.</x-import>
+</div>
+<div style="width: 420px"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{v53}}" style="display: block">Dora Wheeler shows its face again.</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. From a file on disk" style="display: block">The picture may come from outside the library too. The app keeps its own small copy, never the file.</x-import>
+<span style="">From a file on disk… opens the system's file dialog, Choose a picture for the tag, on images only; then the same square. The file is not added to the library and can be deleted after.</span>
+<span style="">Open the file it is from is greyed for such a picture: Not in the library. Change the square… reads the file again from where it was; when it is no longer there the same dialog asks for it, and the line below says why.</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" style="display: block">armour-study.jpg is no longer there. Choose the file again.</x-import>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. The strip when it is empty" style="display: block">The rest of the dialog stays as it is.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The search, before anything is typed</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find in the library" placeholder="Find in the library" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found in the library</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Files with this tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing found</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find in the library" placeholder="Find in the library" value="zeppelin" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found in the library</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No picture of the library is found.</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Files with this tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag no picture has: no square yet, so Use this picture is greyed, Choose a picture first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of sketch" confirm="Use this picture" confirm-disabled="{{yes}}" confirm-reason="Choose a picture first" cancel="Cancel" width="{{v66}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="image" title="No picture has this tag" style="display: block">Take one from the rest of the library or from a file on disk.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Another file of the library…</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
+</div>
+</div>
+</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Which tag, when there is none to show</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; "><div style=""><x-import component-from-global-scope="AtelierPaper.Popover" title="The picture of a tag" width="{{v67}}" closable="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Which tag" placeholder="Which tag" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">On this file</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">This file has no tag yet.</span>
+</div>
+</x-import>
+</div>
+<div style=""><x-import component-from-global-scope="AtelierPaper.Popover" title="The picture of a tag" width="{{v68}}" closable="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Which tag" value="zeppelin" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags found</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">No tag has this name.</span>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> One image at a time. With several picked the line is greyed: Pick one picture.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The dialog remembers the square: Change the square… opens it where it was left.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The picture is drawn turned when you turned it (ADR 0042), and the square is of what you see.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> A video or an animated file gives its still. A file that is not a picture has no such line.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Choosing does not tag the file and does not change it. A wrong choice is undone by Ctrl Z or the toast.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> While NSFW files are hidden (board 233), a picture cut from one is hidden too: the tag shows its face or its icon.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> No new component: the square is FaceBox in its strong state, dragged; the previews are FaceCutout; with Slider, GridTile, Dialog, Popover and Menu as they are.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> The picture is drawn at most 440 px wide and 440 px high, a small one at most twice its size. The arrows move the square by a hundredth of the largest one, with Shift by a tenth.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> The dialog remembers the square: Change the square… opens it where it was left.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> The picture is drawn turned when you turned it (ADR 0042), and the square is of what you see.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Only an image that is there and that the app can draw has the line; a video or another file has none.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Choosing does not tag the file and does not change it. A wrong choice is undone by Ctrl Z or the toast.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> Once files can be marked NSFW (boards 232 to 234, still to be built): while they are hidden, a picture cut from one is hidden too, and the tag shows its face or its icon.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">8</span> No new component: the square is FaceBox with move, the previews are FaceCutout; with Strip, Slider, GridTile, Dialog, Popover and Menu as they are.</span>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> A square, or any rectangle? <span style="font-weight: 600">Recommended:</span> a square: every place that shows it is square or round, and one shape keeps the lists even.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> Handles on the square's corners? <span style="font-weight: 600">Recommended:</span> no: the slider, the wheel and two keys size it, as they size the viewer's picture. FaceBox has no handles, and the owner agreed the same for a drawn face.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> One picture for several tags at once? <span style="font-weight: 600">Recommended:</span> no: a picture that stands for two tags tells neither apart.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Where in the image's menu? <span style="font-weight: 600">Recommended:</span> after Add to a collection: it is one more thing the picture is used for. No key: it is done rarely.</span>
 </div>
 </div>
 <span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0.</span>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":4480,"height":1840}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -182,53 +257,69 @@ v2: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none
 v3: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("Icon", {"name": "tag", "size": 16})),
 v4: h('span', {width: 20, display: 'flex', justifyContent: 'center', flex: 'none'}, el("FaceCutout", {"src": "/_blob/87823bfb8ca115d64de6f805ec40f4fd", "place": {"width": 28.7, "height": 34.3, "left": -4.3, "top": -3.3}, "size": 20, "shape": "round"})),
 v5: 320,
-v6: 300,
-v7: 64,
-v8: {"width": 314.2, "height": 298.9, "left": -185.5, "top": -34.0},
-v9: 72,
-v10: {"width": 87.3, "height": 83.0, "left": -51.5, "top": -9.5},
-v11: 20,
-v12: 24,
-v13: 10,
-v14: 100,
-v15: 0.5903,
-v16: 0.1139,
-v17: 0.2292,
-v18: 0.2409,
+v6: [{"label": "Find similar", "hint": "Shift S"}, {"label": "Like this palette", "hint": "Shift C"}, "-", {"label": "Add a tag", "hint": "T"}, {"label": "Add to favourites", "hint": "S"}, {"label": "Use as the picture of a tag…", "active": true}],
+v7: {"width": 314.2, "height": 298.9, "left": -185.5, "top": -34.0},
+v8: 72,
+v9: {"width": 87.3, "height": 83.0, "left": -51.5, "top": -9.5},
+v10: 20,
+v11: 24,
+v12: 10,
+v13: 100,
+v14: 0.5903,
+v15: 0.1139,
+v16: 0.2292,
+v17: 0.2409,
+v18: 64,
 v19: 820,
-v20: 64,
-v21: 64,
-v22: 64,
-v23: 64,
-v24: 64,
-v25: 64,
-v26: 64,
-v27: {"width": 142.8, "height": 178.8, "left": -67.0, "top": -12.4},
-v28: 72,
-v29: {"width": 39.7, "height": 49.7, "left": -18.6, "top": -3.4},
-v30: 20,
-v31: 50,
-v32: 10,
-v33: 100,
-v34: 0.4696,
-v35: 0.0694,
-v36: 0.5043,
-v37: 0.4028,
+v20: {"width": 142.8, "height": 178.8, "left": -67.0, "top": -12.4},
+v21: 72,
+v22: {"width": 39.7, "height": 49.7, "left": -18.6, "top": -3.4},
+v23: 20,
+v24: 50,
+v25: 10,
+v26: 100,
+v27: 0.4696,
+v28: 0.0694,
+v29: 0.5043,
+v30: 0.4028,
+v31: 64,
+v32: 64,
+v33: 64,
+v34: 64,
+v35: 64,
+v36: 64,
+v37: 64,
 v38: 820,
-v39: [{"label": "Undo"}],
-v40: [{"label": "Undo"}],
-v41: 0.5069,
-v42: 0.0684,
-v43: 0.2292,
-v44: 0.3223,
-v45: 0.1389,
-v46: 0.0019,
-v47: 0.7181,
-v48: 0.9961,
-v49: 0.1875,
-v50: 0.0022,
-v51: 0.6222,
-v52: 0.9956,
+v39: {"width": 103.2, "height": 123.4, "left": -15.4, "top": -12.0},
+v40: 72,
+v41: {"width": 28.7, "height": 34.3, "left": -4.3, "top": -3.3},
+v42: 20,
+v43: 70,
+v44: 10,
+v45: 100,
+v46: 0.1495,
+v47: 0.0972,
+v48: 0.6977,
+v49: 0.5833,
+v50: 64,
+v51: 820,
+v52: [{"label": "Undo"}],
+v53: [{"label": "Undo"}],
+v54: 0.5069,
+v55: 0.0684,
+v56: 0.2292,
+v57: 0.3223,
+v58: 0.1389,
+v59: 0.0019,
+v60: 0.7181,
+v61: 0.9961,
+v62: 0.1875,
+v63: 0.0022,
+v64: 0.6222,
+v65: 0.9956,
+v66: 820,
+v67: 320,
+v68: 320,
 };
 }
 }
