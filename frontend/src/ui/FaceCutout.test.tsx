@@ -94,4 +94,22 @@ describe("FaceCutout", () => {
     expect(face.classList.contains("ap-cutout--suggested")).toBe(false);
     expect(document.querySelector(".ap-cutout__badge")).toBeNull();
   });
+
+  it("draws a turned picture where its place is, its own box with the sides swapped", () => {
+    const { container } = render(
+      <FaceCutout src="a.jpg" turn={1} place={{ width: 100, height: 200, left: -10, top: -20 }} />,
+    );
+    const img = container.querySelector("img");
+    expect(img?.style.transform).toBe("rotate(90deg)");
+    expect([img?.style.width, img?.style.height]).toEqual(["200px", "100px"]);
+    expect([img?.style.left, img?.style.top]).toEqual(["-60px", "30px"]);
+  });
+
+  it("shows the icon only while there is no picture", () => {
+    const { container, rerender } = render(<FaceCutout icon="tag" />);
+    expect(container.querySelector(".ap-cutout--icon svg")).not.toBeNull();
+    rerender(<FaceCutout icon="tag" src="a.jpg" />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector(".ap-cutout--icon")).toBeNull();
+  });
 });

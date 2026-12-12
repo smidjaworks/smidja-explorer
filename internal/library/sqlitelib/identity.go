@@ -170,7 +170,7 @@ var (
 		{"extension_results", []string{"extension_id", "hook"}},
 	}
 	// movedTables have no key: every row moves.
-	movedTables = []string{"review_items", "sent_log", "pins", "face_hidden", "face_marks"}
+	movedTables = []string{"review_items", "sent_log", "pins", "face_hidden", "face_marks", "tag_pictures"}
 	jobKey      = []string{"kind", "producer", "model", "arg"}
 )
 

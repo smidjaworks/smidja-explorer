@@ -513,6 +513,51 @@ done:
     return held;
 }
 
+/* Where a part given as fractions begins and how long it is, in pixels of a
+   side of whole: at least one, and inside it. */
+static void part_span(double from, double length, int whole, int *start, int *size) {
+    int a = CLAMP((int)(from * whole + 0.5), 0, whole - 1);
+    int b = CLAMP((int)((from + length) * whole + 0.5), a + 1, whole);
+    *start = a;
+    *size = b - a;
+}
+
+/* The part of the upright picture cut out, shrunk to size and turned.
+   NULL when it fails. */
+static VipsImage *cut_part(VipsImage *whole, const shim_part *part, int size) {
+    VipsImage *t[3] = {NULL, NULL, NULL};
+    int x, y, w, h;
+    part_span(part->x, part->w, vips_image_get_width(whole), &x, &w);
+    part_span(part->y, part->h, vips_image_get_height(whole), &y, &h);
+    if (!vips_extract_area(whole, &t[0], x, y, w, h, NULL) &&
+        !vips_thumbnail_image(t[0], &t[1], size, "height", size, "size", VIPS_SIZE_DOWN, NULL) &&
+        !vips_rot(t[1], &t[2], (VipsAngle)(part->turn & 3), NULL) && t[2])
+        g_object_ref(t[2]);
+    VipsImage *out = t[2];
+    for (int i = 0; i < 3; i++)
+        if (t[i]) g_object_unref(t[i]);
+    return out;
+}
+
+int shim_cut(const void *file, size_t file_len, const shim_part *part,
+             int size, int quality, int format,
+             void **out, size_t *out_len, int *orig_w, int *orig_h) {
+    begin_call();
+    int rc = SHIM_UNSUPPORTED;
+    if (vips_foreign_find_load_buffer(file, file_len)) {
+        VipsImage *whole = decode_srgb(file, file_len);
+        VipsImage *cut = whole ? cut_part(whole, part, size) : NULL;
+        rc = cut ? encode(cut, quality, format, out, out_len) : SHIM_DECODE_FAILED;
+        if (rc == SHIM_OK) {
+            *orig_w = vips_image_get_width(whole);
+            *orig_h = vips_image_get_height(whole);
+        }
+        if (cut) g_object_unref(cut);
+        if (whole) g_object_unref(whole);
+    }
+    return end_call(rc);
+}
+
 /* Transparent parts on the spec's colour. Gives a new reference either way. */
 static VipsImage *flatten_on(VipsImage *in, const unsigned char rgb[3]) {
     VipsImage *out = NULL;

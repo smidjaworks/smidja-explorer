@@ -6,22 +6,22 @@ package app
 // sameShown are the calls that answer the same with the marked files shown,
 // on this library, by what tests them.
 var sameShown = map[string]string{
-	"Describe.Asks":                "nothing is asked for here: TestAnAskNamesNothingHidden",
-	"Describe.Plan": "no description model here: TestAnAskNamesNothingHidden",
-	"Descriptions.SuggestedTags":   "no model read a description here; a hidden file is refused as Descriptions.Of refuses it",
-	"Faces.Overview":               "no face model here: TestHiddenFilesLeaveTheFaces",
-	"FileOps.Clipboard":            "a count of what was copied, by the owner's own press",
-	"FileOps.Transfers":            "nothing is copied here: TestATransferOfWhatIsHiddenHasNoName",
-	"FolderImport.State":           "nothing is imported here: TestAnImportIntoAHiddenFolderHasNoName",
-	"Lookalike.FindSimilarFace":    "no face model here: TestHiddenFilesLeaveTheFaces",
+	"Describe.Asks":                 "nothing is asked for here: TestAnAskNamesNothingHidden",
+	"Describe.Plan":                 "no description model here: TestAnAskNamesNothingHidden",
+	"Descriptions.SuggestedTags":    "no model read a description here; a hidden file is refused as Descriptions.Of refuses it",
+	"Faces.Overview":                "no face model here: TestHiddenFilesLeaveTheFaces",
+	"FileOps.Clipboard":             "a count of what was copied, by the owner's own press",
+	"FileOps.Transfers":             "nothing is copied here: TestATransferOfWhatIsHiddenHasNoName",
+	"FolderImport.State":            "nothing is imported here: TestAnImportIntoAHiddenFolderHasNoName",
+	"Lookalike.FindSimilarFace":     "no face model here: TestHiddenFilesLeaveTheFaces",
 	"Lookalike.LookalikeGroupFiles": "a group is asked by its ID; the groups with a hidden file are in LookalikeGroups",
-	"Review.NameRead":              "no description model here; it counts the files of Review.GroupFiles",
-	"Settings.FolderOverlaps":      "Windows' own folders, which the fake has none of",
-	"Suggest.Plan":                 "the files are asked for by the owner; those hidden are dropped as Describe.Plan drops them",
-	"Tag.FacesOf":                  "no face is answered here: TestHiddenFilesLeaveTheFaces",
-	"Tag.FindImages":               "no rule and no text model here: TestTagMatchLeavesHiddenFilesOut",
-	"Tag.HowSuggested":             "about the tag, no file",
-	"Tag.Related":                  "too few files here: libtest's NsfwLeavesEveryCount",
+	"Review.NameRead":               "no description model here; it counts the files of Review.GroupFiles",
+	"Settings.FolderOverlaps":       "Windows' own folders, which the fake has none of",
+	"Suggest.Plan":                  "the files are asked for by the owner; those hidden are dropped as Describe.Plan drops them",
+	"Tag.FacesOf":                   "no face is answered here: TestHiddenFilesLeaveTheFaces",
+	"Tag.FindImages":                "no rule and no text model here: TestTagMatchLeavesHiddenFilesOut",
+	"Tag.HowSuggested":              "about the tag, no file",
+	"Tag.Related":                   "too few files here: libtest's NsfwLeavesEveryCount",
 }
 
 // leftOut are the methods the walk does not call, by the reason: they show
@@ -36,13 +36,13 @@ var leftOut = map[string]string{
 		App.Diagnostics`,
 	"writes a setting or the window's own state and answers with none of it": `
 		Settings.Set Settings.SaveFolded Settings.SaveGridSpacing Settings.SaveItemOrder Settings.SaveList
-		Settings.SaveNotInLibraryHidden Settings.SavePanel Settings.SaveRecentColour Settings.SaveSidebarHidden
+		Settings.SaveDescriptionsView Settings.SaveNotInLibraryHidden Settings.SavePanel Settings.SaveRecentColour Settings.SaveSidebarHidden
 		Settings.SaveSidebarOrder Settings.SaveSidebarTags Settings.SaveSidebarTagsOut Settings.SaveTabs Settings.SaveTileSize
 		Settings.SetExcludePatterns Settings.AddLibraryDir Settings.RemoveLibraryDir Settings.ExcludeDir Settings.IncludeDir
 		Settings.ShowIgnoreFile Settings.PickFolder Settings.CleanUpThumbs Settings.ThumbCleanup`,
 	"the copies of library.db, files of the app's own": `
 		Settings.LibraryCopies Settings.SetLibraryCopies Settings.CopyLibraryNow Settings.CopyList Settings.RestoreAtNextStart
-		Settings.CancelRestore`,
+		Settings.CancelRestore Settings.SetCopiesFolder`,
 	"models, their files and their server: no file of the library": `
 		Model.CancelSwitch Model.CheckForModels Model.CheckMove Model.Download Model.DownloadedLicences Model.LicenceText Model.Models
 		Model.MoveFolder Model.Pause Model.Remove Model.Resume Model.Retry Model.RevealFolder Model.Select Model.SetCatalogueAddress
@@ -70,9 +70,9 @@ var leftOut = map[string]string{
 		ExtensionMarket.SwitchSource ExtensionMarket.TakeOver ExtensionMarket.Updates`,
 	"an export holds everything, on purpose: a copy that leaves files out in silence is a fault (board 233)": `
 		Export.Exchange Export.Export Export.ExportPlan Export.Import Export.LastExport Export.PendingImport Export.PickExport
-		Export.ReadHeader Export.RevealExport Export.SaveUnmatched Export.StopExchange Metadata.Write`,
+		Export.ReadHeader Export.RevealExport Export.StopExchange Metadata.Write`,
 	"the files an import did not find: no row of the library; those the export marks are left out (TestFilesNotFoundOfAnImportLeaveTheMarkedOut in feature/exchanges)": `
-		Export.Unmatched Export.LookAgain`,
+		Export.Unmatched Export.SaveUnmatched Export.LookAgain`,
 	"background work as a whole: it goes on with every file and is counted without a name (board 233)": `
 		Job.Activity Job.Background Job.Describe Job.GPU Job.Pause Job.PauseFor Job.RestartWorker Job.Resume Job.ResumeNow
 		Job.RetryFailed Job.RetryFiles Job.RetrySetAside Job.RunNow Job.RunNowPastHolds Job.RunningPrograms Job.SetAside
@@ -109,6 +109,8 @@ var leftOut = map[string]string{
 		Faces.Faces Faces.SetOf Tag.FacesUsed Library.PersonMatches`,
 	"the tag match's answered files: TestTagMatchLeavesHiddenFilesOut": `
 		Tag.AnsweredFiles`,
+	"a tag's picture being cut; one cut from a hidden file is neither listed nor served, and no hidden file is held (TestATagsPictureOfAHiddenFileIsNotShown)": `
+		Tag.ChoosePicture Tag.ClearPicture Tag.HoldPictureOf Tag.SetPicture`,
 	"a picture from outside the library; one that is a hidden file of it is said to be outside (feature/outside)": `
 		Outside.ChooseImage Outside.FindSimilarOutside Outside.ForgetOutside Outside.OutsideReady Outside.PasteImage
 		Outside.ReadOutside Outside.SaveOutside`,

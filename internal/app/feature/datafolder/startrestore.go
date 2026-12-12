@@ -22,7 +22,7 @@ import (
 
 // PendingRestore is the restore waiting in the data folder dir for this
 // start: the copy, or "" when none waits. A restore of a copy no longer
-// beside the library is dropped, and the record says so, for the start to
+// there, or in a folder that cannot be reached now, is dropped, and the record says so, for the start to
 // tell the owner (board 122); one cut short is finished first. sessions
 // may be nil.
 func PendingRestore(dir, lib string, sessions *Sessions) string {

@@ -45,6 +45,7 @@ func (l *Library) dropTag(tag c.TagID) {
 	l.moveTaggings(tag, nil)
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
 	delete(l.tagLinks, tag)
+	delete(l.tagPics, tag)
 	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.tag == tag })
 }
 
@@ -100,6 +101,7 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 	l.mergeAliases(src, dst)
 	l.mergeTagFields(src, dst)
 	l.mergeTagFaces(src, dst)
+	l.mergeTagPicture(from, into)
 	l.dropPairs(into)
 	l.moveTaggings(from, &into)
 	l.dropTag(from)

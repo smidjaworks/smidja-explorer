@@ -184,7 +184,7 @@ func withoutTimes(v any) any {
 	switch v := v.(type) {
 	case map[string]any:
 		for k := range v {
-			if strings.HasSuffix(k, "Ms") || k == "rev" || k == "asOf" || k == "token" || k == "uid" || k == "thumb" || k == "freeBytes" {
+			if strings.HasSuffix(k, "Ms") || k == "rev" || k == "asOf" || k == "token" || k == "uid" || k == "thumb" || k == "version" || k == "freeBytes" {
 				delete(v, k)
 				continue
 			}

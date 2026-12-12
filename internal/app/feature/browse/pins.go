@@ -233,11 +233,8 @@ func (k *Browser) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
 		return k.pinOut(ctx, pins[had]), nil
 	}
-	p.Icon, p.Tint = iconImage, api.TintInk
-	if p.Kind == c.PinDir {
-		p.Icon = iconFolder
-	}
-	stored, err := k.Lib.AddPin(ctx, p, at)
+	p.Icon, p.Tint = "", ""
+	stored, err := k.Lib.AddPin(ctx, dressed(p), at)
 	if err != nil {
 		return api.Pin{}, apierr.Store(err, apierr.NotBuilt())
 	}
@@ -246,6 +243,57 @@ func (k *Browser) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	}
 	k.pins.send()
 	return k.pinOut(ctx, stored), nil
+}
+
+// ImportPins pins what an import brought, after the pins there are and in
+// its order: one whose target has a pin already is passed over, so the
+// owner's own name and icon stay; a target on disk is given its row first,
+// and one that cannot be reached is pinned as away, for Look again or
+// another folder. An icon or a colour the sidebar does not offer is a new
+// pin's. It says how many were added and how many of those are away.
+func (k *Browser) ImportPins(ctx context.Context, pins []c.Pin) (added, away int, err error) {
+	have, err := k.Lib.Pins(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, p := range pins {
+		if slices.ContainsFunc(have, func(q c.Pin) bool { return samePin(q, p) }) {
+			continue
+		}
+		gone := base.Reach(ctx, k.Files, p.Path) != ""
+		if err := k.storeTarget(ctx, p); err != nil {
+			logger.Warn("read the target of an imported pin", "path", p.Path, "err", err)
+		}
+		stored, err := k.Lib.AddPin(ctx, dressed(p), len(have))
+		if err != nil {
+			return added, away, err
+		}
+		have = append(have, stored)
+		added++
+		if gone {
+			away++
+		}
+	}
+	if added == 0 {
+		return 0, 0, nil
+	}
+	defer k.pins.send()
+	return added, away, k.Put(ctx, keyPinsUsed, true)
+}
+
+// dressed is a pin with an icon and a colour the sidebar offers: its own,
+// or a new pin's.
+func dressed(p c.Pin) c.Pin {
+	if !slices.Contains(pinIcons, p.Icon) {
+		p.Icon = iconImage
+		if p.Kind == c.PinDir {
+			p.Icon = iconFolder
+		}
+	}
+	if !slices.Contains(pinTints, p.Tint) {
+		p.Tint = api.TintInk
+	}
+	return p
 }
 
 // samePin says two pins have one target: the same row, or the same path.

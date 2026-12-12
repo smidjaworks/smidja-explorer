@@ -37,6 +37,23 @@ pub extern fn shim_thumbnail(
     played: ?*Played,
 ) c_int;
 
+/// shim_part: a part of the upright picture as fractions of it, and the
+/// quarter turns clockwise it is given.
+pub const Part = extern struct { x: f64, y: f64, w: f64, h: f64, turn: c_int };
+
+pub extern fn shim_cut(
+    file: [*]const u8,
+    file_len: usize,
+    part: *const Part,
+    size: c_int,
+    quality: c_int,
+    format: c_int,
+    out: *?[*]u8,
+    out_len: *usize,
+    orig_w: *c_int,
+    orig_h: *c_int,
+) c_int;
+
 /// shim_played: the frames of an animation and how long they play; 1 frame
 /// and 0 ms for a picture that is none.
 pub const Played = extern struct {

@@ -43,6 +43,8 @@ const Params = struct {
     frames: c_int = 0,
     /// The frames that start before this much has played.
     max_ms: c_int = max_ms_limit,
+    /// The part of the picture the still is of; null is the whole.
+    cut: ?shims.Part = null,
 };
 
 /// The most `max_ms` may be, and what it is when not given: ten minutes.
@@ -74,6 +76,20 @@ const Made = struct {
     }
 };
 
+/// The part a request asks for, or null for the whole picture.
+fn readCut(f: *protocol.Fields) ?shims.Part {
+    var c = f.nested("cut", false) orelse return null;
+    const part: shims.Part = .{
+        .x = c.number("x", 0, 1),
+        .y = c.number("y", 0, 1),
+        .w = c.number("w", 0.000001, 1),
+        .h = c.number("h", 0.000001, 1),
+        .turn = @intCast(c.int("turn", 0, 3, 0)),
+    };
+    f.adopt(c, "cut");
+    return part;
+}
+
 /// Reads the request's fields; a problem is `bad_request`.
 pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
     var f = protocol.Fields.init(req);
@@ -84,12 +100,15 @@ pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!
     const probe = f.boolOr("probe", false);
     const frames = f.int("frames", 2, 256, 0);
     const max_ms = f.int("max_ms", 1, max_ms_limit, max_ms_limit);
+    const cut = readCut(&f);
     const jpeg = std.mem.eql(u8, format, "jpeg");
     const known = jpeg or std.mem.eql(u8, format, "webp");
     const problem: ?[]const u8 = f.problem orelse if (!known)
         "format must be webp or jpeg"
     else if (frames > 0 and (jpeg or probe))
         "frames goes with webp and without probe"
+    else if (cut != null and (frames > 0 or probe))
+        "cut goes without frames and without probe"
     else
         null;
     if (problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
@@ -101,6 +120,7 @@ pub fn readParams(req: *protocol.Request, why: *protocol.Failure) error{Failed}!
         .probe = probe,
         .frames = @intCast(frames),
         .max_ms = @intCast(max_ms),
+        .cut = cut,
     };
 }
 
@@ -151,7 +171,19 @@ fn makeAnimation(bytes: []const u8, p: Params, limits: shims.AnimLimits, made: *
     return rc;
 }
 
+/// A still of one part of the picture.
+fn makeCut(bytes: []const u8, p: Params, part: shims.Part, made: *Made) c_int {
+    var out: ?[*]u8 = null;
+    var out_len: usize = 0;
+    const rc = shims.shim_cut(bytes.ptr, bytes.len, &part, p.size, p.quality, p.format, &out, &out_len, &made.width, &made.height);
+    if (rc != shims.ok) return rc;
+    made.data = out.?[0..out_len];
+    made.meta = "";
+    return rc;
+}
+
 fn make(bytes: []const u8, p: Params, made: *Made) c_int {
+    if (p.cut) |part| return makeCut(bytes, p, part, made);
     if (p.frames > 0) return makeAnimation(bytes, p, limitsOf(p), made);
     var out: ?[*]u8 = null;
     var out_len: usize = 0;
@@ -483,6 +515,33 @@ test "the value of an EXIF field as libvips writes it" {
         const z = try t.allocator.dupeSentinel(u8, c[0], 0);
         defer t.allocator.free(z);
         try t.expectEqualStrings(c[1], c[0][0..shims.shim_exif_value_length(z)]);
+    }
+}
+
+test "a part of a picture: cut from the whole, never enlarged, turned" {
+    // 40 by 20: the left half black, the right half white.
+    const row: [40]u8 = @as([20]u8, @splat(0)) ++ @as([20]u8, @splat(255));
+    const px: [20][40]u8 = @splat(row);
+    const file = try testpng.png(t.allocator, .{ .width = 40, .height = 20, .pixels = std.mem.asBytes(&px) });
+    defer t.allocator.free(file);
+    const cases = [_]struct { part: shims.Part, w: c_int, h: c_int, grey: u8 }{
+        .{ .part = .{ .x = 0.5, .y = 0, .w = 0.5, .h = 1, .turn = 0 }, .w = 20, .h = 20, .grey = 255 },
+        .{ .part = .{ .x = 0, .y = 0.25, .w = 0.25, .h = 0.75, .turn = 1 }, .w = 15, .h = 10, .grey = 0 },
+        // Past the edge by a rounding, and thinner than a pixel.
+        .{ .part = .{ .x = 0.9999, .y = 0.9999, .w = 0.5, .h = 0.00001, .turn = 0 }, .w = 1, .h = 1, .grey = 255 },
+    };
+    for (cases) |c| {
+        var p = testParams(shims.format_webp, false);
+        p.cut = c.part;
+        const made = try testMake(file, p);
+        defer made.free();
+        try t.expectEqual(@as(c_int, 40), made.width);
+        try t.expectEqual(@as(c_int, 20), made.height);
+        const cut = try testMake(made.data, testParams(shims.format_webp, true));
+        defer cut.free();
+        try t.expectEqual(c.w, cut.width);
+        try t.expectEqual(c.h, cut.height);
+        try t.expectApproxEqAbs(@as(f32, @floatFromInt(c.grey)), @as(f32, @floatFromInt(cut.grey[0])), 3);
     }
 }
 

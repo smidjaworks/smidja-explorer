@@ -69,6 +69,7 @@ type Library struct {
 	charSeries map[seriesKey]bool
 	tagLinks   map[c.TagID][]c.TagLink  // a tag's links, in the owner's order (board 111)
 	tagFaces   map[faceKey]c.FaceAnswer // the owner's answers for faces (board 147)
+	tagPics    map[c.TagID]c.TagPicture // the pictures the owner gave tags (ADR 0078)
 	facesApart map[c.FaceApart]bool     // faces the owner said are not the same person (ADR 0070 §4)
 	facesHid   map[c.FaceSpot]bool      // faces of groups of strangers the owner hid (ADR 0070 §4)
 	faceMarks  map[markKey]markVal      // the owner's marks on faces: not a face, drawn (ADR 0065 §8)
@@ -146,6 +147,7 @@ func New() *Library {
 		charSeries: map[seriesKey]bool{},
 		tagLinks:   map[c.TagID][]c.TagLink{},
 		tagFaces:   map[faceKey]c.FaceAnswer{},
+		tagPics:    map[c.TagID]c.TagPicture{},
 		facesApart: map[c.FaceApart]bool{},
 		facesHid:   map[c.FaceSpot]bool{},
 		faceMarks:  map[markKey]markVal{},
@@ -466,7 +468,8 @@ func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 }
 
 // hasUserData reports whether a file carries something that cannot be made
-// again: a tag the owner decided on, a note, a turn, or a source.
+// again: a tag the owner decided on, a note, a turn, a source, or a tag's
+// picture cut from it.
 func (l *Library) hasUserData(f *c.File) bool {
 	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 {
 		return true
@@ -476,23 +479,33 @@ func (l *Library) hasUserData(f *c.File) bool {
 			return true
 		}
 	}
+	for _, p := range l.tagPics {
+		if p.File == f.ID {
+			return true
+		}
+	}
+	return l.hasFaceAnswers(f.ID)
+}
+
+// hasFaceAnswers reports whether the owner answered for a face of a file.
+func (l *Library) hasFaceAnswers(f c.FileID) bool {
 	for k := range l.tagFaces {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}
 	for k := range l.facesApart {
-		if k.A.File == f.ID || k.B.File == f.ID {
+		if k.A.File == f || k.B.File == f {
 			return true
 		}
 	}
 	for k := range l.facesHid {
-		if k.File == f.ID {
+		if k.File == f {
 			return true
 		}
 	}
 	for k := range l.faceMarks {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}

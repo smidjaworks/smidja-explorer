@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -318,4 +319,45 @@ func TestHiddenFilesLeaveTheFaces(t *testing.T) {
 	if ms, err := NewLibraryService(v.r.core).PersonMatches([]int64{int64(v.one[0])}, "anna"); err != nil || len(ms) != 0 {
 		t.Errorf("a person found in a hidden file: %+v, %v", ms, err)
 	}
+}
+
+// A tag's picture cut from something hidden is not shown: the tag has its
+// face or its icon, the copy is not served, and the file on disk is not
+// held again. The app keeps the picture (ADR 0078, 0079).
+func TestATagsPictureOfAHiddenFileIsNotShown(t *testing.T) {
+	t.Parallel()
+	core, _, gif, _ := animCore(t)
+	tags, h := NewTagService(core), core.Routes(http.NotFoundHandler())
+	horse, err := tags.Create(string(c.TagGeneral), "horse")
+	must(t, err)
+	must(t, tags.SetPicture(horse.ID, api.TagPictureCut{File: gif.ID, Box: aBox}))
+	shows := picturesTag(t, tags, horse.ID)
+	check := func(what string, want bool) {
+		t.Helper()
+		if got := picturesTag(t, tags, horse.ID).Picture != nil; got != want {
+			t.Errorf("%s: the tag lists its picture: %v", what, got)
+		}
+		if got := fetch(h, pictureURL(shows)).Code == 200; got != want {
+			t.Errorf("%s: the copy is served: %v", what, got)
+		}
+	}
+	markNsfw(t, core, c.FileID(gif.ID))
+	check("marked and shown", true)
+	core.ShowNsfw(false)
+	check("marked and hidden", false)
+	tag, err := core.Lib.NsfwTag(tctx)
+	must(t, err)
+	must(t, core.Lib.TakeOff(tctx, 0, []c.FileID{c.FileID(gif.ID)}, tag))
+	check("the mark taken off", true)
+	file, err := core.Lib.Files(tctx, []c.FileID{c.FileID(gif.ID)})
+	must(t, err)
+	must(t, core.Lib.SetDirsNsfw(tctx, 0, []c.DirID{file[0].Dir}, true))
+	check("its folder marked", false)
+	path, err := core.Lib.Path(tctx, c.FileID(gif.ID))
+	must(t, err)
+	if _, err := core.holdPicture(tctx, path); reason(err) != api.ReasonNsfwHidden {
+		t.Errorf("a hidden file is held: %v", err)
+	}
+	core.ShowNsfw(true)
+	check("shown again", true)
 }

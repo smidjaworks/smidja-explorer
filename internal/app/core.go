@@ -85,6 +85,9 @@ type Core struct {
 	// the scheduler (Describe).
 	textsRead hooks[[]c.FileID]
 	facesRead hooks[[]c.FileID]
+	// heldPicture is the file on disk a tag's picture is being cut from
+	// (board 231).
+	heldPicture pictureHolder
 	// edits keeps each read, change and write of a stored setting whole:
 	// the UI's calls run at once, and two quick changes must both stay.
 	edits sync.Mutex

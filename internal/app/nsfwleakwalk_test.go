@@ -148,6 +148,9 @@ func walkTags(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	}
 	out["Descriptions.List"] = each(shows, func(q api.DescriptionQuery) (api.DescriptionPage, error) { return desc.List(ctx, q, 0, 50) })
 	out["Descriptions.Files"] = each(shows, func(q api.DescriptionQuery) ([]int64, error) { return desc.Files(ctx, q) })
+	out["Descriptions.RowsOf"] = each(shows, func(q api.DescriptionQuery) ([]api.DescriptionRow, error) {
+		return desc.RowsOf(ctx, q, r.int64s("a.png", "zzhidfile.png", "zzhid1.png", "e.png"))
+	})
 	out["Descriptions.Counts"] = func() (any, error) { v, err := desc.Counts(); return v, err }
 	out["Descriptions.Of"] = each(one, desc.Of)
 	out["Descriptions.SuggestedTags"] = each(one, desc.SuggestedTags)
@@ -206,7 +209,7 @@ func walkAlike(r *leakRig, ctx context.Context, out map[string]leakCall) {
 		return rows, nil
 	})
 	out["Sequence.InFolder"] = each([]int64{r.file("e.png"), r.file("zzhid1.png")}, seq.InFolder)
-	out["Sequence.Explain"] = func() (any, error) { 
+	out["Sequence.Explain"] = func() (any, error) {
 		if r.ids["zzhidfile.png"] == 0 {
 			return nil, errLeakUnknown // pictures the library does not have are not asked about
 		}
@@ -230,7 +233,10 @@ func walkWork(r *leakRig, ctx context.Context, out map[string]leakCall) {
 		}
 		return v, err
 	}
-	out["Work.Done"] = func() (any, error) { v, err := work.Done(ctx, api.WorkQuery{Kind: api.LaneThumbnail}, 0, 10); return v, err }
+	out["Work.Done"] = func() (any, error) {
+		v, err := work.Done(ctx, api.WorkQuery{Kind: api.LaneThumbnail}, 0, 10)
+		return v, err
+	}
 	meta := metafiles.NewMetadataService(r.core.Metafiles)
 	out["Metadata.Plan"] = each([]api.MetadataScope{
 		{Files: r.int64s("a.png")}, {Dir: r.dir("zzhiddir")}, // a folder shown: everything in it, on purpose
@@ -277,4 +283,3 @@ func walkSettings(r *leakRig, _ context.Context, out map[string]leakCall) {
 	}
 	out["Storage.Storage"] = func() (any, error) { v, err := store.Storage(); return v, err }
 }
-

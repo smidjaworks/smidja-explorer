@@ -1,13 +1,17 @@
 import type { JSX } from "preact";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
-import { FaceCutout, type CutoutPlace } from "./FaceCutout";
+import { FaceCutout, type CutoutPlace, type CutoutTurn } from "./FaceCutout";
+import type { IconName } from "./Icon";
 
 /** A row's 40px cut-out before the name, a face of the picture: the picture's address and where it goes in the frame (FaceCutout), or a flat colour for a mockup. */
 export interface RelationPicture {
   src?: string;
   place?: CutoutPlace;
+  turn?: CutoutTurn;
   tone?: string;
+  /** Without a picture: an icon in the frame's middle, such as a tag's kind. */
+  icon?: IconName;
 }
 
 /** A related tag: its name, the files it shares with the tag, and an optional word in mute such as a kind. */

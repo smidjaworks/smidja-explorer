@@ -44,6 +44,7 @@ export * from "./sources";
 export * from "./startup";
 export * from "./storage";
 export * from "./suggest";
+export * from "./tagpicture";
 export * from "./tags";
 export * from "./types";
 export * from "./undo";

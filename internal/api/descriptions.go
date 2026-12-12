@@ -242,9 +242,10 @@ type DescriptionRow struct {
 	File    int64  `json:"file"`
 	Name    string `json:"name"`
 	DirPath string `json:"dirPath"`
-	// Text is the description shown, on one line: an excerpt around the
-	// words searched (CutStart, CutEnd say text was left out), the words
-	// in Marks by UTF-16 offsets.
+	// Text is the description shown, on one line: while words are searched
+	// an excerpt of at most 320 characters that starts a few words before
+	// the first one found (search.Lines; CutStart, CutEnd say text was left
+	// out), the words in Marks by UTF-16 offsets.
 	Text     string     `json:"text"`
 	CutStart bool       `json:"cutStart"`
 	CutEnd   bool       `json:"cutEnd"`
@@ -289,16 +290,26 @@ type DescriptionCounts struct {
 	Meaning   bool               `json:"meaning"`
 }
 
-// DescriptionsAPI is the descriptions' tab (board 96).
+// The views of the tab's list (Settings.DescriptionsView, board 239).
+const (
+	DescriptionsCards = "cards"
+	DescriptionsLines = "lines"
+)
+
+// DescriptionsAPI is the descriptions' tab (boards 96 and 239).
 type DescriptionsAPI interface {
 	// List is a page of the pictures the query finds.
 	List(ctx context.Context, q DescriptionQuery, offset, limit int) (DescriptionPage, error)
 	// Files are the IDs of every picture the query finds, in the list's
 	// order: what Ctrl+A picks (board 113, D6).
 	Files(ctx context.Context, q DescriptionQuery) ([]int64, error)
+	// RowsOf is the rows of these files, in their order, as List gives
+	// them but without a score: Reading walks the list as it was when it
+	// opened (board 239).
+	RowsOf(ctx context.Context, q DescriptionQuery, files []int64) ([]DescriptionRow, error)
 	// Counts are the heading's and the menus' counts.
 	Counts() (DescriptionCounts, error)
-	// Of is a file's description, for the side.
+	// Of is a file's whole description, for Reading.
 	Of(file int64) (Description, error)
 	// Edit puts the owner's words in place of the model's description,
 	// shown and searched; a text of spaces only is refused with

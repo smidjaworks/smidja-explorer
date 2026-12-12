@@ -42,6 +42,7 @@ export const browser = table({
   palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80); Ctrl+Shift+C copies the path
   compare: { label: "comparePicked.open", keys: ["c"] }, // 2 to 4 picked side by side (board 220)
   // ---- the menu's own: no key of the map asks for them ----
+  tagPicture: { label: "tagpic.use.menu" }, // the picture of a tag (board 231), done rarely
   open: { label: "action.open", hint: "Enter" }, // Enter is the list's
   showInFolder: { label: "action.showInFolder" },
   toStart: { label: "action.toStart" },

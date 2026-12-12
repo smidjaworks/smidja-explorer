@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { LastExport } from "../api";
+import * as copies from "../copies";
 import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, t } from "../i18n";
@@ -60,7 +61,7 @@ export function ExchangeCards(): JSX.Element {
           {t("folderImport.settings.button")}
         </Button>
       </div>
-      {last ? (
+      {last && !copiesAway() ? (
         <Banner tone="info" title={t("exchange.settings.banner.title")}>
           {ageText(last, Date.now())}
         </Banner>
@@ -73,6 +74,9 @@ export function ExchangeCards(): JSX.Element {
     </>
   );
 }
+
+/** With a folder chosen for the library's copies, the export is no longer the only one outside the data folder. */
+const copiesAway = (): boolean => (copies.copies.value?.folder ?? "") !== "";
 
 /** How old the last export is, in whole days. */
 export function ageText(last: LastExport, nowMs: number): string {

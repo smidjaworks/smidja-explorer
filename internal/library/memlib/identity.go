@@ -114,6 +114,7 @@ func (l *Library) dropEmptied(id c.BatchID) {
 func (l *Library) foldOwned(from, into c.FileID) {
 	l.foldTags(from, into)
 	l.foldTagFaces(from, into)
+	l.foldTagPictures(from, into)
 	l.foldFacesApart(from, into)
 	l.foldFacesHidden(from, into)
 	l.foldFaceMarks(from, into)

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Descriptions tab looked at again: what is weak, three options, the recommendation</title>
+<title>The Descriptions tab looked at again: what is weak, three options, the outcome</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1360px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1410px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "we should take a deeper look at the descriptions page, it could use an improvement, or add two modes: the current lines mode and maybe a card mode or something; think and come up with options" -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="2026-12-12: today&#x27;s tab, what is weak in it, and three options on boards 236 to 238. The owner picks" style="display: flex">Proposed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: today&#x27;s tab, what is weak in it, and three options on boards 236 to 238. Decided: A and B together, drawn as one flow on board 239" style="display: flex">Agreed: board 239</x-import>
 </div>
 
 <div style="display: grid; grid-template-columns: 1448px minmax(0, 1fr); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Today, at 1,440 px</span>
@@ -69,7 +69,8 @@ body{margin:0}
 </div>
 </div>
 </div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; border: 2px solid var(--accent)"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recommended: C, with today&#x27;s lines kept beside it, and B behind Enter" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; border: 2px solid var(--accent)"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The outcome: A and B together, on board 239" style="display: block">The owner, 2026-12-12: Lines and Cards, and the viewing part too. What was recommended before that is kept below.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Recommended before: C, with today&#x27;s lines kept beside it, and B behind Enter" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style=""><span style="font-weight: 600">C is the tab as it opens.</span> The tab is there to read what was written and to find by it. Its row is the only one that shows the picture and nearly the whole text together, in lines long enough to read (about 100 characters).</span>
 <span style=""><span style="font-weight: 600">Lines stays as the second view.</span> It is the owner's first idea of two modes: dense, sorted by name or date, for thousands at once. It gains 40 px pictures and the place in the text where the word was found.</span>
 <span style=""><span style="font-weight: 600">B comes second, as what Enter does</span> in either view, in place of the look-only viewer: the large picture with the whole text, walked by the arrow keys, for correcting a model's work. It can be built later; C is whole without it.</span>
@@ -77,9 +78,9 @@ body{margin:0}
 </div>
 </div>
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions and what is recommended</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Which one? <span style="font-weight: 600">Recommended:</span> C as it opens, Lines as the second view, B after. The owner picks.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Which one? <span style="font-weight: 600">Recommended:</span> C was recommended; the owner chose A and B together (board 239).</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> One row of controls in all of them? <span style="font-weight: 600">Recommended:</span> yes: it can be built first, by itself, and helps today's lines as much.</span>
-<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> The side panel? <span style="font-weight: 600">Recommended:</span> it stays with Lines and Cards. In C the chosen row opens where it is, and in B the text has its own column, so both do without it.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> The side panel? <span style="font-weight: 600">Recommended:</span> it goes, now that Reading is behind Enter: weighed on board 239.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Is the view kept? <span style="font-weight: 600">Recommended:</span> yes, for the tab, as the search's own choices are.</span>
 <span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q5</span> The same rows elsewhere? <span style="font-weight: 600">Recommended:</span> later, if they prove good: search results with text, and Review of descriptions, would take the same row.</span>
 </div>
@@ -97,7 +98,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1360}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1410}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;

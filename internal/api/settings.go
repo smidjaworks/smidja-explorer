@@ -118,6 +118,9 @@ type Settings struct {
 	// writes names under its pictures (board 154): SpacingComfortable until
 	// the owner changes it, or SpacingCompact.
 	GridSpacing string `json:"gridSpacing"`
+	// DescriptionsView is how the Descriptions tab lists: DescriptionsCards
+	// until the owner changes it, or DescriptionsLines (board 239).
+	DescriptionsView string `json:"descriptionsView"`
 	// RecentColours are the colours last searched by (board 78), "#rrggbb",
 	// newest first, at most RecentColoursKept; none until the owner searches
 	// by a colour.
@@ -339,8 +342,8 @@ type SettingsAPI interface {
 	FolderOverlaps() ([]FolderOverlap, error)
 	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
 	// SidebarHidden, Lists, SidebarTags, SidebarTagsOut, TileSize,
-	// GridSpacing, RecentColours and ItemOrders are left as they are, and
-	// so is TagDisplay when nil.
+	// GridSpacing, DescriptionsView, RecentColours and ItemOrders are left
+	// as they are, and so is TagDisplay when nil.
 	Set(s Settings) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// Settings.Tabs.
@@ -380,6 +383,9 @@ type SettingsAPI interface {
 	// SaveGridSpacing stores the one spacing of the grids, which comes back
 	// in Settings.GridSpacing; a spacing not offered is refused.
 	SaveGridSpacing(spacing string) error
+	// SaveDescriptionsView stores how the Descriptions tab lists, which
+	// comes back in Settings.DescriptionsView; a view not offered is refused.
+	SaveDescriptionsView(view string) error
 	// SaveRecentColour puts a colour searched by first among the recent
 	// colours, which come back in Settings.RecentColours, and returns
 	// them; a value that is not a hex code is refused (ReasonInvalid).

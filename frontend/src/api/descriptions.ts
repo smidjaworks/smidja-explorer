@@ -63,6 +63,10 @@ export const descriptionList = (q: DescriptionQuery, offset: number, limit: numb
 export const descriptionFiles = (q: DescriptionQuery): Promise<number[]> =>
   DescriptionsService.Files(q).then((ids) => ids ?? []);
 
+/** The rows of these files, in their order, as the list has them but without a score: what Reading walks (board 239). */
+export const descriptionRowsOf = (q: DescriptionQuery, files: readonly number[]): Promise<DescriptionRow[]> =>
+  DescriptionsService.RowsOf(q, [...files]).then((rows) => (rows ?? []).map(rowOf));
+
 /** A page as the tab holds it: its lists never null. */
 export const descriptionPageOf = (p: DescriptionPageDTO): DescriptionPage => ({
   rows: (p.rows ?? []).map(rowOf),
@@ -73,7 +77,7 @@ export const descriptionPageOf = (p: DescriptionPageDTO): DescriptionPage => ({
 export const descriptionCounts = (): Promise<DescriptionCounts> =>
   DescriptionsService.Counts().then((c) => ({ ...c, models: c.models ?? [] }));
 
-/** A file's whole description, for the tab's side. */
+/** A file's whole description, for Reading. */
 export const readDescription = (file: number): Promise<Description> => DescriptionsService.Of(file).then(descriptionOf);
 
 /** Puts your words in place of the model's description: shown and searched; the model's stays under Earlier. */

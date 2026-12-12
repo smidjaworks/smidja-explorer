@@ -148,7 +148,7 @@ func (k *Core) nsfwTagged(ctx context.Context, tags ...c.TagID) {
 }
 
 // nsfwTurned says the marks changed after an undo or a redo of one.
-func (k *Core) nsfwTurned(context.Context, c.Step, bool) { k.NsfwChanged.Send() }
+func (k *Core) nsfwTurned(context.Context, c.UndoResult, map[string]bool) { k.NsfwChanged.Send() }
 
 func errNsfwDrive(path string) error {
 	return fail(api.APIInvalid, api.ReasonNsfwDrive, "A drive cannot be marked NSFW: "+path, map[string]string{api.ValuePath: path})

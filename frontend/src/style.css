@@ -2313,6 +2313,26 @@ textarea {
   gap: var(--space-3);
 }
 
+/* The tag's picture beside its name and what is done with it (board 230). */
+.tagman__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.tagman__headwords {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tagman__headwords > .tagman__name {
+  align-self: stretch;
+}
+
 .tagman__choice,
 .tagman__aliases {
   display: flex;
@@ -3338,17 +3358,20 @@ textarea {
   display: block;
 }
 
-/* ---- the Descriptions tab (board 96): laid out as the Batches tab, the side at panel-side width ---- */
+/* ---- the Descriptions tab (board 239): one row of controls, the list as Lines or Cards, and Reading ---- */
 
 .descriptions__top {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-2);
+  padding: var(--space-3);
 }
 
 .descriptions__count,
-.descriptions__made {
+.descriptions__made,
+.descriptions__path,
+.descriptions__foot,
+.descriptions__reason {
   color: var(--mute);
 }
 
@@ -3360,11 +3383,11 @@ textarea {
 }
 
 .descriptions__find {
-  flex: 1 1 var(--column-md);
+  flex: 1 1 var(--column-sm);
   min-width: 0;
 }
 
-.descriptions__count {
+.descriptions__views {
   margin-left: auto;
 }
 
@@ -3378,38 +3401,182 @@ textarea {
   padding: var(--space-3) var(--space-4);
 }
 
-.descriptions__body {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) var(--panel-side);
-  gap: var(--space-3);
-  min-height: 0;
-}
-
-.descriptions__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.descriptions__cards,
+.descriptions__lines {
   min-width: 0;
   min-height: 0;
 }
 
-.descriptions__side {
+.descriptions__lines {
+  display: flex;
+  flex: 1;
+}
+
+/* Room for the ring round a card of the first row. */
+.descriptions__cards > .ap-vgrid {
+  padding-top: var(--bar);
+}
+
+/* A line of the list holds two lines of text: the view says how tall it is. */
+.descriptions__lines .ap-table__body .ap-lrow {
+  --row: var(--descriptions-row);
+}
+
+/* A line chosen or picked says so by its ground and its bar: two lines of text in strong would be too much. */
+.descriptions__lines .ap-lrow.is-selected span {
+  font-weight: inherit;
+}
+
+.descriptions__card {
+  cursor: default;
+  user-select: none;
+}
+
+/* The text of a card, three lines, or of a line, two: cut with … at the end. */
+.descriptions__card .descriptions__text,
+.descriptions__lines .ap-lrow .descriptions__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.descriptions__lines .ap-lrow .descriptions__text.is-two {
+  -webkit-line-clamp: 2;
+}
+
+.descriptions__text > .ap-marked {
+  color: inherit;
+  white-space: normal;
+}
+
+.descriptions__card .descriptions__text.is-earlier,
+.descriptions__lines .ap-lrow .descriptions__text.is-earlier {
+  color: var(--mute);
+}
+
+/* A card's quiet line stands at its foot, whatever is above it. */
+.descriptions__foot {
+  margin-top: auto;
+}
+
+.descriptions__foot,
+.descriptions__reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.descriptions__none {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--raised);
+  min-width: 0;
+}
+
+.descriptions__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-half) var(--space-2);
+  min-width: 0;
 }
 
 .descriptions__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Reading: the picture takes what the text beside it leaves; in a narrow window the text goes under it. */
+.descriptions__reading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  outline: none;
+}
+
+.descriptions__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.descriptions__at {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.descriptions__spread {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--column-xl);
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.descriptions__reading.is-narrow .descriptions__spread {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.descriptions__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.descriptions__stage > .ap-tile {
+  flex: 0 0 var(--thumb-lg);
+}
+
+.descriptions__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: scale-down;
+}
+
+.descriptions__words {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-1);
+}
+
+.descriptions__path {
+  overflow-wrap: anywhere;
+}
+
+.descriptions__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.descriptions__strip {
+  flex: none;
+  min-width: 0;
 }
 
 /* The boxes of the question before an ask (board 97), one under another. */
@@ -3884,6 +4051,12 @@ textarea {
   gap: var(--space-2);
 }
 
+.tag-about__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .tag-about__facts {
   color: var(--mute);
 }
@@ -4039,12 +4212,103 @@ textarea {
   pointer-events: none;
 }
 
-/* A person's name in a table, one of its faces before it (board 146, section 6). */
-.person-name {
-  display: inline-flex;
+/* A tag's name in a table, its picture before it (board 230). */
+.pictured-name {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.pictured-name__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Which tag an image is the picture of (board 231). */
+.tag-picture-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tag-picture-ask__head,
+.tag-picture__head {
+  color: var(--mute);
+  font: var(--type-label);
+}
+
+/* The dialog that places the square of a tag's picture (board 231). */
+.tag-picture,
+.tag-picture__side,
+.tag-picture__files,
+.tag-picture__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tag-picture {
+  gap: var(--space-4);
+}
+
+.tag-picture__side {
+  flex: 1 1 var(--column-sm);
+  gap: var(--space-3);
+}
+
+.tag-picture__files {
+  gap: var(--space-2);
+}
+
+.tag-picture__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.tag-picture__stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  user-select: none;
+}
+
+.tag-picture__stage > img {
+  position: absolute;
+  max-width: none;
+}
+
+/* The picture outside the square, darkened in both themes: the dark theme's ground, let through. */
+.tag-picture__shade {
+  position: absolute;
+  border-radius: var(--space-1);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 45%, transparent);
+  pointer-events: none;
+}
+
+.tag-picture__empty {
+  flex: 1 1 100%;
+}
+
+.tag-picture__measure {
+  visibility: hidden;
+  width: var(--control);
+}
+
+.tag-picture__look,
+.tag-picture__sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tag-picture__count {
+  font: var(--type-count);
 }
 
 /* ---- drags inside the page (pagedrag.ts, ADR 0022) ---- */

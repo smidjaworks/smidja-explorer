@@ -16,10 +16,10 @@ body{margin:0}
 .mono{font-family: 'Geist Mono', monospace; font-size: 12px}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed 2026-12-04 (D1 to D15) and built on feat/library-copies, which took what was useful from feat/scheduled-backup -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04, D1 to D15 as recommended; built on feat/library-copies" style="display: flex">Agreed and built</x-import></div>
+<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed and built 2026-12-04 (D1 to D15) and 2026-12-12 (D16 and D17, a folder the owner chooses) -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: the folder of the copies (D16 and D17); D1 to D15 agreed and built 2026-12-04" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › Data and thumbnails -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -32,11 +32,18 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every day,Every week,Every month,Off" value="Every day" aria-label="Copy the library"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Copies kept <span style="color: var(--mute)">The oldest goes when a new one is made.</span></span>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Copies kept" value="7" items="{{keepMenu}}" aria-label="Copies kept"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SettingRow" title="Folder of the copies" hint="On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too." control="{{chooseFolder}}" style="display: block"><span class="mono">D:\Data\smidja explorer</span></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Last copy today at 09:12, 412 MB. 7 copies take 2.8 GB beside library.db.</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Make a copy now</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Restore a copy…</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">A copy is due when the last one is older than the interval, so a machine that was off catches up a few minutes after its next start. It waits while background work is paused, as the clean-up does. The copies made before a database update are kept apart (the last 3) and are offered by Restore too.</span>
 </div>
 </div>
-<span style="color: var(--mute)">The same row pattern as the clean-up above it: the interval as a segmented control, the last run in mute with its buttons. Keep is a menu of 1, 3, 7, 14 and 30 rather than a number field (the WIP takes 1 to 30).</span>
+<span style="color: var(--mute)">The same row pattern as the clean-up above it: the interval as a segmented control, the last run in mute with its buttons. Keep is a menu of 1, 3, 7, 14 and 30 rather than a number field (the WIP takes 1 to 30). The folder of the copies (D16) is a SettingRow with its path under the hint and Choose the folder…, which opens the system's folder dialog.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1b. A folder chosen, and one that cannot take the copies (D16, D17)</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; padding: 16px; border-radius: 10px; background: var(--bg)">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">A folder on another drive</span><x-import component-from-global-scope="AtelierPaper.SettingRow" title="Folder of the copies" hint="On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too." control="{{chooseFolder}}" style="display: block"><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><span class="mono">E:\Backup\smidja</span><span style="color: var(--mute)">7 copies made before are still in the folder used then.</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Keep them in the data folder</x-import></span></x-import><span style="color: var(--mute)">Last copy today at 09:12, 412 MB. 2 copies take 824 MB in the folder of the copies.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">Its drive is away</span><x-import component-from-global-scope="AtelierPaper.SettingRow" title="Folder of the copies" hint="On another drive, they are still there when this one fails. Copies already made stay where they are, and Restore a copy… offers them too." control="{{chooseFolder}}" style="display: block"><span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px"><span class="mono">E:\Backup\smidja</span><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" style="display: flex">This folder cannot be reached now.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Keep them in the data folder</x-import></span></x-import><span style="color: var(--mute)">Once a copy was due, the Status goes and the line under the buttons says it instead, once:</span><x-import component-from-global-scope="AtelierPaper.InlineError">Not copied since 4 Dec, 09:12: the folder of the copies cannot be reached. The app looks for it every hour and makes the copy once it is back.</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel)"><span style="font-size: 12px; font-weight: 600">A folder refused</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Dismiss" style="display: block">E:\Refs\Old is inside the library folder E:\Refs. Choose a folder outside the library.</x-import><span style="color: var(--mute)">Above the row, the refusal's banner of the library folders. Also refused: inside the data folder, no file can be made there, not enough free space. The folder used before stays in use.</span></div>
+</div>
 </div>
 
 <!-- 2. The restore dialog -->
@@ -114,18 +121,19 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04 and 2026-12-12 (D16, D17)</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3000}}'>
 class Component extends DCLogic {
 renderVals() {
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const keepMenu = [{ label: '1', value: '1' }, { label: '3', value: '3' }, { label: '7', value: '7', checked: true }, { label: '14', value: '14' }, { label: '30', value: '30' }];
+const chooseFolder = (window.React && window.AtelierPaper) ? window.React.createElement(window.AtelierPaper.Button, { size: 'sm' }, 'Choose the folder…') : null;
 const copyCols = [col('when', 'Made', { width: 'minmax(0, 1fr)', first: true }), col('kind', 'Kind', { width: 'minmax(0, 1.3fr)' }), col('size', 'Size', { width: '90px', align: 'end', mono: true })];
 const copyRows = [
   { key: 'c0', cells: ['Today, 09:12', 'Scheduled', '412 MB'] },
@@ -180,29 +188,32 @@ const rlText = [
 ].join('\n');
 const rules = [
   { n: '1', text: 'A copy is made only of a library.db that passes its quick check; a failed check copies nothing and keeps every older copy.' },
-  { n: '2', text: 'A copy is a whole file (VACUUM INTO), named library.db.scheduled-<when>.bak beside library.db; it is named only when whole.' },
+  { n: '2', text: 'A copy is a whole file (VACUUM INTO), named library.db.scheduled-<when>.bak, beside library.db or in the folder the owner chose; it is named only when whole.' },
   { n: '3', text: 'Each kind of copy is pruned on its own: the scheduled ones to Copies kept, those before an update to the last 3. The copy a restore waits for is never pruned or removed.' },
   { n: '4', text: 'A restore never happens in a running library: it is written for the next start and done there before library.db is opened.' },
   { n: '5', text: 'The copy is checked before it is used; a copy that fails changes nothing.' },
   { n: '6', text: 'The library as it was is kept beside it (.before-restore-<when>.bak), its log folded in first: the newest 3, and always the oldest, the library before the first restore of a series.' },
   { n: '7', text: 'thumbs.db and vectors.db are not copied. The restored library\'s next file ID goes past every file ID they key rows by, the clean-up then drops the rows of files it lacks, and the repair never marks such a vector embedded.' },
-  { n: '8', text: 'These are the app\'s own files, through internal/sqlitedb (backup.go, restore.go, dbcopy); never the owner\'s files, never the file log.' },
+  { n: '8', text: 'These are the app\'s own files, through internal/sqlitedb (backup.go, scheduled.go, restore.go, dbcopy); never the owner\'s files, never the file log.' },
   { n: '9', text: 'The copy waits while background work is paused, as the clean-up; a copy already running finishes.' },
+  { n: '10', text: 'In a folder the owner chose, only copies the app recorded writing are ever removed; the owner\'s files and another library\'s copies stay, and uninstalling leaves the folder alone.' },
+  { n: '11', text: 'With the folder away no copy is made and none goes elsewhere; it is said once and tried at every look.' },
 ];
 const goSide = [
   { n: '1', text: 'internal/sqlitedb: BackUpAs(ctx, db, path, kind, keep) writes VACUUM INTO a .tmp file and renames it; sqlitelib.Library.ScheduledCopy(ctx, keep). dbcopy names, parses and lists the three kinds (update, scheduled, before_restore), each pruned on its own.' },
-  { n: '2', text: 'internal/app/feature/datafolder/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded (check_failed, disk_full, write_failed); api.LibraryCopies on the event library.copies.' },
-  { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so smidja can write it while the app is closed.' },
+  { n: '2', text: 'internal/app/feature/datafolder/copies.go: the schedule on Cleanup\'s pattern (first look a few minutes after the first screen, then hourly), the quick check first, the failure recorded once (check_failed, disk_full, folder_away, write_failed); api.LibraryCopies on the event library.copies.' },
+  { n: '3', text: 'SettingsService: LibraryCopies, SetLibraryCopies, SetCopiesFolder, CopyLibraryNow, CopyList (both kinds and the library before a restore, newest first), RestoreAtNextStart(path, restart), CancelRestore. The choice is written to restore.json in the data folder, its own file so smidja can write it while the app is closed.' },
   { n: '4', text: 'The start-up window: reason restore; CheckCopy, then sqlitedb.Restore (the copy to library.db.restoring, the library as it was to .before-restore-<when>.bak, then the rename); FinishRestore completes one cut short. copy_failed offers the library as it was, another copy, or Quit.' },
   { n: '5', text: 'The Queue: a line kind copy in Upkeep, held by the owner\'s pause and its kind\'s (Backlog.PausedFor), not by the GPU holds; reason off while the setting is off.' },
   { n: '6', text: 'Storage: scheduled copies and the library before a restore, with Open the setting and Remove; Can be won back offers keeping 3 copies and removing the library before a restore.' },
   { n: '7', text: 'cmd/smidja: smidja restore [--list] [<time>|<copy>] [--cancel] [--json], through the pipe when the app runs, else in the data folder; the shape copies (ADR 0062).' },
+  { n: '8', text: 'The folder is recorded in copies-folder.json in the data folder, not in library.db, so the copies are found when the library is lost: the folder, the ones before it, and each copy written there.' },
 ];
 const decide = [
   { n: 'D1', text: 'Where: a part Copies of the library in Settings › Data and thumbnails, after Clean up thumbnails (the plan: beside the clean-up); or a section Backups of its own.', rec: 'the part: the same pattern as the clean-up, one place for the data folder\'s upkeep.' },
   { n: 'D2', text: 'Every day, every week, every month or off; every day by default.', rec: 'yes, as the WIP.' },
   { n: 'D3', text: 'Copies kept: a menu of 1, 3, 7, 14, 30, 7 by default; or a number field 1 to 30.', rec: 'the menu, 7: a week of days.' },
-  { n: 'D4', text: 'Where copies go: (a) beside library.db only; (b) a folder the owner chooses, such as another drive; (c) both.', rec: '(a) now, as the plan says; the export is the copy for another drive. (b) later if a drive failure is the worry.' },
+  { n: 'D4', text: 'Where copies go: (a) beside library.db only; (b) a folder the owner chooses, such as another drive; (c) both.', rec: '(a) by default, and since 2026-12-12 (C18) (b), a folder the owner chooses: D16.' },
   { n: 'D5', text: 'A copy only after the quick check passes.', rec: 'yes: a damaged file never pushes out a sound copy.' },
   { n: 'D6', text: 'A restore is done at the next start, before the library is opened, by the start-up window.', rec: 'yes, as the plan says: no live swap of an open database.' },
   { n: 'D7', text: 'The dialog\'s choices: Restart and restore (the button), Restore at the next start (in the body), Cancel.', rec: 'yes: a Dialog has two actions.' },
@@ -214,8 +225,10 @@ const decide = [
   { n: 'D13', text: 'Board 44\'s damaged window offers the newest sound copy of either kind.', rec: 'yes.' },
   { n: 'D14', text: 'smidja restore lists the copies and writes the same restore for the next start; with the app running, it asks the app over the pipe, which shows the banner of 4.', rec: 'yes.' },
   { n: 'D15', text: 'Storage shows the scheduled copies and the library before a restore, each with what can be won back.', rec: 'yes.' },
+  { n: 'D16', text: 'C18, the owner 2026-12-12: the scheduled copies can go to a folder the owner chooses. The copies made before stay where they are and the restore lists both.', rec: 'yes; the copies before an update and before a restore stay beside the library.' },
+  { n: 'D17', text: 'The folder away when a copy is due: say it once and try again, or copy beside the library instead.', rec: 'say it once and try again: a copy on the drive it was moved away from is not what was asked for.' },
 ];
-return { yes: true, dialogWidth: 620, keepMenu, copyCols, copyRows, rowStates, jobs, stCols, stRows, won, after, choices, rlText, rules, goSide, decide };
+return { yes: true, chooseFolder, dialogWidth: 620, keepMenu, copyCols, copyRows, rowStates, jobs, stCols, stRows, won, after, choices, rlText, rules, goSide, decide };
 }
 }
 </script>

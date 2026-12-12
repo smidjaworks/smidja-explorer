@@ -57,8 +57,9 @@ const libraryAt = `
 // is open in the app or below one that is (its first argument, a JSON list
 // of path keys), was visited since the cutoff (its second argument), holds
 // a file with something that cannot be made again, has a pin or holds a
-// pinned file (ADR 0041) or a file of a collection (ADR 0046), is marked
-// NSFW (ADR 0079), or has such a folder below it. Each part chunk
+// pinned file (ADR 0041), a file of a collection (ADR 0046) or the file a
+// tag's picture was cut from (ADR 0078), is marked NSFW (ADR 0079), or has
+// such a folder below it. Each part chunk
 // runs it again, so the files with something to keep are found from the
 // rows that make them so (the partial indexes of notes and turns, the
 // sources, the owner's tags, the pins), never by reading every file; CROSS
@@ -90,6 +91,8 @@ const keptDirs = `
 		SELECT f.dir_id FROM pins AS p CROSS JOIN files AS f ON f.id = p.file_id
 		UNION
 		SELECT f.dir_id FROM collection_files AS n CROSS JOIN files AS f ON f.id = n.file_id
+		UNION
+		SELECT f.dir_id FROM tag_pictures AS tp CROSS JOIN files AS f ON f.id = tp.file_id
 		UNION
 		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
 	)`

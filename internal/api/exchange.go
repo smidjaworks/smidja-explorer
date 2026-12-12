@@ -129,13 +129,22 @@ type ExportResult struct {
 
 // ImportResult is what an import did.
 type ImportResult struct {
-	Matched   int   `json:"matched"`
-	NotFound  int   `json:"notFound"`
-	Changed   int   `json:"changed"`
-	Several   int   `json:"several"`
-	LeftOut   int   `json:"leftOut"`   // files of roots left out
-	NotesKept int   `json:"notesKept"` // files whose note here differed from the export's
-	Step      int64 `json:"step"`      // the step of undo; 0 when nothing was written
+	Matched   int `json:"matched"`
+	NotFound  int `json:"notFound"`
+	Changed   int `json:"changed"`
+	Several   int `json:"several"`
+	LeftOut   int `json:"leftOut"`   // files of roots left out
+	NotesKept int `json:"notesKept"` // files whose note here differed from the export's
+	// DescriptionsKept are the files whose own description here differed
+	// from the export's, and stayed.
+	DescriptionsKept int `json:"descriptionsKept"`
+	// PinsAdded are the pins added to the sidebar, PinsAway those of them
+	// whose folder or file cannot be reached here now, and PinsLeftOut the
+	// export's pins below a folder left out of the import.
+	PinsAdded   int   `json:"pinsAdded"`
+	PinsAway    int   `json:"pinsAway"`
+	PinsLeftOut int   `json:"pinsLeftOut"`
+	Step        int64 `json:"step"` // the step of undo; 0 when nothing was written
 	// AliasesSkipped are the export's other names not added here, listed
 	// in SkippedAliases (ADR 0049 §3).
 	AliasesSkipped int            `json:"aliasesSkipped"`
@@ -160,6 +169,7 @@ type UnmatchedFile struct {
 	Reason      string   `json:"reason"`
 	Tags        int      `json:"tags"`
 	Note        bool     `json:"note"`
+	Description bool     `json:"description"` // the owner's own
 	Collections []string `json:"collections"` // their names; Favourites by its code
 }
 

@@ -163,11 +163,33 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			return err
 		},
 		func() (err error) { s.TileSize, err = thumbwork.StoredTileSize(ctx, k.Lib); return err },
-		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
+		func() (err error) {
+			s.GridSpacing, err = storedOneOf(ctx, k.Lib, keyGridSpacing, GridSpacings)
+			return err
+		},
+		func() (err error) {
+			s.DescriptionsView, err = storedOneOf(ctx, k.Lib, keyDescriptionsView, descriptionsViews)
+			return err
+		},
 		func() (err error) { s.RecentColours, err = palettes.StoredRecentColours(ctx, k.Lib); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
 	)
+}
+
+// storedOneOf is a setting that is one of the values offered, the first of
+// them when none is stored or what is stored is not offered.
+func storedOneOf(ctx context.Context, store c.SettingsStore, key string, offered []string) (string, error) {
+	return readOffered(ctx, store, key, func(v string) bool { return slices.Contains(offered, v) }, offered[0])
+}
+
+// saveOffered stores a setting that is one of the values offered; another
+// is refused with the error given.
+func (s *SettingsService) saveOffered(key, value string, offered []string, refused error) error {
+	if !slices.Contains(offered, value) {
+		return refused
+	}
+	return s.core.Put(context.Background(), key, value)
 }
 
 // namesOf is a list of names as it is stored: never nil, each name once,

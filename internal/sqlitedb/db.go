@@ -9,8 +9,9 @@
 // textvectors.db. OpenEmbedded (embedded.go) opens a database a file of the
 // owner's carries (.clip's) from its bytes in memory, read only and
 // defensive (ADR 0056). The copies of library.db and the restore of one are
-// backup.go and restore.go; dbcopy names them and keeps restore.json, the
-// restore waiting for the next start (board 122). Every query of a file
+// backup.go, scheduled.go (those in a folder the owner chose) and
+// restore.go; dbcopy names them and keeps restore.json, the restore waiting
+// for the next start, and copies-folder.json, where they go (board 122). Every query of a file
 // Open opened is counted in internal/metrics under the file's name, and as
 // slow past REFLIB_SLOW_QUERY_MS or 250 ms (slowlog.go, ADR 0075).
 package sqlitedb

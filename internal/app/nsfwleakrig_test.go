@@ -82,7 +82,7 @@ func newLeakRig(t *testing.T, marked bool) *leakRig {
 	lib := r.core.Lib
 	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "m", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`)}))
 	must(t, lib.SetActive(tctx, c.RoleEmbedderImage, "m"))
-	for _, name := range []string{"cat", "bird"} {
+	for _, name := range []string{"cat", "bird", "dog"} {
 		id, err := lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: name})
 		must(t, err)
 		r.tags[name] = id
@@ -181,6 +181,7 @@ func (r *leakRig) shown(t *testing.T) {
 	r.batch(t, "day", "a.png", "d.png")
 	r.sequence(t, "walk", c.SequenceConfirmed, "a.png", "b.png")
 	r.sequence(t, "run", c.SequenceSuggested, "d.png", "f.png")
+	r.picture(t, "bird", c.TagPicture{From: c.TagPictureLibrary, File: r.ids["a.png"]})
 }
 
 // marked marks the files and puts them in the same places.
@@ -201,6 +202,17 @@ func (r *leakRig) marked(t *testing.T) {
 	must(t, r.core.Lib.SetDirsNsfw(tctx, 0, []c.DirID{d.ID}, true))
 	r.sequence(t, "zzhidwalk", c.SequenceConfirmed, "zzhid1.png", "zzhid2.png")
 	r.sequence(t, "zzhidrun", c.SequenceSuggested, "zzhidfile.png", "e.png")
+	r.picture(t, "cat", c.TagPicture{From: c.TagPictureLibrary, File: r.ids["zzhidfile.png"]})
+	r.picture(t, "dog", c.TagPicture{From: c.TagPictureDisk, Path: filepath.Join(r.root, "zzhiddir", "zzhid1.png")})
+	_, err = r.core.Lib.AddPin(tctx, c.Pin{Kind: c.PinDir, Path: filepath.Join(r.root, "zzhiddir", "zzhidaway"), Icon: "star", Tint: "ink"}, 0)
+	must(t, err) // a pin an import brought: its folder is not on this computer
+}
+
+// picture gives a tag a picture cut from a file.
+func (r *leakRig) picture(t *testing.T, tag string, p c.TagPicture) {
+	t.Helper()
+	p.Tag, p.Box, p.Cut = r.tags[tag], c.FaceBox{W: 1, H: 1}, []byte("webp of "+tag)
+	must(t, r.core.Lib.SetTagPicture(tctx, 0, p))
 }
 
 // place tags files, suggests a tag and a new name on them, has them fail

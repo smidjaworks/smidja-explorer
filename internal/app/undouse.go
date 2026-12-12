@@ -38,14 +38,16 @@ func (k *Core) useUndo() {
 		Rows: map[string]undo.RowsTurn{
 			stepRoleRule: func(ctx context.Context, st c.Step, _ bool) { k.roleRuleTurned(ctx, st) },
 			stepSplit:    k.splitTurned,
-			stepNsfwDirs: k.nsfwTurned, stepNsfwFiles: k.nsfwTurned,
 		},
 		Tables: []undo.TablesTurn{
 			{Tables: []string{tableTags, "aliases", "ignored_names", "tag_not_duplicates", tableFileTags}, Turned: k.tagsTurned},
+			{Tables: []string{"dirs", tableTags, tableFileTags}, Turned: k.nsfwTurned},
+			{Tables: []string{"tag_pictures"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.TagsChanged.Reset() }},
 			{Tables: []string{"face_apart", "face_hidden", tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.faceGroupsTurned() }},
 			{Tables: []string{"face_marks"}, Turned: func(ctx context.Context, res c.UndoResult, _ map[string]bool) { k.facesMarksTurned(ctx, res) }},
 			{Tables: []string{"lookalike_dismissed"}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.lookalikeAnswersTurned() }},
 			{Tables: []string{tableTags, tableFileTags, tableTagFaces}, Turned: func(context.Context, c.UndoResult, map[string]bool) { k.examplesTurned() }},
+			{Tables: []string{"evidence"}, Turned: func(_ context.Context, res c.UndoResult, _ map[string]bool) { k.touched(res.Files...) }},
 			{Turned: func(context.Context, c.UndoResult, map[string]bool) { k.IndexChanged() }},
 		},
 	}

@@ -117,6 +117,23 @@ func (s *DescriptionsService) Files(ctx context.Context, q api.DescriptionQuery)
 	return conv.Plain(page.Files), nil
 }
 
+// RowsOf is the rows of the files given, in their order, the words marked
+// as List marks them; Score is 0; a file hidden since is left out. Reading walks the list as it was when it
+// opened (board 239), which a page read later is no longer sure to be.
+func (s *DescriptionsService) RowsOf(ctx context.Context, q api.DescriptionQuery, files []int64) ([]api.DescriptionRow, error) {
+	k := s.core
+	var words []c.SearchWord
+	if !q.Meaning {
+		words = search.Parse(q.Text).Words
+	}
+	shown, err := k.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return nil, storeError(err, errNotBuilt())
+	}
+	rows, err := k.descriptionRows(ctx, shown, k.scanOf(q), words)
+	return rows, storeError(err, errNotBuilt())
+}
+
 // listByMeaning is a page of the files the text model finds the sentence
 // fits best, at most api.SentenceLimit, among those the filters keep:
 // best first, or newest first by the store's order.
@@ -260,7 +277,7 @@ func describedRow(ctx context.Context, f c.File, shown shownCaptions, paths *dir
 		Model: d.Model, Current: d.Current, Edited: d.Edited, MadeMs: d.MadeMs, Reason: shown.failed[f.ID],
 	}
 	doc := search.Document{{Column: search.ColCaption, Field: search.FieldDescribed, Text: row.Text}}
-	if hit, ok := search.Where(doc, words); ok && len(words) > 0 {
+	if hit, ok := search.Where(doc, words, search.Lines); ok && len(words) > 0 {
 		m := rowMatch(row.File, hit)
 		row.Text, row.CutStart, row.CutEnd, row.Marks = m.Excerpt, m.CutStart, m.CutEnd, m.Marks
 	}
@@ -312,7 +329,7 @@ func (s *DescriptionsService) Counts() (api.DescriptionCounts, error) {
 	return out, nil
 }
 
-// Of is a file's description, for the side.
+// Of is a file's whole description, for Reading.
 func (s *DescriptionsService) Of(file int64) (api.Description, error) {
 	if _, err := s.core.File(context.Background(), c.FileID(file)); err != nil {
 		return api.Description{}, err

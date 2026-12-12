@@ -285,8 +285,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). reason says why a disabled item is greyed ("Switched off in Settings", "Pick 2 to 4 files"), in mute body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220). */
-  items?: (string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). picture, {src?, place?, turn?, icon?}, draws a round 20px FaceCutout before the label: a tag's picture, its face or its kind's icon in the tag field's list (board 230). Menus of commands have none. The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). reason says why a disabled item is greyed ("Switched off in Settings", "Pick 2 to 4 files"), in mute body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220). */
+  items?: (string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, picture?, title?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape, and on Tab, which leaves the menu as Escape does (not in a submenu). */
@@ -1121,7 +1121,7 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 20px FaceCutout: a tag's picture, the face a person is recognised by, or with only an icon that icon in the same 20px, so the names line up ({src?, place?, turn?, icon?}, board 230). The Icon is in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
   items?: {key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. Without it the rows are not dragged (is-fixed): a list in an order kept elsewhere, such as the most used tags after the chosen ones. */
   onMove?: (key, to: number) => void;
@@ -1363,6 +1363,8 @@ export interface FaceBoxProps {
   active?: boolean;
   /** Makes it a button: opens the face's menu. Not for unread. */
   onClick?: () => void;
+  /** Makes it a box the owner drags and sizes, in place of onClick: the square of a tag's picture (board 231). It takes the focus and is a slider to a screen reader, its place and size read out as valueText; the screen moves it. */
+  move?: {value, valueText, describedBy?, onPointerDown, onPointerMove, onPointerUp, onWheel, onKeyDown};
   /** Names it: Mira Hoshi, A face, no one named. Default the label. */
   'aria-label'?: string;
 }
@@ -1373,7 +1375,11 @@ export interface FaceCutoutProps {
   src?: string;
   /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
   place?: {width, height, left, top};
-  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why, 96 in the grid of the Faces view. Default 40. */
+  /** Quarter turns clockwise the picture is drawn with; place is where it goes once turned. Default 0. */
+  turn?: 0 | 1 | 2 | 3;
+  /** Without a picture: the icon in its middle at 16px, a tag's kind (board 230). Round it has no ground, so pictures and icons of a list keep one edge; square it stands on the raised ground. */
+  icon?: IconName;
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why and where a tag is shown alone, 96 in the grid of the Faces view. Default 40. */
   size?: number;
   /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
   shape?: 'square' | 'round';

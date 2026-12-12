@@ -360,7 +360,8 @@ type FileStore interface {
 	// files and everything stored for them, and returns the files removed.
 	// It keeps a library folder and every folder below it, excluded or not;
 	// the folders open in the app (open, by path) with every folder below
-	// them; a folder that holds a file with tags, notes or a source;
+	// them; a folder that holds a file with tags, notes or a source, or the
+	// file a tag's picture was cut from (ADR 0078);
 	// a folder with a pin or holding a pinned file (ADR 0041) or a file in
 	// a collection (ADR 0046); a folder marked NSFW (ADR 0079); and every
 	// folder above a kept one. Nothing
@@ -660,6 +661,20 @@ type TagStore interface {
 	// anything else is ErrBadTagLink and nothing is written. An unknown tag
 	// is ErrNoRow.
 	SetTagLinks(ctx context.Context, step StepID, tag TagID, links []TagLink) error
+	// TagPictures lists the pictures the owner gave tags, by tag, each
+	// without its Cut (ADR 0078).
+	TagPictures(ctx context.Context) ([]TagPicture, error)
+	// TagPicture is a tag's picture with its Cut; ErrNoRow for a tag that
+	// has none.
+	TagPicture(ctx context.Context, tag TagID) (TagPicture, error)
+	// SetTagPicture stores the picture the owner gave a tag, in place of
+	// the one before it; SetAt is the store's clock. One that is not Valid
+	// is ErrBadTagPicture, an unknown tag or file ErrNoRow. A merge gives
+	// the kept tag the other's picture when it has none.
+	SetTagPicture(ctx context.Context, step StepID, p TagPicture) error
+	// ClearTagPicture takes a tag's picture away; a tag without one is no
+	// error.
+	ClearTagPicture(ctx context.Context, step StepID, tag TagID) error
 	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
 	// one is left out.
 	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)

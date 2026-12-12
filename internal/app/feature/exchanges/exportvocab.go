@@ -37,10 +37,12 @@ type exportVocab struct {
 	lookalikes  []c.LookalikePair
 	sequences   []c.Sequence                           // the confirmed ones (ADR 0061 §3)
 	stepPlaces  map[c.FileID]exchange.SequenceLineStep // each step's file, by root and path
+	pins        []c.Pin                                // of the library, in the owner's order
+	nsfw        []string                               // the folders marked NSFW
 }
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
-// and leaves out the views, ignored names and pairs.
+// and leaves out the views, ignored names, pairs and pins.
 func (k *Exchanges) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, error) {
 	v := &exportVocab{aliases: map[c.TagID][]string{}, places: map[c.FileID][][2]int{}, batchDirs: map[c.BatchID]string{}}
 	var err error
@@ -48,7 +50,7 @@ func (k *Exchanges) readVocab(ctx context.Context, in c.CollectionID) (*exportVo
 		return nil, err
 	}
 	for _, read := range []func(context.Context, *exportVocab, c.CollectionID) error{
-		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences,
+		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike, k.readSequences, k.readPins, k.readNsfw,
 	} {
 		if err := read(ctx, v, in); err != nil {
 			return nil, err
@@ -161,6 +163,17 @@ func (k *Exchanges) readRoleRules(ctx context.Context, v *exportVocab, in c.Coll
 	}
 	var err error
 	v.roleRules, err = k.Lib.RoleRules(ctx)
+	return err
+}
+
+// readPins reads the pins of the sidebar; an export of one collection
+// leaves them out, as it leaves out the views.
+func (k *Exchanges) readPins(ctx context.Context, v *exportVocab, in c.CollectionID) error {
+	if in != 0 {
+		return nil
+	}
+	var err error
+	v.pins, err = k.Lib.Pins(ctx)
 	return err
 }
 
@@ -295,8 +308,8 @@ func (s *rootSet) count(id int) {
 
 // vocabLines are the lines after the header: the tags (with tags, only
 // those, and their series), the ignored names, the pairs, the collections,
-// the views, the batches (with batches, only those) and the folders' rules
-// for the conditional roles.
+// the views, the batches (with batches, only those), the folders' rules
+// for the conditional roles and the pins.
 func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bool) []any {
 	var out []any
 	for _, t := range v.tags {
@@ -324,6 +337,18 @@ func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bo
 	for _, r := range v.roleRules {
 		line := exchange.RoleRule{Type: exchange.TypeRoleRule, Role: string(r.Role), Mode: string(r.Mode)}
 		line.Root, line.Path = v.roots.placeDir(r.Path)
+		out = append(out, line)
+	}
+	return append(out, v.pinLines()...)
+}
+
+// pinLines are the pins, each target below its library folder, or its path
+// as it is.
+func (v *exportVocab) pinLines() []any {
+	out := make([]any, 0, len(v.pins))
+	for _, p := range v.pins {
+		line := exchange.Pin{Type: exchange.TypePin, Kind: string(p.Kind), Label: p.Label, Icon: p.Icon, Tint: p.Tint}
+		line.Root, line.Path = v.roots.placeDir(p.Path)
 		out = append(out, line)
 	}
 	return out
@@ -382,7 +407,7 @@ func (v *exportVocab) batchLine(b c.Batch) exchange.Batch {
 	return line
 }
 
-// placeDir is place for a folder: below a library folder, or, outside
+// placeDir is place for a folder, or a pin's target: below a library folder, or, outside
 // them, root 0 and the path as it is.
 func (s *rootSet) placeDir(path string) (int, string) {
 	for _, r := range s.roots {

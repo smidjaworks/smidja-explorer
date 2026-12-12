@@ -116,7 +116,7 @@ describe("the parts of the app", () => {
     expect(before("models", "findsimilar")).toBe(true);
     expect(before("sequences", "seqlist")).toBe(true);
     expect(before("undo", "photorules")).toBe(true);
-    expect(before("describing", "descriptionsview")).toBe(true);
+    expect(before("describing", "descriptionstab")).toBe(true);
   });
 });
 

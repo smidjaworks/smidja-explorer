@@ -34,4 +34,5 @@ export const viewer = table({
   favourite: { label: "action.favourite", keys: ["s"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] }, // find similar (board 25)
   palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80)
+  tagPicture: { label: "tagpic.use.menu" }, // the picture's menu alone (board 231)
 });

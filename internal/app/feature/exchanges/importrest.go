@@ -73,7 +73,7 @@ func (w *importWriter) restHeader() exchange.Header {
 }
 
 // restHead is the lines the file of the rest opens with: its header, then
-// the import's tags, collections and batches.
+// the import's tags, collections, batches and marked folders.
 func (w *importWriter) restHead() []any {
 	lines := []any{w.restHeader()}
 	for _, t := range w.run.vocab.tags {
@@ -85,7 +85,7 @@ func (w *importWriter) restHead() []any {
 	for _, b := range w.run.vocab.batches {
 		lines = append(lines, b)
 	}
-	return lines
+	return append(lines, w.restNsfw()...)
 }
 
 // keepRest keeps a line not matched, with why.
@@ -133,30 +133,42 @@ func errNoUnmatched() error {
 	return apierr.New(api.APINotFound, api.ReasonNoUnmatched, "No import left files not found", nil)
 }
 
-// unmatched lists up to limit files of the last import's rest.
+// unmatched lists up to limit files of the last import's rest, without
+// those hidden now.
 func (k *Exchanges) unmatched(limit int) ([]api.UnmatchedFile, error) {
 	path := k.lastRest()
 	if path == "" {
 		return []api.UnmatchedFile{}, nil
 	}
-	names := map[int]string{}
-	out := []api.UnmatchedFile{}
-	err := k.eachLine(k.Browse(), path, func(line exchange.Line) error {
+	f, h, _, err := k.openExport(k.Browse(), path)
+	if err != nil {
+		return nil, err
+	}
+	_ = f.Close()
+	names, marks := map[int]string{}, marksOf(h)
+	out, at := []api.UnmatchedFile{}, []string{}
+	err = k.eachLine(k.Browse(), path, func(line exchange.Line) error {
+		marks.keep(line)
 		if col := line.Collection; col != nil {
 			names[col.ID] = col.Name + col.Builtin
 		}
-		if line.File == nil || (limit > 0 && len(out) >= limit) {
+		if line.File == nil || k.HidesNsfw() && marks.hides(line.File) {
 			return nil
 		}
-		out = append(out, unmatchedOf(line.File, names))
+		out, at = append(out, unmatchedOf(line.File, names)), append(at, marks.path(line.File))
 		return nil
 	})
+	out = k.shownUnmatched(k.Browse(), out, at)
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
 	return out, err
 }
 
 func unmatchedOf(f *exchange.File, names map[int]string) api.UnmatchedFile {
 	u := api.UnmatchedFile{
-		Path: f.Path, Size: f.Size, Reason: f.Unmatched, Tags: len(f.Tags), Note: f.Note != "", Collections: []string{},
+		Path: f.Path, Size: f.Size, Reason: f.Unmatched, Tags: len(f.Tags), Note: f.Note != "",
+		Description: ownWords(f.Description).Text != "", Collections: []string{},
 	}
 	if u.Reason == "" {
 		u.Reason = api.UnmatchedNotFound
