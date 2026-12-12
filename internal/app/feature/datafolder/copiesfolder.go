@@ -2,9 +2,7 @@ package datafolder
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"reflib/internal/api"
@@ -42,30 +40,19 @@ func (u *Copies) ready() error {
 	}
 	if places.Folder != "" {
 		dir = places.Folder
-		if err := folderThere(dir); err != nil {
+		if err := dbcopy.Reachable(dir); err != nil {
 			return &copyError{api.CopyFailedAway, err}
 		}
 	}
 	if u.Free == nil {
 		return nil
 	}
+	// Room not known: the copy itself says whether it fits.
 	free, err := u.Free(dir)
-	if err != nil {
-		return nil // not known: the copy itself says whether it fits
-	}
-	if need := fileBytes(u.path); free < need {
+	if need := fileBytes(u.path); err == nil && free < need {
 		return &copyError{api.CopyFailedFull, fmt.Errorf("%d bytes free in %s, the copy takes %d", free, dir, need)}
 	}
 	return nil
-}
-
-// folderThere is an error unless path is a folder that can be reached.
-func folderThere(path string) error {
-	info, err := os.Stat(path)
-	if err == nil && !info.IsDir() {
-		err = fmt.Errorf("%s is not a folder", path)
-	}
-	return err
 }
 
 // failed keeps why a copy was not made, for the settings, and logs it. The
@@ -146,7 +133,7 @@ func (d *Data) checkCopiesFolder(path string) error {
 			return apierr.New(api.APIInvalid, api.ReasonCopiesInLibrary, path+" is inside the library folder "+library, at)
 		}
 	}
-	if err := folderThere(path); err != nil {
+	if err := dbcopy.Reachable(path); err != nil {
 		return apierr.Disk(path, err)
 	}
 	if err := sqlitedb.CanWrite(path); err != nil {
@@ -177,17 +164,11 @@ func (d *Data) apartFromCopies(to string) error {
 }
 
 // carryPlaces writes in to the record of where the copies go that from
-// holds; one that cannot be read is left behind and logged.
+// holds; one that cannot be read is logged and starts anew.
 func carryPlaces(from, to string) (dbcopy.Places, error) {
 	places, err := dbcopy.ReadPlaces(from)
 	if err != nil {
 		logger.Warn("the folder of the copies does not move with the data folder", "err", err)
-		return dbcopy.Places{}, nil
-	}
-	if places.Folder == "" && len(places.Earlier) == 0 {
-		if _, err := os.Stat(filepath.Join(to, dbcopy.PlacesFile)); errors.Is(err, os.ErrNotExist) {
-			return places, nil
-		}
 	}
 	return places, dbcopy.WritePlaces(to, places)
 }

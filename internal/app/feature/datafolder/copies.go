@@ -349,7 +349,7 @@ func (u *Copies) fillKept(st *api.LibraryCopies) error {
 		logger.Warn("read the folder of the copies", "err", err)
 	}
 	st.Beside, st.Folder = beside, places.Folder
-	st.Away = st.Folder != "" && folderThere(st.Folder) != nil
+	st.Away = st.Folder != "" && dbcopy.Reachable(st.Folder) != nil
 	kept, err := dbcopy.List(u.path, dbcopy.Scheduled)
 	if err != nil {
 		return err

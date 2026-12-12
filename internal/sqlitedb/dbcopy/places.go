@@ -106,6 +106,15 @@ func (p Places) Folders() []string {
 	return append([]string{p.Folder}, p.Earlier...)
 }
 
+// Reachable is an error unless folder is a folder that is there now.
+func Reachable(folder string) error {
+	info, err := os.Stat(folder)
+	if err == nil && !info.IsDir() {
+		err = fmt.Errorf("%s is not a folder", folder)
+	}
+	return err
+}
+
 // elsewhere lists the scheduled copies of the file at path in the folders
 // the owner chose. One that cannot be reached, a drive taken away, holds
 // none for now: the copies that can be reached are still listed.
