@@ -71,6 +71,9 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 		return d
 	})
 
+	if err := s.core.withPictures(ctx, out); err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
 	if err := s.core.foundByFace(ctx, hidden, out); err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}

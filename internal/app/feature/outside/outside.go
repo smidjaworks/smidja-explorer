@@ -196,11 +196,17 @@ func (o *Outside) fromPaths(ctx context.Context, paths []string, origin string) 
 
 // inLibrary is the library's file at path, when a library folder holds it.
 func (o *Outside) inLibrary(ctx context.Context, path string) (c.FileID, bool) {
-	d, err := o.Lib.DirByPath(ctx, filepath.Dir(path))
+	return InLibrary(ctx, o.Lib, path)
+}
+
+// InLibrary is the library's file at path, when a library folder holds it:
+// a file chosen on disk that is one of the library's is taken as that.
+func InLibrary(ctx context.Context, lib c.FileStore, path string) (c.FileID, bool) {
+	d, err := lib.DirByPath(ctx, filepath.Dir(path))
 	if err != nil || !d.Library {
 		return 0, false
 	}
-	names, err := o.Lib.FileNames(ctx, d.ID)
+	names, err := lib.FileNames(ctx, d.ID)
 	if err != nil {
 		return 0, false
 	}

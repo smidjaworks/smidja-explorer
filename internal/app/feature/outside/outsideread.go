@@ -133,7 +133,7 @@ func (o *Outside) pictures(ctx context.Context, paths []string) (pics [][]byte, 
 		params.Path = p
 		res, err := thumbnail(ctx, params)
 		if err != nil {
-			return nil, 0, 0, readError(err)
+			return nil, 0, 0, ReadError(err)
 		}
 		if i == 0 {
 			w, h = res.Width, res.Height
@@ -155,24 +155,24 @@ func embedPaths(ctx context.Context, e c.Embedder, paths []string) ([][]float32,
 	res, err := e.Embed(ctx, in)
 	switch {
 	case err != nil:
-		return nil, readError(err)
+		return nil, ReadError(err)
 	case len(res) != len(paths):
-		return nil, readError(errors.New("embed: no answer for every image"))
+		return nil, ReadError(errors.New("embed: no answer for every image"))
 	}
 	out := make([][]float32, len(res))
 	for i, r := range res {
 		if r.Err != nil {
-			return nil, readError(r.Err)
+			return nil, ReadError(r.Err)
 		}
 		out[i] = r.Vector
 	}
 	return out, nil
 }
 
-// readError is what the UI is told of a reading that failed: the image's
+// ReadError is what the UI is told of a reading that failed: the image's
 // own failure is "could not be read"; anything else, the worker gone or
 // the card, is logged by its code alone, which names no image.
-func readError(err error) error {
+func ReadError(err error) error {
 	var werr *c.WorkerError
 	switch {
 	case errors.Is(err, context.Canceled):
