@@ -739,7 +739,7 @@ button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
 .ap-dlbutton__words{display:flex;flex-direction:column}
 .ap-dlbutton__label{font-weight:600}
 .ap-dlbutton__detail{font-size:12px;line-height:16px;opacity:0.8}
-.ap-cutout{position:relative;flex:none;display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden;font:inherit}
+.ap-cutout{position:relative;flex:none;display:block;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:4px;background:$chip;box-shadow:0 0 0 $hair $line;overflow:hidden;font:inherit;color:inherit}
 .ap-cutout--round{border-radius:$pill}
 .ap-cutout--waiting{background:$raised;box-shadow:none;border:$hair dashed $mute}
 .ap-cutout--icon{display:flex;align-items:center;justify-content:center;background:$raised;box-shadow:none}

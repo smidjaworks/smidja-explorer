@@ -3,7 +3,7 @@
 // walks the list in the order it had then, and gives it back with the last
 // one read chosen and the picks as they were. Edit puts your words in place
 // of the model's; a text changed and not saved is never lost: whatever
-// would leave it asks first (`leaving`).
+// would leave it asks first (unsaved.ts).
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -11,6 +11,7 @@ import * as dv from "./descriptionsview";
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import * as problem from "./problem";
+import { leave as leaveText, stay, type Text } from "./unsaved";
 import { STRIP_SIDE } from "./viewer";
 
 /** Reading is open over the list. */
@@ -19,21 +20,15 @@ export const reading = signal(false);
 export const shown = signal<{ file: number; description: api.Description } | null>(null);
 /** The text being edited; null while not editing. */
 export const editing = signal<string | null>(null);
-/** The question before a text not saved is left: what comes after the answer; null while none is open. */
-export const leaving = signal<{ then: () => void } | null>(null);
 
 /** The field holds a text that is not the one stored. */
 export const unsaved = (): boolean => editing.value !== null && editing.value !== shown.value?.description.text;
 
+/** The text in the field, for the question before it is left (unsaved.ts). */
+export const field: Text = { typed: () => editing.value, unsaved, save: saveEdit, drop: cancelEdit };
+
 /** Leaves the field and goes on with `then`; with a text not saved it asks first. */
-export function leave(then: () => void): void {
-  if (unsaved()) {
-    leaving.value = { then };
-    return;
-  }
-  editing.value = null;
-  then();
-}
+export const leave = (then: () => void): void => leaveText(field, then);
 
 const textRead = latest();
 let editWanted = 0; // the file whose field opens once its text is read
@@ -99,7 +94,7 @@ export const step = (by: -1 | 1): void => goTo(dv.cursor.value + by);
 export function close(): void {
   if (!reading.value) return;
   editing.value = null;
-  leaving.value = null;
+  stay();
   reading.value = false;
   editWanted = 0;
   textRead.drop();
@@ -138,7 +133,9 @@ export function startEdit(): void {
 }
 
 /** Cancel: the text as it was. */
-export const cancelEdit = (): void => void (editing.value = null);
+export function cancelEdit(): void {
+  editing.value = null;
+}
 
 let saving = false;
 
@@ -162,16 +159,20 @@ async function store(): Promise<boolean> {
   return (await change(now.file, () => api.editDescription(now.file, text))) && editing.value === text;
 }
 
-/** Save: your words in place of the model's. */
-export async function saveEdit(): Promise<void> {
-  if (!(await store())) return;
+/** Save: your words in place of the model's. False when they could not be stored, the field staying. */
+export async function saveEdit(): Promise<boolean> {
+  if (!(await store())) return false;
   editing.value = null;
   await readShown();
+  return true;
 }
 
 /** Save and go on: the next picture's field opens; on the last one it is Save. */
 export async function saveNext(): Promise<void> {
-  if (!canStep(1)) return saveEdit();
+  if (!canStep(1)) {
+    await saveEdit();
+    return;
+  }
   if (!(await store())) return;
   dv.moveTo(dv.cursor.value + 1);
   await show(true);
@@ -182,28 +183,6 @@ export async function removeEdit(): Promise<void> {
   const now = shown.value;
   if (now && (await change(now.file, () => api.removeDescription(now.file)))) await readShown();
 }
-
-// ---- the question before a text not saved is left ----
-
-/** Save: your words are kept, then on. */
-export async function saveAndLeave(): Promise<void> {
-  const then = leaving.value?.then;
-  leaving.value = null;
-  if (!(await store())) return;
-  await saveEdit();
-  then?.();
-}
-
-/** Don't save: the text as it was, then on. */
-export function dropAndLeave(): void {
-  const then = leaving.value?.then;
-  leaving.value = null;
-  editing.value = null;
-  then?.();
-}
-
-/** Escape in the question: back in the field. */
-export const stay = (): void => void (leaving.value = null);
 
 /** Descriptions were written meanwhile: the one read again, unless its text is being edited. */
 export async function changed(): Promise<void> {

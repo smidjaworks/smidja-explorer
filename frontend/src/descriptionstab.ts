@@ -9,7 +9,8 @@ import { live } from "./live";
 import * as dv from "./descriptionsview";
 import { keptOf, queryFrom } from "./descriptionsquery";
 import * as rd from "./descriptionsreading";
-import { descriptionsShown, screen } from "./tabs";
+import { descriptionsShown, openDescriptions, screen } from "./tabs";
+import { unsavedText } from "./unsaved";
 
 /** The tab comes on screen: the counts, and the list or the picture read, as they are now. */
 export async function open(): Promise<void> {
@@ -98,6 +99,14 @@ screen("descriptions", {
   restore,
   closed,
   holds,
+});
+
+// The text not saved in Reading, for the app's end.
+unsavedText("descriptions", {
+  ...rd.field,
+  show: () => {
+    if (!descriptionsShown()) openDescriptions();
+  },
 });
 
 // Kept up to date with Go (live.ts).

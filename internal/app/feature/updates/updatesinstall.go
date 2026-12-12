@@ -40,13 +40,17 @@ func (u *Updates) Install() error {
 	if holds := u.Status().Holds; len(holds) > 0 {
 		return errUpdateHeld(holds[0])
 	}
-	u.mu.Lock()
-	u.run = true
-	u.mu.Unlock()
 	if u.cfg.Quit != nil {
-		go u.cfg.Quit() // not inside the call that asked: the shutdown waits for calls to end
+		go u.cfg.Quit(u.installAtEnd) // not inside the call that asked: the shutdown waits for calls to end
 	}
 	return nil
+}
+
+// installAtEnd has the installer run as the app ends: it ends now.
+func (u *Updates) installAtEnd() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.run = true
 }
 
 // InstallAtQuit has the ready file installed when the app quits, or not.

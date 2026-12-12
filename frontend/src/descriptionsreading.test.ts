@@ -40,9 +40,10 @@ async function opened(count: number) {
   const tabs = await import("./tabs");
   const dv = await import("./descriptionsview");
   const rd = await import("./descriptionsreading");
+  const us = await import("./unsaved");
   tabs.openDescriptions();
   await vi.waitFor(() => expect(dv.rows.value.size).toBe(Math.min(count, dv.PAGE)));
-  return { api, fake, tab, tabs, dv, rd };
+  return { api, fake, tab, tabs, dv, rd, us };
 }
 
 describe("walking", () => {
@@ -120,31 +121,31 @@ describe("editing", () => {
 
 describe("a text not saved", () => {
   it("is asked about before an arrow leaves it, and saved, dropped or kept", async () => {
-    const { api, dv, rd } = await opened(3);
+    const { api, dv, rd, us } = await opened(3);
     await rd.openAt(0, true);
     rd.editing.value = "half a thought";
     rd.step(1);
-    expect(rd.leaving.value).not.toBeNull();
+    expect(us.leaving.value).not.toBeNull();
     expect(dv.cursor.value).toBe(0);
-    rd.stay();
+    us.stay();
     expect(rd.editing.value).toBe("half a thought");
     rd.step(1);
-    await rd.saveAndLeave();
+    await us.saveAndLeave();
     expect(api.editDescription).toHaveBeenCalledWith(1, "half a thought");
     expect(dv.cursor.value).toBe(1);
   });
 
   it("is asked about by Escape; a field left as it was is just left, and a second Escape goes back", async () => {
-    const { api, rd } = await opened(3);
+    const { api, rd, us } = await opened(3);
     await rd.openAt(0, true);
     rd.escape();
-    expect(rd.leaving.value).toBeNull();
+    expect(us.leaving.value).toBeNull();
     expect(rd.editing.value).toBeNull();
     expect(rd.reading.value).toBe(true);
     rd.startEdit();
     rd.editing.value = "half a thought";
     rd.escape();
-    rd.dropAndLeave();
+    us.dropAndLeave();
     expect(rd.editing.value).toBeNull();
     expect(rd.reading.value).toBe(true);
     rd.escape();
@@ -153,7 +154,7 @@ describe("a text not saved", () => {
   });
 
   it("keeps the tab open until the question is answered, closed as one or among others", async () => {
-    const { tabs, rd } = await opened(3);
+    const { tabs, rd, us } = await opened(3);
     tabs.openQueue();
     const other = tabs.active.value;
     tabs.openDescriptions();
@@ -162,23 +163,23 @@ describe("a text not saved", () => {
     const open = tabs.tabs.value.length;
     tabs.closeActive();
     expect(tabs.tabs.value).toHaveLength(open);
-    expect(rd.leaving.value).not.toBeNull();
-    rd.stay();
+    expect(us.leaving.value).not.toBeNull();
+    us.stay();
     tabs.closeSide(other, "others");
     expect(tabs.descriptionsShown()).toBe(true);
-    rd.dropAndLeave();
+    us.dropAndLeave();
     expect(tabs.tabs.value).toHaveLength(open - 1);
     expect(rd.reading.value).toBe(false);
   });
 
   it("is kept while another search is asked for, and the search follows the answer", async () => {
-    const { dv, tabs, rd } = await opened(3);
+    const { dv, tabs, rd, us } = await opened(3);
     await rd.openAt(0, true);
     rd.editing.value = "half a thought";
     tabs.openDescriptions("horse 2");
     expect(rd.editing.value).toBe("half a thought");
     expect(dv.query.value.text).toBe("");
-    rd.dropAndLeave();
+    us.dropAndLeave();
     expect(rd.reading.value).toBe(false);
     await vi.waitFor(() => expect(dv.total.value).toBe(1));
     expect(dv.query.value.text).toBe("horse 2");

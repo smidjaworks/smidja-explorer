@@ -66,8 +66,10 @@ type UpdatesConfig struct {
 	Board *job.JobBoard
 	// Busy are the kinds of running work an install waits for.
 	Busy func() []string
-	// Quit ends the app as the tray's Quit does.
-	Quit func()
+	// Quit ends the app as the tray's Quit does, after agreed: both wait
+	// while the owner is asked about a text not saved, and neither runs when
+	// they stay.
+	Quit func(agreed func())
 	Emit event.Emit
 	// Sent is the core's sent list; NewUpdates makes one over Store when nil.
 	Sent *base.SentList

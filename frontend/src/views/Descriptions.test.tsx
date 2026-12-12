@@ -77,11 +77,13 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
   tabs.start(app.boot.info.value);
   await import("../descriptionstab");
   const { Descriptions } = await import("./Descriptions");
+  const { LeaveUnsaved } = await import("./LeaveUnsaved");
   const { DescribeAsk } = await import("./DescribeAsk");
   render(
     <>
       <Descriptions />
       <DescribeAsk />
+      <LeaveUnsaved />
     </>,
   );
   tabs.openDescriptions();

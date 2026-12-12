@@ -56,6 +56,7 @@ import { TagPictureDialog } from "./TagPictureDialog";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
+import { LeaveUnsaved } from "./LeaveUnsaved";
 import { LeavingDialogs } from "./LeavingDialogs";
 import { Compare } from "./Compare";
 import { Viewer } from "./Viewer";
@@ -96,6 +97,7 @@ function Overlays(): JSX.Element {
       <KeysHelp />
       <CloseDialog />
       <QuitDialog />
+      <LeaveUnsaved />
       <LeavingDialogs />
       <UpdateDialogs />
     </>

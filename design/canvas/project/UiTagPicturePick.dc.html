@@ -206,12 +206,12 @@ body{margin:0}
 </div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag no picture has: no square yet, so Use this picture is greyed, Choose a picture first</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="The picture of sketch" confirm="Use this picture" confirm-disabled="{{yes}}" confirm-reason="Choose a picture first" cancel="Cancel" width="{{v66}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="image" title="No picture has this tag" style="display: block">Take one from the rest of the library or from a file on disk.</x-import>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files with this tag</span>
 <div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images" style="display: inline-flex; flex: none">Another file of the library…</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="folder" style="display: inline-flex; flex: none">From a file on disk…</x-import>
 </div>
 </div>
 </x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Once the library search found pictures and none is chosen, the same place says: No picture chosen yet. Choose one from the strip below.</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Which tag, when there is none to show</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; "><div style=""><x-import component-from-global-scope="AtelierPaper.Popover" title="The picture of a tag" width="{{v67}}" closable="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Which tag" placeholder="Which tag" style="display: block"></x-import>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">On this file</span>

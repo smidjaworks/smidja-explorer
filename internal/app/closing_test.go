@@ -174,6 +174,79 @@ func TestQuitAsksWhileAnExportOrAnAdditionFromOneRuns(t *testing.T) {
 	}
 }
 
+func TestEveryWayOutAsksForATextNotSaved(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	var life lifeLog
+	life.use(core)
+	asked := requestsTo(core)
+	svc := NewAppService("", nil, core)
+	if err := svc.SetUnsaved(true); err != nil {
+		t.Fatal(err)
+	}
+	for _, way := range []struct {
+		name string
+		take func()
+	}{
+		{"quit", func() { _ = svc.Quit() }},
+		{"quit instead", func() { _ = svc.AnswerClose(false, true) }}, // closing quits from here on
+		{"the close", func() { core.WindowClosing(tctx) }},
+		{"a restart", func() { core.Leave(core.Lifetime.EndApp) }},
+	} {
+		way.take()
+		if got := life.take(); !slices.Equal(got, []string{"show"}) || !slices.Equal(*asked, []string{api.AskUnsaved}) {
+			t.Fatalf("%s: did %v, asked %v", way.name, got, *asked)
+		}
+		*asked = nil
+	}
+	if err := svc.LeaveNow(); err != nil {
+		t.Fatal(err)
+	}
+	_ = svc.LeaveNow() // nothing waits any more
+	if got := life.take(); !slices.Equal(got, []string{"end"}) {
+		t.Fatalf("answered: %v", got)
+	}
+}
+
+func TestTheLastWayOutGoesOnAndRunningWorkIsAskedAboutAfterTheText(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	var life lifeLog
+	life.use(core)
+	asked := requestsTo(core)
+	core.Exchanging = func() bool { return true }
+	core.SetUnsaved(true)
+	restarted := false
+	core.Leave(func() { restarted = true }) // the owner stayed
+	core.RequestQuit()
+	core.LeaveNow()
+	if want := []string{api.AskUnsaved, api.AskUnsaved, api.AskQuit}; restarted || !slices.Equal(*asked, want) {
+		t.Fatalf("restarted %v, asked %v", restarted, *asked)
+	}
+	if got := life.take(); slices.Contains(got, "end") {
+		t.Fatalf("ended while an export runs: %v", got)
+	}
+}
+
+func TestAPageThatIsGoneOrStartsAgainHoldsNoText(t *testing.T) {
+	t.Parallel()
+	core, _, _ := newCore(t)
+	var life lifeLog
+	life.use(core)
+	core.SetUnsaved(true)
+	core.RequestQuit() // no page listens: nothing could answer
+	if got := life.take(); !slices.Equal(got, []string{"end"}) {
+		t.Fatalf("without a page: %v", got)
+	}
+	core.Gate = NewGate(func(string, any) {})
+	if _, err := NewAppService("t", NewWorkerHost(nil, nil), core).Boot(); err != nil {
+		t.Fatal(err)
+	}
+	if core.Unsaved() {
+		t.Fatal("the page started again still holds a text")
+	}
+}
+
 func TestShowWhatFailedOpensTheWindowOnTheQueueOnceBooted(t *testing.T) {
 	t.Parallel()
 	core, _, _ := newCore(t)

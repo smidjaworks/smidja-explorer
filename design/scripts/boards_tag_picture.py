@@ -224,8 +224,9 @@ def body231():
         col(cap("The search, before anything is typed") + finder() + cap("Found in the library") + sources(True), gap=8)
         + col(cap("Nothing found") + finder("zeppelin") + cap("Found in the library") + small("No picture of the library is found.") + sources(True), gap=8), 2, 24)
         + cap("A tag no picture has: no square yet, so Use this picture is greyed, Choose a picture first")
-        + c("Dialog", col(c("EmptyState", "Take one from the rest of the library or from a file on disk.", plain=True, icon="image", title="No picture has this tag") + cap("Files with this tag") + sources(), gap=14),
+        + c("Dialog", col(c("EmptyState", "Take one from the rest of the library or from a file on disk.", plain=True, icon="image", title="No picture has this tag") + sources(), gap=14),
             title="The picture of sketch", confirm="Use this picture", confirm_disabled=True, confirm_reason="Choose a picture first", cancel="Cancel", width=820)
+        + small("Once the library search found pictures and none is chosen, the same place says: No picture chosen yet. Choose one from the strip below.")
         + cap("Which tag, when there is none to show") + grid(
             div(c("Popover", col(c("Field", search=True, aria_label="Which tag", placeholder="Which tag") + cap("On this file") + small("This file has no tag yet.")), title="The picture of a tag", width=320, closable=True))
             + div(c("Popover", col(c("Field", search=True, aria_label="Which tag", value="zeppelin") + cap("Tags found") + small("No tag has this name.")), title="The picture of a tag", width=320, closable=True)), 2, 24))

@@ -123,12 +123,18 @@ function Stage({ placed, hint }: StageProps): JSX.Element {
 
 export interface UnsizedProps {
   source: edit.Source | null;
-  /** The strip was read and holds nothing. */
-  none: boolean;
+  /** What the strip holds once it was read: nothing, or pictures to choose from. */
+  strip: "none" | "some" | null;
 }
 
-/** In the stage's place until the picture is there: a file whose size is not known yet is drawn to learn it; a tag without files says so. */
-function Unsized({ source, none }: UnsizedProps): JSX.Element {
+/** What the strip holds, null while it is read the first time. */
+function stripOf({ listed, files }: edit.Edit): UnsizedProps["strip"] {
+  if (!listed) return null;
+  return files.length > 0 ? "some" : "none";
+}
+
+/** In the stage's place until the picture is there: a file whose size is not known yet is drawn to learn it; a tag without files says so, and once the strip has pictures, to choose one. */
+function Unsized({ source, strip }: UnsizedProps): JSX.Element {
   if (source) {
     const loaded = (event: Event): void => {
       const img = event.currentTarget;
@@ -142,11 +148,11 @@ function Unsized({ source, none }: UnsizedProps): JSX.Element {
   }
   return (
     <div class="tag-picture__empty">
-      {none ? (
-        <EmptyState plain icon="image" title={t("tagpic.noFiles.title")}>
-          {t("tagpic.noFiles")}
+      {strip === null ? null : (
+        <EmptyState plain icon="image" title={t(strip === "none" ? "tagpic.noFiles.title" : "tagpic.pick.title")}>
+          {t(strip === "none" ? "tagpic.noFiles" : "tagpic.pick")}
         </EmptyState>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -201,7 +207,8 @@ export interface FilesProps {
 
 /** The files to choose from: the tag's, the most recent first, or what a search of the library found. */
 function Files({ open }: FilesProps): JSX.Element {
-  const { files, finding, total, source } = open;
+  const { files, finding, listed, total, source } = open;
+  const none = finding === null && listed && files.length === 0; // said above, in the picture's place
   const label = t(finding === null ? "tagpic.files" : "tagpic.library");
   const isCurrent = (row: FileRow): boolean => row.id === source?.file;
   return (
@@ -216,9 +223,11 @@ function Files({ open }: FilesProps): JSX.Element {
           onChange={(text) => void edit.find(text)}
         />
       )}
-      <span class="tag-picture__head">
-        {label} {total > 0 ? <span class="tag-picture__count">{formatNumber(total)}</span> : null}
-      </span>
+      {none ? null : (
+        <span class="tag-picture__head">
+          {label} {total > 0 ? <span class="tag-picture__count">{formatNumber(total)}</span> : null}
+        </span>
+      )}
       {files.length > 0 ? (
         <Strip
           items={files}
@@ -273,11 +282,7 @@ export function TagPictureDialog(): JSX.Element | null {
     >
       <div class="tag-picture">
         <div class="tag-picture__top">
-          {placed ? (
-            <Stage placed={placed} hint={hint} />
-          ) : (
-            <Unsized source={open.source} none={open.listed && open.files.length === 0} />
-          )}
+          {placed ? <Stage placed={placed} hint={hint} /> : <Unsized source={open.source} strip={stripOf(open)} />}
           {placed ? <Looks name={name} placed={placed} hint={hint} /> : null}
         </div>
         <Files open={open} />

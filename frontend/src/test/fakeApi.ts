@@ -1350,6 +1350,8 @@ function fakeTray() {
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
     quit: vi.fn(async (): Promise<void> => undefined),
     quitNow: vi.fn(async (): Promise<void> => undefined),
+    setUnsaved: vi.fn(async (_unsaved: boolean): Promise<void> => undefined),
+    leaveNow: vi.fn(async (): Promise<void> => undefined),
     queueSeen: vi.fn(async (): Promise<void> => undefined),
     onAppRequest: vi.fn(requests.on),
     onFileDrag: vi.fn(drags.on),
