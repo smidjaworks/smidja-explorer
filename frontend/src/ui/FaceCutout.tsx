@@ -1,5 +1,6 @@
 import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
+import { Icon, type IconName } from "./Icon";
 
 /** Where a picture goes inside a cut-out's frame: its size and its offset from the frame's top left, in px. */
 export interface CutoutPlace {
@@ -9,11 +10,18 @@ export interface CutoutPlace {
   top: number;
 }
 
+/** Quarter turns clockwise a picture is drawn with. */
+export type CutoutTurn = 0 | 1 | 2 | 3;
+
 export interface FaceCutoutProps {
   /** The picture the face is cut from: the file's own thumbnail. Without one the frame is empty. */
   src?: string;
   /** Where the picture goes in the frame so that the face fills it. Without one the picture covers the frame. */
   place?: CutoutPlace;
+  /** Quarter turns clockwise the picture is drawn with (ADR 0042); `place` is where it goes once turned. Default 0. */
+  turn?: CutoutTurn;
+  /** Without a picture: the icon in its middle at 16 px, such as a tag's kind. Round it has no ground, so a list of pictures and icons keeps one edge. */
+  icon?: IconName;
   /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 in a tag's faces, 72 beside Why, 96 in the grid of the Faces view. Default 40. */
   size?: number;
   /** `round` where it stands for a person in place of an icon. Default `square`. */
@@ -40,11 +48,26 @@ export interface FaceCutoutProps {
 
 const px = (n: number): string => `${+n.toFixed(2)}px`;
 
-/** The picture inside the frame: placed so the face fills it, or covering it. */
-function picture(src: string, place: CutoutPlace | undefined): JSX.Element {
+/** The style of a picture that fills `place` once turned by quarter turns: its own box has the sides swapped for a quarter, about the same middle. */
+export function turnedStyle(place: CutoutPlace, turn: CutoutTurn): CSSProperties {
+  const swap = turn % 2 === 1;
+  const width = swap ? place.height : place.width;
+  const height = swap ? place.width : place.height;
+  return {
+    width: px(width),
+    height: px(height),
+    left: px(place.left + (place.width - width) / 2),
+    top: px(place.top + (place.height - height) / 2),
+    ...(turn === 0 ? {} : { transform: `rotate(${turn * 90}deg)` }),
+  };
+}
+
+/** What is inside the frame: the picture placed so the face fills it, or covering it; else the icon; else nothing. */
+function contents({ src, place, turn = 0, icon, waiting }: FaceCutoutProps): JSX.Element | null {
+  if (waiting) return null;
+  if (!has(src)) return icon ? <Icon name={icon} /> : null;
   if (!place) return <img class="ap-cutout__cover" src={src} alt="" loading="lazy" draggable={false} />;
-  const style = { width: px(place.width), height: px(place.height), left: px(place.left), top: px(place.top) };
-  return <img src={src} alt="" loading="lazy" draggable={false} style={style} />;
+  return <img src={src} alt="" loading="lazy" draggable={false} style={turnedStyle(place, turn)} />;
 }
 
 /** What the frame's classes are made of. */
@@ -54,14 +77,16 @@ interface Looks {
   suggested: boolean;
   selected: boolean | undefined;
   focused: boolean;
+  icon: boolean;
 }
 
 /** The frame's classes for its shape and state. */
-function classesOf({ shape, waiting, suggested, selected, focused }: Looks): string {
+function classesOf({ shape, waiting, suggested, selected, focused, icon }: Looks): string {
   return cx(
     "ap-cutout",
     shape === "round" && "ap-cutout--round",
     waiting && "ap-cutout--waiting",
+    icon && "ap-cutout--icon",
     suggested && "ap-cutout--suggested",
     selected === true && "is-selected",
     focused && "is-focused",
@@ -87,24 +112,13 @@ function tiled(cut: JSX.Element, children: ComponentChildren, badge: string | un
 }
 
 /** A face cut out of a picture: the picture's thumbnail behind a small frame, placed so that the face fills it. */
-export function FaceCutout({
-  src,
-  place,
-  size = 40,
-  shape = "square",
-  waiting = false,
-  tone,
-  selected,
-  suggested = false,
-  badge,
-  children,
-  focused = false,
-  onClick,
-  "aria-label": ariaLabel,
-}: FaceCutoutProps): JSX.Element {
-  const classes = classesOf({ shape, waiting, suggested, selected, focused });
+export function FaceCutout(props: FaceCutoutProps): JSX.Element {
+  const { src, icon, size = 40, shape = "square", waiting = false, tone, selected, suggested = false } = props;
+  const { badge, children, focused = false, onClick, "aria-label": ariaLabel } = props;
+  const bare = icon !== undefined && !has(src) && !waiting;
+  const classes = classesOf({ shape, waiting, suggested, selected, focused, icon: bare });
   const style = { width: px(size), height: px(size), ...(has(tone) ? { background: tone } : {}) };
-  const inside = has(src) && !waiting ? picture(src, place) : null;
+  const inside = contents(props);
   const cut = frame({ classes, style, inside, selected, onClick, ariaLabel });
   return children != null || has(badge) ? tiled(cut, children, badge) : cut;
 }

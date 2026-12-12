@@ -19,6 +19,7 @@ import * as fw from "./facewalk";
 import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
+import { menuState } from "./menus";
 import * as meta from "./metadata";
 import * as parts from "./panelparts";
 import * as sel from "./selection";
@@ -32,7 +33,9 @@ import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
+import * as tagpicture from "./tagpictureedit";
 import * as tf from "./transform";
+import type { Point } from "./ui";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
 import { live } from "./live";
@@ -573,7 +576,27 @@ handle("viewer", {
   favourite: changing(toggleFavourite),
   similar: changing(findSimilar),
   palette: changing(likePalette),
+  tagPicture: changing(useAsTagPicture),
 });
+
+/** The menu of the picture shown: where, or null while closed. */
+const pictureMenu = menuState<{ file: number }>();
+export const { menu, close: closeMenu } = pictureMenu;
+let menuAt: Point = { x: 0, y: 0 };
+
+/** A right click on the picture of the full viewer: its menu (board 231); a list that is only looked at has none. */
+export function openMenu(id: number, at: Point): void {
+  if (list.value.mode === "look" || !row(id)) return;
+  menuAt = at;
+  pictureMenu.open({ file: id }, at);
+}
+
+/** "Use as the picture of a tag…" on the file shown (board 231): asks which tag, where the menu was. */
+export function useAsTagPicture(): void {
+  const id = file();
+  const shownRow = id === undefined ? undefined : row(id);
+  if (shownRow) tagpicture.ask(shownRow, menuAt);
+}
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
 export function findSimilar(): void {

@@ -535,10 +535,11 @@
         return h('button', {
           key: i, type: 'button', role: choice ? (o.toggle ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem',
           'aria-checked': choice ? o.checked : undefined, disabled: o.disabled,
-          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'), title: o.title,
+          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger', o.picture && 'ap-menu__pictured'), title: o.title,
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
-        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label),
+        }, o.picture ? h(FaceCutout, Object.assign({ size: 20, shape: 'round' }, o.picture)) : null,
+          o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label),
           // A greyed item's reason is words in mute, never a key.
           o.reason ? h('span', { className: 'ap-menu__reason' }, o.reason) : o.hint ? h('kbd', null, o.hint) : null);
       }));
@@ -1116,7 +1117,7 @@
   // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
   // A row's 40px cut-out before the name: a face of the picture (board 147), a FaceCutout. Beside the name, so it says nothing itself.
   function relPicture(pic) {
-    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone });
+    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone, turn: pic.turn, icon: pic.icon });
   }
   // A row's words and count: a button that opens the files with both, or plain words (is-static) where nothing opens, as Review's Shows.
   function relPress(p, it, i, words) {
@@ -1342,7 +1343,7 @@
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
-          it.face ? h(FaceCutout, { size: 16, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          it.face ? h(FaceCutout, { size: 20, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone, turn: it.face.turn, icon: it.face.icon }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),
@@ -1557,13 +1558,25 @@
   // A mark on a picture: a box round a face, placed by fractions of the picture inside a positioned element that has
   // the picture's box (it takes the viewer's transform; the box knows nothing of zoom or turn). Four looks: yours (a
   // full line and the name), suggested (dashed, the name and its score), none (thin, no words), unread (thin and
-  // dotted, never pressed). A button with onClick, else a picture's mark.
+  // dotted, never pressed). A button with onClick, else a picture's mark. With move, a box the owner drags and sizes
+  // (the square of a tag's picture, board 231): focusable, a slider to a screen reader, its place read out in words.
   var FACE_LOOKS = { yours: 1, suggested: 1, none: 1, unread: 1 };
   function facePart(v) { return +((Number(v) || 0) * 100).toFixed(4) + '%'; }
   function FaceBox(p) {
     var look = FACE_LOOKS[p.look] ? p.look : 'none';
     var press = !!p.onClick && look !== 'unread';
     var named = (look === 'yours' || look === 'suggested') && has(p.label);
+    var mv = p.move;
+    if (mv) {
+      return h('div', {
+        className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', 'ap-facebox--move', p.className),
+        style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
+        role: 'slider', tabIndex: 0, 'aria-label': p['aria-label'], 'aria-valuemin': 0, 'aria-valuemax': 100,
+        'aria-valuenow': mv.value, 'aria-valuetext': mv.valueText, 'aria-describedby': mv.describedBy,
+        onPointerDown: mv.onPointerDown, onPointerMove: mv.onPointerMove, onPointerUp: mv.onPointerUp,
+        onPointerCancel: mv.onPointerUp, onWheel: mv.onWheel, onKeyDown: mv.onKeyDown
+      });
+    }
     return h(press ? 'button' : 'div', Object.assign({
       className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', p.className),
       style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
@@ -1576,19 +1589,29 @@
   // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
   // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
   // selected: ticked in a grid of faces (the Faces view, board 151), a tile's accent edge; focused: the keys' place, for a still board.
+  // turn: quarter turns clockwise the picture is drawn with, place being where it goes once turned. icon: without a picture,
+  // what stands in the frame's middle, a tag's kind; round, it has no ground.
   function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
+  function turnedStyle(pl, turn) {
+    var swap = turn % 2 === 1, w = swap ? pl.height : pl.width, t = swap ? pl.width : pl.height;
+    var s = { width: cutPx(w), height: cutPx(t), left: cutPx(pl.left + (pl.width - w) / 2), top: cutPx(pl.top + (pl.height - t) / 2) };
+    if (turn) s.transform = 'rotate(' + turn * 90 + 'deg)';
+    return s;
+  }
   function FaceCutout(p) {
     var size = Number(p.size) > 0 ? Number(p.size) : 40;
     var style = { width: cutPx(size), height: cutPx(size) };
     if (has(p.tone)) style.background = p.tone;
     var pl = p.place;
     var img = has(p.src) && !p.waiting ? (pl
-      ? h('img', { src: p.src, alt: '', draggable: false, style: { width: cutPx(pl.width), height: cutPx(pl.height), left: cutPx(pl.left), top: cutPx(pl.top) } })
+      ? h('img', { src: p.src, alt: '', draggable: false, style: turnedStyle(pl, Number(p.turn) || 0) })
       : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
+    var bare = !has(p.src) && !p.waiting && has(p.icon);
+    if (bare) img = h(Icon, { name: p.icon });
     var named = has(p['aria-label']);
     var tiled = p.children != null || has(p.badge);
     var cut = h(p.onClick ? 'button' : 'span', Object.assign({
-      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.suggested && 'ap-cutout--suggested', p.selected && 'is-selected', p.focused && 'is-focused', !tiled && p.className),
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.suggested && 'ap-cutout--suggested', p.selected && 'is-selected', p.focused && 'is-focused', bare && 'ap-cutout--icon', !tiled && p.className),
       style: style
     }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'], 'aria-pressed': p.selected == null ? undefined : !!p.selected }
       : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);

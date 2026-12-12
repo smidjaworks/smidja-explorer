@@ -1,40 +1,52 @@
-// A person tag in a list (board 146, section 6): one of the faces the tag
-// is recognised by, round at an icon's size, in place of the kind's icon,
-// and the count of pictures that wait for it, found by face, which opens
-// the person in Faces (board 172). The only markup written here is layout.
+// What stands for a tag before its name (boards 146, 172 and 230): the
+// picture the owner gave it, else the face it is recognised by, else its
+// kind's icon (tagpicture.ts), round at 20 px in a list and square at 72 px
+// where the tag is shown alone; and the count of pictures that wait for a
+// person, found by face, which opens the person in Faces. The picture is
+// decoration beside the name. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import type { UsedFace } from "../api";
-import { faceCrop } from "../facecrop";
+import type { Tag } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as pf from "../personfaces";
-import { thumbUrl } from "../picture";
-import { Button, FaceCutout, type RelationPicture } from "../ui";
+import { pictureOf, SHOWN_LARGE, SHOWN_SMALL } from "../tagpicture";
+import { Button, FaceCutout } from "../ui";
 
-/** The side of a person's face in a list: an icon's. */
-export const PERSON_FACE = 16;
-
-/** A face as a list's row takes it: the file's thumbnail, placed so the face fills an icon's frame; empty until the file has a thumbnail. */
-export function personPicture(face: UsedFace): RelationPicture {
-  if (face.file.thumbV === "" || face.width <= 0 || face.height <= 0) return {};
-  return {
-    src: thumbUrl(face.file.id, face.file.thumbV),
-    place: faceCrop(face.box, face.width, face.height, PERSON_FACE),
-  };
+export interface TagPictureProps {
+  tag: Tag;
+  /** Square at 72 px, for the tag shown alone; else round at 20 px, for a list. */
+  large?: boolean;
+  /** Makes it a button, with the name it is given. */
+  onClick?: (event: MouseEvent) => void;
+  "aria-label"?: string;
 }
 
-export interface PersonNameProps {
+/** A tag's picture. */
+export function TagPicture({ tag, large = false, onClick, "aria-label": ariaLabel }: TagPictureProps): JSX.Element {
+  const size = large ? SHOWN_LARGE : SHOWN_SMALL;
+  return (
+    <FaceCutout
+      size={size}
+      shape={large ? "square" : "round"}
+      {...pictureOf(tag, size)}
+      {...(onClick ? { onClick } : {})}
+      {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
+    />
+  );
+}
+
+export interface PicturedNameProps {
+  tag: Tag;
   /** The tag's name as shown. */
   name: string;
-  face: UsedFace;
 }
 
-/** A person's name with one of its faces before it. */
-export function PersonName({ name, face }: PersonNameProps): JSX.Element {
+/** A tag's name in a list with its picture before it. */
+export function PicturedName({ tag, name }: PicturedNameProps): JSX.Element {
   return (
-    <span class="person-name">
-      <FaceCutout size={PERSON_FACE} shape="round" {...personPicture(face)} />
-      {name}
+    <span class="pictured-name">
+      <TagPicture tag={tag} />
+      <span class="pictured-name__text">{name}</span>
     </span>
   );
 }
