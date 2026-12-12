@@ -3392,9 +3392,19 @@ textarea {
   flex: 1;
 }
 
+/* Room for the ring round a card of the first row. */
+.descriptions__cards > .ap-vgrid {
+  padding-top: var(--bar);
+}
+
 /* A line of the list holds two lines of text: the view says how tall it is. */
 .descriptions__lines .ap-table__body .ap-lrow {
   --row: var(--descriptions-row);
+}
+
+/* A line chosen or picked says so by its ground and its bar: two lines of text in strong would be too much. */
+.descriptions__lines .ap-lrow.is-selected span {
+  font-weight: inherit;
 }
 
 .descriptions__card {
@@ -3404,7 +3414,7 @@ textarea {
 
 /* The text of a card, three lines, or of a line, two: cut with … at the end. */
 .descriptions__card .descriptions__text,
-.descriptions__lines .descriptions__text {
+.descriptions__lines .ap-lrow .descriptions__text {
   display: -webkit-box;
   overflow: hidden;
   color: var(--text);
@@ -3413,7 +3423,7 @@ textarea {
   -webkit-line-clamp: 3;
 }
 
-.descriptions__lines .descriptions__text.is-two {
+.descriptions__lines .ap-lrow .descriptions__text.is-two {
   -webkit-line-clamp: 2;
 }
 
@@ -3423,7 +3433,7 @@ textarea {
 }
 
 .descriptions__card .descriptions__text.is-earlier,
-.descriptions__lines .descriptions__text.is-earlier {
+.descriptions__lines .ap-lrow .descriptions__text.is-earlier {
   color: var(--mute);
 }
 
