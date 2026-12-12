@@ -401,7 +401,7 @@
 
   // The light at a tile's edge follows the pointer.
   function edge(tile) {
-    var dot = tile.querySelector(".site-tile__light i");
+    var dot = tile.querySelector(".ap-ftile__light i");
     tile.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse" || still) return;
       var r = tile.getBoundingClientRect();
@@ -414,7 +414,7 @@
   // scene start or sends it back to its start, never moves it.
   function tiles(root) {
     if (!window.IntersectionObserver || !window.ResizeObserver) return;
-    var els = all(".site-tile", root);
+    var els = all(".ap-ftile", root);
     var button = root.querySelector(".site-playing");
     var say = playing(button);
     var players = els.map(function (t) { return player(t.querySelector(".site-scene")); });
@@ -451,6 +451,9 @@
       if (now >= 0) players[now].rewind();
       now = -1;
     }
+    // The light in the rims, like the scenes, only where something may move.
+    function light() { root.classList.toggle("has-light", !still); }
+    light();
     turn.waiting.push(next);
     els.forEach(function (tile, i) {
       edge(tile);
@@ -481,6 +484,7 @@
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) halt(); next(); });
     onStill(function () {
+      light();
       halt();
       players.forEach(function (p, i) { p[still || played[i] ? "rest" : "rewind"](); });
       if (!still) seen.forEach(function (is, i) {

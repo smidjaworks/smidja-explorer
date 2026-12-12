@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- Every movement of the site v2 (boards 185, 187, 188), in one table, with its token, what stops it, and what reduced motion and a page without script show. -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built in site/assets/site.js and site.css from these tokens; the components are in the design system (Reveal, TileWall, Showcase, TryDemo); the tiles and the Pause are the site's own, board 240" style="display: flex">Decided by recommendation, built</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built in site/assets/site.js and site.css from these tokens; the components are in the design system (Reveal, TileWall, Showcase, FeatureTiles, TryDemo, PlayButton); the tiles' scenes are the site's own, board 240" style="display: flex">Decided by recommendation, built</x-import></div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Every movement (D1 to D4)</span><x-import component-from-global-scope="AtelierPaper.Table" aria-label="The site's movements" columns="{{cols}}" rows="{{rows}}" wrap="{{yes}}" style="display: flex"></x-import></div>
 
@@ -38,7 +38,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="color: var(--mute)">At the top: no line</span><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block; background: var(--bg)"></x-import><span style="color: var(--mute)">Scrolled: it stays at the top, a stroke of line under it</span><x-import component-from-global-scope="AtelierPaper.SiteHeader" wordmark="{{wordmark}}" links="{{links}}" nav-label="Pages" language-label="Čeština" language-lang="cs" download-label="Download" style="display: block; background: var(--bg); box-shadow: 0 1px 0 var(--line)"></x-import></div>
 </div></div>
 
-<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The wall, live and held (motion-drift 120 s a turn; stops under the pointer)</span><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="2" height="96" style="display: flex"></x-import><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wall}}" rows="1" height="72" still="{{yes}}" style="display: flex"></x-import></div>
+<div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. The wall, live and held (motion-drift 120 s a turn; stops under the pointer, and by itself 30 s after it is first seen)</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px"><div style="min-width: 0"><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wallLong}}" rows="2" height="96" style="display: block"></x-import></div><div style="min-width: 0"><x-import component-from-global-scope="AtelierPaper.TileWall" tiles="{{wallLong}}" rows="2" height="96" still="{{yes}}" style="display: block"></x-import></div></div></div>
 
 <div style="flex: 1 1 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, by recommendation (change any by its number)</span>
@@ -47,7 +47,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2100}}'>
 class Component extends DCLogic {
 renderVals() {
 const A = window.AtelierPaper;
@@ -55,7 +55,7 @@ const R = window.React;
 const el = (c, p, ...k) => (A && A[c] ? R.createElement(A[c], p, ...k) : null);
 const B = (id) => '/_blob/' + id;
 const wordmark = el('Wordmark', { name: 'smidja explorer' });
-const links = [ { label: 'Screenshots' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
+const links = [ { label: 'Screenshots' }, { label: 'Features' }, { label: 'Guide' }, { label: 'Download' }, { label: 'Privacy' } ];
 const fig = (id, alt) => el('Figure', { ratio: '1440 / 900', alt }, R.createElement('img', { src: B(id), alt: '', style: { display: 'block', width: '100%', height: '100%', objectFit: 'cover' } }));
 const show = [
   { label: 'Browse', figure: fig('7b71e5ba64c790edc6087a66579b9a76', 'A library folder as one grid') },
@@ -68,6 +68,7 @@ const three = ['Handles large libraries', 'Local and private', 'Your folders sta
 const mid = [ { t: three[0], o: 0.92, y: 1 }, { t: three[1], o: 0.74, y: 4 }, { t: three[2], o: 0.42, y: 9 } ];
 const tones = ['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e','#a3835f','#556270','#c2b8a3','#6e5a4c','#9aa7ad','#46525c','#b49a7a','#5f6f62'];
 const wall = tones.map((t, i) => ({ tone: t, ratio: [0.75, 1.33, 0.8, 1, 0.7, 1.5][i % 6] }));
+const wallLong = wall.concat(wall);
 const cols = [
   { key: 'what', label: 'Movement', width: '170px' }, { key: 'where', label: 'Where', width: '170px' }, { key: 'how', label: 'How', width: 'minmax(0, 2fr)' },
   { key: 'token', label: 'Tokens', width: '190px' }, { key: 'stop', label: 'What stops it', width: 'minmax(0, 1fr)' },
@@ -91,7 +92,7 @@ const decide = [
   { n: 'D6', text: 'The count up?', rec: 'none: the site names no library size, only large libraries (owner, 2026-12-09), so no number counts up.' },
   { n: 'D7', text: 'Movement tied to the scroll?', rec: 'none: the story whose frame followed the scroll (board 203) is gone; where the page is scrolled to only lets a scene start (owner, 2026-12-12).' },
 ];
-return { yes: true, no: false, wordmark, links, show, three, mid, wall, cols, rows, decide };
+return { yes: true, no: false, wordmark, links, show, three, mid, wallLong, cols, rows, decide };
 }
 }
 </script>

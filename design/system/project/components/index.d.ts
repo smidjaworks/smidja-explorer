@@ -1328,7 +1328,7 @@ export interface FeatureBlockProps {
   actions?: ReactNode;
   /** The figure under the words whatever the width: a narrow board, or a block in one column. */
   stacked?: boolean;
-  /** The point the reader is at (a ScrollStory with lens): that point in text, the others in mute. Leave out: every point in text. */
+  /** Retired with ScrollStory, which alone sets it (board 203): the point the reader is at, that point in text, the others in mute. Leave out: every point in text. */
   lit?: number;
 }
 export declare function FeatureBlock(props: FeatureBlockProps): JSX.Element;
@@ -1485,7 +1485,7 @@ export interface ShowcaseProps {
   defaultValue?: number;
   /** Called when it moves on or a tab is chosen. */
   onChange?: (index: number) => void;
-  /** Moves on by itself every motion-turn. Default true; never under reduced motion. */
+  /** Moves on by itself every motion-turn, once round and back to the first, then stays. Default true; never under reduced motion. */
   auto?: boolean;
   /** Draws it waiting, as under the pointer: for a still board. */
   paused?: boolean;
@@ -1495,6 +1495,32 @@ export interface ShowcaseProps {
   'aria-label'?: string;
 }
 export declare function Showcase(props: ShowcaseProps): JSX.Element;
+
+export interface FeatureTilesProps {
+  /** The features in order, as FeatureBlock's words, and the Figure under them; two or four of them. */
+  items?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[];
+  /** The PlayButton of what the tiles play. Leave out where nothing plays. */
+  control?: ReactNode;
+  /** One column whatever the width: a narrow board. */
+  stacked?: boolean;
+}
+export declare function FeatureTiles(props: FeatureTilesProps): JSX.Element;
+
+export interface PlayButtonProps {
+  /** playing: Pause. paused: Play. over: Play again, once all of it has played. idle: nothing to say yet, the button gone and its place kept. Default playing. */
+  state?: 'playing' | 'paused' | 'over' | 'idle';
+  /** Pause. */
+  pauseText?: string;
+  /** Play. */
+  playText?: string;
+  /** Play again. */
+  againText?: string;
+  /** Its icon alone while it plays or is held, its word kept for a screen reader: over a narrow page's words. */
+  compact?: boolean;
+  /** A press; what it means is the state's. */
+  onClick?: () => void;
+}
+export declare function PlayButton(props: PlayButtonProps): JSX.Element;
 
 export interface ScrollStoryProps {
   /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. With lens: spots, one per point, where in the frame (percent) that point is seen, null for a point the screen does not show; backdrop, the screenshot's address for the glow behind the frame. */
@@ -1523,7 +1549,7 @@ export interface TryDemoProps {
   tiles?: { id: string; src?: string; tone?: string; ratio?: string; title?: string; words: string[] }[];
   /** The searches offered as chips: what the chip says, what it types, a colour's Swatch, and, for a search the page cannot work out (a sentence, a colour), the pictures it finds in their order, as the app found them. */
   samples?: { label: string; query: string; swatch?: string; matches?: string[] }[];
-  /** Runs the samples in turn once it is in view, until the visitor types or picks one. Never under reduced motion. */
+  /** Runs the samples once each when it is in view, with a PlayButton at their end. Never under reduced motion. */
   autoplay?: boolean;
   /** As Field: Try a tag, a word or a sentence. */
   placeholder?: string;
@@ -1537,6 +1563,14 @@ export interface TryDemoProps {
   emptyText?: string;
   /** For a still board: the text in the field. */
   value?: string;
+  /** The button while the samples run: Pause. */
+  pauseText?: string;
+  /** The button once held: Play. */
+  playText?: string;
+  /** The button once all have run: Play again. */
+  againText?: string;
+  /** For a still board: draws the button in that state, with nothing running. */
+  playing?: 'playing' | 'paused' | 'over' | 'idle';
   /** For a still board: the chip pressed, its matches the answer. */
   sample?: number;
   /** Names the field: Search the demo pictures. */

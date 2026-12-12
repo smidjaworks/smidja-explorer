@@ -1,4 +1,4 @@
-<!-- @dsCard group="Inputs" height=520 -->
+<!-- @dsCard group="Inputs" height=650 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:640}},h(A.TryDemo,{placeholder:'Try a tag, a word or a sentence',samplesLabel:'Try',countText:'{n} of {count} pictures',allText:'12 pictures of the demo library',emptyText:'Nothing here has that word.','aria-label':'Search the demo pictures',samples:[{label:'tag:armor',query:'tag:armor'},{label:'knight -sketch',query:'knight -sketch'},{label:'a knight at dusk',query:'a knight on a horse at dusk',matches:['t3','t0','t6']},{label:'Warm',query:'#c9b79c',swatch:'#c9b79c',matches:['t4','t10','t2']}],tiles:['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e'].map(function(t,i){return {id:'t'+i,tone:t,words:[['armor','knight','horse','dusk'],['pose','figure'],['sketch','knight'],['armor','horse','dusk'],['fabric','warm'],['tree','landscape'],['knight','armor','castle'],['sky','landscape'],['portrait','warm'],['armor','night'],['fabric','light'],['sea','landscape']][i]};})})));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:640}},h(A.TryDemo,{autoplay:true,placeholder:'Try a tag, a word or a sentence',samplesLabel:'Try',countText:'{n} of {count} pictures',allText:'12 pictures of the demo library',emptyText:'Nothing here has that word.','aria-label':'Search the demo pictures',samples:[{label:'tag:armor',query:'tag:armor'},{label:'knight -sketch',query:'knight -sketch'},{label:'a knight at dusk',query:'a knight on a horse at dusk',matches:['t3','t0','t6']},{label:'Warm',query:'#c9b79c',swatch:'#c9b79c',matches:['t4','t10','t2']}],tiles:['#8c7767','#6b7f93','#a59a87','#3f4a55','#c9b79c','#74866d','#5d4b44','#b8c2cc','#927a6a','#2f3a44','#d9cbb4','#7b8f9e'].map(function(t,i){return {id:'t'+i,tone:t,words:[['armor','knight','horse','dusk'],['pose','figure'],['sketch','knight'],['armor','horse','dusk'],['fabric','warm'],['tree','landscape'],['knight','armor','castle'],['sky','landscape'],['portrait','warm'],['armor','night'],['fabric','light'],['sea','landscape']][i]};})})));
 })();
 </script>
 </body>
