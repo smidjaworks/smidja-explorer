@@ -481,23 +481,28 @@ func (l *Library) hasUserData(f *c.File) bool {
 			return true
 		}
 	}
+	return l.hasFaceAnswers(f.ID)
+}
+
+// hasFaceAnswers reports whether the owner answered for a face of a file.
+func (l *Library) hasFaceAnswers(f c.FileID) bool {
 	for k := range l.tagFaces {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}
 	for k := range l.facesApart {
-		if k.A.File == f.ID || k.B.File == f.ID {
+		if k.A.File == f || k.B.File == f {
 			return true
 		}
 	}
 	for k := range l.facesHid {
-		if k.File == f.ID {
+		if k.File == f {
 			return true
 		}
 	}
 	for k := range l.faceMarks {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}

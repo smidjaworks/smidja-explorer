@@ -30,7 +30,7 @@ type Tag struct {
 	// order (board 111); empty for none.
 	Links []TagLink `json:"links"`
 	// Picture is the picture the owner gave it (ADR 0078); nil for none.
-	Picture *TagPicture `json:"picture"`
+	Picture *TagPicture `json:"picture,omitempty"`
 	// ByFace says the tag, a person, is also matched by face: its switch
 	// Recognise by face (ADR 0065 §6).
 	ByFace bool `json:"byFace"`
