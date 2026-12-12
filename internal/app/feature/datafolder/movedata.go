@@ -111,7 +111,8 @@ func (d *Data) HideKeptCopy() error {
 
 // checkMoveTarget refuses a folder the data folder cannot move to: the one
 // in use, one inside it, one that holds databases already, one that is not
-// a folder, one inside a library folder or above one (board 160), one that
+// a folder, one inside a library folder or above one (board 160), one the
+// library's copies go to, one that
 // holds anything not the app's, and one on a drive without room for need
 // and a tenth more. The data folder holds only the
 // app's files: some it removes by name, and a folder of the owner's must
@@ -127,6 +128,9 @@ func (d *Data) checkMoveTarget(to string, need int64) error {
 		return apierr.New(api.APIInvalid, api.ReasonMoveHasLibrary, "This folder holds a library already: "+to, at)
 	}
 	if err := d.apartFromLibrary(to); err != nil {
+		return err
+	}
+	if err := d.apartFromCopies(to); err != nil {
 		return err
 	}
 	if err := emptyFolder(to); err != nil {
@@ -196,8 +200,9 @@ func MoveReason(err error) string {
 }
 
 // CopyDataFolder copies the databases of from into to, with the library's
-// copies, and checks every database; then a restore waiting in from waits
-// in to, for the copy there. When a copy fails or does not pass its check,
+// copies, and checks every database; then the record of where the copies go
+// is written in to, and a restore waiting in from waits in to, for the copy
+// there. When a copy fails or does not pass its check,
 // every copy made is renamed with failedSuffix, so that to holds no
 // library, and nothing is deleted. Nothing in from is changed. progress is
 // called as the copy goes.
@@ -208,7 +213,7 @@ func CopyDataFolder(ctx context.Context, from, to string, progress func(api.Move
 		err = &moveError{api.MoveCopyFailed, err}
 	} else if err = checkAll(ctx, to, files, progress); err != nil {
 		err = &moveError{api.MoveCheckFailed, err}
-	} else if err = carryRestore(from, to, files); err != nil {
+	} else if err = carryRecords(from, to, files); err != nil {
 		err = &moveError{api.MoveCopyFailed, err}
 	}
 	if err != nil {
@@ -250,12 +255,26 @@ func movedBytes(dir string) int64 {
 	return total
 }
 
+// carryRecords writes in to where the copies go and the restore that waits,
+// as from has them.
+func carryRecords(from, to string, files []DBFile) error {
+	places, err := carryPlaces(from, to)
+	if err != nil {
+		return err
+	}
+	return carryRestore(from, to, files, places)
+}
+
 // carryRestore writes in to the restore waiting in from, its path made the
-// copy's in to; a restore of a copy that was not carried is not.
-func carryRestore(from, to string, files []DBFile) error {
+// copy's in to; a copy in a folder the owner chose for them stays where it
+// is, and a restore of any other that was not carried is not.
+func carryRestore(from, to string, files []DBFile, places dbcopy.Places) error {
 	p, err := dbcopy.ReadPending(from)
 	if err != nil || !p.Waiting() {
 		return err
+	}
+	if slices.ContainsFunc(places.Folders(), func(f string) bool { return c.PathKey(f) == c.PathKey(filepath.Dir(p.Path)) }) {
+		return dbcopy.WritePending(to, p)
 	}
 	name := filepath.Base(p.Path)
 	if c.PathKey(filepath.Dir(p.Path)) != c.PathKey(from) || !slices.ContainsFunc(files, func(f DBFile) bool { return strings.EqualFold(f.Name, name) }) {

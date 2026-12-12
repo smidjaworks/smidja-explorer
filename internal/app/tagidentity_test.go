@@ -262,12 +262,12 @@ func TestMergeStaysInOneKind(t *testing.T) {
 	}
 }
 
-// seeded is how many medium tags a new library is seeded with.
+// seeded is how many tags a new library has: the media, and NSFW.
 func seeded(t *testing.T, r *identityRig) int {
 	t.Helper()
 	media, err := r.lib.Tags(tctx, c.TagMedium)
 	must(t, err)
-	return len(media)
+	return len(media) + 1
 }
 
 // Several series round trip and undo as one step.

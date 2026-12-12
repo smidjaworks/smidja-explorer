@@ -21,13 +21,15 @@ type extRow struct {
 }
 
 // ExtSpace sums the files below a library folder by extension: those in
-// the library, on disk and not deleted, hidden ones too.
-func (l *Library) ExtSpace(ctx context.Context, dir c.DirID) ([]c.ExtSpace, error) {
+// the library, on disk and not deleted, hidden ones too;
+// nsfw says whether those that count as NSFW.
+func (l *Library) ExtSpace(ctx context.Context, dir c.DirID, nsfw c.NsfwChoice) ([]c.ExtSpace, error) {
 	var rows []extRow
 	err := l.db.NewSelect().Model((*fileRow)(nil)).
 		ColumnExpr("f.ext AS ext, count(*) AS files, COALESCE(SUM(f.size), 0) AS bytes").
 		Where("f.deleted_at = 0").Where("NOT f.missing").
 		Where("f.dir_id IN "+inLibrarySubtree, bun.List([]int64{int64(dir)}), true).
+		Apply(func(q *bun.SelectQuery) *bun.SelectQuery { return takesNsfw(q, nsfw) }).
 		Group("f.ext").OrderExpr("bytes DESC, ext").Scan(ctx, &rows)
 	if err != nil {
 		return nil, err

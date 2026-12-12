@@ -1,10 +1,11 @@
-// The Descriptions tab as it is drawn (board 96), over a fake API: the
-// heading's count, the list with the chosen row's whole description at
-// the side, Edit putting your words in place, Describe again over your
-// words asking first, Meaning greyed without the text model, picking
-// several rows, and the tab's states.
+// The Descriptions tab as it is drawn (boards 96 and 239), over a fake API:
+// Cards the first time and Lines by the switch or Ctrl 1, what is picked
+// kept through both; the cards' states; Enter, a double click and F2 into
+// Reading, which has the whole text, its menu, its tags and its actions,
+// walks with the arrows and gives the list back; the filters in one menu;
+// Meaning greyed without the text model; and the tab's other states.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { DescriptionDTO, DescriptionRow } from "../api";
 import { startedApp } from "../test/app";
@@ -74,53 +75,217 @@ async function opened(setUp?: (fake: Awaited<ReturnType<typeof startedApp>>["fak
   await (await import("../models")).load();
   const tabs = await import("../tabs");
   tabs.start(app.boot.info.value);
+  await import("../descriptionstab");
   const { Descriptions } = await import("./Descriptions");
+  const { LeaveUnsaved } = await import("./LeaveUnsaved");
   const { DescribeAsk } = await import("./DescribeAsk");
   render(
     <>
       <Descriptions />
       <DescribeAsk />
+      <LeaveUnsaved />
     </>,
   );
   tabs.openDescriptions();
-  await screen.findByRole("heading", { name: /Descriptions/, level: 2 });
-  return { ...app, tabs, dv: await import("../descriptionsview") };
+  await screen.findByRole("heading", { name: /Descriptions/, level: 1 });
+  await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body)); // the tab has the keys
+  const dv = await import("../descriptionsview");
+  const rd = await import("../descriptionsreading");
+  const look = await import("../descriptionslook");
+  return { ...app, tabs, dv, rd, look };
 }
 
-describe("Descriptions", () => {
-  it("lists the descriptions, the chosen one whole at the side with Open, Edit and Describe again", async () => {
-    await opened();
-    const list = await screen.findByRole("grid", { name: "Descriptions" }).catch(() => screen.findByRole("table"));
-    expect(within(list).getByText("img1.png")).toBeTruthy();
-    const side = await screen.findByRole("complementary", { name: "The chosen description" });
-    await vi.waitFor(() => expect(side.textContent).toContain(KNIGHT));
-    expect(within(side).getByText("torn").tagName).toBe("MARK"); // the word searched, marked
-    expect(within(side).getByRole("button", { name: "Open" })).toBeTruthy();
-    expect(within(side).getByRole("button", { name: "Edit" })).toBeTruthy();
-    expect(within(side).getByRole("button", { name: "Describe again" })).toBeTruthy();
-    expect(screen.getByText("3 descriptions")).toBeTruthy();
+type Opened = Awaited<ReturnType<typeof opened>>;
+
+/** A key of the window, as the tab hears it. */
+const press = (key: string, held: KeyboardEventInit = {}): boolean =>
+  fireEvent.keyDown(document.body, { key, ...held });
+
+/** The tab in Reading at the first picture, once its text is there. */
+async function reading(setUp?: Parameters<typeof opened>[0]) {
+  const app: Opened = await opened(setUp);
+  await screen.findByRole("option", { name: "img1.png" });
+  press("Enter");
+  const region = await screen.findByRole("region", { name: "Reading a description" });
+  await vi.waitFor(() => expect(region.textContent).toContain(KNIGHT));
+  return { ...app, region, inside: within(region) };
+}
+
+describe("the list", () => {
+  it("opens in Cards, the text with the words searched marked, and turns to Lines with what is picked kept", async () => {
+    const { dv, look } = await opened();
+    const card = await screen.findByRole("option", { name: "img1.png" });
+    expect(within(card).getByText("torn").tagName).toBe("MARK");
+    expect(card.textContent).toContain("Armor · ");
+    expect(card.getAttribute("aria-selected")).toBe("true"); // the first is chosen
+    act(() => dv.flip(1));
+    press("1", { ctrlKey: true });
+    expect(look.view.value).toBe("lines");
+    const list = await screen.findByRole("grid", { name: "Descriptions" });
+    expect(within(list).getByText("img2.png")).toBeTruthy();
+    expect(within(list).queryByText("Model")).toBeNull(); // one model: no column of it
+    expect(dv.pickedFiles()).toEqual([1, 2]);
+    fireEvent.click(screen.getByRole("radio", { name: "Cards" }));
+    expect(await screen.findByRole("listbox", { name: "Descriptions" })).toBeTruthy();
+    expect(dv.pickedFiles()).toEqual([1, 2]);
   });
 
-  it("opens the chosen picture over the tab, and closing the viewer is back on the tab (board 57)", async () => {
-    const { tabs, dv } = await opened();
+  it("picks cards as Browse does: Ctrl and Shift with a click and with the arrows, Ctrl A", async () => {
+    const { dv } = await opened();
+    const card = async (name: string): Promise<Element> =>
+      (await screen.findByRole("option", { name })).firstElementChild ?? document.body;
+    fireEvent.click(await card("img2.png"));
+    expect(dv.pickedFiles()).toEqual([2]);
+    fireEvent.click(await card("img3.png"), { ctrlKey: true });
+    expect(dv.pickedFiles()).toEqual([2, 3]);
+    fireEvent.click(await card("img1.png"), { shiftKey: true });
+    expect(dv.pickedFiles()).toEqual([1, 2]);
+    const grid = screen.getByRole("listbox", { name: "Descriptions" });
+    fireEvent.keyDown(grid, { key: "Home" });
+    fireEvent.keyDown(grid, { key: "ArrowRight", shiftKey: true });
+    expect(dv.pickedFiles()).toEqual([1, 2]);
+    fireEvent.keyDown(grid, { key: "a", ctrlKey: true });
+    await vi.waitFor(() => expect(dv.picked.value.size).toBe(3));
+    press("Escape");
+    expect(dv.picked.value.size).toBe(0);
+  });
+
+  it("has a button on a card without a description, and why it has none", async () => {
+    const { api, dv } = await opened((fake) => {
+      fake.descriptions.rows = [
+        rowOf(5, "", { state: "none", model: "", madeMs: 0 }),
+        rowOf(6, "", { state: "failed", model: "", madeMs: 0, reason: "refused" }),
+      ];
+    });
+    await act(() => dv.setShow("none"));
+    const none = await screen.findByRole("option", { name: "img5.png" });
+    expect(within(none).getByText("Not described yet")).toBeTruthy();
+    fireEvent.click(within(none).getByRole("button", { name: "Describe" }));
+    await vi.waitFor(() => expect(api.describeNow).toHaveBeenCalledWith([5], false));
+    await act(() => dv.setShow("failed"));
+    const failed = await screen.findByRole("option", { name: "img6.png" });
+    expect(within(failed).getByText("Could not be described")).toBeTruthy();
+    expect(within(failed).getByTitle("the model server refused the image")).toBeTruthy();
+    expect(within(failed).getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("says who wrote a card only when it is you or an earlier model", async () => {
+    await opened((fake) => {
+      fake.descriptions.rows = [
+        rowOf(1, KNIGHT),
+        rowOf(2, SHIP, { edited: true }),
+        rowOf(3, "A rider.", { current: false, model: "florence" }),
+      ];
+    });
+    const text = async (name: string): Promise<string> => (await screen.findByRole("option", { name })).textContent;
+    expect(await text("img1.png")).not.toContain("qwen");
+    expect(await text("img2.png")).toContain("Armor · Edited by you · ");
+    expect(await text("img3.png")).toContain("Earlier: ");
+  });
+
+  it("filters by one menu, each filter that is on a chip that takes it off", async () => {
+    const { dv } = await opened();
+    await screen.findByRole("option", { name: "img1.png" });
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const menu = await screen.findByRole("menu", { name: "Filter" });
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Described/ }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /The last 7 days/ }));
+    expect(dv.query.value.when).toBe("week");
+    fireEvent.click(await screen.findByRole("button", { name: "Take The last 7 days off" }));
+    expect(dv.query.value.when).toBe("any");
+  });
+
+  it("takes Enter on a button as the button's, and Ctrl F into the search", async () => {
+    const { rd } = await opened();
+    await screen.findByRole("option", { name: "img1.png" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Filter" }), { key: "Enter" });
+    expect(rd.reading.value).toBe(false);
+    press("f", { ctrlKey: true });
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search the descriptions" })),
+    );
+  });
+});
+
+describe("Reading", () => {
+  it("opens with Enter at the chosen picture: its place, its whole text marked, its actions", async () => {
+    const { inside } = await reading();
+    expect(inside.getByText("1 of 3")).toBeTruthy();
+    expect(inside.getByText("torn").tagName).toBe("MARK");
+    expect(inside.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(inside.getByRole("button", { name: "Describe again" })).toBeTruthy();
+    expect(inside.getByRole("group", { name: "The descriptions found" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Search the descriptions" })).toBeNull();
+  });
+
+  it("walks with the arrows, and Escape gives the list back with the last one read chosen", async () => {
+    const { dv, inside, region } = await reading();
+    press("ArrowRight");
+    await vi.waitFor(() => expect(region.textContent).toContain(SHIP));
+    expect(inside.getByText("2 of 3")).toBeTruthy();
+    press("Escape");
+    const card = await screen.findByRole("option", { name: "img2.png" });
+    expect(card.getAttribute("aria-selected")).toBe("true");
+    expect(dv.cursor.value).toBe(1);
+  });
+
+  it("goes back to the view it was opened from, by its button or the mouse's", async () => {
+    const { rd } = await opened();
+    await screen.findByRole("option", { name: "img1.png" });
+    press("1", { ctrlKey: true });
+    fireEvent.dblClick(await screen.findByText("img2.png"));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the lines" }));
+    expect(await screen.findByRole("grid", { name: "Descriptions" })).toBeTruthy();
+    press("Enter");
+    await screen.findByRole("region", { name: "Reading a description" });
+    act(() => void window.dispatchEvent(new MouseEvent("mouseup", { button: 3, cancelable: true })));
+    expect(rd.reading.value).toBe(false);
+  });
+
+  it("opens the viewer with Enter, and comes back at the picture the viewer ended on", async () => {
+    const { dv, rd } = await reading();
     const v = await import("../viewer");
-    const side = await screen.findByRole("complementary", { name: "The chosen description" });
-    await vi.waitFor(() => expect(side.textContent).toContain(KNIGHT));
-    const open = tabs.tabs.value.length;
-    fireEvent.click(within(side).getByRole("button", { name: "Open" }));
+    press("Enter");
     expect(v.looking()).toBe(true);
-    expect(v.list.value.from).toBe("descriptions");
     expect(v.ids()).toEqual([1, 2, 3]);
-    v.step(1);
-    v.run("back"); // Escape
-    expect(tabs.descriptionsShown()).toBe(true); // not a tab of the file's folder
-    expect(tabs.tabs.value).toHaveLength(open);
+    act(() => v.step(1));
+    act(() => v.run("back"));
+    expect(rd.reading.value).toBe(true);
     expect(dv.chosenRow()?.file).toBe(2);
   });
 
-  it("shows the tags the chosen description suggests, its words marked, and confirms one on a click (board 111)", async () => {
+  it("puts your words in place of the model's, kept under Earlier", async () => {
+    const { api, inside } = await reading();
+    press("F2");
+    const field = await inside.findByRole("textbox", { name: "Description" });
+    fireEvent.input(field, { target: { value: "My study for the cover." } });
+    fireEvent.click(inside.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(api.editDescription).toHaveBeenCalledWith(1, "My study for the cover."));
+    expect(await inside.findByText("My study for the cover.")).toBeTruthy();
+    expect(inside.getByText(/^Edited by you · /)).toBeTruthy();
+    expect(inside.getByRole("button", { name: /Earlier/ })).toBeTruthy();
+  });
+
+  it("saves and goes on with Ctrl Enter in the field, and asks before Escape loses a text", async () => {
+    const { api, inside } = await reading();
+    press("F2");
+    const field = await inside.findByRole("textbox", { name: "Description" });
+    fireEvent.input(field, { target: { value: "Mine." } });
+    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+    await vi.waitFor(() => expect(api.editDescription).toHaveBeenCalledWith(1, "Mine."));
+    await vi.waitFor(() => expect(inside.getByRole("textbox", { name: "Description" })).toHaveProperty("value", SHIP));
+    const next = inside.getByRole("textbox", { name: "Description" });
+    fireEvent.input(next, { target: { value: "Half" } });
+    fireEvent.keyDown(next, { key: "Escape" });
+    const question = await screen.findByRole("dialog", { name: "Save what you wrote?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Don't save" }));
+    await vi.waitFor(() => expect(inside.queryByRole("textbox", { name: "Description" })).toBeNull());
+    expect(api.editDescription).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the tags the description suggests, its words marked, and confirms one on a click (board 111)", async () => {
     const at = KNIGHT.indexOf("torn banner");
-    const { api } = await opened(async (fake) => {
+    const { api, inside } = await reading((fake) => {
       fake.descriptions.suggestedTags.set(1, {
         tags: [
           { tag: 1, name: "torn banner", type: "general", score: 0.8, by: "both" },
@@ -129,13 +294,25 @@ describe("Descriptions", () => {
         marks: [{ start: at, end: at + "torn banner".length }],
       });
     });
-    const side = await screen.findByRole("complementary", { name: "The chosen description" });
-    await within(side).findByText("Tags it suggests");
-    expect(within(side).getByText("torn banner", { selector: "mark" })).toBeTruthy();
-    fireEvent.click(within(side).getByRole("button", { name: 'Confirm "knight"' }));
+    await inside.findByText("Tags it suggests");
+    expect(inside.getByText("torn banner", { selector: "mark" })).toBeTruthy();
+    fireEvent.click(inside.getByRole("button", { name: 'Confirm "knight"' }));
     await vi.waitFor(() => expect(api.confirmTag).toHaveBeenCalledWith([1], 2));
   });
 
+  it("asks before describing again over your words, then through the ask's question", async () => {
+    const { inside } = await reading((fake) => {
+      fake.descriptions.rows[0] = rowOf(1, KNIGHT, { edited: true });
+      fake.descriptions.plan = { pictures: 1, described: 1, seconds: 20, name: "" };
+    });
+    fireEvent.click(inside.getByRole("button", { name: "Describe again" }));
+    const question = await screen.findByRole("dialog", { name: "Describe again over your words?" });
+    fireEvent.click(within(question).getByRole("button", { name: "Describe again" }));
+    expect(await screen.findByRole("dialog", { name: "Describe 1 picture?" })).toBeTruthy();
+  });
+});
+
+describe("the tab", () => {
   it("greys Meaning without the text model, saying why", async () => {
     await opened();
     const meaning = screen.getByRole("radio", { name: "Meaning" });
@@ -155,7 +332,7 @@ describe("Descriptions", () => {
       fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
     });
     const top = within(
-      screen.getByRole("heading", { name: /Descriptions/, level: 2 }).closest("section") ?? document.body,
+      screen.getByRole("heading", { name: /Descriptions/, level: 1 }).closest("section") ?? document.body,
     );
     expect(top.getByText("Search by meaning through descriptions needs the text model.")).toBeTruthy();
     fireEvent.click(top.getByRole("button", { name: "Accept and download" }));
@@ -169,32 +346,6 @@ describe("Descriptions", () => {
       fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
     });
     expect(screen.queryByText("Search by meaning through descriptions needs the text model.")).toBeNull();
-  });
-
-  it("puts your words in place of the model's; Describe again over them asks first", async () => {
-    const { api } = await opened();
-    const side = await screen.findByRole("complementary", { name: "The chosen description" });
-    await vi.waitFor(() => expect(side.textContent).toContain(KNIGHT));
-    fireEvent.click(within(side).getByRole("button", { name: "Edit" }));
-    const field = within(side).getByRole("textbox");
-    fireEvent.input(field, { target: { value: "My study for the cover." } });
-    fireEvent.click(within(side).getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(api.editDescription).toHaveBeenCalledWith(1, "My study for the cover."));
-    expect(await within(side).findByText("My study for the cover.")).toBeTruthy();
-    expect(within(side).getByText(/^Edited by you · /)).toBeTruthy();
-  });
-
-  it("asks before describing again over your words, then through the ask's question", async () => {
-    await opened((fake) => {
-      fake.descriptions.rows[0] = rowOf(1, KNIGHT, { edited: true });
-      fake.descriptions.plan = { pictures: 1, described: 1, seconds: 20, name: "" };
-    });
-    const side = await screen.findByRole("complementary", { name: "The chosen description" });
-    await within(side).findByText(KNIGHT);
-    fireEvent.click(within(side).getByRole("button", { name: "Describe again" }));
-    const question = await screen.findByRole("dialog", { name: "Describe again over your words?" });
-    fireEvent.click(within(question).getByRole("button", { name: "Describe again" }));
-    expect(await screen.findByRole("dialog", { name: "Describe 1 picture?" })).toBeTruthy();
   });
 
   it("offers Open as a tab, Describe again and Copy for several rows picked", async () => {

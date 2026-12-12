@@ -35,7 +35,11 @@ func TestRestoreWithoutTheAppWritesTheDataFolder(t *testing.T) {
 	dir := t.TempDir()
 	lib := filepath.Join(dir, "library.db")
 	at := time.Date(2026, 12, 3, 9, 12, 0, 0, time.Local)
-	copyPath := dbcopy.Name(lib, dbcopy.Scheduled, at)
+	folder := t.TempDir() // the copies go to a folder of the owner's
+	if err := dbcopy.Choose(dir, folder); err != nil {
+		t.Fatal(err)
+	}
+	copyPath := filepath.Join(folder, filepath.Base(dbcopy.Name(lib, dbcopy.Scheduled, at)))
 	if err := os.WriteFile(copyPath, []byte("copy"), 0o644); err != nil {
 		t.Fatal(err)
 	}

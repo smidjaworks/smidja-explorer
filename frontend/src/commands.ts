@@ -52,13 +52,12 @@ const read: Readonly<Partial<Record<Scope, Rules>>> = {
   tagMatch: { match: "exact", noWindows: "all" },
   fileLog: { match: "loose" },
   batches: { match: "loose" },
-  descriptions: { match: "loose" },
   history: { match: "loose" },
   tagManager: { match: "exact", noWindows: "all" },
   dupes: { match: "exact", noWindows: "all" },
   sequences: { match: "exact", noWindows: "all" },
   faces: { match: "exact", noWindows: "all" },
-  lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite"] },
+  lookalikes: { match: "exact", noWindows: ["similar", "why", "tags", "favourite", "nsfw"] },
 };
 
 /** How a scope reads a press: exactly, the Windows key no matter, unless it says otherwise. */

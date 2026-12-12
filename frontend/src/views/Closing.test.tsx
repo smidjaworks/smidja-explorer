@@ -19,10 +19,12 @@ async function drawn(atBoot: string[] = []) {
   closing.listen();
   closing.booted(await api.boot());
   const { CloseDialog, QuitDialog } = await import("./ClosingDialogs");
+  const { LeaveUnsaved } = await import("./LeaveUnsaved");
   render(
     <>
       <CloseDialog />
       <QuitDialog />
+      <LeaveUnsaved />
     </>,
   );
   return { ...started, closing };
@@ -153,5 +155,57 @@ describe("Settings, window and tray (board 162)", () => {
     await vi.waitFor(() => expect(api.setStartWithWindows).toHaveBeenCalledWith(true));
     await vi.waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
     expect(api.saveSettings).not.toHaveBeenCalled();
+  });
+});
+
+describe("a text not saved as the app ends", () => {
+  /** The viewer's edit of a description, changed and not saved. */
+  async function typed() {
+    const started = await drawn();
+    const describing = await import("../describing");
+    describing.startEdit(7, "a knight");
+    expect(started.api.setUnsaved).not.toHaveBeenCalled();
+    describing.editing.value = { file: 7, text: "a knight at dusk", was: "a knight" };
+    await vi.waitFor(() => expect(started.api.setUnsaved).toHaveBeenLastCalledWith(true));
+    return { ...started, describing };
+  }
+  const question = () => screen.findByRole("dialog", { name: "Save what you wrote?" });
+
+  it("is saved, then the way out goes on", async () => {
+    const { api, fake, describing } = await typed();
+    fake.ask("ask_unsaved");
+    fireEvent.click(within(await question()).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(api.leaveNow).toHaveBeenCalledTimes(1));
+    expect(api.editDescription).toHaveBeenCalledWith(7, "a knight at dusk");
+    expect(describing.editing.value).toBeNull();
+    await vi.waitFor(() => expect(api.setUnsaved).toHaveBeenLastCalledWith(false));
+  });
+
+  it("is let go with Don't save", async () => {
+    const { api, fake } = await typed();
+    fake.ask("ask_unsaved");
+    fireEvent.click(within(await question()).getByRole("button", { name: "Don't save" }));
+    await vi.waitFor(() => expect(api.leaveNow).toHaveBeenCalledTimes(1));
+    expect(api.editDescription).not.toHaveBeenCalled();
+  });
+
+  it("stays with Escape, or when it could not be stored, and the app with it", async () => {
+    const { api, fake, describing } = await typed();
+    fake.ask("ask_unsaved");
+    fireEvent(await question(), new Event("cancel", { cancelable: true }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    api.editDescription.mockRejectedValueOnce(new Error("disk full"));
+    fake.ask("ask_unsaved");
+    fireEvent.click(within(await question()).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(api.editDescription).toHaveBeenCalledTimes(1));
+    expect(describing.editing.value?.text).toBe("a knight at dusk");
+    expect(api.leaveNow).not.toHaveBeenCalled();
+  });
+
+  it("goes on at once when it was saved meanwhile", async () => {
+    const { api, fake } = await drawn();
+    fake.ask("ask_unsaved");
+    await vi.waitFor(() => expect(api.leaveNow).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -714,6 +714,9 @@ screen("duplicates", { shown: () => void lookAgain(), closed });
 
 // Kept up to date with Go (live.ts).
 live("duplicates", {
+  onHiding: (_gone, all) => {
+    if (all) paged.forget();
+  },
   listen: () => listen(duplicatesShown),
   readAgain: () => {
     if (duplicatesShown()) void load();

@@ -16,12 +16,11 @@ import (
 // the owner's answers, each one transaction however many files it covers.
 
 // onLibraryDisk keeps the rows of files on disk, not deleted, in the
-// library folders; the query joins files as f. CROSS JOIN keeps the rows
+// library folders, those nsfw takes; the query joins files as f. CROSS JOIN keeps the rows
 // first and looks each one's file up: left to choose, SQLite started from
 // the folder list and read every file of the library and its tags.
-func onLibraryDisk(q *bun.SelectQuery, fileColumn string) *bun.SelectQuery {
-	return q.Join("CROSS JOIN files AS f ON f.id = " + fileColumn).
-		Where(countedFile)
+func onLibraryDisk(q *bun.SelectQuery, fileColumn string, nsfw c.NsfwChoice) *bun.SelectQuery {
+	return takesNsfw(q.Join("CROSS JOIN files AS f ON f.id = "+fileColumn).Where(countedFile), nsfw)
 }
 
 // kindCount is the items of one kind: how many, and how many keys.
@@ -33,26 +32,26 @@ type kindCount struct {
 
 // ReviewCounts reads its parts in one read transaction, so they are of one
 // moment (ADR 0051 §3).
-func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
+func (l *Library) ReviewCounts(ctx context.Context, nsfw c.NsfwChoice) (c.ReviewCounts, error) {
 	var out c.ReviewCounts
 	err := l.readTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var err error
-		out, err = l.reviewCounts(ctx, tx)
+		out, err = l.reviewCounts(ctx, tx, nsfw)
 		return err
 	})
 	return out, err
 }
 
-func (l *Library) reviewCounts(ctx context.Context, tx bun.Tx) (c.ReviewCounts, error) {
+func (l *Library) reviewCounts(ctx context.Context, tx bun.Tx, nsfw c.NsfwChoice) (c.ReviewCounts, error) {
 	var out c.ReviewCounts
-	err := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id").
+	err := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id", nsfw).
 		Where("a.state = ?", c.TagSuggested).Scan(ctx, &out.Suggested)
 	if err != nil {
 		return out, err
 	}
 	var kinds []kindCount
 	err = onLibraryDisk(tx.NewSelect().TableExpr("review_items AS r").
-		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id").
+		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id", nsfw).
 		Group("r.kind").Scan(ctx, &kinds)
 	for _, k := range kinds {
 		switch c.ReviewKind(k.Kind) {
@@ -69,24 +68,24 @@ func (l *Library) reviewCounts(ctx context.Context, tx bun.Tx) (c.ReviewCounts, 
 	if err != nil {
 		return out, err
 	}
-	err = l.itemKeys(c.ReviewUnresolved, c.ReviewFilter{FromSites: true}).Conn(tx).
+	err = l.itemKeys(c.ReviewUnresolved, c.ReviewFilter{FromSites: true, Nsfw: nsfw}).Conn(tx).
 		ColumnExpr("COUNT(DISTINCT r.key)").Scan(ctx, &out.NewNamesFromSites)
 	if err != nil {
 		return out, err
 	}
-	out.Files, err = waitingFiles(ctx, tx)
+	out.Files, err = waitingFiles(ctx, tx, nsfw)
 	return out, err
 }
 
 // itemKeys selects the review items of one kind on the library's files on
 // disk, as r, kept by the filter.
 func (l *Library) itemKeys(kind c.ReviewKind, f c.ReviewFilter) *bun.SelectQuery {
-	q := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").Where("r.kind = ?", kind)
+	q := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id", f.Nsfw).Where("r.kind = ?", kind)
 	if f.FromSites {
-		q = q.Where("r.key IN (?)", l.sitedKeys(kind))
+		q = q.Where("r.key IN (?)", l.sitedKeys(kind, f.Nsfw))
 	}
 	if f.Site != "" {
-		q = q.Where("r.key IN (?)", l.sitedKeys(kind).Where("sr.site = ?", f.Site))
+		q = q.Where("r.key IN (?)", l.sitedKeys(kind, f.Nsfw).Where("sr.site = ?", f.Site))
 	}
 	if len(f.From) > 0 {
 		from := l.db.NewSelect().TableExpr("review_items AS p").ColumnExpr("p.key").Where("p.kind = ?", kind).
@@ -122,17 +121,17 @@ func byModels(q *bun.SelectQuery, f c.ReviewFilter, tags string) *bun.SelectQuer
 
 // sitedKeys selects the keys of the items of one kind that have a file on
 // disk in the library with a known site: the groups that get a site.
-func (l *Library) sitedKeys(kind c.ReviewKind) *bun.SelectQuery {
-	return onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS s"), "s.file_id").
+func (l *Library) sitedKeys(kind c.ReviewKind, nsfw c.NsfwChoice) *bun.SelectQuery {
+	return onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS s"), "s.file_id", nsfw).
 		Join("JOIN source_reads AS sr ON sr.file_id = s.file_id").ColumnExpr("s.key").
 		Where("s.kind = ?", kind).Where("sr.site NOT IN (?)", bun.List([]string{"", c.SiteUnknown}))
 }
 
 // waitingFiles counts the files with a suggestion or a review item, each once.
-func waitingFiles(ctx context.Context, tx bun.Tx) (int, error) {
-	suggested := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.file_id"), "a.file_id").
+func waitingFiles(ctx context.Context, tx bun.Tx, nsfw c.NsfwChoice) (int, error) {
+	suggested := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.file_id"), "a.file_id", nsfw).
 		Where("a.state = ?", c.TagSuggested)
-	items := onLibraryDisk(tx.NewSelect().TableExpr("review_items AS r").ColumnExpr("r.file_id"), "r.file_id").
+	items := onLibraryDisk(tx.NewSelect().TableExpr("review_items AS r").ColumnExpr("r.file_id"), "r.file_id", nsfw).
 		Where("r.kind != ?", c.ReviewNewTag)
 	var n int
 	err := tx.NewSelect().TableExpr("(?) AS w", suggested.Union(items)).ColumnExpr("COUNT(*)").Scan(ctx, &n)
@@ -177,7 +176,7 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.Revie
 	if err != nil || kind == c.ReviewSuggested {
 		return out, total, err
 	}
-	return out, total, l.groupSites(ctx, kind, out)
+	return out, total, l.groupSites(ctx, kind, f.Nsfw, out)
 }
 
 // groupName is the name a group shows: a new name as found, or the other
@@ -201,13 +200,13 @@ type siteRow struct {
 
 // groupSites gives each group of review items the known site most of its
 // files came from, the first by ID on a tie.
-func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.ReviewGroup) error {
+func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, nsfw c.NsfwChoice, groups []c.ReviewGroup) error {
 	if len(groups) == 0 {
 		return nil
 	}
 	keys := conv.Map(groups, func(g c.ReviewGroup) string { return g.Key })
 	var rows []siteRow
-	err := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").
+	err := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id", nsfw).
 		Join("JOIN source_reads AS sr ON sr.file_id = r.file_id").
 		ColumnExpr("r.key, sr.site, COUNT(*) AS files").
 		Where("r.kind = ?", kind).Where("r.key IN (?)", bun.List(keys)).
@@ -228,7 +227,7 @@ func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.
 // suggestions selects the suggestions on the library's files on disk, as
 // a, of the tags the filter keeps.
 func (l *Library) suggestions(f c.ReviewFilter) *bun.SelectQuery {
-	q := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
+	q := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id", f.Nsfw).Where("a.state = ?", c.TagSuggested)
 	if len(f.From) > 0 {
 		from := l.db.NewSelect().TableExpr("file_tags AS p").ColumnExpr("p.tag_id").Where("p.state = ?", c.TagSuggested).
 			Where("EXISTS (SELECT 1 FROM json_each(p.producers) AS pr WHERE pr.value IN (?))", bun.List(f.From))
@@ -295,12 +294,12 @@ func (l *Library) ReviewGroupFiles(ctx context.Context, kind c.ReviewKind, key s
 			return []c.ReviewEntry{}, nil
 		}
 		err = onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).
-			ColumnExpr("a.file_id AS file, 0 AS item, a.confidence AS score, a.producers"), "a.file_id").
+			ColumnExpr("a.file_id AS file, 0 AS item, a.confidence AS score, a.producers"), "a.file_id", c.NsfwAll).
 			Where("a.state = ?", c.TagSuggested).Where("a.tag_id = ?", int64(tags[0])).
 			OrderExpr("a.confidence DESC, a.file_id").Scan(ctx, &rows)
 	} else {
 		err = onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
-			ColumnExpr("r.file_id AS file, r.id AS item, r.score, r.candidates"), "r.file_id").
+			ColumnExpr("r.file_id AS file, r.id AS item, r.score, r.candidates"), "r.file_id", c.NsfwAll).
 			Where("r.kind = ?", kind).Where("r.key = ?", key).
 			OrderExpr("r.score DESC, r.file_id").Scan(ctx, &rows)
 	}
@@ -312,8 +311,14 @@ func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, 
 }
 
 func (l *Library) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) (err error) {
-	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
+	areas := c.AreaTags | c.AreaSuggestions | c.AreaReview
+	defer l.changes.ToldAs(&areas, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		marks, err := nsfwArea(ctx, tx, conv.Map(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })...)
+		if err != nil {
+			return err
+		}
+		areas |= marks
 		for _, d := range decisions {
 			if err := mustExist(ctx, tx, "tags", int64(d.Tag)); err != nil {
 				return err

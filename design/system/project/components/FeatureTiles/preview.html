@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=1070 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:1000,padding:16,background:'var(--bg)'}},h(A.FeatureTiles,{control:h(A.PlayButton,{state:'over'}),items:[{kicker:'Browsing',title:'Browse like in File Explorer',text:'Folders, tabs and the sidebar work the way you would expect.',points:['Tabs, pinned folders and favourites','Copy, move and rename, with undo'],figure:h(A.Figure,{tone:'var(--thumb-cool)',alt:'Browse'})},{kicker:'Tags and review',title:'Suggested tags, your call',text:'Accept or reject each with a key.',points:['A model never touches your own tags'],figure:h(A.Figure,{tone:'var(--thumb-warm)',alt:'Review'})},{kicker:'Search',title:'Search by word or colour',points:['Colour, palette or size'],figure:h(A.Figure,{tone:'#a59a87',alt:'Search'})},{kicker:'Sorting out',title:'Duplicates and drawing steps',points:['Exact and near copies, with a suggested keeper'],figure:h(A.Figure,{tone:'#3f4a55',alt:'Duplicates'})}]})));
+})();
+</script>
+</body>
+</html>

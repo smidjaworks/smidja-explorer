@@ -41,7 +41,7 @@ func (l *Library) BatchBriefs(_ context.Context, q c.BatchQuery) ([]c.BatchBrief
 func (l *Library) pickedBatches(q c.BatchQuery) []c.Batch {
 	out := []c.Batch{}
 	for id := range l.batches {
-		if b := l.libraryBatch(id); b.FileCount > 0 && l.picks(q, b) {
+		if b := l.libraryBatch(id, q.Nsfw); b.FileCount > 0 && l.picks(q, b) {
 			out = append(out, b)
 		}
 	}
@@ -124,7 +124,7 @@ func boolInt(v bool) int {
 	return 0
 }
 
-func (l *Library) BatchPictures(_ context.Context, ids []c.BatchID, per int) (map[c.BatchID][]c.FileID, error) {
+func (l *Library) BatchPictures(_ context.Context, ids []c.BatchID, per int, nsfw c.NsfwChoice) (map[c.BatchID][]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.BatchID]bool{}
@@ -134,7 +134,7 @@ func (l *Library) BatchPictures(_ context.Context, ids []c.BatchID, per int) (ma
 	found := map[c.BatchID][]*c.File{}
 	for f, b := range l.inBatch {
 		fl := l.files[f]
-		if wanted[b] && fl.Kind == c.KindImage && l.inLibrary(f) && !fl.Missing && fl.DeletedAt.IsZero() {
+		if wanted[b] && fl.Kind == c.KindImage && l.countedAs(f, nsfw) {
 			found[b] = append(found[b], fl)
 		}
 	}

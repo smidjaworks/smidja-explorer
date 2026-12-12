@@ -1,6 +1,7 @@
 // "Tags in this view" at the foot of the sidebar (boards 53, 59 and 89):
 // one flat list of the tags on the files the open folder shows, confirmed
-// or suggested, each with its kind's icon and one count, the files a press
+// or suggested, each with its picture, its
+// face or its kind's icon (board 230) and one count, the files a press
 // shows; the kind and the split of the count are in its tooltip. The tags
 // the owner chose come first, in the owner's order; an 8px gap, then the
 // most used here up to 10 rows in all, from the kinds among the most used,
@@ -20,20 +21,20 @@ import { useRef, useState } from "preact/hooks";
 import type { TagInView } from "../api";
 import { isCut } from "../cut";
 import { formatNumber, t } from "../i18n";
-import { KIND_ICONS, kindOf } from "../kinds";
 import * as s from "../state";
 import * as filtering from "../filtering";
 import { openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagdrop from "../tagdrop";
 import * as tagging from "../tagging";
+import { pictureOf } from "../tagpicture";
 import { Button, MenuButton, ReorderList, type MenuEntry, type Point, type ReorderItem, under } from "../ui";
 import { ChooseTagsPopover, openKindSettings } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { SidebarSection } from "./SidebarHeading";
 import { isSectionCommand, runSectionCommand, sectionMenuItems, type SectionCommand } from "./SidebarSectionMenu";
 import { onTagContextMenu } from "./TagMenu";
-import { personPicture, WaitingCount } from "./PersonFace";
+import { WaitingCount } from "./TagPicture";
 import * as pf from "../personfaces";
 
 /** A tag's tooltip: its kind, then the files here with it confirmed and those where it is only suggested. */
@@ -68,25 +69,21 @@ const placeOf = (use: TagInView, name: string): tagdrop.TagPlace => ({
   suggested: use.count === 0,
 });
 
-/** A person recognised by face (board 146, section 6): one of its faces in place of the kind's icon, and what waits for it in Review as the row's own press. */
-function faceOf(tag: number): Pick<ReorderItem<number>, "face" | "end"> {
-  const face = pf.faceOf.value.get(tag);
+/** What waits in Review for a person recognised by face (board 146, section 6), as the row's own press. */
+function waitingOf(tag: number): Pick<ReorderItem<number>, "end"> {
   const waits = pf.waitingFor(tag);
-  return {
-    ...(face ? { face: personPicture(face) } : {}),
-    ...(waits > 0 ? { end: <WaitingCount tag={tag} count={waits} /> } : {}),
-  };
+  return waits > 0 ? { end: <WaitingCount tag={tag} count={waits} /> } : {};
 }
 
-/** One tag as a row: its kind's icon, its name and the files a press shows, pressed while it filters; files dropped on it get it. */
+/** One tag as a row: its picture, its face or its kind's icon (board 230), its name and the files a press shows, pressed while it filters; files dropped on it get it. */
 function itemOf(use: TagInView): ReorderItem<number> | [] {
   const known = tagging.tagById(use.tag);
   if (!known) return [];
   return {
     key: use.tag,
     label: known.name,
-    icon: KIND_ICONS[kindOf(use.kind)],
-    ...faceOf(use.tag),
+    face: pictureOf(known),
+    ...waitingOf(use.tag),
     count: formatNumber(show.filesOf(use)),
     pressed: filtering.filter.value.tags.includes(use.tag),
     title: tipOf(use),

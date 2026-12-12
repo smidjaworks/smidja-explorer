@@ -227,9 +227,9 @@ func sidebarCases() []perfCase {
 			_, err := l.TagsOf(ctx, ids)
 			return err
 		}},
-		{"sidebar: site counts", false, func(l *Library) error { _, err := l.SiteCounts(ctx); return err }},
-		{"sidebar: newest 6 batches", false, func(l *Library) error { _, _, err := l.BatchPage(ctx, 0, 6); return err }},
-		{"sidebar: 500 batches", false, func(l *Library) error { _, _, err := l.BatchPage(ctx, 0, 500); return err }},
+		{"sidebar: site counts", false, func(l *Library) error { _, err := l.SiteCounts(ctx, c.NsfwAll); return err }},
+		{"sidebar: newest 6 batches", false, func(l *Library) error { _, _, err := l.BatchPage(ctx, 0, 6, c.NsfwAll); return err }},
+		{"sidebar: 500 batches", false, func(l *Library) error { _, _, err := l.BatchPage(ctx, 0, 500, c.NsfwAll); return err }},
 		{"sidebar: tag uses (tag list)", false, func(l *Library) error {
 			_, err := l.CountTagsIn(ctx, c.Query{})
 			return err
@@ -238,8 +238,8 @@ func sidebarCases() []perfCase {
 			_, err := l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true})
 			return err
 		}},
-		{"sidebar: review counts", false, func(l *Library) error { _, err := l.ReviewCounts(ctx); return err }},
-		{"tag manager: suggested uses", false, func(l *Library) error { _, err := l.SuggestedCounts(ctx); return err }},
+		{"sidebar: review counts", false, func(l *Library) error { _, err := l.ReviewCounts(ctx, c.NsfwAll); return err }},
+		{"tag manager: suggested uses", false, func(l *Library) error { _, err := l.SuggestedCounts(ctx, c.NsfwAll); return err }},
 		{"counts: a round of a merge (review, tags in view, suggested)", false, countRound},
 	}
 }
@@ -302,7 +302,7 @@ func TestBatchPicturesPlanOnTheSeededLibrary(t *testing.T) {
 	for i := range page {
 		page[i] = int64(1 + i*13)
 	}
-	plan := planOf(t, l, batchPicturesQuery(l.db, page, 4))
+	plan := planOf(t, l, batchPicturesQuery(l.db, page, 4, c.NsfwAll))
 	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
 	if strings.Contains(plan, "SCAN f") {
 		t.Errorf("the pictures read every file:\n%s", plan)
@@ -369,12 +369,12 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 // the merge runs (ADR 0051 §5): the merge marks suggestions and review, so
 // the review counts, the tags in the view read last and the suggested uses.
 func countRound(l *Library) error {
-	if _, err := l.ReviewCounts(ctx); err != nil {
+	if _, err := l.ReviewCounts(ctx, c.NsfwAll); err != nil {
 		return err
 	}
 	if _, err := l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true}); err != nil {
 		return err
 	}
-	_, err := l.SuggestedCounts(ctx)
+	_, err := l.SuggestedCounts(ctx, c.NsfwAll)
 	return err
 }

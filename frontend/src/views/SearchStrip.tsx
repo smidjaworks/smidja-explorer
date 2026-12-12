@@ -21,6 +21,7 @@ import * as s from "../state";
 import * as filtering from "../filtering";
 import { openModels } from "../tabs";
 import { Banner, Button, EmptyState } from "../ui";
+import { NsfwHidden } from "./NsfwHidden";
 
 /** The place of the open folder, for the scope rules. */
 const place = (): scope.Place => ({ inLibrary: field.inLibrary(), expanded: s.isExpanded() });
@@ -228,6 +229,7 @@ function SizeEmpty(): JSX.Element {
         action={t("size.clear")}
         onAction={sizes.clear}
       >
+        <NsfwHidden />
         {others > 0 ? t("size.empty.hint", { count: others }) : t("size.empty.none")}
       </EmptyState>
     </div>
@@ -247,6 +249,7 @@ export function SearchEmpty(): JSX.Element {
         title={field.emptyTitle(search, field.folderName())}
         {...(narrower ? { action: t("search.empty.wholeLibrary"), onAction: field.searchWholeLibrary } : {})}
       >
+        <NsfwHidden />
         {t(search.colours ? "colour.empty.hint" : "search.empty.hint")}
       </EmptyState>
     </div>

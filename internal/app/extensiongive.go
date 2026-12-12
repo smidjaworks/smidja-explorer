@@ -179,7 +179,7 @@ func (k *Core) extensionFolder(ctx context.Context, scope []c.DirID, dir c.DirID
 	}
 	root, ok := s.rootOf(d.Path)
 	dirs, _ := extensionDirs(s, scope) // none when nothing is in scope
-	if !ok || !slices.Contains(dirs, root.ID) {
+	if !ok || !slices.Contains(dirs, root.ID) || s.noNsfw && d.NsfwBy != 0 {
 		return extensions.Folder{}, nil, errOutsideScope(d.Path)
 	}
 	under, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, Recursive: true, InLibrary: true})

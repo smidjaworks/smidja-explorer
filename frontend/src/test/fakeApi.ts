@@ -58,9 +58,11 @@ import type {
   MissingFile,
   NameCheck,
   Panel,
+  NsfwFolder,
   Removed,
   Roots,
   ScanStatus,
+  HeldPicture,
   ItemOrder,
   Settings,
   SortBy,
@@ -70,6 +72,7 @@ import type {
   TagKind,
   TagMedia,
   TagLink,
+  TagPictureCut,
   TagSuggestedBy,
   TagCount,
   TagInView,
@@ -98,6 +101,7 @@ import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdent
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { rejection } from "./rejection";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
+import { fakeNsfw, markedAt, marks } from "./fakeNsfw";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
 import { fakeCopies } from "./fakeCopies";
@@ -176,6 +180,8 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** What is marked NSFW on the fake disk and whether it is shown, as Go holds them. */
+  nsfw: typeof marks;
   /** The system's clipboard of files (board 23): what it holds, and whether it takes nothing, as on a system without one. */
   clipboard: { files: number; cut: boolean; own: boolean; broken: boolean };
   /** Puts the slow part of Settings › Storage in and sends storage.measured (board 70). */
@@ -439,24 +445,49 @@ function inLibrary(id: number): boolean {
   return parent !== 0 && inLibrary(parent);
 }
 
-/** The files on the fake disk directly in a folder. */
-const filesOf = (dir: number): number[] =>
+/** The files on the fake disk directly in a folder, those hidden as NSFW too. */
+const allFilesOf = (dir: number): number[] =>
   [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
+
+const parentOf = (dir: number): number => folder(dir).parent;
+
+/** The files of a folder the window is given: none that is marked NSFW while such files are hidden. */
+const filesOf = (dir: number): number[] =>
+  marks.shown ? allFilesOf(dir) : allFilesOf(dir).filter((id) => fileRow(id).nsfw === "");
+
+/** The folder a file is in; 0 for a file that is not on the fake disk. */
+const dirOf = (id: number): number => allFolders().find((f) => allFilesOf(f.id).includes(id))?.id ?? 0;
+
+/** A marked folder as the Go side names it. */
+const nsfwFolder = (id: number): NsfwFolder => ({ id, name: folder(id).name, path: pathOf(id) });
+
+/** Why a file is NSFW (FileRow.nsfw): its own mark, the folder it lies in, or nothing. */
+function nsfwOf(id: number): string {
+  if (marks.files.has(id)) return "own";
+  return marks.dirs.size > 0 && markedAt(dirOf(id), parentOf) !== 0 ? "folder" : "";
+}
 
 /** The folder a file of the fake disk is in, with the file's path and name. */
 function fileAt(id: number): { dir: number; path: string; name: string } {
-  const dir = allFolders().find((f) => filesOf(f.id).includes(id))?.id;
-  if (dir === undefined) throw rejection("not_found", "file_unknown");
+  const dir = dirOf(id);
+  if (dir === 0) throw rejection("not_found", "file_unknown");
   const name = fileRow(id).name;
   const folderPath = pathOf(dir);
   return { dir, path: folderPath.endsWith("\\") ? folderPath + name : `${folderPath}\\${name}`, name };
 }
+
+/** Whether a folder lies somewhere below another. */
+const within = (id: number, above: number): boolean => {
+  const parent = parentOf(id);
+  return parent !== 0 && (parent === above || within(parent, above));
+};
 
 /** A folder and every folder below it. */
 const subtree = (dir: number): number[] => [dir, ...kids(dir).flatMap((k) => subtree(k.id))];
 
 function node(id: number): DirNode {
   const f = folder(id);
+  const marked = markedAt(id, parentOf);
   return {
     id,
     parent: f.parent,
@@ -471,12 +502,14 @@ function node(id: number): DirNode {
     unreachable: away.get(id) ?? "",
     files: 0,
     counted: false,
+    nsfw: marks.dirs.has(id),
+    nsfwBy: marked === 0 ? null : nsfwFolder(marked),
   };
 }
 
 const kids = (id: number): DirNode[] =>
   allFolders()
-    .filter((x) => x.parent === id)
+    .filter((x) => x.parent === id && (marks.shown || !marks.dirs.has(x.id)))
     .map((x) => node(x.id));
 
 /** The subfolders as tiles, as Location.dirs has them: counted once listed. */
@@ -513,6 +546,7 @@ export function fileRow(id: number): FileRow {
     suggested: [],
     turn: 0,
     sequence: null,
+    nsfw: nsfwOf(id),
   };
 }
 
@@ -623,6 +657,7 @@ function fakeFolders({ act }: Refusals) {
   const check = (id: number): void => {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
+    if (!marks.shown && markedAt(id, parentOf) !== 0) throw rejection("denied", "nsfw_hidden");
   };
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
@@ -776,6 +811,7 @@ const newTag = (id: number, name: string): Tag => ({
   media: "any",
   byFace: false,
   foundByFace: 0,
+  builtin: "",
   links: [],
 });
 
@@ -901,6 +937,10 @@ function fakeCreateTag(store: TagStore, act: () => Promise<void>) {
   });
 }
 
+/** The system's dialog cancelled: nothing held. */
+const NOT_HELD: HeldPicture = { id: 0, file: 0, name: "", width: 0, height: 0 };
+let pictures = 0; // a tag's picture set, for its version
+
 /** Renaming, kinds, series and aliases, as the tag manager changes them. */
 function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
   const { vocabulary, known } = store;
@@ -940,6 +980,21 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
       if (links.length > 10 || links.some((l) => !web(l.url))) throw rejection("invalid", "tag_link_refused");
       vocabulary.set(tag, { ...known(tag), links: links.map((l) => ({ url: l.url.trim(), title: l.title.trim() })) });
     }),
+    /** Go's step: the cut is of the file named, its version another each time. */
+    setTagPicture: vi.fn(async (tag: number, cut: TagPictureCut): Promise<void> => {
+      await act();
+      const picture = { version: `v${++pictures}`, file: cut.file, gone: false, box: cut.box };
+      vocabulary.set(tag, { ...known(tag), picture });
+    }),
+    clearTagPicture: vi.fn(async (tag: number): Promise<void> => {
+      await act();
+      vocabulary.set(tag, { ...known(tag), picture: null });
+    }),
+    chooseTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    holdTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    heldPictureUrl: vi.fn((id: number): string => `/heldpicture/${id}`),
+    imagesWithTag: vi.fn(async (tag: number): Promise<number[]> => [...(store.carried.get(tag) ?? [])]),
+    imagesFound: vi.fn(async (): Promise<number[]> => []),
     /** No text model: a describing kind is matched by its name and other names only. */
     howSuggested: vi.fn(async (tag: number): Promise<TagSuggestedBy> => {
       await act();
@@ -1128,6 +1183,7 @@ function fakeSettings({ act }: Refusals) {
     null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
   let gridSpacing = ""; // the spacing of the grids, once a test has stored one
+  let descriptionsView = ""; // how the Descriptions tab lists, once a test has stored it
   let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   let itemOrders: Record<string, ItemOrder> = {}; // the rows' orders (board 123), once a test has stored one
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
@@ -1140,6 +1196,7 @@ function fakeSettings({ act }: Refusals) {
         | "defaultOrder"
         | "showHidden"
         | "showAppFiles"
+        | "showNsfw"
         | "thumbSize"
         | "thumbQuality"
         | "thumbCleanup"
@@ -1153,6 +1210,7 @@ function fakeSettings({ act }: Refusals) {
         | "sidebarTagsFill"
         | "tileSize"
         | "gridSpacing"
+        | "descriptionsView"
         | "recentColours"
         | "itemOrders"
         | BackgroundRuleKey
@@ -1165,6 +1223,7 @@ function fakeSettings({ act }: Refusals) {
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(showAppFiles ? { showAppFiles } : {}),
+    ...(marks.shown ? {} : { showNsfw: false }),
     ...(thumbs ?? {}),
     ...(closeAction ? { closeAction } : {}),
     ...(autostart ? { startWithWindows: true } : {}),
@@ -1172,6 +1231,7 @@ function fakeSettings({ act }: Refusals) {
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
     ...(gridSpacing ? { gridSpacing } : {}),
+    ...(descriptionsView ? { descriptionsView } : {}),
     ...(recentColours.length > 0 ? { recentColours } : {}),
     ...(Object.keys(itemOrders).length > 0 ? { itemOrders } : {}),
     defaultOrder,
@@ -1193,6 +1253,7 @@ function fakeSettings({ act }: Refusals) {
               | "defaultOrder"
               | "showHidden"
               | "showAppFiles"
+              | "showNsfw"
               | "thumbSize"
               | "thumbQuality"
               | "thumbCleanup"
@@ -1214,6 +1275,7 @@ function fakeSettings({ act }: Refusals) {
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.showAppFiles !== undefined) showAppFiles = next.showAppFiles;
+        if (next.showNsfw !== undefined) marks.shown = next.showNsfw;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.playAnimations !== undefined) playAnimations = next.playAnimations;
         if (next.closeAction) closeAction = next.closeAction;
@@ -1241,6 +1303,10 @@ function fakeSettings({ act }: Refusals) {
     saveGridSpacing: vi.fn(async (spacing: string): Promise<void> => {
       await act();
       gridSpacing = spacing;
+    }),
+    saveDescriptionsView: vi.fn(async (view: string): Promise<void> => {
+      await act();
+      descriptionsView = view;
     }),
     saveRecentColour: vi.fn(async (hex: string): Promise<string[]> => {
       await act();
@@ -1322,6 +1388,8 @@ function fakeTray() {
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
     quit: vi.fn(async (): Promise<void> => undefined),
     quitNow: vi.fn(async (): Promise<void> => undefined),
+    setUnsaved: vi.fn(async (_unsaved: boolean): Promise<void> => undefined),
+    leaveNow: vi.fn(async (): Promise<void> => undefined),
     queueSeen: vi.fn(async (): Promise<void> => undefined),
     onAppRequest: vi.fn(requests.on),
     onFileDrag: vi.fn(drags.on),
@@ -1798,6 +1866,7 @@ function fakeFiles(
       standIn: standIns.get(id) ?? { source: "", width: 0, height: 0, adapter: "" },
       description: describeOf(id),
       sent: [],
+      nsfwBy: node(dirOf(id)).nsfwBy,
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
@@ -1856,10 +1925,6 @@ function refuseName(dir: number, name: string, current: string): void {
   const found = check(dir, name, current);
   if (found.problem) throw rejection("invalid", found.problem, { name: current, chars: found.chars });
 }
-
-/** The folder a file is in. */
-const dirOf = (id: number): number =>
-  allFolders().find((f) => f.files.includes(id) || (added.get(f.id) ?? []).includes(id))?.id ?? 0;
 
 /** Renaming and new folders; `refuse` makes the next one fail as the disk would. */
 function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
@@ -1988,6 +2053,7 @@ export function transferOf(t: Partial<Transfer> & Pick<Transfer, "id" | "phase">
     failed: [],
     startedMs: Date.now(),
     undoing: false,
+    nsfw: { began: 0, ceased: 0, stay: 0 },
     ...t,
   };
 }
@@ -2065,6 +2131,20 @@ export async function fakeApi() {
   const cleanup = fakeCleanup();
   const copies = fakeCopies();
   const tray = fakeTray();
+  const nsfw = fakeNsfw({
+    parentOf,
+    dirOf,
+    below: (dir) =>
+      [
+        dir,
+        ...allFolders()
+          .filter((f) => within(f.id, dir))
+          .map((f) => f.id),
+      ].flatMap(allFilesOf),
+    describe: nsfwFolder,
+    dirAt: (path) => allFolders().find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase())?.id,
+    act: refused.act,
+  });
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
@@ -2107,6 +2187,7 @@ export async function fakeApi() {
     cleanup,
     copies,
     tray,
+    nsfw,
     pins,
     sources,
     duplicates,
@@ -2135,6 +2216,7 @@ export async function fakeApi() {
     ...cleanup.spies,
     ...copies.spies,
     ...tray.spies,
+    ...nsfw.spies,
     ...pins.spies,
     ...sources.spies,
     ...duplicates.spies,
@@ -2162,6 +2244,7 @@ export async function fakeApi() {
     ...workParts.spies,
   };
   const controls: Controls = {
+    nsfw: marks,
     clipboard: moves.clipboard,
     broken: dirs.broken,
     metadata: files.metadata,

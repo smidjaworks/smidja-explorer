@@ -101,6 +101,7 @@ Params:
 | `probe`   | boolean              | No       | `false`  | Also return `md5`, `grey`, `source_format`, `frames`, `duration_ms` and `metadata` |
 | `frames`  | integer, 2 to 256    | No       |          | Return an animation of at most this many frames instead of a still ([ADR 0068](../adr/0068-animated-previews-in-the-grid.md)). Only with `format` `webp` and without `probe` |
 | `max_ms`  | integer, 1 to 600000 | No       | 600000   | With `frames`: only the frames that start within this many milliseconds, as played |
+| `cut`     | object               | No       |          | A part of the picture in place of the whole ([ADR 0078](../adr/0078-a-picture-for-a-tag.md)): `x`, `y`, `w` and `h` as fractions of the picture after its orientation tag, and `turn`, 0 to 3, the quarter turns clockwise the part is given once cut (default 0). Not with `frames` or `probe` |
 
 Result:
 
@@ -116,6 +117,8 @@ Result:
 | `metadata`        | object of string to string | `probe` | Embedded metadata, as the file holds it. Keys are prefixed by origin: `exif.` and the tag's name for each EXIF field of the image (`exif.Make`, `exif.DateTimeOriginal`; not those of the embedded thumbnail), `xmp.packet` for the whole XMP packet, `iptc.data` for the IPTC block in base64, and `png.` and the keyword for each PNG text chunk (`png.parameters`). Parsing XMP and IPTC is the app's work. Values are valid UTF-8: bytes that are not become U+FFFD. That includes a letter beyond ASCII in a PNG `tEXt` chunk written in Latin-1, which libvips does not convert; `iTXt` chunks, and `tEXt` chunks holding UTF-8, arrive whole. A value longer than 64 KiB is cut at a character. An empty object when there is none |
 
 For an animated image the result is the first frame, unless `frames` is set. With `frames` the result is an animated WebP: the first frames of the file, at most `frames` of them and only those that start within `max_ms`, each with its own delay, looping for ever; `width` and `height` are still the original's. The worker takes fewer frames to stay within 128 million decoded pixels (frames × width × height) and 5 MiB of output, so the reply stays under the line limit. A file with one frame, one whose orientation tag turns it, or one that leaves fewer than two frames within the limits is `unsupported`.
+
+With `cut` the part is cut from the whole decoded picture and then shrunk to `size`, so a small part of a large picture is as sharp as the file has it; `width` and `height` are still the whole picture's. The part is at least one pixel and is held inside the picture.
 
 `frames` and `duration_ms` of a probe count the whole file: a format without frame delays (a TIFF's pages) is 1 and 0. `duration_ms` is the length as played: a frame's delay of 10 ms or less counts as 100 ms, as browsers play it.
 
@@ -340,6 +343,8 @@ libvips' and GLib's own lines come the same way, their source first (`warn VIPS:
 `protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field or method, a changed meaning, a new required field. An optional field, a method or an error code does not change it; an older worker answers an unknown method with `bad_request`. The app and the worker ship together, so a mismatch means a broken install, and the check makes that obvious.
 
 `thumbnail`'s `frames` and `max_ms`, a probe's `frames` and `duration_ms`, and `header` came into version 2 this way ([ADR 0068](../adr/0068-animated-previews-in-the-grid.md)): a worker without them answers `header` with `bad_request` and returns a still for `frames`; the two ship together, so the app does not guard for it.
+
+`thumbnail`'s `cut` came into version 2 this way ([ADR 0078](../adr/0078-a-picture-for-a-tag.md)): a worker without it returns the whole picture.
 
 `detect`, the `warp` input and `load_model`'s `outputs` came into version 2 this way: a worker without them answers `detect` with `bad_request`, a `warp` with `unsupported`, and returns nothing more for `outputs`. `detect` of a `warp` came the same way: an older worker answers it `unsupported`.
 

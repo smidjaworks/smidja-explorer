@@ -8,6 +8,7 @@
 
 import * as api from "./api";
 import * as bl from "./batchlist";
+import * as rd from "./descriptionsreading";
 import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
 import * as fp from "./faceparts";
@@ -181,15 +182,14 @@ export function lookInTagMatch(id: number, name: string): void {
 /** How many rows on each side of the one shown the Descriptions list reads ahead, as the viewer's strip shows. */
 const AHEAD = v.STRIP_SIDE;
 
-/** Descriptions (board 96): the rows read, in the list's order, more of them read as the viewer nears their end; the row ended on is the chosen one, the picks kept when it already was. */
+/** Descriptions (boards 96 and 239), from Reading: the list in the order Reading walks, the rows read as the viewer nears them; Reading is then at the picture ended on, the picks as they were. */
 export function lookInDescriptions(id: number): void {
   const shown = (file: number): void => {
     const place = dv.placeOf(file);
     if (place >= 0) dv.want(Math.max(0, place - AHEAD), Math.min(dv.total.value ?? 0, place + AHEAD + 1));
   };
   const closed = (file: number): void => {
-    const place = dv.placeOf(file);
-    if (place >= 0 && place !== dv.cursor.value) dv.choose(place);
+    rd.goTo(dv.placeOf(file));
   };
   v.openOver(
     { ids: dv.fileOrder, mode: "look", from: "descriptions", rows: [...dv.pictures.value.values()], shown, closed },

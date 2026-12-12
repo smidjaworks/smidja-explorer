@@ -41,7 +41,7 @@ func (k *Core) useData() {
 		}
 		return k.Texts.ModelBytes(ctx)
 	}
-	k.DuplicateGroups = k.Duplicates.Groups
+	k.DuplicateGroups = k.Duplicates.ShownGroups
 }
 
 // DataFolder says where the data folder is and how much its databases hold,
@@ -87,6 +87,10 @@ func (s *SettingsService) LibraryCopies() (api.LibraryCopies, error) {
 func (s *SettingsService) SetLibraryCopies(next api.CopySettings) error {
 	return s.core.SetLibraryCopies(next)
 }
+
+// SetCopiesFolder has the scheduled copies go to the folder at path; ""
+// beside library.db.
+func (s *SettingsService) SetCopiesFolder(path string) error { return s.core.SetCopiesFolder(path) }
 
 // CopyLibraryNow makes a copy of library.db now, in the background.
 func (s *SettingsService) CopyLibraryNow() error { return s.core.CopyLibraryNow() }

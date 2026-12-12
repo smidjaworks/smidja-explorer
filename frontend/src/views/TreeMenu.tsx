@@ -11,6 +11,7 @@ import type { MenuEntry } from "../ui";
 import { isPhotoPick, photoSubmenu, runPhotoPick, type PhotoPick } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { MenuAt } from "./MenuAt";
+import { dirsLook } from "./nsfwLines";
 import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
 
@@ -28,6 +29,8 @@ function items(node: DirNode): MenuEntry<TreePick>[] {
     line("copyPath"),
     line("pin"),
     ...folderCommandItems(node),
+    "-",
+    line("nsfw", dirsLook([node])),
     "-",
     line("exclude"),
     line("remove"),

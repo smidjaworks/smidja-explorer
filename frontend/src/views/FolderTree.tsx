@@ -13,6 +13,8 @@ import type { DirNode } from "../api";
 import * as fi from "../folderimport";
 import { t, textFor } from "../i18n";
 import { listsCollection } from "../filter";
+import { commandFor } from "../keymap";
+import * as nsfw from "../nsfw";
 import * as s from "../state";
 import * as filtering from "../filtering";
 import * as tabs from "../tabs";
@@ -156,9 +158,14 @@ export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   );
 }
 
-/** F2 on a folder of the tree, not a drive: its name becomes a field in its row. */
+/** Shift N on a folder of the tree marks it NSFW or takes its mark off (board 232); F2 on one, not a drive: its name becomes a field in its row. */
 function onTreeKey(event: KeyboardEvent, row: TreeRow<DirNode>, locked: boolean): void {
   const { node } = row;
+  if (!locked && commandFor("tree", event) === "nsfw") {
+    event.preventDefault(); // before the type-ahead takes the N
+    void nsfw.toggleDirs([node]);
+    return;
+  }
   if (event.key !== "F2" || event.ctrlKey || event.altKey || event.shiftKey || locked || node.parent === 0) return;
   event.preventDefault();
   rn.start({ kind: "dir", id: node.id, parent: node.parent, name: node.name, where: "tree", place: row.key });
@@ -178,9 +185,9 @@ function RenamingLine({ depth }: RenamingLineProps): JSX.Element {
   );
 }
 
-/** What a row of a library folder that cannot be reached says at its right: not connected, or not found. */
+/** What a row says at its right: a library folder that cannot be reached, not connected or not found; then NSFW on the folder that has the mark, not on those in it (board 232); then its photo rule. */
 function awayNote(node: DirNode): Pick<SidebarRowProps, "note"> {
-  if (!node.unreachable) return photoNote(node);
+  if (!node.unreachable) return node.nsfw ? { note: t("nsfw.files") } : photoNote(node);
   return { note: textFor(`tree.away.${node.unreachable}`) ?? t("tree.away.folder") };
 }
 

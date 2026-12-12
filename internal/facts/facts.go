@@ -73,6 +73,7 @@ type Description struct {
 	Text  string
 	By    string
 	Model string
+	At    time.Time // when the owner wrote it; zero when not read
 }
 
 // Place is a picture's place in a confirmed sequence: the sequence by its

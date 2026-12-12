@@ -3,11 +3,13 @@ package browse
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -28,6 +30,8 @@ func (s *ViewService) Views() ([]api.View, error) {
 	if err != nil {
 		return nil, viewError(err)
 	}
+	hidden := s.core.HiddenPaths(ctx, conv.Map(views, func(v c.SavedView) string { return v.Path })...)
+	views = slices.DeleteFunc(views, func(v c.SavedView) bool { return v.Path != "" && hidden[v.Path] })
 	return listOut(views, func(v c.SavedView) api.View { return s.core.viewOut(ctx, v) }), nil
 }
 
@@ -37,7 +41,7 @@ func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
 	if err != nil {
 		return api.View{}, err
 	}
-	saved, err := base.AsStep(ctx, s.core.Base, base.StepOf("view.save", 0, "name", in.Name), func(step c.StepID) (c.SavedView, error) {
+	saved, err := base.AsStep(ctx, s.core.Base, base.StepOf("view.save", 0, "name", in.Name, "folder", in.Path), func(step c.StepID) (c.SavedView, error) {
 		saved, err := s.core.Lib.SaveView(ctx, step, in)
 		return saved, viewNameError(err, in.Name)
 	})
@@ -78,7 +82,7 @@ func (s *ViewService) change(ctx context.Context, id int64, action string, do fu
 	if views, err := s.core.Lib.Views(ctx); err == nil {
 		for _, v := range views {
 			if v.ID == c.ViewID(id) {
-				info.Args["name"] = v.Name
+				info.Args["name"], info.Args["folder"] = v.Name, v.Path
 			}
 		}
 	}

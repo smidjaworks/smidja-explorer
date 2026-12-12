@@ -34,7 +34,17 @@ func (s *SequenceService) Of(file int64) (*api.Sequence, error) {
 	if err != nil || !ok || (seq.Maybe && seq.State == c.SequenceSuggested) {
 		return nil, apierr.Store(err, apierr.FileUnknown()) // a maybe shows only in the Sequences tab (board 126)
 	}
-	out, err := s.core.sequenceOut(ctx, seq)
+	return s.core.shownSequence(ctx, seq)
+}
+
+// shownSequence is a sequence as the UI gets it, without its steps hidden
+// now; nil when fewer than two are left.
+func (k *Sequencing) shownSequence(ctx context.Context, seq c.Sequence) (*api.Sequence, error) {
+	seqs, err := k.ShownSequences(ctx, []c.Sequence{seq})
+	if err != nil || len(seqs) == 0 {
+		return nil, apierr.Store(err, apierr.FileUnknown())
+	}
+	out, err := k.sequenceOut(ctx, seqs[0])
 	return &out, err
 }
 
@@ -48,8 +58,7 @@ func (s *SequenceService) Get(id int64) (*api.Sequence, error) {
 	if err != nil {
 		return nil, sequenceError(err)
 	}
-	out, err := s.core.sequenceOut(ctx, seq)
-	return &out, err
+	return s.core.shownSequence(ctx, seq)
 }
 
 // Pickable lists the pictures of the folder of the sequence's first step
@@ -59,6 +68,9 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 	seq, err := s.core.Lib.Sequence(ctx, c.SequenceID(id))
 	if err != nil {
 		return nil, sequenceError(err)
+	}
+	if shown, err := s.core.ShownSequences(ctx, []c.Sequence{seq}); err != nil || len(shown) == 0 {
+		return []api.FileRow{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	first, err := s.core.Lib.Files(ctx, []c.FileID{seq.Steps[0].File})
 	if err != nil || len(first) == 0 {
@@ -129,6 +141,7 @@ func (s *SequenceService) Make(files []int64) (api.SequenceMade, error) {
 	if len(marks) > 0 {
 		info = base.StepOf("sequence.make_moved", len(files), "name", name, "moved", strconv.Itoa(len(marks)))
 	}
+	info.Args[base.ArgFiles] = base.FilesArg(ids...)[1]
 	plan := labelPlan{source: c.LabelMakeSequence, same: true, pairs: allPairs(ids), together: togetherIn(ids, marks)}
 	made, err := base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (c.SequenceID, error) {
 		made, err := s.core.Lib.MakeSequence(ctx, step, c.Sequence{Name: name, State: c.SequenceConfirmed, FoundBy: c.FoundByOwner, Steps: steps})
@@ -214,7 +227,7 @@ func (s *SequenceService) Add(id int64, files []int64) error {
 	}, &plan)
 }
 
-// Move puts a step at another position.
+// Move puts a step at another position, counted among the steps shown.
 func (s *SequenceService) Move(id, file int64, to int) error {
 	return s.edit(id, "sequence.move", 1, func(steps []c.SequenceStep) ([]c.SequenceStep, error) {
 		at := stepAt(steps, file)
@@ -223,8 +236,9 @@ func (s *SequenceService) Move(id, file int64, to int) error {
 		}
 		st := steps[at]
 		steps = slices.Delete(steps, at, at+1)
-		to = min(max(to, 0), len(steps))
-		return slices.Insert(steps, to, st), nil
+		hidden, err := s.core.HiddenFiles(context.Background(), StepFiles(steps))
+		to = base.ShownPlace(steps, func(st c.SequenceStep) bool { return hidden[st.File] }, to)
+		return slices.Insert(steps, to, st), err
 	}, nil)
 }
 
@@ -257,7 +271,7 @@ func (s *SequenceService) edit(id int64, action string, files int, change func([
 	if err != nil {
 		return err
 	}
-	info := base.StepOf(action, files, append([]string{"name", seq.Name}, pairs...)...)
+	info := base.StepOf(action, files, slices.Concat([]string{"name", seq.Name}, base.FilesArg(StepFiles(seq.Steps)...), pairs)...)
 	_, err = base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (struct{}, error) {
 		err := s.core.Lib.SetSequenceSteps(ctx, step, seq.ID, steps)
 		if err == nil && plan != nil {
@@ -319,7 +333,7 @@ func (s *SequenceService) answer(id int64, action string, do func(ctx context.Co
 	if err != nil {
 		return sequenceError(err)
 	}
-	info := base.StepOf(action, len(seq.Steps), append([]string{"name", seq.Name}, pairs...)...)
+	info := base.StepOf(action, len(seq.Steps), slices.Concat([]string{"name", seq.Name}, base.FilesArg(StepFiles(seq.Steps)...), pairs)...)
 	_, err = base.AsStep(ctx, s.core.Base, info, func(step c.StepID) (struct{}, error) {
 		err := do(ctx, step)
 		if err == nil && plan != nil {

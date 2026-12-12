@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"},{"name":"Sparkline"},{"name":"LayoutMap"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"},{"name":"Article"},{"name":"Callout"},{"name":"Figure"},{"name":"PageNav"},{"name":"Wordmark"},{"name":"SiteHeader"},{"name":"SiteFooter"},{"name":"FeatureBlock"},{"name":"DownloadButton"},{"name":"FaceBox"},{"name":"FaceCutout"},{"name":"Strip"},{"name":"TitleBar"},{"name":"Reveal"},{"name":"TileWall"},{"name":"Showcase"},{"name":"FeatureTiles"},{"name":"PlayButton"},{"name":"ScrollStory"},{"name":"TryDemo"},{"name":"BlockFrame"},{"name":"ImageMap"},{"name":"Chart"},{"name":"CanvasFrame"},{"name":"PermissionList"},{"name":"TrustMark"},{"name":"ExtensionIcon"},{"name":"Chooser"},{"name":"ExtensionCard"},{"name":"SettingRow"},{"name":"Sparkline"},{"name":"LayoutMap"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -306,7 +306,7 @@
         var inner = h(Status, { tone: it.tone, icon: it.icon, detail: it.detail }, it.label);
         var cls = cx('ap-statusbar__seg', p.hovered !== undefined && p.hovered === it.key && 'is-hover', p.focused !== undefined && p.focused === it.key && 'is-focus');
         return it.onOpen || p.hovered !== undefined || p.focused !== undefined
-          ? h('button', { key: it.key, type: 'button', className: cls, title: it.title, onClick: it.onOpen }, inner)
+          ? h('button', { key: it.key, type: 'button', className: cls, title: it.title, onClick: it.onOpen && function (e) { it.onOpen(e.currentTarget); } }, inner)
           : h('span', { key: it.key, className: cls, title: it.title }, inner);
       }),
       has(p.end) ? h('span', { className: 'ap-statusbar__end ap-mono' }, p.end) : null);
@@ -535,10 +535,11 @@
         return h('button', {
           key: i, type: 'button', role: choice ? (o.toggle ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem',
           'aria-checked': choice ? o.checked : undefined, disabled: o.disabled,
-          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'), title: o.title,
+          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger', o.picture && 'ap-menu__pictured'), title: o.title,
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
-        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label),
+        }, o.picture ? h(FaceCutout, Object.assign({ size: 20, shape: 'round' }, o.picture)) : null,
+          o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label),
           // A greyed item's reason is words in mute, never a key.
           o.reason ? h('span', { className: 'ap-menu__reason' }, o.reason) : o.hint ? h('kbd', null, o.hint) : null);
       }));
@@ -548,6 +549,15 @@
   // menu's shadow; Escape or a press outside closes it, and the keys pressed in it stay in it.
   function Popover(p) {
     var ref = React.useRef(null);
+    var corner = React.useState(null);
+    var at = p.at;
+    // At a point: under it, or with `above` its foot on it; moved as far as needed to be on screen whole.
+    React.useLayoutEffect(function () {
+      if (!at || !ref.current) return;
+      var r = ref.current.getBoundingClientRect();
+      function inside(v, size, room) { return Math.max(0, Math.min(v, room - size)); }
+      corner[1]({ x: inside(at.x, r.width, window.innerWidth), y: inside(p.above ? at.y - r.height : at.y, r.height, window.innerHeight) });
+    }, [at && at.x, at && at.y, p.above, p.width]);
     React.useEffect(function () {
       var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled),input,textarea,[tabindex="0"]') : null;
       if (first) first.focus();
@@ -556,7 +566,11 @@
       e.stopPropagation();
       if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
     }
-    var style = has(p.width) ? { width: parseFloat(p.width) } : undefined;
+    var style = has(p.width) ? { width: parseFloat(p.width) } : {};
+    if (at) {
+      var c = corner[0] || at;
+      style = Object.assign(style, { position: 'fixed', left: c.x, top: c.y, zIndex: 'var(--layer-float, 10)' });
+    }
     return h('div', { ref: ref, className: cx('ap-popover', p.className), role: 'dialog', 'aria-label': p['aria-label'] || p.title, style: style, onKeyDown: onKeyDown },
       has(p.title) ? h('div', { className: 'ap-popover__head' },
         h('span', { className: 'ap-popover__title' }, p.title),
@@ -1116,7 +1130,7 @@
   // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
   // A row's 40px cut-out before the name: a face of the picture (board 147), a FaceCutout. Beside the name, so it says nothing itself.
   function relPicture(pic) {
-    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone });
+    return h(FaceCutout, { src: pic.src, place: pic.place, tone: pic.tone, turn: pic.turn, icon: pic.icon });
   }
   // A row's words and count: a button that opens the files with both, or plain words (is-static) where nothing opens, as Review's Shows.
   function relPress(p, it, i, words) {
@@ -1342,7 +1356,7 @@
           onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
           onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
           onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
-          it.face ? h(FaceCutout, { size: 16, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          it.face ? h(FaceCutout, { size: 20, shape: 'round', src: it.face.src, place: it.face.place, tone: it.face.tone, turn: it.face.turn, icon: it.face.icon }) : has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: it.alert ? 'ap-badge ap-badge--alert' : 'ap-mono ap-reorder__count' }, it.count) : null),
@@ -1532,17 +1546,22 @@
       has(p.note) ? h('div', { className: 'ap-site-foot__note' }, p.note) : null);
   }
 
-  // One feature on the site: a few words and their points beside a Figure, the side chosen; under the narrow
-  // breakpoint the figure goes under the words. Level hero is the home page's first block: the hero type and actions.
-  function FeatureBlock(p) {
-    var hero = p.level === 'hero';
+  // A feature's words, beside its figure in a FeatureBlock and over it in one of FeatureTiles.
+  function FeatureWords(p) {
+    var hero = p.hero;
     var points = list(p.points);
-    var words = h('div', { className: 'ap-feature__words' },
+    return h('div', { className: 'ap-feature__words' },
       has(p.kicker) ? h('span', { className: 'ap-feature__kicker' }, p.kicker) : null,
       h(hero ? 'h1' : 'h2', { className: 'ap-feature__title' }, p.title),
       has(p.children) ? h('div', { className: 'ap-feature__text' }, p.children) : null,
       points.length ? h('ul', { className: cx('ap-feature__points', p.lit != null && p.lit >= 0 && 'has-lit') }, points.map(function (t, i) { return h('li', { key: i, className: i === p.lit ? 'is-lit' : undefined }, h(Icon, { name: 'check' }), h('span', null, t)); })) : null,
       p.actions ? h('div', { className: 'ap-feature__actions' }, p.actions) : null);
+  }
+  // One feature on the site: a few words and their points beside a Figure, the side chosen; under the narrow
+  // breakpoint the figure goes under the words. Level hero is the home page's first block: the hero type and actions.
+  function FeatureBlock(p) {
+    var hero = p.level === 'hero';
+    var words = h(FeatureWords, { hero: hero, kicker: p.kicker, title: p.title, points: p.points, lit: p.lit, actions: p.actions }, p.children);
     return h('section', { className: cx('ap-feature', hero && 'ap-feature--hero', p.side === 'start' && 'ap-feature--start', p.stacked && 'ap-feature--stacked', p.className) },
       words, p.figure ? h('div', { className: 'ap-feature__figure' }, p.figure) : null);
   }
@@ -1557,13 +1576,25 @@
   // A mark on a picture: a box round a face, placed by fractions of the picture inside a positioned element that has
   // the picture's box (it takes the viewer's transform; the box knows nothing of zoom or turn). Four looks: yours (a
   // full line and the name), suggested (dashed, the name and its score), none (thin, no words), unread (thin and
-  // dotted, never pressed). A button with onClick, else a picture's mark.
+  // dotted, never pressed). A button with onClick, else a picture's mark. With move, a box the owner drags and sizes
+  // (the square of a tag's picture, board 231): focusable, a slider to a screen reader, its place read out in words.
   var FACE_LOOKS = { yours: 1, suggested: 1, none: 1, unread: 1 };
   function facePart(v) { return +((Number(v) || 0) * 100).toFixed(4) + '%'; }
   function FaceBox(p) {
     var look = FACE_LOOKS[p.look] ? p.look : 'none';
     var press = !!p.onClick && look !== 'unread';
     var named = (look === 'yours' || look === 'suggested') && has(p.label);
+    var mv = p.move;
+    if (mv) {
+      return h('div', {
+        className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', 'ap-facebox--move', p.className),
+        style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
+        role: 'slider', tabIndex: 0, 'aria-label': p['aria-label'], 'aria-valuemin': 0, 'aria-valuemax': 100,
+        'aria-valuenow': mv.value, 'aria-valuetext': mv.valueText, 'aria-describedby': mv.describedBy,
+        onPointerDown: mv.onPointerDown, onPointerMove: mv.onPointerMove, onPointerUp: mv.onPointerUp,
+        onPointerCancel: mv.onPointerUp, onWheel: mv.onWheel, onKeyDown: mv.onKeyDown
+      });
+    }
     return h(press ? 'button' : 'div', Object.assign({
       className: cx('ap-facebox', 'ap-facebox--' + look, p.active && 'is-active', p.className),
       style: { left: facePart(p.x), top: facePart(p.y), width: facePart(p.width), height: facePart(p.height) },
@@ -1576,19 +1607,29 @@
   // in px) so that the face fills it; without a place the picture covers the frame. Round in place of an icon; dashed
   // and empty while its picture waits for an answer. A button with onClick; without a name, decoration.
   // selected: ticked in a grid of faces (the Faces view, board 151), a tile's accent edge; focused: the keys' place, for a still board.
+  // turn: quarter turns clockwise the picture is drawn with, place being where it goes once turned. icon: without a picture,
+  // what stands in the frame's middle, a tag's kind; round, it has no ground.
   function cutPx(v) { return +(Number(v) || 0).toFixed(2) + 'px'; }
+  function turnedStyle(pl, turn) {
+    var swap = turn % 2 === 1, w = swap ? pl.height : pl.width, t = swap ? pl.width : pl.height;
+    var s = { width: cutPx(w), height: cutPx(t), left: cutPx(pl.left + (pl.width - w) / 2), top: cutPx(pl.top + (pl.height - t) / 2) };
+    if (turn) s.transform = 'rotate(' + turn * 90 + 'deg)';
+    return s;
+  }
   function FaceCutout(p) {
     var size = Number(p.size) > 0 ? Number(p.size) : 40;
     var style = { width: cutPx(size), height: cutPx(size) };
     if (has(p.tone)) style.background = p.tone;
     var pl = p.place;
     var img = has(p.src) && !p.waiting ? (pl
-      ? h('img', { src: p.src, alt: '', draggable: false, style: { width: cutPx(pl.width), height: cutPx(pl.height), left: cutPx(pl.left), top: cutPx(pl.top) } })
+      ? h('img', { src: p.src, alt: '', draggable: false, style: turnedStyle(pl, Number(p.turn) || 0) })
       : h('img', { className: 'ap-cutout__cover', src: p.src, alt: '', draggable: false })) : null;
+    var bare = !has(p.src) && !p.waiting && has(p.icon);
+    if (bare) img = h(Icon, { name: p.icon });
     var named = has(p['aria-label']);
     var tiled = p.children != null || has(p.badge);
     var cut = h(p.onClick ? 'button' : 'span', Object.assign({
-      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.suggested && 'ap-cutout--suggested', p.selected && 'is-selected', p.focused && 'is-focused', !tiled && p.className),
+      className: cx('ap-cutout', p.shape === 'round' && 'ap-cutout--round', p.waiting && 'ap-cutout--waiting', p.suggested && 'ap-cutout--suggested', p.selected && 'is-selected', p.focused && 'is-focused', bare && 'ap-cutout--icon', !tiled && p.className),
       style: style
     }, p.onClick ? { type: 'button', onClick: p.onClick, 'aria-label': p['aria-label'], 'aria-pressed': p.selected == null ? undefined : !!p.selected }
       : (named ? { role: 'img', 'aria-label': p['aria-label'] } : { 'aria-hidden': true })), img);
@@ -1644,12 +1685,20 @@
   }
 
   // A wall of the library's pictures, a few rows drifting slowly sideways, each the other way to the one above:
-  // the home page's ground behind the hero. Decoration, hidden from a screen reader; it stops under the pointer,
-  // with still, and under reduced motion.
+  // the home page's ground behind the hero. Decoration, hidden from a screen reader; it drifts for half a minute from
+  // when it is first seen and then stays, and stops under the pointer, with still, and under reduced motion.
   function TileWall(p) {
     var tiles = Array.isArray(p.tiles) ? p.tiles : [];
     var rows = Math.max(1, Number(p.rows) || 3);
     var size = Number(p.height) > 0 ? Number(p.height) : 120;
+    var ref = React.useRef(null);
+    var over = useState(false);
+    var seen = useSeen(ref, !p.still);
+    React.useEffect(function () {
+      if (!seen || p.still) return undefined;
+      var t = setTimeout(function () { over[1](true); }, 30000);
+      return function () { clearTimeout(t); };
+    }, [seen, p.still]);
     var out = [];
     for (var r = 0; r < rows; r++) {
       var own = tiles.filter(function (_, i) { return i % rows === r; });
@@ -1660,12 +1709,13 @@
             h(GridTile, { height: size, tone: t.tone, src: t.src }));
         })));
     }
-    return h('div', { className: cx('ap-tilewall', p.still && 'is-still', p.className), 'aria-hidden': true }, out);
+    return h('div', { ref: ref, className: cx('ap-tilewall', (p.still || over[0]) && 'is-still', p.className), 'aria-hidden': true }, out);
   }
 
   // The app's screens in one frame, one per feature, named by tabs over it. It moves on by itself every
-  // motion-turn, a line under the tab filling as it waits, and crossfades (motion-crossfade); it waits under the
-  // pointer or the focus, and stays where the visitor chose. Under reduced motion it never moves on.
+  // motion-turn, a line under the tab filling as it waits, and crossfades (motion-crossfade), once round and back to
+  // the first; it waits under the pointer or the focus, and stays where the visitor chose. Under reduced motion it
+  // never moves on.
   function Showcase(p) {
     var items = Array.isArray(p.items) ? p.items : [];
     var st = useValue(p.value, p.defaultValue || 0, p.onChange);
@@ -1689,7 +1739,7 @@
       if (i !== at) return null;
       if (p.progress != null) return h('span', { className: 'ap-showcase__fill is-still', style: { transform: 'scaleX(' + Math.min(1, Math.max(0, Number(p.progress))) + ')' } });
       if (!auto) return null;
-      return h('span', { key: 'f' + at, className: 'ap-showcase__fill', onAnimationEnd: function () { st[1]((at + 1) % n); } });
+      return h('span', { key: 'f' + at, className: 'ap-showcase__fill', onAnimationEnd: function () { if (at === n - 1) pick(0); else st[1](at + 1); } });
     }
     return h('div', {
       className: cx('ap-showcase', (over[0] || p.paused) && 'is-paused', p.className),
@@ -1709,6 +1759,41 @@
         })));
   }
 
+  // The button of what plays by itself: Pause while it plays, then Play, or Play again once all of it has. With idle it
+  // is gone and its place kept; compact, its icon alone, its word kept for a screen reader.
+  function PlayButton(p) {
+    var state = p.state || 'playing';
+    var word = state === 'over' ? p.againText || 'Play again' : state === 'paused' ? p.playText || 'Play' : p.pauseText || 'Pause';
+    return h('span', { className: cx('ap-play', p.compact && 'ap-play--compact', p.className) },
+      h('button', {
+        type: 'button', onClick: p.onClick,
+        className: cx('ap-btn', state === 'idle' && 'is-idle', (state === 'paused' || state === 'over') && 'is-resting', state === 'over' && 'is-over')
+      }, h(Icon, { name: 'pause' }), h(Icon, { name: 'play' }), h('span', null, word)));
+  }
+
+  // One tile: the words over the figure. The light in its rim follows the pointer.
+  function FeatureTile(p) {
+    var it = p.item;
+    var dot = React.useRef(null);
+    function move(e) {
+      if (e.pointerType !== 'mouse' || !dot.current) return;
+      var r = e.currentTarget.getBoundingClientRect();
+      dot.current.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px)';
+    }
+    return h('section', { className: 'ap-ftile', onPointerMove: move },
+      h('span', { className: 'ap-ftile__light', 'aria-hidden': true }, h('i', { ref: dot })),
+      h(FeatureWords, { kicker: it.kicker, title: it.title, points: it.points }, it.text), it.figure);
+  }
+  // The features as tiles in two rows, a wide and a narrow one, then a narrow and a wide one, each with its words over a
+  // Figure, which may play a scene of the page's own over its screenshot. One column under the medium breakpoint.
+  function FeatureTiles(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    return h('div', { className: cx('ap-ftiles', !reducedMotion() && 'has-light', p.stacked && 'ap-ftiles--stacked', p.className) },
+      h('div', { className: 'ap-ftiles__grid' }, items.map(function (it, i) { return h(FeatureTile, { key: i, item: it }); })),
+      p.control ? h('div', { className: 'ap-ftiles__control' }, p.control) : null);
+  }
+
+  // Retired: board 203 draws it, the site no longer does; its features are FeatureTiles (board 240).
   // Features told down the page: the steps' words scroll by on one side while one frame stays on the other
   // (sticky), crossfading to the screen of the step in the middle of the view. Under the medium breakpoint, or
   // stacked, it is a column of FeatureBlocks, each with its own figure.
@@ -1853,7 +1938,8 @@
 
   // A search to try on the page, over a few pictures of the demo library: samples type themselves into the field
   // (motion-type a letter) and the grid answers, the pictures that match sliding to the front and the rest dimmed.
-  // With autoplay it runs the samples in turn once it is in view, until the visitor types or picks one.
+  // With autoplay it runs the samples once each when it is in view, with a PlayButton at their end; the visitor's own
+  // search, a chip or Pause holds it, until Play.
   function TryDemo(p) {
     var tiles = Array.isArray(p.tiles) ? p.tiles : [];
     var samples = Array.isArray(p.samples) ? p.samples : [];
@@ -1861,7 +1947,8 @@
     var shownQ = useState(p.value || '');
     var active = useState(p.sample != null ? Number(p.sample) : null);
     var typing = useState(false);
-    var touched = useState(false);
+    var held = useState(false);
+    var to = useState(0);
     var ref = React.useRef(null);
     var grid = React.useRef(null);
     var timer = React.useRef(null);
@@ -1870,7 +1957,7 @@
     function play(i, byHand) {
       var s = samples[i];
       if (!s) return;
-      if (byHand) touched[1](true);
+      if (byHand) held[1](true); else to[1](i + 1);
       stop();
       active[1](i);
       var full = s.query || '';
@@ -1887,11 +1974,22 @@
     }
     React.useEffect(function () { return stop; }, []);
     React.useEffect(function () {
-      if (!p.autoplay || !seen || touched[0] || typing[0] || reducedMotion() || !samples.length) return undefined;
-      var next = active[0] == null ? 0 : (active[0] + 1) % samples.length;
-      var t = setTimeout(function () { play(next, false); }, active[0] == null ? 600 : 3600);
+      if (!p.autoplay || !seen || held[0] || typing[0] || reducedMotion() || to[0] >= samples.length) return undefined;
+      var t = setTimeout(function () { play(to[0], false); }, to[0] ? 3600 : 600);
       return function () { clearTimeout(t); };
-    }, [p.autoplay, seen, touched[0], typing[0], active[0]]);
+    }, [p.autoplay, seen, held[0], typing[0], to[0]]);
+    var over = to[0] >= samples.length;
+    var state = p.playing || (reducedMotion() || !seen ? 'idle' : !held[0] && (!over || typing[0]) ? 'playing' : over ? 'over' : 'paused');
+    // Pause answers the sample being typed at once; Play goes on with the next, Play again with the first.
+    function press() {
+      if (state !== 'playing') { if (over) to[1](0); held[1](false); return; }
+      held[1](true);
+      if (!typing[0]) return;
+      stop();
+      typing[1](false);
+      q[1](samples[active[0]].query);
+      shownQ[1](samples[active[0]].query);
+    }
     var sample = active[0] != null ? samples[active[0]] : null;
     var res = demoOrder(tiles, shownQ[0], sample && sample.query === shownQ[0] ? sample : null);
     useSlide(grid);
@@ -1901,13 +1999,14 @@
     return h('div', { ref: ref, className: cx('ap-trydemo', p.className) },
       h(Field, {
         search: true, size: 'lg', value: q[0], placeholder: p.placeholder, 'aria-label': p['aria-label'], focused: typing[0],
-        onChange: function (v) { stop(); typing[1](false); touched[1](true); active[1](null); q[1](v); shownQ[1](v); }
+        onChange: function (v) { stop(); typing[1](false); held[1](true); active[1](null); q[1](v); shownQ[1](v); }
       }),
       h('div', { className: 'ap-trydemo__samples' },
         has(p.samplesLabel) ? h('span', { className: 'ap-trydemo__label' }, p.samplesLabel) : null,
         samples.map(function (s, i) {
           return h(Chip, { key: i, variant: active[0] === i ? 'filter' : 'tag', swatch: s.swatch, pressIcon: 'search', onClick: function () { play(i, true); } }, s.label);
-        })),
+        }),
+        p.autoplay || p.playing ? h(PlayButton, { state: state, pauseText: p.pauseText, playText: p.playText, againText: p.againText, onClick: press }) : null),
       h('div', { ref: grid, className: 'ap-trydemo__grid' }, res.order.map(function (x) {
         var t = byId[x];
         var out = res.hits && res.hits.indexOf(x) < 0;
@@ -2414,7 +2513,7 @@
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet, Prose: Prose,
     Article: Article, Callout: Callout, Figure: Figure, PageNav: PageNav, Wordmark: Wordmark, SiteHeader: SiteHeader, SiteFooter: SiteFooter, FeatureBlock: FeatureBlock, DownloadButton: DownloadButton,
     FaceBox: FaceBox, FaceCutout: FaceCutout, Strip: Strip, TitleBar: TitleBar,
-    Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, ScrollStory: ScrollStory, TryDemo: TryDemo,
+    Reveal: Reveal, TileWall: TileWall, Showcase: Showcase, FeatureTiles: FeatureTiles, PlayButton: PlayButton, ScrollStory: ScrollStory, TryDemo: TryDemo,
     BlockFrame: BlockFrame, ImageMap: ImageMap, Chart: Chart, CanvasFrame: CanvasFrame, PermissionList: PermissionList, TrustMark: TrustMark, ExtensionIcon: ExtensionIcon, Chooser: Chooser, ExtensionCard: ExtensionCard, SettingRow: SettingRow, Sparkline: Sparkline, LayoutMap: LayoutMap
   };
 })();

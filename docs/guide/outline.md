@@ -25,6 +25,7 @@ Each article has a stable id (`guide.<file name>`), which the app's F1 and Learn
 | Copying, moving and renaming (`file-operations`, written) | Copy and move, and what a clash asks; rename one or several; copy files up from subfolders; drag in from Explorer and out to other programs                                                                           | Boards 15, 23, 55, 104            |
 | The viewer (`viewer`, written)                            | Open a picture and step through the folder; zoom, turn, flip, full screen, look-only; read the panel's parts and choose which show; the palette and the metadata; where a photo was taken, from its file              | Boards 3, 31, 35, 57, 79, 88, 102, 149 |
 | Selecting several (`selecting`, written)                  | Click, Ctrl, Shift runs and Ctrl+A; the bar at the bottom and its buttons; tick a run in Review                                                                                                                       | Boards 109, 112, 113; ADR 0060    |
+| Hiding NSFW files (`nsfw`, written)                       | Mark files and folders as NSFW; hide or show them with one switch; see that something is hidden; what assistants and exports get                                                                                      | Boards 232, 233, 234; ADR 0079    |
 
 ## 3. Tags and review
 

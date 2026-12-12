@@ -3,11 +3,13 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/app/apierr"
 	"reflib/internal/conv"
 	"reflib/internal/search"
 
@@ -39,6 +41,15 @@ func (s *TagService) Tags() ([]api.Tag, error) {
 	return s.list(s.core.ShowsHidden(), nil)
 }
 
+// shownTags are the tags the window names: without the tag NSFW while the
+// files that have it are hidden (ADR 0079).
+func (k *Core) shownTags(tags []c.Tag) []c.Tag {
+	if !k.HidesNsfw() {
+		return tags
+	}
+	return slices.DeleteFunc(tags, func(t c.Tag) bool { return t.Builtin == c.TagNsfw })
+}
+
 // list is every tag with its aliases and its use over the files shown, or
 // over every file with hidden; suspect marks the other names to check.
 func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, error) {
@@ -47,6 +58,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
+	tags = s.core.shownTags(tags)
 	uses, err := s.core.Counts.TagUses(ctx, hidden)
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
@@ -71,6 +83,9 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 		return d
 	})
 
+	if err := s.core.withPictures(ctx, out); err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
 	if err := s.core.foundByFace(ctx, hidden, out); err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
@@ -90,7 +105,7 @@ func (k *Core) foundByFace(ctx context.Context, hidden bool, tags []api.Tag) err
 			continue
 		}
 		id := []c.TagID{c.TagID(tags[i].ID)}
-		found, err := k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, People: [][]c.TagID{id}, NoTags: id})
+		found, err := k.Lib.CountQuery(ctx, c.Query{WholeLibrary: true, ShowHidden: hidden, Nsfw: k.Nsfw(), People: [][]c.TagID{id}, NoTags: id})
 		if err != nil {
 			return err
 		}
@@ -145,6 +160,7 @@ func tagDTO(t c.Tag, count int) api.Tag {
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
 		Count: count, Aliases: []string{}, OtherNames: []api.Alias{}, Description: t.Description,
 		Media: string(t.Media.Or()), Links: []api.TagLink{}, ByFace: t.ByFace,
+		Builtin: t.Builtin,
 	}
 }
 
@@ -153,7 +169,12 @@ func linkDTO(l c.TagLink) api.TagLink { return api.TagLink{URL: l.URL, Title: l.
 
 // Counts says how many of the files carry each tag, the most common first.
 func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
-	counts, err := s.core.Lib.CountTags(context.Background(), conv.Typed[c.FileID](files))
+	ctx := context.Background()
+	shown, err := s.core.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	counts, err := s.core.Lib.CountTags(ctx, shown)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -345,6 +366,7 @@ func (k *Core) addIn(ctx context.Context, step c.StepID, files []int64, tag c.Ta
 	err := k.Lib.SetState(ctx, step, conv.Typed[c.FileID](files), tag, c.TagConfirmed)
 	if err == nil {
 		k.TagsChanged.Add(files...)
+		k.nsfwTagged(ctx, tag)
 	}
 	return tagError(err)
 }
@@ -394,6 +416,10 @@ func (s *TagService) tag(id c.TagID) (api.Tag, error) {
 			return s.counted(t)
 		}
 	}
+	ctx := context.Background()
+	if vocab, err := s.core.Vocabulary(ctx); err == nil && vocab[id].Builtin == c.TagNsfw {
+		return tagDTO(vocab[id], 0), nil // put on files that are hidden by it: not in the list
+	}
 	return api.Tag{}, errTagUnknown()
 }
 
@@ -401,7 +427,7 @@ func (s *TagService) tag(id c.TagID) (api.Tag, error) {
 // count service holds follow the write a moment later (ADR 0051).
 func (s *TagService) counted(t api.Tag) (api.Tag, error) {
 	id := c.TagID(t.ID)
-	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.ShowsHidden(), AllTags: []c.TagID{id}})
+	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.ShowsHidden(), Nsfw: s.core.Nsfw(), AllTags: []c.TagID{id}})
 	if err != nil {
 		return api.Tag{}, storeError(err, errTagUnknown())
 	}
@@ -436,12 +462,19 @@ func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
 			}
 		}
 		k.TagsChanged.Add(files...)
+		k.nsfwTagged(ctx, conv.Typed[c.TagID](tags)...)
 		return nil
 	})
 }
 
 // tagError is a store error of a call about a tag: a missing row is the tag.
-func tagError(err error) error { return storeError(err, errTagUnknown()) }
+// The tag NSFW, which comes with the app, is neither renamed nor deleted.
+func tagError(err error) error {
+	if errors.Is(err, c.ErrBuiltinTag) {
+		return apierr.TagBuiltin(c.NsfwName)
+	}
+	return storeError(err, errTagUnknown())
+}
 
 func errTagMediaUnknown(media string) error {
 	return fail(api.APIInvalid, api.ReasonTagMediaUnknown, "A tag is for any file, images or videos, not "+media,

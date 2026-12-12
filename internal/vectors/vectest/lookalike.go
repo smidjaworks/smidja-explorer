@@ -175,6 +175,13 @@ func testGroupOfGivesTheMembers(t *testing.T, s c.VectorStore) {
 	if err != nil || !ok || g.Medoid != 11 || g.Size != 3 || g.Alike != 0.875 || g.Tau != 0.89 || !slices.Equal(g.Members, []c.FileID{10, 11, 13}) {
 		t.Errorf("the group of 13: %+v, %v, %v", g, ok, err)
 	}
+	all, err := s.GroupFiles(ctx, modelA)
+	if err != nil || len(all) != 2 || !slices.Equal(all[11], []c.FileID{10, 11, 13}) || !slices.Equal(all[5], []c.FileID{5, 6, 7}) {
+		t.Errorf("the files of every group: %v, %v", all, err)
+	}
+	if all, err := s.GroupFiles(ctx, modelB); err != nil || len(all) != 0 {
+		t.Errorf("the files of another model's groups: %v, %v", all, err)
+	}
 	if g, ok, err := s.GroupOf(ctx, modelA, 99); err != nil || ok {
 		t.Errorf("a file in no group: %+v, %v, %v", g, ok, err)
 	}

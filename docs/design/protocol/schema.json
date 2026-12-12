@@ -131,16 +131,41 @@
         "format": { "enum": ["webp", "jpeg"] },
         "probe": { "type": "boolean" },
         "frames": { "type": "integer", "minimum": 2, "maximum": 256 },
-        "max_ms": { "type": "integer", "minimum": 1, "maximum": 600000 }
+        "max_ms": { "type": "integer", "minimum": 1, "maximum": 600000 },
+        "cut": {
+          "type": "object",
+          "required": ["x", "y", "w", "h"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "w": { "type": "number", "minimum": 0.000001, "maximum": 1 },
+            "h": { "type": "number", "minimum": 0.000001, "maximum": 1 },
+            "turn": { "type": "integer", "minimum": 0, "maximum": 3 }
+          }
+        }
       },
-      "not": {
-        "description": "An animation is WebP and comes without a probe.",
-        "required": ["frames"],
-        "anyOf": [
-          { "required": ["probe"], "properties": { "probe": { "const": true } } },
-          { "required": ["format"], "properties": { "format": { "const": "jpeg" } } }
-        ]
-      }
+      "allOf": [
+        {
+          "not": {
+            "description": "An animation is WebP and comes without a probe.",
+            "required": ["frames"],
+            "anyOf": [
+              { "required": ["probe"], "properties": { "probe": { "const": true } } },
+              { "required": ["format"], "properties": { "format": { "const": "jpeg" } } }
+            ]
+          }
+        },
+        {
+          "not": {
+            "description": "A part of a picture is a still and comes without a probe.",
+            "required": ["cut"],
+            "anyOf": [
+              { "required": ["probe"], "properties": { "probe": { "const": true } } },
+              { "required": ["frames"] }
+            ]
+          }
+        }
+      ]
     },
     "result_thumbnail": {
       "type": "object",

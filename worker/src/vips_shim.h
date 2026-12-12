@@ -76,6 +76,23 @@ int shim_thumbnail(const void *file, size_t file_len,
                    char **meta, size_t *meta_len,
                    shim_played *played);
 
+/* A part of a picture: x, y, w and h as fractions of the upright picture, and
+   the quarter turns clockwise the part is given after it is cut. */
+typedef struct {
+    double x, y, w, h;
+    int turn;
+} shim_part;
+
+/* A thumbnail of a part of a file held in memory: the part is cut from the
+   whole decoded picture, upright (its orientation tag applied), then shrunk
+   to size on its longest side, never enlarged, turned and encoded as
+   shim_thumbnail does. The part is at least one pixel and never leaves the
+   picture. *orig_w and *orig_h are the whole picture's, upright. *out is
+   freed with shim_vips_free. */
+int shim_cut(const void *file, size_t file_len, const shim_part *part,
+             int size, int quality, int format,
+             void **out, size_t *out_len, int *orig_w, int *orig_h);
+
 /* What a file's header says: its size after its orientation tag, the format
    the bytes really are, and its frames. No pixel is decoded. */
 int shim_header(const void *file, size_t file_len, int *width, int *height,

@@ -379,6 +379,14 @@ func (d *Describe) addToAsks(ctx context.Context, added map[int64][]c.FileID) er
 	return nil
 }
 
+// unnamed is an ask's or a line's name left out while its folder is hidden.
+func (d *Describe) unnamed(name string) string {
+	if d.Hides != nil && d.Hides(name) {
+		return ""
+	}
+	return name
+}
+
 // AsksNow are the asks as the Queue lists them, the first asked first.
 func (d *Describe) AsksNow() []api.DescribeAsk {
 	d.asks.mu.Lock()
@@ -388,7 +396,7 @@ func (d *Describe) AsksNow() []api.DescribeAsk {
 		scope := a.Scope
 		scope.Files = []int64{}
 		out = append(out, api.DescribeAsk{
-			ID: a.ID, Scope: scope, Name: a.Name, AskedMs: a.AskedMs, Total: a.Total,
+			ID: a.ID, Scope: scope, Name: d.unnamed(a.Name), AskedMs: a.AskedMs, Total: a.Total,
 			Done: a.Done, Failed: a.Failed, Seconds: d.seconds(len(a.Left)), State: askState(a),
 		})
 	}
@@ -430,7 +438,7 @@ func (d *Describe) askedNow() (now api.JobNow, done, total int, ok bool) {
 			continue
 		}
 		if now.Count == 0 {
-			now = api.JobNow{Code: api.NowAsked, Path: a.Name}
+			now = api.JobNow{Code: api.NowAsked, Path: d.unnamed(a.Name)}
 		}
 		now.Count++
 		done, total = done+a.Done, total+a.Total

@@ -30,6 +30,7 @@ const (
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
 	keyShowAppFiles = "showAppFiles"
+	keyShowNsfw     = "showNsfw"
 	keyDateGroups   = "dateGroups"
 	keyPlayAnims    = "playAnimations"
 	keySuggestedSeq = "suggestedSequences"
@@ -89,6 +90,7 @@ func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
 		},
 		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
 		func() (err error) { s.ShowAppFiles, err = readSetting[bool](ctx, k.Lib, keyShowAppFiles); return err },
+		func() (err error) { s.ShowNsfw, err = readSettingOr(ctx, k.Lib, keyShowNsfw, true); return err },
 		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
 		func() (err error) { s.PlayAnimations, err = readSettingOr(ctx, k.Lib, keyPlayAnims, true); return err },
 		func() (err error) {
@@ -121,7 +123,7 @@ func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
 	if err != nil {
 		return err
 	}
-	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
+	s.ExcludedDirs, s.ExcludePatterns = k.shownPaths(ctx, r.Dirs), r.Patterns
 	k.ThumbSettingsOut(s)
 	s.ThumbCleanup, err = thumbwork.StoredCleanupEvery(ctx, k.Lib)
 	return err
@@ -161,11 +163,33 @@ func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 			return err
 		},
 		func() (err error) { s.TileSize, err = thumbwork.StoredTileSize(ctx, k.Lib); return err },
-		func() (err error) { s.GridSpacing, err = storedGridSpacing(ctx, k.Lib); return err },
+		func() (err error) {
+			s.GridSpacing, err = storedOneOf(ctx, k.Lib, keyGridSpacing, GridSpacings)
+			return err
+		},
+		func() (err error) {
+			s.DescriptionsView, err = storedOneOf(ctx, k.Lib, keyDescriptionsView, descriptionsViews)
+			return err
+		},
 		func() (err error) { s.RecentColours, err = palettes.StoredRecentColours(ctx, k.Lib); return err },
 		func() error { return k.tagDisplayOut(ctx, s) },
 		func() (err error) { s.ItemOrders, err = storedItemOrders(ctx, k); return err },
 	)
+}
+
+// storedOneOf is a setting that is one of the values offered, the first of
+// them when none is stored or what is stored is not offered.
+func storedOneOf(ctx context.Context, store c.SettingsStore, key string, offered []string) (string, error) {
+	return readOffered(ctx, store, key, func(v string) bool { return slices.Contains(offered, v) }, offered[0])
+}
+
+// saveOffered stores a setting that is one of the values offered; another
+// is refused with the error given.
+func (s *SettingsService) saveOffered(key, value string, offered []string, refused error) error {
+	if !slices.Contains(offered, value) {
+		return refused
+	}
+	return s.core.Put(context.Background(), key, value)
 }
 
 // namesOf is a list of names as it is stored: never nil, each name once,
@@ -186,7 +210,7 @@ func isOrder(o []api.SortBy) bool { return len(browse.OrderIn(o)) > 0 }
 
 // libraryDirsIn adds the library folders to the settings.
 func (k *Core) libraryDirsIn(ctx context.Context, s api.Settings) (api.Settings, error) {
-	marked, err := k.Lib.LibraryDirs(ctx)
+	marked, err := k.ShownLibraryDirs(ctx)
 	s.LibraryDirs = conv.Map(marked, func(d c.Dir) string { return d.Path })
 	return s, err
 }
@@ -228,6 +252,7 @@ func (s *SettingsService) Set(next api.Settings) error {
 		func() error { return k.PutCleanupEvery(ctx, every) },
 		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
 		func() error { return k.putShowAppFiles(ctx, next.ShowAppFiles) },
+		func() error { return k.putShowNsfw(ctx, next.ShowNsfw) },
 		func() error { return k.putPauses(ctx, next) },
 		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
 		func() error { return k.Put(ctx, keyAllowDelete, next.AllowDelete) },
@@ -250,6 +275,33 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 	on, err := readSetting[bool](ctx, k.Lib, keyShowHidden)
 	if err == nil {
 		k.Scan.SetShowHidden(on)
+	}
+	return err
+}
+
+// LoadShowNsfw reads the stored switch for files marked NSFW, on at
+// first. The shell calls it before the window asks for anything; a switch
+// that cannot be read hides them.
+func (k *Core) LoadShowNsfw(ctx context.Context) error {
+	on, err := readSettingOr(ctx, k.Lib, keyShowNsfw, true)
+	k.ShowNsfw(on && err == nil)
+	return err
+}
+
+// putShowNsfw stores the switch for files marked NSFW. When it changes,
+// every count is counted again for the files now shown (ADR 0079).
+func (k *Core) putShowNsfw(ctx context.Context, on bool) error {
+	turned := on == k.HidesNsfw()
+	if !on {
+		k.ShowNsfw(false) // hidden even when the setting cannot be kept
+	}
+	err := k.Put(ctx, keyShowNsfw, on)
+	if err == nil {
+		k.ShowNsfw(on)
+	}
+	if turned {
+		k.Counts.Switched()
+		k.NsfwChanged.Send()
 	}
 	return err
 }

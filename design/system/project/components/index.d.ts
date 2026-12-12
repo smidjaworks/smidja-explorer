@@ -285,8 +285,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). reason says why a disabled item is greyed ("Switched off in Settings", "Pick 2 to 4 files"), in mute body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220). */
-  items?: (string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, title?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). picture, {src?, place?, turn?, icon?}, draws a round 20px FaceCutout before the label: a tag's picture, its face or its kind's icon in the tag field's list (board 230). Menus of commands have none. The label is always text. title is the item's tooltip: a tag's description's first sentence in the tag field's list, so two tags of one name tell apart (board 111). reason says why a disabled item is greyed ("Switched off in Settings", "Pick 2 to 4 files"), in mute body text at the right in place of the key hint; a reason is never drawn as a key (boards 129, 220). */
+  items?: (string | {label, value?, hint?, reason?, danger?, disabled?, active?, checked?, toggle?, swatch?, picture?, title?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape, and on Tab, which leaves the menu as Escape does (not in a submenu). */
@@ -802,8 +802,8 @@ export interface StatusProps {
 export declare function Status(props: StatusProps): JSX.Element;
 
 export interface StatusBarProps {
-  /** The segments at the right, in a fixed order: each a Status (tone, icon, the label in a word or two, its detail in mute), a rule between them. With onOpen the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section); title is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order. */
-  items?: {key, tone, icon?, label, detail?, title?, onOpen?}[];
+  /** The segments at the right, in a fixed order: each a Status (tone, icon, the label in a word or two, its detail in mute), a rule between them. With onOpen the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section). It is given the segment's button, so that a Popover can open above it; title is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order. */
+  items?: {key, tone, icon?, label, detail?, title?, onOpen?(button)}[];
   /** The screen's own counts at the left, in mute: the open folder's folders, files and selected (Browse). Nothing on other screens. */
   start?: ReactNode;
   /** The app's version at the right, in count type. */
@@ -859,6 +859,10 @@ export interface PopoverProps {
   footer?: ReactNode;
   /** Width in px. Default: its content, at least 240. */
   width?: number;
+  /** Where it floats, in px of the window: the pointer, or under the control that opened it. Without it, it is drawn in place. */
+  at?: {x, y};
+  /** With at: it opens above that point, its foot on it, as over a part of the StatusBar at the window's foot. */
+  above?: boolean;
   /** Escape, a press outside, or the close button. */
   onClose?: () => void;
   /** Draws the close button without onClose, for a board only: in the app onClose is always given. */
@@ -1121,7 +1125,7 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 16px FaceCutout of a person recognised by face ({src, place}) (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it, or in its place face, a round 20px FaceCutout: a tag's picture, the face a person is recognised by, or with only an icon that icon in the same 20px, so the names line up ({src?, place?, turn?, icon?}, board 230). The Icon is in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it (alert: as something that needs attention, an alert Badge, as SidebarRow's), a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; pressed: a filter turned on, such as a tag or a site of the sidebar, drawn the same with aria-pressed; muted: cannot be opened now. drop: the row also takes a drop, as a DropTarget ({over, files, onDragOver, onDragLeave, onDrop}): a collection takes files, a tag tags them (board 104); a row of the list dragged over it is never that drop. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
   items?: {key, label, icon?, face?, tint?, count?, alert?, note?, title?, current?, pressed?, muted?, drop?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. Without it the rows are not dragged (is-fixed): a list in an order kept elsewhere, such as the most used tags after the chosen ones. */
   onMove?: (key, to: number) => void;
@@ -1328,7 +1332,7 @@ export interface FeatureBlockProps {
   actions?: ReactNode;
   /** The figure under the words whatever the width: a narrow board, or a block in one column. */
   stacked?: boolean;
-  /** The point the reader is at (a ScrollStory with lens): that point in text, the others in mute. Leave out: every point in text. */
+  /** Retired with ScrollStory, which alone sets it (board 203): the point the reader is at, that point in text, the others in mute. Leave out: every point in text. */
   lit?: number;
 }
 export declare function FeatureBlock(props: FeatureBlockProps): JSX.Element;
@@ -1363,6 +1367,8 @@ export interface FaceBoxProps {
   active?: boolean;
   /** Makes it a button: opens the face's menu. Not for unread. */
   onClick?: () => void;
+  /** Makes it a box the owner drags and sizes, in place of onClick: the square of a tag's picture (board 231). It takes the focus and is a slider to a screen reader, its place and size read out as valueText; the screen moves it. */
+  move?: {value, valueText, describedBy?, onPointerDown, onPointerMove, onPointerUp, onWheel, onKeyDown};
   /** Names it: Mira Hoshi, A face, no one named. Default the label. */
   'aria-label'?: string;
 }
@@ -1373,7 +1379,11 @@ export interface FaceCutoutProps {
   src?: string;
   /** Where the picture goes in the frame, in px, so that the face fills it: the picture's size and its offset from the frame's top left. The screen works it out from the face's box. Without one the picture covers the frame. */
   place?: {width, height, left, top};
-  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why, 96 in the grid of the Faces view. Default 40. */
+  /** Quarter turns clockwise the picture is drawn with; place is where it goes once turned. Default 0. */
+  turn?: 0 | 1 | 2 | 3;
+  /** Without a picture: the icon in its middle at 16px, a tag's kind (board 230). Round it has no ground, so pictures and icons of a list keep one edge; square it stands on the raised ground. */
+  icon?: IconName;
+  /** The frame's side in px: 20 in a row of a list, 40 in a row of faces, 56 among a tag's faces, 72 beside Why and where a tag is shown alone, 96 in the grid of the Faces view. Default 40. */
   size?: number;
   /** round where the face stands for a person in place of an icon: a tag's row. Default square. */
   shape?: 'square' | 'round';
@@ -1479,7 +1489,7 @@ export interface ShowcaseProps {
   defaultValue?: number;
   /** Called when it moves on or a tab is chosen. */
   onChange?: (index: number) => void;
-  /** Moves on by itself every motion-turn. Default true; never under reduced motion. */
+  /** Moves on by itself every motion-turn, once round and back to the first, then stays. Default true; never under reduced motion. */
   auto?: boolean;
   /** Draws it waiting, as under the pointer: for a still board. */
   paused?: boolean;
@@ -1489,6 +1499,32 @@ export interface ShowcaseProps {
   'aria-label'?: string;
 }
 export declare function Showcase(props: ShowcaseProps): JSX.Element;
+
+export interface FeatureTilesProps {
+  /** The features in order, as FeatureBlock's words, and the Figure under them; two or four of them. */
+  items?: { kicker?: string; title: string; text?: ReactNode; points?: string[]; figure: ReactNode }[];
+  /** The PlayButton of what the tiles play. Leave out where nothing plays. */
+  control?: ReactNode;
+  /** One column whatever the width: a narrow board. */
+  stacked?: boolean;
+}
+export declare function FeatureTiles(props: FeatureTilesProps): JSX.Element;
+
+export interface PlayButtonProps {
+  /** playing: Pause. paused: Play. over: Play again, once all of it has played. idle: nothing to say yet, the button gone and its place kept. Default playing. */
+  state?: 'playing' | 'paused' | 'over' | 'idle';
+  /** Pause. */
+  pauseText?: string;
+  /** Play. */
+  playText?: string;
+  /** Play again. */
+  againText?: string;
+  /** Its icon alone while it plays or is held, its word kept for a screen reader: over a narrow page's words. */
+  compact?: boolean;
+  /** A press; what it means is the state's. */
+  onClick?: () => void;
+}
+export declare function PlayButton(props: PlayButtonProps): JSX.Element;
 
 export interface ScrollStoryProps {
   /** The features in order, as FeatureBlock's props: their words, and the Figure shown while each is in the middle of the view. With lens: spots, one per point, where in the frame (percent) that point is seen, null for a point the screen does not show; backdrop, the screenshot's address for the glow behind the frame. */
@@ -1517,7 +1553,7 @@ export interface TryDemoProps {
   tiles?: { id: string; src?: string; tone?: string; ratio?: string; title?: string; words: string[] }[];
   /** The searches offered as chips: what the chip says, what it types, a colour's Swatch, and, for a search the page cannot work out (a sentence, a colour), the pictures it finds in their order, as the app found them. */
   samples?: { label: string; query: string; swatch?: string; matches?: string[] }[];
-  /** Runs the samples in turn once it is in view, until the visitor types or picks one. Never under reduced motion. */
+  /** Runs the samples once each when it is in view, with a PlayButton at their end. Never under reduced motion. */
   autoplay?: boolean;
   /** As Field: Try a tag, a word or a sentence. */
   placeholder?: string;
@@ -1531,6 +1567,14 @@ export interface TryDemoProps {
   emptyText?: string;
   /** For a still board: the text in the field. */
   value?: string;
+  /** The button while the samples run: Pause. */
+  pauseText?: string;
+  /** The button once held: Play. */
+  playText?: string;
+  /** The button once all have run: Play again. */
+  againText?: string;
+  /** For a still board: draws the button in that state, with nothing running. */
+  playing?: 'playing' | 'paused' | 'over' | 'idle';
   /** For a still board: the chip pressed, its matches the answer. */
   sample?: number;
   /** Names the field: Search the demo pictures. */

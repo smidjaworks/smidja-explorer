@@ -116,7 +116,7 @@ func TestWhereMarksTheCharactersAsWritten(t *testing.T) {
 		{"日の 初音", []string{"日の初音"}}, // marks that touch are one
 	}
 	for _, tc := range cases {
-		hit, ok := Where(d, Parse(tc.query).Words)
+		hit, ok := Where(d, Parse(tc.query).Words, Line)
 		if !ok || hit.Field != FieldCaption || hit.Excerpt != d[1].Text {
 			t.Fatalf("%q: hit = %+v, %v", tc.query, hit, ok)
 		}

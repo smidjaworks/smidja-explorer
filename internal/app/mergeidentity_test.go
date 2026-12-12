@@ -85,7 +85,7 @@ func TestShenheDrawnByFiveArtistsInTheApp(t *testing.T) {
 	if len(aliases) != 0 {
 		t.Errorf("aliases %+v", aliases)
 	}
-	related, err := r.lib.Related(ctx, shenhe)
+	related, err := r.lib.Related(ctx, shenhe, c.NsfwAll)
 	must(t, err)
 	want := make([]c.TagCooccurrence, len(artists))
 	for i, a := range artists {

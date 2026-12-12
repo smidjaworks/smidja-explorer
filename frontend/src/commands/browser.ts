@@ -37,11 +37,13 @@ export const browser = table({
   groupNext: { label: "command.groupNext", keys: ["ctrl+ArrowDown"] },
   togglePin: { label: "pins.menu.pin", keys: ["ctrl+d"] },
   favourite: { label: "action.favourite", keys: ["s"] },
+  nsfw: { label: "nsfw.files", keys: ["shift+n"] }, // the files or folders picked marked NSFW, or the marks off (board 232)
   saveView: { label: "help.saveView", keys: ["ctrl+s"] },
   similar: { label: "action.findSimilar", keys: ["shift+s"] }, // find similar (board 25); S alone is favourites (board 41)
   palette: { label: "action.likePalette", keys: ["shift+c"] }, // like this palette (board 80); Ctrl+Shift+C copies the path
   compare: { label: "comparePicked.open", keys: ["c"] }, // 2 to 4 picked side by side (board 220)
   // ---- the menu's own: no key of the map asks for them ----
+  tagPicture: { label: "tagpic.use.menu" }, // the picture of a tag (board 231), done rarely
   open: { label: "action.open", hint: "Enter" }, // Enter is the list's
   showInFolder: { label: "action.showInFolder" },
   toStart: { label: "action.toStart" },
@@ -79,6 +81,7 @@ export const tabs = table({
   "tab.duplicates": { label: "help.duplicates", keys: ["ctrl+shift+u"] }, // Ctrl+Shift+D is Descriptions
   "tab.history": { label: "help.history", keys: ["ctrl+h"] },
   "tab.extensions": { label: "help.extensions", keys: ["ctrl+shift+x"] }, // the Extensions tab (board 223, X4)
+  "nsfw.show": { label: "settings.showNsfw", keys: ["ctrl+shift+h"] }, // files marked NSFW shown or hidden, from any tab (board 233)
   "app.quit": { label: "help.quit", keys: ["ctrl+q"] },
   "edit.undo": { label: "help.undo", keys: ["ctrl+z"], fields: true },
   "edit.redo": { label: "history.redo", keys: ["ctrl+y", "ctrl+shift+z"], fields: true },

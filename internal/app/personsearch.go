@@ -33,6 +33,9 @@ func (k *Core) personMatches(ctx context.Context, files []c.FileID, text string)
 	if err != nil || len(people) == 0 || len(files) == 0 || !ok {
 		return out, err
 	}
+	if files, err = k.ShownFiles(ctx, files); err != nil {
+		return out, err
+	}
 	found, err := k.personRows(ctx, files)
 	if err != nil {
 		return out, err

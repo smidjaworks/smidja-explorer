@@ -8,6 +8,8 @@
 //     and a down script. They are compiled into the app and applied by Open.
 //   - models.go holds one struct per table and the conversions to and from
 //     the contracts types. Nothing outside this package sees a model.
+//   - nsfw.go has the marks NSFW and the one condition every query that
+//     takes a c.NsfwChoice puts them in (ADR 0079).
 //   - the other files implement one part of contracts.Library each.
 //
 // Every method that writes more than one statement runs in a transaction.
@@ -28,7 +30,6 @@ import (
 	"reflib/internal/conv"
 	"reflib/internal/library/changes"
 	"reflib/internal/sqlitedb"
-	"reflib/internal/sqlitedb/dbcopy"
 )
 
 // FileName is the name of the library's file inside the data folder.
@@ -58,12 +59,12 @@ func Open(ctx context.Context, path string) (*Library, error) {
 	return &Library{db: db, path: path, clock: time.Now, visible: map[c.FileID]int{}}, nil
 }
 
-// ScheduledCopy writes a whole copy of the file beside it, named as a
-// scheduled copy, and keeps the last keep of them (ADR 0058, board 122). The
-// start-up window offers the newest sound one when the file is damaged. It
-// returns the copy's name.
+// ScheduledCopy writes a whole copy of the file beside it, or in the folder
+// the owner chose (sqlitedb/dbcopy), named as a scheduled copy, and keeps
+// the last keep of them (ADR 0058, board 122). The start-up window offers
+// the newest sound one when the file is damaged. It returns the copy's name.
 func (l *Library) ScheduledCopy(ctx context.Context, keep int) (string, error) {
-	return sqlitedb.BackUpAs(ctx, l.db, l.path, dbcopy.Scheduled, keep)
+	return sqlitedb.BackUpScheduled(ctx, l.db, l.path, keep)
 }
 
 // Close flushes and closes the file.

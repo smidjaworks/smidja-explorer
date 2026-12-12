@@ -5,8 +5,8 @@ chapter: Modely a popisy
 lead: Popisovací model napíše o každém obrázku, o který požádáte, několik vět. Popisy si můžete přečíst a upravit, hledat v nich podle slov i podle významu a převzít štítky, které navrhují.
 version: 0.1.0
 minutes: 4
-screens: [boards 83, 85, 96, 97]
-translatedFrom: d63003876aaa1096038226abc2dba537881f538dcb390240f57021eb61d21ff2
+screens: [boards 83, 85, 96, 97, 239]
+translatedFrom: f40dcae253d6bad95bcb425bebd5baa8336324a177e1bc86bfed208b8da80da7
 ---
 
 # Popisy
@@ -38,7 +38,7 @@ V prohlížeči ukazuje část panelu **Popis** popis otevřeného obrázku a mo
 1. Zvolte **Upravit**.
 2. Změňte text a stiskněte **Uložit**.
 
-Od té chvíle používá hledání i návrhy štítků vaše znění. Popis od modelu zůstane v části **Dřívější**. Když se obrázek popíše znovu, zůstane zobrazené vaše znění. K popisu od modelu se vrátíte volbou **Odebrat vaše znění** v nabídce popisu na kartě **Popisy**.
+Od té chvíle používá hledání i návrhy štítků vaše znění. Popis od modelu zůstane v části **Dřívější**. Když se obrázek popíše znovu, zůstane zobrazené vaše znění. Chcete-li se vrátit k popisu od modelu, otevřete obrázek na kartě **Popisy** a v jeho nabídce zvolte **Odebrat vaše znění**.
 
 ## Hledejte v popisech
 
@@ -46,17 +46,33 @@ Od té chvíle používá hledání i návrhy štítků vaše znění. Popis od 
 2. Pište do pole hledání nad seznamem.
 3. Vedle něj zvolte **Slova**, chcete-li hledat přesná slova, nebo **Význam**, chcete-li hledat větou. **Význam** vyžaduje textový model.
 
-Seznam ukazuje každý obrázek s jeho popisem. Zúžit ho můžete podle **Model**, **Popsáno**, **Složka** a **Zobrazit**, třeba jen na ty, které **Nelze popsat**. Vybraný popis se ukáže vpravo, s tlačítky **Otevřít**, **Upravit** a **Popsat znovu**.
+Výsledky se ukazují jako **Karty** nebo **Řádky**, podle toho, co vám vyhovuje; aplikace si vaši volbu pamatuje. **Filtr** je zúží podle **Model**, **Popsáno**, **Složka** a **Zobrazit**, třeba jen na ty, které **Nelze popsat**.
 
 ```keys
-Šipka nahoru / Šipka dolů: Vybrat popis
-Enter: Otevřít ho v prohlížeči
-Ctrl K: Hledat
+Ctrl 1: Zobrazit jako řádky
+Ctrl 2: Zobrazit jako karty
+Enter: Číst vybraný popis
+F2: Upravit ho
+Ctrl F: Hledat
+```
+
+## Čtěte a opravujte je jeden za druhým
+
+Na kartě **Popisy** na obrázek dvakrát klikněte, nebo stiskněte <kbd>Enter</kbd>. Otevře se velký a vedle něj je celý popis. Šipkami projdete všechno, co jste našli, a <kbd>Esc</kbd> vás vrátí do seznamu tam, kde jste skončili.
+
+Chcete-li opravit několik popisů za sebou, stiskněte <kbd>F2</kbd>, změňte text a zvolte **Uložit a dál**. Otevře se další popis, připravený k úpravě. Když odcházíte od textu, který není uložený, aplikace se zeptá, co s ním.
+
+```keys
+Šipka vlevo / Šipka vpravo: Předchozí popis, další popis
+F2: Upravit
+Ctrl Enter: Uložit a dál
+Enter: Otevřít v prohlížeči
+Esc: Zpět na seznam
 ```
 
 ## Štítky navržené z popisů
 
-Když na kartě **Popisy** vyberete obrázek, ukáže část **Navrhované štítky** štítky, na které jeho popis ukazuje, a shodná slova jsou v textu zvýrazněná. Stisknutím štítek u obrázku potvrdíte, jeho × ho odmítne. Když hledáte podle významu, ukazuje **Štítky podobné této větě** štítky, jejichž vlastní popisy mají nejblíž k tomu, co jste napsali.
+Když na kartě **Popisy** otevřete obrázek, ukáže část **Navrhované štítky** štítky, na které jeho popis ukazuje, a shodná slova jsou v textu zvýrazněná. Stisknutím štítek u obrázku potvrdíte, jeho × ho odmítne. Když hledáte podle významu, ukazuje **Štítky podobné této větě** štítky, jejichž vlastní popisy mají nejblíž k tomu, co jste napsali.
 
 Má-li štítek vlastní popis, může ho popisovací model porovnat s každým obrázkem. Zapněte **Navrhovat štítky celé knihovně na pozadí** v části **Štítky s popisem** v **Nastavení** › **Štítky**. Návrhy na vás počkají na kartě **Kontrola**.
 

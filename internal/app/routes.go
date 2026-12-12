@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -23,7 +22,7 @@ import (
 // animated image for the tile that plays; /icon/ is the system's icon
 // for a file without a picture. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
-// library has not listed. /file/ serves images and video only, and every
+// library has not listed, nor one that is hidden now. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
 // of the app, where it could call the Go services.
 func (k *Core) Routes(next http.Handler) http.Handler {
@@ -47,6 +46,12 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 		case strings.HasPrefix(r.URL.Path, api.RouteOutside):
 			k.serveOutside(w, r)
 			return
+		case strings.HasPrefix(r.URL.Path, api.RouteTagPicture):
+			k.serveTagPicture(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RouteHeldPicture):
+			k.serveHeldPicture(w, r)
+			return
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -55,26 +60,19 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 // routeFile finds the file a byte route names: /<prefix>/<file id>. It has
 // answered the request itself when ok is false.
 func (k *Core) routeFile(w http.ResponseWriter, r *http.Request, prefix string) (f c.File, path string, ok bool) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	id, ok := routeNumber(w, r, prefix)
+	if !ok {
 		return f, "", false
 	}
-	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, prefix), 10, 64)
-	if err != nil || id <= 0 {
-		http.Error(w, "bad file id", http.StatusBadRequest)
-		return f, "", false
+	f, err := k.File(r.Context(), c.FileID(id)) // refuses one marked NSFW while such files are hidden
+	if err == nil {
+		path, err = k.Lib.Path(r.Context(), f.ID)
 	}
-	files, err := k.Lib.Files(r.Context(), []c.FileID{c.FileID(id)})
-	if err != nil || len(files) == 0 {
-		http.NotFound(w, r)
-		return f, "", false
-	}
-	path, err = k.Lib.Path(r.Context(), c.FileID(id))
 	if err != nil {
 		http.NotFound(w, r)
-		return f, "", false
+		return c.File{}, "", false
 	}
-	return files[0], path, true
+	return f, path, true
 }
 
 // thumbServed is how long the thumbnail route takes to answer (ADR 0075).

@@ -59,6 +59,7 @@ function Never({ rules }: NeverProps): JSX.Element {
           </Chip>
         ))}
       </div>
+      <span class="hint">{t("privacy.nsfw")}</span>
       <div class="privacy__field">
         <TagField
           on={new Set(rules.tags.map((x) => x.tag))}

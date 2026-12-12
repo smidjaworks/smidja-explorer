@@ -255,10 +255,7 @@ function fileItems(on: lk.FileMenuTarget): MenuEntry<FileCommand | FileLine | Pi
   const one = picked.length === 1 ? picked[0] : undefined;
   const copies: MenuEntry<FileCommand>[] =
     one !== undefined && hasCopies(one.id) ? [commandItem("lookalikeFile", "copies", {}, on)] : [];
-  const lines = fileLines(
-    "lookalikes",
-    picked.map((f) => f.id),
-  );
+  const lines = fileLines("lookalikes", picked);
   return pictureItems<FileCommand | FileLine>("lookalikes", picked, [
     commandItem("lookalikeFile", "why", { hint: hintOf("lookalikes", "why") ?? false, active: true }, on),
     ...copies,

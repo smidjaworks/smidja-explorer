@@ -57,7 +57,7 @@ func (s *SequenceService) Suggested(ctx context.Context, q api.SequenceQuery, of
 // SuggestedCount is how many suggested sequences there are, as the list
 // has them: the sidebar's count.
 func (s *SequenceService) SuggestedCount() (int, error) {
-	n, err := s.core.Lib.CountSequences(context.Background())
+	n, err := s.core.Lib.CountSequences(context.Background(), s.core.Nsfw())
 	if err != nil {
 		return 0, sequenceError(err)
 	}
@@ -65,10 +65,13 @@ func (s *SequenceService) SuggestedCount() (int, error) {
 }
 
 // listedSequences reads every suggestion, the surest first, with the path
-// of its first step's folder.
+// of its first step's folder; steps hidden now are left out.
 func (k *Sequencing) listedSequences(ctx context.Context) ([]listedSequence, error) {
 	seqs, err := k.Lib.SuggestedSequences(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if seqs, err = k.ShownSequences(ctx, seqs); err != nil {
 		return nil, err
 	}
 	files, err := k.Lib.Files(ctx, conv.Map(seqs, func(s c.Sequence) c.FileID { return s.Steps[0].File }))

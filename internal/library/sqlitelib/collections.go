@@ -47,11 +47,12 @@ type collectionFileRow struct {
 	Position     int   `bun:"position"`
 }
 
-func (l *Library) Collections(ctx context.Context) ([]c.Collection, error) {
+func (l *Library) Collections(ctx context.Context, nsfw c.NsfwChoice) ([]c.Collection, error) {
 	var rows []collectionRow
 	counts := l.db.NewSelect().TableExpr("collection_files AS n").
 		ColumnExpr("n.collection_id, count(*) AS files, sum(f.missing) AS missing").
 		Join("JOIN files AS f ON f.id = n.file_id").Where("f.deleted_at = 0").Group("n.collection_id")
+	counts = takesNsfw(counts, nsfw)
 	err := l.db.NewSelect().Model(&rows).ColumnExpr("cl.*").
 		ColumnExpr("coalesce(k.files, 0) AS files, coalesce(k.missing, 0) AS missing").
 		Join("LEFT JOIN (?) AS k ON k.collection_id = cl.id", counts).

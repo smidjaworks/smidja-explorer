@@ -782,8 +782,19 @@ function pointAt(on: ReviewOn): void {
 // The review's tab (board 4): it reads when it comes on screen and lets go when another does.
 screen("review", { shown: () => void open(), hidden: hide, aim: pointAt, closed });
 
+/** Files are hidden this moment: the groups and the files of the one shown go until they are read again. */
+function forgetGroups(): void {
+  batch(() => {
+    paged.forget();
+    forgetGroup();
+  });
+}
+
 // Kept up to date with Go (live.ts).
 live("review", {
+  onHiding: (_gone, all) => {
+    if (all) forgetGroups();
+  },
   listen,
   readAgain: missed,
   onTags: tagsChanged,

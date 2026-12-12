@@ -49,6 +49,9 @@ func (l *Library) attach(found, missing c.FileID) error {
 	if !into.Missing || !into.DeletedAt.IsZero() { // a row deleted in the app stays deleted
 		return c.ErrNotMissing
 	}
+	if l.nsfwBy(into.Dir) != 0 && l.dirs[into.Dir].Missing && l.nsfwBy(from.Dir) == 0 {
+		l.giveNsfw(missing)
+	}
 	l.foldOwned(found, missing)
 	l.foldJobs(found, missing)
 	l.moveAnswers(found, missing)
@@ -111,6 +114,7 @@ func (l *Library) dropEmptied(id c.BatchID) {
 func (l *Library) foldOwned(from, into c.FileID) {
 	l.foldTags(from, into)
 	l.foldTagFaces(from, into)
+	l.foldTagPictures(from, into)
 	l.foldFacesApart(from, into)
 	l.foldFacesHidden(from, into)
 	l.foldFaceMarks(from, into)

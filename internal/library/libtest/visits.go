@@ -74,17 +74,17 @@ func testHasChildrenShownOnly(t *testing.T, l Store) {
 	must(t, l.SetDirHidden(ctx, inner.ID, true))
 	all := []c.DirID{parent.ID, kid.ID, gone.ID, secret.ID, 9999}
 
-	got, err := l.HasChildren(ctx, all, false)
+	got, err := l.HasChildren(ctx, all, false, c.NsfwAll)
 	must(t, err)
 	if want := map[c.DirID]bool{parent.ID: true}; !maps.Equal(got, want) {
 		t.Errorf("hidden left out: %v, want %v", got, want)
 	}
-	got, err = l.HasChildren(ctx, all, true)
+	got, err = l.HasChildren(ctx, all, true, c.NsfwAll)
 	must(t, err)
 	if want := map[c.DirID]bool{parent.ID: true, secret.ID: true}; !maps.Equal(got, want) {
 		t.Errorf("hidden shown: %v, want %v", got, want)
 	}
-	if got, err := l.HasChildren(ctx, nil, true); err != nil || len(got) != 0 {
+	if got, err := l.HasChildren(ctx, nil, true, c.NsfwAll); err != nil || len(got) != 0 {
 		t.Errorf("no folders: %v, %v", got, err)
 	}
 }

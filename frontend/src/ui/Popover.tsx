@@ -18,6 +18,8 @@ export interface PopoverProps {
   width?: number;
   /** Where it floats: the pointer, or under the control that opened it. Without it, it is drawn in place. */
   at?: Point;
+  /** With `at`: it opens above that point, as over a part of the status bar. */
+  above?: boolean;
   /** Escape, a press or a right click outside, or the close button. */
   onClose: () => void;
   /** Names the close button; drawn beside the title only with this. */
@@ -38,6 +40,7 @@ export function Popover({
   footer,
   width,
   at,
+  above = false,
   onClose,
   closeLabel,
   autoFocus = false,
@@ -70,7 +73,7 @@ export function Popover({
   );
   if (!at) return panel;
   return (
-    <Floating at={at} onClose={onClose}>
+    <Floating at={at} above={above} onClose={onClose}>
       {panel}
     </Floating>
   );

@@ -1,5 +1,5 @@
 // "About this tag" (board 111, D3): a Popover from a tag's menu with its
-// kind, its files, its other names, its description and its links; a link
+// picture at 72 px (board 230), its kind, its files, its other names, its description and its links; a link
 // opens in the browser on a press, never fetched (D2). The only markup
 // written here is layout.
 
@@ -12,6 +12,7 @@ import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
 import { Button, Popover, ReorderList } from "../ui";
 import { kindName } from "./kindText";
+import { TagPicture } from "./TagPicture";
 
 /** The width the popover takes. */
 const WIDTH = 340;
@@ -65,7 +66,10 @@ export function TagAbout(): JSX.Element | null {
       }
     >
       <div class="tag-about">
-        <span class="tag-about__facts">{factsOf(tag)}</span>
+        <div class="tag-about__head">
+          <TagPicture large tag={tag} />
+          <span class="tag-about__facts">{factsOf(tag)}</span>
+        </div>
         <p class="tag-about__description">{tag.description.trim() || t("tags.about.noDescription")}</p>
         <AboutLinks links={ctx.linksOf(tag)} />
       </div>

@@ -319,7 +319,7 @@ func (k *Core) suggestable(ctx context.Context, files []c.FileID) ([]c.FileID, e
 	if len(files) == 0 {
 		return []c.FileID{}, nil
 	}
-	ids, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Only: files, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: true})
+	ids, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Only: files, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: true, Nsfw: k.Nsfw()})
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}

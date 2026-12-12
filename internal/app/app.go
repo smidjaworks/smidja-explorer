@@ -45,9 +45,14 @@ func NewAppService(version string, w *WorkerHost, core *Core) *AppService {
 // It opens the gate first, so that a state read here or in a call after it
 // is never older than the events the UI is sent.
 func (s *AppService) Boot() (api.BootInfo, error) {
+	s.core.SetUnsaved(false) // a page that starts holds no text yet
 	s.core.Gate.Open()
 	ctx := context.Background()
 	settings, err := s.core.settings(ctx)
+	if err != nil {
+		return api.BootInfo{}, storeError(err, errNotBuilt())
+	}
+	libraries, err := s.core.LibraryPaths(ctx) // one hidden now is there: no first start
 	if err != nil {
 		return api.BootInfo{}, storeError(err, errNotBuilt())
 	}
@@ -57,7 +62,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 	}
 	return api.BootInfo{
 		AppVersion: s.version,
-		FirstRun:   len(settings.LibraryDirs) == 0,
+		FirstRun:   len(libraries) == 0,
 		Settings:   settings,
 		DataDrive:  filepath.VolumeName(s.core.DataDir),
 		Worker:     s.worker.State(),

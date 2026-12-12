@@ -143,7 +143,7 @@ func (k *Duplicates) answerCopy(
 	if len(others) == 0 {
 		return nil
 	}
-	return k.InStep(ctx, base.StepOf(action, 1, "name", f.Name), func(step c.StepID) error {
+	return k.InStep(ctx, base.StepOf(action, 1, append(base.FilesArg(f.ID), "name", f.Name)...), func(step c.StepID) error {
 		return apierr.Store(k.Lib.AnswerCopy(ctx, step, f.ID, others, answer), apierr.FileUnknown())
 	})
 }

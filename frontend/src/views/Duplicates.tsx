@@ -32,6 +32,7 @@ import { allowDelete } from "../settings";
 import { pictureProps } from "../picture";
 import { BinDialog, BulkDialog, GroupPanel, PickedDialog, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
+import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
@@ -223,6 +224,7 @@ function Body(): JSX.Element | null {
   if (!group) {
     return (
       <ToolState state="empty" icon="images" title={t("dupes.none")}>
+        <NsfwHidden />
         {t("dupes.noneBody")}
       </ToolState>
     );

@@ -92,7 +92,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byPeople, byMedia, bySource, byWords, byColours, bySizes, bySequences} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byNsfw, byCollection, byTags, bySuggestedTags, byPeople, byMedia, bySource, byWords, byColours, bySizes, bySequences} {
 		sel = filter(sel, q)
 	}
 	return sel, nil

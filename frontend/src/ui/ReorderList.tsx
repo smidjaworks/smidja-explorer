@@ -16,7 +16,7 @@ export interface ReorderItem<K extends string | number> {
   readonly label: string;
   /** Before the label: a pin's icon, a tag's kind. */
   readonly icon?: IconName;
-  /** In place of the icon: a face cut out of a picture, round at the icon's size, for a person recognised by face. */
+  /** In place of the icon: a tag's picture, or the face a person is recognised by, round at 20 px; with only an `icon`, that icon in the middle of the same 20 px, so the names of a list line up. */
   readonly face?: RelationPicture;
   /** The icon's colour, for a pin the owner coloured; the mute of the list without it. */
   readonly tint?: "cool" | "warm";
@@ -181,9 +181,12 @@ export interface LeadProps<K extends string | number> {
   item: ReorderItem<K>;
 }
 
-/** What is before a row's label: a person's face, round at the icon's size, else the icon. */
+/** The side of a picture before a row's label; the row's height does not change. */
+const FACE = 20;
+
+/** What is before a row's label: a tag's picture or a face, round, else the icon. */
 function Lead<K extends string | number>({ item }: LeadProps<K>): JSX.Element | null {
-  if (item.face) return <FaceCutout size={16} shape="round" {...item.face} />;
+  if (item.face) return <FaceCutout size={FACE} shape="round" {...item.face} />;
   return item.icon ? <Icon name={item.icon} /> : null;
 }
 

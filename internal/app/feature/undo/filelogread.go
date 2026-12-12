@@ -26,7 +26,8 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	if err != nil {
 		return api.FileLogPage{}, s.unread(err)
 	}
-	return api.FileLogPage{Entries: conv.Map(page.Entries, s.entry), Next: page.Next}, nil
+	entries := s.core.shownEntries(s.core.Browse(), page.Entries, q.Path != "")
+	return api.FileLogPage{Entries: conv.Map(entries, s.entry), Next: page.Next}, nil
 }
 
 // Summary counts the entries of the local days from the one that holds
@@ -102,9 +103,17 @@ func (s *FileLogService) entryAt(seq int64) (audit.Entry, error) {
 		return audit.Entry{}, s.unread(err)
 	}
 	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
-		return audit.Entry{}, apierr.New(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
+		return audit.Entry{}, errEntryGone()
 	}
-	return page.Entries[0], nil
+	shown := s.core.shownEntries(s.core.Browse(), page.Entries, true)
+	if len(shown) == 0 {
+		return audit.Entry{}, errEntryGone()
+	}
+	return shown[0], nil
+}
+
+func errEntryGone() error {
+	return apierr.New(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
 }
 
 // revealed is the path of e to show: where a copy, move or rename put the

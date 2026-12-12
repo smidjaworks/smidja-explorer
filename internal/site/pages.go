@@ -18,12 +18,6 @@ type Shot struct {
 	Caption string
 	Width   int
 	Height  int
-	Marks   []Mark
-}
-
-// Mark is a numbered mark on a screenshot, in percent across and down (Figure's marks).
-type Mark struct {
-	X, Y, N int
 }
 
 func (b *builder) shot(p *Page, file, alt, caption string) (Shot, error) {

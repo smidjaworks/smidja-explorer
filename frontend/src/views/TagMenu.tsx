@@ -19,6 +19,7 @@ import * as ctx from "../tagcontext";
 import { commandItem, type LineLook } from "./commandLines";
 import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
+import { pictureHandlers, pictureItem } from "./TagPictureMenu";
 
 /** What the menu runs: the commands of a tag (commands.ts), a pick of "Applies to", and undo's. */
 type TagCommand = CommandId<"tag"> | `media:${TagMedia}` | UndoCommand;
@@ -36,6 +37,7 @@ handle("tag", {
     const known = tagging.tagById(tag);
     if (known) tagging.describe(known);
   },
+  ...pictureHandlers,
   manage: ({ tag }) => openTags(tag),
   pin: ({ tag }) => void show.togglePin(tag),
   out: ({ tag }) => void show.toggleLeftOut(tag),
@@ -55,7 +57,13 @@ function mediaMenu(tag: number): MenuEntry<TagCommand> {
   };
 }
 
-/** The items: undo's three (board 42), About this tag (board 111), the filter by the tag, on or off, the description, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
+/** Choose a picture…, or Picture › once the tag has one of the owner's (board 230). */
+function pictureEntry(on: tagging.TagTarget): MenuEntry<TagCommand>[] {
+  const known = tagging.tagById(on.tag);
+  return known ? pictureItem(known, on.at) : [];
+}
+
+/** The items: undo's three (board 42), About this tag (board 111), the filter by the tag, on or off, the description, the picture, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
 function items(on: tagging.TagTarget): MenuEntry<TagCommand>[] {
   const line = (id: CommandId<"tag">, look?: LineLook): MenuItem<CommandId<"tag">> => commandItem("tag", id, look, on);
   return [
@@ -66,6 +74,7 @@ function items(on: tagging.TagTarget): MenuEntry<TagCommand>[] {
     ...(ask.inUse() ? [line("describePictures")] : []), // board 97, while a description model is in use
     "-",
     line("describe"),
+    ...pictureEntry(on),
     line("manage"),
     { ...line("pin"), checked: show.isPinned(on.tag), toggle: true },
     { ...line("out"), checked: show.isLeftOut(on.tag), toggle: true },

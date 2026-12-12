@@ -226,6 +226,7 @@ describe("a name that is taken", () => {
     arrivingSize: 2_400_000,
     arrivingMs: Date.UTC(2026, 10, 24),
     keepName: "a (2).png",
+    hidden: false,
   };
 
   it("asks, with Keep both for the clashes after it too", async () => {

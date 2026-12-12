@@ -24,7 +24,7 @@ func NewNavService(core *Browser) *NavService { return &NavService{core} }
 func (s *NavService) Roots() (api.Roots, error) {
 	ctx := s.core.Browse()
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
-	marked, err := s.core.Lib.LibraryDirs(ctx)
+	marked, err := s.core.ShownLibraryDirs(ctx)
 	if err != nil {
 		return roots, apierr.Store(err, apierr.FolderUnknown())
 	}
@@ -37,7 +37,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 	}
 	for _, p := range places {
 		d, err := s.core.Lib.EnsureDir(ctx, p.Path)
-		if err != nil {
+		if err != nil || s.core.HidesDir(d) {
 			continue
 		}
 		n, err := s.core.dirNode(ctx, d) // one place at a time: each may be a drive of its own
@@ -146,6 +146,9 @@ func (s *NavService) check(ctx context.Context, d c.Dir) {
 // must not wait behind the work's writes for a listing of its own.
 func (s *NavService) open(ctx context.Context, path string) (api.Location, error) {
 	if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
+		if err := s.core.ShownAt(ctx, d); err != nil {
+			return api.Location{}, err
+		}
 		return s.openRow(ctx, d)
 	}
 	return s.list(ctx, path)
@@ -159,6 +162,9 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 			return loc, err
 		}
 		return api.Location{}, apierr.Disk(path, err)
+	}
+	if err := s.core.ShownAt(ctx, d); err != nil {
+		return api.Location{}, err // a folder never listed, below a marked one
 	}
 	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
 		logger.Warn("record the visit", "path", path, "err", err) // the folder opens all the same

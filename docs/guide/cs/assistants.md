@@ -6,7 +6,7 @@ lead: Asistent, například Claude Desktop nebo Claude Code, může prohledávat
 version: 0.1.0
 minutes: 4
 screens: [boards 105, 106]
-translatedFrom: d59e2fc44ede5b0fcb9e38037654925e9c9fa4ad2e2b8afc7b5c5a0666639d99
+translatedFrom: ad93d74bda8f2e47fb9c22a2ed61efceea0b0435d267f6a7f65bdc66c57d5677
 ---
 
 # Přístup asistenta ke knihovně
@@ -49,7 +49,7 @@ Do některých obrázků nikomu nic není. V **Nastavení**, v části **Soukrom
 1. Stiskněte **Přidat složku** a vyberte složku, nebo napište štítek do pole **Přidat štítek, který se nikdy neodešle**.
 2. Podívejte se na počet pod nimi: tolik souborů se teď nikdy neodešle.
 
-Pro asistenta soubory v těchto složkách nebo s těmito štítky neexistují. Nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky se nikdy nejmenují. Nové pravidlo platí od příštího volání.
+Pro asistenta soubory v těchto složkách nebo s těmito štítky neexistují. Nikdy se nevypíšou, nezapočítají, nenajdou ani nepopíšou a samotné štítky se nikdy nejmenují. Nové pravidlo platí od příštího volání. [NSFW](nsfw.md) je v seznamu od začátku, pro označené soubory i pro soubory v označených složkách.
 
 Kromě toho asistent vidí jen soubory ve složkách knihovny. Dostane náhledy nejvýše 512 pixelů, nikdy samotný soubor, a cesty začínající u složky knihovny, nikdy jednotku.
 

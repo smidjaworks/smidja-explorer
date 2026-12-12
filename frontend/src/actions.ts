@@ -20,6 +20,7 @@ import { t } from "./i18n";
 import { canGoBack, canGoForward } from "./history";
 import * as meta from "./metafiles";
 import { say } from "./notice";
+import * as nsfw from "./nsfw";
 import * as outside from "./outside";
 import * as pins from "./pins";
 import { menuState } from "./menus";
@@ -39,6 +40,7 @@ import * as filtering from "./filtering";
 import * as shellcalls from "./shellcalls";
 import * as suggesting from "./suggesting";
 import * as tagging from "./tagging";
+import * as tagpicture from "./tagpictureedit";
 import type { Items } from "./transfers";
 import * as tabs from "./tabs";
 import * as tiles from "./tilesize";
@@ -53,6 +55,8 @@ export interface Held {
 const entryMenu = menuState<{ on: "entry" | "empty" }>();
 /** The context menu that is open: where, and whether on an entry or on the empty part. */
 export const { menu, close: closeMenu } = entryMenu;
+/** Where the context menu last opened: what a line of it opens floats there. */
+let menuAt: Point = { x: 0, y: 0 };
 export { notice, type Notice } from "./notice";
 
 /** Folders and files of the open folder together. */
@@ -284,6 +288,13 @@ export function findSimilar(): void {
   void findSimilarOfFiles(asked.files, asked.rows, dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
+/** "Use as the picture of a tag…" on the one image selected (board 231): asks which tag, where the menu was. */
+export function useAsTagPicture(): void {
+  const files = selectedFiles();
+  const row = files.length === 1 ? rows.row(files[0] ?? 0) : undefined;
+  if (row) tagpicture.ask(row, menuAt);
+}
+
 /** "Move to the start" and "Move to the end" in a collection in your order. */
 export function moveInCollection(to: "start" | "end"): void {
   const id = filtering.filter.value.collection;
@@ -358,6 +369,7 @@ export function editTags(): void {
 }
 
 export function openMenu(index: number, at: Point): void {
+  menuAt = at;
   if (index < 0) clearSelection();
   else if (sel.has(s.selection.value, index)) move(index, false);
   else s.selection.value = sel.only(index);
@@ -408,6 +420,23 @@ export function likePalette(): void {
     .filter((r): r is api.FileRow => r !== undefined);
   const dir = s.location.value?.dir;
   void likePaletteOf(held, dir ? { dir: dir.id, name: dir.name } : undefined);
+}
+
+/** What Shift N marks: the files picked, and the folders picked as the list holds them. */
+export const nsfwTargets = (): { files: number[]; dirs: DirNode[] } => {
+  const p = picked();
+  const chosen = new Set(p.dirs);
+  return { files: p.files, dirs: s.dirs().filter((d) => chosen.has(d.id)) };
+};
+
+/** Shift N and the menu's NSFW (board 232): the files and the folders picked are marked; with every one marked, the marks go. */
+async function toggleNsfw(): Promise<void> {
+  const { files, dirs } = nsfwTargets();
+  const filesOn = nsfw.allMarked(files.map(rows.row));
+  const dirsOn = dirs.length > 0 && dirs.every((d) => d.nsfwBy !== null);
+  const both = files.length > 0 && dirs.length > 0;
+  if (files.length > 0 && !(both && filesOn && !dirsOn)) await nsfw.toggleFiles(files);
+  if (dirs.length > 0 && !(both && dirsOn && !filesOn)) await nsfw.toggleDirs(dirs);
 }
 
 // ---- commands: what the key map, the menus and the toolbar name (commands.ts) ----
@@ -463,10 +492,12 @@ handle("browser", {
     label: () => t(pinnedAlready() ? "pins.menu.unpinSelected" : "pins.menu.pin"),
   },
   favourite: { run: toggleFavourite, label: () => t(allFavourite() ? "action.unfavourite" : "action.favourite") },
+  nsfw: { run: () => void toggleNsfw(), enabled: () => nsfwTargets().files.length + nsfwTargets().dirs.length > 0 },
   saveView: views.askSave,
   similar: findSimilar,
   palette: likePalette,
   compare: { run: () => compare.open(selectedFiles()), enabled: () => compare.takes(selectedFiles().length) },
+  tagPicture: useAsTagPicture,
   open: openTarget,
   showInFolder: () => void showInFolder(),
   toStart: () => moveInCollection("start"),

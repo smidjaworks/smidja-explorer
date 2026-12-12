@@ -11,6 +11,7 @@ import * as leaving from "./leaving";
 import * as lib from "./library";
 import * as pins from "./pins";
 import { menuState } from "./menus";
+import * as nsfw from "./nsfw";
 import * as s from "./state";
 import * as problem from "./problem";
 import * as tabs from "./tabs";
@@ -32,6 +33,9 @@ export const isLibraryRoot = (node: DirNode): boolean =>
 
 /** True for a folder inside a library folder, not one of the list, not left out yet: it can be left out. */
 export const canExclude = (node: DirNode): boolean => node.library && !node.excluded && !isLibraryRoot(node);
+
+/** True for a folder that can be marked NSFW: not a drive, and not one inside a marked folder. */
+export const canMark = (node: DirNode): boolean => node.parent !== 0 && nsfw.above(node) === null;
 
 /** Runs a command on the folder its menu was opened on. A refusal shows as the window's problem. */
 export function run(command: TreeCommand, node: DirNode): void {
@@ -68,6 +72,7 @@ handle("tree", {
     run: attempt((node) => pins.togglePinned([{ kind: "dir", id: node.id }])),
     label: (node) => t(isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin"),
   },
+  nsfw: { run: (node) => void nsfw.toggleDirs([node]), enabled: canMark },
   exclude: { run: attempt(exclude), enabled: canExclude },
   remove: { run: attempt((node) => leaving.askRemove(node.path)), enabled: isLibraryRoot },
   lookAgain: attempt(lookAgain),

@@ -1,14 +1,23 @@
 // The site's behaviours: the narrow header's menu and its line once scrolled, a screenshot seen whole, the section
 // in view in On this page, the guide's search over guide/search.json, and v2's movements (boards 185 to 188): the
-// parts that rise in, the showcase, the story (its v3, board 203: the points lit in turn, the frame moving in on
-// each), the search to try, the screenshots' stage and the Features page's filter. Every page works without it: then the menu's pages show
+// parts that rise in, the showcase, the wall, the features' tiles that each play a scene (board 240), the search to
+// try, the screenshots' stage and the Features page's filter. Every page works without it: then the menu's pages show
 // under the header, a picture opens on its own, the search fields are hidden and the home page is v1's, every part
-// in its place and still. Under reduced motion nothing moves.
+// in its place and still. Under reduced motion nothing moves, and what moves by itself comes to a stop.
 (function () {
   "use strict";
   document.documentElement.classList.add("has-js");
   var text = JSON.parse(document.getElementById("site-text").textContent);
-  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Whether reduced motion is asked for, kept up to date; site-moves on the root is what the tiles' scenes show under.
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var still = reduced.matches;
+  function moves() { document.documentElement.classList.toggle("site-moves", !still && !!window.IntersectionObserver && !!window.ResizeObserver); }
+  moves();
+  // Calls fn now and each time that changes.
+  function onStill(fn) {
+    if (reduced.addEventListener) reduced.addEventListener("change", function () { still = reduced.matches; moves(); fn(); });
+    fn();
+  }
 
   // A motion token's length in milliseconds, read where it applies ("360ms cubic-bezier(...)", "6s").
   function motion(el, name, fallback) {
@@ -201,8 +210,9 @@
     if (q) field.value = q;
   }
 
-  // The hero's showcase: the tabs shown, a screen every motion-turn with a line filling under its tab, waiting
-  // under the pointer or the focus, staying where the visitor chose; never moving on under reduced motion.
+  // The hero's showcase: the tabs shown, a screen every motion-turn with a line filling under its tab, once round and
+  // back to the first, waiting under the pointer or the focus, staying where the visitor chose; never moving on under
+  // reduced motion.
   function showcase(root) {
     var tabs = all(".ap-showcase__tab", root);
     var slides = all(".ap-showcase__slide", root);
@@ -224,7 +234,7 @@
       if (chose) return;
       var fill = document.createElement("span");
       fill.className = "ap-showcase__fill";
-      fill.addEventListener("animationend", function () { set(at + 1); });
+      fill.addEventListener("animationend", function () { if (at === tabs.length - 1) pick(0); else set(at + 1); });
       tabs[at].querySelector(".ap-showcase__bar").appendChild(fill);
     }
     function pick(i) { chose = true; set(i); }
@@ -246,101 +256,242 @@
     set(0);
   }
 
-  // The features' story: the words scroll by, the sticky frame shows the screen of the step in the middle of the
-  // view. Without script, or on a medium page, the steps stay FeatureBlocks each with its own screen.
-  // The tallest of the steps' words.
-  function wordsHeight(steps) {
-    return steps.reduce(function (m, s) {
-      return Math.max(m, s.firstElementChild ? s.firstElementChild.offsetHeight : 0);
-    }, 0);
+  // The wall of the demo library drifts for half a minute from when it is first seen, then stays.
+  function wall(root) {
+    whenSeen([root], function () { setTimeout(function () { root.classList.add("is-still"); }, 30000); });
   }
 
-  function story(root) {
-    if (!window.IntersectionObserver) return;
-    var steps = all(".ap-story__step", root);
-    var slides = all(".ap-story__slide", root);
-    root.classList.remove("ap-story--stacked");
-    // Each step as tall as the frame (and a gap), the frame in the middle of the view: the next words come as
-    // the frame is passed, never a view of empty page between them.
-    // Alternating, each step also holds its words' height, so the frame changes sides while no words stand beside
-    // it and never slides over the next ones (board 186, D7).
-    var stage = root.querySelector(".ap-story__stage");
-    var alternate = root.classList.contains("ap-story--alternate");
-    if (stage && window.ResizeObserver) {
-      var ro = new ResizeObserver(function () {
-        root.style.setProperty("--story-frame", stage.offsetHeight + "px");
-        if (alternate) root.style.setProperty("--story-text", wordsHeight(steps) + "px");
-      });
-      ro.observe(stage);
-      steps.forEach(function (s) { if (s.firstElementChild) ro.observe(s.firstElementChild); });
+  // What moves by itself on the home page takes turns, so one thing moves at a time: take() is refused while another
+  // has the turn, and whoever waits asks again when it is given back. What the visitor asks for goes first (at once):
+  // the other is brought to its end.
+  var turn = { who: "", end: null, waiting: [] };
+  function take(who, end, now) {
+    if (turn.who && turn.who !== who) {
+      if (!now) return false;
+      turn.who = "";
+      turn.end();
     }
-    // The step at the middle line of the view: one line, so the change comes at the same place scrolling down
-    // or up, while no words stand beside the frame (board 186, D7).
-    var read = root.classList.contains("ap-story--lens") ? lens(root, steps, slides) : null;
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        var at = Number(e.target.getAttribute("data-step"));
-        steps.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
-        slides.forEach(function (s, k) { s.classList.toggle("is-current", k === at); });
-        all(".ap-story__glow > span", root).forEach(function (g, k) { g.classList.toggle("is-current", k === at); });
-        root.classList.toggle("is-flipped", at % 2 === 1);
-        if (read) read(at);
-      });
-    }, { rootMargin: "-49.5% 0px -49.5% 0px" });
-    steps.forEach(function (s) { io.observe(s); });
+    turn.who = who;
+    turn.end = end;
+    return true;
+  }
+  function give(who) {
+    if (turn.who !== who) return;
+    turn.who = "";
+    turn.waiting.forEach(function (f) { f(); });
   }
 
-  // Which point of a step is lit at progress p: none before 15% and from 85%, the rest shared evenly (board 203).
-  function storyPoint(p, n) {
-    if (!n || p < 0.15 || p >= 0.85) return -1;
-    return Math.min(n - 1, Math.floor((p - 0.15) / 0.7 * n));
-  }
-
-  // Lights one point of a step and moves its frame in on that point's spot, the rest dimmed round it, or out to
-  // the whole screen (-1).
-  function lightPoint(step, slide, k) {
-    var spots = JSON.parse(step.getAttribute("data-spots") || "[]");
-    var spot = k >= 0 && spots[k] && spots[k].length === 2 ? spots[k] : null;
-    var list = step.querySelector(".ap-feature__points");
-    if (list) {
-      list.classList.toggle("has-lit", k >= 0);
-      all("li", list).forEach(function (li, i) { li.classList.toggle("is-lit", i === k); });
-    }
-    var dim = slide.querySelector(".ap-story__spot");
-    if (!spot) { dim.classList.remove("is-on"); slide.style.removeProperty("--story-z"); return; }
-    slide.style.setProperty("--story-z", "var(--story-zoom)");
-    slide.style.setProperty("--story-x", spot[0] + "%");
-    slide.style.setProperty("--story-y", spot[1] + "%");
-    dim.style.left = spot[0] + "%";
-    dim.style.top = spot[1] + "%";
-    dim.classList.add("is-on");
-  }
-
-  // Version 3 (board 203): the scroll a step takes is read, its counter's line fills, its points are lit in turn
-  // and the frame moves in on each one's spot. Returns what the story calls when another step becomes current.
-  function lens(root, steps, slides) {
-    var at = 0, lit = null, queued = false;
-    function measure() {
-      queued = false;
-      var r = steps[at].getBoundingClientRect();
-      var p = Math.max(0, Math.min(1, (window.innerHeight / 2 - r.top) / r.height));
-      steps[at].style.setProperty("--story-p", p.toFixed(3));
-      var k = storyPoint(p, all(".ap-feature__points li", steps[at]).length);
-      if (k === lit) return;
-      lit = k;
-      lightPoint(steps[at], slides[at], k);
-    }
-    function soon() { if (!queued) { queued = true; requestAnimationFrame(measure); } }
-    window.addEventListener("scroll", soon, { passive: true });
-    window.addEventListener("resize", soon);
-    soon();
-    return function (k) {
-      if (k === at) return;
-      lightPoint(steps[at], slides[at], -1);
-      at = k; lit = null;
-      soon();
+  // The button of what plays by itself: Pause while it plays, then Play, or Play again once all of it has; gone, its
+  // place kept, while it has nothing to say.
+  function playing(button) {
+    button.hidden = false;
+    return function (state) {
+      button.classList.toggle("is-idle", state === "idle");
+      button.classList.toggle("is-resting", state === "play" || state === "playAgain");
+      button.classList.toggle("is-over", state === "playAgain");
+      button.lastElementChild.textContent = text[state === "idle" ? "pause" : state];
     };
+  }
+
+  // Calls fn with whether el is in view, each time that changes.
+  function watch(el, threshold, fn) {
+    new IntersectionObserver(function (es) { fn(es[es.length - 1].isIntersecting); }, { threshold: threshold }).observe(el);
+  }
+
+  // Lays a scene's pictures out, so many columns across. They keep their places in rows of `row`, so a larger size
+  // only moves the last ones out at the right; a search puts what it finds first and the rest fades.
+  function lay(scene, columns, how) {
+    var area = scene.querySelector(".site-scene__area");
+    var thumbs = all(".site-scene__thumb", area);
+    var gap = parseFloat(getComputedStyle(area).columnGap);
+    var width = area.clientWidth - parseFloat(getComputedStyle(scene).paddingRight);
+    if (width <= 0) return;
+    var row = how.row || columns;
+    var cell = (width - gap * (columns - 1)) / columns;
+    var base = thumbs[0].offsetWidth;
+    thumbs.forEach(function (t, i) {
+      var at = how.finds ? how.finds.indexOf(i) : i;
+      t.classList.toggle("is-out", at < 0);
+      if (at < 0) return;
+      var x = (at % row) * (cell + gap);
+      var y = (Math.floor(at / row) - (how.up || 0)) * (cell * 0.75 + gap);
+      t.style.transform = "translate(" + x + "px," + y + "px) scale(" + cell / base + ")";
+    });
+  }
+  function roomy(scene) { return scene.clientWidth > 560; }
+
+  // Each scene's steps in turn and how long each is shown; the last is how it stays. What a step draws is in site.css,
+  // by data-at; the pictures' places are drawn here.
+  var SCENES = {
+    browse: {
+      steps: [0, 1, 2, 3], times: [500, 1500, 1500, 700],
+      draw: function (scene, at) {
+        var row = roomy(scene) ? 8 : 6;
+        lay(scene, at === 0 ? row : row === 8 ? 5 : 3, { row: row, up: at > 1 ? 1 : 0 });
+      }
+    },
+    // Four files ticked, the wrong one unticked, the rest confirmed and gone from the list; then as it was, one unticked.
+    review: { steps: [0, 1, 2, 3, 1], times: [900, 1300, 200, 2200, 700] },
+    search: {
+      steps: [0, 1, 2], times: [400, 1600, 900],
+      draw: function (scene, at) {
+        var step = at && all("[data-query]", scene)[at - 1];
+        lay(scene, roomy(scene) ? 6 : 4, { finds: step ? step.getAttribute("data-finds").split(" ").map(Number) : null });
+      }
+    },
+    copies: { steps: [0, 1, 2, 3], times: [600, 1100, 1500, 700] }
+  };
+
+  // One scene: play() goes through its steps and calls done at the end, rest() leaves it as it stays, rewind() as it
+  // waits.
+  function player(scene) {
+    var plan = SCENES[scene.getAttribute("data-scene")];
+    var last = plan.steps.length - 1;
+    var typed = scene.querySelector(".site-scene__typed");
+    var queries = [""].concat(all("[data-query]", scene).map(function (q) { return q.getAttribute("data-query"); }));
+    var timer = null, at = 0;
+    function draw() { if (plan.draw) plan.draw(scene, plan.steps[at]); }
+    function show(i) {
+      at = i;
+      scene.setAttribute("data-at", plan.steps[i]);
+      if (typed) typed.textContent = queries[i];
+      draw();
+    }
+    function type(i, then) {
+      var n = queries[i - 1].length;
+      timer = setInterval(function () {
+        typed.textContent = queries[i].slice(0, ++n);
+        if (n < queries[i].length) return;
+        clearInterval(timer);
+        timer = setTimeout(then, 250);
+      }, 110);
+    }
+    function step(i, done) {
+      function next() {
+        show(i);
+        timer = setTimeout(function () { if (i === last) done(); else step(i + 1, done); }, plan.times[i]);
+      }
+      if (typed && i > 0) type(i, next); else next();
+    }
+    function stopped(fn) { return function (a) { clearTimeout(timer); clearInterval(timer); fn(a); }; }
+    if (plan.draw) {
+      new ResizeObserver(function () {
+        scene.classList.add("is-placed");
+        draw();
+        void scene.offsetWidth;
+        scene.classList.remove("is-placed");
+      }).observe(scene);
+    }
+    return {
+      play: stopped(function (done) { step(0, done); }),
+      rest: stopped(function () { show(last); }),
+      rewind: stopped(function () { show(0); })
+    };
+  }
+
+  // Calls fn once a scene's pictures have come, asked for at once, or after some seconds: none plays over empty places.
+  function pictures(scene, fn) {
+    var left = setTimeout(go, 5000);
+    function go() { clearTimeout(left); if (fn) fn(); fn = null; }
+    Promise.all(all("img", scene).map(function (img) {
+      img.loading = "eager";
+      return img.decode().catch(function () {});
+    })).then(go);
+  }
+
+  // The light at a tile's edge follows the pointer.
+  function edge(tile) {
+    var dot = tile.querySelector(".ap-ftile__light i");
+    tile.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || still) return;
+      var r = tile.getBoundingClientRect();
+      dot.style.transform = "translate(" + (e.clientX - r.left) + "px," + (e.clientY - r.top) + "px)";
+    });
+  }
+
+  // The features' tiles (board 240): one scene at a time, each once by itself when it is in view, then they rest. The
+  // pointer or the keyboard on a tile plays its scene again, as does the button. Where the page is scrolled to lets a
+  // scene start or sends it back to its start, never moves it.
+  function tiles(root) {
+    if (!window.IntersectionObserver || !window.ResizeObserver) return;
+    var els = all(".ap-ftile", root);
+    var button = root.querySelector(".site-playing");
+    var say = playing(button);
+    var players = els.map(function (t) { return player(t.querySelector(".site-scene")); });
+    var ready = [], seen = [], played = [];
+    var now = -1, paused = false, wait = null;
+    function over() { return els.every(function (_, i) { return played[i]; }); }
+    function label() {
+      say(still ? "idle" : paused || (now < 0 && over()) ? (over() ? "playAgain" : "play") : now < 0 ? "idle" : "pause");
+    }
+    // Leaves the scene that plays as it stays, and it counts as played.
+    function settle() {
+      if (now < 0) return;
+      players[now].rest();
+      played[now] = true;
+      now = -1;
+      label();
+    }
+    function start(i, asked) {
+      if (!take("tiles", settle, asked)) return;
+      settle();
+      now = i;
+      label();
+      players[i].play(function () { played[i] = true; now = -1; next(); });
+    }
+    function next() {
+      if (now >= 0) return;
+      for (var i = 0; i < els.length && !still && !paused && !document.hidden; i++) {
+        if (seen[i] && ready[i] && !played[i]) { start(i); break; }
+      }
+      label();
+      if (now < 0) give("tiles");
+    }
+    function halt() {
+      if (now >= 0) players[now].rewind();
+      now = -1;
+    }
+    // The light in the rims, like the scenes, only where something may move.
+    function light() { root.classList.toggle("has-light", !still); }
+    light();
+    turn.waiting.push(next);
+    els.forEach(function (tile, i) {
+      edge(tile);
+      var scene = tile.querySelector(".site-scene");
+      watch(tile.querySelector(".ap-figure"), 0.7, function (is) {
+        seen[i] = is;
+        if (!is && now === i) halt();
+        if (is && !ready[i] && !still) pictures(scene, function () { ready[i] = true; next(); });
+        next();
+      });
+      function again() {
+        clearTimeout(wait);
+        wait = setTimeout(function () { if (!still && !paused && now !== i && played[i]) start(i, true); }, 180);
+      }
+      tile.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") again(); });
+      tile.addEventListener("pointerleave", function () { clearTimeout(wait); });
+      tile.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) again(); });
+    });
+    button.addEventListener("click", function () {
+      if (!button.classList.contains("is-resting")) {
+        paused = true;
+        settle();
+      } else {
+        paused = false;
+        if (over()) { played = []; players.forEach(function (p) { p.rewind(); }); }
+      }
+      next();
+    });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) halt(); next(); });
+    onStill(function () {
+      light();
+      halt();
+      players.forEach(function (p, i) { p[still || played[i] ? "rest" : "rewind"](); });
+      if (!still) seen.forEach(function (is, i) {
+        if (is && !ready[i]) pictures(els[i].querySelector(".site-scene"), function () { ready[i] = true; next(); });
+      });
+      next();
+    });
   }
 
   // Whether a picture of the demo answers what was typed, as internal/site's demoFinds: each word the start of
@@ -358,8 +509,9 @@
     });
   }
 
-  // The search to try (board 187): samples typed by themselves once in view, until the visitor types or picks
-  // one; the pictures that match slide to the front, the rest dimmed.
+  // The search to try (board 187): its samples typed by themselves once each while it is in view and no tile plays,
+  // until the visitor goes to the field, picks one or pauses; the pictures that match slide to the front, the rest
+  // dimmed.
   function demo(root) {
     var data = JSON.parse(document.getElementById("site-demo").textContent);
     var grid = root.querySelector(".ap-trydemo__grid");
@@ -370,7 +522,10 @@
     var field = root.querySelector("input");
     var chips = all("[data-sample]", root);
     var count = root.querySelector(".ap-trydemo__count");
-    var state = { active: null, touched: false, timer: null, wait: null };
+    var button = root.querySelector(".site-playing");
+    var say = playing(button);
+    // timer types, wait is until the next sample; sample is the one being typed; to is the next to play by itself.
+    var state = { timer: null, wait: null, sample: null, to: 0, seen: false, paused: false };
     root.querySelector("form").hidden = false;
     root.querySelector(".ap-trydemo__samples").hidden = false;
     root.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); });
@@ -380,7 +535,7 @@
       var hits = sample && sample.matches ? sample.matches.slice() : ids.filter(function (id) { return demoFinds(data.tiles[id], query); });
       return { order: hits.concat(ids.filter(function (id) { return hits.indexOf(id) < 0; })), hits: hits };
     }
-    function draw(query, sample) {
+    function draw(query, sample, at) {
       var res = answer(query, sample);
       var was = {};
       cells.forEach(function (c) { was[c.getAttribute("data-tile")] = c.getBoundingClientRect(); });
@@ -388,7 +543,7 @@
         byId[id].classList.toggle("is-out", !!res.hits && res.hits.indexOf(id) < 0);
         grid.appendChild(byId[id]);
       });
-      slide(was);
+      if (!at) slide(was);
       count.textContent = !res.hits ? root.getAttribute("data-all")
         : !res.hits.length ? root.getAttribute("data-empty")
         : root.getAttribute("data-count").replace("{n}", res.hits.length).replace("{count}", ids.length);
@@ -404,33 +559,86 @@
       });
     }
     function mark(i) {
-      state.active = i;
       chips.forEach(function (c, k) { c.parentNode.className = "ap-chip ap-chip--" + (k === i ? "filter" : "tag") + " is-pressable"; });
     }
     function stop() { clearInterval(state.timer); clearTimeout(state.wait); state.timer = state.wait = null; }
-    function play(i) {
+    function label() {
+      var over = state.to >= data.samples.length;
+      say(still ? "idle" : state.paused || (over && !state.timer && !state.wait) ? (over ? "playAgain" : "play") : state.seen ? "pause" : "idle");
+    }
+    // The sample being typed is answered at once, with nothing sliding.
+    function settle() {
+      var sample = state.sample;
+      stop();
+      state.sample = null;
+      cells.forEach(function (c) { if (c.getAnimations) c.getAnimations().forEach(function (a) { a.finish(); }); });
+      if (!sample) return;
+      field.value = sample.query;
+      draw(sample.query, sample, true);
+    }
+    // Types a sample and draws its answer; done when the pictures are in their places.
+    function play(i, done) {
       var sample = data.samples[i];
+      var step = motion(root, "motion-type", 40);
+      var k = 0;
       stop();
       mark(i);
-      var step = motion(root, "motion-type", 40);
-      if (still || step <= 0) { field.value = sample.query; draw(sample.query, sample); return; }
-      var k = 0;
+      state.sample = sample;
+      if (still || step <= 0) { settle(); done(); return; }
       field.value = "";
       state.timer = setInterval(function () {
         field.value = sample.query.slice(0, ++k);
         if (k < sample.query.length) return;
         stop();
+        state.sample = null;
         draw(sample.query, sample);
-        next(3600);
+        state.wait = setTimeout(done, motion(grid, "motion-reveal", 360));
       }, step);
     }
-    function next(ms) {
-      if (state.touched || still) return;
-      state.wait = setTimeout(function () { play(state.active === null ? 0 : (state.active + 1) % data.samples.length); }, ms);
+    function next() {
+      var can = !still && !state.paused && state.seen && !document.hidden && !state.timer && !state.wait;
+      if (can && state.to < data.samples.length && take("demo", settle)) {
+        count.setAttribute("aria-live", "off");
+        play(state.to++, function () {
+          state.wait = setTimeout(function () { state.wait = null; next(); }, 3600);
+          give("demo");
+        });
+      }
+      label();
     }
-    chips.forEach(function (c, i) { c.addEventListener("click", function () { state.touched = true; play(i); }); });
-    field.addEventListener("input", function () { state.touched = true; stop(); mark(null); draw(field.value, null); });
-    whenSeen([root], function () { next(600); });
+    // The visitor's own search goes first, and nothing more is typed by itself until Play.
+    function own(fn) {
+      return function () {
+        take("demo", settle, true);
+        settle();
+        state.paused = true;
+        count.setAttribute("aria-live", "polite");
+        fn();
+        label();
+      };
+    }
+    function free() { state.wait = null; give("demo"); }
+    chips.forEach(function (c, i) { c.addEventListener("click", own(function () { play(i, free); })); });
+    field.addEventListener("focus", own(free));
+    field.addEventListener("input", own(function () { mark(null); draw(field.value, null); free(); }));
+    button.addEventListener("click", function () {
+      if (!button.classList.contains("is-resting")) {
+        state.paused = true;
+        settle();
+        free();
+      } else {
+        state.paused = false;
+        if (state.to >= data.samples.length) state.to = 0;
+      }
+      next();
+    });
+    turn.waiting.push(next);
+    function away() { if (!state.seen || document.hidden || still) { settle(); free(); } }
+    if (window.IntersectionObserver) {
+      watch(root.querySelector("form"), 0.9, function (is) { state.seen = is; away(); next(); });
+    }
+    document.addEventListener("visibilitychange", function () { away(); next(); });
+    onStill(function () { away(); next(); });
   }
 
   // Screenshots v2 (board 188): one on the stage, moved on by Previous, Next, the arrow keys, the strip or a swipe,
@@ -523,7 +731,8 @@
   onThisPage();
   search();
   all("[data-showcase]").forEach(showcase);
-  all("[data-story]").forEach(story);
+  all(".ap-tilewall").forEach(wall);
+  all("[data-tiles]").forEach(tiles);
   all("[data-demo]").forEach(demo);
   all("[data-stage]").forEach(stage);
   all("[data-features-filter]").forEach(featureFilter);

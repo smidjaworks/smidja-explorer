@@ -55,10 +55,14 @@ func inLibrary(q c.Query) c.Query {
 // folders are the never-send folders with their files.
 func (s *PrivacyService) folders(ctx context.Context, scope *assistantScope, paths []string) ([]api.NeverSendFolder, error) {
 	out := []api.NeverSendFolder{}
+	hidden := s.core.HiddenPaths(ctx, paths...)
 	for _, path := range paths {
+		if hidden[path] {
+			continue // the rule holds; its folder is not named
+		}
 		row := api.NeverSendFolder{Path: path, Shown: filepath.FromSlash(scope.shown(path))}
 		if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
-			n, err := s.core.Lib.CountQuery(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}}))
+			n, err := s.core.Lib.CountQuery(ctx, inLibrary(c.Query{Dirs: []c.DirID{d.ID}, Nsfw: s.core.Nsfw()}))
 			if err != nil {
 				return nil, err
 			}
@@ -86,7 +90,10 @@ func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSe
 		if err != nil {
 			return nil, err
 		}
-		q := inLibrary(c.Query{Dirs: conv.Map(roots, func(d c.Dir) c.DirID { return d.ID }), AllTags: []c.TagID{id}})
+		q := inLibrary(c.Query{Dirs: conv.Map(roots, func(d c.Dir) c.DirID { return d.ID }), AllTags: []c.TagID{id}, Nsfw: s.core.Nsfw()})
+		if t.Builtin == c.TagNsfw && !s.core.HidesNsfw() {
+			q.AllTags, q.Nsfw = nil, c.NsfwOnly // the files of marked folders are kept too
+		}
 		files, err := s.core.Lib.CountQuery(ctx, q)
 		if err != nil {
 			return nil, err
@@ -99,7 +106,7 @@ func (s *PrivacyService) tags(ctx context.Context, ids []c.TagID) ([]api.NeverSe
 // kept is how many library files the rules keep from an assistant.
 func (s *PrivacyService) kept(ctx context.Context, scope *assistantScope) (int, error) {
 	all := scope.base
-	all.NotUnder, all.NoTags = nil, nil
+	all.NotUnder, all.NoTags, all.Nsfw = nil, nil, s.core.Nsfw()
 	every, err := s.core.Lib.CountQuery(ctx, all)
 	if err != nil {
 		return 0, err
@@ -155,7 +162,9 @@ func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 	if _, ok := vocab[c.TagID(tag)]; !ok {
 		return errTagUnknown()
 	}
+	nsfw := vocab[c.TagID(tag)].Builtin == c.TagNsfw
 	return s.core.changeRules(ctx, func(r *neverSend) {
+		r.NsfwSent = r.NsfwSent && !nsfw
 		if !slices.Contains(r.Tags, c.TagID(tag)) {
 			r.Tags = append(r.Tags, c.TagID(tag))
 		}
@@ -164,7 +173,13 @@ func (s *PrivacyService) AddNeverSendTag(tag int64) error {
 
 // RemoveNeverSendTag takes a tag off the list.
 func (s *PrivacyService) RemoveNeverSendTag(tag int64) error {
-	return s.core.changeRules(context.Background(), func(r *neverSend) {
+	ctx := context.Background()
+	nsfw, err := s.core.Lib.NsfwTag(ctx)
+	if err != nil {
+		return tagError(err)
+	}
+	return s.core.changeRules(ctx, func(r *neverSend) {
+		r.NsfwSent = r.NsfwSent || c.TagID(tag) == nsfw
 		r.Tags = slices.DeleteFunc(r.Tags, func(t c.TagID) bool { return t == c.TagID(tag) })
 	})
 }

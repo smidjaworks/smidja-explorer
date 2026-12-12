@@ -38,7 +38,7 @@ Most browsers hand over a dragged picture themselves. If you never want the app 
 
 Assistants are the only way anything from your library can leave your computer. When you turn on **Assistants (MCP)**, a program such as Claude Desktop can read whatever you allow. They stay off until you do.
 
-In **Privacy**, under **Never send**, you can list folders and tags that no assistant will ever see. **Sent list** shows how many files went to each program. In the viewer's info panel, **Sent** shows what was sent from a picture, to whom and when.
+In **Privacy**, under **Never send**, you can list folders and tags that no assistant will ever see. Files you marked [NSFW](nsfw.md), and files in folders you marked, are on that list from the start. **Sent list** shows how many files went to each program. In the viewer's info panel, **Sent** shows what was sent from a picture, to whom and when.
 
 > **Note**
 > What an assistant does with what it read is up to that program and its own privacy terms.

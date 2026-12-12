@@ -22,6 +22,7 @@ export const NAME_PROBLEMS: readonly string[] = [
   "name_reserved",
   "name_long",
   "name_taken",
+  "name_hidden",
 ];
 
 /** What is wrong with a name in a folder; no problem when it may be used. current is the name being changed. */

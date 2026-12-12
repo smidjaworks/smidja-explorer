@@ -208,6 +208,19 @@ func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.Loo
 	}, true, nil
 }
 
+// GroupFiles reads lookalike_groups_group (model_id, group_id, file_id)
+// alone, in its order.
+func (s *Store) GroupFiles(ctx context.Context, model string) (map[c.FileID][]c.FileID, error) {
+	var rows []groupRow
+	err := s.DB.NewSelect().Model(&rows).Column("group_id", "file_id").
+		Where("model_id = ?", model).Order("group_id", "file_id").Scan(ctx)
+	out := map[c.FileID][]c.FileID{}
+	for _, r := range rows {
+		out[c.FileID(r.GroupID)] = append(out[c.FileID(r.GroupID)], c.FileID(r.FileID))
+	}
+	return out, err
+}
+
 // groupMembers are a group's files in the order of their ID, read from
 // lookalike_groups_group (model_id, group_id, file_id) alone.
 func groupMembers(db bun.IDB, model string, group int64) *bun.SelectQuery {

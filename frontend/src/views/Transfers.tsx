@@ -90,6 +90,7 @@ export function TransferPill(): JSX.Element | null {
 function clashBody(now: Transfer): string {
   const clash = now.clash;
   if (!clash) return "";
+  if (clash.hidden) return t("transfer.clash.hidden", { keepName: clash.keepName });
   return t("transfer.clash.body", {
     hereSize: formatSize(clash.hereSize),
     hereDate: formatDate(clash.hereMs),
@@ -120,6 +121,7 @@ export interface ClashQuestionProps {
 export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
   const [same, setSame] = useState(true);
   const forAll = same && now.clashesLeft > 0;
+  const mayReplace = now.mayReplace && now.clash?.hidden !== true; // what is hidden is not replaced unseen
   return (
     <Dialog
       title={t("transfer.clash.title", { name: now.clash?.name ?? "", dest: now.clash?.dirName || now.destName })}
@@ -130,12 +132,12 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
       onClose={() => tr.answer("skip", false)}
     >
       <p>{clashBody(now)}</p>
-      {now.mayReplace ? <p>{t("transfer.clash.replaceNote")}</p> : null}
+      {mayReplace ? <p>{t("transfer.clash.replaceNote")}</p> : null}
       <div class="clash-more">
         {now.clashesLeft > 0 ? (
           <Checkbox checked={same} label={t("transfer.clash.all", { count: now.clashesLeft })} onChange={setSame} />
         ) : null}
-        {now.mayReplace ? (
+        {mayReplace ? (
           <Button size="sm" variant="quiet" onClick={() => tr.answer("replace", forAll)}>
             {t("transfer.clash.replace")}
           </Button>

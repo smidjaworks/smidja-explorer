@@ -13,6 +13,7 @@ import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import type { MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
+import { row } from "../rows";
 import * as s from "../state";
 import * as sorting from "../sorting";
 import * as filtering from "../filtering";
@@ -31,8 +32,10 @@ import {
   type PhotoPick,
 } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
+import { dirsLook, filesLook } from "./nsfwLines";
 import { similarOffer } from "./pictureLines";
 import { paletteOffered } from "../palettelike";
+import { canGive } from "../tagpictureedit";
 import { extensionsSubmenu, isExtensionPick, useCommandsOnOpen, type ExtensionPick } from "../extensioncommands";
 import { runPick } from "../extensionruns";
 
@@ -96,7 +99,7 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
   return [line("open"), ...similarItems(asked), ...paletteItems(asked), line("reveal", { hint: false }), "-", ...own];
 }
 
-/** Tags, Add to favourites and Add to a collection ›, Make a sequence, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 117, 118). */
+/** Tags, Add to favourites, Add to a collection ›, NSFW (board 232), Make a sequence, Suggest tags, Describe now and Write metadata files…, while a file is selected (boards 41, 83, 91, 117, 118). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
@@ -105,9 +108,27 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     compareItem(),
     line("favourite"),
     collectionSubmenu(false),
+    nsfwItem(),
+    ...tagPictureItems(),
     ...offered("makeSequence", "addToSequence", "explainSequence", "suggest", "describe"),
     line("metadataFiles"),
   ];
+}
+
+/** NSFW on the files picked (board 232): pressed in when every one is marked. */
+const nsfwItem = (): MenuEntry<MenuCommand> => line("nsfw", filesLook(act.nsfwTargets().files.map(row)));
+
+/** "NSFW, with everything in it" on the folders picked alone, between rules. */
+function nsfwDirItems(): MenuEntry<MenuCommand>[] {
+  const { files, dirs } = act.nsfwTargets();
+  return files.length > 0 || dirs.length === 0 ? [] : ["-", line("nsfw", dirsLook(dirs))];
+}
+
+/** "Use as the picture of a tag…" (board 231): on one image; greyed with its reason on several, none on a file that is no picture the app can draw. */
+function tagPictureItems(): MenuEntry<MenuCommand>[] {
+  const asked = act.similarAsked(act.selectedFiles());
+  if (!asked.rows.some(canGive)) return [];
+  return [line("tagPicture", asked.files.length === 1 ? {} : { reason: t("tagpic.use.one"), disabled: true })];
 }
 
 /** "Compare the picked" (board 220): greyed with its reason outside 2 to 4 files picked. */
@@ -130,6 +151,8 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
     "-",
     line("favourite"),
     collectionSubmenu(false),
+    nsfwItem(),
+    ...tagPictureItems(),
     "-",
     ...order,
     line("delete", { active: true }),
@@ -142,6 +165,7 @@ function ownItems(): MenuEntry<MenuCommand>[] {
   return [
     line("copyPath"),
     line("togglePin"),
+    ...nsfwDirItems(),
     "-",
     ...moveItems(),
     line("rename"),

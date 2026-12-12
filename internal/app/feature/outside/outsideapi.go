@@ -7,6 +7,9 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app/apierr"
 	"reflib/internal/app/base"
+	"reflib/internal/conv"
+
+	c "reflib/internal/contracts"
 )
 
 // The search with an outside image as the UI calls it (board 72). The
@@ -44,7 +47,7 @@ func (s *OutsideService) PasteImage() (api.OutsideImage, error) {
 	if err != nil {
 		return api.OutsideImage{}, err
 	}
-	return withFiles(o.pasted())
+	return s.withFiles(o.pasted())
 }
 
 // ChooseImage asks for an image with the system's dialog and holds it.
@@ -58,9 +61,9 @@ func (s *OutsideService) ChooseImage(title, filter string) (api.OutsideImage, er
 	}
 	path, err := o.ChooseFile(base.FileDialog{Title: title, Name: filter, Pattern: base.ImagePattern}, base.DialogImage)
 	if err != nil || path == "" {
-		return withFiles(api.OutsideImage{}, err)
+		return s.withFiles(api.OutsideImage{}, err)
 	}
-	return withFiles(o.fromPaths(o.Browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
+	return s.withFiles(o.fromPaths(o.Browse(), []string{filepath.Clean(path)}, api.OutsideChosen))
 }
 
 // ReadOutside has the worker read the image held.
@@ -76,7 +79,7 @@ func (s *OutsideService) ReadOutside(id int64) (api.OutsideImage, error) {
 	if err := o.ensureRead(context.Background(), e); err != nil {
 		return api.OutsideImage{}, err
 	}
-	return withFiles(e.snapshot(), nil)
+	return s.withFiles(e.snapshot(), nil)
 }
 
 // FindSimilarOutside is the files most like the image held.
@@ -104,11 +107,15 @@ func (s *OutsideService) ForgetOutside(id int64) {
 	}
 }
 
-// withFiles is an image whose list of files is never nil, for the UI.
-func withFiles(img api.OutsideImage, err error) (api.OutsideImage, error) {
-	if img.Files == nil {
-		img.Files = []int64{}
+// withFiles is an image for the UI: the library's files with it that are
+// not hidden now, never nil.
+func (s *OutsideService) withFiles(img api.OutsideImage, err error) (api.OutsideImage, error) {
+	shown, failed := s.o.ShownFiles(context.Background(), conv.Typed[c.FileID](img.Files))
+	if failed != nil {
+		logger.Error("the files with an image from outside", "err", failed)
+		shown = nil
 	}
+	img.Files = append([]int64{}, conv.Plain(shown)...)
 	return img, err
 }
 

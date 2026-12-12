@@ -69,6 +69,7 @@ type Library struct {
 	charSeries map[seriesKey]bool
 	tagLinks   map[c.TagID][]c.TagLink  // a tag's links, in the owner's order (board 111)
 	tagFaces   map[faceKey]c.FaceAnswer // the owner's answers for faces (board 147)
+	tagPics    map[c.TagID]c.TagPicture // the pictures the owner gave tags (ADR 0078)
 	facesApart map[c.FaceApart]bool     // faces the owner said are not the same person (ADR 0070 §4)
 	facesHid   map[c.FaceSpot]bool      // faces of groups of strangers the owner hid (ADR 0070 §4)
 	faceMarks  map[markKey]markVal      // the owner's marks on faces: not a face, drawn (ADR 0065 §8)
@@ -146,6 +147,7 @@ func New() *Library {
 		charSeries: map[seriesKey]bool{},
 		tagLinks:   map[c.TagID][]c.TagLink{},
 		tagFaces:   map[faceKey]c.FaceAnswer{},
+		tagPics:    map[c.TagID]c.TagPicture{},
 		facesApart: map[c.FaceApart]bool{},
 		facesHid:   map[c.FaceSpot]bool{},
 		faceMarks:  map[markKey]markVal{},
@@ -169,6 +171,7 @@ func New() *Library {
 	l.phase4 = newPhase4()
 	l.seqTables = newSeqTables()
 	l.seedMedia()
+	l.seedNsfw()
 	return l
 }
 
@@ -236,6 +239,7 @@ func (l *Library) heldBelow(id c.DirID, open map[string]bool) bool {
 func (l *Library) view(d *dir) c.Dir {
 	out := d.Dir
 	out.Library = l.isLibrary(d.ID)
+	out.NsfwBy = l.nsfwBy(d.ID)
 	return out
 }
 
@@ -275,7 +279,7 @@ func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 }
 
 // HasChildren finds the folders with a shown subfolder.
-func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool) (map[c.DirID]bool, error) {
+func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.DirID]bool{}
@@ -284,7 +288,7 @@ func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool)
 	}
 	out := map[c.DirID]bool{}
 	for _, d := range l.dirs {
-		if wanted[d.Parent] && !d.Missing && (showHidden || !d.Hidden) {
+		if wanted[d.Parent] && !d.Missing && (showHidden || !d.Hidden) && choice(nsfw, l.nsfwBy(d.ID) != 0) {
 			out[d.Parent] = true
 		}
 	}
@@ -319,6 +323,7 @@ func (l *Library) MarkGone(_ context.Context, dirs []c.DirID, files []c.FileID) 
 			markGone(f, at)
 		}
 	}
+	l.keepNsfwOnGone()
 	return nil
 }
 
@@ -350,7 +355,7 @@ func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
 }
 
 // FileCounts counts the files directly in each folder.
-func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
+func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool, nsfw c.NsfwChoice) (map[c.DirID]int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	wanted := map[c.DirID]bool{}
@@ -359,7 +364,7 @@ func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool)
 	}
 	out := map[c.DirID]int{}
 	for _, f := range l.files {
-		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) {
+		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) && l.takes(nsfw, f) {
 			out[f.Dir]++
 		}
 	}
@@ -450,20 +455,26 @@ func (l *Library) SetDirShows(_ context.Context, id c.DirID, shows string) error
 }
 
 func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
+	return l.dirsWhere(func(d *dir) bool { return d.own }), nil
+}
+
+// dirsWhere are the folders that pass, by path.
+func (l *Library) dirsWhere(pass func(*dir) bool) []c.Dir {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := []c.Dir{}
 	for _, d := range l.dirs {
-		if d.own {
+		if pass(d) {
 			out = append(out, l.view(d))
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
-	return out, nil
+	return out
 }
 
 // hasUserData reports whether a file carries something that cannot be made
-// again: a tag the owner decided on, a note, a turn, or a source.
+// again: a tag the owner decided on, a note, a turn, a source, or a tag's
+// picture cut from it.
 func (l *Library) hasUserData(f *c.File) bool {
 	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 {
 		return true
@@ -473,23 +484,33 @@ func (l *Library) hasUserData(f *c.File) bool {
 			return true
 		}
 	}
+	for _, p := range l.tagPics {
+		if p.File == f.ID {
+			return true
+		}
+	}
+	return l.hasFaceAnswers(f.ID)
+}
+
+// hasFaceAnswers reports whether the owner answered for a face of a file.
+func (l *Library) hasFaceAnswers(f c.FileID) bool {
 	for k := range l.tagFaces {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}
 	for k := range l.facesApart {
-		if k.A.File == f.ID || k.B.File == f.ID {
+		if k.A.File == f || k.B.File == f {
 			return true
 		}
 	}
 	for k := range l.facesHid {
-		if k.File == f.ID {
+		if k.File == f {
 			return true
 		}
 	}
 	for k := range l.faceMarks {
-		if k.file == f.ID {
+		if k.file == f {
 			return true
 		}
 	}
@@ -545,7 +566,7 @@ func (l *Library) kept(before time.Time, open []string) map[c.DirID]bool {
 		held[c.PathKey(p)] = true
 	}
 	for _, d := range l.dirs {
-		if l.heldBelow(d.ID, held) || !d.VisitedAt.Before(before) {
+		if l.heldBelow(d.ID, held) || !d.VisitedAt.Before(before) || d.Nsfw {
 			mark(d.ID)
 		}
 	}
@@ -612,6 +633,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 	d := l.ensureDir(dirPath)
 	d.ListedAt = l.Clock()
 	d.Denied, d.Missing = false, false
+	var added []c.FileID
 	for _, e := range entries {
 		k := fileKey{d.ID, c.NameKey(e.Name)}
 		if id, ok := l.fileByKey[k]; ok {
@@ -632,8 +654,10 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e, SeenAt: d.ListedAt}
 		l.fileByKey[k] = l.nextFile
 		l.fresh[l.nextFile] = true
+		added = append(added, l.nextFile)
 		areas = c.AreaFiles
 	}
+	l.keepNsfw(added)
 	return nil
 }
 

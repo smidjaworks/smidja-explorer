@@ -95,7 +95,7 @@ func (k *Core) LibraryFiles(ctx context.Context, paths []string) []int64 {
 // case; none for a folder outside the library or one the library lacks.
 func (k *Core) libraryNames(ctx context.Context, dir string) map[string]c.FileID {
 	d, err := k.Lib.DirByPath(ctx, dir)
-	if err != nil || !d.Library {
+	if err != nil || !d.Library || k.HidesDir(d) {
 		return nil
 	}
 	files, err := k.Lib.FileNames(ctx, d.ID)
@@ -103,8 +103,16 @@ func (k *Core) libraryNames(ctx context.Context, dir string) map[string]c.FileID
 		logger.Error("drop on a tag: the files", "path", d.Path, "err", err)
 		return nil
 	}
+	hidden, err := k.HiddenFiles(ctx, conv.Map(files, func(f c.FileName) c.FileID { return f.ID }))
+	if err != nil {
+		logger.Error("drop on a tag: the files marked NSFW", "path", d.Path, "err", err)
+		return nil
+	}
 	names := make(map[string]c.FileID, len(files))
 	for _, f := range files {
+		if hidden[f.ID] {
+			continue
+		}
 		names[strings.ToLower(f.Name)] = f.ID
 	}
 	return names

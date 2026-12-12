@@ -21,6 +21,9 @@
     "close": "Zavřít",
     "of": "{n} z {count}",
     "skip": "Přejít na obsah",
+    "pause": "Pozastavit",
+    "play": "Přehrát",
+    "playAgain": "Přehrát znovu",
     "forVersion": "Pro verzi {version}",
     "minutes": { "one": "{n} minuta", "few": "{n} minuty", "many": "{n} minuty", "other": "{n} minut" },
     "note": "Poznámka",
@@ -49,18 +52,16 @@
         "points": ["Karty, připnuté složky, oblíbené a kolekce", "Mřížka, karty, seznam nebo podrobnosti, řazení až podle tří sloupců", "Kopírování, přesun a přejmenování, vše jde vrátit"],
         "shot": "cards.jpg",
         "alt": "Portréty jako karty, u každého velikost, formát a datum",
-        "mark": [18, 9],
-        "spots": [[8, 4], [10, 20], [51, 53]]
+        "crop": [368, 376, 80],
+        "scene": "browse"
       },
       {
         "kicker": "Štítky a kontrola",
         "title": "Štítky navrhne model, rozhodnete vy",
         "text": "Modely trénované na ilustracích a fotkách navrhují štítky. V kontrole je procházíte po obrazovkách a každý jednou klávesou potvrdíte nebo odmítnete.",
         "points": ["Postavy, série, autoři, náměty a další", "Štítků, které jste přidali sami, se model nikdy nedotkne", "Návrhy potřebují grafickou kartu NVIDIA"],
-        "shot": "tag-manager.jpg",
-        "alt": "Správce štítků se štítky, jejich druhy a počty",
-        "mark": [31, 48],
-        "spots": [[8, 25], [65, 18], [88, 98]]
+        "alt": "Čtyři soubory s navrženým štítkem armor v kontrole, ten chybný je odškrtnutý",
+        "scene": "review"
       },
       {
         "kicker": "Hledání",
@@ -69,8 +70,8 @@
         "points": ["tag:, site: a obyčejná slova; mínus něco vynechá", "Celé věty, třeba „rytíř na koni za soumraku“", "Barva, paleta, velikost nebo podobné obrázky"],
         "shot": "search.jpg",
         "alt": "Hledání tag:horse a obrázky, které najde",
-        "mark": [52, 7],
-        "spots": [[59, 9], [62, 20], [94, 9]]
+        "crop": [640, 44, 64],
+        "scene": "search"
       },
       {
         "kicker": "Třídění",
@@ -79,8 +80,8 @@
         "points": ["Přesné i téměř shodné duplikáty s návrhem, kterou nechat", "Skupiny podobných obrázků napříč všemi složkami", "Sekvence od skici po finál, v prohlížeči krok za krokem"],
         "shot": "sequences.jpg",
         "alt": "Karta Sekvence: navržená sekvence a její čtyři kroky",
-        "mark": [40, 30],
-        "spots": [[], [], [57, 47]]
+        "crop": [526, 196, 80],
+        "scene": "copies"
       }
     ],
     "privacyTitle": "Vaše obrázky zůstávají u vás",
@@ -103,7 +104,43 @@
       { "label": "Sekvence", "icon": "film", "shot": "sequences.jpg", "alt": "Navržená sekvence a její čtyři kroky" }
     ],
     "picturesCredit": "Obrázky jsou volná díla ze sbírky Open Access Clevelandského muzea umění (CC0).",
-    "storyLabel": "Co umí, krok za krokem",
+    "scenes": {
+      "browse": { "files": "Soubory", "size": "Dlaždice" },
+      "review": {
+        "tag": "armor",
+        "suggested": "Navrženo pro 4 soubory, 61 % až 96 %.",
+        "left": "Navrženo pro 1 soubor, 61 %.",
+        "confirm": "Potvrdit",
+        "reject": "Zamítnout",
+        "done": "Štítek armor potvrzen u 3 souborů",
+        "undo": "Vrátit zpět",
+        "files": [
+          { "picture": 0, "sure": "96 %" },
+          { "picture": 1, "sure": "94 %" },
+          { "picture": 3, "sure": "88 %" },
+          { "picture": 11, "sure": "61 %" }
+        ]
+      },
+      "search": {
+        "queries": ["horse", "horse -race"],
+        "found": {
+          "one": "{n} soubor se shoduje v knihovně",
+          "few": "{n} soubory se shodují v knihovně",
+          "many": "{n} souboru se shoduje v knihovně",
+          "other": "{n} souborů se shoduje v knihovně"
+        }
+      },
+      "copies": {
+        "title": "2 kopie stejného obrázku",
+        "picture": 14,
+        "kept": "Ponechaná kopie · navrženo: největší soubor",
+        "goes": "Přesune se do koše",
+        "files": [
+          { "name": "prater.png", "size": "8,2 MB · 3 400 × 2 747" },
+          { "name": "prater (1).jpg", "size": "96 kB · 800 × 646" }
+        ]
+      }
+    },
     "demoTitle": "Vyzkoušejte hledání",
     "demoLead": "Dvacet čtyři obrázků z ukázkové knihovny. Napište štítek nebo slovo, nebo vyberte jedno z hledání. Hledání podle barvy dá stejné výsledky, jaké by na těchto obrázcích dala aplikace.",
     "demoLabel": "Hledat v ukázkových obrázcích",

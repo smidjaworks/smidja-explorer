@@ -4,7 +4,7 @@
 // is written in a language here, and nothing is done. views/Notice.tsx
 // writes the sentences in the reader's language and runs what a button does.
 
-import type { MetadataResult, Step, UndoLeft } from "./api";
+import type { MetadataResult, NsfwPlace, Step, UndoLeft } from "./api";
 import type { MessageKey, MessageValues } from "./i18n";
 import type { PlainKey } from "./commands/define";
 import { failureWords } from "./extensionstate";
@@ -76,7 +76,8 @@ export type Act =
   | { id: "showSuggested"; checked: boolean }
   | { id: "putBackDefaults"; what: "limits" | "tagDisplay" }
   | { id: "switchOnExtension"; extension: string }
-  | { id: "openExtension"; extension: string };
+  | { id: "openExtension"; extension: string }
+  | { id: "nsfwOff"; dir: number; name: string };
 
 /** The buttons that need nothing from the notice. */
 export type PlainAct =
@@ -97,7 +98,8 @@ export type PlainAct =
   | "openPeople"
   | "switchOffExtensions"
   | "keepExtensionsOn"
-  | "openExtensionUpdates";
+  | "openExtensionUpdates"
+  | "showNsfw";
 
 /** A button of a toast: its label and what it does. */
 export interface Offered {
@@ -215,6 +217,65 @@ const EXTENSIONS = [
 type ExtensionTold = Extract<Told, { kind: (typeof EXTENSIONS)[number] }>;
 const isExtension = kindIn(EXTENSIONS);
 
+/** The toasts of files and folders marked NSFW (board 232). */
+const NSFW = ["nsfwFiles", "nsfwDirs", "nsfwInside"] as const;
+type NsfwTold = Extract<Told, { kind: (typeof NSFW)[number] }>;
+const isNsfw = kindIn(NSFW);
+
+/** Files still NSFW because of the folder they lie in. */
+const staySentence = (count: number, folder: string): Sentence => say("nsfw.toast.stay", { count, folder });
+
+/** What the toast of files marked says: how many, that they are hidden now, and those whose folder keeps them so. */
+function nsfwFilesSentence(told: Extract<Told, { kind: "nsfwFiles" }>): Sentence {
+  const { count, stay } = told;
+  if (told.on) return say(told.hidden ? "nsfw.toast.files.hidden" : "nsfw.toast.files", { count });
+  const folder = told.folder?.name ?? "";
+  if (stay === 0) return say("nsfw.toast.filesOff", { count });
+  if (count === 0) return stay === 1 ? say("nsfw.toast.because", { folder }) : staySentence(stay, folder);
+  return say("nsfw.toast.two", {
+    first: within(say("nsfw.toast.filesOff", { count })),
+    second: within(staySentence(stay, folder)),
+  });
+}
+
+/** What a toast of the marks says. */
+function nsfwSentence(told: NsfwTold): Sentence {
+  if (told.kind === "nsfwFiles") return nsfwFilesSentence(told);
+  if (told.kind === "nsfwInside") return say("nsfw.toast.inside", { folder: told.folder.name });
+  if (told.folders > 1) {
+    const folders = told.folders;
+    if (!told.on) return say("nsfw.toast.dirsOff", { count: folders });
+    if (told.hidden) return say("nsfw.toast.dirs.hidden", { count: folders });
+    return say("nsfw.toast.dirs", { folders, count: told.count });
+  }
+  if (!told.on) return say("nsfw.toast.dirOff", { name: told.name });
+  if (told.hidden) return say("nsfw.toast.dir.hidden", { name: told.name });
+  return say("nsfw.toast.dir", { name: told.name, count: told.count });
+}
+
+/** Take the mark off the folder that has it. */
+const offFolder = (folder: { id: number; name: string }): Offered => ({
+  label: say("nsfw.toast.takeOff", { folder: folder.name }),
+  act: { id: "nsfwOff", dir: folder.id, name: folder.name },
+});
+
+/** The buttons of the marks' toasts: Undo, and the way to show what was just hidden; or the mark of the folder that keeps them NSFW. */
+function nsfwOffers(told: NsfwTold): Offered[] {
+  if (told.kind === "nsfwInside") return [offFolder(told.folder)];
+  if (told.kind === "nsfwFiles" && told.count === 0) return told.folder ? [offFolder(told.folder)] : [];
+  const show: Offered = { label: say("nsfw.show"), act: { id: "showNsfw" } };
+  return told.on && told.hidden ? [undoOffer(), show] : [undoOffer()];
+}
+
+/** What a copy or a move says of the files' marks by the folder they went to: they count as NSFW there, no longer do, or some stay so by their own. */
+function movedSentence(moved: Sentence, place: NsfwPlace | undefined): Sentence {
+  const { began = 0, ceased = 0, stay = 0 } = place ?? {};
+  const two = (second: Sentence): Sentence => say("nsfw.toast.two", { first: within(moved), second: within(second) });
+  if (began > 0) return two(say("nsfw.toast.began", { count: began }));
+  if (stay > 0) return two(say("nsfw.toast.stayOwn", { count: stay }));
+  return ceased > 0 ? two(say("nsfw.toast.ceased", { count: ceased })) : moved;
+}
+
 /** What an extension's toast says. */
 function extensionSentence(told: ExtensionTold): Sentence {
   if (told.kind === "extensionOff") return say("ext.toast.off", { name: told.name });
@@ -266,6 +327,7 @@ type OtherTold = Exclude<
   | ExtensionRanTold
   | PlaceReplied
   | ExtensionTold
+  | NsfwTold
 >;
 
 /** A failure in words as a sentence, the twin of extensionstate's failureText: the tool's own message for an error when it sent one, else the app's words for its kind, with the tool's code. */
@@ -429,7 +491,11 @@ function fileSentence(told: FileWork): Sentence {
   if (isReviewed(told)) return reviewedSentence(told);
   if (isTransferred(told)) {
     if (told.kind === "webSaved") return say("toast.webSaved", { dest: told.dest });
-    return say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
+    const moved = say(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", {
+      count: told.count,
+      dest: told.dest,
+    });
+    return movedSentence(moved, told.nsfw);
   }
   if (told.kind === "copiedUp") return copiedUpSentence(told);
   if (told.kind === "imported") return say("toast.imported", { count: told.count, dest: told.dest });
@@ -552,6 +618,7 @@ export function sentenceOf(told: Told): Said {
   if (told.kind === "defaultsBack") return say(`toast.defaultsBack.${told.what}`);
   if (told.kind === "bulkKept") return bulkKeptSentence(told);
   if (isExtension(told)) return extensionSentence(told);
+  if (isNsfw(told)) return nsfwSentence(told);
   if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
@@ -588,6 +655,7 @@ function groupOffers(told: Told): Offered[] | null {
   if (isSuggest(told)) return suggestOffers(told);
   if (isUpdate(told)) return updateOffers(told);
   if (isExtension(told)) return extensionOffers(told);
+  if (isNsfw(told)) return nsfwOffers(told);
   return null;
 }
 

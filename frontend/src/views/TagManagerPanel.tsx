@@ -1,4 +1,5 @@
-// The chosen tag in the tag manager (design boards 32 and 38): its name,
+// The chosen tag in the tag manager (design boards 32 and 38): its picture
+// (board 230) and name,
 // its files and suggested files, kind and series, which files it applies
 // to (board 59), a person's Recognise by face (TagManagerFaces.tsx), its other names and
 // relations (TagManagerIdentity.tsx), its description with the hint of why
@@ -17,14 +18,19 @@ import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
 import { isKind } from "../kinds";
+import { run } from "../commands";
+import { shownTagName } from "../shipped";
 import * as tagging from "../tagging";
-import { Button, Field, PropertyList, SegmentedControl, type MenuEntry, MenuButton } from "../ui";
+import * as tp from "../tagpicture";
+import { Button, Field, PropertyList, SegmentedControl, type MenuEntry, MenuButton, pointOf } from "../ui";
 import { kindName } from "./kindText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 import { HowSuggested, TagLinks } from "./TagManagerContext";
 import { ByFace } from "./TagManagerFaces";
+import { TagPicture } from "./TagPicture";
+import { pictureLines } from "./TagPictureMenu";
 import { describes } from "../tagcontext";
 
 export interface TagPanelProps {
@@ -35,7 +41,7 @@ export interface TagPanelProps {
 export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
     <div class="tagman__tag">
-      <NameField key={tag.name} tag={tag} />
+      <PanelHead tag={tag} />
       <Counts tag={tag} />
       <KindPicker tag={tag} />
       <MediaChoice tag={tag} />
@@ -48,6 +54,31 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       {scoring.shown() ? <Scoring tag={tag} /> : null}
       <HowSuggested tag={tag} />
       <Actions tag={tag} />
+    </div>
+  );
+}
+
+/** The tag's picture at 72 px beside its name, with what can be done with the picture under the name (board 230, 1). */
+function PanelHead({ tag }: TagPanelProps): JSX.Element {
+  const on = (event?: MouseEvent): tagging.TagTarget => ({ tag: tag.id, at: event ? pointOf(event) : { x: 0, y: 0 } });
+  const square = tag.picture !== undefined && tag.picture !== null && !tag.picture.gone;
+  return (
+    <div class="tagman__head">
+      <TagPicture
+        large
+        tag={tag}
+        aria-label={t("tagpic.of", { name: shownTagName(tag) })}
+        onClick={(event) => run("tag", square ? "pictureSquare" : "pictureChoose", on(event))}
+      />
+      <div class="tagman__headwords">
+        <NameField key={tag.name} tag={tag} />
+        <MenuButton
+          size="sm"
+          label={t(tp.shownOf(tag) === "icon" ? "tagpic.choose" : "tagpic.change")}
+          items={pictureLines(tag, on().at)}
+          onSelect={(command) => run("tag", command, on())}
+        />
+      </div>
     </div>
   );
 }
@@ -117,6 +148,7 @@ function NameField({ tag }: TagPanelProps): JSX.Element {
         label={t("tagman.name")}
         spellcheck={false}
         value={text}
+        {...(tag.builtin === "" ? {} : { disabled: true, hint: t("nsfw.appTag") })}
         {...(taken ? { error: t("tagman.nameTaken", { kind: kindName(taken.type), name: taken.name }) } : {})}
         onChange={setText}
       />
@@ -135,15 +167,23 @@ export interface ChoiceProps<V extends string | number> {
   label: string;
   value: string;
   items: MenuEntry<V>[];
+  /** Why it cannot be chosen now; none while it can. */
+  reason?: string | undefined;
   onSelect: (value: V) => void;
 }
 
 /** A label over a picker whose list opens under it. */
-function Choice<V extends string | number>({ label, value, items, onSelect }: ChoiceProps<V>): JSX.Element {
+function Choice<V extends string | number>({ label, value, items, reason, onSelect }: ChoiceProps<V>): JSX.Element {
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{label}</span>
-      <MenuButton value={value} menuLabel={label} items={items} onSelect={onSelect} />
+      <MenuButton
+        value={value}
+        menuLabel={label}
+        items={items}
+        onSelect={onSelect}
+        {...(reason === undefined ? {} : { disabled: true, title: reason })}
+      />
     </div>
   );
 }
@@ -156,7 +196,13 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
     checked: kind === tag.type,
   }));
   return (
-    <Choice label={t("tagman.kind")} value={kindName(tag.type)} items={items} onSelect={(k) => void tm.setKind(k)} />
+    <Choice
+      label={t("tagman.kind")}
+      value={kindName(tag.type)}
+      items={items}
+      reason={tag.builtin === "" ? undefined : t("nsfw.appTag")}
+      onSelect={(k) => void tm.setKind(k)}
+    />
   );
 }
 
@@ -202,10 +248,12 @@ const renameRow =
 function Actions({ tag }: TagPanelProps): JSX.Element {
   const into = (target: Tag | string): void =>
     void (typeof target === "string" ? tm.renameKeeping(target) : tm.merge(target));
+  // A tag that comes with the app (NSFW) stays as it is (board 232)
+  const kept = tag.builtin === "" ? {} : { disabled: true, reason: t("nsfw.appTag") };
   return (
     <div class="tagman__tag-actions">
       <div class="tagman__row-actions">
-        <Button size="sm" onClick={() => (tm.choosingTarget.value = !tm.choosingTarget.value)}>
+        <Button size="sm" {...kept} onClick={() => (tm.choosingTarget.value = !tm.choosingTarget.value)}>
           {t("tagman.merge")}
         </Button>
         <Button size="sm" variant="quiet" onClick={() => void showTagged(tag.id)}>
@@ -213,7 +261,7 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         </Button>
       </div>
       <div class="tagman__danger">
-        <Button size="sm" variant="danger" icon="trash" onClick={() => void tm.remove(tag)}>
+        <Button size="sm" variant="danger" icon="trash" {...kept} onClick={() => void tm.remove(tag)}>
           {tag.count > 0 ? t("tagman.deleteFrom", { count: tag.count }) : t("tagman.delete")}
         </Button>
       </div>

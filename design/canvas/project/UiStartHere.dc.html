@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3480px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The index of the canvas, 2026-12-05: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -37,14 +37,14 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3480}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3500}}'>
 class Component extends DCLogic {
 renderVals() {
 const cols = '40px minmax(0, 1fr)';
 const pages = [
  {
   "title": "Browse",
-  "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys and selecting several.",
+  "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys, selecting several, and NSFW files (boards 232 and 233, agreed and built 2026-12-12).",
   "note": "36",
   "flows": [
    {
@@ -696,7 +696,7 @@ const pages = [
  },
  {
   "title": "Search",
-  "lead": "Words, a person and a picture's size, find similar, an outside image, a sentence and meaning, colour, the descriptions.",
+  "lead": "Words, a person and a picture's size, find similar, an outside image, a sentence and meaning, colour, the descriptions (board 239, agreed and built 2026-12-12).",
   "note": "19",
   "flows": [
    {
@@ -942,7 +942,7 @@ const pages = [
  },
  {
   "title": "Tags and review",
-  "lead": "Review, the tags of a view, tags by hand, the tag manager, the taggers.",
+  "lead": "Review, the tags of a view, tags by hand, the tag manager, a picture for a tag (boards 230 and 231, agreed and built 2026-12-12), the taggers.",
   "note": "32",
   "flows": [
    {
@@ -1331,7 +1331,7 @@ const pages = [
  },
  {
   "title": "Library and sources",
-  "lead": "Where files came from, import and export, metadata files beside the pictures.",
+  "lead": "Where files came from, import and export (board 43, agreed and built 2026-12-12), metadata files beside the pictures.",
   "note": "9",
   "flows": [
    {
@@ -1858,7 +1858,7 @@ const pages = [
  },
  {
   "title": "Settings",
-  "lead": "Every lasting choice, the assistants, the language and copies of the library, the file log's setting and storage.",
+  "lead": "Every lasting choice, the assistants, NSFW files shown or hidden (board 234, agreed and built 2026-12-12), the language and copies of the library (board 122, agreed and built 2026-12-12), the file log's setting and storage.",
   "note": "16",
   "flows": [
    {
@@ -2066,7 +2066,7 @@ const pages = [
  },
  {
   "title": "Extensions",
-  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Browse's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; not built yet: the 10.5 live check). Boards 223 to 229: the Extensions redesign, two directions (A, a tab of its own, recommended; B, inside Settings), proposed and awaiting the owner.",
+  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Browse's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; not built yet: the 10.5 live check). Boards 223 to 229: the Extensions redesign, two directions, A, a tab of its own, chosen and built; B, inside Settings, not chosen.",
   "note": "27",
   "flows": [
    {
@@ -2775,17 +2775,17 @@ const pages = [
     ]
    },
    {
-    "name": "The site v3: the story uses its scroll (2026-12-09, built)",
+    "name": "The site v4: the features as tiles that play (2026-12-12, built)",
     "rows": [
      {
-      "key": "UiSiteStoryLens",
+      "key": "UiSiteTiles",
       "cells": [
        {
-        "text": "203",
+        "text": "240",
         "mono": true,
         "align": "end"
        },
-       "The site v3: the story uses its scroll, the frame moving in on each point"
+       "The site v4: the features as tiles, each playing a scene"
       ]
      }
     ]
@@ -2965,8 +2965,24 @@ const pages = [
  {
   "title": "Earlier versions",
   "lead": "Boards a later board replaced; kept for their history, not to build from.",
-  "note": "11",
+  "note": "12",
   "flows": [
+   {
+    "name": "The site's story of the features, now board 240",
+    "rows": [
+     {
+      "key": "UiSiteStoryLens",
+      "cells": [
+       {
+        "text": "203",
+        "mono": true,
+        "align": "end"
+       },
+       "The site v3: the story uses its scroll, the frame moving in on each point"
+      ]
+     }
+    ]
+   },
    {
     "name": "The site's home page and screenshots, now boards 185 and 188",
     "rows": [

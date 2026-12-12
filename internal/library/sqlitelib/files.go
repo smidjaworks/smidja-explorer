@@ -2,7 +2,9 @@ package sqlitelib
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -31,29 +33,34 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 			return r
 		})
 		return sqlitedb.EachChunk(rows, func(part []fileRow) error {
-			return upsertChunk(ctx, tx, dir.ID, part, &areas)
+			return l.upsertChunk(ctx, tx, dir.ID, part, &areas)
 		})
 	})
 }
 
 // upsertChunk writes one chunk of a listing, and forgets what was read from
-// the files among them whose content changed.
-func upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) error {
-	changed, err := changedFiles(ctx, tx, dir, rows, areas)
+// the files among them whose content changed. A new one that may be a file
+// marked NSFW under another name is marked too (ADR 0079).
+func (l *Library) upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) error {
+	changed, added, err := changedFiles(ctx, tx, dir, rows, areas)
 	if err != nil {
 		return err
 	}
 	if err := upsertFiles(ctx, tx, rows); err != nil {
 		return err
 	}
+	if err := l.keepNsfwOnNew(ctx, tx, dir, added); err != nil {
+		return err
+	}
 	return contentChanged(ctx, tx, changed)
 }
 
 // changedFiles are the stored files of the listing whose size or modified
-// time is not what the listing says: their content changed. It marks the
+// time is not what the listing says: their content changed; added are the
+// keys of those not stored. It marks the
 // files area when the listing brings a file new or back, or changes one's
 // hidden mark (ADR 0051 §1).
-func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) ([]int64, error) {
+func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) (changed []int64, added []string, err error) {
 	listed := make(map[string]fileRow, len(rows))
 	keys := make([]string, 0, len(rows))
 	for _, r := range rows {
@@ -61,17 +68,17 @@ func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, are
 		keys = append(keys, r.NameKey)
 	}
 	var stored []fileRow
-	err := tx.NewSelect().Model(&stored).Column("id", "name_key", "size", "modified_at", "missing", "deleted_at", "hidden").
+	err = tx.NewSelect().Model(&stored).Column("id", "name_key", "size", "modified_at", "missing", "deleted_at", "hidden").
 		Where("dir_id = ?", dir).Where("name_key IN (?)", bun.List(keys)).Scan(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(stored) < len(rows) {
 		*areas = c.AreaFiles // a file new to the library
 	}
-	var changed []int64
 	for _, s := range stored {
 		now := listed[s.NameKey]
+		delete(listed, s.NameKey)
 		if s.Missing || s.DeletedAt != 0 || s.Hidden != now.Hidden {
 			*areas = c.AreaFiles // it counts again, or its hidden mark changed
 		}
@@ -79,7 +86,7 @@ func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, are
 			changed = append(changed, s.ID)
 		}
 	}
-	return changed, nil
+	return changed, slices.Collect(maps.Keys(listed)), nil
 }
 
 // contentChanged clears the probe of files whose content changed and drops
@@ -146,12 +153,14 @@ func (l *Library) MarkGone(ctx context.Context, dirs []c.DirID, files []c.FileID
 		if err := markDirsGone(ctx, tx, dirs, at); err != nil {
 			return err
 		}
-		if len(files) == 0 {
-			return nil
+		if len(files) > 0 {
+			_, err := tx.NewUpdate().Model((*fileRow)(nil)).Set("missing = ?", true).Set("missing_at = ?", at).
+				Where("id IN (?)", bun.List(conv.Plain(files))).Where("NOT missing").Exec(ctx)
+			if err != nil {
+				return err
+			}
 		}
-		_, err := tx.NewUpdate().Model((*fileRow)(nil)).Set("missing = ?", true).Set("missing_at = ?", at).
-			Where("id IN (?)", bun.List(conv.Plain(files))).Where("NOT missing").Exec(ctx)
-		return err
+		return l.keepNsfwOnGone(ctx, tx)
 	})
 }
 

@@ -19,7 +19,9 @@ import * as fw from "./facewalk";
 import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
+import { menuState } from "./menus";
 import * as meta from "./metadata";
+import * as nsfw from "./nsfw";
 import * as parts from "./panelparts";
 import * as sel from "./selection";
 import * as seq from "./sequences";
@@ -32,7 +34,9 @@ import { findSimilarOf } from "./findsimilar";
 import { likePaletteOf } from "./palettelike";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
+import * as tagpicture from "./tagpictureedit";
 import * as tf from "./transform";
+import type { Point } from "./ui";
 import * as vz from "./viewzoom";
 import type { Size } from "./zoom";
 import { live } from "./live";
@@ -122,6 +126,8 @@ export const noteSaved = signal<number | null>(null);
 export const noteFolded = signal<number | null>(null);
 /** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
 export const filePath = signal<{ file: number; path: string } | null>(null);
+/** The marked folder the file shown is NSFW by; null when it is in none (board 232). */
+export const nsfwBy = signal<api.NsfwFolder | null>(null);
 /** The picture shown in place of the file shown, for a format the worker does not decode (board 81); its source is empty for any other file. Null until the detail has been read. */
 export const standIn = signal<{ file: number; shown: api.FileDetail["standIn"] } | null>(null);
 /** The tags the owner put on the file shown; null until they have been read. */
@@ -184,6 +190,7 @@ function readDetail(id: number): void {
     if (file() !== id) return;
     fileTags.value = { file: id, tags: d.tags ?? [] };
     filePath.value = { file: id, path: d.path };
+    nsfwBy.value = d.nsfwBy;
     standIn.value = { file: id, shown: d.standIn };
     sentTo.value = { file: id, lines: d.sent ?? [] };
     describing.take(id, d.description);
@@ -236,6 +243,7 @@ function show(index: number): void {
     noteFolded.value = null;
     parts.revealed.value = null;
     fileTags.value = null;
+    nsfwBy.value = null;
     standIn.value = null;
     describing.forget();
     natural.value = null;
@@ -571,9 +579,36 @@ handle("viewer", {
   tag: changing(() => fieldWanted()),
   confirmAll: changing(() => void sugg.confirmAll()),
   favourite: changing(toggleFavourite),
+  nsfw: changing(toggleNsfw),
   similar: changing(findSimilar),
   palette: changing(likePalette),
+  tagPicture: changing(useAsTagPicture),
 });
+
+/** Shift N and the menu's NSFW (board 232). While such files are hidden the picture marked is left and the next one shows; a list of another screen that holds it yet lets it go too. */
+function toggleNsfw(): void {
+  const id = file();
+  if (id !== undefined) void nsfw.toggleFiles([id]);
+}
+
+/** The menu of the picture shown: where, or null while closed. */
+const pictureMenu = menuState<{ file: number }>();
+export const { menu, close: closeMenu } = pictureMenu;
+let menuAt: Point = { x: 0, y: 0 };
+
+/** A right click on the picture of the full viewer: its menu (board 231); a list that is only looked at has none. */
+export function openMenu(id: number, at: Point): void {
+  if (list.value.mode === "look" || !row(id)) return;
+  menuAt = at;
+  pictureMenu.open({ file: id }, at);
+}
+
+/** "Use as the picture of a tag…" on the file shown (board 231): asks which tag, where the menu was. */
+export function useAsTagPicture(): void {
+  const id = file();
+  const shownRow = id === undefined ? undefined : row(id);
+  if (shownRow) tagpicture.ask(shownRow, menuAt);
+}
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
 export function findSimilar(): void {
@@ -691,4 +726,14 @@ tabs.over({
 });
 
 // Kept up to date with Go (live.ts).
-live("viewer", { readAgain: () => tagsChanged([], true), onTags: tagsChanged });
+live("viewer", {
+  readAgain: () => tagsChanged([], true),
+  onTags: tagsChanged,
+  onHiding: (gone) => {
+    const id = file();
+    if (id === undefined || !gone({ id, nsfw: row(id)?.nsfw ?? "" })) return;
+    queueMicrotask(() => {
+      if (file() === id) close(); // the list it walks does not let the file go
+    });
+  },
+});

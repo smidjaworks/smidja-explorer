@@ -33,8 +33,8 @@ export {
   type ListingState,
 } from "./ExtensionCard";
 export { ExtensionIcon, type ExtensionIconProps, type ExtensionIconSize } from "./ExtensionIcon";
-export { FaceBox, type FaceBoxProps, type FaceLook } from "./FaceBox";
-export { FaceCutout, type CutoutPlace, type FaceCutoutProps } from "./FaceCutout";
+export { FaceBox, type FaceBoxMove, type FaceBoxProps, type FaceLook } from "./FaceBox";
+export { FaceCutout, turnedStyle, type CutoutPlace, type CutoutTurn, type FaceCutoutProps } from "./FaceCutout";
 export { Facts, type FactItem, type FactsProps } from "./Facts";
 export {
   PermissionList,

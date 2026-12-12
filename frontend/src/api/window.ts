@@ -25,9 +25,10 @@ export const isWindowMaximised = (): Promise<boolean> => Window.IsMaximised();
 export const fullScreen = (): Promise<void> => Window.Fullscreen();
 export const leaveFullScreen = (): Promise<void> => Window.UnFullscreen();
 
-/** What Go asks of the UI (api.AskClose, AskQuit, ShowQueue, ShowAssistants). */
+/** What Go asks of the UI (api.AskClose, AskQuit, AskUnsaved, ShowQueue, ShowAssistants). */
 export const ASK_CLOSE = "ask_close";
 export const ASK_QUIT = "ask_quit";
+export const ASK_UNSAVED = "ask_unsaved";
 export const SHOW_QUEUE = "show_queue";
 export const SHOW_ASSISTANTS = "show_assistants";
 /** What closing the window does (Settings.closeAction). */
@@ -38,7 +39,11 @@ export const CLOSE_QUITS = "quit";
 export const setTray = (text: TrayText): Promise<void> => AppService.SetTray(text);
 /** Answers the first close: keep running in the tray, or quit; with dontAsk it is not asked again. */
 export const answerClose = (keep: boolean, dontAsk: boolean): Promise<void> => AppService.AnswerClose(keep, dontAsk);
-/** Ends the app as Quit in the tray's menu does: Go asks first while a copy or move runs. */
+/** Tells Go whether a text is typed and not saved: every way out of the app then asks first. */
+export const setUnsaved = (unsaved: boolean): Promise<void> => AppService.SetUnsaved(unsaved);
+/** The text was saved or let go: the quit or restart that asked goes on. */
+export const leaveNow = (): Promise<void> => AppService.LeaveNow();
+/** Ends the app as Quit in the tray's menu does: Go asks first for a text not saved and while a copy or move runs. */
 export const quit = (): Promise<void> => AppService.Quit();
 /** Ends the app without asking. */
 export const quitNow = (): Promise<void> => AppService.QuitNow();

@@ -24,9 +24,10 @@ import (
 // listed or counted here. LibraryService calls it (internal/app's
 // originsuse.go).
 
-// missingQuery is the query of the missing files of the library folders.
-func missingQuery(showHidden bool) c.Query {
-	return c.Query{Missing: true, WholeLibrary: true, ShowHidden: showHidden}
+// missingQuery is the query of the missing files of the library folders
+// the settings show.
+func (k *Origins) missingQuery() c.Query {
+	return c.Query{Missing: true, WholeLibrary: true, ShowHidden: k.ShowsHidden(), Nsfw: k.Nsfw()}
 }
 
 // Missing lists the missing files, last seen first, then by name.
@@ -68,7 +69,7 @@ func (k *Origins) missingFile(ctx context.Context, f c.File, folders map[c.DirID
 
 // MissingCount is how many files of the library folders are missing.
 func (k *Origins) MissingCount(ctx context.Context) (int, error) {
-	found, err := k.Lib.QueryIDs(ctx, missingQuery(k.ShowsHidden()))
+	found, err := k.Lib.QueryIDs(ctx, k.missingQuery())
 	return len(found), err
 }
 
@@ -94,7 +95,7 @@ func (k *Origins) RemoveMissing(ctx context.Context, fileIDs []int64) (api.Remov
 
 // missingFiles are the rows of the library folders' missing files.
 func (k *Origins) missingFiles(ctx context.Context) ([]c.File, error) {
-	found, err := k.Lib.QueryIDs(ctx, missingQuery(k.ShowsHidden()))
+	found, err := k.Lib.QueryIDs(ctx, k.missingQuery())
 	if err != nil {
 		return nil, err
 	}

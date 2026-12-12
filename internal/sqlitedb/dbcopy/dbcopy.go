@@ -1,6 +1,7 @@
-// Package dbcopy names and lists the copies of a database file kept beside
-// it, and keeps the restore the owner chose for the next start (board 122).
-// Standard library only: smidja lists the copies and writes a restore with it
+// Package dbcopy names and lists the copies of a database file, kept beside
+// it or, the scheduled ones, in a folder the owner chose (places.go), and
+// keeps the restore the owner chose for the next start (board 122).
+// Standard library and smallfile only: smidja lists the copies and writes a restore with it
 // when the app is not running.
 package dbcopy
 
@@ -60,12 +61,9 @@ func Name(path, kind string, at time.Time) string {
 	return path + infixes[kind] + at.UTC().Format(layout) + ext
 }
 
-// Parse says whether name, in the folder of the file at path, is a copy of
-// it, of which kind and when it was made. The legacy copy is not parsed.
+// Parse says whether name is, by its file's name, a copy of the file at
+// path, of which kind and when it was made. The legacy copy is not parsed.
 func Parse(path, name string) (kind string, made time.Time, ok bool) {
-	if filepath.Dir(name) != filepath.Dir(path) {
-		return "", time.Time{}, false
-	}
 	base, file := filepath.Base(path), filepath.Base(name)
 	for _, k := range Kinds {
 		if at, ok := stampIn(base, file, infixes[k]); ok {
@@ -91,31 +89,52 @@ func stampIn(base, name, infix string) (time.Time, bool) {
 
 // List lists the copies of the file at path of the kinds named, the oldest
 // first: by the time in their names, the legacy copy first. A missing
-// folder holds none.
+// folder holds none. The scheduled copies are those beside the file and in
+// the folders the owner chose for them, as far as those can be reached.
 func List(path string, kinds ...string) ([]Copy, error) {
-	entries, err := os.ReadDir(filepath.Dir(path))
-	if errors.Is(err, fs.ErrNotExist) {
-		return []Copy{}, nil
-	}
+	legacy, stamped, err := listIn(filepath.Dir(path), path, kinds...)
 	if err != nil {
 		return nil, err
 	}
-	legacy, stamped := []Copy{}, []Copy{}
+	if slices.Contains(kinds, Scheduled) {
+		stamped = append(stamped, elsewhere(path)...)
+	}
+	slices.SortFunc(stamped, func(a, b Copy) int {
+		return cmp.Or(a.Made.Compare(b.Made), strings.Compare(a.Path, b.Path))
+	})
+	return append(legacy, stamped...), nil
+}
+
+// Beside lists only the copies in the folder of the file at path.
+func Beside(path string, kinds ...string) ([]Copy, error) {
+	legacy, stamped, err := listIn(filepath.Dir(path), path, kinds...)
+	slices.SortFunc(stamped, func(a, b Copy) int { return a.Made.Compare(b.Made) })
+	return append(legacy, stamped...), err
+}
+
+// listIn lists the copies in folder of the file at path: the legacy copy,
+// and those with a time in their name, in no order.
+func listIn(folder, path string, kinds ...string) (legacy, stamped []Copy, err error) {
+	legacy, stamped = []Copy{}, []Copy{}
+	entries, err := os.ReadDir(folder)
+	if errors.Is(err, fs.ErrNotExist) {
+		return legacy, stamped, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, e := range entries {
 		if !e.Type().IsRegular() {
 			continue
 		}
-		name := filepath.Join(filepath.Dir(path), e.Name())
+		name := filepath.Join(folder, e.Name())
 		if e.Name() == filepath.Base(path)+legacySuffix && slices.Contains(kinds, Update) {
 			legacy = append(legacy, described(name, Update, time.Time{}))
 		} else if kind, at, ok := Parse(path, name); ok && slices.Contains(kinds, kind) {
 			stamped = append(stamped, described(name, kind, at))
 		}
 	}
-	slices.SortFunc(stamped, func(a, b Copy) int {
-		return cmp.Or(a.Made.Compare(b.Made), strings.Compare(a.Path, b.Path))
-	})
-	return append(legacy, stamped...), nil
+	return legacy, stamped, nil
 }
 
 // described is a copy with its size, and the modified time when its name

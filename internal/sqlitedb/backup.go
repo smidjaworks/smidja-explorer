@@ -15,7 +15,8 @@ import (
 
 // Copies of a file are kept beside it, named by dbcopy: the copy made
 // before a schema change, the last KeepBackups kept; the scheduled copy,
-// made while the app runs, as many kept as the setting says (board 122);
+// made while the app runs, as many kept as the setting says (board 122),
+// beside the file or in a folder the owner chose (scheduled.go);
 // and the file as it was before a restore, as KeepBeforeRestore says. The
 // start-up window offers the newest sound copy of the first two kinds when
 // the file is damaged. The copy a restore waits for is never pruned.
@@ -67,16 +68,21 @@ func NewestBackup(path string) (string, error) {
 // after the newest copy of any kind when a clock set back or a quick
 // second copy would sort the new one before it.
 func nextName(path, kind string, now time.Time) (string, error) {
-	all, err := dbcopy.List(path, dbcopy.Kinds...)
+	all, err := dbcopy.Beside(path, dbcopy.Kinds...)
 	if err != nil {
 		return "", err
 	}
+	return nameAfter(path, kind, now, all), nil
+}
+
+// nameAfter is the name of a copy made now, after every one of all.
+func nameAfter(path, kind string, now time.Time, all []dbcopy.Copy) string {
 	for _, c := range all {
 		if _, stamped, ok := dbcopy.Parse(path, c.Path); ok && !now.After(stamped) {
 			now = stamped.Add(time.Millisecond)
 		}
 	}
-	return dbcopy.Name(path, kind, now), nil
+	return dbcopy.Name(path, kind, now)
 }
 
 // BackUpAs writes a complete, consistent copy of the open file at path
@@ -84,8 +90,11 @@ func nextName(path, kind string, now time.Time) (string, error) {
 // that kind older than the last keep (at least one). Copies of the other
 // kinds are left as they are. It returns the copy's name.
 func BackUpAs(ctx context.Context, db *bun.DB, path, kind string, keep int) (string, error) {
-	name, err := writeCopy(ctx, db, path, kind)
+	name, err := nextName(path, kind, time.Now())
 	if err != nil {
+		return "", err
+	}
+	if err := writeCopy(ctx, db, name); err != nil {
 		return "", fmt.Errorf("copy the file: %w", err)
 	}
 	return name, pruneCopies(path, kind, max(keep, 1))
@@ -94,41 +103,41 @@ func BackUpAs(ctx context.Context, db *bun.DB, path, kind string, keep int) (str
 // backUp writes the copy made before a schema change and drops those older
 // than the last KeepBackups.
 func backUp(ctx context.Context, db *bun.DB, path string) error {
-	if _, err := writeCopy(ctx, db, path, dbcopy.Update); err != nil {
+	name, err := nextName(path, dbcopy.Update, time.Now())
+	if err == nil {
+		err = writeCopy(ctx, db, name)
+	}
+	if err != nil {
 		return fmt.Errorf("copy the file before changing its schema: %w", err)
 	}
 	return pruneCopies(path, dbcopy.Update, KeepBackups)
 }
 
 // writeCopy writes a complete, consistent copy of the file, whatever is
-// still in its write-ahead log, under a new name of the kind. The copy is
+// still in its write-ahead log, as name, which no file has. The copy is
 // written to a temporary name and renamed only once it is whole, so a
 // failed copy never takes an earlier one's place.
-func writeCopy(ctx context.Context, db *bun.DB, path, kind string) (string, error) {
-	name, err := nextName(path, kind, time.Now())
-	if err != nil {
-		return "", err
-	}
+func writeCopy(ctx context.Context, db *bun.DB, name string) error {
 	tmp := name + tmpSuffix
 	if err := removeIfThere(tmp); err != nil { // left by a copy that was stopped
-		return "", err
+		return err
 	}
 	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
 		_ = removeIfThere(tmp)
-		return "", err
+		return err
 	}
 	if err := os.Rename(tmp, name); err != nil {
 		_ = removeIfThere(tmp)
-		return "", err
+		return err
 	}
-	return name, nil
+	return nil
 }
 
-// pruneCopies drops the oldest copies of the kind until keep are left.
-// These are files the app made itself. The copy a restore waits for is
+// pruneCopies drops the oldest copies of the kind beside the file until
+// keep are left. These are files the app made itself. The copy a restore waits for is
 // never dropped (review 2026-12-04, A2); it counts among those kept.
 func pruneCopies(path, kind string, keep int) error {
-	all, err := dbcopy.List(path, kind)
+	all, err := dbcopy.Beside(path, kind)
 	if err != nil {
 		return err
 	}
@@ -153,7 +162,11 @@ func pruneCopies(path, kind string, keep int) error {
 // are written so far: the size of its unfinished copy, 0 when none is
 // being written.
 func WrittenSoFar(path string) int64 {
-	entries, err := os.ReadDir(filepath.Dir(path))
+	dir := filepath.Dir(path)
+	if p, err := dbcopy.ReadPlaces(dir); err == nil && p.Folder != "" {
+		dir = p.Folder
+	}
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return 0
 	}
@@ -163,7 +176,7 @@ func WrittenSoFar(path string) int64 {
 		if name == e.Name() {
 			continue
 		}
-		if kind, _, ok := dbcopy.Parse(path, filepath.Join(filepath.Dir(path), name)); ok && kind == dbcopy.Scheduled {
+		if kind, _, ok := dbcopy.Parse(path, name); ok && kind == dbcopy.Scheduled {
 			if info, err := e.Info(); err == nil {
 				n += info.Size()
 			}

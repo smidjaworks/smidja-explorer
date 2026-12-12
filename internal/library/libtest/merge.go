@@ -290,7 +290,7 @@ func reviewFixture(t *testing.T, l Store) ([]c.FileID, []c.TagID) {
 
 func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 	ids, tags := reviewFixture(t, l)
-	counts, err := l.ReviewCounts(ctx)
+	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if want := (c.ReviewCounts{Suggested: 2, Unsure: 1, Conflicts: 2, NewNames: 2, Files: 3}); counts != want {
 		t.Errorf("counts %+v, want %+v", counts, want)
@@ -353,7 +353,7 @@ func testSettleTagsAnswersEveryFileAtOnce(t *testing.T, l Store) {
 		!slices.Equal(a[1].Producers, []string{c.ProducerSidecar}) {
 		t.Errorf("file 3 after the conflict: %+v", a)
 	}
-	counts, err := l.ReviewCounts(ctx)
+	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if want := (c.ReviewCounts{NewNames: 2, Files: 3}); counts != want {
 		t.Errorf("counts after the answers %+v, want %+v", counts, want)

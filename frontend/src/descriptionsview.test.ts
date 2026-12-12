@@ -1,21 +1,46 @@
-// The Descriptions tab's state (board 96): when a When starts, the pages a
-// span of rows falls in, the query as Go reads it, Best match taken while
-// words are searched, the choices kept between runs, and Ctrl picking.
+// The list of the Descriptions tab (boards 96 and 239): the pages a span of
+// rows falls in, Best match taken while words are searched, Ctrl picking,
+// the whole texts copied, a list read again in place, one held while
+// Reading walks it, and what a closed tab keeps. Its query is in
+// descriptionsquery.test.ts, Reading in descriptionsreading.test.ts.
 
 import { describe, expect, it, vi } from "vitest";
+import type { DescriptionRow } from "./api";
 import { freshApi } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
-describe("descriptionsview", () => {
-  it("starts Today at midnight and the last 7 days a week back", async () => {
-    const dv = await import("./descriptionsview");
-    const now = new Date(2026, 11, 3, 15, 30).getTime();
-    expect(dv.sinceOf("any", now)).toBe(0);
-    expect(dv.sinceOf("today", now)).toBe(new Date(2026, 11, 3).getTime());
-    expect(dv.sinceOf("week", now)).toBe(now - 7 * 86_400_000);
-  });
+/** A described picture's row. */
+const rowOf = (file: number, text = `picture ${file}`): DescriptionRow => ({
+  file,
+  name: `img${file}.png`,
+  dirPath: "D:\\Refs",
+  text,
+  cutStart: false,
+  cutEnd: false,
+  marks: [],
+  model: "qwen",
+  current: true,
+  edited: false,
+  madeMs: 0,
+  state: "described",
+  reason: "",
+  score: 0,
+});
 
+/** As many pictures, their files from 1. */
+const many = (count: number): DescriptionRow[] => Array.from({ length: count }, (_, i) => rowOf(i + 1));
+
+/** The list read over these rows. */
+async function listed(rows: DescriptionRow[]) {
+  const { api, fake } = await freshApi();
+  fake.descriptions.rows = rows;
+  const dv = await import("./descriptionsview");
+  await dv.load();
+  return { api, fake, dv };
+}
+
+describe("descriptionsview", () => {
   it("reads the pages a span of rows falls in", async () => {
     const dv = await import("./descriptionsview");
     expect(dv.pagesOf(0, 0)).toEqual([]);
@@ -28,47 +53,13 @@ describe("descriptionsview", () => {
     const dv = await import("./descriptionsview");
     await dv.setText("torn");
     expect(dv.query.value.sort).toBe("best");
-    expect(dv.toApi(dv.query.value).text).toBe("torn");
+    expect(dv.query.value.text).toBe("torn");
     await dv.setText("");
     expect(dv.query.value.sort).toBe("newest");
   });
 
-  it("keeps its choices between runs, not the text, and reads back only what it knows", async () => {
-    await freshApi();
-    const dv = await import("./descriptionsview");
-    await dv.setBy("meaning");
-    await dv.setShow("failed");
-    await dv.setText("dragon");
-    const kept = dv.kept();
-    dv.query.value = dv.DEFAULT;
-    dv.restore(kept);
-    expect(dv.query.value).toMatchObject({ by: "meaning", show: "failed", text: "" });
-    dv.restore('{"by":"sideways","show":7}');
-    expect(dv.query.value).toMatchObject({ by: "words", show: "described" });
-    dv.restore("not json");
-    expect(dv.query.value.by).toBe("words");
-  });
-
   it("picks a row beside the chosen one with Ctrl, and lets it go again", async () => {
-    const { fake } = await freshApi();
-    fake.descriptions.rows = [1, 2, 3].map((file) => ({
-      file,
-      name: `img${file}.png`,
-      dirPath: "D:\\Refs",
-      text: `picture ${file}`,
-      cutStart: false,
-      cutEnd: false,
-      marks: [],
-      model: "qwen",
-      current: true,
-      edited: false,
-      madeMs: 0,
-      state: "described" as const,
-      reason: "",
-      score: 0,
-    }));
-    const dv = await import("./descriptionsview");
-    await dv.load();
+    const { dv } = await listed(many(3));
     expect(dv.pickedFiles()).toEqual([1]);
     dv.flip(2);
     expect(dv.pickedFiles().sort()).toEqual([1, 3]);
@@ -77,25 +68,7 @@ describe("descriptionsview", () => {
   });
 
   it("picks every row the query finds with Ctrl+A, the rows not read yet too (board 113, D6)", async () => {
-    const { fake } = await freshApi();
-    fake.descriptions.rows = Array.from({ length: 450 }, (_, i) => ({
-      file: i + 1,
-      name: `img${i + 1}.png`,
-      dirPath: "D:\\Refs",
-      text: `picture ${i + 1}`,
-      cutStart: false,
-      cutEnd: false,
-      marks: [],
-      model: "qwen",
-      current: true,
-      edited: false,
-      madeMs: 0,
-      state: "described" as const,
-      reason: "",
-      score: 0,
-    }));
-    const dv = await import("./descriptionsview");
-    await dv.load();
+    const { dv } = await listed(many(450));
     expect(dv.rows.value.size).toBe(200);
     dv.pickPlaces([0, 1, 2]);
     expect(dv.pickedFiles().sort((a, b) => a - b)).toEqual([1, 2, 3]);
@@ -114,41 +87,88 @@ describe("descriptionsview", () => {
     expect(tab?.kind).toBe("similar");
     expect(similar.searchOf(tab?.id ?? 0)?.view?.title).toBe("2 pictures");
   });
+
+  it("copies the whole texts of the pictures picked, in the list's order", async () => {
+    const { api, dv } = await listed(many(3));
+    dv.choose(2);
+    dv.flip(0);
+    await dv.copyPicked();
+    expect(api.descriptionRowsOf).toHaveBeenCalledWith(expect.objectContaining({ text: "" }), [1, 3]);
+    expect(api.copyText).toHaveBeenCalledWith("picture 1\npicture 3");
+  });
+});
+
+describe("a list read again after a change", () => {
+  it("keeps what is picked, chosen and on screen, where the pictures went", async () => {
+    const { fake, dv } = await listed(many(450));
+    dv.want(380, 420);
+    await vi.waitFor(() => expect(dv.rows.value.size).toBe(450));
+    dv.choose(390);
+    dv.flip(391);
+    fake.descriptions.rows = [rowOf(900), ...many(450)];
+    await dv.reload();
+    expect(dv.total.value).toBe(451);
+    expect(dv.chosenRow()?.file).toBe(391);
+    expect(dv.cursor.value).toBe(391);
+    expect(dv.pickedFiles()).toEqual([391, 392]);
+    expect(dv.rows.value.has(400)).toBe(true);
+  });
+
+  it("keeps the chosen place when the picture went, and starts another query at its top", async () => {
+    const { fake, dv } = await listed(many(5));
+    dv.choose(4);
+    fake.descriptions.rows = many(4);
+    await dv.reload();
+    expect(dv.chosenRow()?.file).toBe(4);
+    const look = await import("./descriptionslook");
+    look.scrolled("lines", 500);
+    await dv.setSort("name");
+    expect(look.topOf("lines")).toBe(0);
+    expect(dv.picked.value.size).toBe(0);
+  });
+});
+
+describe("a held list", () => {
+  it("keeps its order, the rows not read yet too, and reads them by their files", async () => {
+    const { api, fake, dv } = await listed(many(450));
+    await dv.hold();
+    expect(dv.fileOrder()).toHaveLength(450);
+    fake.descriptions.rows = [...many(450)].reverse();
+    dv.want(300, 310);
+    await vi.waitFor(() => expect(dv.rows.value.get(305)?.file).toBe(306));
+    expect(api.descriptionRowsOf).toHaveBeenCalledTimes(1);
+    dv.want(302, 320); // in the same run: not asked again
+    expect(api.descriptionRowsOf).toHaveBeenCalledTimes(1);
+    expect(dv.placeOf(306)).toBe(305);
+    dv.moveTo(0);
+    await dv.letGo(); // read again, as Go has it now
+    expect(dv.rows.value.get(0)?.file).toBe(450);
+  });
+
+  it("is not read again when nothing changed", async () => {
+    const { api, dv } = await listed(many(3));
+    await dv.hold();
+    await dv.letGo();
+    expect(api.descriptionList).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("a closed tab", () => {
   it("keeps its first page and the chosen row, so opened again it shows them at once", async () => {
-    const { fake } = await freshApi();
-    fake.descriptions.rows = Array.from({ length: 450 }, (_, i) => ({
-      file: 1000 + i,
-      name: `img${1000 + i}.png`,
-      dirPath: "D:\\Refs",
-      text: "A knight.",
-      cutStart: false,
-      cutEnd: false,
-      marks: [],
-      model: "qwen",
-      current: true,
-      edited: false,
-      madeMs: 1,
-      state: "described",
-      reason: "",
-      score: 0,
-    }));
-    const dv = await import("./descriptionsview");
-    await dv.load();
+    const { dv } = await listed(many(450));
+    const tab = await import("./descriptionstab");
     dv.want(0, 450);
     await vi.waitFor(() => expect(dv.rows.value.size).toBe(450));
     dv.choose(300);
-    dv.closed();
+    tab.closed();
     expect(dv.rows.value.size).toBe(dv.PAGE + 1);
-    expect(dv.chosenRow()?.file).toBe(1300);
-    expect(dv.placeOf(1300)).toBe(300);
-    expect(dv.placeOf(1400)).toBe(-1);
-    const again = dv.open();
-    expect(dv.rows.value.get(0)?.file).toBe(1000);
+    expect(dv.chosenRow()?.file).toBe(301);
+    expect(dv.placeOf(301)).toBe(300);
+    expect(dv.placeOf(440)).toBe(-1);
+    const again = tab.open();
+    expect(dv.rows.value.get(0)?.file).toBe(1);
     await again;
-    expect(dv.rows.value.size).toBe(dv.PAGE);
-    expect(dv.rows.value.get(0)?.file).toBe(1000);
+    expect(dv.chosenRow()?.file).toBe(301);
+    expect(dv.rows.value.size).toBeGreaterThanOrEqual(2 * dv.PAGE);
   });
 });

@@ -12,7 +12,7 @@
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
-import type { FileRow } from "../api";
+import type { FileRow, NsfwFolder } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import { hintPartsOf, titleWith } from "../commandtext";
 import * as keyhelp from "../keyhelp";
@@ -28,6 +28,7 @@ import * as v from "../viewer";
 import { changes } from "../transform";
 import { kindText } from "./kind";
 import { changesText } from "./look";
+import { becauseOf } from "./nsfwLines";
 import { ViewerDescription } from "./ViewerDescription";
 import { ViewerLocation } from "./ViewerLocation";
 import { ViewerMetadata } from "./ViewerMetadata";
@@ -99,7 +100,27 @@ function facts(row: FileRow): PropertyItem[] {
   if (shown) items.push({ label: t("standin.shown.label"), value: si.shownText(shown) });
   items.push({ label: t("viewer.fact.created"), value: time(row.createdMs) });
   items.push({ label: t("details.changed"), value: time(row.modifiedMs) });
+  const by = v.nsfwBy.value;
+  if (by) items.push({ label: t("nsfw.files"), value: <MarkedFolder folder={by} /> });
   return items;
+}
+
+export interface MarkedFolderProps {
+  folder: NsfwFolder;
+}
+
+/** The folder the file is NSFW by (board 232): a press opens it, where its mark can be taken off. */
+function MarkedFolder({ folder }: MarkedFolderProps): JSX.Element {
+  const open = (event: MouseEvent): void => {
+    event.preventDefault();
+    v.close();
+    void s.openDir(folder.id);
+  };
+  return (
+    <a class="viewer__link" href="#" title={folder.path} onClick={open}>
+      {becauseOf(folder.name)}
+    </a>
+  );
 }
 
 export interface SmallPreviewProps {

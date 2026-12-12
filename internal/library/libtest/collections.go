@@ -25,7 +25,7 @@ var collectionTests = map[string]func(*testing.T, Store){
 
 func collections(t *testing.T, l Store) []c.Collection {
 	t.Helper()
-	out, err := l.Collections(ctx)
+	out, err := l.Collections(ctx, c.NsfwAll)
 	must(t, err)
 	for i, col := range out {
 		if col.Position != i {

@@ -113,11 +113,11 @@ func (k *Base) KeepIn(ctx context.Context, scope c.Query, asked []c.FileID) (fun
 }
 
 // ScopeQuery is the files of a search by likeness's scope: the library,
-// the folder q.Dir, or it and below it, as search's scope; hidden files
-// only while they are shown.
+// the folder q.Dir, or it and below it, as search's scope; hidden files,
+// and those marked NSFW, only while they are shown.
 func (k *Base) ScopeQuery(q api.ScopeQuery) c.Query {
 	scope, dir := q.Scope, q.Dir
-	query := c.Query{ShowHidden: k.ShowsHidden(), WholeLibrary: true}
+	query := c.Query{ShowHidden: k.ShowsHidden(), Nsfw: k.Nsfw(), WholeLibrary: true}
 	if dir != 0 && (scope == api.ScopeFolder || scope == api.ScopeBelow) {
 		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(dir)}
 		query.Recursive, query.InLibrary = scope == api.ScopeBelow, scope == api.ScopeBelow

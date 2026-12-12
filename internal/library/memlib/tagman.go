@@ -22,8 +22,12 @@ func (l *Library) deleteAlias(text string) error {
 func (l *Library) deleteTag(tag c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if _, ok := l.tags[tag]; !ok {
+	t, ok := l.tags[tag]
+	if !ok {
 		return c.ErrNoRow
+	}
+	if t.Builtin != "" {
+		return c.ErrBuiltinTag
 	}
 	l.dropTag(tag)
 	return nil
@@ -41,6 +45,7 @@ func (l *Library) dropTag(tag c.TagID) {
 	l.moveTaggings(tag, nil)
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
 	delete(l.tagLinks, tag)
+	delete(l.tagPics, tag)
 	maps.DeleteFunc(l.tagFaces, func(k faceKey, _ c.FaceAnswer) bool { return k.tag == tag })
 }
 
@@ -57,8 +62,8 @@ func (l *Library) deleteEmptyTags() ([]c.TagID, error) {
 		}
 	}
 	gone := []c.TagID{}
-	for id := range l.tags {
-		if !used[id] {
+	for id, t := range l.tags {
+		if !used[id] && t.Builtin == "" {
 			gone = append(gone, id)
 		}
 	}
@@ -89,10 +94,14 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 	if !ok || !found || from == into {
 		return c.ErrNoRow
 	}
+	if src.Builtin != "" {
+		return c.ErrBuiltinTag
+	}
 	l.mergeAssignments(from, into)
 	l.mergeAliases(src, dst)
 	l.mergeTagFields(src, dst)
 	l.mergeTagFaces(src, dst)
+	l.mergeTagPicture(from, into)
 	l.dropPairs(into)
 	l.moveTaggings(from, &into)
 	l.dropTag(from)
@@ -102,12 +111,12 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 // ---- the counts and pairs of the tag manager's second half (ADR 0045 §9) ----
 
 // SuggestedCounts counts, per tag, the library files on disk that have it suggested.
-func (l *Library) SuggestedCounts(_ context.Context) (map[c.TagID]int, error) {
+func (l *Library) SuggestedCounts(_ context.Context, nsfw c.NsfwChoice) (map[c.TagID]int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := map[c.TagID]int{}
 	for f, on := range l.assigned {
-		if !l.counted(f) {
+		if !l.countedAs(f, nsfw) {
 			continue
 		}
 		for id, a := range on {
@@ -177,7 +186,7 @@ func (l *Library) mergeAliases(src, dst c.Tag) {
 		}
 	}
 	text := tagkey.Alias(src.Name)
-	if _, taken := l.aliases[text]; text != "" && !taken && text != tagkey.Alias(dst.Name) {
+	if _, taken := l.aliases[text]; text != "" && text != c.NsfwKey && !taken && text != tagkey.Alias(dst.Name) {
 		l.aliases[text] = c.Alias{Text: text, Tag: dst.ID, Origin: c.AliasMerge}
 	}
 }

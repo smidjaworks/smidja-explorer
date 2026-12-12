@@ -78,7 +78,7 @@ func (k *Core) photosLeftForFaces(ctx context.Context) (int, error) {
 // best, "From the description" (board 86).
 func (s *LibraryService) Matches(fileIDs []int64, text string) ([]api.RowMatch, error) {
 	p := search.Parse(text)
-	find := func(doc search.Document) (search.Hit, bool) { return search.Where(doc, p.Words) }
+	find := func(doc search.Document) (search.Hit, bool) { return search.Where(doc, p.Words, search.Line) }
 	switch {
 	case hasNameWord(p.Words):
 	case p.Like != "":
@@ -86,7 +86,12 @@ func (s *LibraryService) Matches(fileIDs []int64, text string) ([]api.RowMatch, 
 	default:
 		return []api.RowMatch{}, nil
 	}
-	docs, err := s.core.documents(context.Background(), conv.Typed[c.FileID](fileIDs))
+	ctx := context.Background()
+	shown, err := s.core.ShownFiles(ctx, conv.Typed[c.FileID](fileIDs))
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	docs, err := s.core.documents(ctx, shown)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -178,7 +183,7 @@ func (s *SettingsService) Exclusions() (api.Exclusions, error) {
 		return api.Exclusions{}, storeError(err, errNotBuilt())
 	}
 	out := api.Exclusions{Dirs: []api.ExcludedDir{}, Patterns: r.Patterns}
-	for _, d := range r.Dirs {
+	for _, d := range s.core.shownPaths(ctx, r.Dirs) {
 		out.Dirs = append(out.Dirs, api.ExcludedDir{Path: d, Why: c.ExcludedBySetting})
 	}
 	marked, err := s.core.Lib.ExcludedDirs(ctx)
@@ -186,7 +191,7 @@ func (s *SettingsService) Exclusions() (api.Exclusions, error) {
 		return api.Exclusions{}, storeError(err, errNotBuilt())
 	}
 	for _, d := range marked {
-		if d.Excluded == c.ExcludedByIgnore {
+		if d.Excluded == c.ExcludedByIgnore && !s.core.HidesDir(d) {
 			out.Dirs = append(out.Dirs, api.ExcludedDir{Path: d.Path, Why: c.ExcludedByIgnore})
 		}
 	}

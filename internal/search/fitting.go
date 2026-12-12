@@ -45,7 +45,7 @@ func Fitting(d Document, sentence string) (hit Hit, ok bool) {
 	if bestCount < 0 {
 		return Hit{}, false
 	}
-	return excerpt(FieldDescribed, best, bestMarks), true
+	return excerpt(FieldDescribed, best, bestMarks, Line), true
 }
 
 // fitKeys are the keys of the words of a sentence that count.

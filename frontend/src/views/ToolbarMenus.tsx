@@ -12,6 +12,8 @@ import * as filtering from "../filtering";
 import * as fi from "../folderimport";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { t } from "../i18n";
+import * as hiding from "../nsfwhiding";
+import { shown } from "../nsfwshown";
 import * as scope from "../scope";
 import { inLibrary } from "../searchfield";
 import * as seq from "../sequences";
@@ -106,12 +108,12 @@ export function KindFilterMenu(): JSX.Element {
 }
 
 /** A switch of View options. */
-export type ViewOption = "groups" | "suggested" | "fold";
+export type ViewOption = "groups" | "suggested" | "fold" | "nsfw";
 
 /** Grid and Cards show the suggested sequences' badge; List and Details do not. */
 const showsBadges = (): boolean => viewmode.view.value === "grid" || viewmode.view.value === "cards";
 
-/** The lines of View options, each with its state: the date groups while the first key is a date, the sequences' switches. */
+/** The lines of View options, each with its state: the date groups while the first key is a date, the sequences' switches, and NSFW files shown or not (board 233). */
 export function viewOptionLines(): MenuEntry<ViewOption>[] {
   return [
     { value: "groups", label: t("toolbar.groups"), toggle: true, checked: groupsOn(), disabled: !canGroup() },
@@ -124,6 +126,14 @@ export function viewOptionLines(): MenuEntry<ViewOption>[] {
       disabled: !showsBadges(),
     },
     { value: "fold", label: t("toolbar.foldSequences"), toggle: true, checked: seq.foldShown() },
+    "-",
+    {
+      value: "nsfw",
+      label: labelOf("tabs", "nsfw.show"),
+      hint: hintOf("tabs", "nsfw.show") ?? "",
+      toggle: true,
+      checked: shown(),
+    },
   ];
 }
 
@@ -131,6 +141,7 @@ export function viewOptionLines(): MenuEntry<ViewOption>[] {
 export function toggleViewOption(option: ViewOption): void {
   if (option === "groups") void setGroupsOn(!groupsOn());
   else if (option === "suggested") void seq.setSuggestedShown(!seq.suggestedShown());
+  else if (option === "nsfw") hiding.toggle();
   else void settings.setFoldShown(!seq.foldShown());
 }
 

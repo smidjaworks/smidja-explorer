@@ -13,8 +13,9 @@ import (
 
 // Lifetime is what the shell does with the window and the app, for the
 // decisions made here: closing the window hides it, asks once, or quits;
-// Quit asks while a copy or move runs (ADR 0040). The shell sets the
-// functions; a nil one does nothing.
+// every way out asks while the UI holds a text not saved, and Quit while a
+// copy or move runs (ADR 0040). The shell sets the functions; a nil one
+// does nothing.
 type Lifetime struct {
 	Hide func() // hides the window; the app goes on in the tray
 	Show func() // shows the window, built again when its webview was closed
@@ -23,6 +24,8 @@ type Lifetime struct {
 	reqs    event.Sequence // of app.request
 	mu      sync.Mutex
 	pending []string // what was asked while no UI listened; Boot hands it over
+	unsaved bool     // the UI holds a text the owner has not saved
+	after   func()   // the way out that waits for the answer to api.AskUnsaved
 }
 
 func (l *Lifetime) hide()       { call(l.Hide) }
@@ -99,11 +102,59 @@ func (k *Window) WindowClosing(ctx context.Context) {
 	}
 }
 
+// SetUnsaved takes from the UI whether it holds a text the owner has not
+// saved.
+func (k *Window) SetUnsaved(unsaved bool) {
+	k.Lifetime.mu.Lock()
+	defer k.Lifetime.mu.Unlock()
+	k.Lifetime.unsaved = unsaved
+}
+
+// Unsaved says whether the page open now holds a text not saved: its
+// webview stays then, however long the window is hidden.
+func (k *Window) Unsaved() bool {
+	k.Lifetime.mu.Lock()
+	defer k.Lifetime.mu.Unlock()
+	return k.Lifetime.unsaved && k.Gate.IsOpen()
+}
+
+// Leave is the way out of the app, whatever ends it (Quit, a restart, an
+// update's install): end runs at once, or, while the UI holds a text not
+// saved, once the owner has answered for it. It waits for nothing: an answer
+// that never comes holds back this way out alone. Windows shutting down does
+// not come here, so a page that does not answer cannot keep it.
+func (k *Window) Leave(end func()) {
+	if !k.Unsaved() {
+		end()
+		return
+	}
+	k.Lifetime.mu.Lock()
+	k.Lifetime.after = end
+	k.Lifetime.mu.Unlock()
+	k.Lifetime.ShowWindow()
+	k.Request(api.AskUnsaved)
+}
+
+// LeaveNow is the owner's answer to api.AskUnsaved, the text saved or let
+// go: the way out that asked goes on. Staying needs no answer: the next way
+// out takes its place.
+func (k *Window) LeaveNow() {
+	l := &k.Lifetime
+	l.mu.Lock()
+	end := l.after
+	l.after, l.unsaved = nil, false
+	l.mu.Unlock()
+	call(end)
+}
+
 // RequestQuit ends the app, as Quit in the tray's menu or Ctrl+Q: at once,
-// or, while a copy or move, an export, an addition from one or a writing of
-// metadata files runs, after the UI has asked. The other background work
-// needs no question: it goes on where it stopped next time.
-func (k *Window) RequestQuit() {
+// or after the UI has asked, for a text not saved, then while a copy or
+// move, an export, an addition from one or a writing of metadata files
+// runs. The other background work needs no question: it goes on where it
+// stopped next time.
+func (k *Window) RequestQuit() { k.Leave(k.quitUnlessBusy) }
+
+func (k *Window) quitUnlessBusy() {
 	if k.transferRuns() || (k.Exchanging != nil && k.Exchanging()) {
 		k.Lifetime.ShowWindow()
 		k.Request(api.AskQuit)

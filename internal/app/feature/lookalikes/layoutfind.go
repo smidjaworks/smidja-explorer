@@ -66,9 +66,13 @@ func (s *LookalikeService) LayoutWhy(asked []int64, file int64) (api.LayoutWhy, 
 }
 
 // layoutQuery is the mean of the asked files' layouts; layout_not_read
-// when none has one.
+// when none that shows has one.
 func (l *Lookalikes) layoutQuery(ctx context.Context, asked []c.FileID) (layout.Map, error) {
-	found, err := l.layoutsOf(ctx, asked)
+	shown, err := l.base.ShownFiles(ctx, asked)
+	if err != nil {
+		return layout.Map{}, apierr.Store(err, apierr.FileUnknown())
+	}
+	found, err := l.layoutsOf(ctx, shown)
 	if err != nil {
 		return layout.Map{}, err
 	}

@@ -60,6 +60,15 @@ export interface KeptTab {
   list?: string;
   /** The tab is pinned (board 148): it stands with the pinned ones at the left and nothing closes it. Absent for a tab that is not. */
   pinned?: boolean;
+  /** The folder it was on before NSFW files were hidden, and the one above it was taken to (board 233): shown again, it goes back unless it was moved since. */
+  was?: LeftFolder;
+}
+
+/** The folder a tab was taken out of as it is marked NSFW: its path and name, and where the tab was taken. */
+export interface LeftFolder {
+  path: string;
+  name: string;
+  at: string;
 }
 
 export interface Tab extends KeptTab {
@@ -68,6 +77,8 @@ export interface Tab extends KeptTab {
   state: TabState | null;
   /** The file the viewer showed over this folder tab when another tab was shown: it opens again with the tab. */
   viewing?: number;
+  /** Its state in the folder it was taken out of (`was`): its place in the list and its history. */
+  wasState?: TabState;
 }
 
 /** What a screen does for its tab. Every part is optional: a tab whose screen has none only shows. */
@@ -81,6 +92,8 @@ export interface TabScreen {
   /** What it keeps of its choices between runs, and how it takes them back at the start. */
   kept?: () => string;
   restore?: (list: string) => void;
+  /** Asked before its tab closes: true keeps it open while a question is asked of something not saved; `then` closes it after the answer. */
+  holds?: (then: () => void) => boolean;
   /** A tab of it was closed. */
   closed?: (tab: number) => void;
 }
@@ -725,6 +738,13 @@ function leaveTool(kind: ToolKind): void {
 /** Tells a closed tab's screen, which lets go of what it holds beyond what shows it again at once. */
 const closedTab = (t: Tab): void => screenOf(t.kind)?.closed?.(t.id);
 
+/** Whether a tab's screen keeps it open to ask about something not saved: the tab is shown, with its question, and closes after the answer. */
+function heldOpen(t: Tab): boolean {
+  if (screenOf(t.kind)?.holds?.(() => close(t.id)) !== true) return false;
+  void activate(t.id);
+  return true;
+}
+
 /** Whether a tab is pinned. */
 export const isPinned = (id: number): boolean => tabs.value.find((t) => t.id === id)?.pinned === true;
 
@@ -739,8 +759,9 @@ export const closesAny = (id: number, side: CloseSide): boolean => closedBy(tabs
 /** Closes the tabs on a side of a tab, or all the others, but the pinned ones; when the tab shown is among them, this one is shown. */
 export function closeSide(id: number, side: CloseSide): void {
   const gone = new Set(closedBy(tabs.value, id, side));
-  if (gone.size === 0) return;
   if (gone.has(active.value)) void activate(id);
+  for (const t of tabs.value) if (gone.has(t.id) && heldOpen(t)) gone.delete(t.id);
+  if (gone.size === 0) return;
   for (const t of tabs.value) if (gone.has(t.id)) closedTab(t);
   if (gone.has(previous)) previous = 0;
   tabs.value = tabs.value.filter((t) => !gone.has(t.id));
@@ -749,10 +770,10 @@ export function closeSide(id: number, side: CloseSide): void {
 /** Closes a tab, unless it is pinned. Closing the last one opens a new tab at the start folder; the window stays. */
 export function close(id: number): void {
   const at = tabs.value.findIndex((t) => t.id === id);
-  if (at < 0 || tabs.value[at]?.pinned === true) return;
-  const rest = tabs.value.filter((t) => t.id !== id);
   const closing = tabs.value[at];
-  if (closing) closedTab(closing);
+  if (!closing || closing.pinned === true || heldOpen(closing)) return;
+  const rest = tabs.value.filter((t) => t.id !== id);
+  closedTab(closing);
   if (id !== active.value) {
     tabs.value = rest;
     return;
@@ -780,6 +801,62 @@ export function step(by: -1 | 1): void {
   const at = list.findIndex((t) => t.id === active.value);
   const next = list[(at + by + list.length) % list.length];
   if (next) void activate(next.id);
+}
+
+// ---- out of the folders marked NSFW, and back (board 233) ----
+
+/** The last part of a path, or the path of a drive: the name of the folder a tab is taken to. */
+const nameAt = (path: string): string => path.replace(/\\+$/, "").split("\\").pop() || path;
+
+/** A tab taken to the nearest folder above that is shown; what it leaves is kept, to go back to. */
+function takenTo(t: Tab, at: string): Tab {
+  const { viewing: _viewing, wasState: _wasState, was, ...rest } = t;
+  const left: LeftFolder = was && was.at === t.path ? { ...was, at } : { path: t.path, name: t.name, at };
+  const kept = was && was.at === t.path ? t.wasState : (t.state ?? undefined);
+  return { ...rest, path: at, name: nameAt(at), state: null, was: left, ...(kept ? { wasState: kept } : {}) };
+}
+
+/** A tab back in the folder it was taken out of, where it was in it. */
+function takenBack(t: Tab): Tab {
+  const { was, wasState, viewing: _viewing, ...rest } = t;
+  return was ? { ...rest, path: was.path, name: was.name, state: wasState ?? null } : t;
+}
+
+/** Where a tab goes now: to the nearest shown folder, back to the one it left, or nowhere, when it is the same tab. `up` says the nearest shown folder of a path. */
+function followed(t: Tab, up: ReadonlyMap<string, string>): Tab {
+  if (t.kind !== "folder" || t.path === "") return t;
+  const at = up.get(t.path) ?? t.path;
+  if (at !== t.path) return takenTo(t, at);
+  if (!t.was) return t;
+  if (t.was.at !== t.path) {
+    const { was: _was, wasState: _wasState, ...rest } = t; // moved since: it stays where it is
+    return rest;
+  }
+  return (up.get(t.was.path) ?? t.was.path) === t.was.path ? takenBack(t) : t;
+}
+
+/** Asks Go for the nearest shown folder of every folder the tabs are on or left. */
+async function nearestShown(list: readonly KeptTab[]): Promise<ReadonlyMap<string, string>> {
+  const paths = [...new Set(list.filter((t) => t.kind === "folder").flatMap((t) => [t.path, t.was?.path ?? ""]))];
+  const asked = paths.filter((p) => p !== "");
+  const up = asked.length === 0 ? [] : await api.shownAbove(asked);
+  return new Map(asked.map((p, i) => [p, up[i] ?? p]));
+}
+
+/** What is marked NSFW, or whether it is shown, changed: every tab on a hidden folder goes to the nearest one above that is shown, and those taken out of a folder shown again go back, if they were not moved since. */
+export async function followMarks(): Promise<void> {
+  const up = await nearestShown(tabs.value.map(described));
+  const here = activeTab();
+  const now = here ? { ...described(here), state: here.kind === "folder" ? tabstate.save() : null } : undefined;
+  const list = tabs.value.map((t) => followed(t.id === now?.id ? now : t, up));
+  const next = list.find((t) => t.id === active.value);
+  if (next && now && next.path !== now.path) {
+    closeOver();
+    tabs.value = list;
+    void show(next);
+    return;
+  }
+  tabs.value = list.map((t) => (t.id === here?.id ? { ...t, state: here.state } : t));
 }
 
 // ---- kept between runs ----
@@ -824,7 +901,17 @@ function keptTab(v: unknown): KeptTab | null {
   const kept: KeptTab = { kind, path, name };
   if (keepsList(kind) && typeof list === "string") kept.list = list;
   if (Reflect.get(v, "pinned") === true) kept.pinned = true;
+  const was = keptWas(Reflect.get(v, "was"));
+  if (was && kind === "folder") kept.was = was;
   return kept;
+}
+
+/** The folder a kept tab was taken out of; undefined for none, or one that does not read. */
+function keptWas(v: unknown): LeftFolder | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const [path, name, at]: unknown[] = [Reflect.get(v, "path"), Reflect.get(v, "name"), Reflect.get(v, "at")];
+  if (typeof path !== "string" || typeof name !== "string" || typeof at !== "string") return undefined;
+  return { path, name, at };
 }
 
 /** The tabs with a tool kept once, at its first place: a run before board 98 may have kept Models and the settings both. An extension's tab is one a place and aim. */
@@ -860,11 +947,12 @@ export function parse(text: string): Stored | null {
 }
 
 /** What is kept of one tab: its folder, its list's choices and its pin. */
-function keptOf({ kind, path, name, pinned }: Tab): KeptTab {
+function keptOf({ kind, path, name, pinned, was }: Tab): KeptTab {
   const kept: KeptTab = { kind, path, name };
   const list = listOf(kind);
   if (list !== undefined) kept.list = list;
   if (pinned === true) kept.pinned = true;
+  if (was) kept.was = was;
   return kept;
 }
 
@@ -900,16 +988,33 @@ function restoreList(k: KeptTab): void {
   if (k.list !== undefined && keepsList(k.kind)) screenOf(k.kind)?.restore?.(k.list);
 }
 
-/** Opens the tabs of the last run, or one tab at the start folder; then keeps them. Given to state.start. */
-export function start(boot: api.BootInfo | null): void {
-  const stored = boot?.settings?.tabs ?? "";
-  const kept = parse(stored);
-  const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
-  for (const k of kept?.tabs ?? []) restoreList(k);
-  const first = list[kept?.active ?? 0] ?? list[0];
+/** The folders of the tabs of the last run, none of them hidden now: each at the nearest folder above that is shown. With no answer, the start folder. */
+async function shownFolders(list: readonly Tab[]): Promise<Tab[]> {
+  try {
+    const up = await nearestShown(list);
+    return list.map((t) => followed(t, up));
+  } catch {
+    return list.map((t) => (t.kind === "folder" ? { ...t, path: "", name: "" } : t));
+  }
+}
+
+/** Puts the tabs of the last run in the strip and shows the one that was shown; then keeps them. */
+function begin(list: readonly Tab[], at: number, stored: string): void {
+  const first = list[at] ?? list[0];
   if (!first) return;
   tabs.value = list;
   active.value = first.id;
   void show(first);
   keep(stored);
+}
+
+/** Opens the tabs of the last run, or one tab at the start folder; then keeps them. While NSFW files are hidden, Go says first which folders may be named. Given to state.start. */
+export function start(boot: api.BootInfo | null): void {
+  const stored = boot?.settings?.tabs ?? "";
+  const kept = parse(stored);
+  const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
+  for (const k of kept?.tabs ?? []) restoreList(k);
+  const at = kept?.active ?? 0;
+  if (boot?.settings?.showNsfw === false) void shownFolders(list).then((now) => begin(now, at, stored));
+  else begin(list, at, stored);
 }

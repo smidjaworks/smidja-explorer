@@ -61,6 +61,8 @@ export interface Request {
   with?: Shown;
   /** Whether a long listing is of the folder asked for, so its files may be shown as they are found. */
   wants?: (status: api.ListingStatus) => boolean;
+  /** Back or forward past folders hidden since: how many steps, 1 without it. */
+  steps?: number;
 }
 
 /** The open folder; null until the first one has been read. */
@@ -110,7 +112,13 @@ export const selection = signal<sel.Selection>(sel.none);
 /** A read slower than this shows the loading state; a faster one would only flicker: the wait-slow token (board 110). */
 export const SLOW_MS = WAIT_SLOW_MS;
 /** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
-const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
+const FOLDER_REASONS: readonly string[] = [
+  "folder_missing",
+  "folder_unreadable",
+  "read_failed",
+  "folder_unknown",
+  api.NSFW_HIDDEN,
+];
 
 let opening = 0; // a newer open makes the answer of an older one unwanted
 let current: Opener | null = null; // opens the folder on screen again
@@ -246,21 +254,28 @@ function reportOpen(err: unknown): void {
 }
 
 /** The history after arriving, and where the list starts. */
-function arrive(dir: number, arrival: Arrival): void {
+function arrive(dir: number, { arrival, steps = 1 }: Pick<Request, "arrival" | "steps">): void {
   const left = hist.amend(history.value, (visit) => ({ ...visit, top: viewmode.scrolledTo() }));
-  if (arrival === "back" || arrival === "forward") history.value = hist.step(left, arrival === "back" ? -1 : 1);
+  if (arrival === "back" || arrival === "forward") history.value = hist.step(left, arrival === "back" ? -steps : steps);
   else if (arrival === "visit" && hist.current(left)?.dir !== dir) history.value = hist.visit(left, { dir, top: 0 });
   else history.value = left;
   viewmode.startAt(arrival === "sorted" ? 0 : (hist.current(history.value)?.top ?? 0));
 }
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
-function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted, kept: flt.Filter): void {
+function replace(
+  loc: api.Location,
+  list: Listed,
+  request: Pick<Request, "arrival" | "steps">,
+  sorted: Sorted,
+  kept: flt.Filter,
+): void {
+  const { arrival } = request;
   if (!stays(arrival)) filter.value = kept;
   keepSearched(list);
   rows.forget();
   batch(() => {
-    arrive(loc.dir.id, arrival);
+    arrive(loc.dir.id, request);
     location.value = loc;
     ids.value = list.ids;
     times.value = list.times;
@@ -325,7 +340,7 @@ async function showSoFar(dir: number): Promise<void> {
     const sorted = first ? sorting.arriving(loc) : sorting.shown();
     const list = await listFiles(loc, kept, sorted.order, false);
     if (mine !== opening || !pending) return;
-    if (first) replace(loc, list, "visit", sorted, kept);
+    if (first) replace(loc, list, { arrival: "visit" }, sorted, kept);
     else carryOver(loc, list);
     partly = mine;
     current = () => api.openDir(dir);
@@ -391,14 +406,21 @@ async function show(request: Request): Promise<void> {
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
     if (early) carryOver(loc, list);
-    else replace(loc, list, request.arrival, sorted, kept);
+    else replace(loc, list, request, sorted, kept);
   } catch (err) {
-    if (mine !== opening) return;
+    if (mine !== opening || passed(request, err)) return;
     failed = request;
     reportOpen(err);
   } finally {
     if (mine === opening) end();
   }
+}
+
+/** Back or forward came to a folder hidden now (NSFW): the one past it is opened instead, and with none the folder open stays. Whether that was why it failed. */
+function passed({ arrival, steps = 1 }: Request, err: unknown): boolean {
+  if ((arrival !== "back" && arrival !== "forward") || api.toApiError(err).reason !== api.NSFW_HIDDEN) return false;
+  travel(arrival, steps + 1);
+  return true;
 }
 
 /** A listing is of the folder at this path. */
@@ -442,9 +464,9 @@ export const openDir = (dir: number): Promise<void> =>
 export const openDirWith = (dir: number, shown: Shown): Promise<void> =>
   show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir, with: shown });
 
-function travel(arrival: "back" | "forward"): void {
-  const to = hist.peek(history.value, arrival === "back" ? -1 : 1);
-  if (to) void show({ open: () => api.openDir(to.dir), arrival });
+function travel(arrival: "back" | "forward", steps = 1): void {
+  const to = hist.peek(history.value, arrival === "back" ? -steps : steps);
+  if (to) void show({ open: () => api.openDir(to.dir), arrival, steps });
 }
 
 export const goBack = (): void => travel("back");
@@ -712,5 +734,17 @@ export function resume(p: Place): void {
   followWalk(true);
 }
 
+/** Files are hidden this moment: they and the marked folders go from the list before the folder is read again. */
+function hide(gone: (row: Pick<api.FileRow, "id" | "nsfw">) => boolean, all: boolean): void {
+  removed(ids.value.filter((id) => gone({ id, nsfw: rows.row(id)?.nsfw ?? "" })));
+  const loc = location.value;
+  if (loc && all) location.value = { ...loc, dirs: (loc.dirs ?? []).filter((d) => d.nsfwBy === null) };
+}
+
+/** What is marked NSFW, or whether it is shown, changed: a folder refused for it is asked for again. */
+function marksChanged(): void {
+  if (failure.value?.reason === api.NSFW_HIDDEN) retry();
+}
+
 // Kept up to date with Go (live.ts).
-live("state", { readAgain: reloadShown });
+live("state", { readAgain: reloadShown, onHiding: hide, onNsfw: marksChanged });

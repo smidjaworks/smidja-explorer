@@ -17,6 +17,7 @@ import { openQueue } from "../tabs";
 import { Banner, Palette, TabState } from "../ui";
 import { FoundBar } from "./FoundBar";
 import { FoundTiles, type TileCaption } from "./FoundTiles";
+import { NsfwHidden } from "./NsfwHidden";
 import { TabFailed } from "./ToolTab";
 
 export interface OwnPaletteProps {
@@ -68,6 +69,7 @@ function Nothing({ tab, search }: Pick<PaletteBodyProps, "tab" | "search">): JSX
       title={t("palette.found.none")}
       {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
     >
+      <NsfwHidden />
       {t("palette.found.noneBody")}
     </TabState>
   );

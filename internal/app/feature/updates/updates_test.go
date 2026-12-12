@@ -122,7 +122,7 @@ func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)
 	lib, plat := memlib.New(), platformtest.NewFake()
 	k := &updatesRig{DataDir: t.TempDir(), Plat: plat, Jobs: job.NewJobBoard(lib)}
 	var busy []string
-	cfg := UpdatesConfig{Version: "0.1.0", Quit: func() {}}
+	cfg := UpdatesConfig{Version: "0.1.0", Quit: func(agreed func()) { agreed() }}
 	if r != nil {
 		cfg.Source = &update.GitHub{Client: r.srv.Client(), Address: r.srv.URL + "/latest"}
 		cfg.Key, cfg.Address, cfg.Client = r.key, r.srv.URL+"/latest", update.Named(r.srv.Client())
@@ -238,8 +238,8 @@ func TestTheSettingTheSkippedVersionAndTheFindAreKept(t *testing.T) {
 
 func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T) {
 	r := newReleaseServer(t)
-	quits := 0
-	k, busy := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Quit = func() { quits++ } })
+	asked := make(chan func(), 2)
+	k, busy := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Quit = func(agreed func()) { asked <- agreed } })
 	u := k.Updates
 	if _, err := u.Check(context.Background(), true); err != nil {
 		t.Fatal(err)
@@ -259,6 +259,11 @@ func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T)
 	if err := u.Install(); err != nil {
 		t.Fatal(err)
 	}
+	agreed := <-asked
+	if _, _, ok := u.AtEnd(); ok {
+		t.Fatal("installed at a later quit though the owner stayed for a text not saved")
+	}
+	agreed()
 	program, args, ok := u.AtEnd()
 	if !ok || filepath.Base(program) != testInstaller || strings.Join(args, " ") != "/S /UPDATE" {
 		t.Fatalf("at the end: %q %q %v", program, args, ok)

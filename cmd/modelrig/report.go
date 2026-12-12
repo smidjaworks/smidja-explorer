@@ -357,7 +357,7 @@ func (r *rig) tagNamed(ctx context.Context, t c.TagType, name string) (c.Tag, er
 
 // suggestions: the merge suggested tags and wrote review items.
 func (r *rig) suggestions(ctx context.Context) error {
-	counts, err := r.lib.SuggestedCounts(ctx)
+	counts, err := r.lib.SuggestedCounts(ctx, c.NsfwAll)
 	if err != nil {
 		return err
 	}

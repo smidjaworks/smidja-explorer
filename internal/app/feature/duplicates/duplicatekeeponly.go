@@ -43,7 +43,7 @@ func (k *Duplicates) KeepOnlyCopies(mark int64, keep []int64) (api.RemoveDuplica
 		return api.RemoveDuplicatesResult{}, err
 	}
 	going := othersOfMark(g, kept.ID, picked)
-	step, err := k.Lib.NewStep(ctx, base.StepOf(StepKeepOnly, len(going), "name", kept.Name))
+	step, err := k.Lib.NewStep(ctx, base.StepOf(StepKeepOnly, len(going), append(base.FilesArg(kept.ID), "name", kept.Name)...))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, apierr.Store(err, apierr.NotBuilt())
 	}

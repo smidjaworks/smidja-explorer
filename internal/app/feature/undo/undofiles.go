@@ -98,7 +98,7 @@ func (k *Undoing) turnFiles(ctx context.Context, st c.Step, back bool) (api.Undo
 			return r, apierr.Store(err, apierr.StepUnknown())
 		}
 	}
-	r.Step, r.State = StepOut(st), string(st.State)
+	r.Step, r.State = k.StepOut(ctx, st), string(st.State)
 	return r, nil
 }
 

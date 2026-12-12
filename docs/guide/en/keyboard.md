@@ -45,6 +45,7 @@ Ctrl Shift R: Review
 Ctrl Shift T: The tag manager
 Ctrl Shift U: Duplicates
 Ctrl Shift D: Descriptions
+Ctrl Shift H: Show or hide NSFW files
 Ctrl H: History
 Ctrl Shift X: Extensions
 Ctrl ,: Settings
@@ -67,6 +68,7 @@ Del: Move to the recycle bin
 T: Add a tag
 S: Add to favourites
 Shift S: Find similar
+Shift N: Mark as NSFW; press again to take the mark off
 Ctrl D: Pin the open folder or the selected files and folders; press again to unpin
 Ctrl 1: Grid
 ```

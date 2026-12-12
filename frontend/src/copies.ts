@@ -5,6 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure as refusal } from "./apiError";
 import * as problem from "./problem";
 import { live } from "./live";
 
@@ -52,6 +53,24 @@ export const keep = (c: api.LibraryCopies | null): number => keeps.find((k) => k
 /** Stores the interval and the count; Go refuses what the setting does not offer. */
 export async function setCopies(every: Interval, count: number): Promise<void> {
   await problem.attempt(() => api.setLibraryCopies({ every, keep: count }));
+}
+
+const folderRefusal = refusal();
+/** Why the folder chosen cannot take the copies; null when it can. */
+export const folderRefused = folderRefusal.error;
+/** Closes the note on a refused folder. */
+export const dismissFolder = folderRefusal.dismiss;
+
+/** Asks for the folder of the copies with the system's dialog; Go refuses one they cannot go to. */
+export async function chooseFolder(title: string): Promise<void> {
+  let to = "";
+  if (!(await folderRefusal.run(async () => (to = await api.pickFolder(title)))) || to === "") return;
+  await folderRefusal.run(() => api.setCopiesFolder(to));
+}
+
+/** Has the copies go beside the library again. */
+export async function folderBeside(): Promise<void> {
+  await folderRefusal.run(() => api.setCopiesFolder(""));
 }
 
 /** Makes a copy now; the row waits for Go to say it runs. */
@@ -104,7 +123,7 @@ export type CopyLine =
   | { kind: "paused" }
   | { kind: "off" }
   | { kind: "never" }
-  | { kind: "last"; at: number; bytes: number; count: number; total: number };
+  | { kind: "last"; at: number; bytes: number; count: number; total: number; chosen: boolean };
 
 /** The row's state (board 122, 3): copying, paused, off, none yet, or the last copy. */
 export function line(c: api.LibraryCopies | null): CopyLine {
@@ -112,13 +131,20 @@ export function line(c: api.LibraryCopies | null): CopyLine {
   if (c?.paused) return { kind: "paused" };
   if (c?.every === "off") return { kind: "off" };
   if (!c || c.last.path === "") return { kind: "never" };
-  return { kind: "last", at: c.last.madeMs, bytes: c.last.bytes, count: c.count, total: c.bytes };
+  return {
+    kind: "last",
+    at: c.last.madeMs,
+    bytes: c.last.bytes,
+    count: c.count,
+    total: c.bytes,
+    chosen: c.folder !== "",
+  };
 }
 
 /** Why the last copy was not made, when it failed after the last one made. */
 export function failure(c: api.LibraryCopies | null): api.CopyFailed | null {
   const f = c?.failed;
-  return f === "check_failed" || f === "disk_full" || f === "write_failed" ? f : null;
+  return f === "check_failed" || f === "disk_full" || f === "folder_away" || f === "write_failed" ? f : null;
 }
 
 // Kept up to date with Go (live.ts).

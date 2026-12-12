@@ -208,32 +208,34 @@ func (l *Library) SequenceDirsDue(ctx context.Context, with []c.FinderRef) ([]c.
 
 func (l *Library) ConfirmedSequences(ctx context.Context) ([]c.Sequence, error) {
 	return readSequences(ctx, l.db, func(q *bun.SelectQuery) *bun.SelectQuery {
-		return q.Where("sq.state = ?", string(c.SequenceConfirmed)).Where("sq.id IN (?)", onDisk(l.db))
+		return q.Where("sq.state = ?", string(c.SequenceConfirmed)).Where("sq.id IN (?)", onDisk(l.db, c.NsfwAll))
 	})
 }
 
 func (l *Library) SuggestedSequences(ctx context.Context) ([]c.Sequence, error) {
 	got, err := readSequences(ctx, l.db, func(q *bun.SelectQuery) *bun.SelectQuery {
-		return q.Where("sq.state = ?", string(c.SequenceSuggested)).Where("sq.id IN (?)", onDisk(l.db))
+		return q.Where("sq.state = ?", string(c.SequenceSuggested)).Where("sq.id IN (?)", onDisk(l.db, c.NsfwAll))
 	})
 	slices.SortStableFunc(got, func(a, b c.Sequence) int { return cmp.Compare(b.Confidence, a.Confidence) })
 	return got, err
 }
 
-// onDisk selects the sequences with two or more steps of files on disk.
-func onDisk(db bun.IDB) *bun.SelectQuery {
-	return db.NewSelect().TableExpr("sequence_steps AS s").ColumnExpr("s.sequence_id").
-		Join("JOIN files AS f ON f.id = s.file_id").Where("f.deleted_at = 0").Where("NOT f.missing").
+// onDisk selects the sequences with two or more steps of files on disk,
+// those nsfw takes.
+func onDisk(db bun.IDB, nsfw c.NsfwChoice) *bun.SelectQuery {
+	q := db.NewSelect().TableExpr("sequence_steps AS s").ColumnExpr("s.sequence_id").
+		Join("JOIN files AS f ON f.id = s.file_id").Where("f.deleted_at = 0").Where("NOT f.missing")
+	return takesNsfw(q, nsfw).
 		Group("s.sequence_id").Having("count(*) >= 2")
 }
 
-func (l *Library) CountSequences(ctx context.Context) (c.SequenceCounts, error) {
+func (l *Library) CountSequences(ctx context.Context, nsfw c.NsfwChoice) (c.SequenceCounts, error) {
 	var rows []struct {
 		State string `bun:"state"`
 		N     int    `bun:"n"`
 	}
 	err := l.db.NewSelect().Model((*sequenceRow)(nil)).ColumnExpr("sq.state, count(*) AS n").
-		Where("sq.id IN (?)", onDisk(l.db)).Group("sq.state").Scan(ctx, &rows)
+		Where("sq.id IN (?)", onDisk(l.db, nsfw)).Group("sq.state").Scan(ctx, &rows)
 	var out c.SequenceCounts
 	for _, r := range rows {
 		if r.State == string(c.SequenceConfirmed) {

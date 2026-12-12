@@ -243,3 +243,59 @@ func TestTheFileLogsChangesSeenOutside(t *testing.T) {
 		t.Errorf("the file of a gone one: %d, %v", id, err)
 	}
 }
+
+// hideSub marks the folder sub NSFW and hides it, with the rows of the
+// folder's files.
+func hideSub(t *testing.T, u *Undoing, root string) c.Dir {
+	t.Helper()
+	sub := filepath.Join(root, "sub")
+	d, err := u.Lib.EnsureDir(tctx, sub)
+	must(t, err)
+	must(t, u.Lib.UpsertScan(tctx, sub, []c.ScanEntry{{Name: "c.jpg", Kind: c.KindImage, Size: 1}}))
+	must(t, u.Lib.SetDirsNsfw(tctx, 0, []c.DirID{d.ID}, true))
+	u.ShowNsfw(false)
+	return d
+}
+
+// The log keeps the line of what is hidden, so that something was done is
+// told, and leaves every path out of it; found by a path, it is not there.
+func TestTheLogNamesNothingHidden(t *testing.T) {
+	u, _, root := newUndoing(t)
+	logs := t.TempDir()
+	u.UseFileLog(audit.NewLog(logs), nil, nil)
+	hideSub(t, u, root)
+	at := time.Now().UnixMilli()
+	line := func(seq int, from, to string) string {
+		return fmt.Sprintf(`{"t":%d,"seq":%d,"phase":"begin","op":"rename","from":%q,"to":%q,"by":"ui.rename","action":"a%d"}`+"\n", at, seq, from, to, seq)
+	}
+	text := line(1, filepath.Join(root, "x.png"), filepath.Join(root, "a.png")) +
+		line(2, filepath.Join(root, "sub", "old.jpg"), filepath.Join(root, "sub", "c.jpg"))
+	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
+	svc := NewFileLogService(u)
+	page, err := svc.Entries(api.FileLogQuery{})
+	must(t, err)
+	if len(page.Entries) != 2 {
+		t.Fatalf("%d lines, want both", len(page.Entries))
+	}
+	for _, e := range page.Entries {
+		named := e.From != "" || e.To != ""
+		if named != (e.Seq == 1) {
+			t.Errorf("line %d: from %q to %q", e.Seq, e.From, e.To)
+		}
+	}
+}
+
+func TestTheHistoryNamesNothingHidden(t *testing.T) {
+	u, _, root := newUndoing(t)
+	d := hideSub(t, u, root)
+	for _, st := range []c.Step{
+		{Action: "files.rename", Args: map[string]string{"name": "c.jpg", "newName": "d.jpg", "path": filepath.Join(d.Path, "c.jpg")}},
+		{Action: "files.rename", Args: map[string]string{"name": "a.png", "newName": "b.png", "path": filepath.Join(root, "a.png")}},
+	} {
+		out := u.StepOut(tctx, st)
+		hidden := st.Args["name"] == "c.jpg"
+		if (out.Args["name"] == "") != hidden || (out.Args["newName"] == "") != hidden || (out.Args["path"] == "") != hidden {
+			t.Errorf("the step of %s: %v", st.Args["name"], out.Args)
+		}
+	}
+}

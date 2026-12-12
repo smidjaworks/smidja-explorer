@@ -12,7 +12,7 @@ import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as problem from "./problem";
 import { WAIT_SLOW_MS } from "./ui/wait";
-import { screen } from "./tabs";
+import { fileLogShown, screen } from "./tabs";
 
 /** A kind of change made outside the app that the app saw (board 155, ADR 0050 §12). */
 export type OutsideOp =
@@ -364,12 +364,15 @@ export function reveal(e: api.FileLogEntry): void {
 
 let listening = false;
 
-/** Listens to how far a read has gone. */
+/** Listens to how far a read has gone, and to the names it may say changing as files marked NSFW are hidden or shown. */
 export function listen(): void {
   if (listening) return;
   listening = true;
   api.onFileLogReading((now) => {
     if (reading.value) progress.value = now;
+  });
+  api.onNsfwChanged(() => {
+    if (fileLogShown()) void load();
   });
 }
 

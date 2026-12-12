@@ -47,6 +47,9 @@ func (s *ReviewService) NameRead(key string) (api.NameRead, error) {
 	}
 	out := api.NameRead{Model: role.Info().ID}
 	entries, err := s.core.Lib.ReviewGroupFiles(ctx, c.ReviewUnresolved, key)
+	if err == nil {
+		entries, err = s.core.shownEntries(ctx, entries)
+	}
 	if err != nil {
 		return out, storeError(err, errTagUnknown())
 	}

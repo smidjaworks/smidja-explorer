@@ -1,7 +1,9 @@
 // The app in the tray (design board 33, ADR 0040): the text of the tray's
 // menu, which Go shows but the catalogue holds, and the questions Go asks
 // before the window goes or the app ends. Go decides when to ask; this
-// keeps the question on screen and sends the answer.
+// keeps the question on screen and sends the answer. It also tells Go while
+// a text is not saved (unsaved.ts): every way out of the app then asks, with
+// the question the tab asks.
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
@@ -9,6 +11,7 @@ import { openAssistants } from "./assistants";
 import { heldText, stoppedText } from "./holds";
 import { formsFor, language, t, type MessageKey } from "./i18n";
 import * as tabs from "./tabs";
+import { anyUnsaved, leaveAll } from "./unsaved";
 
 /** A question Go asked: the first close, or quitting while a copy or move runs. */
 export type Question = "close" | "quit";
@@ -20,8 +23,22 @@ export const asking = signal<Question | null>(null);
 export function take(kind: string): void {
   if (kind === api.ASK_CLOSE) asking.value = "close";
   else if (kind === api.ASK_QUIT) asking.value = "quit";
+  else if (kind === api.ASK_UNSAVED) leaveAll(() => void api.leaveNow().catch(() => undefined));
   else if (kind === api.SHOW_QUEUE) tabs.openQueue();
   else if (kind === api.SHOW_ASSISTANTS) openAssistants();
+}
+
+let told: Promise<void> = Promise.resolve();
+
+/** Tells Go as a text stops or starts being saved, one call after the other so the last one holds. */
+function tellUnsaved(): void {
+  let before = false;
+  effect(() => {
+    const now = anyUnsaved();
+    if (now === before) return;
+    before = now;
+    told = told.then(() => api.setUnsaved(now)).catch(() => undefined);
+  });
 }
 
 /** Listens to what Go asks. Call it before Boot, which hands over what was asked before. */
@@ -71,6 +88,7 @@ export function booted(boot: api.BootInfo | null): void {
   effect(() => {
     void api.setTray(trayText()).catch(() => undefined); // the tray keeps the text of the last start
   });
+  tellUnsaved();
 }
 
 /** Keeps the app running in the tray; the window goes. */
@@ -85,8 +103,9 @@ export async function quitInstead(dontAsk: boolean): Promise<void> {
   await api.answerClose(false, dontAsk).catch(() => undefined);
 }
 
-/** Ctrl+Q: ends the app as Quit in the tray's menu does; Go asks first while a copy or move runs. */
+/** Ctrl+Q: ends the app as Quit in the tray's menu does; Go asks first for a text not saved and while a copy or move runs. */
 export async function quit(): Promise<void> {
+  await told;
   await api.quit().catch(() => undefined);
 }
 

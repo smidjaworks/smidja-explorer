@@ -55,11 +55,11 @@ func TestTheFilesWithNoSiteKnownAreReadOnceForTheQuery(t *testing.T) {
 // their indexes, each file once, not every file and every tag.
 func TestTheReviewCountsReadTheirOwnIndexes(t *testing.T) {
 	l := open(t)
-	suggested := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id").
+	suggested := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id", c.NsfwAll).
 		Where("a.state = ?", c.TagSuggested)
 	wantPlan(t, planOf(t, l, suggested), "SCAN a USING COVERING INDEX file_tags_suggested", "SEARCH f USING INTEGER PRIMARY KEY")
 	items := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
-		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id").Group("r.kind")
+		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id", c.NsfwAll).Group("r.kind")
 	wantPlan(t, planOf(t, l, items), "SCAN r USING COVERING INDEX review_items_keyed", "SEARCH f USING INTEGER PRIMARY KEY")
 }
 
@@ -67,7 +67,7 @@ func TestTheReviewCountsReadTheirOwnIndexes(t *testing.T) {
 // counting each one's files on its own.
 func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
 	l := open(t)
-	plan := planOf(t, l, l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").Limit(6))
+	plan := planOf(t, l, l.libraryBatches(c.NsfwAll).OrderExpr("b.started_at DESC, b.id DESC").Limit(6))
 	wantPlan(t, plan, "SCAN b USING INDEX batches_started", "batch_files_batch (batch_id=?)")
 	if strings.Contains(plan, "GROUP BY") || strings.Contains(plan, "FOR ORDER BY") {
 		t.Errorf("the page groups or sorts every batch:\n%s", plan)
@@ -78,7 +78,7 @@ func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
 // members by its index and each file by its key, never every file.
 func TestBatchPicturesReadTheBatchesByTheirIndex(t *testing.T) {
 	l := open(t)
-	plan := planOf(t, l, batchPicturesQuery(l.db, []int64{1, 2, 3}, 4))
+	plan := planOf(t, l, batchPicturesQuery(l.db, []int64{1, 2, 3}, 4, c.NsfwAll))
 	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
 	if strings.Contains(plan, "SCAN f") {
 		t.Errorf("the pictures read every file:\n%s", plan)

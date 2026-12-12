@@ -79,5 +79,36 @@ func (s *FolderImportService) Result(step int64) (api.FolderImportResult, error)
 	if r.NewTags == nil {
 		r.NewTags = []string{}
 	}
-	return r, nil
+	return s.f.shownResult(context.Background(), r), nil
+}
+
+// shownResult is a result without the folders hidden now (ADR 0079).
+func (k *Importing) shownResult(ctx context.Context, r api.FolderImportResult) api.FolderImportResult {
+	hidden := k.HiddenPaths(ctx, r.DestPath, r.From, r.Library)
+	if hidden[r.DestPath] {
+		r.Dest, r.DestPath = 0, ""
+	}
+	if hidden[r.From] {
+		r.From = ""
+	}
+	if hidden[r.Library] {
+		r.Library = ""
+	}
+	return r
+}
+
+// shownImport is the import that runs or ran last as the window reads it:
+// one from or into a folder hidden now says how far it is, with no plan and
+// no name.
+func (k *Importing) shownImport(f api.FolderImport) api.FolderImport {
+	ctx := context.Background()
+	hidden := k.HiddenPaths(ctx, f.From, f.Library)
+	if f.Result != nil {
+		r := k.shownResult(ctx, *f.Result)
+		f.Result = &r
+	}
+	if len(hidden) > 0 {
+		f.From, f.FromName, f.IntoName, f.Library, f.Plan = "", "", "", "", nil
+	}
+	return f
 }

@@ -3,7 +3,6 @@ package site
 import (
 	"embed"
 	"errors"
-	"fmt"
 	"html/template"
 )
 
@@ -14,7 +13,7 @@ var templateFiles embed.FS
 var pageTemplates = []string{"home", "shots", "features", "sheet", "credits", "guidehome", "article"}
 
 func templates() (map[string]*template.Template, error) {
-	funcs := template.FuncMap{"dict": dict, "inc": inc, "pad2": pad2}
+	funcs := template.FuncMap{"dict": dict}
 	out := map[string]*template.Template{}
 	for _, name := range pageTemplates {
 		files := []string{"templates/layout.html", "templates/" + name + ".html"}
@@ -26,12 +25,6 @@ func templates() (map[string]*template.Template, error) {
 	}
 	return out, nil
 }
-
-// inc is i and one: a step's number from its index.
-func inc(i int) int { return i + 1 }
-
-// pad2 writes a step's number in two digits, as the story's counter does (board 203).
-func pad2(n int) string { return fmt.Sprintf("%02d", n) }
 
 // dict makes a map of a template's arguments, a name before each value.
 func dict(kv ...any) (map[string]any, error) {

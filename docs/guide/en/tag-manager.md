@@ -5,7 +5,7 @@ chapter: Tags and review
 lead: The tag manager lists every tag you have. Use it to rename and merge tags, give them other names, describe them, and tidy up names that look alike.
 version: 0.1.0
 minutes: 5
-screens: [boards 38, 49, 74, 111]
+screens: [boards 38, 49, 74, 111, 230, 231]
 ---
 
 # Keeping your tags in order
@@ -54,6 +54,17 @@ To remove one, open its menu and choose **Remove**. If another name is really a 
 3. Under **Applies to**, choose **Any**, **Images** or **Videos**.
 
 A description makes suggestions from pictures and their descriptions more accurate. It also lets **Find images for this tag** look for matching pictures before you've given any examples. **How it is suggested** shows the words it looks for in pictures' descriptions. A tag that applies to images only is never suggested for a video. **Links** holds web pages about the tag, which open in your browser.
+
+## Give a tag a picture
+
+A tag can have a picture of its own, shown beside its name in the sidebar and in lists, and larger in its panel. Without one, a person recognised by face shows that face, and any other tag shows its kind's icon.
+
+1. Choose the tag, then press **Choose a picture…** under its name. If it already shows a picture or a face, the button is **Change the picture**.
+2. Choose one of the files with the tag, or press **Another file of the library…** or **From a file on disk…**.
+3. Drag the square over the part you want. The wheel or **Size** makes it larger or smaller, and the arrow keys move it.
+4. Press **Use this picture**.
+
+You can also start from an image: right-click it and choose **Use as the picture of a tag…**. The image doesn't get the tag, and no file is changed or moved. The app keeps its own small copy, so the picture stays even if the file is later gone. To take it away, choose **Remove the picture**, or **Back to the face** for a person.
 
 ## Tidy names that look alike
 

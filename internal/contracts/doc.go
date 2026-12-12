@@ -12,6 +12,9 @@
 // with storage, jobs, the worker protocol, models, capture and policy after.
 // The matching decisions are in docs/adr.
 //
+// What counts as marked NSFW, and how a read asks for it or leaves it out,
+// is nsfw.go (ADR 0079).
+//
 // The wide stores are cut into the parts their readers take (FileLookup of
 // FileStore; TagNames and TagAnswers of TagStore). Run is one run of the
 // app, which gives the file log's action IDs (internal/shell/gateway.go, ADR

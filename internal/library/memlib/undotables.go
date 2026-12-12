@@ -118,6 +118,7 @@ var undoTables = []undoTable{
 	},
 	table[string, c.Alias]{tbl: "aliases", rows: func(l *Library) map[string]c.Alias { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.Alias { return l.aliases })},
 	table[c.TagID, []c.TagLink]{tbl: "tag_links", rows: func(l *Library) map[c.TagID][]c.TagLink { return maps.Clone(l.tagLinks) }, set: setIn(func(l *Library) map[c.TagID][]c.TagLink { return l.tagLinks })},
+	table[c.TagID, c.TagPicture]{tbl: "tag_pictures", rows: func(l *Library) map[c.TagID]c.TagPicture { return maps.Clone(l.tagPics) }, set: setIn(func(l *Library) map[c.TagID]c.TagPicture { return l.tagPics })},
 	table[seriesKey, bool]{tbl: "character_series", rows: func(l *Library) map[seriesKey]bool { return maps.Clone(l.charSeries) }, set: setIn(func(l *Library) map[seriesKey]bool { return l.charSeries })},
 	table[string, c.IgnoredName]{tbl: "ignored_names", rows: func(l *Library) map[string]c.IgnoredName { return maps.Clone(l.ignoredNames()) }, set: setIn(func(l *Library) map[string]c.IgnoredName { return l.ignoredNames() })},
 	table[c.DuplicatePair, c.DuplicateAnswer]{
@@ -134,6 +135,7 @@ var undoTables = []undoTable{
 	},
 	table[c.ViewID, memView]{tbl: "saved_views", rows: func(l *Library) map[c.ViewID]memView { return maps.Clone(l.views) }, set: setIn(func(l *Library) map[c.ViewID]memView { return l.views })},
 	table[c.FileID, string]{tbl: "files", rows: noteRows, set: setNote, fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} }},
+	table[c.DirID, bool]{tbl: "dirs", rows: dirMarks, set: setDirMark},
 	table[c.BatchID, string]{tbl: "batches", rows: labelRows, set: setLabel},
 	table[roleKey, c.RoleMode]{
 		tbl: "role_rules", rows: func(l *Library) map[roleKey]c.RoleMode { return maps.Clone(l.roleRules) },
@@ -162,6 +164,10 @@ var undoTables = []undoTable{
 		tbl: "sequence_labels", rows: func(l *Library) map[labelKey]c.SequenceLabel { return maps.Clone(l.seqLabels) },
 		set:    setIn(func(l *Library) map[labelKey]c.SequenceLabel { return l.seqLabels }),
 		fileOf: func(k labelKey) []c.FileID { return []c.FileID{k.a, k.b} },
+	},
+	table[c.FileID, c.OwnCaption]{
+		tbl: "evidence", rows: ownRows, set: setOwn,
+		fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} },
 	},
 	table[c.FileID, c.BatchID]{
 		tbl: "batch_files", rows: func(l *Library) map[c.FileID]c.BatchID { return maps.Clone(l.inBatch) },
@@ -193,6 +199,26 @@ func setAssigned(l *Library, k fileTag, v *c.TagAssignment) {
 	l.assigned[k.file][k.tag] = *v
 }
 
+// ownRows are the owner's own descriptions, the only rows of evidence a
+// step logs.
+func ownRows(l *Library) map[c.FileID]c.OwnCaption {
+	out := map[c.FileID]c.OwnCaption{}
+	for _, e := range l.evidence {
+		if own := c.OwnCaptionOf(e); own.Text != "" {
+			out[e.File] = own
+		}
+	}
+	return out
+}
+
+func setOwn(l *Library, k c.FileID, v *c.OwnCaption) {
+	if v != nil {
+		l.putEvidence([]c.Evidence{c.OwnCaptionEvidence(k, *v)})
+		return
+	}
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool { return e.File == k && c.OwnCaptionOf(e).Text != "" })
+}
+
 func noteRows(l *Library) map[c.FileID]string {
 	out := make(map[c.FileID]string, len(l.files))
 	for id, f := range l.files {
@@ -205,6 +231,23 @@ func noteRows(l *Library) map[c.FileID]string {
 func setNote(l *Library, k c.FileID, v *string) {
 	if f := l.files[k]; f != nil && v != nil {
 		f.Note = *v
+	}
+}
+
+// dirMarks are the folders' marks NSFW (ADR 0079).
+func dirMarks(l *Library) map[c.DirID]bool {
+	out := make(map[c.DirID]bool, len(l.dirs))
+	for id, d := range l.dirs {
+		out[id] = d.Nsfw
+	}
+	return out
+}
+
+// setDirMark writes a mark back; a folder's row is never added or removed
+// here.
+func setDirMark(l *Library, k c.DirID, v *bool) {
+	if d := l.dirs[k]; d != nil && v != nil {
+		d.Nsfw = *v
 	}
 }
 

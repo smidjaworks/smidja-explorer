@@ -1,4 +1,4 @@
-<!-- @dsCard group="Navigation" height=250 -->
+<!-- @dsCard group="Navigation" height=270 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',alignItems:'flex-start',gap:264}},h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},{label:'Compare the picked',reason:'Pick 2 to 4 files',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}),h(A.Menu,{'aria-label':'Colours for the search',items:[{label:'#b3402a',swatch:'#b3402a',hint:'Recent'},{label:'#b34a3c',swatch:'#b34a3c',hint:'Recent'},'-',{label:'Pick a colour…',active:true}]})));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',alignItems:'flex-start',gap:264}},h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},{label:'Compare the picked',reason:'Pick 2 to 4 files',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}),h('div',{style:{display:'flex',flexDirection:'column',gap:16}},h(A.Menu,{'aria-label':'Colours for the search',items:[{label:'#b3402a',swatch:'#b3402a',hint:'Recent'},{label:'#b34a3c',swatch:'#b34a3c',hint:'Recent'},'-',{label:'Pick a colour…',active:true}]}),h(A.Menu,{'aria-label':'Tags found',items:[{label:'horse',hint:'19',picture:{tone:'var(--thumb-warm)'},active:true},{label:'horse armour',hint:'4',picture:{tone:'var(--thumb-cool)'}},{label:'horse racing',hint:'2',picture:{icon:'tag'}}]}))));
 })();
 </script>
 </body>

@@ -382,7 +382,7 @@ func (s *TagService) Related(tag int64) ([]api.Relation, error) {
 	if !ok {
 		return nil, errTagUnknown()
 	}
-	co, err := s.core.Lib.Related(ctx, t.ID)
+	co, err := s.core.Lib.Related(ctx, t.ID, s.core.Nsfw())
 	if err != nil {
 		return nil, tagError(err)
 	}

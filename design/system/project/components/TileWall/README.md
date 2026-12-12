@@ -2,7 +2,7 @@ A wall of the library's pictures drifting slowly sideways: the home page's groun
 
 - Rows of GridTiles of one height, `space-2` apart, each row drifting the other way to the one above, a whole turn of a row taking `motion-drift` (120 s): slow enough to read as alive, not as a ticker. The edges fade out.
 - Decoration: hidden from a screen reader, never a link, never in the tab order. The page says in words what it shows.
-- It stops under the pointer and with `still`; with reduced motion it never moves.
+- It ends by itself: 30 s after it is first seen it stays where it is, so a page left open comes to rest. Before that it stops under the pointer and with `still`; with reduced motion it never moves.
 - Only pictures of the demo library, whose licences are in the site's credits; never an owner's pictures.
 
 ## Props

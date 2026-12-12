@@ -135,7 +135,11 @@ func (k *Thumbwork) iconName(w http.ResponseWriter, r *http.Request, ext string)
 		http.Error(w, "bad file id", http.StatusBadRequest)
 		return "", false, false
 	}
-	path, err := k.Lib.Path(r.Context(), c.FileID(n))
+	f, err := k.File(r.Context(), c.FileID(n)) // none of a file hidden now
+	if err == nil {
+		name, err = k.Lib.Path(r.Context(), f.ID)
+	}
+	path := name
 	if err != nil {
 		http.NotFound(w, r)
 		return "", false, false

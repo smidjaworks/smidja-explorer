@@ -1,7 +1,7 @@
 // The toast: what just happened, shown for a few seconds.
 
 import { signal } from "@preact/signals";
-import type { ExtensionActReply, ExtensionRan, MetadataResult, Step, UndoLeft } from "./api";
+import type { ExtensionActReply, ExtensionRan, MetadataResult, NsfwFolder, NsfwPlace, Step, UndoLeft } from "./api";
 import { isUndoToast, offersOf } from "./noticetext";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83), picked files no longer there or put back first in their lines (board 108). */
@@ -33,12 +33,40 @@ export interface Renamed {
   name: string;
 }
 
+/** Files marked NSFW, or the marks taken off (board 232): how many; how many stay so by the folder they lie in, and one such folder; and whether such files are hidden now. */
+export interface NsfwFiles {
+  kind: "nsfwFiles";
+  on: boolean;
+  count: number;
+  stay: number;
+  folder: NsfwFolder | null;
+  hidden: boolean;
+}
+
+/** Folders marked NSFW with everything in them, or their marks taken off: the first one's name, how many, and the files in them. */
+export interface NsfwDirs {
+  kind: "nsfwDirs";
+  on: boolean;
+  name: string;
+  folders: number;
+  count: number;
+  hidden: boolean;
+}
+
+/** Shift N on a folder inside a marked one: the folder whose mark it is. */
+export interface NsfwInside {
+  kind: "nsfwInside";
+  folder: NsfwFolder;
+}
+
 /** Files copied or moved into a folder, or a picture from a web browser saved there (board 136): how many, and the folder, which Show opens. */
 export interface Transferred {
   kind: "copiedTo" | "movedTo" | "webSaved";
   count: number;
   dest: string;
   dir: number;
+  /** How many of them began or ceased to count as NSFW there (board 232). */
+  nsfw?: NsfwPlace;
 }
 
 /** Files copied into a folder from its subfolders (board 55): how many, the folder, and how many subfolders. */
@@ -427,6 +455,9 @@ export interface ExtensionsCrashed {
 }
 
 export type Notice =
+  | NsfwFiles
+  | NsfwDirs
+  | NsfwInside
   | CompareClosed
   | ImportTagged
   | ExtensionRanTold

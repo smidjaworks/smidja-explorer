@@ -16,7 +16,8 @@ import (
 // FileLineOf is a file's line in the export, without where it is (its
 // root and path) and the parts the export reads with the vocabulary (its
 // collections, answers and look-alike groups): its tags by their IDs with
-// the owner's answer, its note, turn, batch, sources and origin.
+// the owner's answer, its note, the owner's own description (a model's is
+// made again and stays out), turn, batch, sources and origin.
 func FileLineOf(f facts.File) File {
 	line := File{
 		Type: TypeFile, Size: f.Size, MD5: f.MD5, Created: ms(f.Created), Modified: ms(f.Modified),
@@ -24,6 +25,9 @@ func FileLineOf(f facts.File) File {
 	}
 	for _, t := range f.Tags {
 		line.Tags = append(line.Tags, TagMark{Tag: int(t.ID), State: string(t.State)})
+	}
+	if d := f.Description; d != nil && d.By == facts.ByOwner {
+		line.Description = &Description{Text: d.Text, By: d.By, At: ms(d.At)}
 	}
 	for _, s := range f.Sources {
 		line.Sources = append(line.Sources, SourceOf(s))

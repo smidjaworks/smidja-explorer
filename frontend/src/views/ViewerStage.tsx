@@ -16,7 +16,7 @@ import * as si from "../standin";
 import * as rows from "../rows";
 import * as shellcalls from "../shellcalls";
 import { changes, pictureTransform } from "../transform";
-import { Button, EmptyState, GridTile, Strip } from "../ui";
+import { Button, EmptyState, GridTile, menuPointOf, Strip } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
@@ -28,6 +28,7 @@ import { Navigator } from "./Navigator";
 import { RowPicture, SequenceStrip } from "./SequenceStrip";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
+import { ViewerMenu } from "./ViewerMenu";
 
 const STRIP = 72; // height of a tile of the strip
 const PLAIN = 240; // height of the tile that stands for a file without a picture
@@ -220,10 +221,19 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
   const row = v.row(id);
   const measure = useStageSize();
   const pointer = usePointer();
+  const onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+    v.openMenu(id, menuPointOf(event));
+  };
   return (
     <div class="viewer__left">
       <div class="panel viewer__stage">
-        <div ref={measure} class={cx("viewer__frame", pointer.pans && "is-pannable")} {...pointer.handlers}>
+        <div
+          ref={measure}
+          class={cx("viewer__frame", pointer.pans && "is-pannable")}
+          {...pointer.handlers}
+          onContextMenu={onContextMenu}
+        >
           <Picture row={row} />
           {v.list.value.from === undefined || v.list.value.from === "faces" ? <FaceLayer id={id} /> : null}
         </div>
@@ -251,6 +261,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
         </div>
         <Changes />
         {row ? <Navigator row={row} /> : null}
+        <ViewerMenu />
       </div>
       <SequenceStrip id={id} />
       {v.filming() ? null : <FolderStrip index={index} />}

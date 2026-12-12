@@ -33,7 +33,7 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 	must(t, err)
 	must(t, l.SetState(ctx, 0, []c.FileID{ids[1]}, kafka, c.TagConfirmed))
 
-	counts, err := l.SuggestedCounts(ctx)
+	counts, err := l.SuggestedCounts(ctx, c.NsfwAll)
 	must(t, err)
 	// Only the library's files count; a confirmed row is not a suggestion.
 	if want := map[c.TagID]int{rin: 2, kafka: 1}; !reflect.DeepEqual(counts, want) {
@@ -87,7 +87,7 @@ func testNewNamesAreFilteredToSites(t *testing.T, l Store) {
 	if total != 1 || len(groups) != 1 || groups[0].Key != "inu" || groups[0].Site != "pixiv" {
 		t.Errorf("from sites %+v (%d), want inu alone", groups, total)
 	}
-	counts, err := l.ReviewCounts(ctx)
+	counts, err := l.ReviewCounts(ctx, c.NsfwAll)
 	must(t, err)
 	if counts.NewNames != 2 || counts.NewNamesFromSites != 1 {
 		t.Errorf("counts %+v", counts)

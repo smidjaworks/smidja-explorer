@@ -53,6 +53,7 @@ const EvAppRequest = "app.request" // AppRequest
 const (
 	AskClose       = "ask_close"       // the first close: keep running in the tray, or quit
 	AskQuit        = "ask_quit"        // quit while a copy or move runs?
+	AskUnsaved     = "ask_unsaved"     // the app ends or starts again: save the text not saved?
 	ShowQueue      = "show_queue"      // open the queue: "Show what failed" in the tray's menu
 	ShowAssistants = "show_assistants" // open Settings › Assistants: the tray's assistants line
 )
@@ -78,8 +79,16 @@ type TrayAPI interface {
 	// (which also makes Quit what closing does). With dontAsk the question
 	// is not asked again.
 	AnswerClose(keep, dontAsk bool) error
-	// Quit ends the app, as Quit in the tray's menu: while a copy or move
-	// runs it asks first, with app.request "ask_quit".
+	// SetUnsaved says whether the UI holds a text the owner has not saved:
+	// every way out of the app then asks first, with app.request
+	// "ask_unsaved", and a hidden window keeps its page.
+	SetUnsaved(unsaved bool) error
+	// LeaveNow answers "ask_unsaved", the text saved or let go: what asked
+	// (Quit, a restart, an update) goes on. Staying is answered by nothing.
+	LeaveNow() error
+	// Quit ends the app, as Quit in the tray's menu: with a text not saved
+	// it asks first, and while a copy or move runs, with app.request
+	// "ask_quit".
 	Quit() error
 	// QuitNow ends the app without asking: the answer Quit to "ask_quit".
 	QuitNow() error

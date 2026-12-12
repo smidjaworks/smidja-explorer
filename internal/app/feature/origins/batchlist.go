@@ -30,14 +30,14 @@ var batchOrders = map[string]c.BatchOrder{
 
 func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, error) {
 	ctx := context.Background()
-	bq := batchQuery(q, time.Now())
+	bq := s.o.batchQuery(q, time.Now())
 	picked, err := s.o.Lib.BatchBriefs(ctx, bq)
 	if err != nil {
 		return api.BatchSummary{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	every := picked
 	if bq.Find != "" || bq.Site != "" || !bq.From.IsZero() {
-		if every, err = s.o.Lib.BatchBriefs(ctx, c.BatchQuery{}); err != nil {
+		if every, err = s.o.Lib.BatchBriefs(ctx, c.BatchQuery{Nsfw: bq.Nsfw}); err != nil {
 			return api.BatchSummary{}, apierr.Store(err, apierr.NotBuilt())
 		}
 	}
@@ -50,13 +50,13 @@ func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, er
 
 func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]api.Batch, error) {
 	ctx := context.Background()
-	bq := batchQuery(q, time.Now())
+	bq := s.o.batchQuery(q, time.Now())
 	bq.Offset, bq.Limit = offset, conv.Limit(limit, maxBatchPage, maxBatchPage)
 	page, err := s.o.Lib.BatchList(ctx, bq)
 	if err != nil {
 		return nil, apierr.Store(err, apierr.NotBuilt())
 	}
-	pictures, err := s.o.Lib.BatchPictures(ctx, conv.Map(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures)
+	pictures, err := s.o.Lib.BatchPictures(ctx, conv.Map(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures, bq.Nsfw)
 	if err != nil {
 		return nil, apierr.Store(err, apierr.NotBuilt())
 	}
@@ -68,6 +68,13 @@ func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]ap
 		}),
 
 		nil
+}
+
+// batchQuery is the tab's query over the files shown (ADR 0079).
+func (k *Origins) batchQuery(q api.BatchListQuery, now time.Time) c.BatchQuery {
+	bq := batchQuery(q, now)
+	bq.Nsfw = k.Nsfw()
+	return bq
 }
 
 // batchQuery is the store's query for the tab's: the find folded and the

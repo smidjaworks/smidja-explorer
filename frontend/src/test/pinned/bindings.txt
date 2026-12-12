@@ -20,7 +20,9 @@ browser	ctrl+k	filter
 browser	win+ctrl+k	filter
 browser	ctrl+l	address
 browser	win+ctrl+l	address
+browser	shift+N	nsfw
 browser	ctrl+shift+N	newFolder
+browser	win+shift+N	nsfw
 browser	win+ctrl+shift+N	newFolder
 browser	s	favourite
 browser	ctrl+s	saveView
@@ -77,7 +79,9 @@ browser	win+shift+F6	pane.previous
 tabs	ctrl+shift+D	tab.descriptions
 tabs	win+ctrl+shift+D	tab.descriptions
 tabs	ctrl+h	tab.history
+tabs	ctrl+shift+H	nsfw.show
 tabs	win+ctrl+h	tab.history
+tabs	win+ctrl+shift+H	nsfw.show
 tabs	ctrl+j	tab.queue
 tabs	win+ctrl+j	tab.queue
 tabs	ctrl+q	app.quit
@@ -131,9 +135,9 @@ viewer	shift+H	flipX
 viewer	win+h	flipX
 viewer	win+shift+H	flipX
 viewer	n	navigator
-viewer	shift+N	navigator
+viewer	shift+N	nsfw
 viewer	win+n	navigator
-viewer	win+shift+N	navigator
+viewer	win+shift+N	nsfw
 viewer	p	faces
 viewer	shift+P	drawFace
 viewer	win+p	faces
@@ -406,6 +410,7 @@ lookalikes	ctrl+a	selectAll
 lookalikes	win+ctrl+a	selectAll
 lookalikes	i	why
 lookalikes	shift+I	why
+lookalikes	shift+N	nsfw
 lookalikes	s	favourite
 lookalikes	shift+S	similar
 lookalikes	t	tags
@@ -429,6 +434,8 @@ similar	i	why
 similar	shift+I	why
 similar	win+i	why
 similar	win+shift+I	why
+similar	shift+N	nsfw
+similar	win+shift+N	nsfw
 similar	s	favourite
 similar	shift+S	findAgain
 similar	win+s	favourite
@@ -445,6 +452,8 @@ similar	win+Enter	open
 similar	win+shift+Enter	open
 pin	ctrl+d	unpin
 pin	win+ctrl+d	unpin
+pin	shift+N	nsfw
+pin	win+shift+N	nsfw
 pin	ArrowUp	previous
 pin	ctrl+shift+ArrowUp	up
 pin	win+ArrowUp	previous

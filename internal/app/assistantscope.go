@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -32,6 +33,10 @@ const (
 type neverSend struct {
 	Folders []string  `json:"folders"`
 	Tags    []c.TagID `json:"tags"`
+	// NsfwSent says the owner took NSFW off the list; until then it is on
+	// it, so a marked file, and one in a marked folder, is never sent (ADR
+	// 0079).
+	NsfwSent bool `json:"nsfwSent,omitempty"`
 }
 
 // assistantAccess is the stored access, Off until the owner chooses.
@@ -48,7 +53,16 @@ func (k *Core) assistantAccess(ctx context.Context) (mcp.Access, error) {
 
 // neverSendRules are the stored never-send rules.
 func (k *Core) neverSendRules(ctx context.Context) (neverSend, error) {
-	return readSetting[neverSend](ctx, k.Lib, keyNeverSend)
+	r, err := readSetting[neverSend](ctx, k.Lib, keyNeverSend)
+	if err != nil {
+		return r, err
+	}
+	nsfw, err := k.Lib.NsfwTag(ctx)
+	r.Tags = slices.DeleteFunc(r.Tags, func(t c.TagID) bool { return t == nsfw })
+	if err == nil && !r.NsfwSent {
+		r.Tags = append([]c.TagID{nsfw}, r.Tags...)
+	}
+	return r, err
 }
 
 // assistantScope is what an assistant sees, worked out for one call.
@@ -62,13 +76,35 @@ type assistantScope struct {
 	// owner is the command line's scope (ADR 0028): no never-send rule,
 	// hidden files as the browser shows them, and full paths too.
 	owner bool
+	// noNsfw says no file that counts as NSFW is seen, nor a folder marked so.
+	noNsfw bool
 	// dirs are the folders' full paths, read once in a call.
 	dirs map[c.DirID]string
 }
 
-// scope is the scope of the assistant's calls, or of the owner's.
+// scope is the scope of the assistant's calls, or of the owner's. What the
+// window does not show marked NSFW an assistant does not see either,
+// whatever the never-send rules say; the owner's own calls hide nothing.
 func (a *Assistant) scope(ctx context.Context) (*assistantScope, error) {
-	return a.k.scope(ctx, a.owner)
+	s, err := a.k.scope(ctx, a.owner)
+	if err != nil || a.owner || !a.k.HidesNsfw() {
+		return s, err
+	}
+	return s, s.withoutNsfw(ctx)
+}
+
+// withoutNsfw leaves everything that counts as NSFW out of the scope: the
+// files, the folders and the tag's name.
+func (s *assistantScope) withoutNsfw(ctx context.Context) error {
+	tag, err := s.k.Lib.NsfwTag(ctx)
+	if err != nil {
+		return err
+	}
+	s.noNsfw, s.tags[tag] = true, true
+	s.roots = slices.DeleteFunc(s.roots, func(d c.Dir) bool { return d.NsfwBy != 0 })
+	maps.DeleteFunc(s.byName, func(_ string, d c.Dir) bool { return d.NsfwBy != 0 })
+	s.base = s.limited(c.Query{})
+	return nil
 }
 
 // scope reads the library folders and the rules once for a call; the
@@ -100,6 +136,13 @@ func (k *Core) scope(ctx context.Context, owner bool) (*assistantScope, error) {
 			s.byName[strings.ToLower(r.Name)] = r
 		}
 	}
+	nsfw, err := k.Lib.NsfwTag(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if s.tags[nsfw] { // the rule holds back the files of marked folders too
+		return s, s.withoutNsfw(ctx)
+	}
 	s.base = s.limited(c.Query{})
 	return s, nil
 }
@@ -120,6 +163,12 @@ func (s *assistantScope) limited(q c.Query) c.Query {
 	q.NotUnder = append(slices.Clone(q.NotUnder), s.never...)
 	for tag := range s.tags {
 		q.NoTags = append(q.NoTags, tag)
+	}
+	if s.noNsfw && q.Nsfw == c.NsfwOnly {
+		q.Dirs = []c.DirID{-1} // asked for what is never seen: nothing
+	}
+	if s.noNsfw {
+		q.Nsfw = c.NsfwHide
 	}
 	return q
 }
@@ -231,6 +280,9 @@ func (s *assistantScope) folderNamed(ctx context.Context, name string) (c.Dir, e
 	d, err := s.folderAt(ctx, name)
 	if err != nil {
 		return c.Dir{}, notFoundOr(err, name)
+	}
+	if s.noNsfw && d.NsfwBy != 0 {
+		return c.Dir{}, mcp.NotFound(name)
 	}
 	hiddenShown := s.owner && s.k.ShowsHidden()
 	for up := d; ; {

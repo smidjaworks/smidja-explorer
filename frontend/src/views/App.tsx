@@ -51,9 +51,12 @@ import { TagManager } from "./TagManager";
 import { TagMatch } from "./TagMatch";
 import { DescribeTag, MediaQuestion, TagMenu } from "./TagMenu";
 import { TagAbout } from "./TagAbout";
+import { TagPictureAsk } from "./TagPictureAsk";
+import { TagPictureDialog } from "./TagPictureDialog";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
+import { LeaveUnsaved } from "./LeaveUnsaved";
 import { LeavingDialogs } from "./LeavingDialogs";
 import { Compare } from "./Compare";
 import { Viewer } from "./Viewer";
@@ -85,6 +88,8 @@ function Overlays(): JSX.Element {
       <TagMenu />
       <TagAbout />
       <PictureMenu />
+      <TagPictureAsk />
+      <TagPictureDialog />
       <DescribeTag />
       <DescribeAsk />
       <MetadataDialog />
@@ -92,6 +97,7 @@ function Overlays(): JSX.Element {
       <KeysHelp />
       <CloseDialog />
       <QuitDialog />
+      <LeaveUnsaved />
       <LeavingDialogs />
       <UpdateDialogs />
     </>

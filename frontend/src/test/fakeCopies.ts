@@ -24,6 +24,9 @@ export const noCopies = (): LibraryCopies => ({
   rev: 0,
   every: "day",
   keep: 7,
+  folder: "",
+  beside: "D:/data",
+  away: false,
   running: false,
   done: 0,
   total: 0,
@@ -31,6 +34,7 @@ export const noCopies = (): LibraryCopies => ({
   last: none,
   count: 0,
   bytes: 0,
+  elsewhere: 0,
   failed: "",
   failedMs: 0,
   problem: "",
@@ -49,6 +53,9 @@ export function fakeCopies() {
   const spies = {
     libraryCopies: vi.fn(async (): Promise<LibraryCopies> => status),
     setLibraryCopies: vi.fn(async (s: CopySettings): Promise<void> => send(s)),
+    setCopiesFolder: vi.fn(async (path: string): Promise<void> =>
+      send({ folder: path, away: false, count: 0, bytes: 0, elsewhere: status.elsewhere + status.count }),
+    ),
     copyLibraryNow: vi.fn(async (): Promise<void> => {
       const made = copyOf("scheduled", 0);
       send({ last: made, count: status.count + 1, bytes: status.bytes + made.bytes, failed: "" });

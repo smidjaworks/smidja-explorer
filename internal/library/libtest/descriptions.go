@@ -93,7 +93,7 @@ func testDescriptionsAreListedByState(t *testing.T, l Store) {
 
 func testDescriptionsAreCountedByState(t *testing.T, l Store) {
 	describedLibrary(t, l)
-	got, err := l.CountDescriptions(ctx, capNow, []string{"png"})
+	got, err := l.CountDescriptions(ctx, capNow, []string{"png"}, c.NsfwAll)
 	must(t, err)
 	want := c.DescriptionCounts{
 		Images: 5, Described: 2, Earlier: 1, Failed: 1, None: 1, Edited: 1,

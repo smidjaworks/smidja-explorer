@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -19,6 +20,29 @@ const EvidenceOwnCaption EvidenceKind = "owner_caption"
 // row apart from the owner's other evidence, so DeleteEvidence takes it
 // alone.
 const OwnCaptionModel = "own"
+
+// OwnCaptionOf is the owner's words an EvidenceOwnCaption row holds; the
+// zero value for any other row, or one whose payload does not read.
+func OwnCaptionOf(e Evidence) OwnCaption {
+	if e.Producer != ProducerManual || e.Kind != EvidenceOwnCaption {
+		return OwnCaption{}
+	}
+	cp, _ := ReadCaption(e.Payload)
+	if cp.Text == "" {
+		return OwnCaption{}
+	}
+	return OwnCaption{Text: cp.Text, At: e.CreatedAt}
+}
+
+// OwnCaptionEvidence is the row that keeps the owner's words of a file;
+// with no time, the store gives it its own.
+func OwnCaptionEvidence(file FileID, own OwnCaption) Evidence {
+	payload, _ := json.Marshal(Caption{Text: own.Text}) // a struct of plain fields always marshals
+	return Evidence{
+		File: file, Producer: ProducerManual, Model: OwnCaptionModel, Kind: EvidenceOwnCaption,
+		Payload: payload, CreatedAt: own.At,
+	}
+}
 
 // DescribedState is where a library picture stands in the descriptions'
 // list.
@@ -68,6 +92,8 @@ type DescriptionScan struct {
 	// Only keeps, when not nil, only these files: those a search by
 	// meaning found.
 	Only []FileID
+	// Nsfw takes the files that count as NSFW or leaves them out (ADR 0079).
+	Nsfw NsfwChoice
 	// Order is the list's order, then the highest ID first.
 	Order         DescribedOrder
 	Offset, Limit int
@@ -112,8 +138,8 @@ type DescriptionStore interface {
 	Descriptions(ctx context.Context, s DescriptionScan) (DescriptionPage, error)
 	// CountDescriptions counts the library pictures in each state, with
 	// model the description model in use and exts the extensions the
-	// worker decodes.
-	CountDescriptions(ctx context.Context, model string, exts []string) (DescriptionCounts, error)
+	// worker decodes, of the files nsfw takes.
+	CountDescriptions(ctx context.Context, model string, exts []string, nsfw NsfwChoice) (DescriptionCounts, error)
 	// CancelJobs deletes the pending jobs of a kind, producer and model on
 	// these files, never one running or failed, and says how many it
 	// deleted: what an ask that is cancelled had left (board 97).

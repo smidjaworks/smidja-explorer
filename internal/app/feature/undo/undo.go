@@ -32,12 +32,12 @@ func (s *UndoService) History(limit int) (api.UndoHistory, error) {
 	if err != nil {
 		return api.UndoHistory{}, apierr.Store(err, apierr.NotBuilt())
 	}
-	out := api.UndoHistory{Rev: rev, Steps: conv.Map(steps[:min(max(limit, 0), len(steps))], StepOut)}
+	out := api.UndoHistory{Rev: rev, Steps: conv.Map(steps[:min(max(limit, 0), len(steps))], func(st c.Step) api.Step { return s.core.StepOut(ctx, st) })}
 	if st, ok := toUndo(steps); ok {
-		out.Undo = StepOut(st)
+		out.Undo = s.core.StepOut(ctx, st)
 	}
 	if st, ok := toRedo(steps); ok {
-		out.Redo = StepOut(st)
+		out.Redo = s.core.StepOut(ctx, st)
 	}
 	return out, nil
 }
@@ -61,7 +61,7 @@ func (s *UndoService) UndoTo(step int64) ([]api.UndoResult, error) {
 	case at < 0:
 		return nil, apierr.StepUnknown()
 	case steps[at].State != c.StepDone:
-		return []api.UndoResult{{Step: StepOut(steps[at]), State: string(steps[at].State), Reason: api.UndoNotInOrder, Left: []api.UndoLeft{}}}, nil
+		return []api.UndoResult{{Step: s.core.StepOut(ctx, steps[at]), State: string(steps[at].State), Reason: api.UndoNotInOrder, Left: []api.UndoLeft{}}}, nil
 	}
 	out := []api.UndoResult{}
 	for _, st := range steps[:at+1] {
@@ -141,9 +141,7 @@ func (k *Undoing) turn(ctx context.Context, st c.Step, back bool) (api.UndoResul
 		k.MarkStep(ctx, st.ID) // the undo's lines in the file log meet the step they turned
 	}
 	k.Undo.Send()
-	if r.Left == nil {
-		r.Left = []api.UndoLeft{}
-	}
+	r.Left = k.leftOut(ctx, r.Left)
 	return r, err
 }
 
@@ -162,7 +160,7 @@ func (k *Undoing) TurnRows(ctx context.Context, st c.Step, back bool) (api.UndoR
 	if res.State == c.StepBlocked {
 		st.Reason = res.Reason
 	}
-	out := api.UndoResult{Step: StepOut(st), State: string(res.State), Reason: res.Reason, Done: len(res.Files), Gone: res.Gone}
+	out := api.UndoResult{Step: k.StepOut(ctx, st), State: string(res.State), Reason: res.Reason, Done: len(res.Files), Gone: res.Gone}
 	if res.Reason == "" {
 		k.rowsTurned(ctx, res)
 	}
@@ -198,8 +196,8 @@ func (k *Undoing) rowsTurned(ctx context.Context, res c.UndoResult) {
 	}
 }
 
-// StepOut is a step as the history lists it.
-func StepOut(st c.Step) api.Step {
+// stepOut is a step with every name it has.
+func stepOut(st c.Step) api.Step {
 	args := st.Args
 	if args == nil {
 		args = map[string]string{}

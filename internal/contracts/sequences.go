@@ -325,8 +325,9 @@ type SequenceStore interface {
 	// SequenceDirsDue lists those of SequenceDirs not last looked at with
 	// the finders given (LookedAtSequences), by ID.
 	SequenceDirsDue(ctx context.Context, with []FinderRef) ([]DirID, error)
-	// CountSequences counts the sequences of two or more steps on disk.
-	CountSequences(ctx context.Context) (SequenceCounts, error)
+	// CountSequences counts the sequences of two or more steps on disk,
+	// of the files nsfw takes.
+	CountSequences(ctx context.Context, nsfw NsfwChoice) (SequenceCounts, error)
 	// SuggestedSequences lists the suggested sequences of two or more
 	// steps on disk, as CountSequences counts them, the surest first, then
 	// by ID (board 125).
