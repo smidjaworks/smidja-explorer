@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: 1fa6227168d013ad26b318a0d7ce32454c036f205ddbae13836f953a71f1ba32
+translatedFrom: bd900cf9dfb1f6e4717c50835515342cdff56d2d01ca47580b62f2fe09c7af1d
 ---
 
 # Co je nového
@@ -25,7 +25,6 @@ První vydání.
 - Najít podobné hledá podle obsahu obrázku, nebo podle jeho rozvržení, takže skica může najít hotovou malbu. Viz [Hledání podobných obrázků](find-similar.md).
 - Porovnání dvou až čtyř obrázků vedle sebe, se společným přibližováním a posouváním. Viz [Složky, karty a postranní panel](browsing.md).
 - Duplikáty, skupiny podobných obrázků a sekvence. Viz [Duplikáty](duplicates.md).
-- Popisy, které píše model na vaší grafické kartě. Viz [Popisy](descriptions.md).
 - Import složky se štítky a soubory metadat uložené vedle obrázků. Viz [Import složky](import-folder.md).
 - Export štítků, poznámek, popisů, kolekcí a připnutí do jednoho souboru a jejich přidání na jiném počítači. Viz [Export a import](export.md).
 - Vrácení zpět, protokol souborů a mazání jen do koše. Viz [Vrátit zpět a znovu](undo.md).

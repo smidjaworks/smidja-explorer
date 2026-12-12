@@ -78,7 +78,7 @@ func (k *Core) photosLeftForFaces(ctx context.Context) (int, error) {
 // best, "From the description" (board 86).
 func (s *LibraryService) Matches(fileIDs []int64, text string) ([]api.RowMatch, error) {
 	p := search.Parse(text)
-	find := func(doc search.Document) (search.Hit, bool) { return search.Where(doc, p.Words) }
+	find := func(doc search.Document) (search.Hit, bool) { return search.Where(doc, p.Words, search.Line) }
 	switch {
 	case hasNameWord(p.Words):
 	case p.Like != "":

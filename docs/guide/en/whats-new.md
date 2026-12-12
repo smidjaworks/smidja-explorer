@@ -24,7 +24,7 @@ The first release.
 - Find similar goes by what is in a picture or by its layout, so a sketch can find the finished painting. See [Finding similar pictures](find-similar.md).
 - Compare two to four pictures side by side, zooming and moving them together. See [Folders, tabs and the sidebar](browsing.md).
 - Duplicates, look-alike groups and sequences. See [Duplicates](duplicates.md).
-- Descriptions written by a model on your graphics card. See [Descriptions](descriptions.md).
+- Descriptions written by a model on your graphics card, to browse as lines or cards and to read and correct one after another. See [Descriptions](descriptions.md).
 - Import a folder with tags, and save metadata files beside the pictures. See [Importing a folder](import-folder.md).
 - Export your tags, notes, descriptions, collections and pins to one file, and add them on another computer. See [Export and import](export.md).
 - Undo, the file log and deleting only to the recycle bin. See [Undo and redo](undo.md).

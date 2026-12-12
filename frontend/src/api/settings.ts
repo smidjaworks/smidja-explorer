@@ -37,6 +37,9 @@ export const saveTileSize = (px: number): Promise<void> => SettingsService.SaveT
 
 /** Stores the one spacing of the grids (board 154); it comes back in the settings' `gridSpacing`. */
 export const saveGridSpacing = (spacing: string): Promise<void> => SettingsService.SaveGridSpacing(spacing);
+
+/** Stores how the Descriptions tab lists (board 239); it comes back in the settings' `descriptionsView`. */
+export const saveDescriptionsView = (view: string): Promise<void> => SettingsService.SaveDescriptionsView(view);
 /** Puts a colour searched by first among the recent ones (board 78) and returns them, newest first; they come back in the settings' `recentColours`. */
 export const saveRecentColour = async (hex: string): Promise<string[]> =>
   (await SettingsService.SaveRecentColour(hex)) ?? [];

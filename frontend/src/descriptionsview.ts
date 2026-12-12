@@ -1,60 +1,30 @@
-// The descriptions' tab (board 96): every described picture, read and
-// searched. Words search the descriptions' words, Meaning a sentence by
-// its meaning (the text model over the descriptions only); Model, When,
-// Folder and Show filter; the list is read a page of 200 at a time as it
-// comes on screen; the chosen row's whole description is at the side.
-// Ctrl and Shift pick several rows, as in Explorer. Edit puts your words
-// in place of the model's; Describe again goes through board 97's ask,
-// and over your words asks first. The search's choices are kept with the
-// tab between runs, the text is not.
+// The list of the Descriptions tab (boards 96 and 239): the pictures the
+// query finds, read a page of 200 at a time as they come on screen, the
+// chosen one, and the ones picked beside it with Ctrl and Shift, as in
+// Explorer. A new query starts the list again; a change in Go reads it
+// again in place: what is picked, chosen and on screen stays. While
+// Reading walks it (descriptionsreading.ts) the list is held: its order
+// stays as it was, and rows are read by their files. The query itself is in
+// descriptionsquery.ts, the view in descriptionslook.ts, the tab in
+// descriptionstab.ts.
 
-import { signal } from "@preact/signals";
+import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import * as ask from "./describeask";
+import { toTop } from "./descriptionslook";
+import { DEFAULT, toApi, type By, type Query, type When } from "./descriptionsquery";
 import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as problem from "./problem";
 import type { GroupView } from "./similar";
-import { descriptionsShown, openGroupView, screen } from "./tabs";
-import { live } from "./live";
+import { openGroupView } from "./tabs";
 
 /** How many rows one read asks for. */
 export const PAGE = 200;
-
-/** Searched by its words, or a sentence by its meaning. */
-export type By = "words" | "meaning";
-/** When the description was made: any time, today, the last 7 or 30 days. */
-export type When = "any" | "today" | "week" | "month";
-export const WHENS: readonly When[] = ["any", "today", "week", "month"];
-
-/** What the tab lists. */
-export interface Query {
-  text: string;
-  by: By;
-  sort: api.DescriptionSort;
-  /** "" all models, a model's ID, or api.MODEL_BY_YOU. */
-  model: string;
-  when: When;
-  /** The folder and below; 0 the whole library. */
-  dir: number;
-  /** The folder's path, for the menu's value. */
-  dirPath: string;
-  show: api.Show;
-}
-
-/** The list as it first opens: the described ones, the newest first. */
-export const DEFAULT: Query = {
-  text: "",
-  by: "words",
-  sort: "newest",
-  model: "",
-  when: "any",
-  dir: 0,
-  dirPath: "",
-  show: "described",
-};
+/** How many rows one read asks for by their files, while the list is held. */
+export const RUN = 50;
 
 export const query = signal<Query>(DEFAULT);
 /** The heading's and the menus' counts; null until read. */
@@ -69,38 +39,12 @@ export const pictures = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 export const cursor = signal(0);
 /** The files picked beside the chosen one, with Ctrl or Shift; the chosen one alone when none. */
 export const picked = signal<ReadonlySet<number>>(new Set());
-/** The chosen file's whole description, for the side; null while it is read. */
-export const side = signal<{ file: number; description: api.Description } | null>(null);
-/** The text being edited in the side; null while not editing. */
-export const editing = signal<string | null>(null);
 /** The question before Describe again over your words: the files; null while none is open. */
 export const againOverYours = signal<readonly number[] | null>(null);
 /** Goes up when the search field is to take the keys (Ctrl F). */
 export const findFocus = signal(0);
 /** Why the last read failed, in place of the list with Try again (board 75). */
 export const loadFailed = failure();
-
-const DAY = 86_400_000;
-
-/** Since when a When keeps descriptions; 0 for any time. */
-export function sinceOf(when: When, now = Date.now()): number {
-  if (when === "any") return 0;
-  if (when === "today") return new Date(new Date(now).setHours(0, 0, 0, 0)).getTime();
-  return now - (when === "week" ? 7 : 30) * DAY;
-}
-
-/** The query as Go reads it. */
-export function toApi(q: Query, now = Date.now()): api.DescriptionQuery {
-  return {
-    text: q.text,
-    meaning: q.by === "meaning",
-    model: q.model,
-    sinceMs: sinceOf(q.when, now),
-    dir: q.dir,
-    state: q.show,
-    sort: q.sort,
-  };
-}
 
 /** The pages a span of places falls in, from `first` up to, not including, `last`. */
 export function pagesOf(first: number, last: number): number[] {
@@ -110,9 +54,11 @@ export function pagesOf(first: number, last: number): number[] {
   return out;
 }
 
-let generation = 0; // a new query starts a new one; older answers are dropped
-let asked = new Set<number>();
-const firstRead = latest();
+let generation = 0; // a new read of the list starts a new one; older answers are dropped
+let asked = new Set<number>(); // the pages asked for
+let listed: Query | null = null; // the query of the rows held
+let onScreen: readonly [first: number, last: number] = [0, 0]; // the rows drawn last
+const listRead = latest();
 
 /** Puts a page's rows at their places. */
 function placed(
@@ -127,30 +73,17 @@ function placed(
 
 /** The pictures of these rows, of those held: the rest go. */
 function picturesOf(
-  held: ReadonlyMap<number, api.FileRow>,
-  list: readonly api.DescriptionRow[],
+  have: ReadonlyMap<number, api.FileRow>,
+  list: Iterable<api.DescriptionRow>,
 ): ReadonlyMap<number, api.FileRow> {
-  const wanted = new Set(list.map((r) => r.file));
-  if ([...held.keys()].every((id) => wanted.has(id))) return held;
-  return new Map([...held].filter(([id]) => wanted.has(id)));
-}
-
-/**
- * The tab was closed: the rows past the first page go, but for the chosen one, and the pictures of those
- * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
- */
-export function closed(): void {
-  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
-  if (kept.size === rows.value.size) return;
-  asked = new Set([0]);
-  rows.value = kept;
-  pictures.value = picturesOf(pictures.value, [...kept.values()]);
-  ordered = { of: new Map(), files: [], places: new Map() };
+  const wanted = new Set([...list].map((r) => r.file));
+  if ([...have.keys()].every((id) => wanted.has(id))) return have;
+  return new Map([...have].filter(([id]) => wanted.has(id)));
 }
 
 /** Reads the pictures of a page's rows. */
-async function readPictures(list: readonly api.DescriptionRow[]): Promise<void> {
-  const files = list.map((r) => r.file).filter((f) => !pictures.value.has(f));
+async function readPictures(list: Iterable<api.DescriptionRow>): Promise<void> {
+  const files = [...list].map((r) => r.file).filter((f) => !pictures.value.has(f));
   if (files.length === 0) return;
   try {
     const got = await api.rows(files);
@@ -171,28 +104,64 @@ export async function readCounts(): Promise<void> {
   }
 }
 
-/** Reads the list again from its first page; the chosen file stays chosen when it is still on it. */
-export async function load(): Promise<void> {
+/** Reads these pages of the list together and shows them in place of the rows held; `then` says where the chosen row went. */
+function readList(
+  pages: readonly number[],
+  then: (rows: ReadonlyMap<number, api.DescriptionRow>) => void,
+): Promise<void> {
   const mine = ++generation;
-  asked = new Set([0]);
-  const chosenFile = chosenRow()?.file;
-  void dt.readLike(query.value.text, query.value.by === "meaning");
-  await firstRead.read(
-    () => api.descriptionList(toApi(query.value), 0, PAGE),
+  const q = query.value;
+  void dt.readLike(q.text, q.by === "meaning");
+  return listRead.read(
+    () => Promise.all(pages.map((page) => api.descriptionList(toApi(q), page * PAGE, PAGE))),
     (got) => {
       if (mine !== generation) return;
-      const page = api.descriptionPageOf(got);
+      const read = got.map(api.descriptionPageOf);
+      let next: ReadonlyMap<number, api.DescriptionRow> = new Map();
+      read.forEach((page, i) => (next = placed(next, (pages[i] ?? 0) * PAGE, page.rows)));
       loadFailed.dismiss();
-      total.value = page.total;
-      pictures.value = picturesOf(pictures.value, [...rows.value.values(), ...page.rows]);
-      rows.value = placed(new Map(), 0, page.rows);
-      void readPictures(page.rows);
-      const at = page.rows.findIndex((r) => r.file === chosenFile);
-      choose(Math.max(0, at));
+      asked = new Set(pages);
+      listed = q;
+      batch(() => {
+        total.value = read[0]?.total ?? 0;
+        then(next);
+        rows.value = next;
+      });
+      pictures.value = picturesOf(pictures.value, next.values());
+      void readPictures(next.values());
     },
     (err) => loadFailed.fail(err),
   );
 }
+
+/** The place of a file among these rows; undefined when it is not among them. */
+const placeIn = (list: ReadonlyMap<number, api.DescriptionRow>, file: number | undefined): number | undefined =>
+  [...list].find(([, r]) => r.file === file)?.[0];
+
+/** A place kept within the list as long as it is now. */
+const within = (place: number): number => Math.max(0, Math.min(place, (total.value ?? 0) - 1));
+
+/** Reads the list of a new query from its top, nothing picked; the chosen file stays chosen when it is still on the first page. */
+export function load(): Promise<void> {
+  const file = chosenRow()?.file;
+  onScreen = [0, 0];
+  return readList([0], (next) => {
+    toTop();
+    cursor.value = placeIn(next, file) ?? 0;
+    picked.value = new Set();
+  });
+}
+
+/** Reads the list again where it stands: the first page, the chosen row's and those on screen. The picks stay, and the chosen file, or its place when the file went. */
+export async function reload(): Promise<void> {
+  const file = chosenRow()?.file;
+  const pages = new Set([0, ...pagesOf(cursor.value, cursor.value + 1), ...pagesOf(...onScreen)]);
+  await readList([...pages], (next) => (cursor.value = within(placeIn(next, file) ?? cursor.value)));
+  want(...onScreen); // scrolled on meanwhile
+}
+
+/** Reads the list as the tab comes on screen: in place when it is the query shown already, else from its top. */
+export const openList = (): Promise<void> => (listed === query.value ? reload() : load());
 
 /** Reads a page of rows not asked for yet. */
 async function readPage(page: number): Promise<void> {
@@ -200,7 +169,7 @@ async function readPage(page: number): Promise<void> {
   asked.add(page);
   try {
     const got = api.descriptionPageOf(await api.descriptionList(toApi(query.value), page * PAGE, PAGE));
-    if (mine !== generation) return;
+    if (mine !== generation || held) return;
     rows.value = placed(rows.value, page * PAGE, got.rows);
     void readPictures(got.rows);
   } catch (err: unknown) {
@@ -208,14 +177,14 @@ async function readPage(page: number): Promise<void> {
   }
 }
 
-/** The rows from `first` up to `last` are on screen: their pages are read when they were not. */
+/** The rows from `first` up to `last` are on screen: they are read when they were not. */
 export function want(first: number, last: number): void {
-  for (const page of pagesOf(first, last)) if (!asked.has(page)) void readPage(page);
-}
-
-/** Opens the tab's content: the counts and the list. */
-export async function open(): Promise<void> {
-  await Promise.all([readCounts(), load()]);
+  if (held) {
+    void readRun(held, first, last);
+    return;
+  }
+  onScreen = [first, last];
+  for (const page of pagesOf(first, Math.min(last, total.value ?? last))) if (!asked.has(page)) void readPage(page);
 }
 
 /** Lists with another query; the picks go. */
@@ -242,50 +211,161 @@ export const setFolder = (dir: number, dirPath: string): Promise<void> => requer
 export const clearAll = (): Promise<void> =>
   requery({ ...DEFAULT, sort: query.value.sort === "best" ? "newest" : query.value.sort });
 
-/** "Search in the descriptions" from the search field's menu, or "All descriptions" from the viewer: the tab with a search typed, or as it was. */
-export function begin(text?: string): void {
-  if (text !== undefined) query.value = { ...query.value, text, sort: text.trim() === "" ? query.value.sort : "best" };
-  findFocus.value++;
+// ---- the order, and holding it while Reading walks the list ----
+
+/** The files of the list in its order, and the place of each. */
+interface Order {
+  files: readonly number[];
+  places: ReadonlyMap<number, number>;
+}
+
+const orderOf = (files: readonly number[]): Order => ({ files, places: new Map(files.map((f, i) => [f, i])) });
+
+let held: Order | null = null; // the whole list's order while Reading walks it
+let heldAsked = new Set<number>(); // the files whose rows were asked for while it was held
+let stale = false; // the list changed while it was held
+const holdRead = latest();
+
+/** The rows read and the files of them in the list's order, worked out once per read. */
+let read: Order & { of: ReadonlyMap<number, api.DescriptionRow> } = { of: new Map(), files: [], places: new Map() };
+
+/** The order of the list while it is held, else that of the rows read. */
+function order(): Order {
+  const of = rows.value;
+  if (held) return held;
+  if (read.of === of) return read;
+  const sorted = [...of.entries()].sort(([a], [b]) => a - b);
+  read = { of, files: sorted.map(([, r]) => r.file), places: new Map(sorted.map(([place, r]) => [r.file, place])) };
+  return read;
+}
+
+/** The files of the list in its order, every one once it is held, else those of the rows read: what the viewer walks from this tab (board 57). */
+export const fileOrder = (): readonly number[] => order().files;
+
+/** The place of a file in the list; -1 when its row is not read. */
+export const placeOf = (file: number): number => order().places.get(file) ?? -1;
+
+/** The file at a place of the list; undefined when its row is not read. */
+export const fileAt = (place: number): number | undefined => (held ? held.files[place] : rows.value.get(place)?.file);
+
+/** Holds the order as it is now, the rows not read yet too: a description corrected meanwhile keeps its place (board 239). */
+export function hold(): Promise<void> {
+  if (held) return Promise.resolve();
+  const mine = generation;
+  heldAsked = new Set();
+  if (rows.value.size >= (total.value ?? 0)) {
+    held = orderOf(fileOrder());
+    return Promise.resolve();
+  }
+  return holdRead.read(
+    () => api.descriptionFiles(toApi(query.value)),
+    (files) => {
+      if (mine === generation) take(files);
+    },
+    problem.complain,
+  );
+}
+
+/** Holds these files, the rows read put at their places; the chosen one stays in its place when it went from the list meanwhile. */
+function take(files: readonly number[]): void {
+  const chosen = chosenRow()?.file;
+  const at = cursor.value;
+  const all =
+    chosen === undefined || files.includes(chosen) ? files : [...files.slice(0, at), chosen, ...files.slice(at)];
+  const next = orderOf(all);
+  const moved = new Map<number, api.DescriptionRow>();
+  for (const [place, r] of rows.value) {
+    const to = next.places.get(r.file);
+    if (to !== place) stale = true;
+    if (to !== undefined) moved.set(to, r);
+  }
+  held = next;
+  batch(() => {
+    total.value = all.length;
+    rows.value = moved;
+    if (chosen !== undefined) cursor.value = next.places.get(chosen) ?? at;
+  });
+}
+
+/** Reads the rows of these files into their places, while the list is as it was. */
+async function readFiles(files: readonly number[]): Promise<void> {
+  const mine = generation;
+  const got = await api.descriptionRowsOf(toApi(query.value), files);
+  if (mine !== generation) return;
+  const next = new Map(rows.value);
+  for (const r of got) {
+    const place = placeOf(r.file);
+    if (place >= 0) next.set(place, r);
+  }
+  rows.value = next;
+  stale = true; // read without its score, and maybe no longer found
+  await readPictures(got);
+}
+
+/** Reads the rows of a held list around these places, a run at a time, each once. */
+async function readRun({ files }: Order, first: number, last: number): Promise<void> {
+  const from = Math.floor(first / RUN) * RUN;
+  const missing = files
+    .slice(from, Math.ceil(last / RUN) * RUN)
+    .filter((f, i) => !rows.value.has(from + i) && !heldAsked.has(f));
+  if (missing.length === 0) return;
+  for (const f of missing) heldAsked.add(f);
+  try {
+    await readFiles(missing);
+  } catch (err: unknown) {
+    for (const f of missing) heldAsked.delete(f); // asked again the next time they are near
+    problem.complain(err);
+  }
+}
+
+/** Reads a file's row again in its place; the list itself is read again once it is let go. */
+export async function refresh(file: number): Promise<void> {
+  stale = true;
+  await problem.attempt(() => readFiles([file]));
+}
+
+/** The list changed while it is held: read again once it is let go. */
+export const touch = (): void => void (stale = true);
+
+/** Lets the order go, reading the list again in place when it changed meanwhile. */
+export function letGo(): Promise<void> {
+  const changed = stale;
+  drop();
+  return changed ? reload() : Promise.resolve();
+}
+
+/** Lets the order go without reading the list: another list is read, or the tab closes. */
+export function drop(): void {
+  holdRead.drop();
+  held = null;
+  stale = false;
+}
+
+/**
+ * The tab was closed: the rows past the first page go, but for the chosen one, and the pictures of those
+ * that went. Opened again, the tab shows the first page at once and reads it afresh as before.
+ */
+export function trim(): void {
+  drop();
+  const kept = new Map([...rows.value].filter(([place]) => place < PAGE || place === cursor.value));
+  if (kept.size === rows.value.size) return;
+  asked = new Set([0]);
+  rows.value = kept;
+  pictures.value = picturesOf(pictures.value, kept.values());
 }
 
 // ---- choosing and picking ----
 
-/** The rows read and the files of them in the list's order, worked out once per read. */
-let ordered: {
-  of: ReadonlyMap<number, api.DescriptionRow>;
-  files: readonly number[];
-  places: ReadonlyMap<number, number>;
-} = {
-  of: new Map(),
-  files: [],
-  places: new Map(),
-};
-
-/** The order of the rows read, for the rows as they are now. */
-function order(): typeof ordered {
-  const of = rows.value;
-  if (ordered.of === of) return ordered;
-  const sorted = [...of.entries()].sort(([a], [b]) => a - b);
-  ordered = { of, files: sorted.map(([, r]) => r.file), places: new Map(sorted.map(([place, r]) => [r.file, place])) };
-  return ordered;
-}
-
-/** The files of the rows read, in the list's order: what the viewer walks from this tab (board 57). */
-export const fileOrder = (): readonly number[] => order().files;
-
-/** The place of a file's row in the list; -1 when its row is not read. */
-export const placeOf = (file: number): number => order().places.get(file) ?? -1;
-
 /** The chosen row, once read. */
 export const chosenRow = (): api.DescriptionRow | undefined => rows.value.get(cursor.value);
 
-/** Chooses a row by its place, the picks gone; its whole description is read for the side. */
+/** Moves to a row by its place, the picks staying: as Reading and the viewer walk. */
+export const moveTo = (place: number): void => void (cursor.value = within(place));
+
+/** Chooses a row by its place, the picks gone. */
 export function choose(place: number): void {
-  const count = total.value ?? 0;
-  cursor.value = Math.max(0, Math.min(place, count - 1));
+  moveTo(place);
   picked.value = new Set();
-  editing.value = null;
-  void readSide();
 }
 
 /** Ctrl and a click: the row picked beside the others, or let go. */
@@ -312,11 +392,11 @@ const everyRead = latest();
 
 /** Ctrl+A: every picture the query finds, read before or not; Go hands back their IDs alone (board 113, D6). */
 export function pickEvery(): Promise<void> {
-  const mine = generation;
+  const q = query.value;
   return everyRead.read(
-    () => api.descriptionFiles(toApi(query.value)),
+    () => api.descriptionFiles(toApi(q)),
     (ids) => {
-      if (mine === generation) picked.value = new Set(ids);
+      if (q === query.value) picked.value = new Set(ids);
     },
     problem.complain,
   );
@@ -336,52 +416,7 @@ export function pickedFiles(): number[] {
   return row ? [row.file] : [];
 }
 
-const sideRead = latest();
-
-/** Reads the chosen file's whole description for the side. */
-export async function readSide(): Promise<void> {
-  const row = chosenRow();
-  if (!row) {
-    side.value = null;
-    void dt.readSuggested(0);
-    return;
-  }
-  const file = row.file;
-  void dt.readSuggested(file);
-  await sideRead.read(
-    () => api.readDescription(file),
-    (description) => (side.value = { file, description }),
-    (err) => problem.complain(err),
-  );
-}
-
-// ---- edit, describe again, copy, open ----
-
-/** Edit: the side's text in a field, your words or the model's to start from. */
-export function startEdit(): void {
-  const now = side.value;
-  if (now) editing.value = now.description.text;
-}
-
-export const cancelEdit = (): void => void (editing.value = null);
-
-/** Save: your words in place of the model's, shown and searched. */
-export async function saveEdit(): Promise<void> {
-  const now = side.value;
-  const text = editing.value;
-  if (!now || text === null) return;
-  if (await problem.attempt(() => api.editDescription(now.file, text))) {
-    editing.value = null;
-    await Promise.all([readSide(), load(), readCounts()]);
-  }
-}
-
-/** Takes your words away: the model's description is shown again. */
-export async function removeEdit(): Promise<void> {
-  const now = side.value;
-  if (now && (await problem.attempt(() => api.removeDescription(now.file))))
-    await Promise.all([readSide(), load(), readCounts()]);
-}
+// ---- describe again, copy, open ----
 
 /** Whether any of the files has your words in place of the model's, as the rows read say. */
 function anyEdited(files: readonly number[]): boolean {
@@ -405,100 +440,26 @@ export function againAnyway(): void {
 
 export const keepYours = (): void => void (againOverYours.value = null);
 
-/** Copy the descriptions: the picked rows' texts, one a line. */
+/** The files picked in the list's order; those whose rows are not read come after the others. */
+function pickedInOrder(): number[] {
+  const files = pickedFiles();
+  if (files.length === total.value) return files; // every one, as Go listed them
+  const at = (file: number): number => order().places.get(file) ?? Number.MAX_SAFE_INTEGER;
+  return files.sort((a, b) => at(a) - at(b));
+}
+
+/** Copy the descriptions: the picked pictures' whole texts, one a line, read again since a row searched holds a part of its text. */
 export async function copyPicked(): Promise<void> {
-  const files = new Set(pickedFiles());
-  const texts = [...rows.value.values()].filter((r) => files.has(r.file) && r.text !== "").map((r) => r.text);
-  if (texts.length > 0 && (await problem.attempt(() => api.copyText(texts.join("\n")))))
-    say({ kind: "descriptionCopied" });
-}
-
-// ---- kept with the tab ----
-
-const BYS: readonly By[] = ["words", "meaning"];
-const isBy = (v: unknown): v is By => BYS.some((b) => b === v);
-const isWhen = (v: unknown): v is When => WHENS.some((w) => w === v);
-const isShow = (v: unknown): v is api.Show => api.SHOWS.some((x) => x === v);
-const isSort = (v: unknown): v is api.DescriptionSort => api.DESCRIPTION_SORTS.some((x) => x === v);
-
-/** What the tab keeps between runs: the choices, not the text nor the folder. */
-export function kept(): string {
-  const { by, sort, model, when, show } = query.value;
-  return JSON.stringify({ by, sort, model, when, show });
-}
-
-/** Takes back what was kept; what does not read stays as it is by default. */
-export function restore(text: string): void {
-  let v: unknown;
-  try {
-    v = JSON.parse(text);
-  } catch {
-    return;
-  }
-  if (typeof v !== "object" || v === null) return;
-  const get = (key: string): unknown => Reflect.get(v, key);
-  const [by, sort, model, when, show] = [get("by"), get("sort"), get("model"), get("when"), get("show")];
-  query.value = {
-    ...DEFAULT,
-    by: isBy(by) ? by : DEFAULT.by,
-    sort: isSort(sort) ? sort : DEFAULT.sort,
-    model: typeof model === "string" ? model : DEFAULT.model,
-    when: isWhen(when) ? when : DEFAULT.when,
-    show: isShow(show) ? show : DEFAULT.show,
-  };
-}
-
-// ---- the count for the sidebar ----
-
-/** While descriptions are written and the tab is not shown, the counts are read at most this often. */
-export const COUNT_EVERY_MS = 3000;
-
-let stops: (() => void)[] = [];
-let held: ReturnType<typeof setTimeout> | undefined;
-
-/** Reads the counts for the sidebar's row (board 96, D2). A failure leaves them as they were: the sidebar is no place for it. */
-export async function recount(): Promise<void> {
-  try {
-    counts.value = await api.descriptionCounts();
-  } catch {
-    // read again after the next description
-  }
-}
-
-/** Counts once COUNT_EVERY_MS after the first change, however many follow. */
-function recountSoon(): void {
-  if (held !== undefined) return;
-  held = setTimeout(() => {
-    held = undefined;
-    void recount();
-  }, COUNT_EVERY_MS);
-}
-
-/** Descriptions were written: the counts read again, at once with the list and the side while the tab is open, else a little later. */
-function changed(isOpen: () => boolean): void {
-  if (!isOpen()) {
-    recountSoon();
-    return;
-  }
-  void readCounts();
-  if (editing.value === null) void Promise.all([load(), readSide()]);
-}
-
-/** Counts now for the sidebar, and listens to descriptions.changed. */
-export function listen(isOpen: () => boolean): void {
-  stops.forEach((stop) => stop());
-  void recount();
-  stops = [api.onDescriptionsChanged(() => changed(isOpen))];
+  const files = pickedInOrder();
+  const whole = { ...toApi(query.value), text: "" };
+  const copied = await problem.attempt(async () => {
+    const texts = (await api.descriptionRowsOf(whole, files)).map((r) => r.text).filter((text) => text !== "");
+    if (texts.length > 0) await api.copyText(texts.join("\n"));
+  });
+  if (copied) say({ kind: "descriptionCopied" });
 }
 
 /** Opens the picked pictures in a browser tab, as a search's results, under the title and the line the view gives. */
 export async function openPicked(files: readonly number[], view: GroupView): Promise<void> {
   openGroupView(await api.rows([...files]), view);
 }
-
-// The Descriptions tab (board 96): it opens on a text to search for, reads when it comes on screen and again when
-// it is opened on another text, and keeps its choices between runs.
-screen("descriptions", { shown: () => void open(), again: () => void load(), aim: begin, kept, restore, closed });
-
-// Kept up to date with Go (live.ts).
-live("descriptionsview", { listen: () => listen(descriptionsShown), after: ["describing"] });

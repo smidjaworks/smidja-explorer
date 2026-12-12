@@ -43,7 +43,7 @@ async function drawn({ described, model = false }: Setup) {
   const tabs = await import("../tabs");
   tabs.start(app.boot.info.value);
   const dv = await import("../descriptionsview");
-  dv.listen(tabs.descriptionsShown);
+  (await import("../descriptionstab")).listen(tabs.descriptionsShown);
   await vi.waitFor(() => expect(dv.counts.value?.described).toBe(described));
   const { Sidebar } = await import("./Sidebar");
   const { WindowStrip } = await import("./WindowStrip");
