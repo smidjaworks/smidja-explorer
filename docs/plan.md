@@ -7,7 +7,6 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 ## Waiting on the owner
 
 - **Real sample files** of what phase 4e could not verify ([0056](adr/0056-stand-in-images-for-more-formats.md)): a PSD saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row; `.cmc` projects.
-- **Boards 230 to 238, drawn 2026-12-12**: a picture for any tag (230, 231: agreed: from the library or a file on disk, the app keeps its own small copy), files and folders marked NSFW and hidden by a switch everywhere in the window, with the status bar saying so (232 to 234: agreed, the store and the app's part on 234), and the Descriptions tab (235 to 238: one of three options; C, rows with the picture and the text, is recommended).
 - **NSIS 3 installed** (`winget install NSIS.NSIS` or `scoop install nsis`), so `wails3 task installer` can compile; then the install, update and uninstall checked on a clean Windows 11 machine ([build.md](build.md#the-installer)).
 - **The release signing key**: the Ed25519 key the updates check `SHA256SUMS` with, and the repository public under the app's name for the updates' address ([build.md](build.md#the-updates-address-and-key)). Later, a code-signing certificate for the installer.
 - **Antivirus exceptions**: Windows Defender flags `internal/palette`'s test program as a false positive; find what trips it or report it to Microsoft.
@@ -23,6 +22,12 @@ Status: phases 0 to 5, the owner's lists of 2026-12-03 and 2026-12-04, phase 7 (
 ### The owner's ideas of 2026-12-06
 
 The rest of the list (`ideas.md`, the owner's, not in git) is built: the drag inside the window (#12, [0022](adr/0022-tabs-and-window-chrome.md)), Tools on the tabs' middle line (#11), conflicts answered per picture (#3, board 152), the grid's spacing (#1, board 154), changes made outside the app in the file log (#10, board 155), a face declined or drawn (#9, board 156), In the pictures (#8, #13, board 153), a person searched by name (#4, board 159), Escape back to the tab (#2), Review after the last answer (#6), the files already in the library folder tagged by an import (#7, board 219), the picked files compared side by side (board 220).
+
+### Agreed on boards 230 to 239 (2026-12-12), to build
+
+- **A picture for any tag**, from the library or from a file on disk, kept as the app's own small copy (boards 230 and 231, canvas page Tags and review).
+- **Files and folders marked NSFW** by hand and hidden by one switch everywhere in the window; the status bar says they are hidden (boards 232 and 233, page Browse; 234, page Settings, has the store and the app's part).
+- **The Descriptions tab**: Lines and Cards, with Reading behind Enter, no side panel (board 239, page Search; 235 to 238 are the options it came from).
 
 ### From the reviews of 2026-12-08
 
