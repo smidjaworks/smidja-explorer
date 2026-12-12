@@ -76,7 +76,11 @@ func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error)
 	if err != nil || model == "" {
 		return off, err
 	}
-	has, err := s.l.base.Vectors.HasVectors(ctx, model, conv.Typed[c.FileID](files))
+	shown, err := s.l.base.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return off, apierr.Store(err, apierr.FileUnknown())
+	}
+	has, err := s.l.base.Vectors.HasVectors(ctx, model, shown)
 	if err != nil {
 		return api.SimilarReady{}, apierr.Store(err, apierr.NotEmbedded())
 	}

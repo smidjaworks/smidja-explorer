@@ -140,7 +140,11 @@ func (k *Browser) shownIn(ctx context.Context, id c.CollectionID) ([]c.FileID, e
 }
 
 func (s *CollectionService) Of(file int64) ([]int64, error) {
-	in, err := s.core.Lib.CollectionsOf(context.Background(), c.FileID(file))
+	ctx := context.Background()
+	if s.core.HidesFile(ctx, c.FileID(file)) {
+		return []int64{}, nil
+	}
+	in, err := s.core.Lib.CollectionsOf(ctx, c.FileID(file))
 	return conv.Plain(in), collectionError(err)
 }
 

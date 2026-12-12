@@ -146,7 +146,7 @@ func (s *NavService) check(ctx context.Context, d c.Dir) {
 // must not wait behind the work's writes for a listing of its own.
 func (s *NavService) open(ctx context.Context, path string) (api.Location, error) {
 	if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
-		if err := s.core.ShownDir(ctx, d); err != nil {
+		if err := s.core.ShownAt(ctx, d); err != nil {
 			return api.Location{}, err
 		}
 		return s.openRow(ctx, d)
@@ -163,7 +163,7 @@ func (s *NavService) list(ctx context.Context, path string) (api.Location, error
 		}
 		return api.Location{}, apierr.Disk(path, err)
 	}
-	if err := s.core.ShownDir(ctx, d); err != nil {
+	if err := s.core.ShownAt(ctx, d); err != nil {
 		return api.Location{}, err // a folder never listed, below a marked one
 	}
 	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {

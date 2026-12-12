@@ -84,7 +84,7 @@ func (k *Base) Dir(ctx context.Context, id int64) (c.Dir, error) {
 	if err != nil {
 		return d, apierr.Store(err, apierr.FolderUnknown())
 	}
-	return d, k.ShownDir(ctx, d)
+	return d, k.ShownDir(d)
 }
 
 // File is the row of a file the UI names; one the library no longer knows
@@ -98,7 +98,7 @@ func (k *Base) File(ctx context.Context, id c.FileID) (c.File, error) {
 		return c.File{}, apierr.Store(err, apierr.FileUnknown())
 	}
 	if k.HidesFile(ctx, id) {
-		return c.File{}, k.hiddenFile(ctx, files[0])
+		return c.File{}, apierr.NsfwHidden("")
 	}
 	return files[0], nil
 }

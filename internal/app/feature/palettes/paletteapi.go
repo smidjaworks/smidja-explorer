@@ -94,6 +94,9 @@ func PaletteOf(ctx context.Context, k *base.Base, file c.FileID) (p c.Palette, m
 func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (api.PaletteResult, error) {
 	asked := c.FileID(q.File)
 	empty := api.PaletteResult{Files: []api.FileRow{}, Distance: []int{}, Closeness: []string{}, Palettes: []api.FilePalette{}}
+	if _, err := s.b.File(ctx, asked); err != nil {
+		return empty, err
+	}
 	p, made, err := PaletteOf(ctx, s.b, asked)
 	if err != nil || !made {
 		empty.Made = made

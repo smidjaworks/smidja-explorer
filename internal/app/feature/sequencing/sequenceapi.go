@@ -69,6 +69,9 @@ func (s *SequenceService) Pickable(id int64) ([]api.FileRow, error) {
 	if err != nil {
 		return nil, sequenceError(err)
 	}
+	if shown, err := s.core.ShownSequences(ctx, []c.Sequence{seq}); err != nil || len(shown) == 0 {
+		return []api.FileRow{}, apierr.Store(err, apierr.FileUnknown())
+	}
 	first, err := s.core.Lib.Files(ctx, []c.FileID{seq.Steps[0].File})
 	if err != nil || len(first) == 0 {
 		return nil, apierr.Store(err, apierr.SequenceUnknown())

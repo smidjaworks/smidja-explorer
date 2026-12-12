@@ -68,7 +68,7 @@ func (k *Duplicates) DuplicateGroups(ctx context.Context, q api.DuplicateQuery, 
 
 // DuplicateCount is how many groups there are.
 func (k *Duplicates) DuplicateCount() (int, error) {
-	groups, err := k.shownGroups(context.Background())
+	groups, err := k.ShownGroups(context.Background())
 	if err != nil {
 		return 0, apierr.Store(err, apierr.FileUnknown())
 	}
@@ -81,10 +81,10 @@ func (k *Duplicates) Groups(ctx context.Context) ([]dupes.Group, error) {
 	return k.groupsWithout(ctx, &k.finder, nil)
 }
 
-// shownGroups are the groups as the window shows them: while files marked
+// ShownGroups are the groups as the window shows them: while files marked
 // NSFW are hidden, found among the others alone, so no group holds one and
 // none is linked through one (ADR 0079).
-func (k *Duplicates) shownGroups(ctx context.Context) ([]dupes.Group, error) {
+func (k *Duplicates) ShownGroups(ctx context.Context) ([]dupes.Group, error) {
 	hidden, err := k.WithHidden(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -289,7 +289,7 @@ func (k *Duplicates) removed(ctx context.Context, rm *removal) {
 // duplicateGroupOf is the group a file is in now; an empty group when it
 // is in none.
 func (k *Duplicates) duplicateGroupOf(ctx context.Context, id c.FileID) (dupes.Group, error) {
-	groups, err := k.shownGroups(ctx)
+	groups, err := k.ShownGroups(ctx)
 	if err != nil {
 		return dupes.Group{}, err
 	}

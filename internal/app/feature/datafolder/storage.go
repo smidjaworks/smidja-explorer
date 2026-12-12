@@ -11,6 +11,8 @@ import (
 	"reflib/internal/app/base"
 	"reflib/internal/app/event"
 	"reflib/internal/sqlitedb"
+
+	c "reflib/internal/contracts"
 )
 
 // Settings › Storage (board 70): what the library takes on disk. The quick
@@ -34,7 +36,7 @@ func NewStorageService(d *Data) *StorageService { return &StorageService{d: d} }
 
 // Storage is the measurement kept, made now when there is none.
 func (s *StorageService) Storage() (api.Storage, error) {
-	if kept, ok := s.d.storage.get(); ok {
+	if kept, ok := s.d.storage.get(s.d.shows()); ok {
 		return kept, nil
 	}
 	return s.MeasureStorage()
@@ -43,17 +45,29 @@ func (s *StorageService) Storage() (api.Storage, error) {
 // MeasureStorage measures the quick part now and starts the slow one.
 func (s *StorageService) MeasureStorage() (api.Storage, error) {
 	ctx := context.Background()
+	shows := s.d.shows() // before the sums, so a change while they run measures again
 	quick, err := s.d.measureQuick(ctx)
 	if err != nil {
 		return api.Storage{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	quick.Measuring = true
-	gen := s.d.storage.start(quick)
+	gen := s.d.storage.start(quick, shows)
 	if !s.d.Life.Go(func(ctx context.Context) { s.d.measureSlow(ctx, gen) }) {
 		s.d.storage.finish(gen, nil)
 	}
-	kept, _ := s.d.storage.get()
+	kept, _ := s.d.storage.get(shows)
 	return kept, nil
+}
+
+// storageShows is what a measurement counted: whether the files marked
+// NSFW, and which those were, by the last change of the marks (ADR 0079).
+type storageShows struct {
+	nsfw  c.NsfwChoice
+	marks api.Rev
+}
+
+func (d *Data) shows() storageShows {
+	return storageShows{nsfw: d.Nsfw(), marks: d.NsfwChanged.Last()}
 }
 
 // storageMeter keeps the last measurement. gen counts the measurements, so
@@ -61,24 +75,25 @@ func (s *StorageService) MeasureStorage() (api.Storage, error) {
 type storageMeter struct {
 	mu   sync.Mutex
 	kept api.Storage
+	of   storageShows // what kept counts
 	has  bool
 	gen  int
 	done event.Change // storage.measured; UseEvents gives it the emitter
 }
 
-// get is the measurement kept, and whether there is one.
-func (m *storageMeter) get() (api.Storage, bool) {
+// get is the measurement kept, and whether it is one of what shows now.
+func (m *storageMeter) get(of storageShows) (api.Storage, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.kept, m.has
+	return m.kept, m.has && m.of == of
 }
 
 // start keeps a new quick part and returns its generation.
-func (m *storageMeter) start(quick api.Storage) int {
+func (m *storageMeter) start(quick api.Storage, of storageShows) int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.gen++
-	m.kept, m.has = quick, true
+	m.kept, m.of, m.has = quick, of, true
 	return m.gen
 }
 

@@ -34,7 +34,7 @@ type listedGroup struct {
 // queryGroups is the groups the query keeps, in its order: exact ones
 // first, each kind sorted.
 func (k *Duplicates) queryGroups(ctx context.Context, q api.DuplicateQuery) ([]dupes.Group, error) {
-	groups, err := k.shownGroups(ctx)
+	groups, err := k.ShownGroups(ctx)
 	if err != nil {
 		return nil, err
 	}

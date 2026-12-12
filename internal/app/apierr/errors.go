@@ -100,9 +100,14 @@ func AliasEmpty() error {
 }
 
 // NsfwHidden refuses what is marked NSFW while the settings do not show
-// it: path is the marked folder's, or the file's.
+// it: path is the marked folder's, "" for something not asked for by its
+// path, which the window is told no name of.
 func NsfwHidden(path string) error {
-	return New(api.APIDenied, api.ReasonNsfwHidden, "This is marked NSFW and hidden", map[string]string{api.ValuePath: path})
+	var values map[string]string
+	if path != "" {
+		values = map[string]string{api.ValuePath: path}
+	}
+	return New(api.APIDenied, api.ReasonNsfwHidden, "This is marked NSFW and hidden", values)
 }
 
 // TagBuiltin refuses a change of a tag that comes with the app.

@@ -134,32 +134,25 @@ func (k *Base) NsfwFolder(ctx context.Context, by c.DirID) *api.NsfwFolder {
 	return &api.NsfwFolder{ID: int64(d.ID), Name: d.Name, Path: d.Path}
 }
 
-// hiddenDir is the refusal of a hidden folder: it names the marked one the
-// folder is or is in.
-func (k *Base) hiddenDir(ctx context.Context, d c.Dir) error {
-	by := k.NsfwFolder(ctx, d.NsfwBy)
-	if by == nil {
-		return apierr.NsfwHidden(d.Path)
-	}
-	return apierr.NsfwHidden(by.Path)
-}
-
-// hiddenFile is the refusal of a hidden file: it names the marked folder it
-// lies in, or the file when only its own mark hides it.
-func (k *Base) hiddenFile(ctx context.Context, f c.File) error {
-	if d, err := k.Lib.Dir(ctx, f.Dir); err == nil && d.NsfwBy != 0 {
-		return k.hiddenDir(ctx, d)
-	}
-	path, _ := k.Lib.Path(ctx, f.ID)
-	return apierr.NsfwHidden(path)
-}
-
-// ShownDir refuses a folder that is hidden now, else it is nil.
-func (k *Base) ShownDir(ctx context.Context, d c.Dir) error {
+// ShownDir refuses a folder that is hidden now, else it is nil. The refusal
+// names nothing: the window asked by an ID.
+func (k *Base) ShownDir(d c.Dir) error {
 	if !k.HidesDir(d) {
 		return nil
 	}
-	return k.hiddenDir(ctx, d)
+	return apierr.NsfwHidden("")
+}
+
+// ShownAt is ShownDir of a folder named by its path: the refusal names the
+// marked folder, which is that path or above it.
+func (k *Base) ShownAt(ctx context.Context, d c.Dir) error {
+	if !k.HidesDir(d) {
+		return nil
+	}
+	if by := k.NsfwFolder(ctx, d.NsfwBy); by != nil {
+		return apierr.NsfwHidden(by.Path)
+	}
+	return apierr.NsfwHidden(d.Path)
 }
 
 // withNsfw leaves the hidden files out of the rows, and says of the others

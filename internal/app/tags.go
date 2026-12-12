@@ -166,7 +166,12 @@ func linkDTO(l c.TagLink) api.TagLink { return api.TagLink{URL: l.URL, Title: l.
 
 // Counts says how many of the files carry each tag, the most common first.
 func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
-	counts, err := s.core.Lib.CountTags(context.Background(), conv.Typed[c.FileID](files))
+	ctx := context.Background()
+	shown, err := s.core.ShownFiles(ctx, conv.Typed[c.FileID](files))
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	counts, err := s.core.Lib.CountTags(ctx, shown)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
