@@ -1,4 +1,4 @@
-<!-- @dsCard group="Content" height=300 -->
+<!-- @dsCard group="Content" height=450 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render((function(){function pic(bg,active){return h('div',{style:{position:'relative',width:300,height:200,borderRadius:8,background:bg}},h(A.FaceBox,{x:0.08,y:0.14,width:0.2,height:0.4,look:'yours',label:'Mira Hoshi',onClick:function(){}}),h(A.FaceBox,{x:0.36,y:0.2,width:0.18,height:0.36,look:'suggested',label:'Kei Arima? 84%',active:active,onClick:function(){}}),h(A.FaceBox,{x:0.62,y:0.24,width:0.14,height:0.28,look:'none','aria-label':'A face, no one named',onClick:function(){}}),h(A.FaceBox,{x:0.84,y:0.3,width:0.08,height:0.16,look:'unread','aria-label':'A face too small to be read'}));}return row(pic('linear-gradient(160deg, var(--thumb-warm), var(--thumb-cool))',false),pic('#f4f1ea',true),pic('#101010',false));})());
+ReactDOM.createRoot(document.getElementById('root')).render((function(){function pic(bg,active){return h('div',{style:{position:'relative',width:300,height:200,borderRadius:8,background:bg}},h(A.FaceBox,{x:0.08,y:0.14,width:0.2,height:0.4,look:'yours',label:'Mira Hoshi',onClick:function(){}}),h(A.FaceBox,{x:0.36,y:0.2,width:0.18,height:0.36,look:'suggested',label:'Kei Arima? 84%',active:active,onClick:function(){}}),h(A.FaceBox,{x:0.62,y:0.24,width:0.14,height:0.28,look:'none','aria-label':'A face, no one named',onClick:function(){}}),h(A.FaceBox,{x:0.84,y:0.3,width:0.08,height:0.16,look:'unread','aria-label':'A face too small to be read'}));}return row(pic('linear-gradient(160deg, var(--thumb-warm), var(--thumb-cool))',false),pic('#f4f1ea',true),pic('#101010',false),h('div',{style:{position:'relative',width:300,height:200,borderRadius:8,overflow:'hidden',background:'linear-gradient(160deg, var(--thumb-warm), var(--thumb-cool))'}},h('div',{style:{position:'absolute',left:90,top:40,width:120,height:120,borderRadius:4,boxShadow:'0 0 0 100vmax rgba(21, 21, 21, 0.45)'}}),h(A.FaceBox,{x:0.3,y:0.2,width:0.4,height:0.6,active:true,'aria-label':'The square',move:{value:50,valueText:'30% from the left, 20% from the top, 60% of the picture'}})));})());
 })();
 </script>
 </body>

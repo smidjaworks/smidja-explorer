@@ -18,8 +18,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed 2026-12-04 (D1 to D15) and built on feat/library-copies, which took what was useful from feat/scheduled-backup -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04, D1 to D15 as recommended; built on feat/library-copies" style="display: flex">Agreed and built</x-import></div>
+<!-- Phase 8 (docs/plan.md): scheduled copies of library.db and a restore the owner starts from Settings or smidja restore, done at the next start. Agreed and built 2026-12-04 (D1 to D15) and 2026-12-12 (D16 and D17, a folder the owner chooses) -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: the folder of the copies (D16 and D17); D1 to D15 agreed and built 2026-12-04" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › Data and thumbnails -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -121,7 +121,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04 and 2026-12-12 (D16, D17)</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
 </div>
 
