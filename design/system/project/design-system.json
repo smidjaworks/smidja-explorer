@@ -24,5 +24,5 @@
   "docs": {
     "sections": []
   },
-  "lastChange": {"by": "Claude", "at": "2026-12-12T14:51:00Z", "via": "Claude Code", "note": "The site's home page as built (boards 185 to 187 and 240): FeatureTiles and PlayButton are new; TryDemo plays its samples once and has a Pause, Showcase goes round once, TileWall stops after 30 s; ScrollStory is retired, kept for board 203."}
+  "lastChange": {"by": "Claude", "at": "2026-12-12T15:26:00Z", "via": "Claude Code", "note": "NSFW files as built (board 233): Popover has at and above, for opening over a part of the StatusBar, whose onOpen is given its button. The FaceCutout that is a button keeps the colour around it."}
 }

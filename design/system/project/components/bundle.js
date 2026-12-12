@@ -306,7 +306,7 @@
         var inner = h(Status, { tone: it.tone, icon: it.icon, detail: it.detail }, it.label);
         var cls = cx('ap-statusbar__seg', p.hovered !== undefined && p.hovered === it.key && 'is-hover', p.focused !== undefined && p.focused === it.key && 'is-focus');
         return it.onOpen || p.hovered !== undefined || p.focused !== undefined
-          ? h('button', { key: it.key, type: 'button', className: cls, title: it.title, onClick: it.onOpen }, inner)
+          ? h('button', { key: it.key, type: 'button', className: cls, title: it.title, onClick: it.onOpen && function (e) { it.onOpen(e.currentTarget); } }, inner)
           : h('span', { key: it.key, className: cls, title: it.title }, inner);
       }),
       has(p.end) ? h('span', { className: 'ap-statusbar__end ap-mono' }, p.end) : null);
@@ -549,6 +549,15 @@
   // menu's shadow; Escape or a press outside closes it, and the keys pressed in it stay in it.
   function Popover(p) {
     var ref = React.useRef(null);
+    var corner = React.useState(null);
+    var at = p.at;
+    // At a point: under it, or with `above` its foot on it; moved as far as needed to be on screen whole.
+    React.useLayoutEffect(function () {
+      if (!at || !ref.current) return;
+      var r = ref.current.getBoundingClientRect();
+      function inside(v, size, room) { return Math.max(0, Math.min(v, room - size)); }
+      corner[1]({ x: inside(at.x, r.width, window.innerWidth), y: inside(p.above ? at.y - r.height : at.y, r.height, window.innerHeight) });
+    }, [at && at.x, at && at.y, p.above, p.width]);
     React.useEffect(function () {
       var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled),input,textarea,[tabindex="0"]') : null;
       if (first) first.focus();
@@ -557,7 +566,11 @@
       e.stopPropagation();
       if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
     }
-    var style = has(p.width) ? { width: parseFloat(p.width) } : undefined;
+    var style = has(p.width) ? { width: parseFloat(p.width) } : {};
+    if (at) {
+      var c = corner[0] || at;
+      style = Object.assign(style, { position: 'fixed', left: c.x, top: c.y, zIndex: 'var(--layer-float, 10)' });
+    }
     return h('div', { ref: ref, className: cx('ap-popover', p.className), role: 'dialog', 'aria-label': p['aria-label'] || p.title, style: style, onKeyDown: onKeyDown },
       has(p.title) ? h('div', { className: 'ap-popover__head' },
         h('span', { className: 'ap-popover__title' }, p.title),

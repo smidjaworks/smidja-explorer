@@ -802,8 +802,8 @@ export interface StatusProps {
 export declare function Status(props: StatusProps): JSX.Element;
 
 export interface StatusBarProps {
-  /** The segments at the right, in a fixed order: each a Status (tone, icon, the label in a word or two, its detail in mute), a rule between them. With onOpen the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section); title is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order. */
-  items?: {key, tone, icon?, label, detail?, title?, onOpen?}[];
+  /** The segments at the right, in a fixed order: each a Status (tone, icon, the label in a word or two, its detail in mute), a rule between them. With onOpen the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section). It is given the segment's button, so that a Popover can open above it; title is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order. */
+  items?: {key, tone, icon?, label, detail?, title?, onOpen?(button)}[];
   /** The screen's own counts at the left, in mute: the open folder's folders, files and selected (Browse). Nothing on other screens. */
   start?: ReactNode;
   /** The app's version at the right, in count type. */
@@ -859,6 +859,10 @@ export interface PopoverProps {
   footer?: ReactNode;
   /** Width in px. Default: its content, at least 240. */
   width?: number;
+  /** Where it floats, in px of the window: the pointer, or under the control that opened it. Without it, it is drawn in place. */
+  at?: {x, y};
+  /** With at: it opens above that point, its foot on it, as over a part of the StatusBar at the window's foot. */
+  above?: boolean;
   /** Escape, a press outside, or the close button. */
   onClose?: () => void;
   /** Draws the close button without onClose, for a board only: in the app onClose is always given. */

@@ -237,7 +237,7 @@ def body231():
         "The picture is drawn turned when you turned it (ADR 0042), and the square is of what you see.",
         "Only an image that is there and that the app can draw has the line; a video or another file has none.",
         "Choosing does not tag the file and does not change it. A wrong choice is undone by Ctrl Z or the toast.",
-        "Once files can be marked NSFW (boards 232 to 234, still to be built): while they are hidden, a picture cut from one is hidden too, and the tag shows its face or its icon.",
+        "While files marked NSFW are hidden (board 233), a picture cut from one is hidden too, and the tag shows its face or its icon.",
         "No new component: the square is FaceBox with move, the previews are FaceCutout; with Strip, Slider, GridTile, Dialog, Popover and Menu as they are."])
     q = questions([
         ("A square, or any rectangle?", "a square: every place that shows it is square or round, and one shape keeps the lists even."),
