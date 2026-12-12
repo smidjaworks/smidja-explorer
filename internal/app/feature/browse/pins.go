@@ -206,10 +206,17 @@ func errPinUnknown() error {
 
 // pinOut is a pin as the sidebar draws it.
 func (k *Browser) pinOut(ctx context.Context, p c.Pin) api.Pin {
-	return api.Pin{
+	out := api.Pin{
 		ID: int64(p.ID), Kind: string(p.Kind), Dir: int64(p.Dir), File: int64(p.File), Path: p.Path,
 		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: base.Reach(ctx, k.Files, p.Path),
 	}
+	if p.Kind != c.PinDir || p.Dir == 0 {
+		return out
+	}
+	if d, err := k.Lib.Dir(ctx, p.Dir); err == nil { // one that cannot be read has no mark to show
+		out.Nsfw, out.NsfwBy = d.Nsfw, k.NsfwFolder(ctx, d.NsfwBy)
+	}
+	return out
 }
 
 // pinName is the name of a pin's target: its last element, or a drive's path.

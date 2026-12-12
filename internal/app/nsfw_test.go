@@ -87,6 +87,11 @@ func TestAFolderIsMarkedWithEverythingInIt(t *testing.T) {
 	if detail.NsfwBy == nil || detail.NsfwBy.Name != "open" {
 		t.Errorf("the folder named: %+v", detail.NsfwBy)
 	}
+	pin, err := browse.NewPinService(r.core.Browser).PinDir(r.dir("open"), 0)
+	must(t, err)
+	if !pin.Nsfw || pin.NsfwBy == nil || pin.NsfwBy.Name != "open" {
+		t.Errorf("its pin: %+v", pin)
+	}
 	_, err = undo.NewUndoService(r.core.Undoing).Undo()
 	must(t, err)
 	if nsfwOfRow(t, r, "d.png") != "" {

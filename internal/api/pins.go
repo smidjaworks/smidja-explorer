@@ -22,6 +22,11 @@ type Pin struct {
 	// Away says why the target cannot be reached: an Unreachable constant,
 	// empty when it can ("Not connected", "Not found").
 	Away string `json:"away"`
+	// Nsfw says the pinned folder is marked NSFW itself, and NsfwBy is the
+	// nearest marked folder at or above it, as in DirNode; false and nil for
+	// a file's pin (ADR 0079).
+	Nsfw   bool        `json:"nsfw"`
+	NsfwBy *NsfwFolder `json:"nsfwBy"`
 }
 
 // PinList is every pin in the owner's order. Used says a pin was ever made:

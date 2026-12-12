@@ -83,6 +83,7 @@ func init() {
 	application.RegisterEvent[api.FileDrag](api.EvFileDrag)
 	application.RegisterEvent[api.WebPictureDrop](api.EvWebPicture)
 	application.RegisterEvent[api.Rev](api.EvPinsChanged)
+	application.RegisterEvent[api.Rev](api.EvNsfwChanged)
 	application.RegisterEvent[api.Rev](api.EvViewsChanged)
 	application.RegisterEvent[api.Rev](api.EvStorageMeasured)
 	application.RegisterEvent[api.Rev](api.EvCollectionsChanged)
