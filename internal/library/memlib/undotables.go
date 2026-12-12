@@ -118,6 +118,7 @@ var undoTables = []undoTable{
 	},
 	table[string, c.Alias]{tbl: "aliases", rows: func(l *Library) map[string]c.Alias { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.Alias { return l.aliases })},
 	table[c.TagID, []c.TagLink]{tbl: "tag_links", rows: func(l *Library) map[c.TagID][]c.TagLink { return maps.Clone(l.tagLinks) }, set: setIn(func(l *Library) map[c.TagID][]c.TagLink { return l.tagLinks })},
+	table[c.TagID, c.TagPicture]{tbl: "tag_pictures", rows: func(l *Library) map[c.TagID]c.TagPicture { return maps.Clone(l.tagPics) }, set: setIn(func(l *Library) map[c.TagID]c.TagPicture { return l.tagPics })},
 	table[seriesKey, bool]{tbl: "character_series", rows: func(l *Library) map[seriesKey]bool { return maps.Clone(l.charSeries) }, set: setIn(func(l *Library) map[seriesKey]bool { return l.charSeries })},
 	table[string, c.IgnoredName]{tbl: "ignored_names", rows: func(l *Library) map[string]c.IgnoredName { return maps.Clone(l.ignoredNames()) }, set: setIn(func(l *Library) map[string]c.IgnoredName { return l.ignoredNames() })},
 	table[c.DuplicatePair, c.DuplicateAnswer]{

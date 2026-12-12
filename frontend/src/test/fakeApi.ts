@@ -61,6 +61,7 @@ import type {
   Removed,
   Roots,
   ScanStatus,
+  HeldPicture,
   ItemOrder,
   Settings,
   SortBy,
@@ -70,6 +71,7 @@ import type {
   TagKind,
   TagMedia,
   TagLink,
+  TagPictureCut,
   TagSuggestedBy,
   TagCount,
   TagInView,
@@ -901,6 +903,10 @@ function fakeCreateTag(store: TagStore, act: () => Promise<void>) {
   });
 }
 
+/** The system's dialog cancelled: nothing held. */
+const NOT_HELD: HeldPicture = { id: 0, file: 0, name: "", width: 0, height: 0 };
+let pictures = 0; // a tag's picture set, for its version
+
 /** Renaming, kinds, series and aliases, as the tag manager changes them. */
 function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
   const { vocabulary, known } = store;
@@ -940,6 +946,21 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
       if (links.length > 10 || links.some((l) => !web(l.url))) throw rejection("invalid", "tag_link_refused");
       vocabulary.set(tag, { ...known(tag), links: links.map((l) => ({ url: l.url.trim(), title: l.title.trim() })) });
     }),
+    /** Go's step: the cut is of the file named, its version another each time. */
+    setTagPicture: vi.fn(async (tag: number, cut: TagPictureCut): Promise<void> => {
+      await act();
+      const picture = { version: `v${++pictures}`, file: cut.file, gone: false, box: cut.box };
+      vocabulary.set(tag, { ...known(tag), picture });
+    }),
+    clearTagPicture: vi.fn(async (tag: number): Promise<void> => {
+      await act();
+      vocabulary.set(tag, { ...known(tag), picture: null });
+    }),
+    chooseTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    holdTagPicture: vi.fn(async (): Promise<HeldPicture> => NOT_HELD),
+    heldPictureUrl: vi.fn((id: number): string => `/heldpicture/${id}`),
+    imagesWithTag: vi.fn(async (tag: number): Promise<number[]> => [...(store.carried.get(tag) ?? [])]),
+    imagesFound: vi.fn(async (): Promise<number[]> => []),
     /** No text model: a describing kind is matched by its name and other names only. */
     howSuggested: vi.fn(async (tag: number): Promise<TagSuggestedBy> => {
       await act();

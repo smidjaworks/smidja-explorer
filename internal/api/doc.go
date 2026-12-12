@@ -136,6 +136,9 @@ const (
 	ReasonTagFaceNotPerson   = "tag_face_not_person"   // values: name; only a person tag is recognised by face (ADR 0065 §6)
 	ReasonTagFaceOff         = "tag_face_off"          // values: name; an answer for a face of a tag with Recognise by face off (board 147)
 	ReasonTagFaceRefused     = "tag_face_refused"      // a face's box lies in the picture and its answer is yes or no (board 147)
+	ReasonTagPictureRefused  = "tag_picture_refused"   // a tag's picture is cut from one file, by a box in it (board 231)
+	ReasonTagPictureGone     = "tag_picture_gone"      // values: name; the file on disk a tag's picture was cut from is no longer there
+	ReasonTagPictureNotHeld  = "tag_picture_not_held"  // the file chosen on disk is no longer held: choose it again
 	ReasonTagLinkRefused     = "tag_link_refused"      // values: url; a tag's link is an http or https address, at most ten (board 111)
 	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
 	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series

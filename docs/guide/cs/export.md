@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, popisy, kolekce, zobrazení a připnutí
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: 8d5122d962e6c8c7faf109f0caf449ef9067e422c083f037167e5ce9d5684ee0
+translatedFrom: 34b5faa2224108bcfe587f290e4959a6b236b6fed88962a297ed60470286cb8a
 ---
 
 # Export a import
@@ -20,7 +20,7 @@ Práce, kterou jste do knihovny vložili, je uložená v datové složce: štít
 3. Zkontrolujte, co v exportu bude, a zvolte, kam soubor uložit a jak ho pojmenovat.
 4. Stiskněte **Exportovat**.
 
-Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste sami napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a vaše odpovědi u duplikátů a podobných obrázků. **Neobsahuje** návrhy, náhledy a výsledky modelů včetně popisů, které napsal model, protože je aplikace umí z obrázků vytvořit znovu. Vaše nastavení zůstává v tomto počítači. Dva druhy odpovědí v něm zatím také nejsou: co jste řekli o obličejích a obrázky, o kterých jste řekli, že nejsou sekvence.
+Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, popisy, které jste sami napsali, otočení, kolekce a oblíbené, uložená zobrazení, připnutí, popisky dávek, zdroje a vaše odpovědi u duplikátů a podobných obrázků. **Neobsahuje** návrhy, náhledy a výsledky modelů včetně popisů, které napsal model, protože je aplikace umí z obrázků vytvořit znovu. Vaše nastavení zůstává v tomto počítači. Tři věci v něm zatím také nejsou: co jste řekli o obličejích, obrázky, o kterých jste řekli, že nejsou sekvence, a obrázky, které jste dali štítkům. Kopie knihovny je má všechny.
 
 Během zápisu exportu můžete pracovat dál; ukazatel práce ve stavovém řádku ukazuje, jak daleko je. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
 

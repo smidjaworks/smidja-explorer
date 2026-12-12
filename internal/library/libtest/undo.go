@@ -84,6 +84,7 @@ type libraryState struct {
 	Tags        []c.Tag
 	Aliases     []c.Alias
 	Links       map[c.TagID][]c.TagLink
+	Pictures    []c.TagPicture
 	Faces       map[c.FileID][]c.TagFace
 	Apart       []c.FaceApart
 	Hidden      []c.FaceSpot
@@ -111,6 +112,7 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	must(t, err)
 	s.Links, err = l.TagLinks(ctx, nil)
 	must(t, err)
+	s.Pictures = tagPictures(t, l)
 	s.NotDupes, err = l.NotDuplicates(ctx)
 	must(t, err)
 	s.Ignored, err = l.IgnoredNames(ctx)

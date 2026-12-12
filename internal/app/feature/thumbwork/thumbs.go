@@ -605,19 +605,32 @@ func (t *Thumbs) cached(ctx context.Context, k pictureCache, id c.FileID, versio
 // makeCached asks the worker for the picture p says of file id at path,
 // made from its stand-in when it has one.
 func (t *Thumbs) makeCached(ctx context.Context, id c.FileID, path string, p c.ThumbnailParams) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
-	defer cancel()
-	src, done, err := t.source(ctx, id, path)
-	if err != nil {
-		return nil, thumbError(err)
-	}
-	defer done()
-	p.Path = src.Path
-	res, err := t.Maker.Thumbnail(ctx, p)
+	res, err := t.Once(ctx, id, path, p)
 	if err != nil {
 		return nil, thumbError(err)
 	}
 	return res.Data, nil
+}
+
+// Once has the worker make the picture p says of the file at path, kept
+// nowhere: from its stand-in when it has one, for a file id of the
+// library; 0 is a file the library does not have. The error is the
+// worker's.
+func (t *Thumbs) Once(ctx context.Context, id c.FileID, path string, p c.ThumbnailParams) (c.ThumbnailResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
+	defer cancel()
+	if id == 0 {
+		t.Files.HandOver(ctx, path)
+		p.Path = path
+		return t.Maker.Thumbnail(ctx, p)
+	}
+	src, done, err := t.source(ctx, id, path)
+	if err != nil {
+		return c.ThumbnailResult{}, err
+	}
+	defer done()
+	p.Path = src.Path
+	return t.Maker.Thumbnail(ctx, p)
 }
 
 // keepCached stores a picture in its cache and trims the cache to its cap.

@@ -14,6 +14,10 @@ export const tag = table({
   find: { label: "tagmatch.find" },
   describePictures: { label: "describeAsk.menu.tag" },
   describe: { label: "tags.menu.describe" },
+  pictureChoose: { label: "tagpic.choose" }, // a tag's picture (boards 230 and 231)
+  pictureSquare: { label: "tagpic.square.change" },
+  pictureOpen: { label: "tagpic.open" },
+  pictureOff: { label: "tagpic.remove" },
   manage: { label: "tags.menu.manage" },
   pin: { label: "tags.menu.pin" },
   out: { label: "tags.menu.out" },

@@ -82,4 +82,23 @@ describe("FaceBox", () => {
     rerender(<FaceBox x={0} y={0} width={0.1} height={0.1} aria-label="A face" active />);
     expect(screen.getByRole("img").classList.contains("is-active")).toBe(true);
   });
+
+  it("is a slider the owner places when it can be moved, its place read out", () => {
+    const keyed = vi.fn<(event: KeyboardEvent) => void>();
+    const move = {
+      value: 40,
+      valueText: "30% from the left",
+      onPointerDown: vi.fn(),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onWheel: vi.fn(),
+      onKeyDown: keyed,
+    };
+    render(<FaceBox x={0.3} y={0} width={0.2} height={0.2} active move={move} aria-label="The square" />);
+    const box = screen.getByRole("slider", { name: "The square" });
+    expect(box.getAttribute("aria-valuetext")).toBe("30% from the left");
+    expect(box.tabIndex).toBe(0);
+    fireEvent.keyDown(box, { key: "ArrowLeft" });
+    expect(keyed).toHaveBeenCalledOnce();
+  });
 });

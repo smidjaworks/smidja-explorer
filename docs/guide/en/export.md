@@ -19,7 +19,7 @@ The work you put into your library is kept in the data folder: the tags you adde
 3. Check what will go in, then choose where to save the file and what to call it.
 4. Press **Export**.
 
-The dialog lists what's **In it**: confirmed and rejected tags with their kinds and other names, notes, the descriptions you wrote yourself, turns, collections and favourites, saved views, pins, batch labels, sources and your answers about duplicates and look-alikes. **Not in it** are suggestions, thumbnails and model results, including descriptions written by a model, because the app can make them again from the pictures. Your settings stay on this computer. Two kinds of answers aren't in it yet either: what you said about faces, and the pictures you said are not a sequence.
+The dialog lists what's **In it**: confirmed and rejected tags with their kinds and other names, notes, the descriptions you wrote yourself, turns, collections and favourites, saved views, pins, batch labels, sources and your answers about duplicates and look-alikes. **Not in it** are suggestions, thumbnails and model results, including descriptions written by a model, because the app can make them again from the pictures. Your settings stay on this computer. Three things aren't in it yet either: what you said about faces, the pictures you said are not a sequence, and the pictures you gave to tags. A copy of the library has them all.
 
 You can keep working while the export is written; the pill in the status bar shows how far along it is. To export just one collection, right-click it in the sidebar and choose **Export this collection**.
 

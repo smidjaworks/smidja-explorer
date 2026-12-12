@@ -29,7 +29,7 @@ The app builds it in one place, `internal/app/facts.go`: `factsOf(ids, want)` re
 - **A fact added to the model is added to every view whose format carries its kind**, in the same change, by each format's versioning rule: a field added keeps the version, a change of meaning raises it ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, [0062](0062-the-public-json-shape.md)). The golden files hold each format: `internal/exchange/testdata`, `internal/xmp/testdata`, `internal/shape/testdata/v1`.
 - `FileDetail` gained `sequence` (shape 1, optional) and MCP's `get_file` the part `sequence`; `smidja info` prints it.
 - The owner's own description is a field of the export's line, a model's is not: it is made again. The export asks for it itself (`ExportFile.Own`), so the views that were not asked for a description still leave it out. The pins are no fact of a file and have a line of their own ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4).
-- What the export does not carry yet: what the owner said of faces, and the pictures said not to be a sequence. What is a fact of one file becomes a field of the model and a field of the export's line.
+- What the export does not carry yet: what the owner said of faces, the pictures said not to be a sequence, and the pictures given to tags. What is a fact of one file becomes a field of the model and a field of the export's line.
 
 ### The XMP view
 

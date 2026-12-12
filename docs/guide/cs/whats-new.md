@@ -6,7 +6,7 @@ lead: Co přinesla každá verze aplikace, nejnovější nahoře. Stejné pozná
 version: 0.1.0
 minutes: 2
 screens: [board 120]
-translatedFrom: f13c7e3edc4e6ddc3f93a1c12e8db4cfcd9f5995f12fe3b7ea49041d2ab5ae1c
+translatedFrom: 1fa6227168d013ad26b318a0d7ce32454c036f205ddbae13836f953a71f1ba32
 ---
 
 # Co je nového
@@ -19,6 +19,7 @@ První vydání.
 
 - Procházení libovolné složky; složky knihovny navíc mají náhledy, štítky a hledání. Viz [Složky knihovny a jiné složky](library-folders.md).
 - Štítky můžete přidávat sami nebo přijímat návrhy modelů, s kontrolou a správcem štítků. Viz [Navržené štítky a kontrola](review.md).
+- Každému štítku můžete dát vlastní obrázek, z knihovny nebo ze souboru na disku. Viz [Pořádek ve štítcích](tag-manager.md).
 - Lidé ukazují každý obličej nalezený na vašich fotografiích a seskupují je tak, že pojmenujete celou skupinu najednou. Viz [Pojmenování lidí na vašich fotografiích](faces-view.md).
 - Hledání podle slov, štítků, věty, barvy, velikosti nebo obrázku. Viz [Hledání podle slov a štítků](search.md).
 - Najít podobné hledá podle obsahu obrázku, nebo podle jeho rozvržení, takže skica může najít hotovou malbu. Viz [Hledání podobných obrázků](find-similar.md).

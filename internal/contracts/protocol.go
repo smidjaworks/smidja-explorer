@@ -88,6 +88,21 @@ type ThumbnailParams struct {
 	// that start before MaxMs has played. Not with Probe or "jpeg".
 	Frames int `json:"frames,omitempty"`
 	MaxMs  int `json:"max_ms,omitempty"`
+	// Cut asks for a part of the picture in place of the whole (ADR 0078):
+	// cut from the decoded original, then shrunk to Size. Not with Frames
+	// or Probe.
+	Cut *PictureCut `json:"cut,omitempty"`
+}
+
+// PictureCut is a part of a picture: its box as fractions of the picture
+// after its orientation tag, and the quarter turns clockwise the part is
+// given once it is cut (files.turn, ADR 0042).
+type PictureCut struct {
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	W    float64 `json:"w"`
+	H    float64 `json:"h"`
+	Turn int     `json:"turn,omitempty"`
 }
 
 // ThumbnailResult carries the preview back to the app, which stores it. The

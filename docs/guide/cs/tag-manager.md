@@ -5,8 +5,8 @@ chapter: Štítky a kontrola
 lead: Správce štítků vypisuje všechny vaše štítky. Můžete je v něm přejmenovat a sloučit, dát jim jiné názvy, popsat je a uklidit názvy, které jsou si podobné.
 version: 0.1.0
 minutes: 5
-screens: [boards 38, 49, 74, 111]
-translatedFrom: 59e2ce1d4aeb12ffcff0282f8d3fcb7d3022599526ac7f4b88c72718d2936fd6
+screens: [boards 38, 49, 74, 111, 230, 231]
+translatedFrom: 50a990df70d9ceaed9f66cb231371245c5e45cc3048f5d1259011709845c05d6
 ---
 
 # Pořádek ve štítcích
@@ -55,6 +55,17 @@ Jiný název odeberete v jeho nabídce volbou **Odebrat**. Pokud je jiný název
 3. V části **Platí pro** zvolte **Libovolné**, **Obrázky** nebo **Videa**.
 
 Popis zpřesní návrhy z obrázků a jejich popisů. Díky němu také může **Najít obrázky pro tento štítek** hledat odpovídající obrázky dřív, než mu dáte příklady. **Jak se navrhuje** ukazuje slova, která hledá v popisech obrázků. Štítek, který platí jen pro obrázky, se nikdy nenavrhne u videa. **Odkazy** uchovávají webové stránky o štítku, které se otevírají v prohlížeči.
+
+## Dejte štítku obrázek
+
+Štítek může mít vlastní obrázek. Ukazuje se vedle jeho názvu v postranním panelu a v seznamech, větší pak v jeho panelu. Bez něj ukazuje osoba rozpoznávaná podle obličeje svůj obličej a každý jiný štítek ikonu svého druhu.
+
+1. Vyberte štítek a pod jeho názvem stiskněte **Vybrat obrázek…**. Pokud už ukazuje obrázek nebo obličej, tlačítko se jmenuje **Změnit obrázek**.
+2. Vyberte některý ze souborů s tímto štítkem, nebo stiskněte **Jiný soubor z knihovny…** či **Ze souboru na disku…**.
+3. Přetáhněte výřez na část, kterou chcete. Zvětšíte a zmenšíte ho kolečkem myši nebo posuvníkem **Velikost**, pohnete jím i šipkami.
+4. Stiskněte **Použít tento obrázek**.
+
+Začít můžete i od obrázku: klikněte na něj pravým tlačítkem a zvolte **Použít jako obrázek štítku…**. Obrázek tím štítek nedostane a žádný soubor se nezmění ani nepřesune. Aplikace si uloží vlastní malou kopii, takže obrázek štítku zůstane, i když soubor později zmizí. Odeberete ho volbou **Odebrat obrázek**, u osoby volbou **Zpět k obličeji**.
 
 ## Ukliďte podobné názvy
 
