@@ -6,7 +6,7 @@ lead: Uložte své štítky, poznámky, kolekce a zobrazení do jednoho souboru 
 version: 0.1.0
 minutes: 4
 screens: [board 43]
-translatedFrom: f7fb7f1766f6c3a0ab29cf8ec63ae0dc9331beef7f5aac66a9f629cc311372bc
+translatedFrom: 7cb0075d22a75a58165a733e61dd296bbfdc1175c4ead44121ce48c90b1ac1ab
 ---
 
 # Export a import
@@ -20,7 +20,7 @@ Práce, kterou jste do knihovny vložili, je uložená v datové složce: štít
 3. Zkontrolujte, co v exportu bude, a zvolte, kam soubor uložit a jak ho pojmenovat.
 4. Stiskněte **Exportovat**.
 
-Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, otočení, kolekce a oblíbené, uložená zobrazení, popisky dávek, zdroje a vaše odpovědi u duplikátů. **Neobsahuje** návrhy, náhledy a výsledky modelů, protože je aplikace umí z obrázků vytvořit znovu, ani vaše nastavení a připnutí.
+Dialog uvádí, co export **Obsahuje**: potvrzené a odmítnuté štítky s druhy a jinými názvy, poznámky, otočení, kolekce a oblíbené, uložená zobrazení, popisky dávek, zdroje a vaše odpovědi u duplikátů. **Neobsahuje** návrhy, náhledy a výsledky modelů, protože je aplikace umí z obrázků vytvořit znovu, ani vaše nastavení a připnutí. Zatím v něm nejsou ani obrázky, které jste dali štítkům; kopie knihovny je má.
 
 Během zápisu exportu můžete pracovat dál; ukazatel práce ve stavovém řádku ukazuje, jak daleko je. Chcete-li exportovat jen jednu kolekci, klikněte na ni v postranním panelu pravým tlačítkem a zvolte **Exportovat tuto kolekci**.
 
