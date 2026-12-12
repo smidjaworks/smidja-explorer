@@ -15,10 +15,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2280px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2310px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's words: "we should have a category NSFW and have option to tag files/images as NSFW (we will skip the specific tagger for now), and in settings an option to toggle it on/off; if off, we won't see nsfw stuff when browsing"; hidden everywhere in the window; files and folders; "yes window should somewhere say nsfw files are hidden, go ahead with it" -->
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: what the window looks like with the switch off, and the one place that says it" style="display: flex">Agreed</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-12: what the window looks like with the switch off, and the one place that says it. Drawn as built (ADR 0079)" style="display: flex">Built</x-import>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; "><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Shown: the four marked files and the marked folder Studies among the rest</span>
@@ -129,13 +129,13 @@ body{margin:0}
 </div>
 </div>
 <x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" start="6 folders, 89 files" items="{{v25}}" end="0.1.0" style="display: block"></x-import>
-<div style="position: absolute; z-index: 5; right: 108px; bottom: 34px"><x-import component-from-global-scope="AtelierPaper.Popover" title="NSFW files are hidden" closable="{{yes}}" width="{{v23}}" footer="{{v24}}" style="display: block"><span style="">Files and folders marked NSFW are not listed, searched or counted in this window.</span>
+<div style="position: absolute; z-index: 5; right: 58px; bottom: 34px"><x-import component-from-global-scope="AtelierPaper.Popover" title="NSFW files are hidden" closable="{{yes}}" width="{{v23}}" footer="{{v24}}" style="display: block"><span style="">Files and folders marked NSFW are not listed, searched or counted in this window.</span>
 </x-import>
 </div>
 </div>
 </div>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. What empty views say" style="display: block">Every view that could be empty for this reason has the same line under its own words: NSFW files are hidden, and Show them. It is there whenever the switch is off, marked files or none, so it asks nothing of the library and says nothing about this folder.</x-import>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="1. What empty views say" style="display: block">Every view that could be empty for this reason has the same line, before its own words: NSFW files are hidden, and Show them. It is there whenever the switch is off, marked files or none, so it asks nothing of the library and says nothing about this folder.</x-import>
 <div style="--caption-end: 250px; --caption-drag: 24px; display: flex; justify-content: space-between; gap: 8px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A folder with nothing to list</span>
 <div style="position: relative; width: 716px; height: 380px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v30}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v29}}" style="display: flex"></x-import>
 </x-import>
@@ -169,10 +169,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" value="harness" style="display: block; flex: 1 1 200px"></x-import>
 </div>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="Nothing matches in Refs" action="Search the whole library" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Try fewer words, or a word's start with * after it, as arm* for arm and armour.</span>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="Nothing matches in Refs" action="Search the whole library" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
 <x-import component-from-global-scope="AtelierPaper.Button" size="xs" style="display: inline-flex; flex: none">Show them</x-import>
 </div>
+<span style="color: var(--mute); ">Try fewer words, or a word's start with * after it, as arm* for arm and armour.</span>
 </div>
 </x-import>
 </div>
@@ -180,21 +180,21 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" start="0 files" items="{{v31}}" end="0.1.0" style="display: block"></x-import>
 </div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A marked folder opened by its path</span>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A folder inside a marked one, opened by its path: the marked one is named</span>
 <div style="position: relative; width: 716px; height: 380px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v36}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v35}}" style="display: flex"></x-import>
 </x-import>
 <div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 8px"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><div style="display: flex; align-items: center; gap: 2px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back" title="Back" style="display: inline-flex; flex: none"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward" title="Forward" muted="{{yes}}" style="display: inline-flex; flex: none"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder" title="Up one folder" style="display: inline-flex; flex: none"></x-import>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Refs\Studies" style="display: block; flex: 1 1 200px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Refs\Studies\Hands" style="display: block; flex: 1 1 200px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" style="display: block; flex: 1 1 200px"></x-import>
 </div>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="This folder is NSFW" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">C:\Refs\Studies and everything in it is marked NSFW.</span>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="This folder is NSFW" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
 <x-import component-from-global-scope="AtelierPaper.Button" size="xs" style="display: inline-flex; flex: none">Show them</x-import>
 </div>
+<span style="color: var(--mute); ">C:\Refs\Studies and everything in it is marked NSFW.</span>
 </div>
 </x-import>
 </div>
@@ -205,10 +205,10 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tab with no counts of its own</span>
 <div style="position: relative; width: 716px; height: 380px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v39}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v38}}" style="display: flex"></x-import>
 </x-import>
-<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="No copies to decide about" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="color: var(--mute); ">Files with the same content show here when the app finds them.</span>
-<div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center"><x-import component-from-global-scope="AtelierPaper.EmptyState" title="No duplicates in the library folders" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; min-width: 0; justify-content: center"><span style="">NSFW files are hidden.</span>
 <x-import component-from-global-scope="AtelierPaper.Button" size="xs" style="display: inline-flex; flex: none">Show them</x-import>
 </div>
+<span style="color: var(--mute); ">Files are compared once the background work has read them, so more may show later.</span>
 </div>
 </x-import>
 </div>
@@ -229,7 +229,7 @@ body{margin:0}
 <div style="display: flex; gap: 20px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Popover" title="NSFW files are hidden" closable="{{yes}}" width="{{v42}}" footer="{{v43}}" style="display: block"><span style="">Files and folders marked NSFW are not listed, searched or counted in this window.</span>
 </x-import>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1"><span style="">NSFW files are hidden. These words, no number. They speak of the switch, not of this folder.</span>
-<span style="">A press opens the small window above the bar; the press on Show NSFW files in it turns the switch on. Two presses, so that a slip with the mouse shows nothing.</span>
+<span style="">A press opens the small window above the bar; the press on Show NSFW files in it turns the switch on; Escape, a press outside or the cross closes it. Two presses, so that a slip with the mouse shows nothing.</span>
 <span style="">While they are shown the part is not there: the badges on the pictures say enough.</span>
 </div>
 </div>
@@ -237,18 +237,17 @@ body{margin:0}
 <div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. Turning it" style="display: block">Show NSFW files is in View options and in Settings (board 234). Ctrl Shift H turns it from any tab, for when someone walks in; no toast, as the status bar says it.</x-import>
 <div style="display: flex; gap: 20px; align-items: flex-start"><div style="width: 320px; flex: none"><x-import component-from-global-scope="AtelierPaper.Menu" aria-label="View options" items="{{v44}}" style="display: block"></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; align-items: flex-start"><span style="">Hiding is at once: the pictures go before anything is read again. An open viewer on a marked picture closes to the grid.</span>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; align-items: flex-start"><span style="">Hiding is at once: the pictures go before anything is read again. An open viewer on a marked picture closes to the grid. Reading, in Descriptions, goes to the next picture; with text not saved it asks first, Save what you wrote? (board 239), and the picture stays until you answer.</span>
 <span style="">A tab on a marked folder, or on one below it, goes to the nearest folder above that is shown. Showing brings it back to where it was, if the tab has not been moved since.</span>
 <span style="">Showing puts everything back in its place, with the scroll kept.</span>
 </div>
 </div>
 </div>
-<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. When an action would reach them" style="display: block">A delete that takes files you cannot see must say so, with the number: the one time they are counted.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move the folder Armor to the recycle bin?" confirm="Move 22 files" cancel="Cancel" width="{{v45}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 6px"><span style="">Armor and everything in it: 22 files. 8 of them are hidden: NSFW files are not shown.</span>
-<span style="color: var(--mute); ">You can put them back from the Windows recycle bin. Their tags and notes are kept.</span>
-</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="4. When something hidden is in the way" style="display: block">A copy, a move or an import meets a name that a hidden file has. The question says so and does not show the file: no size, no date.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="helmet_95817.jpg is already in Armor" cancel="Skip" confirm="Keep both" width="{{v45}}" style="display: block"><span style="">Something hidden here has this name. Keep both names the arriving file helmet_95817 (2).jpg.</span>
 </x-import>
-<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Moving, copying and renaming a folder take them along and say nothing, as nothing is lost. A new name that a hidden file or folder has is refused with: Something hidden here has this name.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Replace is not offered here: nothing you cannot see goes to the recycle bin. Skip and Keep both are, and Stop copying. A new name that a hidden file or folder has is refused under its field with: Something hidden here has this name.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Moving, copying and renaming a folder take the hidden files along and say nothing, as nothing is lost. The app deletes files only, never a folder, so a delete never takes one you did not pick.</span>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. Hidden everywhere in the window" style="display: block">Marked files, marked folders and everything in those.</x-import>
@@ -268,7 +267,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2310}}'>
 class Component extends DCLogic {
 renderVals() {
 const R = window.React;
@@ -312,7 +311,7 @@ v32: ["Review", "Queue"],
 v33: el("Tabs", {"fit": "shrink", "items": ["Refs"], "value": "Refs", "aria-label": "Open tabs"}),
 v34: [{"key": "nsfw", "tone": "idle", "label": "NSFW files are hidden", "title": "Files and folders marked NSFW are not listed", "onOpen": () => {}}, {"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
 v35: ["Review", "Queue"],
-v36: el("Tabs", {"fit": "shrink", "items": ["Studies"], "value": "Studies", "aria-label": "Open tabs"}),
+v36: el("Tabs", {"fit": "shrink", "items": ["Hands"], "value": "Hands", "aria-label": "Open tabs"}),
 v37: [{"key": "nsfw", "tone": "idle", "label": "NSFW files are hidden", "title": "Files and folders marked NSFW are not listed", "onOpen": () => {}}, {"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
 v38: ["Review", "Queue"],
 v39: el("Tabs", {"fit": "shrink", "items": ["Refs", "Duplicates"], "value": "Duplicates", "aria-label": "Open tabs"}),
@@ -323,7 +322,7 @@ v43: el("Button", {"size": "sm", "variant": "primary"}, "Show NSFW files"),
 v44: [{"label": "Group by date", "toggle": true, "checked": false}, "-", {"label": "Show suggested sequences", "toggle": true, "checked": true}, {"label": "Sequences as one tile", "toggle": true, "checked": true}, "-", {"label": "Show NSFW files", "hint": "Ctrl Shift H", "toggle": true, "checked": false}],
 v45: 520,
 v46: [{"key": "c0", "label": "Where", "width": "minmax(0, 1fr)"}, {"key": "c1", "label": "While hidden", "width": "minmax(0, 1.7fr)"}],
-v47: [{"key": "r0", "cells": ["Browse, searches, collections, favourites, views", "Not listed, not counted"]}, {"key": "r1", "cells": ["A marked folder", "Gone from the tree, the folder tiles, the pins, the tabs, Back and Forward, the folder lists in Settings, and the suggestions under the address and search fields"]}, {"key": "r2", "cells": ["A marked folder opened by its path: typed, from Windows Explorer, by smidja", "The tab opens on This folder is NSFW, with Show them (above). A file opened so: its folder, with the same words for a file"]}, {"key": "r3", "cells": ["The sidebar's counts, the dates, the tags in this view", "Counted without them. A folder not marked that holds only marked files stays in the tree with 0: the tree is the disk's"]}, {"key": "r4", "cells": ["The tag NSFW itself", "Not in the sidebar, the tag manager or the suggestions under a field. Searched whole, it finds nothing, and the empty view says why"]}, {"key": "r5", "cells": ["Duplicates, look-alikes, similar, sequences, people", "The marked file is left out; a group of one that remains is not shown. Nothing is decided about it meanwhile"]}, {"key": "r6", "cells": ["Review, Descriptions, Tag match, the Queue", "Left out; background work still does them, counted without a name"]}, {"key": "r7", "cells": ["History and the file log", "The line stays, as the record of what was done; in place of the name: an NSFW file"]}, {"key": "r8", "cells": ["A tag's picture cut from one (board 230)", "The face or the icon shows"]}, {"key": "r9", "cells": ["The slideshow, comics", "Left out; a comic is one file, hidden or not as a whole"]}, {"key": "r10", "cells": ["Full screen", "No status bar there, and nothing is said: it shows the picture alone"]}, {"key": "r11", "cells": ["An assistant (MCP)", "Follows the switch: what the window hides, an assistant is not given"]}, {"key": "r12", "cells": ["The command line smidja, exports, backups, metadata files", "Everything: they are yours, and a backup that leaves out files in silence is a fault"]}, {"key": "r13", "cells": ["The folder windows of Windows, the files on disk", "Not touched. The switch hides in this app only; it is no lock"]}],
+v47: [{"key": "r0", "cells": ["Browse, searches, collections, favourites, views", "Not listed, not counted"]}, {"key": "r1", "cells": ["A marked folder", "Gone from the tree, the folder tiles, the pins, the tabs, Back and Forward (which pass over it), the folder lists in Settings, and the suggestions under the address and search fields"]}, {"key": "r2", "cells": ["A marked folder opened by its path", "The tab opens on This folder is NSFW, with Show them (above). The words name the marked folder: the one typed, or the one above it"]}, {"key": "r3", "cells": ["The sidebar's counts, the dates, the tags in this view", "Counted without them. A folder not marked that holds only marked files stays in the tree with 0: the tree is the disk's"]}, {"key": "r4", "cells": ["The tag NSFW itself", "Not in the sidebar, the tag manager or the suggestions under a field. Searched whole, it finds nothing, and the empty view says why"]}, {"key": "r5", "cells": ["Duplicates, look-alikes, similar, sequences, people", "The marked file is left out; a group of one that remains is not shown. Nothing is decided about it meanwhile"]}, {"key": "r6", "cells": ["Review, Descriptions, Tag match, the Queue", "Left out; background work still does them. Its totals count every file and name none that is hidden"]}, {"key": "r7", "cells": ["History and the file log", "The line stays, as the record of what was done; in place of the name: an NSFW file, or an NSFW folder"]}, {"key": "r8", "cells": ["A tag's picture cut from one (board 230)", "The face or the icon shows"]}, {"key": "r9", "cells": ["The slideshow, comics", "Left out; a comic is one file, hidden or not as a whole"]}, {"key": "r10", "cells": ["Full screen", "No status bar there, and nothing is said: it shows the picture alone"]}, {"key": "r11", "cells": ["An assistant (MCP)", "Sees no more than the window: what is hidden here it is not given. And NSFW is on Never send from the start, so it is not given while shown either (board 234)"]}, {"key": "r12", "cells": ["The command line smidja, exports, copies of the library, metadata files", "Everything, on purpose: they are yours, and a copy that leaves out files in silence is a fault. An export lists the marked folders too, and an import marks them again"]}, {"key": "r13", "cells": ["The folder windows of Windows, the files on disk", "Not touched. The switch hides in this app only; it is no lock"]}],
 };
 }
 }

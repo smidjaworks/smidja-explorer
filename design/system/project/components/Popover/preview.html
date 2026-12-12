@@ -1,4 +1,4 @@
-<!-- @dsCard group="Feedback" height=260 -->
+<!-- @dsCard group="Feedback" height=460 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h(A.Popover,{title:'Choose tags',width:280,onClose:function(){},footer:h(A.Button,{size:'sm',variant:'plain'},'Clear the pins')},h(A.Field,{search:true,placeholder:'Find a tag'}),h(A.Checkbox,{defaultChecked:true,label:'hatsune miku'}),h(A.Checkbox,{defaultChecked:true,label:'armor'}),h(A.Checkbox,{label:'rim light'})));
+ReactDOM.createRoot(document.getElementById('root')).render(h(function(){var s=React.useState(null),r=React.useRef(null);function open(b){var q=b.getBoundingClientRect();s[1]({x:q.left,y:q.top-4});}React.useEffect(function(){var b=r.current&&r.current.querySelector('.ap-statusbar__seg');if(b)open(b);},[]);return h('div',{ref:r,style:{display:'flex',flexDirection:'column',gap:190,alignItems:'flex-start'}},h(A.Popover,{title:'Choose tags',width:280,onClose:function(){},footer:h(A.Button,{size:'sm',variant:'plain'},'Clear the pins')},h(A.Field,{search:true,placeholder:'Find a tag'}),h(A.Checkbox,{defaultChecked:true,label:'hatsune miku'}),h(A.Checkbox,{defaultChecked:true,label:'armor'}),h(A.Checkbox,{label:'rim light'})),h('div',{style:{width:'100%'}},h(A.StatusBar,{'aria-label':'Status bar',start:'89 files',end:'0.9.4',items:[{key:'nsfw',tone:'idle',label:'NSFW files are hidden',title:'Files and folders marked NSFW are not listed',onOpen:function(b){if(s[0])s[1](null);else open(b);}},{key:'light',tone:'ok',label:'Up to date'}]})),s[0]?h(A.Popover,{title:'NSFW files are hidden',width:320,at:s[0],above:true,onClose:function(){s[1](null);},footer:h(A.Button,{size:'sm',variant:'primary'},'Show NSFW files')},'Files and folders marked NSFW are not listed, searched or counted in this window.'):null);}));
 })();
 </script>
 </body>

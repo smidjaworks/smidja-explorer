@@ -1649,7 +1649,7 @@ add("Status", "Content", 170, [
      "Round A: a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status. Round 4c: the old name StatusPill is removed; the pill is `shape: 'pill'`."])
 
 add("StatusBar", "Content", 200, [
-    ("items", "{key, tone, icon?, label, detail?, title?, onOpen?}[]", "The segments at the right, in a fixed order: each a Status (`tone`, `icon`, the `label` in a word or two, its `detail` in `mute`), a rule between them. With `onOpen` the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section); `title` is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order."),
+    ("items", "{key, tone, icon?, label, detail?, title?, onOpen?(button)}[]", "The segments at the right, in a fixed order: each a Status (`tone`, `icon`, the `label` in a word or two, its `detail` in `mute`), a rule between them. With `onOpen` the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section). It is given the segment's button, so that a Popover can open `above` it; `title` is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order."),
     ("start", "ReactNode", "The screen's own counts at the left, in `mute`: the open folder's folders, files and selected (Browse). Nothing on other screens."),
     ("end", "string", "The app's version at the right, in `count` type."),
     ("hovered", "string", "The key of the segment under the pointer, for a still board."),
@@ -1659,7 +1659,7 @@ add("StatusBar", "Content", 200, [
     "The window's last line, under every tab: the screen's counts at the left, a segment per part of the background work, the version at the right.",
     ["One line, `control-sm` tall, `raised` ground with a rule above, 12px `mute` type; it never wraps and never grows a second row (board 110).",
      "Segments in a fixed order: light work, the models (a hold of the graphics card is their reason, not a segment), the image engine, the model server, the files that failed, work started elsewhere. One with nothing to say leaves; the others never move. Counts are tabular figures, so a count that grows a digit moves nothing.",
-     "Each segment is a Status in a button with `onOpen`: `chip` under the pointer, the inset ring (`ring-inset`) with the keyboard focus; a click, Enter or Space opens the Queue at its section. A segment never acts by itself: Pause, Resume and Run now stay on the pill (Status `shape: 'pill'`) and in the Queue.",
+     "Each segment is a Status in a button with `onOpen`: `chip` under the pointer, the inset ring (`ring-inset`) with the keyboard focus; a click, Enter or Space opens the Queue at its section, or a Popover over the segment when there is no place to go to: NSFW files are hidden, the first segment for as long as they are (board 233). A segment never acts by itself: Pause, Resume and Run now stay on the pill (Status `shape: 'pill'`) and in the Queue.",
      "The words are the Queue's, from the screen; the bar writes no text of its own. Its tooltip gives the facts the section's heading gives.",
      "Narrow: under 720px the details go, under 480px the counts at the left; a segment's word and dot or sign always stay, colour never alone.",
      "It is a `footer` landmark, not a live region: the pill is the window's status, so a screen reader is not read every count.",
@@ -1696,20 +1696,23 @@ add("ToastHost", "Feedback", 200, [
      "It is a polite live region: a screen reader reads a new toast once.",
      "Round A (item 15): replaces the app's two hosts (Notice and the export's toast)."])
 
-add("Popover", "Feedback", 260, [
+add("Popover", "Feedback", 460, [
     ("title", "string", "A short heading at the top, with the close button."),
     ("children", "ReactNode", "What it holds: a list to tick, a short form, a few facts."),
     ("footer", "ReactNode", "Buttons at the bottom right."),
     ("width", "number", "Width in px. Default: its content, at least 240."),
+    ("at", "{x, y}", "Where it floats, in px of the window: the pointer, or under the control that opened it. Without it, it is drawn in place."),
+    ("above", "boolean", "With `at`: it opens above that point, its foot on it, as over a part of the StatusBar at the window's foot."),
     ("onClose", "() => void", "Escape, a press outside, or the close button."),
     ("closable", "boolean", "Draws the close button without `onClose`, for a board only: in the app `onClose` is always given."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
     ("autoFocus", "boolean", "Move keyboard focus into it when it appears."),
     ("aria-label", "string", "Names it when it has no title."),
-], """h(A.Popover,{title:'Choose tags',width:280,onClose:function(){},footer:h(A.Button,{size:'sm',variant:'plain'},'Clear the pins')},h(A.Field,{search:true,placeholder:'Find a tag'}),h(A.Checkbox,{defaultChecked:true,label:'hatsune miku'}),h(A.Checkbox,{defaultChecked:true,label:'armor'}),h(A.Checkbox,{label:'rim light'}))""",
+], """h(function(){var s=React.useState(null),r=React.useRef(null);function open(b){var q=b.getBoundingClientRect();s[1]({x:q.left,y:q.top-4});}React.useEffect(function(){var b=r.current&&r.current.querySelector('.ap-statusbar__seg');if(b)open(b);},[]);return h('div',{ref:r,style:{display:'flex',flexDirection:'column',gap:190,alignItems:'flex-start'}},h(A.Popover,{title:'Choose tags',width:280,onClose:function(){},footer:h(A.Button,{size:'sm',variant:'plain'},'Clear the pins')},h(A.Field,{search:true,placeholder:'Find a tag'}),h(A.Checkbox,{defaultChecked:true,label:'hatsune miku'}),h(A.Checkbox,{defaultChecked:true,label:'armor'}),h(A.Checkbox,{label:'rim light'})),h('div',{style:{width:'100%'}},h(A.StatusBar,{'aria-label':'Status bar',start:'89 files',end:'0.9.4',items:[{key:'nsfw',tone:'idle',label:'NSFW files are hidden',title:'Files and folders marked NSFW are not listed',onOpen:function(b){if(s[0])s[1](null);else open(b);}},{key:'light',tone:'ok',label:'Up to date'}]})),s[0]?h(A.Popover,{title:'NSFW files are hidden',width:320,at:s[0],above:true,onClose:function(){s[1](null);},footer:h(A.Button,{size:'sm',variant:'primary'},'Show NSFW files')},'Files and folders marked NSFW are not listed, searched or counted in this window.'):null);})""",
     "What floats over the screen and is not a menu: a list to tick, a short form, a few facts, placed at the pointer or under the control that opened it.",
     ["A `panel` with `radius-md` and the menu's shadow. A title and a close button when it has a title; buttons at the bottom right when it has any.",
-     "Placed under the control that opened it, or at the pointer for a right click, moved as far as needed to be on screen whole.",
+     "Placed under the control that opened it, or at the pointer for a right click, moved as far as needed to be on screen whole. Over a control at the window's foot it opens `above`, 4px from it: the StatusBar's part that says NSFW files are hidden (board 233).",
+     "In the app the place is the work of `Floating`, a helper for layout with the same `at` and `above` (and `align`, `passThrough`), which holds a Menu and a field's list as well; it has no look of its own, so it is no component here.",
      "Escape, a press outside with either button (a click or a right click), or the close button closes it. A right click outside closes it and opens that place's menu in the same press. Keys pressed in it stay in it: the screen's own keys do not act under it.",
      "It floats on the `layer-float` layer with the `shadow-float` elevation, as a Menu does.",
      "A list of choices is a Menu, not a Popover. A question that blocks is a Dialog.",
