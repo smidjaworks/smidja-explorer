@@ -1330,6 +1330,8 @@ export const en = defineMessages({
   "tagpic.files": "Files with this tag",
   "tagpic.noFiles.title": "No picture has this tag",
   "tagpic.noFiles": "Take one from the rest of the library or from a file on disk.",
+  "tagpic.pick.title": "No picture chosen yet",
+  "tagpic.pick": "Choose one from the strip below.",
   "tagpic.library": "Found in the library",
   "tagpic.library.another": "Another file of the library…",
   "tagpic.library.back": "Files with this tag",

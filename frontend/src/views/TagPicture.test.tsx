@@ -200,3 +200,22 @@ describe("the face the square starts on", () => {
     expect(startFace([], 9)).toBeUndefined();
   });
 });
+
+describe("a tag without files", () => {
+  it("says so without a heading over an empty strip, then to choose from what the library search found", async () => {
+    const { api, edit } = await started();
+    api.imagesWithTag.mockResolvedValue([]);
+    api.imagesFound.mockResolvedValue([102, 101]);
+    await edit.choose(1);
+    expect(await screen.findByText("No picture has this tag")).toBeTruthy();
+    expect(screen.queryByText("Files with this tag")).toBeNull();
+    edit.toggleFinding();
+    await edit.find("horse");
+    expect(await screen.findByText("Choose one from the strip below.")).toBeTruthy();
+    expect(screen.queryByText("No picture has this tag")).toBeNull();
+    expect(screen.getByText("Found in the library")).toBeTruthy();
+    edit.take(drawn(102));
+    await square();
+    expect(screen.queryByText("Choose one from the strip below.")).toBeNull();
+  });
+});

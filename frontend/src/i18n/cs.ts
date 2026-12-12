@@ -1649,6 +1649,8 @@ export const cs = defineLanguage({
   "tagpic.files": "Soubory s tímto štítkem",
   "tagpic.noFiles.title": "Tento štítek nemá žádný obrázek",
   "tagpic.noFiles": "Vezměte obrázek ze zbytku knihovny nebo ze souboru na disku.",
+  "tagpic.pick.title": "Zatím není vybraný žádný obrázek",
+  "tagpic.pick": "Vyberte ho z pásu níže.",
   "tagpic.library": "Nalezeno v knihovně",
   "tagpic.library.another": "Jiný soubor z knihovny…",
   "tagpic.library.back": "Soubory s tímto štítkem",
