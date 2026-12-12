@@ -54,6 +54,9 @@ type NavText struct {
 	Close         string `json:"close"`
 	Of            string `json:"of"`
 	Skip          string `json:"skip"`
+	Pause         string `json:"pause"`
+	Play          string `json:"play"`
+	PlayAgain     string `json:"playAgain"`
 	ForVersion    string `json:"forVersion"`
 	Minutes       Plural `json:"minutes"`
 	Note          string `json:"note"`
@@ -89,12 +92,12 @@ type HomeText struct {
 	TryTitle     string        `json:"tryTitle"`
 	TryLead      string        `json:"tryLead"`
 	TryMore      string        `json:"tryMore"`
-	// The v2's parts (boards 185 to 187): the showcase's screens, the credit under the wall, the story's name and
-	// the search to try.
+	// The v2's parts (boards 185 to 187): the showcase's screens, the credit under the wall, what the
+	// features' tiles play and the search to try.
 	ShowLabel       string     `json:"showLabel"`
 	Show            []ShowText `json:"show"`
 	PicturesCredit  string     `json:"picturesCredit"`
-	StoryLabel      string     `json:"storyLabel"`
+	Scenes          ScenesText `json:"scenes"`
 	DemoTitle       string     `json:"demoTitle"`
 	DemoLead        string     `json:"demoLead"`
 	DemoLabel       string     `json:"demoLabel"`
@@ -153,12 +156,47 @@ type FeatureText struct {
 	Points []string `json:"points"`
 	Shot   string   `json:"shot"`
 	Alt    string   `json:"alt"`
-	// Mark is where on the screenshot the numbered mark points at what the words name, in percent across and
-	// down (board 185, D4); none is no mark.
-	Mark []int `json:"mark,omitempty"`
-	// Spots are where on the screenshot each point is seen, in percent across and down, in the points' order; an
-	// empty one is a point the screen does not show (board 203).
-	Spots [][]int `json:"spots,omitempty"`
+	// Crop is the part of the screenshot the tile shows: the corner it starts at, in the screenshot's pixels, and
+	// its size in percent.
+	Crop []int `json:"crop,omitempty"`
+	// Scene names what the tile plays: browse, review, search or copies.
+	Scene string `json:"scene"`
+}
+
+// ScenesText is the words in the scenes the features' tiles play: the app's own, from frontend/src/i18n, round
+// names, scores and sizes made up for the demo library's pictures.
+type ScenesText struct {
+	Browse struct {
+		Files string `json:"files"`
+		Size  string `json:"size"`
+	} `json:"browse"`
+	Review struct {
+		Tag       string `json:"tag"`
+		Suggested string `json:"suggested"`
+		Left      string `json:"left"`
+		Confirm   string `json:"confirm"`
+		Reject    string `json:"reject"`
+		Done      string `json:"done"`
+		Undo      string `json:"undo"`
+		Files     []struct {
+			Picture int    `json:"picture"`
+			Sure    string `json:"sure"`
+		} `json:"files"`
+	} `json:"review"`
+	Search struct {
+		Queries []string `json:"queries"`
+		Found   Plural   `json:"found"`
+	} `json:"search"`
+	Copies struct {
+		Title   string `json:"title"`
+		Picture int    `json:"picture"`
+		Kept    string `json:"kept"`
+		Goes    string `json:"goes"`
+		Files   []struct {
+			Name string `json:"name"`
+			Size string `json:"size"`
+		} `json:"files"`
+	} `json:"copies"`
 }
 
 // FactText is one of the Facts: a label over its value, a note under it.

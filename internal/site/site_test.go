@@ -266,53 +266,65 @@ func TestIconsAreTheDesignSystems(t *testing.T) {
 	}
 }
 
-// The story's version 3 (board 203) in each language: a counter over each step's words, each step's spots for its
-// points, the glow and a ring in the frame.
-func TestStoryLens(t *testing.T) {
+// The features' tiles (board 240) in each language: each its scene, the search's answers those of the demo library,
+// and no picture to open where there is no screenshot of the screen the words are about.
+func TestFeatureTiles(t *testing.T) {
 	files := build(t)
 	for _, lang := range Langs {
 		page := string(files[langRoot(lang)+"index.html"])
-		for _, want := range []string{`<b>01</b> / 04`, `<b>04</b> / 04`, `data-spots="[[8,4],`, `class="ap-story__glow"`} {
+		for _, want := range []string{
+			`data-scene="browse"`, `data-scene="review"`, `data-scene="search"`, `data-scene="copies"`,
+			`data-query="horse" data-finds="0 4 5 6 7"`, `data-query="horse -race" data-finds="0 5 6"`,
+			`style="--site-x: 368; --site-y: `,
+		} {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s home: no %s", lang, want)
 			}
 		}
-		if n := strings.Count(page, `class="ap-story__spot"`); n != 4 {
-			t.Errorf("%s home: %d rings, want one a frame, 4", lang, n)
+		if n := strings.Count(page, `class="site-tile__shot"`); n != 3 {
+			t.Errorf("%s home: %d tiles with a screenshot, want 3", lang, n)
+		}
+		if n := strings.Count(page, `class="ap-btn site-playing" hidden`); n != 2 {
+			t.Errorf("%s home: %d buttons that pause, hidden without script, want the tiles' and the search's", lang, n)
 		}
 	}
 }
 
-// A feature's spots: at most one a point, each across and down or empty.
-func TestSpotsJSON(t *testing.T) {
-	two := []string{"a", "b"}
-	for _, c := range []struct {
-		spots [][]int
-		want  string
-		bad   bool
-	}{
-		{nil, "[]", false},
-		{[][]int{{1, 2}, {}}, "[[1,2],[]]", false},
-		{[][]int{{1, 2}, {}, {3, 4}}, "", true},
-		{[][]int{{1}}, "", true},
-	} {
-		got, err := spotsJSON(FeatureText{Title: "t", Points: two, Spots: c.spots})
-		if (err != nil) != c.bad || got != c.want {
-			t.Errorf("spotsJSON(%v) = %q, %v; want %q, bad %v", c.spots, got, err, c.want, c.bad)
+// The words in the scenes are the app's own: each is a text of the interface, its counts filled in.
+func TestScenesSpeakAsTheApp(t *testing.T) {
+	src := sources(t)
+	for _, lang := range Langs {
+		ui, err := os.ReadFile("../../frontend/src/i18n/" + lang + ".ts")
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := readText(t, src.Site, lang)
+		s := text.Home.Scenes
+		named := strings.NewReplacer("{name}", s.Review.Tag, "{count}", "3").Replace(string(ui))
+		for _, want := range []string{
+			`"` + s.Browse.Files + `"`, `"` + s.Browse.Size + `"`, `"` + s.Review.Confirm + " {count}", `"` + s.Review.Reject + " {count}",
+			`"` + s.Review.Undo + `"`, `"` + s.Copies.Kept + `"`, `"` + s.Copies.Goes + `"`, strings.ReplaceAll(s.Search.Found.Other, "{n}", "{count}"),
+		} {
+			if !strings.Contains(string(ui), want) {
+				t.Errorf("%s: the app does not say %s", lang, want)
+			}
+		}
+		if !strings.Contains(named, s.Review.Done) {
+			t.Errorf("%s: the app's toast does not say %s", lang, s.Review.Done)
 		}
 	}
 }
 
-// The v2 home page (board 185) in each language: the showcase, the wall, the story, the search to try, and each
-// in the state the page has without script (board 186, D4): the tabs and the demo's field hidden, the story's
-// steps stacked, nothing a Reveal hides.
+// The v2 home page (board 185) in each language: the showcase, the wall, the search to try, and each
+// in the state the page has without script (board 186, D4): the tabs and the demo's field hidden, nothing
+// a Reveal hides.
 func TestHomeV2(t *testing.T) {
 	files := build(t)
 	for _, lang := range Langs {
 		page := string(files[langRoot(lang)+"index.html"])
 		for _, want := range []string{
 			`<div class="ap-showcase" data-showcase>`, `role="tablist"`, `class="ap-tilewall"`,
-			`<div class="ap-story ap-story--alternate ap-story--lens ap-story--stacked" data-story>`, `<div class="ap-trydemo" data-demo`,
+			`<div class="ap-trydemo" data-demo`,
 			`<form class="ap-field" role="search" hidden>`, `<script type="application/json" id="site-demo">`,
 		} {
 			if !strings.Contains(page, want) {
