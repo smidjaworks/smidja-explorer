@@ -6,7 +6,7 @@ lead: Vaše obrázky, štítky a odpovědi zůstávají ve vašem počítači. T
 version: 0.1.0
 minutes: 3
 screens: [board 106]
-translatedFrom: e3924dcc757166a2be6f242b5ba7ee8f95752d56357990b19fe8e28dbfa9366b
+translatedFrom: 0eb46fba0e80c49361bad586556eda8830887f41cf7f2e9f9239b1c0af168300
 ---
 
 # Soukromí
@@ -39,7 +39,7 @@ Většina prohlížečů předá přetažený obrázek sama. Pokud nechcete, aby
 
 Asistenti jsou jediná cesta, kudy může něco z vaší knihovny opustit váš počítač. Když zapnete **Asistenti (MCP)**, program jako Claude Desktop si může přečíst to, co dovolíte. Dokud je nezapnete, zůstávají vypnutí.
 
-V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
+V části **Soukromí** pod **Nikdy neodesílat** můžete uvést složky a štítky, které žádný asistent nikdy neuvidí. Soubory označené jako [NSFW](nsfw.md) a soubory v označených složkách jsou v tomto seznamu od začátku. **Seznam odeslaného** ukazuje, kolik souborů odešlo kterému programu. V panelu informací prohlížeče ukazuje **Odesláno**, co z obrázku bylo odesláno, komu a kdy.
 
 > **Note**
 > Co asistent s přečteným udělá, záleží na daném programu a jeho vlastních podmínkách ochrany soukromí.

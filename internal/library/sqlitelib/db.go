@@ -8,6 +8,8 @@
 //     and a down script. They are compiled into the app and applied by Open.
 //   - models.go holds one struct per table and the conversions to and from
 //     the contracts types. Nothing outside this package sees a model.
+//   - nsfw.go has the marks NSFW and the one condition every query that
+//     takes a c.NsfwChoice puts them in (ADR 0079).
 //   - the other files implement one part of contracts.Library each.
 //
 // Every method that writes more than one statement runs in a transaction.

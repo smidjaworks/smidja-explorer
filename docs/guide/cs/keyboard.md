@@ -6,7 +6,7 @@ lead: Otevřete nápovědu ke klávesnici z libovolné obrazovky, vyhledejte kl�
 version: 0.1.0
 minutes: 4
 screens: [board 13]
-translatedFrom: 475ea49bae54dca3cf10f0550cb11dac436de7dfa150b84913209a041fb2415c
+translatedFrom: b3d18758d392ed677bd388b3be1f22154805d80b1db9015cbcdb489ea25af2b3
 ---
 
 # Klávesové zkratky
@@ -46,6 +46,7 @@ Ctrl Shift R: Kontrola
 Ctrl Shift T: Správce štítků
 Ctrl Shift U: Duplikáty
 Ctrl Shift D: Popisy
+Ctrl Shift H: Zobrazit nebo skrýt soubory NSFW
 Ctrl H: Historie
 Ctrl Shift X: Rozšíření
 Ctrl ,: Nastavení
@@ -68,6 +69,7 @@ Delete: Přesunout do koše
 T: Přidat štítek
 S: Přidat do oblíbených
 Shift S: Najít podobné
+Shift N: Označit jako NSFW; dalším stiskem označení zrušit
 Ctrl D: Připnout otevřenou složku nebo vybrané soubory a složky; dalším stiskem odepnout
 Ctrl 1: Mřížka
 ```

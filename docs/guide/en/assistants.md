@@ -48,7 +48,7 @@ Some pictures are nobody else's business. In **Settings**, **Privacy**, under **
 1. Press **Add a folder** and choose a folder, or type a tag in **Add a tag never to send**.
 2. Check the count below: that's how many files will now never be sent.
 
-To an assistant, the files in those folders or with those tags don't exist. They're never listed, counted, found or described, and the tags themselves are never named. A new rule applies from the next call.
+To an assistant, the files in those folders or with those tags don't exist. They're never listed, counted, found or described, and the tags themselves are never named. A new rule applies from the next call. [NSFW](nsfw.md) is on the list from the start, for marked files and for files in marked folders.
 
 Beyond that, an assistant only sees files in library folders. It gets thumbnails of at most 512 pixels, never the file itself, and paths that start at the library folder, never the drive.
 

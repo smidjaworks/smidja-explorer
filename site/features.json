@@ -76,6 +76,19 @@
         {
           "status": "now",
           "card": "works",
+          "article": "nsfw",
+          "en": {
+            "name": "Hide NSFW files with one switch",
+            "what": "Mark files and folders yourself; hidden, they are in no list, search or count"
+          },
+          "cs": {
+            "name": "Skrytí souborů NSFW jedním přepínačem",
+            "what": "Soubory a složky označíte sami; skryté nejsou v žádném seznamu, hledání ani počtu"
+          }
+        },
+        {
+          "status": "now",
+          "card": "works",
           "article": "file-operations",
           "en": {
             "name": "Copy, move and rename",
