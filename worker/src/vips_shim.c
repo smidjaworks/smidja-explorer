@@ -6,7 +6,7 @@
 #include <string.h>
 #include <vips/vips.h>
 
-static rl_log_fn log_to;
+static shim_log_fn log_to;
 
 static void append_field(GString *s, const GLogField *f) {
     if (f->length < 0)
@@ -16,10 +16,10 @@ static void append_field(GString *s, const GLogField *f) {
 }
 
 static int log_level(GLogLevelFlags flags) {
-    if (flags & (G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL)) return RL_LOG_ERROR;
-    if (flags & G_LOG_LEVEL_WARNING) return RL_LOG_WARN;
-    if (flags & G_LOG_LEVEL_DEBUG) return RL_LOG_DEBUG;
-    return RL_LOG_INFO;
+    if (flags & (G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL)) return SHIM_LOG_ERROR;
+    if (flags & G_LOG_LEVEL_WARNING) return SHIM_LOG_WARN;
+    if (flags & G_LOG_LEVEL_DEBUG) return SHIM_LOG_DEBUG;
+    return SHIM_LOG_INFO;
 }
 
 /* GLib's own writer puts info and debug lines on stdout, which carries only
@@ -42,7 +42,7 @@ static GLogWriterOutput log_writer(GLogLevelFlags flags, const GLogField *fields
     return G_LOG_WRITER_HANDLED;
 }
 
-int rl_vips_init(int threads, rl_log_fn log) {
+int shim_vips_init(int threads, shim_log_fn log) {
     static gsize once = 0;
     /* GLib takes a writer once per process, before anything is logged. */
     if (g_once_init_enter(&once)) {
@@ -50,15 +50,15 @@ int rl_vips_init(int threads, rl_log_fn log) {
         g_log_set_writer_func(log_writer, NULL, NULL);
         g_once_init_leave(&once, 1);
     }
-    if (VIPS_INIT("smidja-worker")) return RL_INTERNAL;
+    if (VIPS_INIT("smidja-worker")) return SHIM_INTERNAL;
     vips_concurrency_set(threads);
     /* Every request is a different file: a cache of operations only holds
        memory. */
     vips_cache_set_max(0);
-    return RL_OK;
+    return SHIM_OK;
 }
 
-void rl_vips_free(void *p) { g_free(p); }
+void shim_vips_free(void *p) { g_free(p); }
 
 /* libvips keeps one error buffer for the process, which every thread
    appends to. A call takes what is in it under one lock where it returns,
@@ -83,7 +83,7 @@ static void begin_call(void) { g_private_replace(&held_error, NULL); }
    loader left behind on a file it still read is dropped. libvips' state
    for this thread, which is not one of its own, is given back. */
 static int end_call(int rc) {
-    if (rc == RL_OK)
+    if (rc == SHIM_OK)
         g_free(take_buffer());
     else
         g_private_replace(&held_error, take_buffer());
@@ -91,7 +91,7 @@ static int end_call(int rc) {
     return rc;
 }
 
-char *rl_vips_error(void) {
+char *shim_vips_error(void) {
     char *text = g_private_get(&held_error);
     g_private_set(&held_error, NULL);
     if (!text) text = g_strdup("");
@@ -102,11 +102,11 @@ char *rl_vips_error(void) {
 
 /* "jpegload_buffer" gives "jpeg". The AVIF loader is libheif's and is named
    for it; this build of libvips reads no other kind of HEIF. */
-static void format_name(const char *loader, char out[RL_FORMAT_NAME]) {
+static void format_name(const char *loader, char out[SHIM_FORMAT_NAME]) {
     size_t n = 0;
     const char *end = loader ? strstr(loader, "load") : NULL;
     if (end)
-        for (const char *p = loader; p < end && n < RL_FORMAT_NAME - 1; p++)
+        for (const char *p = loader; p < end && n < SHIM_FORMAT_NAME - 1; p++)
             out[n++] = (char)tolower((unsigned char)*p);
     out[n] = 0;
     if (strcmp(out, "heif") == 0) strcpy(out, "avif");
@@ -120,14 +120,14 @@ static void oriented_size(VipsImage *im, int *w, int *h) {
 }
 
 /* The value up to its first zero byte as valid UTF-8, what is not becoming
-   U+FFFD, and at most RL_META_VALUE_MAX bytes, cut at the start of a
+   U+FFFD, and at most SHIM_META_VALUE_MAX bytes, cut at the start of a
    character. It is made valid before it is cut, because a replacement is
    longer than the byte it replaces. Free it with g_free. */
 static char *kept_value(const char *value, size_t len, size_t *kept) {
-    char *valid = g_utf8_make_valid(value, (gssize)strnlen(value, MIN(len, RL_META_VALUE_MAX)));
+    char *valid = g_utf8_make_valid(value, (gssize)strnlen(value, MIN(len, SHIM_META_VALUE_MAX)));
     size_t n = strlen(valid);
-    if (n > RL_META_VALUE_MAX) {
-        n = RL_META_VALUE_MAX;
+    if (n > SHIM_META_VALUE_MAX) {
+        n = SHIM_META_VALUE_MAX;
         while (((unsigned char)valid[n] & 0xC0) == 0x80) n--;
     }
     *kept = n;
@@ -154,7 +154,7 @@ static void meta_add(GString *out, const char *prefix, const char *key, const ch
    format and the counts, which hold no bracket. A number holds no " (", and
    libexif may read it otherwise ("1/100 sec."), so for it the first is the
    cut. */
-size_t rl_exif_value_length(const char *s) {
+size_t shim_exif_value_length(const char *s) {
     size_t n = strlen(s);
     const char *first = strstr(s, " (");
     if (!first || s[n - 1] != ')') return n;
@@ -194,7 +194,7 @@ static void meta_blob(VipsImage *im, const char *name, GString *out) {
         meta_add(out, "xmp.", "packet", data, len);
         return;
     }
-    char *text = g_base64_encode(data, MIN(len, RL_META_VALUE_MAX / 4 * 3));
+    char *text = g_base64_encode(data, MIN(len, SHIM_META_VALUE_MAX / 4 * 3));
     meta_add(out, "iptc.", "data", text, strlen(text));
     g_free(text);
 }
@@ -209,7 +209,7 @@ static void meta_blob(VipsImage *im, const char *name, GString *out) {
 static void *meta_field(VipsImage *im, const char *name, GValue *value, void *a) {
     (void)value;
     if (g_str_has_prefix(name, "exif-ifd") && !g_str_has_prefix(name, "exif-ifd1-"))
-        meta_string(im, name, strlen("exif-ifd"), "exif.", rl_exif_value_length, a);
+        meta_string(im, name, strlen("exif-ifd"), "exif.", shim_exif_value_length, a);
     else if (strcmp(name, VIPS_META_XMP_NAME) == 0 || strcmp(name, VIPS_META_IPTC_NAME) == 0)
         meta_blob(im, name, a);
     else if (g_str_has_prefix(name, "png-comment-"))
@@ -218,7 +218,7 @@ static void *meta_field(VipsImage *im, const char *name, GValue *value, void *a)
 }
 
 /* How long a frame of this delay plays. */
-static int shown_ms(int delay) { return delay <= RL_DELAY_MIN ? RL_DELAY_SHOWN : delay; }
+static int shown_ms(int delay) { return delay <= SHIM_DELAY_MIN ? SHIM_DELAY_SHOWN : delay; }
 
 /* The delays of an animation's frames, libvips' own array, and how many
    frames it has; 1 and NULL for a picture without delays, which is none
@@ -232,7 +232,7 @@ static int frame_delays(VipsImage *im, int **delays, int *n_delays) {
     return MAX(pages, 1);
 }
 
-static void played_of(VipsImage *im, rl_played *played) {
+static void played_of(VipsImage *im, shim_played *played) {
     int *delays, n_delays;
     played->frames = frame_delays(im, &delays, &n_delays);
     played->ms = 0;
@@ -242,11 +242,11 @@ static void played_of(VipsImage *im, rl_played *played) {
 
 /* Reads only the header, for the size, the loader's name, the frames when
    played is not NULL and, when meta is not NULL, the embedded metadata. */
-static int probe_header(const void *file, size_t len, int *w, int *h, char name[RL_FORMAT_NAME], GString *meta,
-                        rl_played *played) {
-    if (!vips_foreign_find_load_buffer(file, len)) return RL_UNSUPPORTED;
+static int probe_header(const void *file, size_t len, int *w, int *h, char name[SHIM_FORMAT_NAME], GString *meta,
+                        shim_played *played) {
+    if (!vips_foreign_find_load_buffer(file, len)) return SHIM_UNSUPPORTED;
     VipsImage *im = vips_image_new_from_buffer(file, len, "", NULL);
-    if (!im) return RL_DECODE_FAILED;
+    if (!im) return SHIM_DECODE_FAILED;
     const char *loader = NULL;
     if (vips_image_get_typeof(im, VIPS_META_LOADER)) vips_image_get_string(im, VIPS_META_LOADER, &loader);
     format_name(loader, name);
@@ -254,11 +254,11 @@ static int probe_header(const void *file, size_t len, int *w, int *h, char name[
     if (meta) vips_image_map(im, meta_field, meta);
     if (played) played_of(im, played);
     g_object_unref(im);
-    return RL_OK;
+    return SHIM_OK;
 }
 
-int rl_header(const void *file, size_t file_len, int *width, int *height,
-              char source_format[RL_FORMAT_NAME], rl_played *played) {
+int shim_header(const void *file, size_t file_len, int *width, int *height,
+                char source_format[SHIM_FORMAT_NAME], shim_played *played) {
     begin_call();
     int rc = probe_header(file, file_len, width, height, source_format, NULL, played);
     return end_call(rc);
@@ -293,18 +293,18 @@ static VipsImage *on_white(VipsImage *in) {
 
 static int write_grey(VipsImage *thumb, unsigned char *grey) {
     VipsImage *t[4] = {NULL, NULL, NULL, NULL};
-    int rc = RL_DECODE_FAILED;
+    int rc = SHIM_DECODE_FAILED;
     size_t n = 0;
     void *px = NULL;
     if (!(t[0] = on_white(thumb))) goto done;
     if (vips_colourspace(t[0], &t[1], VIPS_INTERPRETATION_B_W, NULL)) goto done;
-    if (vips_thumbnail_image(t[1], &t[2], RL_GREY_SIDE, "height", RL_GREY_SIDE, "size", VIPS_SIZE_FORCE, NULL)) goto done;
+    if (vips_thumbnail_image(t[1], &t[2], SHIM_GREY_SIDE, "height", SHIM_GREY_SIDE, "size", VIPS_SIZE_FORCE, NULL)) goto done;
     if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
     if (!(px = vips_image_write_to_memory(t[3], &n))) goto done;
     /* One band is asked for; anything else would not be a grey image. */
-    if (n == RL_GREY_SIDE * RL_GREY_SIDE) {
+    if (n == SHIM_GREY_SIDE * SHIM_GREY_SIDE) {
         memcpy(grey, px, n);
-        rc = RL_OK;
+        rc = SHIM_OK;
     }
 done:
     g_free(px);
@@ -315,15 +315,15 @@ done:
 
 static int encode(VipsImage *thumb, int quality, int format, void **out, size_t *out_len) {
     int failed;
-    if (format == RL_FORMAT_JPEG) {
+    if (format == SHIM_FORMAT_JPEG) {
         VipsImage *flat = on_white(thumb);
-        if (!flat) return RL_INTERNAL;
+        if (!flat) return SHIM_INTERNAL;
         failed = vips_jpegsave_buffer(flat, out, out_len, "Q", quality, "keep", VIPS_FOREIGN_KEEP_NONE, NULL);
         g_object_unref(flat);
     } else {
         failed = vips_webpsave_buffer(thumb, out, out_len, "Q", quality, "keep", VIPS_FOREIGN_KEEP_NONE, NULL);
     }
-    return failed ? RL_INTERNAL : RL_OK;
+    return failed ? SHIM_INTERNAL : SHIM_OK;
 }
 
 /* The pixel work after the header: the thumbnail, the grey image when grey
@@ -331,33 +331,33 @@ static int encode(VipsImage *thumb, int quality, int format, void **out, size_t 
 static int make(const void *file, size_t file_len, int size, int quality, int format,
                 void **out, size_t *out_len, unsigned char *grey) {
     VipsImage *thumb = shrink(file, file_len, size);
-    if (!thumb) return RL_DECODE_FAILED;
-    int rc = grey ? write_grey(thumb, grey) : RL_OK;
-    if (rc == RL_OK) rc = encode(thumb, quality, format, out, out_len);
+    if (!thumb) return SHIM_DECODE_FAILED;
+    int rc = grey ? write_grey(thumb, grey) : SHIM_OK;
+    if (rc == SHIM_OK) rc = encode(thumb, quality, format, out, out_len);
     g_object_unref(thumb);
     return rc;
 }
 
-int rl_thumbnail(const void *file, size_t file_len,
-                 int size, int quality, int format,
-                 void **out, size_t *out_len,
-                 int *orig_w, int *orig_h,
-                 char source_format[RL_FORMAT_NAME],
-                 unsigned char *grey,
-                 char **meta, size_t *meta_len,
-                 rl_played *played) {
+int shim_thumbnail(const void *file, size_t file_len,
+                   int size, int quality, int format,
+                   void **out, size_t *out_len,
+                   int *orig_w, int *orig_h,
+                   char source_format[SHIM_FORMAT_NAME],
+                   unsigned char *grey,
+                   char **meta, size_t *meta_len,
+                   shim_played *played) {
     int w = 0, h = 0;
-    char name[RL_FORMAT_NAME];
+    char name[SHIM_FORMAT_NAME];
     GString *pairs = meta ? g_string_new(NULL) : NULL;
     begin_call();
     int rc = probe_header(file, file_len, &w, &h, name, pairs, played);
-    if (rc == RL_OK) rc = make(file, file_len, size, quality, format, out, out_len, grey);
-    if (rc == RL_OK) {
+    if (rc == SHIM_OK) rc = make(file, file_len, size, quality, format, out, out_len, grey);
+    if (rc == SHIM_OK) {
         *orig_w = w;
         *orig_h = h;
-        memcpy(source_format, name, RL_FORMAT_NAME);
+        memcpy(source_format, name, SHIM_FORMAT_NAME);
     }
-    if (rc == RL_OK && pairs) {
+    if (rc == SHIM_OK && pairs) {
         *meta_len = pairs->len;
         *meta = g_string_free(pairs, FALSE);
     } else if (pairs) {
@@ -376,7 +376,7 @@ typedef struct {
 
 /* The frames kept: those that start before max_ms has played, max_frames
    at most, two at least, and no more than max_pixels allows. */
-static int kept_frames(VipsImage *im, const rl_anim_limits *lim) {
+static int kept_frames(VipsImage *im, const shim_anim_limits *lim) {
     int *delays, n_delays;
     int frames = frame_delays(im, &delays, &n_delays);
     int kept = 0;
@@ -391,17 +391,17 @@ static int kept_frames(VipsImage *im, const rl_anim_limits *lim) {
     return fit < kept ? (int)fit : kept;
 }
 
-static int anim_header(const void *file, size_t len, const rl_anim_limits *lim, anim_head *head, int *w, int *h) {
-    if (!vips_foreign_find_load_buffer(file, len)) return RL_UNSUPPORTED;
+static int anim_header(const void *file, size_t len, const shim_anim_limits *lim, anim_head *head, int *w, int *h) {
+    if (!vips_foreign_find_load_buffer(file, len)) return SHIM_UNSUPPORTED;
     VipsImage *im = vips_image_new_from_buffer(file, len, "", NULL);
-    if (!im) return RL_DECODE_FAILED;
+    if (!im) return SHIM_DECODE_FAILED;
     int *delays, n_delays;
     head->frames = frame_delays(im, &delays, &n_delays);
     head->kept = kept_frames(im, lim);
     head->turned = vips_image_get_orientation(im) != 1;
     oriented_size(im, w, h);
     g_object_unref(im);
-    return RL_OK;
+    return SHIM_OK;
 }
 
 /* The first frames of the file, each shrunk as a thumbnail is, one above
@@ -425,45 +425,45 @@ static VipsImage *shrink_frames(const void *file, size_t len, int size, int fram
 static int encode_frames(VipsImage *strip, int frames, int quality, void **out, size_t *out_len) {
     VipsImage *part = NULL;
     int page = vips_image_get_page_height(strip);
-    if (vips_extract_area(strip, &part, 0, 0, vips_image_get_width(strip), page * frames, NULL)) return RL_INTERNAL;
+    if (vips_extract_area(strip, &part, 0, 0, vips_image_get_width(strip), page * frames, NULL)) return SHIM_INTERNAL;
     VipsImage *looped = NULL;
     int failed = vips_copy(part, &looped, NULL);
     g_object_unref(part);
-    if (failed) return RL_INTERNAL;
+    if (failed) return SHIM_INTERNAL;
     vips_image_set_int(looped, VIPS_META_PAGE_HEIGHT, page);
     vips_image_set_int(looped, "loop", 0);
     failed = vips_webpsave_buffer(looped, out, out_len, "Q", quality, "keep", VIPS_FOREIGN_KEEP_NONE, NULL);
     g_object_unref(looped);
-    return failed ? RL_INTERNAL : RL_OK;
+    return failed ? SHIM_INTERNAL : SHIM_OK;
 }
 
 /* Encodes the strip, with half the frames again while the result is over
    max_bytes. */
 static int encode_within(VipsImage *strip, int frames, int quality, size_t max_bytes, void **out, size_t *out_len) {
     for (;; frames /= 2) {
-        if (frames < 2) return RL_TOO_LARGE;
+        if (frames < 2) return SHIM_TOO_LARGE;
         int rc = encode_frames(strip, frames, quality, out, out_len);
-        if (rc != RL_OK || *out_len <= max_bytes) return rc;
+        if (rc != SHIM_OK || *out_len <= max_bytes) return rc;
         g_free(*out);
         *out = NULL;
     }
 }
 
-int rl_animation(const void *file, size_t file_len, int size, int quality,
-                 const rl_anim_limits *limits,
-                 void **out, size_t *out_len, int *orig_w, int *orig_h) {
+int shim_animation(const void *file, size_t file_len, int size, int quality,
+                   const shim_anim_limits *limits,
+                   void **out, size_t *out_len, int *orig_w, int *orig_h) {
     anim_head head;
     int w = 0, h = 0;
     begin_call();
     int rc = anim_header(file, file_len, limits, &head, &w, &h);
-    if (rc == RL_OK && (head.frames < 2 || head.turned)) rc = RL_NO_ANIMATION;
-    if (rc == RL_OK && head.kept < 2) rc = RL_TOO_LARGE;
-    if (rc == RL_OK) {
+    if (rc == SHIM_OK && (head.frames < 2 || head.turned)) rc = SHIM_NO_ANIMATION;
+    if (rc == SHIM_OK && head.kept < 2) rc = SHIM_TOO_LARGE;
+    if (rc == SHIM_OK) {
         VipsImage *strip = shrink_frames(file, file_len, size, head.kept);
-        rc = strip ? encode_within(strip, head.kept, quality, limits->max_bytes, out, out_len) : RL_DECODE_FAILED;
+        rc = strip ? encode_within(strip, head.kept, quality, limits->max_bytes, out, out_len) : SHIM_DECODE_FAILED;
         if (strip) g_object_unref(strip);
     }
-    if (rc == RL_OK) {
+    if (rc == SHIM_OK) {
         *orig_w = w;
         *orig_h = h;
     }
@@ -474,7 +474,7 @@ int rl_animation(const void *file, size_t file_len, int size, int quality,
 static void *add_format(GType type, void *a) {
     GString *list = a;
     const char *nick = vips_nickname_find(type);
-    char name[RL_FORMAT_NAME];
+    char name[SHIM_FORMAT_NAME];
     if (!nick || !strstr(nick, "load_buffer")) return NULL;
     format_name(nick, name);
     if (!name[0]) return NULL;
@@ -484,7 +484,7 @@ static void *add_format(GType type, void *a) {
     return NULL;
 }
 
-char *rl_vips_formats(void) {
+char *shim_vips_formats(void) {
     GString *list = g_string_new("[");
     vips_type_map_all(g_type_from_name("VipsForeignLoad"), add_format, list);
     g_string_append_c(list, ']');
@@ -529,15 +529,15 @@ static VipsImage *flatten_on(VipsImage *in, const unsigned char rgb[3]) {
 /* The image made square before it is resized: padded centred on the
    spec's colour (as JoyTag's reference does), or its centre cut out; a
    squash keeps it as it is. */
-static int squared(VipsImage *in, const rl_prep *p, VipsImage **out) {
+static int squared(VipsImage *in, const shim_prep *p, VipsImage **out) {
     int w = vips_image_get_width(in), h = vips_image_get_height(in);
-    int side = p->fit == RL_FIT_PAD ? MAX(w, h) : MIN(w, h);
-    if (p->fit == RL_FIT_SQUASH || w == h) {
+    int side = p->fit == SHIM_FIT_PAD ? MAX(w, h) : MIN(w, h);
+    if (p->fit == SHIM_FIT_SQUASH || w == h) {
         g_object_ref(in);
         *out = in;
         return 0;
     }
-    if (p->fit == RL_FIT_CROP) return vips_extract_area(in, out, (w - side) / 2, (h - side) / 2, side, side, NULL);
+    if (p->fit == SHIM_FIT_CROP) return vips_extract_area(in, out, (w - side) / 2, (h - side) / 2, side, side, NULL);
     VipsArrayDouble *bg = vips_array_double_newv(3, (double)p->pad_rgb[0], (double)p->pad_rgb[1], (double)p->pad_rgb[2]);
     int failed = vips_gravity(in, out, VIPS_COMPASS_DIRECTION_CENTRE, side, side,
                               "extend", VIPS_EXTEND_BACKGROUND, "background", bg, NULL);
@@ -547,9 +547,9 @@ static int squared(VipsImage *in, const rl_prep *p, VipsImage **out) {
 
 /* Resized to exactly size by size with the spec's kernel, with no box
    shrink first (gap 0), as a convolution resize such as Pillow's does. */
-static int resized(VipsImage *in, const rl_prep *p, VipsImage **out) {
+static int resized(VipsImage *in, const shim_prep *p, VipsImage **out) {
     double hs = (double)p->size / vips_image_get_width(in), vs = (double)p->size / vips_image_get_height(in);
-    VipsKernel k = p->interp == RL_INTERP_BICUBIC ? VIPS_KERNEL_CUBIC : VIPS_KERNEL_LINEAR;
+    VipsKernel k = p->interp == SHIM_INTERP_BICUBIC ? VIPS_KERNEL_CUBIC : VIPS_KERNEL_LINEAR;
     VipsImage *r = NULL;
     if (vips_resize(in, &r, hs, "vscale", vs, "kernel", k, "gap", 0.0, NULL)) return -1;
     /* Rounding may leave a pixel more or less: the edge is copied or cut. */
@@ -563,21 +563,21 @@ static int resized(VipsImage *in, const rl_prep *p, VipsImage **out) {
 static int copy_pixels(VipsImage *in, int size, unsigned char *dst) {
     VipsImage *bytes = NULL;
     size_t n = 0;
-    int rc = RL_DECODE_FAILED;
+    int rc = SHIM_DECODE_FAILED;
     if (vips_cast_uchar(in, &bytes, NULL)) return rc;
     void *px = vips_image_write_to_memory(bytes, &n);
     if (px && n == (size_t)size * size * 3) {
         memcpy(dst, px, n);
-        rc = RL_OK;
+        rc = SHIM_OK;
     }
     g_free(px);
     g_object_unref(bytes);
     return rc;
 }
 
-static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
+static int make_input(VipsImage *rgb, const shim_prep *p, unsigned char *dst) {
     VipsImage *t[3] = {NULL, NULL, NULL};
-    int rc = RL_DECODE_FAILED;
+    int rc = SHIM_DECODE_FAILED;
     if (!(t[0] = flatten_on(rgb, p->pad_rgb))) goto done;
     if (squared(t[0], p, &t[1])) goto done;
     if (resized(t[1], p, &t[2])) goto done;
@@ -588,15 +588,15 @@ done:
     return rc;
 }
 
-int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs,
-               int *width, int *height) {
+int shim_prepare(const void *file, size_t file_len, const shim_prep *specs, int n, unsigned char *const *outs,
+                 int *width, int *height) {
     begin_call();
-    int rc = RL_UNSUPPORTED;
+    int rc = SHIM_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
-        rc = rgb ? RL_OK : RL_DECODE_FAILED;
-        for (int i = 0; i < n && rc == RL_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
-        if (rc == RL_OK) {
+        rc = rgb ? SHIM_OK : SHIM_DECODE_FAILED;
+        for (int i = 0; i < n && rc == SHIM_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
+        if (rc == SHIM_OK) {
             *width = vips_image_get_width(rgb);
             *height = vips_image_get_height(rgb);
         }
@@ -608,7 +608,7 @@ int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, u
 /* The picture moved by the affine map m (a, b, c, d, tx, ty) into the
    spec's square: each output pixel is read from where the inverse map puts
    it, between the four pixels around that point. */
-static int warped(VipsImage *in, const rl_prep *p, const double m[6], VipsImage **out) {
+static int warped(VipsImage *in, const shim_prep *p, const double m[6], VipsImage **out) {
     VipsArrayDouble *bg = vips_array_double_newv(3, (double)p->pad_rgb[0], (double)p->pad_rgb[1], (double)p->pad_rgb[2]);
     VipsArrayInt *area = vips_array_int_newv(4, 0, 0, p->size, p->size);
     int failed = vips_affine(in, out, m[0], m[1], m[2], m[3], "odx", m[4], "ody", m[5], "oarea", area,
@@ -619,23 +619,23 @@ static int warped(VipsImage *in, const rl_prep *p, const double m[6], VipsImage 
     return failed;
 }
 
-static int warp_input(VipsImage *rgb, const rl_prep *p, const double m[6], unsigned char *dst) {
+static int warp_input(VipsImage *rgb, const shim_prep *p, const double m[6], unsigned char *dst) {
     VipsImage *flat = flatten_on(rgb, p->pad_rgb), *moved = NULL;
-    int rc = RL_DECODE_FAILED;
+    int rc = SHIM_DECODE_FAILED;
     if (flat && !warped(flat, p, m, &moved)) rc = copy_pixels(moved, p->size, dst);
     if (moved) g_object_unref(moved);
     if (flat) g_object_unref(flat);
     return rc;
 }
 
-int rl_prepare_warp(const void *file, size_t file_len, const rl_prep *spec, const double m[6], unsigned char *out,
-                    int *width, int *height) {
+int shim_prepare_warp(const void *file, size_t file_len, const shim_prep *spec, const double m[6], unsigned char *out,
+                      int *width, int *height) {
     begin_call();
-    int rc = RL_UNSUPPORTED;
+    int rc = SHIM_UNSUPPORTED;
     if (vips_foreign_find_load_buffer(file, file_len)) {
         VipsImage *rgb = decode_srgb(file, file_len);
-        rc = rgb ? warp_input(rgb, spec, m, out) : RL_DECODE_FAILED;
-        if (rc == RL_OK) {
+        rc = rgb ? warp_input(rgb, spec, m, out) : SHIM_DECODE_FAILED;
+        if (rc == SHIM_OK) {
             *width = vips_image_get_width(rgb);
             *height = vips_image_get_height(rgb);
         }
