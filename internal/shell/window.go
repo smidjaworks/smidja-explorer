@@ -186,7 +186,8 @@ func (sh *shell) showWindow() {
 }
 
 // hideWindow hides the window; the app goes on in the tray. After
-// webviewIdle hidden, its webview is closed.
+// webviewIdle hidden, its webview is closed, unless its page holds a text
+// the owner has not saved.
 func (sh *shell) hideWindow() {
 	sh.winMu.Lock()
 	defer sh.winMu.Unlock()
@@ -215,6 +216,10 @@ func (sh *shell) closeWebview() {
 	defer sh.winMu.Unlock()
 	win := sh.window
 	if win == nil || win.IsVisible() || sh.quitting.Load() {
+		return
+	}
+	if sh.core.Unsaved() { // the page goes with its webview: it stays until the text is saved
+		sh.idle = time.AfterFunc(webviewIdle, sh.closeWebview)
 		return
 	}
 	sh.idle = nil

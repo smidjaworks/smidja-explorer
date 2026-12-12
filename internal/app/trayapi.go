@@ -21,7 +21,19 @@ func (s *AppService) AnswerClose(keep, dontAsk bool) error {
 	return s.core.AnswerClose(context.Background(), keep, dontAsk)
 }
 
-// Quit ends the app, asking first while a copy or move runs.
+// SetUnsaved takes whether the UI holds a text not saved.
+func (s *AppService) SetUnsaved(unsaved bool) error {
+	s.core.SetUnsaved(unsaved)
+	return nil
+}
+
+// LeaveNow goes on with what asked about a text not saved.
+func (s *AppService) LeaveNow() error {
+	s.core.LeaveNow()
+	return nil
+}
+
+// Quit ends the app, asking first for a text not saved and while a copy or move runs.
 func (s *AppService) Quit() error {
 	s.core.RequestQuit()
 	return nil

@@ -265,9 +265,11 @@ func (sh *shell) wireCore(core *app.Core) {
 	}
 	sh.host.Problems = core.Problems
 	core.Restart = func() {
-		sh.restart.Store(true)
-		// Not inside the call that asked: the shutdown waits for calls to end.
-		go sh.quitToRestart()
+		// Not inside the call that asked or answered: the shutdown waits for calls to end.
+		core.Leave(func() {
+			sh.restart.Store(true)
+			go sh.quitToRestart()
+		})
 	}
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart

@@ -17,7 +17,7 @@ import { formatNumber, t } from "../i18n";
 import { lookInDescriptions } from "../looks";
 import { failedFullUrl, failedPictures, fullUrl, pictureFailed } from "../picture";
 import { hasNoPreview } from "../standin";
-import { Button, Dialog, GridTile, KeyHints, Strip, useNarrow } from "../ui";
+import { Button, GridTile, KeyHints, Strip, useNarrow } from "../ui";
 import { cx } from "../ui/cx";
 import { takeFocus } from "../ui/focus";
 import { covering, stripAround } from "../viewer";
@@ -66,7 +66,6 @@ export function DescriptionsReading(): JSX.Element {
       </div>
       <ReadingStrip />
       <ReadingKeys />
-      <LeaveUnsaved />
     </section>
   );
 }
@@ -161,22 +160,4 @@ function ReadingKeys(): JSX.Element {
     { keys: key("back"), text: t("descriptions.edit.cancel") },
   ];
   return <KeyHints items={rd.editing.value === null ? walking : writing} aria-label={t("descriptions.keys.label")} />;
-}
-
-/** "Save what you wrote?": before an arrow, Escape, Back or closing the tab leaves a text not saved. Escape in it stays in the field. */
-function LeaveUnsaved(): JSX.Element | null {
-  if (!rd.leaving.value) return null;
-  return (
-    <Dialog
-      title={t("descriptions.leave.title")}
-      confirm={t("descriptions.edit.save")}
-      confirmDisabled={(rd.editing.value ?? "").trim() === ""}
-      cancel={t("descriptions.leave.drop")}
-      onConfirm={() => void rd.saveAndLeave()}
-      onCancel={rd.dropAndLeave}
-      onClose={rd.stay}
-    >
-      {t("descriptions.leave.body")}
-    </Dialog>
-  );
 }

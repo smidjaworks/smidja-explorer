@@ -45,6 +45,7 @@ func NewAppService(version string, w *WorkerHost, core *Core) *AppService {
 // It opens the gate first, so that a state read here or in a call after it
 // is never older than the events the UI is sent.
 func (s *AppService) Boot() (api.BootInfo, error) {
+	s.core.SetUnsaved(false) // a page that starts holds no text yet
 	s.core.Gate.Open()
 	ctx := context.Background()
 	settings, err := s.core.settings(ctx)

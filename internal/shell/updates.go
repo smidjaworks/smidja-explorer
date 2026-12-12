@@ -17,7 +17,13 @@ import (
 // names none; the installer's place beside the app says whether this copy
 // is installed or portable.
 func (sh *shell) useUpdates(plat contracts.Platform, core *app.Core) {
-	cfg := updates.UpdatesConfig{Version: version, Quit: sh.quit, Emit: sh.emit, Portable: true}
+	quit := func(agreed func()) {
+		core.Leave(func() {
+			agreed()
+			sh.quit()
+		})
+	}
+	cfg := updates.UpdatesConfig{Version: version, Quit: quit, Emit: sh.emit, Portable: true}
 	if exe, err := os.Executable(); err == nil {
 		cfg.Portable = !updates.InstalledCopy(filepath.Dir(exe))
 	}

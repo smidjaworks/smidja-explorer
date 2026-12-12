@@ -12,6 +12,7 @@ import * as ask from "./describeask";
 import { say } from "./notice";
 import * as resume from "./resumenow";
 import * as problem from "./problem";
+import { unsavedText } from "./unsaved";
 import { live } from "./live";
 
 /** The role of the description model. */
@@ -79,25 +80,34 @@ export async function copy(text: string): Promise<void> {
 }
 
 /** Your words being written over a file's description from the viewer (board 96): the file and the text; null while none is. */
-export const editing = signal<{ file: number; text: string } | null>(null);
+export const editing = signal<{ file: number; text: string; was: string } | null>(null);
 
 /** Edit, from the viewer's menu: your words or the model's to start from. */
 export function startEdit(file: number, text: string): void {
-  editing.value = { file, text };
+  editing.value = { file, text, was: text };
 }
 
-/** Save: your words in place of the model's, shown and searched; the viewer reads the file again. */
-export async function saveEdit(): Promise<void> {
+/** Save: your words in place of the model's, shown and searched; the viewer reads the file again. False when they could not be stored. */
+export async function saveEdit(): Promise<boolean> {
   const now = editing.value;
-  if (!now) return;
-  if (await problem.attempt(() => api.editDescription(now.file, now.text))) {
-    editing.value = null;
-    reread(now.file);
-  }
+  if (!now || !(await problem.attempt(() => api.editDescription(now.file, now.text)))) return false;
+  editing.value = null;
+  reread(now.file);
+  return true;
 }
 
 /** Cancel: nothing changes. */
-export const cancelEdit = (): void => void (editing.value = null);
+export function cancelEdit(): void {
+  editing.value = null;
+}
+
+// The text not saved in the viewer's dialog, for the app's end.
+unsavedText("describing", {
+  typed: () => editing.value?.text ?? null,
+  unsaved: () => editing.value !== null && editing.value.text !== editing.value.was,
+  save: saveEdit,
+  drop: cancelEdit,
+});
 
 let reread: (file: number) => void = () => {};
 
