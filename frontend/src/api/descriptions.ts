@@ -16,10 +16,13 @@ import type {
   DescriptionTags as DescriptionTagsDTO,
   TagLike as TagLikeDTO,
 } from "../../bindings/reflib/internal/api/models";
+import { DescgroupsChanged } from "../../bindings/events";
 import * as DescribeService from "../../bindings/reflib/internal/app/describeservice";
 import * as DescriptionsService from "../../bindings/reflib/internal/app/descriptionsservice";
 import type { Stoppable } from "./core";
 import { descriptionOf, type Description } from "./describe";
+import { on } from "./internal";
+import type { LookalikeGroup, LookalikeOrder, LookalikePage } from "./similar";
 
 export type { DescribeAsked, DescribeLibrary, DescribePlan, DescriptionModel, DescriptionQuery };
 
@@ -164,3 +167,41 @@ export const setDescribeLibrary = (on: boolean): Promise<void> => DescribeServic
 
 /** Go refuses Cancel of an ask that is over with this. */
 export const REASON_ASK_UNKNOWN = "ask_unknown";
+
+// ---- the description groups (ADR 0080, board 241) ----
+
+/** Go refuses the description groups with this while no text model is in use. */
+export const REASON_NO_TEXT_MODEL = "no_text_model";
+
+/** One description group as the side lists it: a look-alike group's row, and the description it is named by. */
+export interface DescriptionGroup extends LookalikeGroup {
+  /** The description of the file the group is named by, on one line, cut at 160 characters. */
+  text: string;
+}
+
+/** A page of the description groups, as a page of the look-alike groups. */
+export interface DescriptionGroupPage extends Omit<LookalikePage, "groups"> {
+  groups: DescriptionGroup[];
+}
+
+/** The description groups in an order, from offset, at most limit of them (100 at most). */
+export const descriptionGroups = (
+  order: LookalikeOrder,
+  offset: number,
+  limit: number,
+): Stoppable<DescriptionGroupPage> =>
+  DescriptionsService.Groups(order, offset, limit).then(({ page, texts }) => ({
+    groups: (page.groups ?? []).map((g, i) => ({ ...g, others: g.others ?? [], text: texts?.[i] ?? "" })),
+    total: page.total,
+    files: page.files,
+    tau: page.tau,
+    minTau: page.minTau,
+    maxTau: page.maxTau,
+  }));
+
+/** Raises the likeness two descriptions need by a step and makes the groups again; the new likeness. */
+export const descriptionGroupsTighter = (): Promise<number> => DescriptionsService.GroupsTighter();
+/** Lowers it by a step, as descriptionGroupsTighter. */
+export const descriptionGroupsLooser = (): Promise<number> => DescriptionsService.GroupsLooser();
+/** Calls back when the description groups were made again. Returns the function that stops it. */
+export const onDescriptionGroupsChanged = (fn: () => void): (() => void) => on(DescgroupsChanged, () => fn());

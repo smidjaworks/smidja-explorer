@@ -156,6 +156,7 @@ func walkTags(r *leakRig, ctx context.Context, out map[string]leakCall) {
 	out["Descriptions.Counts"] = func() (any, error) { v, err := desc.Counts(); return v, err }
 	out["Descriptions.Of"] = each(one, desc.Of)
 	out["Descriptions.SuggestedTags"] = each(one, desc.SuggestedTags)
+	out["Descriptions.Groups"] = func() (any, error) { v, err := desc.Groups(ctx, api.LookalikesLargest, 0, 100); return v, err }
 }
 
 func walkReview(r *leakRig, ctx context.Context, out map[string]leakCall) {

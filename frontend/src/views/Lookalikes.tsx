@@ -8,7 +8,7 @@
 // cursor is in its group (board 64). Only layout is written here.
 
 import type { JSX } from "preact";
-import type { LookalikeGroup, LookalikeOrder } from "../api";
+import type { LookalikeGroup } from "../api";
 import * as api from "../api";
 import { enabled, handle, run } from "../commands";
 import { findSimilarOf } from "../findsimilar";
@@ -17,23 +17,13 @@ import { commandFor } from "../keymap";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import * as picked from "../pickedfiles";
-import { pictureProps } from "../picture";
 import { closeLookalikes, lookalikesShown } from "../tabs";
-import {
-  Button,
-  Disclosure,
-  GridTile,
-  Heading,
-  SegmentedControl,
-  Table,
-  type SegmentOption,
-  type TableColumn,
-} from "../ui";
+import { Disclosure, Table, type TableColumn } from "../ui";
+import { GroupRow, GroupSide } from "./GroupSide";
 import { GroupPanel } from "./LookalikeGroup";
 import { NsfwHidden } from "./NsfwHidden";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
-import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
 import { toolKeys } from "./takesKeys";
 
@@ -167,126 +157,68 @@ function Body(): JSX.Element | null {
   );
 }
 
-/** Largest first, or most alike first. */
-function orders(): SegmentOption<LookalikeOrder>[] {
-  return [
-    { value: "largest", label: t("lookalikes.order.largest") },
-    { value: "alike", label: t("lookalikes.order.alike") },
-  ];
-}
-
 export interface GroupListProps {
   groups: readonly LookalikeGroup[];
   /** The ID of the group shown at the right. */
   chosen: number;
 }
 
-/** Why Tighter cannot act now: the groups are being made again, or the bar is at its top; "" when it can. */
-function tighterWhy(): string {
-  if (lk.moving.value) return t("lookalikes.moving");
-  return lk.atTightest() ? t("lookalikes.tightest", { alike: alikeText(lk.tau.value) }) : "";
-}
-
-/** Why Looser cannot act now, as tighterWhy. */
-function looserWhy(): string {
-  if (lk.moving.value) return t("lookalikes.moving");
-  return lk.atLoosest() ? t("lookalikes.loosest", { alike: alikeText(lk.tau.value) }) : "";
-}
-
-/** The heading, Tighter and Looser, the order, the groups read so far, and what look-alikes are. */
+/** The side of groups (GroupSide) with the look-alikes' rows, and how look-alikes differ from duplicates under them. */
 function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
-  const left = lk.total.value - groups.length;
   const counts = {
     groups: t("lookalikes.groups", { count: lk.total.value }),
     files: t("lookalikes.files", { count: lk.filesInGroups.value }),
   };
+  const bar = {
+    tau: lk.tau.value,
+    moving: lk.moving.value,
+    tightest: lk.atTightest(),
+    loosest: lk.atLoosest(),
+    onTighter: () => void lk.tighter(),
+    onLooser: () => void lk.looser(),
+  };
   return (
-    <section class="panel tool__side lookalikes__list" aria-label={t("lookalikes.title")}>
-      <Heading title={t("lookalikes.title")} count={t("lookalikes.count", counts)}>
-        {t("lookalikes.body")}
-      </Heading>
-      <div class="lookalikes__bar">
-        <Button size="sm" disabled={tighterWhy() !== ""} reason={tighterWhy()} onClick={() => void lk.tighter()}>
-          {t("lookalikes.tighter")}
-        </Button>
-        <Button size="sm" disabled={looserWhy() !== ""} reason={looserWhy()} onClick={() => void lk.looser()}>
-          {t("lookalikes.looser")}
-        </Button>
-        <span class="lookalikes__tau">{t("lookalikes.bar", { alike: alikeText(lk.tau.value) })}</span>
-      </div>
-      <SegmentedControl
-        fill
-        aria-label={t("lookalikes.order.label")}
-        options={orders()}
-        value={lk.order.value}
-        onChange={(o) => void lk.setOrder(o)}
-      />
-      <div class="lookalikes__groups" role="listbox" aria-label={t("lookalikes.list")}>
-        {groups.map((g) => (
-          <GroupRow key={g.id} group={g} selected={g.id === chosen} />
-        ))}
-      </div>
-      <ShowMore
-        left={left}
-        page={lk.PAGE}
-        label={(count) => t("lookalikes.more", { count })}
-        onMore={() => void lk.more()}
-      />
-      <Against />
-    </section>
+    <GroupSide
+      title={t("lookalikes.title")}
+      count={t("lookalikes.count", counts)}
+      lead={t("lookalikes.body")}
+      bar={bar}
+      order={lk.order.value}
+      onOrder={(o) => void lk.setOrder(o)}
+      listLabel={t("lookalikes.list")}
+      left={lk.total.value - groups.length}
+      page={lk.PAGE}
+      onMore={() => void lk.more()}
+      foot={<Against />}
+    >
+      {groups.map((g) => (
+        <LookalikeRow key={g.id} group={g} selected={g.id === chosen} />
+      ))}
+    </GroupSide>
   );
 }
 
-export interface GroupRowProps {
+export interface LookalikeRowProps {
   group: LookalikeGroup;
   selected: boolean;
 }
 
-/** One group: three of its files, how many and how alike, and the name of the file it is named by. A click or Enter shows it. */
-function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
-  const show = (): void => void lk.choose(group.id);
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    show();
-  };
+/** One group: three of its files, how many and how alike, and the name of the file it is named by. */
+function LookalikeRow({ group, selected }: LookalikeRowProps): JSX.Element {
   const name = group.show.name;
   return (
-    <div
-      class={selected ? "lookalikes__row ap-ring is-selected" : "lookalikes__row ap-ring"}
-      role="option"
-      tabIndex={0}
-      aria-selected={selected}
-      aria-label={t("lookalikes.choose", { name })}
-      onClick={show}
-      onKeyDown={onKeyDown}
-    >
-      <span class="lookalikes__thumbs">
-        {[group.show, ...group.others].map((r) => (
-          <Thumb key={r.id} row={r} />
-        ))}
-      </span>
-      <span class="lookalikes__what">
-        <span class="lookalikes__count">
-          {t(lk.isSplit(group, lk.tau.value) ? "lookalikes.row.split" : "lookalikes.row", {
-            count: group.size,
-            alike: alikeText(group.alike),
-          })}
-        </span>
-        <span class="lookalikes__hint">{name}</span>
-      </span>
-    </div>
+    <GroupRow
+      files={[group.show, ...group.others]}
+      count={t(lk.isSplit(group, lk.tau.value) ? "lookalikes.row.split" : "lookalikes.row", {
+        count: group.size,
+        alike: alikeText(group.alike),
+      })}
+      hint={name}
+      selected={selected}
+      label={t("lookalikes.choose", { name })}
+      onChoose={() => void lk.choose(group.id)}
+    />
   );
-}
-
-export interface ThumbProps {
-  row: api.FileRow;
-}
-
-/** A small square picture of a file of a group. */
-function Thumb({ row }: ThumbProps): JSX.Element {
-  const picture = pictureProps(row);
-  return <GridTile ratio="1" title={row.name} alt={row.name} {...picture} />;
 }
 
 /** The label, the duplicates' column and the look-alikes' of one row of the table. */

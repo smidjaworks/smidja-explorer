@@ -235,6 +235,10 @@ type DescriptionQuery struct {
 	Dir     int64  `json:"dir"`     // 0 the whole library; else the folder and below
 	State   string `json:"state"`   // a Show constant; "" is ShowDescribed
 	Sort    string `json:"sort"`    // SortBestMatch, SortNewest or SortName
+	// Group keeps the pictures of the description group named by this
+	// file, its medoid (ADR 0080); 0 keeps all. A group no longer there
+	// is refused with ReasonLookalikeGroup.
+	Group int64 `json:"group"`
 }
 
 // DescriptionRow is one picture of the tab's list.
@@ -325,6 +329,34 @@ type DescriptionsAPI interface {
 	// SuggestedTags are the tags the file's description suggests (board
 	// 111, "Tags it suggests"), and the words in its text that matched.
 	SuggestedTags(file int64) (DescriptionTags, error)
+	// Groups is a page of the description groups (ADR 0080), in the
+	// order of LookalikesLargest or LookalikesAlike, each named by the
+	// description of its medoid. Without a text model it fails with
+	// ReasonNoTextModel; the groups are listed once the background line
+	// has made them.
+	Groups(ctx context.Context, order string, offset, limit int) (DescriptionGroupPage, error)
+	// GroupsTighter and GroupsLooser move the groups' τ by one step and
+	// make them again; they answer the new τ.
+	GroupsTighter() (float64, error)
+	GroupsLooser() (float64, error)
+}
+
+// EvDescriptionGroupsChanged says the description groups were made again:
+// by the background line, Tighter or Looser. Payload: Rev.
+const EvDescriptionGroupsChanged = "descgroups.changed"
+
+// ReasonNoTextModel refuses the description groups while no text model
+// (role embedder:text) is in use.
+const ReasonNoTextModel = "no_text_model"
+
+// DescriptionGroupPage is a page of the description groups: the page as
+// the look-alikes' (each group by its medoid's row and two others), with
+// the descriptions they are named by.
+type DescriptionGroupPage struct {
+	Page LookalikePage `json:"page"`
+	// Texts are the descriptions of the groups' medoids on one line, at
+	// most 160 characters, Texts[i] that of Page.Groups[i]; "" for none.
+	Texts []string `json:"texts"`
 }
 
 // The ways a description suggests a tag (board 111).

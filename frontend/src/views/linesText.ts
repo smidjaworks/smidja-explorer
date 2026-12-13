@@ -244,6 +244,7 @@ function didWords(a: api.Activity): string {
     case "merge":
       return a.made > 0 ? t("lines.did.merge", { files, count: a.made }) : files;
     case "lookalike":
+    case "description_groups":
       return t("lines.did.lookalike", { count: a.made });
     case "sequences":
       return t("lines.did.sequences", { count: a.files });

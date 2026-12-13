@@ -109,18 +109,25 @@ func (s *LookalikeService) SimilarFolder(file int64) (api.SimilarFolder, error) 
 
 // LookalikeGroups lists a page of the groups, largest or most alike first.
 func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, offset, limit int) (api.LookalikePage, error) {
-	model, err := s.l.base.EmbedderOrFail(ctx)
+	return s.l.Page(ctx, order, offset, limit)
+}
+
+// Page is a page of the groups as the list shows them, largest or most
+// alike first (api.LookalikesLargest, api.LookalikesAlike), with how many
+// groups and files there are and τ.
+func (l *Lookalikes) Page(ctx context.Context, order string, offset, limit int) (api.LookalikePage, error) {
+	model, err := l.ModelOrFail(ctx)
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
-	all, err := s.l.shownGroups(ctx, model)
+	all, err := l.shownGroups(ctx, model)
 	if err != nil {
 		return api.LookalikePage{}, apierr.Store(err, apierr.NotBuilt())
 	}
 	if order == api.LookalikesAlike {
 		slices.SortStableFunc(all, func(a, b c.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) })
 	}
-	tau, err := s.tau(ctx)
+	tau, err := l.tauOrFail(ctx)
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
@@ -131,10 +138,10 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, of
 	for _, g := range all {
 		out.Files += g.Size
 	}
-	if out.Groups, err = s.pageRows(ctx, model, conv.Window(all, offset, conv.Limit(limit, lookalikePage, lookalikePageMax))); err != nil {
+	if out.Groups, err = l.pageRows(ctx, model, conv.Window(all, offset, conv.Limit(limit, lookalikePage, lookalikePageMax))); err != nil {
 		return api.LookalikePage{}, err
 	}
-	made := madeWith{model: model, name: s.l.modelName(model), tau: tau}
+	made := madeWith{model: model, name: l.modelName(model), tau: tau}
 	for i := range out.Groups {
 		made.mark(&out.Groups[i])
 	}
@@ -147,11 +154,11 @@ const groupOthers = 2
 
 // pageRows are the groups of a page as the list shows them: each by its
 // medoid's row and those of a few others of its files.
-func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.LookalikeGroup) ([]api.LookalikeGroup, error) {
+func (l *Lookalikes) pageRows(ctx context.Context, model string, page []c.LookalikeGroup) ([]api.LookalikeGroup, error) {
 	others := make(map[c.FileID][]int64, len(page))
 	want := []c.FileID{}
 	for _, g := range page {
-		full, ok, err := s.l.shownGroupOf(ctx, model, g.Medoid)
+		full, ok, err := l.shownGroupOf(ctx, model, g.Medoid)
 		if err != nil {
 			return nil, apierr.Store(err, apierr.NotBuilt())
 		}
@@ -162,7 +169,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 		}
 		want = append(append(want, g.Medoid), conv.Typed[c.FileID](others[g.Medoid])...)
 	}
-	rows, err := s.l.base.Rows(ctx, want)
+	rows, err := l.base.Rows(ctx, want)
 	if err != nil {
 		return nil, err
 	}
@@ -178,8 +185,11 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 }
 
 // tau is τ as it stands.
-func (s *LookalikeService) tau(ctx context.Context) (float32, error) {
-	tau, err := s.l.Tau(ctx)
+func (s *LookalikeService) tau(ctx context.Context) (float32, error) { return s.l.tauOrFail(ctx) }
+
+// tauOrFail is τ as it stands, a failure to read it as the UI's error.
+func (l *Lookalikes) tauOrFail(ctx context.Context) (float32, error) {
+	tau, err := l.Tau(ctx)
 	return tau, apierr.Store(err, apierr.NotBuilt())
 }
 
@@ -191,7 +201,7 @@ func (s *LookalikeService) group(ctx context.Context, id int64) (c.LookalikeGrou
 
 // groupOf is the model in use and its group named by the medoid id.
 func (s *LookalikeService) groupOf(ctx context.Context, id int64) (string, c.LookalikeGroup, error) {
-	model, err := s.l.base.EmbedderOrFail(ctx)
+	model, err := s.l.ModelOrFail(ctx)
 	if err != nil {
 		return "", c.LookalikeGroup{}, err
 	}
@@ -212,7 +222,13 @@ func (s *LookalikeService) LookalikesTighter() (float64, error) { return s.moveT
 func (s *LookalikeService) LookalikesLooser() (float64, error) { return s.moveTau(lookalike.Looser) }
 
 func (s *LookalikeService) moveTau(move func(float32) float32) (float64, error) {
-	tau, err := s.l.MoveTau(context.Background(), move)
+	return s.l.Move(move)
+}
+
+// Move moves τ by move (lookalike.Tighter or Looser), makes the groups
+// again, and answers the new τ, a failure as the UI's error.
+func (l *Lookalikes) Move(move func(float32) float32) (float64, error) {
+	tau, err := l.MoveTau(context.Background(), move)
 	return float64(tau), apierr.Store(err, apierr.NotBuilt())
 }
 

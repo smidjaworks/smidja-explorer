@@ -71,6 +71,7 @@ func newLeakRig(t *testing.T, marked bool) *leakRig {
 	r.vecs = held.Watch(store)
 	r.core.Held, r.core.Vectors = held, r.vecs
 	r.core.UseLookalikes(lookalikes.NewLookalikes(r.core.Base))
+	r.core.UseDescriptionGroups(lookalikes.NewDescriptionGroups(r.core.Base, r.vecs, held)) // the text model "t" in the same store
 	r.core.UseOutside(nil)
 	r.core.UseTransfers(nil)
 	t.Cleanup(r.core.Transfers.Close)
@@ -82,6 +83,8 @@ func newLeakRig(t *testing.T, marked bool) *leakRig {
 	lib := r.core.Lib
 	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "m", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`)}))
 	must(t, lib.SetActive(tctx, c.RoleEmbedderImage, "m"))
+	must(t, lib.PutModel(tctx, c.InstalledModel{ID: "t", Role: c.RoleEmbedderText, Manifest: json.RawMessage(`{}`)}))
+	must(t, lib.SetActive(tctx, c.RoleEmbedderText, "t"))
 	for _, name := range []string{"cat", "bird", "dog"} {
 		id, err := lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: name})
 		must(t, err)
@@ -97,6 +100,7 @@ func newLeakRig(t *testing.T, marked bool) *leakRig {
 		r.marked(t)
 	}
 	must(t, r.core.Lookalikes.Refresh(tctx))
+	must(t, r.core.DescriptionGroups.Refresh(tctx))
 	return r
 }
 
@@ -158,6 +162,7 @@ func (r *leakRig) read(t *testing.T, id c.FileID, name string) {
 	vec[0], vec[1+h.Sum32()%7] = 0.3, 1
 	unit, _ := vectors.Normalised(vec)
 	must(t, r.vecs.PutVector(tctx, "m", id, c.ViewRef{Kind: c.ViewImage}, unit))
+	must(t, r.vecs.PutVector(tctx, "t", id, c.ViewRef{Kind: c.ViewText}, unit))
 	must(t, lib.SetPalette(tctx, id, c.Palette{Version: palette.Version, Swatches: []c.Swatch{{Lab: c.Lab{L: 500, A: 100, B: 50}, Share: 900}}}))
 	cells := make([]byte, layout.Cells)
 	for i := range cells {

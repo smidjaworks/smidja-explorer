@@ -4,7 +4,8 @@
 // its whole text. This file is the tab: its keys, what it needs first, and
 // which of the three is shown. DescriptionsTop has the search and the
 // filters, DescriptionsLines, DescriptionsCards and DescriptionsReading one
-// view each.
+// view each. DescriptionGroups is the side of groups at the left (board
+// 241).
 
 import type { JSX } from "preact";
 import { handle, run, type CommandId, type Scope } from "../commands";
@@ -18,6 +19,7 @@ import { commandFor } from "../keymap";
 import { lookInDescriptions } from "../looks";
 import { closeDescriptions, descriptionsShown } from "../tabs";
 import { KeyHints, Status } from "../ui";
+import { DescriptionGroupSide } from "./DescriptionGroups";
 import { DescriptionsCards } from "./DescriptionsCards";
 import { DescriptionsLines } from "./DescriptionsLines";
 import { AgainOverYours, PickedBar } from "./DescriptionsPicked";
@@ -100,16 +102,27 @@ export function Descriptions(): JSX.Element | null {
   return descriptionsShown() ? <OpenDescriptions /> : null;
 }
 
-/** The open tab: Reading, or the list under its search and filters. */
+/** The open tab: the groups at the left (board 241) once there is something to group, and Reading or the list under its search and filters. */
 function OpenDescriptions(): JSX.Element {
+  const main = rd.reading.value ? <DescriptionsReading /> : <DescriptionsList />;
   return (
     <ToolTab name="descriptions" onKey={onKey}>
       <Problem />
-      {rd.reading.value ? <DescriptionsReading /> : <DescriptionsList />}
+      {hasDescriptions() ? (
+        <div class="tool__body">
+          <DescriptionGroupSide />
+          <div class="descriptions__main">{main}</div>
+        </div>
+      ) : (
+        main
+      )}
       <AgainOverYours />
     </ToolTab>
   );
 }
+
+/** A description model is in use, or something is described: the tab has a list to show. */
+const hasDescriptions = (): boolean => describing.inUse() || (dv.counts.value?.described ?? 0) > 0;
 
 /** The search and the filters, then the list in the view chosen, or what the tab needs first without a description model. */
 function DescriptionsList(): JSX.Element {
@@ -117,7 +130,7 @@ function DescriptionsList(): JSX.Element {
     <>
       <LoadFailed />
       <DescriptionsTop />
-      {describing.inUse() || (dv.counts.value?.described ?? 0) > 0 ? <DescriptionsMain /> : <NeedsDescriber />}
+      {hasDescriptions() ? <DescriptionsMain /> : <NeedsDescriber />}
     </>
   );
 }

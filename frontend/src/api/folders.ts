@@ -4,6 +4,7 @@
 import {
   CollectionsChanged as CollectionsChangedEvent,
   CountsChanged as CountsChangedEvent,
+  DescgroupsChanged as DescriptionGroupsChangedEvent,
   DescribeProgress as DescribeProgressEvent,
   DescriptionsChanged as DescriptionsChangedEvent,
   DirsChanged as DirsChangedEvent,
@@ -114,6 +115,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(DescriptionsChangedEvent, (d) => check(DescriptionsChangedEvent, d.rev)),
     on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
     on(LookalikesChangedEvent, (d) => check(LookalikesChangedEvent, d.rev)),
+    on(DescriptionGroupsChangedEvent, (d) => check(DescriptionGroupsChangedEvent, d.rev)),
     on(SequencesChangedEvent, (d) => check(SequencesChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());

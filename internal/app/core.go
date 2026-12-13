@@ -72,6 +72,10 @@ type Core struct {
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *lookalikes.Lookalikes
+	// DescriptionGroups builds and keeps the groups of descriptions alike
+	// (ADR 0080), the look-alikes' method over textvectors.db. nil means
+	// there are none.
+	DescriptionGroups *lookalikes.Lookalikes
 	// RestartWorker starts the worker again after it gave up. The shell sets
 	// it; nil means there is no worker to start.
 	RestartWorker func()

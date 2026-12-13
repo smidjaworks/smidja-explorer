@@ -17,6 +17,7 @@ import "./faces";
 import "./faceview";
 import "./descriptionslook";
 import "./descriptionstab";
+import "./descriptiongroups";
 import "./duplicates";
 import "./exchange";
 import "./extensiondrop";

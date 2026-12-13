@@ -70,6 +70,7 @@ func everyJobCore(t *testing.T) *Core {
 	k.UseClassifier(NewClassifier(r.lib, r.vecs, k.Held))
 	k.UseCaptionMatch(NewCaptionMatch(r.lib, r.texts))
 	k.UseLookalikes(lookalikes.NewLookalikes(k.Base))
+	k.UseDescriptionGroups(lookalikes.NewDescriptionGroups(k.Base, r.texts, vectors.NewLoader(r.texts)))
 	k.UseFaceGroups()
 	k.UseSequences(sequencing.NewSequences(k.Sequencing, sequences.Rules{}))
 	k.UseIntegrity(datafolder.NewIntegrity(filepath.Join(dir, "library.db"), datafolder.OpenSessions(dir)))

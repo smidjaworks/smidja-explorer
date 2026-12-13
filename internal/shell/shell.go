@@ -434,6 +434,9 @@ func (sh *shell) useModels(core *app.Core, manager *modelmanager.Manager, gov *a
 	}
 	core.UseSuggest()
 	core.UseLookalikes(lookalikes.NewLookalikes(core.Base))
+	if core.Texts != nil {
+		core.UseDescriptionGroups(lookalikes.NewDescriptionGroups(core.Base, core.Texts, core.TextHeld))
+	}
 	core.UseFaceGroups()                                                              // after the classifier, whose match by face names the faces
 	core.UseSequences(sequencing.NewSequences(core.Sequencing, sequenceFinders()...)) // after the descriptions: their vectors make a folder due
 	core.UseOutside(sh.emit)

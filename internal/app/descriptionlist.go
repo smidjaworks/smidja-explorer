@@ -80,10 +80,22 @@ func (k *Core) scanOf(q api.DescriptionQuery) c.DescriptionScan {
 	}
 }
 
+// scanFor is scanOf with the files of the group the query names, if any
+// (ADR 0080).
+func (k *Core) scanFor(ctx context.Context, q api.DescriptionQuery) (c.DescriptionScan, error) {
+	scan := k.scanOf(q)
+	var err error
+	scan.Only, err = k.groupFiles(ctx, q.Group)
+	return scan, err
+}
+
 // List is a page of the pictures the query finds.
 func (s *DescriptionsService) List(ctx context.Context, q api.DescriptionQuery, offset, limit int) (api.DescriptionPage, error) {
 	k := s.core
-	scan := k.scanOf(q)
+	scan, err := k.scanFor(ctx, q)
+	if err != nil {
+		return api.DescriptionPage{}, err
+	}
 	if q.Meaning && strings.TrimSpace(q.Text) != "" {
 		return k.listByMeaning(ctx, q, scan, offset, limit)
 	}
@@ -103,7 +115,10 @@ func (s *DescriptionsService) List(ctx context.Context, q api.DescriptionQuery, 
 // screen (board 113, D6).
 func (s *DescriptionsService) Files(ctx context.Context, q api.DescriptionQuery) ([]int64, error) {
 	k := s.core
-	scan := k.scanOf(q)
+	scan, err := k.scanFor(ctx, q)
+	if err != nil {
+		return nil, err
+	}
 	if q.Meaning && strings.TrimSpace(q.Text) != "" {
 		files, _, err := k.filesByMeaning(ctx, q, scan)
 		return conv.Plain(files), err
@@ -173,8 +188,12 @@ func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan 
 	}
 	score := make(map[c.FileID]float64, len(found))
 	rank := make(map[c.FileID]int, len(found))
+	in := inSet(scan.Only)
 	scan.Only = make([]c.FileID, 0, len(found))
 	for i, f := range found {
+		if in != nil && !in[f.File] {
+			continue
+		}
 		score[f.File], rank[f.File] = f.Estimate, i
 		scan.Only = append(scan.Only, f.File)
 	}
@@ -191,6 +210,18 @@ func (k *Core) filesByMeaning(ctx context.Context, q api.DescriptionQuery, scan 
 		slices.SortStableFunc(files, func(a, b c.FileID) int { return cmp.Compare(rank[a], rank[b]) })
 	}
 	return files, score, nil
+}
+
+// inSet is the files as a set; nil for nil, which keeps every file.
+func inSet(files []c.FileID) map[c.FileID]bool {
+	if files == nil {
+		return nil
+	}
+	out := make(map[c.FileID]bool, len(files))
+	for _, f := range files {
+		out[f] = true
+	}
+	return out
 }
 
 // shownCaptions is what each file shows: the owner's words, else the

@@ -119,6 +119,7 @@ function filtersOn(): On[] {
     ...(q.show === "described"
       ? []
       : [{ label: t(`descriptions.show.${q.show}`), off: () => void dv.setShow("described") }]),
+    ...(q.group === 0 ? [] : [{ label: t("descgroups.chip", { text: q.groupText }), off: () => void dv.setGroup(0) }]),
   ];
 }
 

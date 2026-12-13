@@ -32,7 +32,7 @@ const keyJobsLast = "jobs.last"
 // boardKinds are the lines in the order of the Queue.
 var boardKinds = []string{
 	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobLayout, api.JobDescribe,
-	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences,
+	api.JobClassify, api.JobCaptionMatch, api.JobMerge, api.JobCensus, api.JobLookalike, api.JobDescriptionGroups, api.JobSequences,
 	api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
 	api.JobExport, api.JobImport, api.JobMetadata, api.JobDownload, api.JobUpdate, api.JobTransfer, api.JobCompare,
 	api.JobExtension, api.JobExtensionFind, api.JobPull,
@@ -47,7 +47,7 @@ var startedElsewhere = map[string]bool{
 // heavyKinds are the lines the governor's hold of heavy work holds.
 var heavyKinds = map[string]bool{
 	api.JobDescribe: true, api.JobClassify: true, api.JobLookalike: true, api.JobCompare: true,
-	api.JobMatch: true, api.JobResolve: true, api.JobCaptionMatch: true,
+	api.JobMatch: true, api.JobResolve: true, api.JobCaptionMatch: true, api.JobDescriptionGroups: true,
 }
 
 // pauseKindOf is the kind whose pause holds a line: the description

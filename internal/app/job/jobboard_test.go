@@ -44,7 +44,7 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 	}
 	want := []string{
 		api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobLayout, api.JobDescribe, api.JobClassify, api.JobCaptionMatch,
-		api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSequences, api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
+		api.JobMerge, api.JobCensus, api.JobLookalike, api.JobDescriptionGroups, api.JobSequences, api.JobSearch, api.JobCleanup, api.JobCopy, api.JobCheck, api.JobPrune,
 	}
 	if got := kinds(); !slices.Equal(got, want) {
 		t.Fatalf("lines: %v, want %v", got, want)

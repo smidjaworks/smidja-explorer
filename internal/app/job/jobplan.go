@@ -57,6 +57,7 @@ var jobStarts = []jobStart{
 	{kind: api.JobClassify, heavy: true},
 	{kind: api.JobCaptionMatch, heavy: true},
 	{kind: api.JobLookalike, heavy: true},
+	{kind: api.JobDescriptionGroups, heavy: true},
 	{kind: KindFaceGroups, heavy: true}, // after Reading faces, a minute after its last write
 	{kind: KindVectorFix},
 	{kind: KindTextFix},
@@ -110,18 +111,19 @@ var jobStops = [stopStages][]string{
 	StopFirst:    {KindUpdateLook, KindExtensions},
 	StopGovernor: {KindGovernor},
 	StopReaders: {
-		api.JobSources,      // between two files; it needs only the library
-		api.JobMerge,        // between two chunks; before the indexer: it changes indexed tags
-		api.JobCensus,       // between two pages; it needs only the library
-		api.JobClassify,     // between two batches, before the worker and the vector files
-		api.JobCaptionMatch, // the same: both score stored vectors
-		api.JobLookalike,    // between two steps, before vectors.db
-		KindFaceGroups,      // between two steps, before vectors.db
-		api.JobSequences,    // between two folders, before vectors.db
-		api.JobHash,         // within a chunk of the file it reads; it needs only the library
-		api.JobPalette,      // between two files, before thumbs.db closes
-		api.JobLayout,       // between two files, before thumbs.db and vectors.db close
-		api.JobSearch,       // between two chunks; it needs only the library
+		api.JobSources,           // between two files; it needs only the library
+		api.JobMerge,             // between two chunks; before the indexer: it changes indexed tags
+		api.JobCensus,            // between two pages; it needs only the library
+		api.JobClassify,          // between two batches, before the worker and the vector files
+		api.JobCaptionMatch,      // the same: both score stored vectors
+		api.JobLookalike,         // between two steps, before vectors.db
+		api.JobDescriptionGroups, // the same, before textvectors.db
+		KindFaceGroups,           // between two steps, before vectors.db
+		api.JobSequences,         // between two folders, before vectors.db
+		api.JobHash,              // within a chunk of the file it reads; it needs only the library
+		api.JobPalette,           // between two files, before thumbs.db closes
+		api.JobLayout,            // between two files, before thumbs.db and vectors.db close
+		api.JobSearch,            // between two chunks; it needs only the library
 	},
 	StopSweeps: {api.JobPrune, KindPurge},
 	StopCore:   {KindCounts, KindOwnerRuns},

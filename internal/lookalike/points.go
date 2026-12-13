@@ -13,7 +13,8 @@
 //
 // State is incremental; the Grouping that Tighter and the answers redo only
 // their part of. The job and its service are
-// internal/app/feature/lookalikes.
+// internal/app/feature/lookalikes, which groups the descriptions' vectors by
+// the text model the same way (ADR 0080).
 package lookalike
 
 import (

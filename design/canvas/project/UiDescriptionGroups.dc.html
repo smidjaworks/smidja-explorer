@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Descriptions grouped by what they say: a side of groups, as in Look-alikes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2140px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's words: "wouldn't it also make sense for the Descriptions tab to look more like the Look-alikes page? have the sidebar on the left, and we could aggregate based on description similarity? we have those vectors right?" -->
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-13: the groups of descriptions alike, from the text model&#x27;s vectors, at the left of the tab; the questions decided by recommendation (ADR 0080). Drawn as built" style="display: flex">Agreed by recommendation and built</x-import>
+</div>
+
+<div style="display: flex; gap: 8px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The groups at the left, as in Look-alikes. All descriptions is chosen, so the list is the whole tab as today</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v17}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v16}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Tighter</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Looser</x-import>
+<span style="color: var(--mute); ">Grouped when 80 % alike or more</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" value="Largest first" fill="{{yes}}" aria-label="Order of the groups" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background: var(--chip)"><div style="flex: 0 0 120px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Icon" name="layers" size="{{v1}}" style="display: inline-flex"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">110 described</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">All descriptions</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt="a-saddled-horse_143651.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" alt="horse-standing-on-a-mound_329347.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">6 pictures · 86 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A horse stands in profile, saddled, drawn in pen and wash</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0720c039ff232668639e105ea2d62ec7" alt="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="cuirassier-s-armor_170162.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt="half-suit-of-armor-for-the-field_96076.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">5 pictures · 84 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A full suit of armour stands in a museum hall</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" alt="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" alt="portrait-of-a-man_167142.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 83 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A woman sits sideways in a carved chair before a curtain</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" alt="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="twilight-in-the-wilderness_141639.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0b7fe0321748f2179752f7e099495b30" alt="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 82 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A wide valley at evening, a lake between dark trees</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" alt="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cb095e8d197062035f2b4cf584c1d0ed" alt="vase-of-flowers_115067.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/6118ddfd764b24907749ea2f49df5229" alt="spring-flowers_130391.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">3 pictures · 88 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Flowers in a glass on a ledge, painted close</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" alt="street-advertising_455642.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/b43adc62a1f43e374bbef1ca661a2d6a" alt="a-commercial-street-in-guangzhou_523594.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/403d74fdf978111588e598d1a2957fed" alt="winter-trees-reflected-in-a-pond_164940.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">3 pictures · 81 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A street of shop signs and posters, photographed</span></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Show 20 more</x-import>
+</div>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: none; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" placeholder="Words in the descriptions" key-hint="Ctrl F" style="display: block; flex: 0 1 320px; min-width: 160px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v2}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Newest" items="{{v3}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Cards" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><span style="color: var(--mute); ">104 of 110 images described</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 3px; overflow: hidden"><div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="portrait-of-dora-wheeler_102578.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" height="{{v4}}" title="portrait-of-dora-wheeler_102578.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">portrait-of-dora-wheeler_102578.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A young woman sits sideways in a dark carved chair before a curtain of yellow silk, her chin on her hand. She wears a long blue dress; a blue vase of flowers stands behind her.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Portraits · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="vale-of-kashmir_171296.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" height="{{v5}}" title="vale-of-kashmir_171296.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">vale-of-kashmir_171296.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A wide valley at evening, a lake between dark trees in front and pale mountains behind. Small figures rest on the bank at the left; the light comes from the right.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="landscape-with-a-windmill_143234.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/0b7fe0321748f2179752f7e099495b30" height="{{v6}}" title="landscape-with-a-windmill_143234.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">landscape-with-a-windmill_143234.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A windmill stands against a cloudy sky on a low hill, with a few houses and trees in shadow below it. The last light is on the clouds.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v7}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">saddled-arabian-horse-in-courtyard_166685.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="flowers-in-a-glass_136207.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" height="{{v8}}" title="flowers-in-a-glass_136207.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">flowers-in-a-glass_136207.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">Flowers in a glass on a ledge, roses, tulips and a poppy, painted close against a dark ground.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Flowers · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" height="{{v9}}" title="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">portrait-of-lisa-colt-curtis_160289.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A young woman in a white dress sits in a carved chair, her hands in her lap; a dark curtain behind her.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Portraits · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="twilight-in-the-wilderness_141639.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" height="{{v10}}" title="twilight-in-the-wilderness_141639.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">twilight-in-the-wilderness_141639.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A wide wilderness at sunset: a river among dark hills, the sky burning orange and red over them.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="vase-of-flowers_115067.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/cb095e8d197062035f2b4cf584c1d0ed" height="{{v11}}" title="vase-of-flowers_115067.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">vase-of-flowers_115067.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A tall vase of mixed flowers on a stone ledge, a butterfly on the rim and fallen petals beside it.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Flowers · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="portrait-of-a-man_167142.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" height="{{v12}}" title="portrait-of-a-man_167142.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">portrait-of-a-man_167142.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A man in a dark coat sits half turned to the right before a plain brown ground, one hand on a book.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Portraits · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="prater-landscape_151298.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/6afd3b897af186d6fc4bbea3183686be" height="{{v13}}" title="prater-landscape_151298.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">prater-landscape_151298.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A path through tall trees in a park, a few walkers under them and a meadow in the light beyond.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Landscapes · 11 Dec</span></div>
+</x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys of the descriptions" items="{{v14}}" style="display: block; flex: none"></x-import>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v15}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A group chosen: the list holds only its pictures, in Lines or Cards; search, filters and order work inside it</span>
+<div style="position: relative; width: 1440px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v27}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v26}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Tighter</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Looser</x-import>
+<span style="color: var(--mute); ">Grouped when 80 % alike or more</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" value="Largest first" fill="{{yes}}" aria-label="Order of the groups" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Icon" name="layers" size="{{v18}}" style="display: inline-flex"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">110 described</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">All descriptions</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background: var(--chip)"><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt="a-saddled-horse_143651.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" alt="horse-standing-on-a-mound_329347.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">6 pictures · 86 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A horse stands in profile, saddled, drawn in pen and wash</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0720c039ff232668639e105ea2d62ec7" alt="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="cuirassier-s-armor_170162.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt="half-suit-of-armor-for-the-field_96076.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">5 pictures · 84 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A full suit of armour stands in a museum hall</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" alt="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" alt="portrait-of-a-man_167142.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 83 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A woman sits sideways in a carved chair before a curtain</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" alt="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="twilight-in-the-wilderness_141639.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0b7fe0321748f2179752f7e099495b30" alt="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 82 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A wide valley at evening, a lake between dark trees</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/87823bfb8ca115d64de6f805ec40f4fd" alt="flowers-in-a-glass_136207.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cb095e8d197062035f2b4cf584c1d0ed" alt="vase-of-flowers_115067.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/6118ddfd764b24907749ea2f49df5229" alt="spring-flowers_130391.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">3 pictures · 88 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Flowers in a glass on a ledge, painted close</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/e3f983ec511a73d7dc2020c5e0ca3520" alt="street-advertising_455642.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/b43adc62a1f43e374bbef1ca661a2d6a" alt="a-commercial-street-in-guangzhou_523594.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/403d74fdf978111588e598d1a2957fed" alt="winter-trees-reflected-in-a-pond_164940.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">3 pictures · 81 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A street of shop signs and posters, photographed</span></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Show 20 more</x-import>
+</div>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: none; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" placeholder="Words in the descriptions" key-hint="Ctrl F" style="display: block; flex: 0 1 320px; min-width: 160px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v19}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Newest" items="{{v20}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Lines" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v21}}" remove-label="All descriptions" style="display: inline-flex; flex: none; max-width: 420px">A horse stands in profile, saddled, drawn in pen and wash</x-import>
+<span style="color: var(--mute); ">6 descriptions in the group</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="flex: 1; min-height: 0; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{v22}}" rows="{{v23}}" chosen="arabian" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" aria-label="Keys of the descriptions" items="{{v24}}" style="display: block; flex: none"></x-import>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v25}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The side in its other states</span>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Being made, the first time</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="the first time, about a minute for 100,000" style="display: flex">Grouping the descriptions</x-import>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">The list at the right works all along. The groups come when they are made; after that, new descriptions join them in the background.</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the text model</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; "><span style="">Groups need the text model: it reads each description into a vector, as search by meaning does.</span>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Open Models</x-import>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">No group at this likeness</span>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 340px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Tighter</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Looser</x-import>
+<span style="color: var(--mute); ">Grouped when 80 % alike or more</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background: var(--chip)"><div style="flex: 0 0 120px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Icon" name="layers" size="{{v39}}" style="display: inline-flex"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">110 described</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">All descriptions</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 6px"><span style="">No descriptions alike enough at 80 %.</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); ">Looser groups more of them; a group needs three pictures.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: none"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The narrowest window, 800 px: the side 260 px, the cards two a row</span>
+<div style="position: relative; width: 800px; height: 820px; flex: none; box-sizing: border-box; overflow: hidden; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); background: var(--bg); display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.TitleBar" aria-label="Window" ground="light" brand="mark" tabs="{{v38}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Tools" size="sm" items="{{v37}}" style="display: flex"></x-import>
+</x-import>
+<div style="flex: 1; min-height: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="flex: 1; min-height: 0; display: flex; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 0 0 260px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Groups" count="38 groups · 412 pictures" style="display: block">Descriptions that say much the same, by the text model. Choose one to list only its pictures.</x-import>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Tighter</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="display: inline-flex; flex: none">Looser</x-import>
+<span style="color: var(--mute); ">Grouped when 80 % alike or more</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" value="Largest first" fill="{{yes}}" aria-label="Order of the groups" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; "><div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Icon" name="layers" size="{{v28}}" style="display: inline-flex"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">110 described</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">All descriptions</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background: var(--chip)"><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" alt="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/c8f27047ea28f31407d6f186f7847f55" alt="a-saddled-horse_143651.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" alt="horse-standing-on-a-mound_329347.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">6 pictures · 86 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A horse stands in profile, saddled, drawn in pen and wash</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0720c039ff232668639e105ea2d62ec7" alt="armor-for-man-and-horse-with-v-ls-colonn_141444.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cd7ff56f15053feaaf52bfa01ba61cd6" alt="cuirassier-s-armor_170162.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/41bb3342bb09e3331a0fe91034c781d1" alt="half-suit-of-armor-for-the-field_96076.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">5 pictures · 84 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A full suit of armour stands in a museum hall</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/985b5e4ddc9cd61d78e41aaa8f5af768" alt="portrait-of-dora-wheeler_102578.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/cb9e8913f90d26a60fe14e1659c0bb5f" alt="portrait-of-lisa-colt-curtis_160289.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/aaa6d724f088a556f9fcd394aeb180cf" alt="portrait-of-a-man_167142.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 83 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A woman sits sideways in a carved chair before a curtain</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; "><div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/528d271cb707e523c5a9f423e2c99d5d" alt="vale-of-kashmir_171296.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/8491767e1aad6ba4e2827cf32e32d720" alt="twilight-in-the-wilderness_141639.jpg" style="display: block; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" src="/_blob/0b7fe0321748f2179752f7e099495b30" alt="landscape-with-a-windmill_143234.jpg" style="display: block; min-width: 0"></x-import>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">4 pictures · 82 % alike</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">A wide valley at evening, a lake between dark trees</span></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="display: inline-flex; flex: none">Show 20 more</x-import>
+</div>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: none; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" style="display: block; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" placeholder="Words in the descriptions" key-hint="Ctrl F" style="display: block; flex: 0 1 320px; min-width: 160px"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; "><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by" style="display: inline-flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Filter" icon="layers" items="{{v29}}" style="display: flex; flex: none"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Newest" items="{{v30}}" aria-label="Sort by" style="display: flex; flex: none"></x-import>
+<div style="flex: 1"></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Lines,Cards" value="Cards" aria-label="View" style="display: inline-flex; flex: none"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" on-remove="{{v31}}" remove-label="All descriptions" style="display: inline-flex; flex: none; max-width: 420px">A horse stands in profile…</x-import>
+<span style="color: var(--mute); ">6 in the group</span>
+</div>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); flex: 1; min-height: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start; padding: 3px; overflow: hidden"><div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); outline: 3px solid var(--accent); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/3d7a55555956d46f704c2fd27e226c6e" height="{{v32}}" title="saddled-arabian-horse-in-courtyard_166685.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">saddled-arabian-horse-in-courtyard_166685.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="a-saddled-horse_143651.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/c8f27047ea28f31407d6f186f7847f55" height="{{v33}}" title="a-saddled-horse_143651.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">a-saddled-horse_143651.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-standing-on-a-mound_329347.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/eb5c448e1e0fb2fbf38153f6b903e287" height="{{v34}}" title="horse-standing-on-a-mound_329347.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-standing-on-a-mound_329347.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec</span></div>
+</x-import>
+</div>
+<div style="box-sizing: border-box; width: 248px; height: 312px; flex: none; border-radius: 8px; overflow: hidden; background: var(--raised); "><x-import component-from-global-scope="AtelierPaper.Card" aria-label="horse-and-rider_166878.jpg" style="display: block"><x-import component-from-global-scope="AtelierPaper.GridTile" src="/_blob/4e371f1ca28208c0c672c2711c51d9e8" height="{{v35}}" title="horse-and-rider_166878.jpg" style="display: block"></x-import>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600">horse-and-rider_166878.jpg</span></div>
+<div style="height: 60px; overflow: hidden"><div style="display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; "><span style="">A rider in a top hat sits on a standing horse, both turned to the right. The horse&#x27;s head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice.</span>
+</div>
+</div>
+<div style="display: flex; min-width: 0"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mute)">Horses · 11 Dec</span></div>
+</x-import>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{v36}}" end="0.1.0" style="display: block"></x-import>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: start; "><div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How it goes</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> The side is Look-alikes' side, the same parts in the same places: the heading with how many groups and pictures, Tighter and Looser with the likeness they need, the order, the groups 20 at a time with Show more.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> Its first row is All descriptions: the list as it was before. A group's row shows three of its pictures, how many and how alike, and the first words of the description it is named by.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> A click or Enter on a row lists only that group's pictures at the right, in Lines or Cards, the view kept. The chip above the list names the group; its cross, or All descriptions, goes back to the whole list.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> Search, Words or Meaning, the filters and the order work inside the group. Ctrl A picks the group's pictures, so T tags them all, as in the list today.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Reading is one panel in place of the list, as before; the side stays, and Left and Right go through the group.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The group chosen is kept while the tab is open, not after a restart. A group made again under it (new descriptions, Tighter) is chosen again by its picture; when it is gone, the list goes back to All descriptions.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> Files marked NSFW and hidden leave the groups, as in Look-alikes.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; "><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How the groups are made</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> From the descriptions' vectors in textvectors.db, the text model's, the ones search by meaning reads: one per described picture, your own words included.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> By Look-alikes' method and its code (internal/lookalike): cells, each description's ten nearest, two joined when each is among the other's nearest and they are alike enough, a group of three or more, too large a group split tighter.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Kept in textvectors.db beside the vectors, under the text model, as the look-alikes are kept in vectors.db: a new text model makes them again.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> A background line of its own in the Queue, Description groups, held as heavy work as Look-alike groups is: a minute after the last descriptions were written it adds them to the groups.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Alike from 80 % at first, the text model's cosine; Tighter and Looser move it 3 points, kept in the settings apart from the pictures'.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> Copies of one picture (a duplicates group) count once, as in Look-alikes, so the same picture twice makes no group.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7</span> No Not alike or Take out here: a group is a way into the list, not a set to tidy.</span>
+</div>
+<div style="box-sizing: border-box; border-radius: 10px; background: var(--panel); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided by recommendation, 2026-12-13</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q1</span> Groups that hold only the descriptions alike, or topics that hold every one? <span style="font-weight: 600">Agreed by recommendation:</span> alike ones, by Look-alikes' method: the same controls, and a group says something. Topics (every description in one of some hundred) would put the odd ones with strangers.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q2</span> A side in Descriptions, or a switch By description in Look-alikes? <span style="font-weight: 600">Agreed by recommendation:</span> the side in Descriptions, as the owner asked: the group is a filter of the list there, with its search, Cards and Reading.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q3</span> Named by what? <span style="font-weight: 600">Agreed by recommendation:</span> by the first words of the description at the group's middle (its medoid), as Look-alikes names a group by its file.</span>
+<span style=""><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">Q4</span> Not alike and Take out? <span style="font-weight: 600">Agreed by recommendation:</span> not here. Tighter, Looser and the search are enough to read through a group; nothing is changed by being in one.</span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 4px">Pictures: The Cleveland Museum of Art, Open Access, CC0. The descriptions are written for the board.</span>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2140}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const el = (name, props, ...kids) => (R && A && A[name] ? R.createElement(A[name], props, ...kids) : null);
+const h = (tag, style, ...kids) => (R ? R.createElement(tag, { style }, ...kids) : null);
+return {
+yes: true,
+v1: 20,
+v2: ["Model", "Described", "Folder", "Show"],
+v3: ["Best match", "Newest", "Name"],
+v4: 168,
+v5: 168,
+v6: 168,
+v7: 168,
+v8: 168,
+v9: 168,
+v10: 168,
+v11: 168,
+v12: 168,
+v13: 168,
+v14: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v15: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v16: ["Review", "Queue"],
+v17: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v18: 20,
+v19: ["Model", "Described", "Folder", "Show"],
+v20: ["Best match", "Newest", "Name"],
+v21: () => {},
+v22: [{"key": "p", "label": "", "width": "56px"}, {"key": "n", "label": "Name", "width": "200px"}, {"key": "d", "label": "Description", "width": "minmax(0, 1fr)"}, {"key": "f", "label": "Folder", "width": "120px"}, {"key": "w", "label": "Described", "width": "100px", "align": "end", "mono": true}],
+v23: [{"key": "arabian", "cells": [{"text": el("GridTile", {"src": "/_blob/3d7a55555956d46f704c2fd27e226c6e", "height": 40})}, "saddled-arabian-horse-in-courtyard_166685.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A grey Arabian horse stands in a courtyard, saddled with a high red saddle and a tasselled blanket, one foreleg raised. Behind it are a low wall, palms and the pale towers of a town; a second horse waits in the shade at the right. Drawn in pen and brown wash with white for the light, inside a drawn frame with corner ornaments.")}, "Horses", {"text": "11 Dec 21:44", "mono": true, "align": "end"}]}, {"key": "saddled", "cells": [{"text": el("GridTile", {"src": "/_blob/c8f27047ea28f31407d6f186f7847f55", "height": 40})}, "a-saddled-horse_143651.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A thin horse stands in profile to the left with its head lowered, carrying a wooden saddle with a high back and long straps. Light pencil lines with a little grey wash at the head; the paper is stained brown along the right edge.")}, "Horses", {"text": "10 Dec 18:11", "mono": true, "align": "end"}]}, {"key": "mound", "cells": [{"text": el("GridTile", {"src": "/_blob/eb5c448e1e0fb2fbf38153f6b903e287", "height": 40})}, "horse-standing-on-a-mound_329347.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A heavy working horse seen from behind stands on a low mound, its head down and its tail yellow against the grey coat. Grass at its feet and the date 1655 under it. Black chalk with grey and yellow wash.")}, "Horses", {"text": "10 Dec 17:30", "mono": true, "align": "end"}]}, {"key": "degas", "cells": [{"text": el("GridTile", {"src": "/_blob/4e371f1ca28208c0c672c2711c51d9e8", "height": 40})}, "horse-and-rider_166878.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A rider in a top hat sits on a standing horse, both turned to the right. The horse's head and neck are worked out in black chalk with strong hatching, while the rider is only an outline, one arm on the thigh. Quick, searching lines show where the legs were tried twice.")}, "Horses", {"text": "11 Dec 21:40", "mono": true, "align": "end"}]}, {"key": "delacroix", "cells": [{"text": el("GridTile", {"src": "/_blob/cb87e134fac3dcb1767cbc243367cd2e", "height": 40})}, "study-of-a-horse_380058.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A horse in profile to the left drawn in a few brown pen lines: the neck arched, the hindquarters cut off by the edge of the idea, the hind legs never drawn. One long line under it stands for the ground.")}, "Horses", {"text": "9 Dec 09:12", "mono": true, "align": "end"}]}, {"key": "fair", "cells": [{"text": el("GridTile", {"src": "/_blob/7aa206f0726bfe5bce15697acdbedd65", "height": 40})}, "return-from-the-horse-fair_166702.jpg", {"text": h('span', {display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', whiteSpace: 'normal', fontWeight: 400}, "A crowd of horses, greys, chestnuts and blacks, trots past a fence at a fair, led by a few riders in blue smocks. The sky is bright with large white clouds. The horses' necks and legs make one rhythm from left to right. Watercolour with fine pen lines.")}, "Horses", {"text": "11 Dec 20:02", "mono": true, "align": "end"}]}],
+v24: [{"keys": ["Enter"], "text": "Read"}, {"keys": ["F2"], "text": "Edit"}, {"keys": ["Ctrl", "F"], "text": "Find"}],
+v25: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v26: ["Review", "Queue"],
+v27: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v28: 20,
+v29: ["Model", "Described", "Folder", "Show"],
+v30: ["Best match", "Newest", "Name"],
+v31: () => {},
+v32: 168,
+v33: 168,
+v34: 168,
+v35: 168,
+v36: [{"key": "q", "tone": "ok", "label": "Up to date", "detail": "last at 10:42"}],
+v37: ["Review", "Queue"],
+v38: el("Tabs", {"fit": "shrink", "items": ["Refs", "Descriptions"], "value": "Descriptions", "aria-label": "Open tabs"}),
+v39: 20,
+};
+}
+}
+</script>
+</body>
+</html>

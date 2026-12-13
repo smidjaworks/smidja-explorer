@@ -15,7 +15,7 @@ import (
 
 // shownGroups are the groups of a model with their sizes, largest first.
 func (l *Lookalikes) shownGroups(ctx context.Context, model string) ([]c.LookalikeGroup, error) {
-	all, err := l.base.Vectors.Groups(ctx, model, 0, -1)
+	all, err := l.vectors().Groups(ctx, model, 0, -1)
 	if err != nil {
 		return nil, err
 	}
@@ -23,7 +23,7 @@ func (l *Lookalikes) shownGroups(ctx context.Context, model string) ([]c.Lookali
 	if err != nil || len(hidden) == 0 {
 		return all, err
 	}
-	members, err := l.base.Vectors.GroupFiles(ctx, model)
+	members, err := l.vectors().GroupFiles(ctx, model)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func (l *Lookalikes) shownGroups(ctx context.Context, model string) ([]c.Lookali
 // shownGroupOf is the group a file is in as it is shown; ok is false when
 // it is in none, or is hidden.
 func (l *Lookalikes) shownGroupOf(ctx context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {
-	g, ok, err := l.base.Vectors.GroupOf(ctx, model, file)
+	g, ok, err := l.vectors().GroupOf(ctx, model, file)
 	if err != nil || !ok {
 		return g, ok, err
 	}

@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/preact"
 import { describe, expect, it, vi } from "vitest";
 import type { DescriptionDTO, DescriptionRow } from "../api";
 import { startedApp } from "../test/app";
+import { dupRow } from "../test/fakeDuplicates";
 import { noDescription } from "../test/fakeDescribe";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
 import { layoutEachTest } from "../test/layout";
@@ -380,5 +381,47 @@ describe("the tab", () => {
       fake.descriptions.counts = { ...fake.descriptions.counts, described: 0 };
     });
     expect(await screen.findByText("Nothing is described yet")).toBeTruthy();
+  });
+});
+
+describe("the groups at the left (board 241)", () => {
+  /** A group of the knight and the ship, named by the knight's description. */
+  const banners = (fake: Awaited<ReturnType<typeof startedApp>>["fake"]): void => {
+    const show = dupRow(1, "img1.png");
+    fake.descriptions.groups = [
+      {
+        group: {
+          id: 1,
+          size: 2,
+          show,
+          others: [dupRow(2, "img2.png")],
+          alike: 0.86,
+          model: "t",
+          modelName: "t",
+          tau: 0.8,
+          text: KNIGHT,
+        },
+        files: [1, 2],
+      },
+    ];
+  };
+
+  it("lists All descriptions and the groups; a group chosen keeps its pictures, and its chip takes it off", async () => {
+    const { dv } = await opened(banners);
+    const side = await screen.findByRole("listbox", { name: "The groups of descriptions" });
+    const all = within(side).getByRole("option", { name: "All descriptions" });
+    expect(all.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(within(side).getByRole("option", { name: `List the group of “${KNIGHT}”` }));
+    await vi.waitFor(() => expect(dv.total.value).toBe(2));
+    expect(dv.query.value.group).toBe(1);
+    const chip = await screen.findByRole("button", { name: `Take In the group: ${KNIGHT} off` });
+    fireEvent.click(chip);
+    await vi.waitFor(() => expect(dv.total.value).toBe(3));
+    expect(all.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("says the groups need the text model", async () => {
+    await opened((fake) => (fake.descriptions.groups = null));
+    expect(await screen.findByText(/Groups need the text model/)).toBeTruthy();
   });
 });
