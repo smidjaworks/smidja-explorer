@@ -51,6 +51,8 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-heading: 16px;
+  --panel-gap: 16px;
+  --setting-gap: 12px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
@@ -100,8 +102,6 @@
   --under-name: 12px;
   --name-leading: 20px;
   --tile-lines: 2;
-  --panel-gap: 16px;
-  --setting-gap: 12px;
   --opacity-cut: 0.45;
   --opacity-glow: 0.8;
   --motion-quick: 120ms ease-out;
@@ -185,7 +185,4 @@
   --under-name: 4px;
   --name-leading: 16px;
   --tile-lines: 1;
-  --row: 28px; /* no smaller than --control-sm: a small button fits a row */
-  --panel-gap: 8px;
-  --setting-gap: 8px;
 }
