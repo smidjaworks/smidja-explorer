@@ -22,4 +22,5 @@ export const TOOL_TITLES: Readonly<Record<ToolKind, () => string>> = {
   faces: () => t("faceview.title"),
   sequences: () => t("sequences.title"),
   extensions: () => t("extab.title"),
+  guide: () => t("guide.title"),
 };

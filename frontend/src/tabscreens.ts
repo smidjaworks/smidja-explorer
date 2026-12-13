@@ -11,6 +11,7 @@ import "./duplicates";
 import "./extensionsview";
 import "./faceview";
 import "./filelogview";
+import "./guide";
 import "./lookalikes";
 import "./queuenav";
 import "./review";

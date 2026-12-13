@@ -1,6 +1,6 @@
 # 0064: A user guide in the app and on the web, and the product's site
 
-Status: Accepted. The owner asked to "start preparing user guide, first design the UI for that and the site for the app/the product" (2026-12-04), for "a project site with a good design and screenshots of the app" and "the user guide on the site" (2026-12-08), and to go with the recommendations. Boards 138 to 145 and 164 to 166 (canvas page Guide and site) are decided by recommendation. The site and the guide on the web are built (`cmd/site`); the Guide tab in the app (boards 138 to 142) is not built yet.
+Status: Accepted. The owner asked to "start preparing user guide, first design the UI for that and the site for the app/the product" (2026-12-04), for "a project site with a good design and screenshots of the app" and "the user guide on the site" (2026-12-08), and to go with the recommendations. Boards 138 to 145 and 164 to 166 (canvas page Guide and site) are decided by recommendation. The site and the guide on the web are built (`cmd/site`), and so is the Guide tab in the app (boards 138 to 142).
 
 ## Context
 
@@ -11,9 +11,10 @@ The app has grown past what a newcomer finds alone: library folders, Review, sea
 ### The guide
 
 - **One source, two places.** The guide is Markdown in `docs/guide/<language>/`, one file per article with a header (id, title, chapter, lead, version, minutes, screens); the app embeds it, and the site builds its guide from the same files. Its chapters are [docs/guide/outline.md](../guide/outline.md); how it is written, illustrated and kept in two languages is [docs/guide/style.md](../guide/style.md).
-- **In the app, a tool tab** (Guide), one at most, kept across starts: the contents and its search at the left, the article at the reading width, On this page at the right (board 139). Reached by **Help**, a plain MenuButton at the toolbar's end (User guide, Keyboard shortcuts, What is new, The guide on the web, About), by **F1** at the article for the screen you are on, and by **Learn more**, one plain button with the help icon where a screen explains itself (board 138). Never a link inside a sentence ([0030](0030-interface-languages.md)).
+- **In the app, a tool tab** (Guide), one at most, kept across starts: the contents and its search at the left, the article at the reading width, On this page at the right (board 139). Reached by **Help**, a plain MenuButton at the toolbar's end (User guide, Keyboard shortcuts, What is new in this version, About; The guide on the web joins it, and Open on the web the article's facts, once the site has an address), by **F1** at the article for the screen you are on, and by **Learn more**, one plain button with the help icon where a screen explains itself (board 138). Never a link inside a sentence ([0030](0030-interface-languages.md)).
 - **Offline and versioned with the app**: the articles and their pictures are in the program, so the guide is the running version's and needs no network. The site shows the newest release's guide.
-- **Search** inside the guide only, in the language read, case and diacritics ignored, done in Go over the embedded articles (board 141).
+- **How an article reaches the window**: `docs/guide` is a Go package of its own that embeds the outline, both languages and the pictures (`guide.Files`). `internal/userguide` reads them for the app and the site alike: the outline, an article's header, a callout's tone, a link to another article, a picture's path, a heading's anchor, the keys of a keys block, and the search's match. The feature `internal/app/feature/guidetab` reads a language once, at its first call, into **blocks** (`api.GuideBlock`: paragraphs of runs, headings, lists, callouts, figures, keys, props, facts, code), never HTML: the UI draws each with the design system's components, a search's matches are marks on the runs (`Marked`), and nothing in an article is ever put into the page as markup. `GuideService` answers `Contents`, `Article` (its matches marked) and `Search`; the pictures are served at `/guidepicture/<language>/<file>` from the embedded files. The same Markdown parts are accepted as on the site, and anything else fails the guide's test.
+- **Search** inside the guide only, in the language read, case and diacritics ignored, at the start of words (a word of one letter only whole, so `ctrl+z` finds the key Z), every word typed in the article, ranked by a match in the title over the lead over a section's heading over the text, the words in their order (`Ctrl+Z`) over the words apart, and a row of a keys block that is the keys typed over all, so a key finds the article that says what it does; done in Go over the embedded articles, no index on disk (board 141). Matches are marked in the text only: KeyHints, PropertyList and Facts draw no marks.
 - **English and Czech in step**: every article in both; the Czech file names the English text it was translated from; a test fails when either lags, when a bold word on screen is not in that language's catalogue, or when an id the app links to is missing (board 142).
 - **Pictures** from the scratch library only, never the owner's files, one set per language.
 
@@ -41,7 +42,7 @@ Nine components (Article, Callout, Figure, PageNav, Wordmark, SiteHeader, SiteFo
 - The app's name and a domain for the site.
 - The graphics memory the models need, to measure on request ([0039](0039-measuring-performance-on-request.md)), and whether Windows 10 is claimed.
 - The screenshots of the screens that need a model (Review, find similar, descriptions, faces), once the demo library has their models; the viewer's and the duplicates' screenshots.
-- The Guide tab in the app, its build and the test of the bold words against the catalogue.
+- The test of the bold words against the catalogue (board 142, D6), and Learn more on the screens of board 138, D5; F1 with a dialog open opens the article of the screen under it.
 
 ## Consequences
 

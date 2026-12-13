@@ -33,6 +33,7 @@ import { ImportUndoDialog } from "./ImportResult";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { FileLog } from "./FileLog";
+import { Guide } from "./Guide";
 import { Faces } from "./Faces";
 import { Lookalikes } from "./Lookalikes";
 import { Sequences } from "./Sequences";
@@ -129,6 +130,7 @@ export function App(): JSX.Element {
         <Similar />
         <ExtensionsTab />
         <ExtensionTab />
+        <Guide />
         <Compare />
         <Viewer />
       </div>

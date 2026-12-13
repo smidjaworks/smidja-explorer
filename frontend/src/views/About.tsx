@@ -13,6 +13,8 @@ import * as set from "../settings";
 import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { t } from "../i18n";
+import { GUIDE_START } from "../guidelinks";
+import { openGuide } from "../tabs";
 import { Button, Card, Status, Heading, TabState, Table, type TableColumn, type TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 import { TabFailed } from "./ToolTab";
@@ -54,6 +56,9 @@ export function AboutPage(): JSX.Element {
         <Button onClick={() => void about.openLogFolder()}>{t("action.openLogFolder")}</Button>
         <Button variant="quiet" onClick={() => set.goTo("storage")}>
           {t("about.storage")}
+        </Button>
+        <Button variant="quiet" icon="help" onClick={() => openGuide({ id: GUIDE_START })}>
+          {t("about.guide")}
         </Button>
       </div>
       <p class="hint">{t("about.hint")}</p>

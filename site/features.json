@@ -538,8 +538,9 @@
           "cs": { "name": "Nic neopouští váš počítač", "what": "Každé použití sítě aplikací máte zapsané" }
         },
         {
-          "status": "planned",
-          "plan": "The Guide tab, Help, F1 and Learn more in the app",
+          "status": "now",
+          "card": "works",
+          "article": "window",
           "en": { "name": "The guide inside the app", "what": "F1 opens the article for the screen you're on" },
           "cs": { "name": "Příručka v aplikaci", "what": "F1 otevře článek k obrazovce, na které jste" }
         },

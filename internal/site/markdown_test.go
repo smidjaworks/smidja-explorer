@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"reflib/internal/userguide"
 )
 
 func resolver() Resolver {
@@ -76,7 +78,7 @@ func TestSlug(t *testing.T) {
 		"Kde návrhy najdete":        "kde-navrhy-najdete",
 		"Step 2: the film!":         "step-2-the-film",
 	} {
-		if got := Slug(in); got != want {
+		if got := userguide.Slug(in); got != want {
 			t.Errorf("Slug(%q) = %q, want %q", in, got, want)
 		}
 	}

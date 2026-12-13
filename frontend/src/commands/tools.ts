@@ -219,9 +219,26 @@ export const settings = table({
   find: { label: "settings.search", keys: ["ctrl+f", "ctrl+k"], hint: "ctrl+f" },
 });
 
-/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it; F1 too, Windows' key for help. */
+/** The keyboard help (board 13): ? opens and closes it on every screen, with Shift or without, as the keyboard makes it. */
 export const keysHelp = table({
-  toggle: { label: "help.title", keys: ["?", "shift+?", "F1"] },
+  toggle: { label: "help.title", keys: ["?", "shift+?"] },
+});
+
+/** F1 on every screen, Windows' key for help: the Guide tab at the article for where you are (board 138, D3). */
+export const guideKey = table({
+  open: { label: "guide.keys.open", keys: ["F1"] },
+});
+
+/** The Guide tab (boards 139 and 141): Ctrl+F into its search, back and forward through what was read, Up and Down another article (or another result while searching), Enter opens the result, F3 and Shift+F3 through the matches. */
+export const guide = table({
+  find: { label: "guide.keys.find", keys: ["ctrl+f"] },
+  back: { label: "guide.keys.back", keys: ["alt+ArrowLeft"] },
+  forward: { label: "guide.keys.forward", keys: ["alt+ArrowRight"] },
+  previous: { label: "guide.keys.another", keys: ["ArrowUp"] },
+  next: { label: "guide.keys.another", keys: ["ArrowDown"] },
+  open: { label: "guide.keys.openHit", keys: ["Enter"] },
+  nextMatch: { label: "guide.keys.nextMatch", keys: ["F3"] },
+  previousMatch: { label: "guide.keys.previousMatch", keys: ["shift+F3"] },
 });
 
 /** Compare (board 220): the pane before or after, the zoom of the active pane (with the others while together), together on or off, only the facts that differ, grey, the active file in the viewer, and back to the grid with the picked kept. */

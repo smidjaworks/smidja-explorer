@@ -6,6 +6,8 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/util"
+
+	"reflib/internal/userguide"
 )
 
 // blocks draws the parts of a page that are the design system's components: Callout, Figure, KeyHints,
@@ -24,9 +26,9 @@ func (b *blocks) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 
 // The callouts' tones, and the name the download block, page and icon share.
 const (
-	toneNote    = "note"
-	toneTip     = "tip"
-	toneCaution = "caution"
+	toneNote    = userguide.ToneNote
+	toneTip     = userguide.ToneTip
+	toneCaution = userguide.ToneCaution
 	download    = "download"
 )
 
@@ -65,7 +67,7 @@ func (b *blocks) paragraph(w util.BufWriter, src []byte, n ast.Node, entering bo
 		return ast.WalkContinue, nil
 	}
 	img, _ := n.FirstChild().(*ast.Image)
-	alt := plain(img, src)
+	alt := userguide.Plain(img, src)
 	wv, _ := img.AttributeString("width")
 	hv, _ := img.AttributeString("height")
 	src2 := esc(string(img.Destination))
@@ -125,22 +127,13 @@ func (b *blocks) fence(w util.BufWriter, src []byte, n ast.Node, entering bool) 
 	return ast.WalkSkipChildren, nil
 }
 
-// KeyKeys splits the keys of a keys block's line: by " / " where a key's name has a space in it (Czech's
-// "Šipka nahoru / Šipka dolů"), else by spaces ("Up Down").
-func KeyKeys(s string) []string {
-	if strings.Contains(s, " / ") {
-		return strings.Split(s, " / ")
-	}
-	return strings.Fields(s)
-}
-
 func keyHints(lines []string) string {
 	var b strings.Builder
 	b.WriteString(`<ul class="ap-keys ap-keys--column">`)
 	for _, line := range lines {
 		keys, what, _ := strings.Cut(line, ":")
 		b.WriteString(`<li class="ap-keys__item"><span class="ap-keys__keys">`)
-		for _, k := range KeyKeys(strings.TrimSpace(keys)) {
+		for _, k := range userguide.KeyKeys(strings.TrimSpace(keys)) {
 			b.WriteString(`<kbd class="ap-badge ap-badge--key">` + esc(k) + `</kbd>`)
 		}
 		b.WriteString(`</span><span>` + esc(strings.TrimSpace(what)) + `</span></li>`)

@@ -20,8 +20,8 @@ import * as tabs from "../tabs";
 import { MenuButton, type MenuEntry, type MenuSubmenu } from "../ui";
 import { TOOL_TITLES } from "./toolTitles";
 
-/** The tools the menu lists: every tool but Images for a tag, which belongs to one tag; the missing files, the models and the keyboard help, which have no tab of their own. */
-export type Tool = Exclude<tabs.ToolKind, "tagmatch"> | "missing" | "models" | "keys";
+/** The tools the menu lists: every tool but Images for a tag, which belongs to one tag, and the Guide, which is Help's; the missing files, the models and the keyboard help, which have no tab of their own. */
+export type Tool = Exclude<tabs.ToolKind, "tagmatch" | "guide"> | "missing" | "models" | "keys";
 
 /** The missing files, over the last folder tab: they are shown over a folder (board 18). */
 async function openMissing(): Promise<void> {

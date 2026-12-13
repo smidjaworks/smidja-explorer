@@ -47,7 +47,8 @@ export type ToolKind =
   | "tagmatch"
   | "batches"
   | "descriptions"
-  | "extensions";
+  | "extensions"
+  | "guide";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -56,7 +57,7 @@ export interface KeptTab {
   path: string;
   /** The folder's name, for the tab's label before it is shown. */
   name: string;
-  /** The Batches tab's sort and filters (board 52), the Descriptions tab's choices (board 96); absent for any other tab. */
+  /** The Batches tab's sort and filters (board 52), the Descriptions tab's choices (board 96), the Guide's article and section (board 139); absent for any other tab. */
   list?: string;
   /** The tab is pinned (board 148): it stands with the pinned ones at the left and nothing closes it. Absent for a tab that is not. */
   pinned?: boolean;
@@ -126,6 +127,14 @@ export interface OpenedOn {
   faces: api.FaceSet | undefined;
   /** The Extensions tab's view (board 223): Discover, Installed or Updates; undefined for the one shown last. */
   extensions: ExtensionsView | undefined;
+  /** The article and its section (board 138): F1's, a Learn more's, a line of Help; undefined for the one read last. */
+  guide: GuidePlace | undefined;
+}
+
+/** A place in the user guide: an article by its ID ("guide.views") and a section of it, or none for its top. */
+export interface GuidePlace {
+  id: string;
+  section?: string;
 }
 
 /** The views of the Extensions tab, in its column's order (board 223). */
@@ -161,6 +170,7 @@ const HAS_SCREEN: Readonly<Record<ScreenKind, true>> = {
   descriptions: true,
   similar: true,
   extensions: true,
+  guide: true,
 };
 const isScreenKind = (kind: string): kind is ScreenKind => kind in HAS_SCREEN;
 
@@ -255,6 +265,9 @@ export const descriptionsShown = (): boolean => activeTab()?.kind === "descripti
 
 /** The Extensions tab is on screen (board 223). */
 export const extensionsShown = (): boolean => activeTab()?.kind === "extensions";
+
+/** The Guide tab is on screen (board 139). */
+export const guideShown = (): boolean => activeTab()?.kind === "guide";
 
 /** A find similar tab is on screen (board 25): its ID, or undefined. */
 export function similarShown(): number | undefined {
@@ -550,6 +563,16 @@ export function openExtensions(view?: ExtensionsView): void {
 
 /** Closes the Extensions tab. */
 export const closeExtensions = (): void => leaveTool("extensions");
+
+/** Shows the Guide tab (board 138): one at most, at an article and its section when one is given, else at the one read last; from F1, Help and Learn more. */
+export function openGuide(place?: GuidePlace): void {
+  screens.guide?.aim(place, 0);
+  if (guideShown()) screens.guide?.again?.();
+  else openTool("guide");
+}
+
+/** Closes the Guide tab. */
+export const closeGuide = (): void => leaveTool("guide");
 
 /** Opens a batch of the Batches tab: in a new tab, or in the folder tab the list was opened from, the last one when that is gone; with the cursor in its label's field to rename it. The Batches tab stays. */
 export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" | "rename"): Promise<void> {
@@ -876,12 +899,13 @@ const tabKinds: readonly TabKind[] = [
   "batches",
   "descriptions",
   "extensions",
+  "guide",
   "extension",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
 /** The tabs that keep their choices between runs. */
-const keepsList = (kind: TabKind): boolean => kind === "batches" || kind === "descriptions";
+const keepsList = (kind: TabKind): boolean => kind === "batches" || kind === "descriptions" || kind === "guide";
 
 /** What a tab keeps of its list; none for most. */
 const listOf = (kind: TabKind): string | undefined => (keepsList(kind) ? screenOf(kind)?.kept?.() : undefined);

@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"html/template"
 	"image"
-	_ "image/jpeg" // the screenshots' sizes
-	_ "image/png"  // the guide's pictures' sizes
 	"io/fs"
 	"path"
 	"strings"
+
+	_ "image/jpeg" // the screenshots' sizes
+	_ "image/png"  // the guide's pictures' sizes
+
+	"reflib/internal/userguide"
 )
 
 // Shot is a screenshot as a page draws it.
@@ -79,7 +82,7 @@ func (b *builder) sheet(lang, name string) error {
 	if err != nil {
 		return err
 	}
-	fields, body, err := SplitFront(src)
+	fields, body, err := userguide.SplitFront(src)
 	if err != nil {
 		return fmt.Errorf("pages/%s/%s.md: %w", lang, name, err)
 	}

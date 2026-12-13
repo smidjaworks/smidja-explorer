@@ -7,9 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	guidefiles "reflib/docs/guide"
+	"reflib/internal/app/feature/guidetab"
 
 	"reflib/internal/app/feature/browse"
 	"reflib/internal/app/feature/metafiles"
@@ -173,10 +177,19 @@ func (sh *shell) send(name string, data any) {
 	}
 }
 
-// routes serves the file, thumbnail and preview routes. The core is made
-// after the asset server, which is why this is not core.Routes itself.
+// userGuide is the user guide built into the app (ADR 0064): the Guide
+// tab's calls and the route of its pictures.
+var userGuide = guidetab.New(guidefiles.Files)
+
+// routes serves the file, thumbnail and preview routes, and the guide's
+// pictures. The core is made after the asset server, which is why this is
+// not core.Routes itself.
 func (sh *shell) routes(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, api.RouteGuidePicture) {
+			userGuide.ServePicture(w, r)
+			return
+		}
 		sh.core.Routes(next).ServeHTTP(w, r)
 	})
 }
@@ -287,11 +300,12 @@ func (sh *shell) registerServices(core *app.Core) {
 }
 
 // allServices are the services the UI calls: the core's, the model
-// manager's and the language's.
+// manager's, the language's and the guide's.
 func (sh *shell) allServices(core *app.Core) []application.Service {
 	return append(services(app.NewAppService(version, sh.host, core), core),
 		application.NewService(modelmanager.NewService(sh.manager)),
-		application.NewService(sh.lang))
+		application.NewService(sh.lang),
+		application.NewService(guidetab.NewGuideService(userGuide)))
 }
 
 // useModelManager makes the model manager (ADR 0047 §4, §16), the one
