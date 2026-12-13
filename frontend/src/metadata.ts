@@ -14,7 +14,7 @@ import { live } from "./live";
 /** The metadata of one file, as it was read. */
 export type Shown = OfFile<api.FileMetadata>;
 
-/** A part of the viewer's panel that folds, remembered between starts (boards 88 and 102): "file", "description" (board 83) and "tags" open at first; "view", "metadata", "source", "collections" and "colours" closed; "sequence" (board 117), "location" (board 149) and "faces" (board 147) open; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
+/** A part of the viewer's panel that folds, remembered between starts (boards 88 and 102): "file", "description" (board 83) and "tags" open at first; "view", "metadata", "source", "collections" and "colours" closed; "sequence" (board 117), "location" (board 149) and "faces" (board 147) open; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first; "tagScoring", "tagSuggested", "tagSeries" and "tagFaces" are the tag manager's rarely used sections (board 243), closed at first. */
 export type PanelPart = Exclude<keyof api.Panel, "navigator" | "faceBoxes" | "order" | "hidden" | "extensions">;
 
 /** The panel's folds until the owner changes them (board 102): File, Description and Tags open; the rest closed; the navigator shown; the parts in board 88's order, none hidden. */
@@ -32,6 +32,10 @@ export const defaultPanel = (): api.Panel => ({
   mergeHelp: false,
   taggers: false,
   note: false,
+  tagScoring: false,
+  tagSuggested: false,
+  tagSeries: false,
+  tagFaces: false,
   sequence: true,
   location: true,
   faces: true,

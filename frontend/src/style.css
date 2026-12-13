@@ -2323,29 +2323,42 @@ textarea {
 
 .tagman__tag,
 .tagman__name,
-.tagman__part,
+.tagman__form,
 .tagman__tag-actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-/* The chosen tag's form (board 243): two columns while the panel holds two
-   lists' widths, else one. */
+/* The chosen tag's form (board 243): one column, at most two columns'
+   width, the rarely used sections folded at its end. */
 .tagman__tag {
   gap: var(--space-4);
 }
 
-.tagman__form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-md)), 1fr));
-  align-items: start;
-  gap: var(--space-4) var(--space-6);
+.tagman__form,
+.tagman__form ~ .tagman__tag-actions {
+  max-width: calc(var(--column-md) * 2 + var(--space-6));
 }
 
-.tagman__part {
+.tagman__form {
   gap: var(--space-4);
-  min-width: 0;
+}
+
+/* The rarely used sections, folded with a line each (board 243). */
+.tagman__folds,
+.tagman__fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* An empty section's few words with its action beside them: "No links" and Add a link. */
+.tagman__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* The actions across the bottom, under a hairline. */
