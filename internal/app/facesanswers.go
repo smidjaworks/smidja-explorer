@@ -32,10 +32,17 @@ func (fc *faceCensus) spots(refs []api.FaceRef) ([]c.FaceSpot, error) {
 	return out, nil
 }
 
-// answering is the census the answers are given on.
+// answering is the census the answers are given on: the one the view
+// reads, which names the faces the owner sees, or, with none made yet,
+// one read now.
 func (k *Core) answering(ctx context.Context) (*faceCensus, error) {
 	if k.FaceGroups == nil {
 		return nil, errNoFaceModels()
+	}
+	if m, ok := k.faceModels(); ok {
+		if made := k.FaceGroups.kept(m); made != nil {
+			return made.census, nil
+		}
 	}
 	cen, err := k.faceCensus(ctx)
 	if err != nil {

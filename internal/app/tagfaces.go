@@ -100,7 +100,7 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 	if err != nil {
 		return err
 	}
-	s.core.faceAnswered(ctx, t.ID)
+	s.core.faceSaid(ctx, t.ID, []c.FaceSpot{{File: face.File, Box: face.Box}}, yes)
 	if !yes {
 		return nil
 	}
@@ -109,10 +109,19 @@ func (s *TagService) SetFace(file, tag int64, box api.FaceBox, answer string) er
 	return nil
 }
 
-// faceAnswered tells what a tag's switch or an answer for one face
-// changed: the person's fit, and the groups made again at once, so the
-// Faces view read again shows the face where the answer put it, as after
-// its own answers (the job's kick alone waits a minute).
+// faceSaid tells what a Yes or a No for faces changed: the faces are put
+// where the answer has them in what the Faces view reads, at once and
+// with nothing made again on the caller's path (FaceGroups.Said), and
+// the person's fit is due; the suggestions of the new fit follow it in
+// the background.
+func (k *Core) faceSaid(ctx context.Context, tag c.TagID, spots []c.FaceSpot, yes bool) {
+	k.FaceGroups.Said(faceSaid{tag: tag, spots: spots, yes: yes})
+	k.faceChanged(ctx, tag)
+}
+
+// faceAnswered tells what a tag's switch or an answer taken back
+// changed: the person's fit, and the groups made again at once, since
+// where the faces go then is read from the stores.
 func (k *Core) faceAnswered(ctx context.Context, tag c.TagID) {
 	k.faceChanged(ctx, tag)
 	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))

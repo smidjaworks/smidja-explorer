@@ -89,10 +89,17 @@ type FaceMatch struct {
 	// faces follow it). nil tells no one. Set it before the classifier
 	// starts.
 	Wrote func()
-	clock func() time.Time
+	// Fitted is told once a pass fitted tags by face and their tickets
+	// are cleared: the suggestions of those persons are the new fit's
+	// (the groups of faces read them soon). nil tells no one. Set it
+	// before the classifier starts.
+	Fitted func()
+	clock  func() time.Time
 
 	mu     sync.Mutex
 	queued conv.Queue[c.FileID]
+	// refitted says the pass under way fitted a tag by face.
+	refitted bool
 	// picks are the faces each tag's last fit took without an answer,
 	// which a picture's faces are named by (facetaken.go).
 	picks heldPicks
@@ -168,7 +175,8 @@ func (k *Core) faceChanged(ctx context.Context, tag c.TagID) {
 		k.Describe.Kick()
 	}
 	if k.FaceGroups != nil {
-		k.FaceGroups.Kick() // the faces it names leave the groups once fitted
+		k.FaceGroups.Changing(tag)
+		k.FaceGroups.Kick() // the faces the answer frees are grouped; the fit's suggestions follow it (Fitted)
 	}
 }
 
@@ -301,6 +309,9 @@ func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets [
 	if len(redone) == 0 {
 		return nil
 	}
+	f.mu.Lock()
+	f.refitted = true
+	f.mu.Unlock()
 	all, err := f.load(ctx, m)
 	if err != nil {
 		return err
@@ -325,6 +336,21 @@ func (f *FaceMatch) refit(ctx context.Context, tags map[c.TagID]c.Tag, tickets [
 	}
 	maps.DeleteFunc(stand.Tags, func(id c.TagID, _ faceCounts) bool { return !byFace(tags[id]) }) // a tag deleted
 	return writeSetting(ctx, f.lib, settingFacesStand, stand)
+}
+
+// cleared is told the tickets of a pass are cleared: when the pass fitted
+// a tag by face, Fitted is told.
+func (f *FaceMatch) cleared() {
+	if f == nil {
+		return
+	}
+	f.mu.Lock()
+	was := f.refitted
+	f.refitted = false
+	f.mu.Unlock()
+	if was && f.Fitted != nil {
+		f.Fitted()
+	}
 }
 
 // faceStand is how the tags' pictures stood as examples when each was

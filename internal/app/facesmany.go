@@ -13,7 +13,9 @@ import (
 // The answers of the Faces view on many faces at once (ADR 0070 §4,
 // board 163): Confirm and Reject of the suggested faces ticked, Not
 // <name> and Take back your answer of the confirmed. Each is one call,
-// one step of undo and one toast, as Review's.
+// one step of undo and one toast, as Review's. Confirm and Reject make
+// nothing again before they return (faceSaid); an answer taken back
+// regroups at once.
 
 // The actions of the steps, which the history names.
 const (
@@ -83,15 +85,14 @@ func filesOf(spots []c.FaceSpot) []c.FileID {
 	return slices.Compact(slices.Sorted(slices.Values(conv.Map(spots, func(s c.FaceSpot) c.FileID { return s.File }))))
 }
 
-// facesAnswered tells what the answers changed: the person's fit, the
-// files' tags after a yes, and the groups made again at once.
+// facesAnswered tells what the answers changed: the files' tags after a
+// yes, the faces in what the view reads, and the person's fit (faceSaid).
 func (k *Core) facesAnswered(ctx context.Context, tag c.TagID, spots []c.FaceSpot, yes bool) {
 	if yes {
 		k.TagsChanged.Add(conv.Plain(filesOf(spots))...)
 		k.MergeDue()
 	}
-	k.faceChanged(ctx, tag)
-	logError("faces: the groups after an answer", k.FaceGroups.Regroup(ctx))
+	k.faceSaid(ctx, tag, spots, yes)
 }
 
 // TakeBack takes the owner's answers for the faces and a person away
@@ -127,7 +128,7 @@ func (s *FacesService) TakeBack(faces []api.FaceRef, tag int64) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	k.facesAnswered(ctx, t.ID, nil, false)
+	k.faceAnswered(ctx, t.ID)
 	return len(stored), nil
 }
 

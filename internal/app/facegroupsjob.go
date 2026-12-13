@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -22,14 +23,27 @@ import (
 // kept exact as faces come and go: a minute after the recogniser last
 // read faces, new faces take their place and faces named, waiting or gone
 // leave. The groups are then made from the lists and replaced in the
-// store in one write. An answer of the owner's regroups at once
-// (Regroup), without waiting on the minute. The match by face kicks the
-// job too when it wrote evidence (FaceMatch.Wrote): a person's refit
-// lands after the answer's regroup, and the suggestions it made wait
-// only once the census is read again; faces.changed then says so.
+// store in one write.
+//
+// A Yes or a No of the owner's for a face makes nothing again on the
+// caller's path: it is put into the census held (Said, facesaid.go), so
+// the view read again shows the face where the answer put it, and the
+// person's other suggestions stay as they were. The person's fit runs
+// after it, in the classifier's pass; once its tickets are cleared the
+// match says so (FaceMatch.Fitted) and the job runs soon (Soon), reads
+// the census of the new fit and swaps it in whole, and faces.changed says
+// whether new suggestions wait. Until then the person is among those
+// whose suggestions are being made again (Changing, Awaited). The
+// answers that need the groups themselves made again (a name for faces,
+// Not the same person, an answer taken back, a tag's switch, an undo)
+// still regroup at once (Regroup).
 
 // faceGroupSettle is how long the job waits after the last kick.
 const faceGroupSettle = time.Minute
+
+// faceGroupSoon is how long it waits after a fit by face ended: long
+// enough for the fits of one pass after another to be taken in one go.
+const faceGroupSoon = 2 * time.Second
 
 // faceListChunk is how many lists one write to vectors.db holds.
 const faceListChunk = 5000
@@ -39,6 +53,7 @@ const faceListChunk = 5000
 // hidden. The rest of what a face is comes with the census.
 type faceAnswersReader interface {
 	FacesApart(ctx context.Context) ([]c.FaceApart, error)
+	ClassifierDue(ctx context.Context, limit int) ([]c.ClassifierTicket, error)
 	faceHiddenReader
 }
 
@@ -60,18 +75,34 @@ type FaceGroups struct {
 	census func(ctx context.Context) (*faceCensus, error)
 	held   func() bool
 	// Settle is how long the job waits after the last kick before it
-	// runs, so a backlog being read is taken in one go.
-	Settle time.Duration
+	// runs, so a backlog being read is taken in one go; SettleSoon how
+	// long after a fit by face ended (Soon).
+	Settle, SettleSoon time.Duration
+	soon               atomic.Bool
 	// emit sends faces.changed, numbered by revs.
 	emit event.Emit
 	revs event.Sequence
 
-	// mu is one update at a time, by the job or an answer; it guards the
-	// rest.
-	mu    sync.Mutex
+	// run is one update at a time, by the job or an answer; it guards the
+	// state and its model.
+	run   sync.Mutex
 	model string // the recogniser the state is of
 	state *facegroups.State
-	made  *facesMade
+
+	// mu guards what the view reads and the answers put into it; it is
+	// never held over a read of a store, so an answer does not wait on an
+	// update.
+	mu   sync.Mutex
+	made *facesMade
+	// updating says an update is reading; said are the answers given
+	// since it began, which its census may have missed.
+	updating bool
+	said     []faceSaid
+	// changing are the persons whose fit an answer or a switch marked due
+	// and whose suggestions were not made again since, each with the
+	// count of its last mark.
+	changing map[c.TagID]int
+	marks    int
 	job.Loop
 }
 
@@ -79,7 +110,8 @@ type FaceGroups struct {
 // groups in vecs; held holds the job (nil holds never).
 func NewFaceGroups(lib faceAnswersReader, vecs c.VectorStore, census func(context.Context) (*faceCensus, error), held func() bool) *FaceGroups {
 	g := &FaceGroups{
-		lib: lib, vecs: vecs, census: census, held: held, Settle: faceGroupSettle,
+		lib: lib, vecs: vecs, census: census, held: held, Settle: faceGroupSettle, SettleSoon: faceGroupSoon,
+		changing: map[c.TagID]int{},
 	}
 	g.Loop = job.NewLoop(job.KindFaceGroups, g.loop)
 	return g
@@ -96,7 +128,8 @@ func (k *Core) UseFaceGroups() {
 	g.emit = k.Send
 	k.FaceGroups = g
 	if k.FaceMatch != nil {
-		k.FaceMatch.Wrote = g.Kick // a refit's suggestions can land after the minute the answer's kick waits
+		k.FaceMatch.Wrote = g.Kick // faces scored as they are read
+		k.FaceMatch.Fitted = g.Soon
 	}
 	k.Runner.Add(g)
 	k.facesRead.Add(func([]c.FileID) { g.Kick() })
@@ -134,27 +167,47 @@ func (g *FaceGroups) settled(ctx context.Context, first bool) bool {
 		return false
 	}
 	for !first {
-		switch g.Await(ctx, g.Settle) {
+		wait := g.Settle
+		if g.soon.Load() {
+			wait = g.SettleSoon
+		}
+		switch g.Await(ctx, wait) {
 		case job.WokeStop:
 			return false
 		case job.WokeTime:
+			g.soon.Store(false)
 			return true
 		}
 	}
 	return true
 }
 
+// Soon has the job run after SettleSoon and not Settle: a fit by face
+// ended, and the suggestions it made are swapped in.
+func (g *FaceGroups) Soon() {
+	g.soon.Store(true)
+	g.Kick()
+}
+
 // Refresh brings the lists and the groups up to date with the faces now,
-// and says so when it made them, with whether new suggestions wait.
+// and says so when it made them, with whether new suggestions wait. What
+// the view reads stays as it was until the new census and its groups are
+// whole, and is then replaced at once (swap).
 func (g *FaceGroups) Refresh(ctx context.Context) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
+	g.run.Lock()
+	defer g.run.Unlock()
+	marked := g.begin()
+	defer g.end()
+	due, err := g.due(ctx) // before the census: a tag not due here has its fit's evidence written whole
+	if err != nil {
+		return err
+	}
 	cen, err := g.census(ctx)
 	if err != nil {
 		return err
 	}
 	if cen == nil {
-		g.made = nil
+		g.swap(nil, marked, due)
 		return nil
 	}
 	if err := g.follow(ctx, cen); err != nil {
@@ -171,10 +224,18 @@ func (g *FaceGroups) Refresh(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	suggested := g.made != nil && newlyWaiting(g.made.census.waiting, cen.waiting)
-	g.made = &facesMade{census: cen, groups: shown, hidden: hidden}
-	g.send(suggested)
+	g.send(g.swap(&facesMade{census: cen, groups: shown, hidden: hidden}, marked, due))
 	return nil
+}
+
+// due are the tags the classifier's pass is still to fit.
+func (g *FaceGroups) due(ctx context.Context) (map[c.TagID]bool, error) {
+	tickets, err := g.lib.ClassifierDue(ctx, matchingLimit)
+	out := make(map[c.TagID]bool, len(tickets))
+	for _, tk := range tickets {
+		out[tk.Tag] = true
+	}
+	return out, err
 }
 
 // send says the sets were made again, and whether faces wait for an
@@ -197,8 +258,8 @@ func newlyWaiting(was, now map[c.FaceRef]waitingFace) bool {
 	return false
 }
 
-// Regroup is Refresh for an answer of the owner's or its undo: at once,
-// not held.
+// Regroup is Refresh for an answer of the owner's that changes the groups
+// themselves, or an undo: at once, not held.
 func (g *FaceGroups) Regroup(ctx context.Context) error {
 	if g == nil {
 		return nil
@@ -292,10 +353,7 @@ func (g *FaceGroups) group(ctx context.Context, cen *faceCensus) ([]c.FaceGroup,
 // longer free left out; the groups hidden apart. Nil while a face model
 // is missing.
 func (g *FaceGroups) View(ctx context.Context, m FaceModels) (*facesMade, error) {
-	g.mu.Lock()
-	made := g.made
-	g.mu.Unlock()
-	if made != nil && made.census.m == m {
+	if made := g.kept(m); made != nil {
 		return made, nil
 	}
 	cen, err := g.census(ctx)

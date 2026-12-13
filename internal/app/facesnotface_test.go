@@ -91,7 +91,9 @@ func TestAPersonWithTheSwitchOffKeepsTheirFaces(t *testing.T) {
 	}
 }
 
-func TestMatchingListsAPersonUntilTheirFitRan(t *testing.T) {
+// A person is being matched until the fit ran and the groups of faces
+// read the suggestions it made.
+func TestMatchingListsAPersonUntilTheirSuggestionsAreMadeAgain(t *testing.T) {
 	t.Parallel()
 	v := newSuggestedView(t)
 	matching := func() []int64 {
@@ -110,7 +112,11 @@ func TestMatchingListsAPersonUntilTheirFitRan(t *testing.T) {
 		t.Errorf("turned on: matching %v; want anna", got)
 	}
 	must(t, v.cl.pass(tctx))
+	if got := matching(); !slices.Equal(got, []int64{int64(v.anna)}) {
+		t.Errorf("fitted, the suggestions not read yet: matching %v; want anna", got)
+	}
+	must(t, v.r.core.FaceGroups.Refresh(tctx))
 	if got := matching(); len(got) != 0 {
-		t.Errorf("after the pass: matching %v; want none", got)
+		t.Errorf("after the pass and the groups: matching %v; want none", got)
 	}
 }

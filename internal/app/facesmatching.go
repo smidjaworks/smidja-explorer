@@ -9,10 +9,14 @@ import (
 // more than a library has tags due but after a change of every tag.
 const matchingLimit = 100000
 
-// Matching lists the person tags recognised by face whose match is due:
-// their fit by face runs in the classifier's next pass, and the People
-// page says "Matching {name}'s faces" until it ran (board 214). None
-// while a face model is missing: then nothing is matched.
+// Matching lists the person tags recognised by face whose suggestions
+// are being made again: those whose match is due, their fit by face
+// running in the classifier's next pass, and those fitted whose new
+// suggestions the groups of faces have not read yet (FaceGroups.Awaited).
+// The People page says so on each one's row and above its list, and
+// "Matching {name}'s faces" where a person has no suggestion yet (boards
+// 214 and 244). None while a face model is missing: then nothing is
+// matched.
 func (s *FacesService) Matching() ([]int64, error) {
 	ctx := context.Background()
 	out := []int64{}
@@ -27,9 +31,13 @@ func (s *FacesService) Matching() ([]int64, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
+	tags := s.core.FaceGroups.Awaited()
 	for _, tk := range due {
-		if byFace(vocab[tk.Tag]) {
-			out = append(out, int64(tk.Tag))
+		tags = append(tags, tk.Tag)
+	}
+	for _, tag := range tags {
+		if byFace(vocab[tag]) {
+			out = append(out, int64(tag))
 		}
 	}
 	slices.Sort(out)
