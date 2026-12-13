@@ -1,10 +1,14 @@
-// Whose faces are being matched (board 214): a person whose Recognise by
-// face was just turned on, or whose answers changed, waits for the
-// classifier's next pass, and the People page's Suggested says "Matching
-// {name}'s faces" until it ran. Go lists them (FacesService.Matching); the
-// list is read with the People list, after Turn it on and when the faces
-// are made again, and while any is matched and the tab is shown, every
-// few seconds, so the line goes when the fit ran.
+// Whose suggestions are being made again (board 214, sections 2 and 6): a
+// person whose Recognise by face was just turned on, or whose answers
+// changed, waits for the classifier's next pass and then for the faces to
+// be grouped again from its fit. Until both ran, the People page says
+// Updating the suggestions… over its list, marks the person's Waiting, and
+// Suggested says so under its heading, or "Matching {name}'s faces" while
+// it has no face. The suggestions shown stay meanwhile. Go lists the
+// persons (FacesService.Matching); the list is read with the People list,
+// after an answer and Turn it on, when the faces are made again
+// (faces.changed), and while any is matched and the tab is shown, every
+// few seconds.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -17,6 +21,9 @@ export const MATCHING_POLL_MS = 10_000;
 
 let following = false;
 let again: ReturnType<typeof setTimeout> | undefined;
+
+/** Whether anyone's suggestions are being made again. */
+export const updating = (): boolean => matching.value.size > 0;
 
 /** Whether the person's faces are being matched. */
 export const isMatching = (tag: number): boolean => matching.value.has(tag);

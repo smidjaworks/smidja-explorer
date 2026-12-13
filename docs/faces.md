@@ -75,7 +75,14 @@ The app remembers, for each face model, the steps its stored work was made with 
 | The centres, or the calibration | Part 3 only: every tag with the switch on is fitted again |
 | An answer in Review or on a face | Part 3 for that tag |
 
-Naming a person on the **People** page regroups the faces at once, but the person's fit (part 3) runs after it, in the classifier's next pass. Until it ran, the person's tag is due for the classifier, and the page asks Go which persons are (`FacesService.Matching`): while one is and has no suggestion yet, **Suggested** says **Matching {name}'s faces**. Turning **Recognise by face** on is such a change, and its toast says so: **Recognise by face is on for {name}. Suggestions come as their faces are matched.** When the fit writes its matches, the groups of faces are made again a minute later, and the faces it suggests then wait under the person. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
+An answer on the **People** page or in the viewer goes in this order:
+
+1. **The answer is stored**, as one step of undo.
+2. **The face moves at once.** A Yes or a No is put straight into the list of faces the page reads: the face answered leaves **Suggested**, and every other suggestion stays where it was. Nothing is calculated again before the answer returns. (Naming faces, **Not the same person**, taking an answer back and a tag's switch still make the groups again at once, since they change the groups themselves.)
+3. **The person's fit is made again** (part 3), in the background, in the classifier's next pass. Until it ran, the page keeps showing the suggestions of the fit before, without the faces answered.
+4. **The groups of faces are made again** two seconds after the fit ended, from the new fit, and replace what the page reads in one step.
+
+From step 2 to the end of step 4 the person is among those Go lists as being matched (`FacesService.Matching`). The page says **Updating the suggestions…** over its list, the person's **Waiting** has a mute **…** after its count, and **Suggested** says so too; while a person has no suggestion yet, **Suggested** says **Matching {name}'s faces**. Turning **Recognise by face** on is such a change, and its toast says so: **Recognise by face is on for {name}. Suggestions come as their faces are matched.** New faces read by the recogniser are grouped a minute after the last one. The tab's list holds still while the owner works: a banner says **New suggestions since this list was read**, even when no new face came, and **Show them** reads the list again.
 
 ## What it never does
 

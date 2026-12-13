@@ -7608,6 +7608,9 @@ export const en = defineMessages({
   "faceview.matching": "Matching {name}'s faces",
   "faceview.matching.detail": "the first come in about a minute",
   "faceview.wait.off": "Off",
+  "faceview.updating": "Updating the suggestions…",
+  "faceview.updating.detail": "these stay until the new ones are ready",
+  "faceview.wait.updating": "Updating the suggestions",
   "undo.step.faces.notFaces": {
     one: "{count} marked not a face. It is no longer shown or matched.",
     other: "{count} marked not a face. They are no longer shown or matched.",

@@ -35,6 +35,8 @@ Below **Suggested** is **Confirmed**, the person's own faces, shown however many
 
 If a person shows **Off** under **Waiting**, their tag has **Recognise by face** turned off, so no faces are suggested for them. The faces you confirmed stay theirs. Choose them and press **Turn it on** in the note at the top to start suggestions again. Until their faces are matched, **Suggested** says **Matching Mira Hoshi's faces**; the first suggestions come in about a minute.
 
+After you confirm or reject faces, the app works out the person's suggestions again in the background. While it does, the list says **Updating the suggestions…** and the person has **…** after the number under **Waiting**. The suggestions you see stay until the new ones are ready.
+
 ## Name a group
 
 1. Choose a group in **To name**. All its faces are ticked.

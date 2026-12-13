@@ -284,6 +284,7 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 			return 0, err
 		}
 	}
+	k.Faces.cleared()
 	k.Line.Made(len(tickets))
 	return len(tickets), nil
 }
