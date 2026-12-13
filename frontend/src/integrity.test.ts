@@ -17,6 +17,7 @@ const healthy: LibraryHealth = {
   restoredMs: 0,
   restoreDroppedMs: 0,
   thumbsRemade: false,
+  vectorsRemade: false,
 };
 
 const calls = vi.hoisted(() => ({
@@ -48,6 +49,9 @@ describe("the health of the library", () => {
     calls.health.mockResolvedValue({ ...healthy, thumbsRemade: true });
     await integrity.announce();
     expect(notice.notice.value).toEqual({ kind: "thumbsRemade" });
+    calls.health.mockResolvedValue({ ...healthy, vectorsRemade: true });
+    await integrity.announce();
+    expect(notice.notice.value).toEqual({ kind: "vectorsRemade" });
   });
 
   it("starts the full check and follows it until it ends", async () => {

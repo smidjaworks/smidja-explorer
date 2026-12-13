@@ -44,7 +44,7 @@ Sentence case everywhere.
 
 - Panels `radius-lg`; fields and grid tiles `radius-md`; chips, buttons and rows `radius-sm`; `radius-pill` only for count badges.
 - 8px between panels and controls, 12px panel padding, 16px between sections.
-- Grid spacing (board 154): the `gridSpacing` tokens (`grid-gap`, `tile-gap`, `under-name`, `name-leading`, `tile-lines`) each have a Comfortable value and a Compact one, set at `:root[data-spacing="compact"]`. They space the picture grids only: GridTile reads `tile-gap` and `name-leading`, the screens' grids the rest. `row` (size), `panel-gap` and `setting-gap` (spacing) are the same in both, so rows, panels and Settings never change with the setting. Nothing checks the setting itself.
+- Grid spacing (board 154): the `gridSpacing` tokens (`grid-gap`, `tile-gap`, `under-name`, `name-leading`, `tile-lines`) each have a Comfortable value and a Compact one, set at `:root[data-spacing="compact"]`. They space the picture grids only: GridTile reads `tile-gap` and `name-leading`, the screens' grids the rest. `row` and `row-tall` (size), `panel-gap` and `setting-gap` (spacing) are the same in both, so rows, panels and Settings never change with the setting. Nothing checks the setting itself.
 
 ## Components
 
@@ -57,6 +57,8 @@ Eighty-six coded components, each with a live example, its rules and its props o
 | Navigation | TitleBar, Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton, PageNav, SiteHeader, SiteFooter                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Content    | GridTile, Strip, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Prose, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon, FaceBox, FaceCutout, Article, Callout, Figure, Wordmark, FeatureBlock, Reveal, TileWall, Showcase, FeatureTiles, ScrollStory (retired), TryDemo, BlockFrame, ImageMap, Chart, Sparkline, LayoutMap, CanvasFrame, TrustMark, ExtensionIcon, ExtensionCard |
 | Feedback   | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard                                                                                                                                                                                                                                                                                                                                                                                 |
+
+`components/Cover/preview.html` is not a component: it is the system's cover card, a picture of the tile grid and the name, with no README and no place in the bundle.
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 

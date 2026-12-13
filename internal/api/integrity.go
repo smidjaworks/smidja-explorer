@@ -92,8 +92,10 @@ type LibraryHealth struct {
 	// made, on the first start after the restore was dropped because the
 	// copy was gone (board 122); 0 otherwise.
 	RestoreDroppedMs int64 `json:"restoreDroppedMs"`
-	// ThumbsRemade is set on a start that set a damaged thumbs.db aside.
-	ThumbsRemade bool `json:"thumbsRemade"`
+	// ThumbsRemade is set on a start that set a damaged thumbs.db aside,
+	// VectorsRemade on one that set a damaged vectors.db aside.
+	ThumbsRemade  bool `json:"thumbsRemade"`
+	VectorsRemade bool `json:"vectorsRemade"`
 }
 
 // ReasonLibraryDamaged pauses the background work while library.db is

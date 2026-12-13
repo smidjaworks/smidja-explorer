@@ -4,7 +4,8 @@
 // the tag is recognised by, each opening its picture or taken out with Not
 // this person, and the pictures that gave no face. A character or general
 // tag says the switch is for a person, with Make it a person (board 183);
-// a tag of another kind has none of it. The only markup written here is layout.
+// a tag of another kind has none of it. It is folded with its line (board
+// 243). The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -19,6 +20,7 @@ import { Button, FaceCutout, Heading, Switch, type MenuEntry, type Point } from 
 import { FaceCut } from "./FaceCut";
 import { focusPoint } from "./focusPoint";
 import { MenuAt } from "./MenuAt";
+import { TagFold, faceSummary } from "./TagManagerFolds";
 
 /** The side of a face the tag is recognised by. */
 const USED_FACE = 56;
@@ -27,10 +29,23 @@ export interface ByFaceProps {
   tag: Tag;
 }
 
-/** The switch, how the tag stands, and the faces used; on a character or general tag the way to make it a person (board 183); nothing for another kind. */
+/** The switch, how the tag stands, and the faces used; on a character or general tag the way to make it a person (board 183); nothing for another kind. Folded with its line (board 243). */
 export function ByFace({ tag }: ByFaceProps): JSX.Element | null {
   const stand = tf.standOf(tag);
-  if (stand === null) return tf.mayBePerson(tag) ? <MakePerson /> : null;
+  if (stand === null && !tf.mayBePerson(tag)) return null;
+  return (
+    <TagFold part="tagFaces" title={t("tagman.face.switch")} summary={faceSummary(tag, stand)}>
+      {stand === null ? <MakePerson /> : <FaceSwitch tag={tag} stand={stand} />}
+    </TagFold>
+  );
+}
+
+export interface FaceSwitchProps extends ByFaceProps {
+  stand: tf.Stand;
+}
+
+/** A person's switch with how it stands, the way to the models while one is missing, and the faces used. */
+function FaceSwitch({ tag, stand }: FaceSwitchProps): JSX.Element {
   return (
     <div class="tagman__face">
       <Switch label={t("tagman.face.switch")} checked={tag.byFace} onChange={(on) => void tm.setByFace(on)} />

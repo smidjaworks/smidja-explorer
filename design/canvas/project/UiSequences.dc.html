@@ -29,8 +29,8 @@ body{margin:0}
 <div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" title="Add to favourites (S)">Favourite</x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift+S)">Find similar</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="palette" title="Images with a palette like this one (Shift+C)">Like this palette</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift S)">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="palette" title="Images with a palette like this one (Shift C)">Like this palette</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import>
 </div>
 </div>
@@ -39,13 +39,13 @@ body{margin:0}
 <div style="flex: 999 1 900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <!-- The stage, as built (boards 3 and 35) -->
 <div style="min-height: 600px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous file"></x-import>
 <div style="position: relative; height: 540px; aspect-ratio: 0.72; border-radius: 4px; overflow: hidden; background: #ece6da">
 <div style="position: absolute; left: 22%; right: 22%; top: 10%; bottom: 8%; border-radius: 40% 40% 8% 8%; background: #9a8d7b"></div>
 <div style="position: absolute; left: 34%; right: 34%; top: 6%; height: 18%; border-radius: 50%; background: #8c7767"></div>
 <div style="position: absolute; left: 18%; width: 6%; top: 8%; bottom: 8%; background: #f4efe3"></div>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next file"></x-import>
 </div>
 
 <!-- New: the sequence's strip, only while the picture is a step of one -->
@@ -77,7 +77,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="pixiv · painter" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"></x-import>
-<div style="margin-top: auto"><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys" style="display: block"></x-import></div>
+<div style="display: flex; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--line)"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="help" title="All keys (?)">All keys</x-import></div>
 <span style="font-size: 12px; color: var(--mute)">A part like every other (board 88): in Settings › Viewer with the others (board 102), shown only for a picture in a sequence. Each step's row has its menu (state 2); its note is the role. A confirmed sequence's part has Write metadata files… under its steps (board 118).</span>
 </div>
 </div>

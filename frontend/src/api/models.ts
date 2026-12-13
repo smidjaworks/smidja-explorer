@@ -102,6 +102,8 @@ export const selectModel = (role: string, id: string): Promise<void> => ModelSer
 export const cancelSwitch = (role: string): Promise<void> => ModelService.CancelSwitch(role);
 /** Refuses a folder the models cannot move to, before the move is asked about (board 160). */
 export const checkModelsMove = (path: string): Promise<void> => ModelService.CheckMove(path);
+/** A move of the models stopped on a file that could not be copied; the app's log says why. */
+export const REASON_MODELS_MOVE_FAILED = "models_move_failed";
 /** Makes path the models folder, taking the models along. */
 export const moveModelsFolder = (path: string): Promise<ModelsMove> =>
   ModelService.MoveFolder(path).then((r) => ({ path: r.path, trashed: r.trashed, left: r.left ?? [] }));

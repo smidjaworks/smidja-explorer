@@ -265,7 +265,7 @@ const folderColumns = (): readonly TableColumn<FolderSort | "state" | "act">[] =
   {
     key: "files",
     label: t("settings.library.col.files"),
-    width: "96px",
+    width: "var(--column-short)",
     align: "end",
     mono: true,
     sortable: true,

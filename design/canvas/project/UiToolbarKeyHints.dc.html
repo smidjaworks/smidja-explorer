@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
 <!-- The structure review of 2026-12-05 (its UI gaps, 2.6 and 2.7): Ctrl 1 to Ctrl 4 and Ctrl + and Ctrl - exist, but the controls they work never say so. Boards 66 and 115; the tooltips come from the command registry, written by formatKey as every hint is -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-07, for the owner's answer with the list of board 158. Block 2 of the structure plan; UI only" style="display: flex">Suggested</x-import></div>
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-07, with the list of board 158. Block 2 of the structure plan; UI only. Agreed and built: View's tooltips, the size hint" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The toolbar -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -56,7 +56,7 @@ const viewOptions = [
 const cols = [
   { key: 'what', label: 'Control', width: 'minmax(0, 0.8fr)' },
   { key: 'today', label: 'Tooltip today', width: 'minmax(0, 1fr)' },
-  { key: 'en', label: 'Proposed', width: 'minmax(0, 1.3fr)' },
+  { key: 'en', label: 'Built', width: 'minmax(0, 1.3fr)' },
   { key: 'cs', label: 'In Czech', width: 'minmax(0, 1.3fr)' },
   { key: 'from', label: 'From', width: 'minmax(0, 1.4fr)' },
 ];

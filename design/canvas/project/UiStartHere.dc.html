@@ -1364,7 +1364,7 @@ const pages = [
  },
  {
   "title": "Library and sources",
-  "lead": "Where files came from, import and export (board 43, agreed and built 2026-12-12), metadata files beside the pictures.",
+  "lead": "Where files came from, import and export (board 43, agreed and built 2026-12-12), an import that tags the files already in the library folder (board 219, built 2026-12-11), metadata files beside the pictures.",
   "note": "9",
   "flows": [
    {
@@ -2099,23 +2099,12 @@ const pages = [
  },
  {
   "title": "Extensions",
-  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Browse's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; not built yet: the 10.5 live check). Boards 223 to 229: the Extensions redesign, two directions, A, a tab of its own, chosen and built; B, inside Settings, not chosen.",
-  "note": "27",
+  "lead": "The owner's own tools: managing them as files, their places in the app, and the marketplace (ADR 0072, 0076; boards 206 to 211 built, drawn as built on 2026-12-11: the README, What was checked and the release notes, a failed or paused download on its row, Browse's narrow rows, a card's Revoked, Below and Needs states and a file below the least level reviewed with Install off included; not built yet: the 10.5 live check). Boards 223 to 229: the Extensions redesign, two directions, A, a tab of its own, chosen and built; B, inside Settings, not chosen. Boards 189 (the list in Settings) and 194 (developer mode, not built) are on Earlier versions; 197 and 199, the chart, image map and canvas blocks, are postponed by the owner; 205's Chooser for an extension's fields is not built yet. Board 191, an extension's page, is on Earlier versions: the installed page follows board 226's frame 3 (agreed 2026-12-13).",
+  "note": "24",
   "flows": [
    {
     "name": "Managing extensions",
     "rows": [
-     {
-      "key": "UiExtensions",
-      "cells": [
-       {
-        "text": "189",
-        "mono": true,
-        "align": "end"
-       },
-       "Extensions in Settings: the list, Add, the switch for all"
-      ]
-     },
      {
       "key": "UiExtensionAdd",
       "cells": [
@@ -2125,17 +2114,6 @@ const pages = [
         "align": "end"
        },
        "Adding an extension from a file: the review"
-      ]
-     },
-     {
-      "key": "UiExtensionPage",
-      "cells": [
-       {
-        "text": "191",
-        "mono": true,
-        "align": "end"
-       },
-       "An extension's page: overview, permissions, activity, results, version"
       ]
      },
      {
@@ -2158,17 +2136,6 @@ const pages = [
         "align": "end"
        },
        "When an extension fails, changes or asks for more"
-      ]
-     },
-     {
-      "key": "UiExtensionDeveloper",
-      "cells": [
-       {
-        "text": "194",
-        "mono": true,
-        "align": "end"
-       },
-       "Developer mode: a folder, reload, the log and Check"
       ]
      },
      {
@@ -2288,7 +2255,7 @@ const pages = [
         "mono": true,
         "align": "end"
        },
-       "Browse: search, sort, the extensions of every source"
+       "Discover: search, sort, the extensions of every source"
       ]
      },
      {
@@ -2998,8 +2965,51 @@ const pages = [
  {
   "title": "Earlier versions",
   "lead": "Boards a later board replaced; kept for their history, not to build from.",
-  "note": "12",
+  "note": "15",
   "flows": [
+   {
+    "name": "An extension's page, now board 226",
+    "rows": [
+     {
+      "key": "UiExtensionPage",
+      "cells": [
+       {
+        "text": "191",
+        "mono": true,
+        "align": "end"
+       },
+       "An extension's page: overview, permissions, activity, results, version"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Extensions in Settings and developer mode, now boards 224 and 227",
+    "rows": [
+     {
+      "key": "UiExtensions",
+      "cells": [
+       {
+        "text": "189",
+        "mono": true,
+        "align": "end"
+       },
+       "Extensions in Settings: the list, Add, the switch for all"
+      ]
+     },
+     {
+      "key": "UiExtensionDeveloper",
+      "cells": [
+       {
+        "text": "194",
+        "mono": true,
+        "align": "end"
+       },
+       "Developer mode: a folder, reload, the log and Check"
+      ]
+     }
+    ]
+   },
    {
     "name": "The site's story of the features, now board 240",
     "rows": [

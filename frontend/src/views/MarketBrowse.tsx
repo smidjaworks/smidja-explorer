@@ -12,7 +12,17 @@ import { openPrivacy } from "../assistants";
 import { compareText, formatTime, t } from "../i18n";
 import * as m from "../market";
 import { lastRead, listingsOf, readable, shownListings, type BrowseQuery, type Listing } from "../marketstate";
-import { Button, EmptyState, Heading, LoadFailed, PropertyList, TabState, useNarrow } from "../ui";
+import {
+  BREAK_MEDIUM,
+  BREAK_NARROW,
+  Button,
+  EmptyState,
+  Heading,
+  LoadFailed,
+  PropertyList,
+  TabState,
+  useNarrow,
+} from "../ui";
 import { BrowseBar, countText } from "./MarketBar";
 import { ListingCard } from "./MarketCard";
 import { MarketItemPage } from "./MarketItem";
@@ -69,7 +79,7 @@ export interface BrowseListProps {
 }
 
 /** Under this width the search takes a line of its own (board 227). */
-const BAR_NARROW_PX = 960;
+const BAR_NARROW_PX = BREAK_MEDIUM;
 
 /** Boards 207 and 225: the header, the banners of failing sources, and the cards or the state in their place; with no source readable, only why. */
 function BrowseList({ state }: BrowseListProps): JSX.Element {
@@ -119,7 +129,7 @@ export interface BrowseCardsProps {
 }
 
 /** Below this width Browse lists rows, not a grid of cards (board 207, 2). */
-const NARROW_PX = 720;
+const NARROW_PX = BREAK_NARROW;
 
 /** With fewer cards than this, nothing searched or filtered, the box of what is next fills the row (board 225, 1). */
 const LONE = 3;

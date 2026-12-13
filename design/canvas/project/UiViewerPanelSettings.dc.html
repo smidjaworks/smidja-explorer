@@ -36,7 +36,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
+<div style="display: flex; padding-top: 4px; border-top: 1px solid var(--line)"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="help" title="All keys (?)">All keys</x-import></div>
 </div>
 <span style="color: var(--mute)">Folded, a part still says its gist in its summary: the site and how sure for Source, the count for Colours. A fold made here is the one Settings shows: one value, kept as today.</span>
 </div>
@@ -100,6 +100,7 @@ const part = (key, label, open, note) => ({ key, label, note, end: fold(open) })
 const parts = [
   part('file', 'File', true),
   part('tags', 'Tags', true),
+  part('faces', 'Faces', true, 'Pictures the face models looked at'),
   part('description', 'Description', true, 'Images'),
   part('source', 'Source', false),
   part('sequence', 'Sequence', true, 'Pictures in a sequence'),
@@ -119,8 +120,8 @@ const keys = [{ keys: ['Left', 'Right'], text: 'Step through the folder' }, { ke
 const rules = [
   { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Pictures in a sequence; Photos with a location in the file; Open on a file with a note), its fold at the end, its cross to hide it.' },
   { n: '2', text: 'The fold in Settings and the fold in the viewer are one value: folding Source in the viewer shows Folded here, and the next file opens so. No second "default" to keep apart from it.' },
-  { n: '3', text: 'Open at first, from this change: File, Tags and Description, and Sequence (board 117), drawn only on a picture in a sequence, and Location (board 149), drawn only on a photo whose metadata gives a place. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
-  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s with Location after Metadata (board 149) and Sequence after Source (board 117): File, View, Metadata, Location, Description, Source, Sequence, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
+  { n: '3', text: 'Open at first, from this change: File, Tags and Description, and Sequence (board 117), drawn only on a picture in a sequence, Location (board 149), drawn only on a photo whose metadata gives a place, and Faces (board 147), drawn only on a picture the face models looked at. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
+  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s with Location after Metadata (board 149), Sequence after Source (board 117) and Faces after Tags (board 147): File, View, Metadata, Location, Description, Source, Sequence, Tags, Faces, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
   { n: '5', text: 'A hidden part is not drawn at all. A key that needs it (T, Add a tag, with Tags hidden) shows it for that file, open, and says nothing else; the setting stays.' },
   { n: '6', text: 'Groups inside a part (Taggers on this file, Batch, Not sure, Why) are not in the list: they fold in place, kept as today.' },
   { n: '7', text: 'Back to the defaults puts the order, the folds and the hidden parts back, without asking; it is no step of undo, as every setting.' },

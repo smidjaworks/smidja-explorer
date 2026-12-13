@@ -188,6 +188,7 @@ const DATA = [
   "restored",
   "restoreDropped",
   "thumbsRemade",
+  "vectorsRemade",
   "modelsMoved",
   "libraryAdded",
 ] as const;
@@ -546,6 +547,7 @@ function dataSentence(told: DataTold): Sentence {
   if (told.kind === "restored") return say("toast.restored", { date: date(told.atMs) });
   if (told.kind === "restoreDropped") return say("toast.restoreDropped", { date: date(told.atMs) });
   if (told.kind === "thumbsRemade") return say("toast.thumbsRemade");
+  if (told.kind === "vectorsRemade") return say("toast.vectorsRemade");
   if (told.kind === "libraryAdded") return say("toast.libraryAdded");
   return say(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }

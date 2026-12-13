@@ -213,7 +213,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 	sh.gate = app.NewGate(sh.send)
 	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
-	core, thumbsRemade, err := sh.openParts(plat)
+	core, again, err := sh.openParts(plat)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +222,7 @@ func (sh *shell) assemble(plat contracts.Platform) (*app.Core, error) {
 	sh.emitFrom(core)
 	sh.useDialogs(core)
 	backlog := core.StartThumbWork(sh.thumbs, sh.host, sh.gw.files, sh.emit)
-	sh.useIntegrity(core, backlog, thumbsRemade)
+	sh.useIntegrity(core, backlog, again)
 	gov := sh.useBackground(plat, core, backlog)
 	cleanup := sh.useSweeps(core, backlog)
 	manager, err := sh.useModelManager(plat, core, gov)
@@ -256,11 +256,11 @@ func (sh *shell) useSweeps(core *app.Core, backlog *thumbwork.Backlog) *thumbwor
 }
 
 // openParts opens the stores, makes the worker's host and the core over
-// the library; thumbsRemade says thumbs.db was made again.
-func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemade bool, err error) {
+// the library; again says which damaged files were made again.
+func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, again remade, err error) {
 	opened, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
-		return nil, false, err
+		return nil, remade{}, err
 	}
 	sh.lib, sh.thumbs, sh.vectors, sh.texts = opened.lib, opened.thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
@@ -268,7 +268,7 @@ func (sh *shell) openParts(plat contracts.Platform) (core *app.Core, thumbsRemad
 	if err := core.LoadShowNsfw(context.Background()); err != nil { // before the window asks for a file
 		logger.Error("the switch for files marked NSFW", "err", err)
 	}
-	return core, opened.thumbsRemade, nil
+	return core, opened.remade, nil
 }
 
 // wireCore hands the core what the shell knows: the WebView, the
@@ -485,13 +485,16 @@ func (sh *shell) useDialogs(core *app.Core) {
 // useIntegrity follows library.db's health (board 44), a damaged file
 // stopping the backlog for the run, and records this version in it,
 // unless the file is damaged.
-func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, thumbsRemade bool) {
+func (sh *shell) useIntegrity(core *app.Core, backlog *thumbwork.Backlog, again remade) {
 	check := datafolder.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
 	check.Damaged = backlog.Damaged
 	core.UseIntegrity(check)
 	sh.restored = sh.sessions.Now().RestoredMs != 0
-	if thumbsRemade {
+	if again.thumbs {
 		core.Integrity.ThumbsRemade()
+	}
+	if again.vectors {
+		core.Integrity.VectorsRemade()
 	}
 	if s := sh.sessions.Now(); s.Damaged || s.OpenAnyway {
 		return

@@ -386,6 +386,10 @@ type keptPanel struct {
 	MergeHelp         bool     `json:"mergeHelp"`
 	Taggers           bool     `json:"taggers"`
 	Note              bool     `json:"note"`
+	TagScoring        bool     `json:"tagScoring,omitempty"`
+	TagSuggested      bool     `json:"tagSuggested,omitempty"`
+	TagSeries         bool     `json:"tagSeries,omitempty"`
+	TagFaces          bool     `json:"tagFaces,omitempty"`
 	SequenceFolded    bool     `json:"sequenceFolded,omitempty"`
 	LocationFolded    bool     `json:"locationFolded,omitempty"`
 	FacesFolded       bool     `json:"facesFolded,omitempty"`
@@ -411,6 +415,7 @@ func (p keptPanel) open() api.Panel {
 		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
 		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+		TagScoring: p.TagScoring, TagSuggested: p.TagSuggested, TagSeries: p.TagSeries, TagFaces: p.TagFaces,
 		Sequence: !p.SequenceFolded, Location: !p.LocationFolded,
 		Faces: !p.FacesFolded, FaceBoxes: p.FaceBoxes,
 		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),
@@ -423,6 +428,7 @@ func keptOf(p api.Panel) keptPanel {
 		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
 		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+		TagScoring: p.TagScoring, TagSuggested: p.TagSuggested, TagSeries: p.TagSeries, TagFaces: p.TagFaces,
 		SequenceFolded: !p.Sequence, LocationFolded: !p.Location,
 		FacesFolded: !p.Faces, FaceBoxes: p.FaceBoxes,
 		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Extensions: partKeysOf(p.Extensions),

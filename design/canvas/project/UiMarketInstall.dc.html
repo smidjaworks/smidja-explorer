@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<!-- 209 Install from Browse: the download on the page, then board 190's review with the source, the level and the checks -->
+<!-- 209 Install from Discover: the download on the page, then board 190's review with the source, the level and the checks -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 209, Install from the marketplace: the package downloaded and checked against the list, then the same review as a file (board 190) with where it was downloaded from (stage 10.3). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: the Downloading row with its bytes and Cancel, then Checking; the review shows the listed version's level beside the name (Reviewed and its version) and Where it was downloaded from; below the least level, the page's Banner and Install off; on the item's page a failed download stays on its row (fix/board-gaps): Failed check with Try again, Refused with why, Waiting for the source paused where it stopped, Try again going on from there; from Browse's card it is the section's Banner. What was checked inside the review, the same list as the page (board 208), and the source's address under Where it was downloaded from, built 2026-12-11 on fix/market-polish. Not built yet: the publisher's mark beside the version's" style="display: flex">Built in part</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Board 209, Install from the marketplace: the package downloaded and checked against the list, then the same review as a file (board 190) with where it was downloaded from (stage 10.3). Built 2026-12-11 on feat/ext-market-ui and feat/ext-market-rest, drawn as built: the Downloading row with its bytes and Cancel, then Checking; the review shows the listed version's level beside the name (Reviewed and its version) and Where it was downloaded from; below the least level, the page's Banner and Install off; on the item's page a failed download stays on its row (fix/board-gaps): Failed check with Try again, Refused with why, Waiting for the source paused where it stopped, Try again going on from there; from Discover's card it is the section's Banner. What was checked inside the review, the same list as the page (board 208), and the source's address under Where it was downloaded from, built 2026-12-11 on fix/market-polish. Not built yet: the publisher's mark beside the version's" style="display: flex">Built in part</x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 
 <div style="flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
@@ -30,7 +30,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="tag-translator 1.2.0" detail="2.1 MB" state="downloading" status="Downloading" value="{{v62}}" progress="1.3 MB of 2.1 MB" action="Cancel" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="tag-translator 1.2.0" detail="2.1 MB" state="checking" status="Downloading" progress="Its SHA-256 and size against the list, then its files and signature" style="display: block"></x-import>
-<span style="color: var(--mute)">One row, in place of Install, while Go downloads the package: the bytes come of its size, as Go tells them, with Cancel; once all came, Checking, with no Cancel, until the review opens. Cancel stops the request and keeps nothing; the row just goes. Browse's card button is busy meanwhile. One install at a time.</span>
+<span style="color: var(--mute)">One row, in place of Install, while Go downloads the package: the bytes come of its size, as Go tells them, with Cancel; once all came, Checking, with no Cancel, until the review opens. Cancel stops the request and keeps nothing; the row just goes. Discover's card button is busy meanwhile. One install at a time.</span>
 </div>
 
 <div style="flex: 2 1 900px; min-width: 0; box-sizing: border-box; padding: 32px 24px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; align-items: center; gap: 8px">
@@ -74,7 +74,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: on the item's page each failure stays on the row; a source that stopped answering is paused where it stopped, Go keeps the bytes in memory and Try again goes on from there (a Range request). From Browse's card, a failure is still the section's Banner" style="display: flex">Built: the failure in the download row</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Built 2026-12-11 on fix/board-gaps: on the item's page each failure stays on the row; a source that stopped answering is paused where it stopped, Go keeps the bytes in memory and Try again goes on from there (a Range request). From Discover's card, a failure is still the section's Banner" style="display: flex">Built: the failure in the download row</x-import>
 <span style="color: var(--mute)">As built, below: each failure on the row itself.</span>
 </div>
 
@@ -118,7 +118,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Installed</span>
 <x-import component-from-global-scope="AtelierPaper.Toast" actions="{{doneActions}}" closable="{{yes}}">Tag translator is installed. It is off</x-import>
-<span style="color: var(--mute)">As board 190, 8. The page now says Installed; Browse's card too.</span>
+<span style="color: var(--mute)">As board 190, 8. The page now says Installed; Discover's card too.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">

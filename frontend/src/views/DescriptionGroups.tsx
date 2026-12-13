@@ -17,8 +17,7 @@ import { alikeText } from "./similarText";
 export function DescriptionGroupSide(): JSX.Element {
   if (dg.failed.value === api.REASON_NO_TEXT_MODEL) return <NoTextModel />;
   const list = dg.groups.value;
-  if (list === null)
-    return <SideNote>{dg.loadFailed.value ? null : <Status tone="warn">{t("descgroups.reading")}</Status>}</SideNote>;
+  if (list === null) return <SideNote>{dg.loadFailed.value ? null : <Reading />}</SideNote>;
   return (
     <GroupSide
       title={t("descgroups.title")}
@@ -90,6 +89,16 @@ function DescriptionGroupRow({ group }: DescriptionGroupRowProps): JSX.Element {
       label={t("descgroups.choose", { text: group.text })}
       onChoose={() => void dg.choose(group)}
     />
+  );
+}
+
+/** While the groups are read: the note, and that the list at the right works all along (board 241). */
+function Reading(): JSX.Element {
+  return (
+    <div class="groupside__note">
+      <Status tone="warn">{t("descgroups.reading")}</Status>
+      <span class="hint">{t("descgroups.reading.hint")}</span>
+    </div>
   );
 }
 

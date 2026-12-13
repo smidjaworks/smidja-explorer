@@ -32,7 +32,8 @@ describe("Settings, storage", () => {
     await opened();
     const names = screen.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Storage")).toBe(names.indexOf("Thumbnails") + 1);
-    expect(screen.getAllByRole("heading", { name: "Your pictures" })).toHaveLength(2); // the fact and the part
+    expect(screen.getAllByRole("heading", { name: "Your pictures" })).toHaveLength(1); // the part
+    expect(screen.getAllByText("Your pictures")).toHaveLength(2); // and the fact's term (Facts)
     expect(screen.getByText("Measuring")).toBeTruthy();
     expect(screen.getByText(/Under 10 % free/)).toBeTruthy();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);

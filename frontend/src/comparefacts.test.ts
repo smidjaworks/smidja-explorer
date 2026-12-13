@@ -34,6 +34,17 @@ describe("the facts of the files compared", () => {
     ]);
   });
 
+  it("gives the medium a fact of its own, out of the tags", () => {
+    const art = file(3, {}, "m3", [
+      ["sketch", "medium"],
+      ["knight", "general"],
+    ]);
+    const photo = file(4, {}, "m4", [["photo", "medium"]]);
+    const rows = factRows([art, photo], false);
+    expect(rows.find((r) => r.id === "medium")?.values.map((v) => v.text)).toEqual(["sketch", "photo"]);
+    expect(rows.find((r) => r.id === "tags")?.values.map((v) => v.text)).toEqual(["knight", "None"]);
+  });
+
   it("says None where the pixels are not known yet", () => {
     const none = file(3, { width: 0, height: 0 }, "");
     const rows = factRows([a, none], false);

@@ -39,14 +39,15 @@ const addFromFile = async (): Promise<HTMLElement> => {
 };
 
 describe("the Extensions tab's Installed and Settings › Extensions", () => {
-  it("keeps Settings › Extensions after Assistants, and starts Installed with Open Discover and Add from a file", async () => {
+  it("keeps Settings › Extensions after Assistants, and starts Installed with Add from a file, and Open Sources while no source is readable (board 224)", async () => {
     await opened([]);
     await withSettings();
     const sections = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
     const names = sections.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Extensions")).toBe(names.indexOf("Assistants (MCP)") + 1);
     expect(await screen.findByText("No extensions yet")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Discover" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open Sources" })).toBeTruthy(); // the shipped sources: none readable yet
+    expect(screen.queryByRole("button", { name: "Open Discover" })).toBeNull();
     fireEvent.click(await addFromFile());
     expect(await screen.findByRole("dialog", { name: "Add an extension from a file" })).toBeTruthy();
   });
@@ -120,6 +121,25 @@ describe("the Extensions tab's Installed and Settings › Extensions", () => {
     fireEvent.click(within(remove).getByRole("checkbox", { name: "Also remove what it found" }));
     fireEvent.click(within(remove).getByRole("button", { name: "Remove" }));
     await vi.waitFor(() => expect(api.removeExtension).toHaveBeenCalledWith("dead-links", true));
+  });
+
+  it("offers Open on the page only for a tab of its own, and opens it in a tab (board 226)", async () => {
+    const tab = { id: "board", in: "tab", title: { en: "Link board" }, kinds: [] };
+    await opened([
+      extensionFixture(),
+      extensionFixture({ id: "wayback", name: { en: "Wayback" }, places: [tab], granted: ["ui.tab"] }),
+    ]);
+    fireEvent.click(await screen.findByText("Dead links"));
+    await screen.findByRole("heading", { level: 1, name: /Dead links/ });
+    expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
+    const x = await import("../extensions");
+    await x.back();
+    fireEvent.click(await screen.findByText("Wayback"));
+    await screen.findByRole("heading", { level: 1, name: /Wayback/ });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    const tabs = await import("../tabs");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("extension"));
+    expect(tabs.activeTab()?.name).toBe("Link board");
   });
 
   it("sends ticks made at once as one Grant, each from the last one wanted", async () => {

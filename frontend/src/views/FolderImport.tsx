@@ -237,7 +237,7 @@ function LevelRow({ index, level, kind }: LevelRowProps): JSX.Element {
   const names = namesAndMore(level.names.slice(0, SHOWN_NAMES), level.names.length);
   return (
     <ListRow
-      columns="64px minmax(0, 1fr) 150px"
+      columns="var(--column-count) minmax(0, 1fr) var(--column-xs)"
       cells={[
         t("folderImport.level", { level: index + 1 }),
         names,

@@ -85,7 +85,7 @@ function pastState(bg: api.BackgroundState): string {
   return t("work.runNow");
 }
 
-/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), each naming the hold it runs past, Pause all, or none. */
+/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), each naming the hold it runs past, the pause, or none. */
 export function overrideFact(): Fact {
   const bg = jobs.background.value;
   if (jobs.overriding() && bg) return { tone: "warn", icon: "alert", state: pastState(bg), detail: until(bg.untilMs) };

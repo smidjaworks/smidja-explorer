@@ -156,10 +156,6 @@ def form_three():
     return col(grid(a + b + d, 3, 24) + actions(), gap=16)
 
 
-def form_one():
-    return col(tag_head() + counts() + kind_media() + names() + description(4) + links() + scoring() + actions(False), gap=16)
-
-
 def pane(inner, st=""):
     return div(inner, f"{PANEL}; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; {st}")
 
@@ -206,21 +202,73 @@ def body_layouts():
     return grid(a + b, 2, 16) + grid(cc + why, 2, 16)
 
 
+def fold(title, summary, body="", open_=False):
+    """A rarely used section folded: a level 2 Disclosure, its one-line summary at the right while closed."""
+    return c("Disclosure", body, title=title, summary=summary, open=open_)
+
+
+def links_empty():
+    return col(mute("Links") + row(small("No links", "font-size: 13px; text-decoration: underline dotted; text-underline-offset: 3px")
+                                   + btn("Add a link", size="sm", variant="plain", icon="plus"), gap=8), gap=4)
+
+
+def names_short(chips=True):
+    ch = "".join(c("Chip", a, st="display: inline-flex") for a in ["foal", "horses", "mare", "pony", "stallion"]) if chips else ""
+    return col(mute("Other names") + (div(ch, "display: flex; flex-wrap: wrap; gap: 4px") if chips else "")
+               + c("Field", aria_label="Add a name", placeholder="Add a name", icon="plus"), gap=6)
+
+
+def scoring_body():
+    return col(c("PropertyList", items=[{"label": "Scored", "value": "From 40 examples: 40 confirmed, 6 rejected"},
+                                        {"label": "Fitted", "value": "Dec 13, 9:38 AM, for SigLIP 2"},
+                                        {"label": "Suggests", "value": "From 62%"}])
+               + row(btn("Find images for this tag", size="sm")), gap=6)
+
+
+def folds(scored_open=False):
+    return col(fold("How it is scored", "From 40 examples, suggests from 62%", scoring_body() if scored_open else "", scored_open)
+               + fold("How it is suggested", "From descriptions, read by Qwen3 Embedding"), gap=4)
+
+
+def form_folded(scored_open=False, empty=False):
+    """The chosen tag in one column: what is always used open, the rarely used folded with a line each, then the actions."""
+    nm = names_short(not empty)
+    lk = links_empty()
+    rel = "" if empty else relations()
+    return col(tag_head() + counts() + kind_media() + nm + description() + lk + rel + folds(scored_open) + actions(),
+               gap=16, st="max-width: 664px")
+
+
 def body_side():
-    a = panel(head("1. At 1,440 px", "The list at the side, the chosen tag large. horse is chosen; its row is the chosen row of the Table.") + win("", body_a()))
+    a = panel(head("1. At 1,440 px", "The list at the side, the chosen tag large: horse is chosen. The rarely used sections are folded, each with its line; the form is one column.")
+              + win("", body_a(form_folded())))
     long_ = panel(head("2. A long name", "In the list it ends in an ellipsis and shows whole on hover; the panel's name field has it whole.")
                   + div(narrow_table(9, chosen="anatomy reference with muscles and bones drawn from several sides"), f"{PANEL}; width: 400px; padding: 12px"))
-    narrow = panel(head("3. At 1,100 px", "The rail and the list stay; the form folds into one column, which scrolls.") + win("", body_a(form_one()), w=1100, h=900))
-    rules = numbered("Rules", A_LINES + [
-        "The list is the same Table as before, with the same keys, picking several (board 74), dropping files on a row (board 104), the menu and the sort; only its columns change. Sorting by Kind or Applies to is left out with their columns; a sort kept by kind goes back to Files.",
-        "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels as they are: their rows are pairs and sentences, which need the width.",
-        "The panel's parts are those of board 38 and the later boards, each as it was; only where each stands changes. Picked tags (board 74) fill the same panel.",
-        "No new component: Table, Heading, Field, MenuButton, SegmentedControl, Chip, RelationList, PropertyList, Button."])
-    return grid(a + col(long_ + rules), "1464px minmax(0, 1fr)", 16) + narrow
+    opened = panel(head("3. How it is scored opened", "Its line goes and its rows show; the fold is kept for the next tag and the next start.")
+                   + div(form_folded(scored_open=True), f"{PANEL}; width: 720px; padding: 16px"))
+    empty = panel(head("4. Empty sections, short", "A tag with no other names and no links: \u201cNo links\u201d and its Add button; the longer hint shows on hover, the address and title fields only after Add a link.")
+                  + div(col(names_short(False) + links_empty()
+                            + small("A character's Series and a person's Recognise by face fold the same way:")
+                            + col(fold("Series", "No series") + fold("Recognise by face", "Off"), gap=4)
+                            + small("Hover on \u201cNo links\u201d: Opens in your browser when you click it. The app never visits a link by itself: no preview, no title, no icon fetched."), gap=16),
+                        f"{PANEL}; width: 720px; padding: 16px"))
+    why = questions([("One column or two, now that four sections are folded?",
+                      "one column, at most two columns' width (664 px). Folded, the form is short enough to read top to bottom without scrolling at 1,440 px; in two columns the right one was a description and four lines, and opening a fold made one column long and the other short. One column also reads in the order of use, and is the same at every width, so the narrow layout is no longer a second one."),
+                     ("Which sections fold?", "How it is scored, How it is suggested, Series and Recognise by face: closed at first, each remembered with the viewer's folds. Name and picture, the counts and Review suggested, Kind and Applies to, Other names, the description and the links stay open."),
+                     ("What does a folded section say?", "one line from what the app knows: how it is scored and from what score it suggests; whether the descriptions are read and by which model; the series' names or No series; Recognise by face on or off, waiting for a model, or For a person only.")],
+                    title="Picked by recommendation, 2026-12-13", word="Recommended:")
+    rules = numbered("Rules", A_LINES[:2] + [
+        "The panel takes the rest of the width, its form in one column at most two columns wide (664 px): what the tag is, is called and means, then the rarely used sections, then the actions across the bottom.",
+        "The four rarely used sections are Disclosures at level 2, as Merge or other name? under the actions: closed at first, the summary at the right while closed, each fold kept between starts.",
+        "An empty section says so in two or three words with its action beside it; the longer hint is the words' tooltip, not a line under them. Other names keeps its field, the hint on hover.",
+        "The list is the same Table as before, with the same keys, picking several (board 74), dropping files on a row (board 104), the menu and the sort.",
+        "The other lines of the rail (Alike names, Other names to look at, Ignored names, Names from sites) keep their tables and panels as they are.",
+        "No new component: Table, Heading, Disclosure, Field, MenuButton, SegmentedControl, Chip, RelationList, PropertyList, Button."])
+    return grid(a + col(long_ + why + rules), "1464px minmax(0, 1fr)", 16) + grid(opened + empty, "760px 760px", 16)
 
 
 def write(out):
     board(out, "UiTagManagerLayouts", "Tag manager: three layouts for the list and the panel", 2320, OWNER,
           "2026-12-13: A recommended and agreed by recommendation (board 243); B and C drawn for the comparison", body_layouts, tone="ok", state="Decided")
-    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 2100, OWNER,
-          "2026-12-13: layout A of board 242, agreed by recommendation and built", body_side, tone="ok", state="Agreed by recommendation")
+    board(out, "UiTagManagerSide", "Tag manager: a list at the side, the chosen tag large", 2300, OWNER + " / folds: the rarely used sections folded, empty ones short",
+          "2026-12-13: layout A of board 242; the rarely used sections folded, one column, agreed by recommendation", body_side, tone="ok", state="Agreed by recommendation")

@@ -1,7 +1,8 @@
 // A tag's context as it is drawn (board 111), over a fake API: the links
-// in the tag manager, added, refused, opened and taken off; the hint under
-// Description and How it is suggested for a describing kind; and About this
-// tag from the tag's menu.
+// in the tag manager, "No links" with Add a link, added, refused, opened and
+// taken off; the hint under Description and How it is suggested for a
+// describing kind, folded with its line (board 243); and About this tag from
+// the tag's menu.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -27,7 +28,10 @@ async function openedOn() {
 describe("a tag's context", () => {
   it("adds a link, refuses an address that is not http or https, opens one on a press and takes it off", async () => {
     const { api } = await openedOn();
-    const address = screen.getByRole("textbox", { name: "Address" });
+    expect(screen.queryByRole("textbox", { name: "Address" })).toBeNull();
+    expect(screen.getByText("No links").getAttribute("title")).toMatch(/Opens in your browser/);
+    fireEvent.click(screen.getByRole("button", { name: "Add a link" }));
+    const address = await screen.findByRole("textbox", { name: "Address" });
     type(address, "file:///C:/secret.txt");
     expect(screen.getByText(/Only a web address/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add" }).hasAttribute("disabled")).toBe(true);
@@ -49,7 +53,8 @@ describe("a tag's context", () => {
     await openedOn();
     expect(screen.getByText(/A description makes the suggestions/)).toBeTruthy();
     await screen.findByText("How it is suggested");
-    expect(screen.getByText(/Not read: no text model/)).toBeTruthy();
+    expect(screen.getByText("Not read: no text model")).toBeTruthy();
+    expect(screen.queryByText("Words found")).toBeNull();
     expect(screen.queryByRole("button", { name: "Find descriptions like this tag" })).toBeNull();
   });
 

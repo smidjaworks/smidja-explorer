@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import tokens from "./tokens.json";
-import { COLUMN_LG, COLUMN_MD, DIALOG_WIDE } from "./widths";
+import { BREAK_MEDIUM, BREAK_NARROW, BREAK_WIDE, COLUMN_LG, COLUMN_MD, DIALOG_WIDE } from "./widths";
 
 /** Every token with a name and a value, at any depth of tokens.json. */
 function named(node: unknown): { name: unknown; value: unknown }[] {
@@ -22,5 +22,15 @@ describe("the widths a popover or a dialog takes", () => {
     expect(COLUMN_MD).toBe(px("column-md"));
     expect(COLUMN_LG).toBe(px("column-lg"));
     expect(DIALOG_WIDE).toBe(px("dialog-wide"));
+  });
+});
+
+describe("the breakpoints a view measures itself against", () => {
+  it("are the tokens'", () => {
+    const at = (name: string): number =>
+      Number.parseInt(tokens.breakpoint.tokens.find((t) => t.name === name)?.value ?? "", 10);
+    expect(BREAK_NARROW).toBe(at("narrow"));
+    expect(BREAK_MEDIUM).toBe(at("medium"));
+    expect(BREAK_WIDE).toBe(at("wide"));
   });
 });
