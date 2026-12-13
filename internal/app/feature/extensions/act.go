@@ -249,7 +249,8 @@ func said(rep extensions.ActionReply, out *api.ExtensionActReply) {
 // takeReply takes the reply's view, patch or close, and what it says.
 func (x *Extensions) takeReply(ctx context.Context, d *dialog, scope []c.DirID, view blocks.View, rep extensions.ActionReply, out *api.ExtensionActReply) {
 	said(rep, out)
-	if rep.Data != nil || rep.Run != "" || (rep.Close && d.in != extensions.PlaceDialog) {
+	out.Data = rep.Data // handed to the place's canvases (canvas.go)
+	if rep.Run != "" || (rep.Close && d.in != extensions.PlaceDialog) {
 		logger.Info("an action's reply asked for what its place does not take", "extension", d.ext, "place", d.in, "run", rep.Run)
 	}
 	switch {
@@ -278,16 +279,18 @@ func (x *Extensions) newView(ctx context.Context, d *dialog, scope []c.DirID, ra
 // folders, scope, and keeps it there: the view as JSON, or why it is not
 // drawn.
 func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID, raw json.RawMessage) (json.RawMessage, error) {
-	v, problems, err := blocks.Check(raw, x.viewEnv(ctx, d.in, scope))
+	env, m := x.placeEnv(ctx, d, scope)
+	v, problems, err := blocks.Check(raw, env)
 	logProblems(d.ext, problems)
 	if err != nil {
 		return nil, err
 	}
+	inline := placeCanvases(d.ext, m, v.Blocks)
 	b, err := fitting(v)
 	if err != nil {
 		return nil, err
 	}
-	d.show(v)
+	d.showWhole(v, inline)
 	return b, nil
 }
 
@@ -295,9 +298,12 @@ func (x *Extensions) checkedView(ctx context.Context, d *dialog, scope []c.DirID
 // take leaves the view as it was.
 func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, view blocks.View, patches []extensions.Patch, out *api.ExtensionActReply) {
 	in := conv.Map(patches, func(p extensions.Patch) blocks.PatchBlock { return blocks.PatchBlock{ID: p.ID, Block: p.Block} })
-	got, err := blocks.Patch(view, in, x.viewEnv(ctx, d.in, scope))
+	env, m := x.placeEnv(ctx, d, scope)
+	got, err := blocks.Patch(view, in, env)
 	logProblems(d.ext, got.Problems)
+	var inline map[string]string
 	if err == nil {
+		inline = placeCanvases(d.ext, m, got.Blocks)
 		_, err = fitting(got.View)
 	}
 	if err != nil {
@@ -315,5 +321,5 @@ func (x *Extensions) patchView(ctx context.Context, d *dialog, scope []c.DirID, 
 		out.Patch[i] = api.ExtensionPatch{ID: patches[i].ID, Block: raw}
 	}
 	out.KnownTags = strs(got.KnownTags)
-	d.show(got.View)
+	d.showPatched(got.View, inline)
 }

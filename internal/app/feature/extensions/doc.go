@@ -1,6 +1,6 @@
 // Package extensions is the extensions as the app holds them (ADR 0072,
 // docs/design/extensions.md §4, §13, §14; steps 2.1, 2.2, 2.3, 2.6, 3.1,
-// 3.2, 3.3, 3.4, 4.6 and 4.7): Extensions
+// 3.2, 3.3, 3.4, 4.6, 4.7 and 6.1 to 6.3): Extensions
 // over the base, with the stores it uses, the registry of the extensions
 // the owner added, their handshakes, on and off, the call log, and the
 // tools the app starts; ExtensionService,
@@ -79,6 +79,18 @@
 //     the place's files and the view's state, one at a time a dialog,
 //     under the caller's context and the dialog's; its reply's writes
 //     made as a command's are, then its run, view, patch or close taken.
+//   - canvas.go: an extension's own component (step 6.1): where each
+//     canvas of a kept view is served from (placeCanvases; an inline
+//     one's html kept by a token, gone with the view), and ServeCanvas,
+//     the route's answers: a component's entry and files from the
+//     extension's folder, only while a kept view shows it, every answer
+//     with the policy of internal/extensions/canvas.
+//   - bridge.go: the bridge (steps 6.2 and 6.3): Bridge, an operation
+//     checked against the grant at the call, logged as bridge.<op>, a
+//     file given as the tool would be, a write made as an action's are;
+//     CanvasCall, the tool's canvas.call with the place's files;
+//     CanvasOpens; at most eight calls of a place at once, ended with
+//     the place.
 //   - checks.go: Go's own checks of a press's values (required, pattern,
 //     the library's tags, a folder or a file in the folders the row names
 //     now), only the values checked sent, and the action's label for its

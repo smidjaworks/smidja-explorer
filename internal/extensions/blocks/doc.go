@@ -27,6 +27,8 @@
 //     named files or items, the names of the view's ticks.
 //   - groups.go: section and card.
 //   - pictures.go: image (its bytes sniffed, its hotspots), chart, canvas.
+//   - canvases.go: Canvases, the canvas blocks of a checked view, for the
+//     place that serves them (Canvas.Src, the app's).
 //   - library.go: the profile's files, tags and swatches.
 //   - markdown.go: the Markdown subset parsed to Nodes.
 //   - icons.go: the design system's icon names.

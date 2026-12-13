@@ -90,6 +90,9 @@ type ExtensionActReply struct {
 	KnownTags  []string           `json:"knownTags"`
 	Written    ExtensionWritten   `json:"written"`
 	Refused    []ExtensionRefusal `json:"refused"`
+	// Data is the reply's data, any JSON, for the place's canvases
+	// (ExtensionCanvasAPI); null for none.
+	Data json.RawMessage `json:"data"`
 }
 
 // ExtensionShowPlace asks for a place's view (step 4.7, core hooks §2):

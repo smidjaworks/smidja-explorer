@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app/feature/thumbwork"
+	"reflib/internal/extensions/canvas"
 	"reflib/internal/metrics"
 
 	c "reflib/internal/contracts"
@@ -20,7 +21,8 @@ import (
 // /file/ gives the original, /thumb/ its thumbnail, /preview/ a large
 // picture of an image the webview cannot draw and /anim/ the start of an
 // animated image for the tile that plays; /icon/ is the system's icon
-// for a file without a picture. A request names a
+// for a file without a picture; /ext/ an extension's canvas component, for
+// its closed frame only. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed, nor one that is hidden now. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
@@ -52,9 +54,25 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 		case strings.HasPrefix(r.URL.Path, api.RouteHeldPicture):
 			k.serveHeldPicture(w, r)
 			return
+		case canvas.Served(r.URL.Path): // an extension's canvas component (ADR 0072, stage 6)
+			k.serveCanvas(w, r)
+			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// serveCanvas answers /ext/<id>/component/<component>/… and
+// /ext/<id>/canvas/<token>/: an extension's own component for its closed
+// frame, from its folder or its view, with the policy of
+// internal/extensions/canvas on every answer; not found before the
+// extensions are made.
+func (k *Core) serveCanvas(w http.ResponseWriter, r *http.Request) {
+	if k.Extensions == nil {
+		http.NotFound(w, r)
+		return
+	}
+	k.Extensions.ServeCanvas(w, r)
 }
 
 // routeFile finds the file a byte route names: /<prefix>/<file id>. It has

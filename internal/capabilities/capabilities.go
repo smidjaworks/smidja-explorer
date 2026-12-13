@@ -2,7 +2,9 @@
 // the window may do (ADR 0028): each operation by a stable name, whether
 // it reads or writes, and the surfaces that may use it under their own
 // names there. MCP (the assistants) gets the agent's subset; smidja (the
-// owner's command line) more, but not everything. The list is
+// owner's command line) more, but not everything; an extension's canvas
+// component (the bridge, ADR 0072) nine, each under a permission of its
+// own. The list is
 // capabilities.json, embedded and checked when the package loads; the
 // MCP server and smidja are each held to it by a test and refuse anything it
 // does not give them. Standard library only.
@@ -30,6 +32,10 @@ const (
 	MCP Surface = "mcp"
 	// CLI is the owner's command line, under none of those.
 	CLI Surface = "cli"
+	// Extension is an extension's canvas component, through the bridge
+	// (ADR 0072): each operation under the extension's grant, its folders
+	// and the never-send rules.
+	Extension Surface = "extension"
 )
 
 // Access says whether a capability only reads or also writes.
@@ -123,7 +129,7 @@ func Parse(b []byte) ([]Capability, error) {
 		return nil, fmt.Errorf("no capabilities")
 	}
 	names := map[string]bool{}
-	used := map[Surface]map[string]bool{MCP: {}, CLI: {}}
+	used := map[Surface]map[string]bool{MCP: {}, CLI: {}, Extension: {}}
 	for _, c := range f.Capabilities {
 		if err := check(c, names, used); err != nil {
 			return nil, fmt.Errorf("%q: %w", c.Name, err)
@@ -154,7 +160,7 @@ func check(c Capability, names map[string]bool, used map[Surface]map[string]bool
 		seen, known := used[s]
 		switch {
 		case !known:
-			return fmt.Errorf("surface %q, not mcp or smidja", s)
+			return fmt.Errorf("surface %q, not mcp, smidja or extension", s)
 		case n == "":
 			return fmt.Errorf("no name on %s", s)
 		case seen[n]:

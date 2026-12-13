@@ -26,6 +26,7 @@ var (
 	_ api.ExtensionBackgroundAPI = (*ExtensionService)(nil)
 	_ api.ExtensionPlaceAPI      = (*ExtensionService)(nil)
 	_ api.ExtensionFoundAPI      = (*ExtensionService)(nil)
+	_ api.ExtensionCanvasAPI     = (*ExtensionService)(nil)
 )
 
 // NewExtensionService is the service over the extensions.
@@ -358,4 +359,22 @@ func (s *ExtensionService) Act(ctx context.Context, act api.ExtensionAct) (api.E
 func (s *ExtensionService) CloseDialog(dialog string) error {
 	s.x.CloseDialog(dialog)
 	return nil
+}
+
+// Bridge runs one of the bridge's operations for a canvas component of a
+// place's view (stage 6), checked against the grant and logged.
+func (s *ExtensionService) Bridge(ctx context.Context, call api.ExtensionBridge) (api.ExtensionBridgeReply, error) {
+	return s.x.Bridge(ctx, call)
+}
+
+// CanvasCall asks the extension's own tool for a canvas component
+// (canvas.call) and hands its reply back.
+func (s *ExtensionService) CanvasCall(ctx context.Context, call api.ExtensionCanvasCall) (api.ExtensionBridgeReply, error) {
+	return s.x.CanvasCall(ctx, call)
+}
+
+// CanvasOpens says whether a canvas component of a place's view may open
+// the file in the viewer.
+func (s *ExtensionService) CanvasOpens(ctx context.Context, shown string, ref int64) (bool, error) {
+	return s.x.CanvasOpens(ctx, shown, ref)
 }

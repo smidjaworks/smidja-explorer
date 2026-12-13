@@ -1,4 +1,5 @@
-// Package frontend holds the built UI for the app to embed.
+// Package frontend holds the built UI for the app to embed, and the design
+// system's token stylesheet for the canvas of an extension (tokens.go).
 package frontend
 
 import "embed"

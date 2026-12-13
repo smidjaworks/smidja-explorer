@@ -87,10 +87,32 @@ type assistantScope struct {
 // whatever the never-send rules say; the owner's own calls hide nothing.
 func (a *Assistant) scope(ctx context.Context) (*assistantScope, error) {
 	s, err := a.k.scope(ctx, a.owner)
+	if err == nil && a.extension {
+		s.keepTo(a.within)
+	}
 	if err != nil || a.owner || !a.k.HidesNsfw() {
 		return s, err
 	}
 	return s, s.withoutNsfw(ctx)
+}
+
+// keepTo keeps the scope to an extension's library folders (none for
+// all): the other library folders are no longer its roots, so no search,
+// name or path reaches them. With folders named of which none is a
+// library folder now, nothing is in scope.
+func (s *assistantScope) keepTo(scope []c.DirID) {
+	dirs, _ := extensionDirs(s, scope)
+	s.roots = slices.DeleteFunc(slices.Clone(s.roots), func(d c.Dir) bool { return !slices.Contains(dirs, d.ID) })
+	s.byName = map[string]c.Dir{}
+	for _, r := range s.roots {
+		if s.noNsfw && r.NsfwBy != 0 {
+			continue
+		}
+		if _, taken := s.byName[strings.ToLower(r.Name)]; !taken {
+			s.byName[strings.ToLower(r.Name)] = r
+		}
+	}
+	s.base = s.limited(c.Query{})
 }
 
 // withoutNsfw leaves everything that counts as NSFW out of the scope: the

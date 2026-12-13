@@ -79,6 +79,12 @@ type Extensions struct {
 	// and takes no folder.
 	RefsIn   RefsIn
 	FolderIn FolderIn
+	// CanvasTokens is the design system's token stylesheet, put first in
+	// a canvas component's document, and BridgeRead answers the bridge's
+	// reads (stage 6, canvas.go and bridge.go): set by the assembly; ""
+	// puts no tokens, nil answers no read.
+	CanvasTokens Tokens
+	BridgeRead   BridgeRead
 
 	look job.Periodic
 	revs event.Sequence

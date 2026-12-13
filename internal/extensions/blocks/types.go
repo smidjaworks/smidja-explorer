@@ -315,13 +315,16 @@ type Chart struct {
 	Series  []Series `json:"series"`
 }
 
-// Canvas is the extension's own component in a closed frame.
+// Canvas is the extension's own component in a closed frame. Src (the
+// app's, never the tool's: the check empties it) is where the app serves
+// it from, set by the place that keeps the view (canvases.go).
 type Canvas struct {
 	Base
 	Component string          `json:"component,omitempty"`
 	HTML      string          `json:"html,omitempty"`
 	Height    int             `json:"height,omitempty"`
 	Data      json.RawMessage `json:"data,omitempty"`
+	Src       string          `json:"src,omitempty"`
 }
 
 // Files is files of the library as tiles; Hidden (the app's) is how many
